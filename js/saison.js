@@ -173,8 +173,8 @@ function startCareer(tid,opts){
   const sc=genStaff('scout',ri(7,9));sc.team=t.id;sc.reg=t.region;t.staff.scouts=[sc.id];
   t.tac={tempo:1,press:1,boost:1,style:'mix',demo:1,kick:'std'};
   for(const id of t.roster){S.know[id]=100;for(const o of t.roster)if(o!==id)pl(id).chem[o]=clamp((pl(id).chem[o]??40)-5,0,100)}
-  S.budget=t.budget;S.board={conf:60,obj:objFor(t.rep)};S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
-  newsAdd(`Bienvenue chez ${t.name}`,`Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.`);
+  S.budget=t.budget;S.board={conf:clamp(opts.conf??60,15,70),obj:objFor(t.rep)};if(opts.contrat)S.contrat=opts.contrat;S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
+  newsAdd(`Bienvenue chez ${t.name}`,`${S.contrat?`Contrat signé : ${S.contrat.dur} saison${S.contrat.dur>1?'s':''}, ${String(S.contrat.sal).replace('.',',')} k€ par mois. `:''}Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.`);
   newsAdd('Conseil de votre entraîneur',`Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.`);
   S.guide={done:{}};
   UI.tab='home';save();render();
