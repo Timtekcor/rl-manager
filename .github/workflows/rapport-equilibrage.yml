@@ -1,0 +1,91 @@
+# Rapport d'équilibrage (ticket #118).
+# Sur chaque pull request étiquetée « majeur » (économie ou moteur de match) :
+# simule des saisons sur main et sur la branche avec tests/test-saison.js,
+# puis poste (ou met à jour) un commentaire qui compare les deux.
+# Tim voit l'effet de la PR sur l'équilibre avant de la valider.
+name: Rapport d'équilibrage
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, ready_for_review]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Numéro de la pull request
+        required: true
+
+concurrency:
+  group: rapport-equilibrage-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. Simulations : exécute le code de la PR, donc aucun droit d'écriture.
+  simuler:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'majeur')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      pr: ${{ steps.pr.outputs.numero }}
+    steps:
+      - id: pr
+        env:
+          NUMERO: ${{ github.event.pull_request.number || inputs.pr }}
+        run: echo "numero=$NUMERO" >> "$GITHUB_OUTPUT"
+      - name: Code de main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: avant
+      - name: Code de la pull request
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ steps.pr.outputs.numero }}/head
+          path: apres
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright three@0.128.0
+          npx playwright install --with-deps chromium
+      # Le même script (celui de la PR) mesure les deux versions du jeu, pour comparer ce qui est comparable.
+      - name: Simuler main
+        run: JEU_DIR=avant SORTIE=mesures/avant.json node apres/tests/test-saison.js || true
+      - name: Simuler la pull request
+        run: JEU_DIR=apres SORTIE=mesures/apres.json node apres/tests/test-saison.js || true
+      - name: Rapport
+        run: |
+          s=avant/.github/scripts/rapport-equilibrage.js; [ -f "$s" ] || s=apres/.github/scripts/rapport-equilibrage.js
+          node "$s" mesures/avant.json mesures/apres.json > mesures/rapport.md
+          cat mesures/rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapport-equilibrage
+          path: mesures/
+
+  # 2. Commentaire : n'exécute aucun code de la PR, seulement l'API GitHub.
+  commenter:
+    needs: simuler
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rapport-equilibrage
+          path: mesures
+      - name: Poster ou mettre à jour le commentaire
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMERO: ${{ needs.simuler.outputs.pr }}
+        run: |
+          id=$(gh api "repos/$REPO/issues/$NUMERO/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- rapport-equilibrage -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@mesures/rapport.md >/dev/null && echo "Commentaire $id mis à jour"
+          else
+            gh api "repos/$REPO/issues/$NUMERO/comments" -F body=@mesures/rapport.md >/dev/null && echo "Commentaire posté"
+          fi || echo "::warning::Commentaire impossible (PR venant d'un fork ?) : le rapport est dans le résumé de l'action."
