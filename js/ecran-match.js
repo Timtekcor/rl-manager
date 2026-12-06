@@ -172,8 +172,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     starter:()=>{const u=U();if(u.starters.includes(id)){u.starters=u.starters.filter(x=>x!==id)}else{if(u.starters.length>=3){toast('Retirez d’abord un titulaire.');return}const imp=u.starters.filter(x=>isImport(pl(x),u)).length;if(isImport(pl(id),u)&&imp>=1){toast('Un seul joueur importé autorisé parmi les titulaires.');return}u.starters.push(id)}save();render()},
     tac:()=>{const u=U();const k=el.dataset.k;u.tac[k]=isNaN(+v)?v:+v;save();if(UI.tab==='match'){el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}else render()},
     preset:()=>{S.plan=PRESET[v].slice();save();render()},
-    upg:()=>{const p=pl(id),c=upgCost(p);if(!c)return;if(S.budget<c){toast(`Budget du club insuffisant : il faut ${keur(c)}.`);return}
-      const o=ovr(p,U().role[p.id]);S.budget-=c;finLog(`Amélioration de ${p.name}`,-c);upgApply(p,U().role[p.id]);p.upg=(p.upg||0)+1;
+    upg:()=>{const p=pl(id),c=upgCost(p);if(!c)return;if(upgAttente(p)){toast(`${p.name} a déjà été amélioré cette saison : prochain palier à la saison ${S.season+1}.`);return}if(S.budget<c){toast(`Budget du club insuffisant : il faut ${keur(c)}.`);return}
+      const o=ovr(p,U().role[p.id]);S.budget-=c;finLog(`Amélioration de ${p.name}`,-c);upgApply(p,U().role[p.id]);p.upg=(p.upg||0)+1;p.upgS=S.season;
       save();render();toast(`${p.name} passe de ${o} à ${ovr(p,U().role[p.id])} (palier ${p.upg}/${UPG.cost.length}).`)},
     hire:()=>{const s=S.staff[id],u=U();if(s.role==='scout'){if(u.staff.scouts.length>=3){toast('3 recruteurs au maximum.');return}u.staff.scouts.push(id);s.reg=u.region}else{if(u.staff[s.role]){const o=S.staff[u.staff[s.role]];o.team=null}u.staff[s.role]=id}s.team=u.id;save();render();toast(`${s.name} rejoint le staff.`)},
     fire:()=>{const s=S.staff[id],u=U();S.budget-=s.sal;finLog(`Départ de ${s.name}`,-s.sal);if(s.role==='scout')u.staff.scouts=u.staff.scouts.filter(x=>x!==id);else u.staff[s.role]=null;s.team=null;save();render()},

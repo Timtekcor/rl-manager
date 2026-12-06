@@ -54,6 +54,8 @@ const TN2=['Esports','Gaming','Club','Squad','Collective','','Academy','Team','R
 const meanA=p=>avg(AK.map(k=>p.a[k]));
 function ovr(p,role){const rw=ROLES[role||p.role].w;let s=0,w=0;for(const k of AK){const ww=GW[k]+(rw[k]||0);s+=p.a[k]*ww;w+=ww}return Math.round(clamp(s/w*5.2-2,1,99))}
 const upgCost=p=>ovr(p)>=99||AK.every(k=>p.a[k]>=20)?0:UPG.cost[p.upg||0];
+/* Un seul palier d'amélioration par joueur et par saison (ticket #117) : l'argent ne peut plus acheter +10 de note d'un coup. */
+const upgAttente=p=>p.upgS===S.season;
 function value(p){const o=ovr(p);let v=Math.max(3000,Math.pow(Math.max(o-50,1)/10,3)*6000);if(p.age<=20)v*=1.2+clamp(p.pot*5-o,0,30)/25;else if(p.age>=26)v*=.7;return Math.round(v/500)*500}
 function ask(p){return Math.round((value(p)*0.02+700)/50)*50}
 const team=id=>S.teams[id];
