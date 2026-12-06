@@ -151,6 +151,28 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       const apres = await page.evaluate(() => ({col: CARTES.CS.col.length, sac: CARTES.CS.sac.length, def: CARTES.CS.def.bronze.n}));
       if (apres.col !== avant.col - 3 || apres.sac !== avant.sac + 1 || apres.def !== 1) throw new Error('échange non fait : ' + JSON.stringify(apres));
     });
+    await etape('Jeu en ligne : sans réseau on joue l’ordinateur, avec la base on publie et on trouve un manager', async () => {
+      const r = await page.evaluate(async () => {
+        const out = {horsLigne: EL.etat};
+        // base simulée (même interface que supabase-js) : vérifie la publication et la recherche d'adversaire
+        const lignes = [];
+        window.supabase = {createClient: () => ({
+          auth: {getSession: async () => ({data: {session: null}}), signInAnonymously: async () => ({data: {session: {user: {id: 'moi'}}}, error: null})},
+          from: () => ({upsert: async row => { lignes.push(row); return {error: null}; }}),
+          rpc: async (f, a) => ({data: [{user_id: 'autre', pseudo: 'Rival', code: CARTES.code(), division: a.p_div}], error: null})})};
+        EL.etat = 'off'; EL.p = null; EL.pub = 0; EL.essai = null;
+        out.pub = await ENLIGNE.publier(true); out.ligne = lignes[0];
+        const o = await ENLIGNE.adversaire(CARTES.CS.div); out.adv = o && {name: o.name, enligne: o.enligne, n: o.c.length};
+        UI.menu = 'multi'; CARTES.CS.adv = null; CX.tab = 'jouer'; render(); await new Promise(f => setTimeout(f, 50));
+        out.affiche = CARTES.CS.adv && CARTES.CS.adv.enligne && !!document.querySelector('.kx-enl');
+        CARTES.CS.adv = null; cSave(); delete window.supabase; EL.etat = 'err'; render();
+        return out;
+      });
+      if (r.horsLigne !== 'err') throw new Error('sans réseau, le jeu en ligne devrait se couper : ' + r.horsLigne);
+      if (!r.pub || !r.ligne || r.ligne.user_id !== 'moi' || !/^RLMC1\./.test(r.ligne.code) || r.ligne.division !== undefined && typeof r.ligne.division !== 'number') throw new Error('publication fausse : ' + JSON.stringify(r.ligne));
+      if (!r.adv || r.adv.name !== 'Rival' || r.adv.n !== 3) throw new Error('adversaire en ligne faux : ' + JSON.stringify(r.adv));
+      if (!r.affiche) throw new Error('l’adversaire en ligne n’est pas affiché');
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
