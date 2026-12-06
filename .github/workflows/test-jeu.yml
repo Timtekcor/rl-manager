@@ -1,0 +1,44 @@
+# Test automatique du jeu (ticket #70).
+# À chaque pull request vers main (et après chaque fusion) : le jeu se charge
+# dans Chromium, une carrière démarre, un match 3D se joue puis la série se
+# termine, sans aucune erreur dans la console. Script : tests/test-jeu.js.
+# La fusion automatique (fusion-auto.yml) attend que ce test soit vert.
+name: Test du jeu
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-jeu-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test du jeu
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Playwright et Three.js r128
+        run: |
+          npm install --no-save --no-package-lock playwright three@0.128.0
+          npx playwright install --with-deps chromium
+      - name: Charger le jeu, lancer une carrière et jouer un match
+        run: node tests/test-jeu.js
+      - name: Captures d'écran du test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-test-jeu
+          path: test-captures/
+          if-no-files-found: ignore

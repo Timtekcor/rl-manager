@@ -4,7 +4,7 @@ RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Tout le je
 
 ## Qui décide
 
-- **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`, sauf les pull requests de charlotrp22-ai sans conflit avec `main`, qui sont validées et fusionnées automatiquement (`.github/workflows/fusion-auto.yml`, hors changements de `.github/`).
+- **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`, sauf les pull requests de charlotrp22-ai et de Timtekcor (donc aussi celles que Claude ouvre au nom de Tim) prêtes (pas en brouillon) et sans conflit avec `main`, qui sont validées et fusionnées automatiquement (`.github/workflows/fusion-auto.yml`, hors changements de `.github/`, et seulement si le « Test du jeu » est vert). Une PR qui touche au moteur de match ou à l'économie (zones listées dans `.github/scripts/zones-sensibles.js`) reçoit l'étiquette `majeur` et attend Tim (contrôle fait sur les PR de charlotrp22-ai ; pour retenir une PR de Tim, laisse-la en brouillon ou mets-lui `majeur`).
 - Les autres contributeurs sont devs secondaires : ils proposent, Tim décide.
 
 ## Règles obligatoires
@@ -18,6 +18,7 @@ RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Tout le je
 ## Avant d'ouvrir une pull request
 
 - Ouvrir `index.html` dans un navigateur, lancer un match, et vérifier qu'il n'y a aucune erreur dans la console.
+- Le test automatique « Test du jeu » (`tests/test-jeu.js`, lancé sur chaque pull request) doit être vert. En local : `npm i --no-save playwright three@0.128.0 && npx playwright install chromium && node tests/test-jeu.js`.
 - Joindre une capture d'écran si l'apparence change.
 - Expliquer en français : ce qui change, pourquoi, et comment le tester.
 
