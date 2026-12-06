@@ -298,11 +298,11 @@ function g3Car(team){const T=THREE,grp=new T.Group(),col=new T.Color(TC[team][0]
   const s=1.75;grp.scale.set(s,s,s);grp.qb=new T.Quaternion();grp.off=new T.Vector3();grp.offV=new T.Vector3();grp.rawP=null;grp.lean=new T.Vector2();return grp}
 /* liveries: club colours on body, side colour (blue/orange) on stripes and glow */
 function g3Smoke(C,n,sd){if(!G3.smoke)return;let k=0;for(const p of G3.smoke){if(p.life>0)continue;const a=Math.random()*Math.PI*2,r=Math.random();p.s.position.set(C.x-sd*Math.random()*3,Math.max(.8,C.y-2+Math.random()*4),C.z+(Math.random()-.5)*6);p.v.set(-sd*(2+Math.random()*7)+Math.cos(a)*3*r,1+Math.random()*3,Math.sin(a)*6*r);p.max=p.life=2.2+Math.random()*1.6;p.sz=2.2+Math.random()*2.4;p.o=1;if(++k>=n)break}}
-function g3Livery(){if(!G3.ok||!RD.teams)return;const key=RD.teams.map(t=>t&&t.id).join()+(S&&S.shop&&S.shop.eq||'')+RD.cars.map(c=>c.name).join();if(G3.livKey===key)return;G3.livKey=key;
+function g3Livery(){if(!G3.ok||!RD.teams)return;const key=RD.teams.map(t=>t&&t.id).join()+(S&&S.shop&&S.shop.eq||'')+RD.cars.map(c=>c.name).join()+RD.teams.map(t=>t&&t.roster?t.roster.map(id=>pl(id).vh??'').join(''):'').join();if(G3.livKey===key)return;G3.livKey=key;
   RD.cars.forEach((c,i)=>{const g=G3.cars[i];if(!g)return;const t=RD.teams[c.team];const h=hs(c.name);
     const sk=t&&S&&t.id===S.user?skinEq():null,fin=sk?SKTIER[sk.t][2]:{m:.5,r:.36};const op=RD.teams[1-c.team];const col=sk?(op&&op.name===sk.n?[sk.col[1],sk.col[0]]:sk.col):t&&t.col?t.col:[TC[c.team][0],TC[c.team][1]];g.mats.paint.metalness=g.mats.fend.metalness=fin.m;g.mats.paint.roughness=g.mats.fend.roughness=fin.r;const c1=new THREE.Color(cssHex(col[0])).convertSRGBToLinear(),c2=new THREE.Color(cssHex(col[1])).convertSRGBToLinear();
     g.mats.paint.color.copy(c1);g.mats.fend.color.copy(c1);g.mats.paint2.color.copy(c2);
-    const v=h%CARV.length;g.vars.forEach((vg,j)=>vg.visible=j===v);g.carName=CARV[v].nom;g.applyVar(v);
+    const v=vehOf(t&&t.roster?t.roster.map(pl).find(q=>q&&q.name===c.name):null,c.name);g.vars.forEach((vg,j)=>vg.visible=j===v);g.carName=VEH[v].n;g.applyVar(v);
     const b=BOOSTS[(h>>>3)%BOOSTS.length];g.boost=b;g.fmat.forEach((m,k)=>m.color.setRGB(...(k%2?b.out:b.core)));
     g.fx=(h>>>6)%GOALFX.length})}
 
