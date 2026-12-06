@@ -319,7 +319,11 @@ function cDrapeau(n){const f=CFLAG[n];if(!f)return n&&n!=='—'?`<span class="kc
   if(f[4]==='dot')g+=`<circle cx="15" cy="10" r="2.6" fill="${f[5]}"/>`;
   return `<svg class="kc-fl" viewBox="0 0 30 20" role="img" aria-label="${esc(n)}">${g}</svg>`}
 /* portrait de carte : le visage dessiné du jeu, détouré (sans son fond rond) pour se poser sur la carte */
-const cBuste=(id,col)=>face(id,col,100,1).replace(/<rect width="100" height="100"[^>]*\/>\s*<circle[^>]*\/>/,'');
+/* portrait de la carte : visage réaliste (img/visages, #139) choisi par l'id de la carte, le même pour tous les joueurs
+   et indépendant de la carrière ; sinon (visages coupés dans les réglages) le dessin automatique */
+const cVis=id=>typeof visOn==='function'&&visOn()&&typeof NVIS==='number'?hsh('v'+id)%NVIS+1:0;
+const cBuste=(id,col)=>{const n=!FIMG[id]&&cVis(id);if(n)return `<span class="avw sq kc-ph"><img src="img/visages/${String(n).padStart(3,'0')}.webp" alt="" loading="lazy"></span>`;
+  return face(id,col,100,1).replace(/<rect width="100" height="100"[^>]*\/>\s*<circle[^>]*\/>/,'')};
 /* silhouette de carte (viewBox 100×140) : épaules douces en haut, pointe arrondie en bas. Sert de masque et de liseré. */
 const CFORME='M10 6Q10 2 16 2L84 2Q90 2 90 6L90 7Q90 9 93 9L96 9Q99 9 99 13L99 111Q99 119 91 123L56 137.6Q50 140 44 137.6L9 123Q1 119 1 111L1 13Q1 9 4 9L7 9Q10 9 10 7Z';
 const CCADRE=`<svg class="kc-cadre" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="${CFORME}"/></svg>`;
