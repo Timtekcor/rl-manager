@@ -30,14 +30,30 @@ function startEvent(info){
     if(!q.includes(S.user)){simAll(br,lan);finishEvent(true);newsAdd(`Pas de ${name} cette fois`,`${U().name} n’est pas qualifiée pour le ${name}. Vous pouvez suivre les résultats dans l’onglet Compétition.`)}
     else newsAdd(`Qualifiés pour le ${name} !`,`${U().name} fait partie des 16 meilleures équipes du monde pour ce ${name}. La pression d’une LAN pèse sur le sang-froid de vos joueurs.`);
   }
+  bilanDebut();
 }
 function finishEvent(silent){
   const e=S.event;const pls=applyResults(e.br,e.type,e.name);const f=e.br.rounds[e.br.rounds.length-1][0];const wt=team(f.w);
   const up=pls[S.user];
   if(!silent||up)newsAdd(`${e.name} : ${wt.name} s’impose`,`${wt.name} bat ${team(f.w===f.a?f.b:f.a).name} ${Math.max(f.wa,f.wb)}-${Math.min(f.wa,f.wb)} en finale.`+(up?` ${U().name} termine ${plTxt(up).toLowerCase()} et gagne ${eur(PRIZE[e.type][plIdx(up)]*(isOpen(e.type)&&e.br.R===3?.6:1))}.`:''));
   if(e.type==='major')for(const t of Object.values(S.teams))t.pts.sp=0;
+  bilanFin(e);
   S.lastEvent={name:e.name,br:e.br,type:e.type};S.event=null;
 }
+
+/* ---------- bilan par format : 3c3, 2c2, 1c1 (ticket #128) ----------
+   Au début d'un tournoi joué, on note les stats de saison (p.ss) de l'effectif ; à la fin, la différence
+   donne les stats du tournoi, cumulées par format dans S.bilan[n] avec les séries et manches gagnées.
+   Tournois, titres et meilleure place viennent de S.hist (marche aussi sur une ancienne sauvegarde). */
+const fmtNom=n=>n===2?'2c2':n===1?'1c1':'3c3';
+function bilanDebut(){const e=S.event;if(e&&!e.ss0)e.ss0=Object.fromEntries(U().roster.map(id=>[id,Object.assign({},pl(id).ss)]))}
+function bilanFin(e){if(!e.ss0)return;const n=e.n||EVFMT[e.type]||3;const B=S.bilan||(S.bilan={});const b=B[n]||(B[n]={w:0,l:0,gw:0,gl:0,j:{}});
+  for(const r of e.br.rounds)for(const m of r){if(!m.w||(m.a!==S.user&&m.b!==S.user))continue;const uA=m.a===S.user;if(m.w===S.user)b.w++;else b.l++;b.gw+=uA?m.wa:m.wb;b.gl+=uA?m.wb:m.wa}
+  for(const [id,s0] of Object.entries(e.ss0)){const p=S.players[id];if(!p||!p.ss)continue;const d={gp:p.ss.gp-s0.gp,g:p.ss.g-s0.g,as:p.ss.as-s0.as,sv:p.ss.sv-s0.sv,mvp:(p.ss.mvp||0)-(s0.mvp||0)};if(d.gp<=0)continue;
+    const j=b.j[id]||(b.j[id]={nm:p.name,gp:0,g:0,as:0,sv:0,mvp:0});j.nm=p.name;for(const k in d)j[k]+=d[k]}}
+function bilanFormats(){return [3,2,1].map(n=>{const re=n===2?/2c2/:n===1?/1c1/:/^(?!.*(2c2|1c1))/;const h=S.hist.filter(x=>re.test(x.name));const b=(S.bilan||{})[n]||null;
+  const js=b?Object.entries(b.j).map(([id,j])=>Object.assign({id,pts:j.g+j.as},j)).sort((a,c)=>c.pts-a.pts||c.g-a.g):[];
+  return {n,nom:fmtNom(n),t:h.length,tit:h.filter(x=>x.place===1).length,best:h.length?Math.min(...h.map(x=>x.place)):0,b,top:js[0]||null}})}
 function userMatch(){const e=S.event;if(!e)return null;const r=e.br.rounds[e.br.rounds.length-1];return r.find(m=>!m.w&&(m.a===S.user||m.b===S.user))||null}
 function progressEvent(){const e=S.event;simRound(e.br,e.lan,true);if(userMatch())return;const k=nextRound(e.br);if(k==='done'){finishEvent(false);return}
   if(!userMatch()){progressEvent()}}
