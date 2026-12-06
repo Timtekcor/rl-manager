@@ -138,4 +138,9 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   console.log('\n— Équilibrage —');
   const saison = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-saison.js')], {stdio: 'inherit'});
   if (saison.status !== 0) process.exit(1);
+
+  // Multijoueur « mode Cartes » (ticket #170).
+  console.log('\n— Mode Cartes —');
+  const cartes = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-cartes.js')], {stdio: 'inherit'});
+  if (cartes.status !== 0) process.exit(1);
 })();

@@ -1,0 +1,277 @@
+/* RL Manager · Multijoueur « mode Cartes » (ticket #170).
+   Le joueur ouvre des packs, collectionne des cartes de joueurs (vrais joueurs du jeu) et de staff, compose son équipe
+   (3 titulaires + entraîneur, assistant, analyste, psychologue) et l'aligne en match 3D contre les équipes d'autres managers
+   (divisions 10 → 1) ou contre l'équipe d'un ami (code d'équipe à partager).
+   Sauvegarde à part (localStorage « rlm-cartes-v1 ») : le mode ne touche jamais à la carrière, ni à son tirage « seed ».
+   Raretés : Bronze (< 65), Argent (65–74), Or (75–83), Or rare (84+), et cartes spéciales En feu (+3), Mondial (+5), Légende (+7).
+   Dessins de cartes originaux (forme, couleurs, textes propres à RL Manager). */
+const CK='rlm-cartes-v1';
+const CROLE={coach:['Entraîneur','tac','Toute l’équipe joue mieux (comme l’entraîneur en carrière)'],assistant:['Assistant','train','Renforce le collectif entre les titulaires'],analyst:['Analyste','eye','Lecture du jeu, rotation et défense en hausse'],psy:['Psychologue','heart','Moral, sang-froid et constance en hausse']};
+const CRK=Object.keys(CROLE);
+const CSPE={feu:{n:'En feu',b:3},mondial:{n:'Mondial',b:5},legende:{n:'Légende',b:7}};
+const CTIER={bronze:'Bronze',argent:'Argent',or:'Or',rare:'Or rare'};
+const CSTY=[['pass','Passes'],['mix','Mixte'],['solo','Solo'],['aer','Aérien'],['long','Tirs de loin']];
+/* contenu des packs : une ligne = une carte ; t = joueur (p) ou staff (s), q = chances par rareté, sp = chance d'une carte spéciale */
+const CPACK=[
+  {id:'bronze',n:'Pack Bronze',prix:600,d:'5 joueurs Bronze, parfois Argent, et 1 staff',c:[...Array(5).fill({t:'p',q:{bronze:88,argent:12}}),{t:'s',q:{bronze:85,argent:15}}]},
+  {id:'argent',n:'Pack Argent',prix:2000,d:'5 joueurs Argent, parfois Or, et 1 staff',c:[...Array(5).fill({t:'p',q:{bronze:12,argent:83,or:5},sp:.01}),{t:'s',q:{argent:80,or:20}}]},
+  {id:'or',n:'Pack Or',prix:5000,d:'1 joueur Or garanti, 4 joueurs Argent ou Or et 1 staff',c:[{t:'p',q:{or:92,rare:8},sp:.03},...Array(4).fill({t:'p',q:{argent:55,or:42,rare:3},sp:.02}),{t:'s',q:{argent:50,or:50}}]},
+  {id:'premium',n:'Pack Or premium',prix:12000,d:'1 Or rare garanti, 5 joueurs Or et 1 staff Or',c:[{t:'p',q:{rare:100},sp:.1},...Array(5).fill({t:'p',q:{or:85,rare:15},sp:.05}),{t:'s',q:{or:100}}]},
+  {id:'staff',n:'Pack Staff',prix:2500,d:'3 membres du staff, du Bronze à l’Or',c:Array(3).fill({t:'s',q:{bronze:30,argent:50,or:20}})},
+  {id:'depart',n:'Pack de départ',prix:0,cache:1,d:'5 joueurs et un staff complet pour commencer',c:[{t:'p',q:{argent:100}},{t:'p',q:{argent:100}},...Array(3).fill({t:'p',q:{bronze:100}}),...CRK.map(r=>({t:'s',q:{bronze:100},r}))]}];
+const cPk=id=>CPACK.find(x=>x.id===id);
+const CX={tab:'equipe',view:'hub',open:null,f:'tous'};
+let CS=null,CPOOL=null;
+
+/* ---------- réserve de cartes : un monde généré une fois avec une graine fixe (mêmes cartes chez tous les joueurs) ---------- */
+function cPool(){if(CPOOL)return CPOOL;const S0=S,s0=seed,P={},ST={};
+  try{seed=2027;newWorld();
+    for(const p of Object.values(S.players)){const t=p.team?S.teams[p.team]:null,a={};for(const k of AK)a[k]=Math.round(p.a[k]*10)/10;
+      P[p.name]={k:p.name,name:p.name,nat:p.nat,reg:p.region,role:p.role,a,club:t?t.name:null,sh:t?t.short:'LIB',col:t?t.col.slice():['#5b6577','#2a3140'],o:ovr({a,role:p.role})}}
+    for(const r of CRK)for(let i=0;i<16;i++){const sk=clamp(Math.round(3+i*17/15+gauss()*.6),3,20),k=r+i;ST[k]={k,role:r,name:pick(FIRST)+' '+pick(LAST),nat:pick(REG[pick(['EU','EU','NA','SAM','MENA','OCE'])].nat),skill:sk,o:clamp(38+sk*3,40,98)}}
+  }finally{S=S0;seed=s0}
+  return CPOOL={P,ST,pl:Object.values(P),st:Object.values(ST)}}
+const tierN=o=>o>=84?'rare':o>=75?'or':o>=65?'argent':'bronze';
+const TIERLO={bronze:40,argent:65,or:75,rare:84},TIERHI={bronze:64,argent:74,or:83,rare:99};
+const CCACHE={};
+/* carte de joueur affichée : attributs de la réserve + bonus de la version spéciale */
+function cP(c){const key=c.k+'|'+(c.v||'');if(CCACHE[key])return CCACHE[key];const b=cPool().P[c.k];if(!b)return null;const a={...b.a},bo=c.v&&CSPE[c.v]?CSPE[c.v].b:0;
+  if(bo){let o=ovr({a,role:b.role});for(let i=0;i<400&&o<Math.min(99,b.o+bo);i++){for(const k of AK)a[k]=Math.min(20,a[k]+.02);o=ovr({a,role:b.role})}}
+  const o=ovr({a,role:b.role}),S6=(x,y,w)=>Math.round(clamp((a[x]*w+a[y]*(1-w))*5.2-2,1,99));
+  return CCACHE[key]={...b,a,o,tier:c.v?c.v:tierN(o),st:[['VIT',S6('vit','kic',.7)],['TIR',S6('tir','fla',.7)],['PAS',S6('pas','lec',.7)],['DRI',S6('dri','bst',.7)],['AÉR',S6('aer','fla',.8)],['DÉF',S6('def','rot',.6)]]}}
+const cS=c=>{const b=cPool().ST[c.k];return b?{...b,tier:tierN(b.o)}:null};
+const cNote=c=>c.t==='s'?(cS(c)||{o:0}).o:(cP(c)||{o:0}).o;
+const cTierLbl=t=>CSPE[t]?CSPE[t].n:CTIER[t];
+function cVal(c){const o=cNote(c);let v=o<65?30+o:o<75?150+(o-65)*15:400+(o-75)*90;if(c.v)v*=2.5;if(c.t==='s')v*=.7;return Math.round(v/10)*10}
+
+/* ---------- sauvegarde ---------- */
+function cLoad(){if(CS)return CS;try{const o=JSON.parse(localStorage.getItem(CK));if(o&&o.v===1)CS=o}catch(e){}
+  if(!CS)CS={v:1,cr:2500,col:[],eq:{p:[null,null,null],s:{coach:null,assistant:null,analyst:null,psy:null}},sty:'mix',div:10,dv:{w:0,l:0,r:[]},sac:['depart'],hist:[],nid:1,seed:(Date.now()%2147480000)+97,st:{w:0,l:0,bp:0,bc:0,packs:0},adv:null};
+  return CS}
+function cSave(){try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}}
+/* le mode a son propre tirage : la carrière garde exactement le sien */
+function cR(fn){const sv=seed;seed=CS.seed;try{return fn()}finally{CS.seed=seed;seed=sv}}
+const cU=u=>CS.col.find(x=>x.u===u);
+
+/* ---------- packs ---------- */
+function cTire(q){let s=0;for(const k in q)s+=q[k];let r=rnd()*s;for(const k in q){r-=q[k];if(r<=0)return k}return Object.keys(q)[0]}
+function cDraw(sl){const P=cPool();
+  if(sl.t==='s'){const tr=cTire(sl.q);let l=P.st.filter(s=>tierN(s.o)===(tr==='rare'?'or':tr)&&(!sl.r||s.role===sl.r));if(!l.length)l=P.st.filter(s=>!sl.r||s.role===sl.r);return {t:'s',k:pick(l).k,v:''}}
+  const tr=cTire(sl.q),lo=TIERLO[tr],hi=TIERHI[tr];let l=P.pl.filter(p=>p.o>=lo&&p.o<=hi);if(!l.length)l=P.pl;
+  let w=0;const ws=l.map(p=>{const x=Math.pow(.86,p.o-lo);w+=x;return x});let r=rnd()*w,b=l[l.length-1];for(let i=0;i<l.length;i++){r-=ws[i];if(r<=0){b=l[i];break}}
+  let v='';if(sl.sp&&rnd()<sl.sp){const x=rnd();v=x<.7?'feu':x<.95||b.o<82?'mondial':'legende'}
+  return {t:'p',k:b.k,v}}
+function cOpen(id){const pk=cPk(id);if(!pk)return null;
+  const got=cR(()=>pk.c.map(cDraw));
+  const out=got.map(c=>{const dup=CS.col.some(x=>x.t===c.t&&x.k===c.k&&(x.v||'')===(c.v||''));const card={...c,u:'c'+(CS.nid++),nw:1};
+    if(dup){const v=cVal(card);CS.cr+=v;return {...card,dup:v}}CS.col.push(card);return card});
+  CS.st.packs++;out.sort((a,b)=>(a.t===b.t?0:a.t==='p'?-1:1)||cNote(a)-cNote(b));
+  cAuto(true);cSave();return out}
+function cBuy(id){const pk=cPk(id);if(!pk||pk.cache)return;if(CS.cr<pk.prix){toast(`Pas assez de crédits : il faut ${pk.prix.toLocaleString('fr-FR')} cr.`);return}
+  CS.cr-=pk.prix;cOuvrir(id)}
+function cOuvrir(id){const cards=cOpen(id);if(!cards)return;const best=cards.reduce((m,c)=>cRang(c)>cRang(m)?c:m,cards[0]);
+  CX.open={id,cards,best,step:cRang(best)>=3?0:9};try{SND.init();SND.tone(220,880,.5,.12)}catch(e){}render();if(CX.open.step===0)cTease()}
+/* rang d'éclat du pack : 0 bronze … 3 or rare, 4 spéciale, 5 légende (révélation en 3 temps pour les grosses cartes) */
+const cRang=c=>c.t==='s'?{bronze:0,argent:1,or:2,rare:2}[cS(c).tier]:c.v==='legende'?5:c.v?4:{bronze:0,argent:1,or:2,rare:3}[cP(c).tier];
+function cTease(){const o=CX.open;if(!o||o.step>=3)return;clearTimeout(o.tm);o.tm=setTimeout(()=>{if(CX.open!==o)return;o.step++;try{SND.tone(300+o.step*180,600+o.step*240,.35,.12)}catch(e){}if(o.step>=3)o.step=9;render();cTease()},1100)}
+
+/* ---------- équipe et collectif ---------- */
+function cEqP(){return CS.eq.p.map(u=>u&&cU(u)).filter(Boolean)}
+function cEqS(r){const u=CS.eq.s[r];return u?cU(u):null}
+function cLiens(ps){const out=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],l=[];let s=0;
+  if(a.club&&a.club===b.club){s+=50;l.push('même club')}if(a.nat&&a.nat!=='—'&&a.nat===b.nat){s+=25;l.push('même pays')}if(a.reg===b.reg){s+=12;l.push('même région')}out.push({a,b,s:Math.min(70,s),l})}return out}
+function cColl(ps,asst){if(ps.length<3)return {v:0,li:[],d:0};const li=cLiens(ps),d=new Set(ps.map(p=>p.role)).size;
+  return {v:Math.round(clamp(avg(li.map(x=>x.s))+(d===3?18:d===2?8:0)+(asst||4)*.6,0,100)),li,d}}
+/* sélection automatique : les 3 meilleurs joueurs (en privilégiant le collectif à note égale) et le meilleur staff de chaque rôle */
+function cAuto(seul){const P=CS.col.filter(c=>c.t==='p').sort((a,b)=>cNote(b)-cNote(a));
+  if(!seul||CS.eq.p.some(x=>!x||!cU(x))){const top=P.slice(0,8);let best=null,bs=-1;for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++){const t=[top[i],top[j],top[k]],ps=t.map(cP),sc=avg(ps.map(p=>p.o))*3+cColl(ps).v*.25;if(sc>bs){bs=sc;best=t}}
+    if(best)CS.eq.p=best.map(c=>c.u);else CS.eq.p=[0,1,2].map(i=>P[i]?P[i].u:null)}
+  for(const r of CRK)if(!seul||!CS.eq.s[r]||!cU(CS.eq.s[r])){const s=CS.col.filter(c=>c.t==='s'&&cS(c).role===r).sort((a,b)=>cNote(b)-cNote(a))[0];CS.eq.s[r]=s?s.u:null}}
+function cEquipe(){const ps=cEqP().map(cP),sk=r=>{const c=cEqS(r);return c?cS(c).skill:4};const coll=cColl(ps,sk('assistant'));
+  return {ps,coll,note:ps.length?Math.round(avg(ps.map(p=>p.o))):0,sk:{coach:sk('coach'),assistant:sk('assistant'),analyst:sk('analyst'),psy:sk('psy')},ok:ps.length===3}}
+
+/* ---------- match : un mini-monde au format de la carrière, branché le temps du match ---------- */
+function cSideW(W,id,sd){const t={id,name:sd.name,short:sd.short,col:sd.col,region:'EU',rep:50,roster:[],starters:[],role:{},tac:{tempo:1,press:1,boost:1,style:sd.sty||'mix',demo:1,kick:'std'},staffQ:sd.sk.coach,staff:{coach:null,assistant:null,analyst:null,psy:null,scouts:[]},pts:{sp:0,ss:0}};
+  for(const r of CRK){const sid=id+r;W.staff[sid]={id:sid,role:r,skill:sd.sk[r],judge:sd.sk[r],team:id};t.staff[r]=sid}
+  const ids=sd.ps.map((b,i)=>{const pid=id+'_'+i,a={...b.a},an=sd.sk.analyst*.04,ps=sd.sk.psy*.04;a.lec+=an;a.rot+=an;a.def+=an;a.sgf+=ps;a.cst+=ps;for(const k of AK)a[k]=Math.min(20.5,a[k]);
+    W.players[pid]={id:pid,name:b.name,nat:b.nat,region:b.reg,role:b.role,a,pot:10,age:22,team:id,mor:clamp(52+sd.sk.psy*2.2,5,100),fat:8,tilt:8,traits:[],chem:{},nz:AK.map(()=>0),ss:{gp:0,g:0,as:0,sv:0,sh:0,mvp:0},car:{gp:0,g:0,t:0}};return pid});
+  const li=cLiens(sd.ps);let n=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(15+li[n++].s*.9+sd.sk.assistant,0,100);W.players[ids[i]].chem[ids[j]]=c;W.players[ids[j]].chem[ids[i]]=c}
+  t.roster=ids.slice();t.starters=ids.slice();W.teams[id]=t;return t}
+function cWith(W,fn){const S0=S;S=W;try{return fn()}finally{S=S0}}
+function cMonSide(){const e=cEquipe();return {name:PROF.ps||'Mon équipe',short:(PROF.ps||'MOI').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps:e.ps,sk:e.sk,sty:CS.sty}}
+/* adversaire de division : 3 cartes autour de la note visée, parfois un trio du même club */
+const CPSEU=['Turbo','Nitro','Kaz','Mika','Zed','Orion','Pixel','Rook','Sly','Vega','Juno','Blitz','Echo','Fawk','Gizmo','Haze','Ivy','Jett','Koda','Lux'];
+function cAdv(d){return cR(()=>{const P=cPool(),tg=56+(10-d)*3.6;let ps;
+  if(rnd()<.35){const cl={};for(const p of P.pl)if(p.club)(cl[p.club]=cl[p.club]||[]).push(p);const ok=Object.values(cl).filter(l=>l.length>=3&&Math.abs(avg(l.slice(0,3).map(p=>p.o))-tg)<5);if(ok.length)ps=pick(ok).slice(0,3).map(p=>({k:p.k,v:''}))}
+  if(!ps){let w=5,l=[];while(l.length<6&&w<40){l=P.pl.filter(p=>Math.abs(p.o-tg)<=w);w+=3}const pk=[];while(pk.length<3&&l.length){const x=l.splice(Math.floor(rnd()*l.length),1)[0];pk.push(x)}ps=pk.map(p=>({k:p.k,v:''}))}
+  if(d<=3&&rnd()<.5)ps[ri(0,2)].v=rnd()<.8?'feu':'mondial';
+  const sk={};for(const r of CRK)sk[r]=clamp(Math.round(3+(10-d)*1.6+gauss()),3,20);
+  const nm=pick(CPSEU)+pick(['','_77','RL','x','Pro','42','GG','.exe']),h=ri(0,359);
+  return {name:nm,short:nm.slice(0,4).toUpperCase(),col:[`hsl(${h} 70% 50%)`,`hsl(${(h+30)%360} 60% 22%)`],c:ps,sk,sty:pick(['pass','mix','solo','aer'])}})}
+const cAdvSide=a=>({name:a.name,short:a.short,col:a.col,ps:a.c.map(cP).filter(Boolean),sk:a.sk,sty:a.sty});
+/* code d'équipe : ce qu'il faut pour rejouer l'équipe d'un ami chez soi (cartes, staff, style), rien d'autre */
+function cCode(){const e=cEquipe();const o={n:PROF.ps||'Ami',c:cEqP().map(c=>[c.k,c.v||'']),s:CRK.map(r=>{const c=cEqS(r);return c?c.k:''}),y:CS.sty};
+  return 'RLMC1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1.'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(6)))));const P=cPool();
+  if(!Array.isArray(o.c)||o.c.length!==3||!o.c.every(x=>P.P[x[0]]&&(!x[1]||CSPE[x[1]])))return null;const sk={};CRK.forEach((r,i)=>{const b=P.ST[(o.s||[])[i]];sk[r]=b&&b.role===r?b.skill:4});
+  const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||''})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',ami:1}}catch(e){return null}}
+
+function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
+  const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
+  const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
+  const g=cR(()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));
+  CX.m={g,W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1};
+  if(direct){cR(()=>{while(!g.done)g.step()});cFin();return}
+  CX.view='match';render()}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cR(()=>{while(!g.done)g.step()});cWith(m.W,()=>postGame(g,{}));try{VOX.stop();SND.end(g)}catch(e){}
+  const win=g.sc[0]>g.sc[1],d=CS.div;let gain=0,msg=[];
+  CS.st[win?'w':'l']++;CS.st.bp+=g.sc[0];CS.st.bc+=g.sc[1];
+  if(m.mode==='div'){gain=win?300+(10-d)*70:120+(10-d)*20;CS.dv.r.push(win?'V':'D');CS.dv[win?'w':'l']++;CS.adv=null;
+    if(CS.dv.r.length>=5){const w=CS.dv.w;if(w>=3&&d>1){CS.div--;const pk=d>=6?'argent':'or';CS.sac.push(pk);msg.push(`Montée en division ${CS.div} ! ${cPk(pk).n} offert.`)}
+      else if(w>=3&&d===1){CS.sac.push('premium');msg.push('Titre de division 1 conservé ! Pack Or premium offert.')}
+      else if(w<=1&&d<10){CS.div++;msg.push(`Descente en division ${CS.div}.`)}else msg.push(`Maintien en division ${d}.`);CS.dv={w:0,l:0,r:[]}}}
+  else gain=win?150:50;
+  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d});if(CS.hist.length>12)CS.hist.length=12;
+  m.res={win,gain,msg,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
+  cSave();CX.view='fin';render()}
+function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
+  if(!m.ev||ts-m.t0>=m.dur){const ev=cR(()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
+    if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/m.speed);RD.spd=m.speed;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
+    rdEvent(ev,m.dur,ts);if(ev.kind==='goal'&&G3.ok)m.dur=RD.bdur+(m.speed<4?1300+3100/.55+600:1600);m.feed.push(ev);cHud(ev);
+    if(m.g.done){m.end=ts+m.dur}}
+  if(m.end&&ts>=m.end){cFin();return}
+  rdFrame(cv,ts);m.raf=requestAnimationFrame(cLoop)}
+function cHud(ev){const a=$('#cxA');if(a){a.textContent=ev.sc[0];$('#cxB').textContent=ev.sc[1];$('#cxClk').textContent=ev.tEnd>300?'+'+fmtT(ev.tEnd-300):fmtT(300-ev.tEnd);$('#cxOt').textContent=CX.m.g.ot?'PROLONGATION':''}
+  const f=$('#cxFeed');if(f){const d=document.createElement('div');if(ev.goal>=0)d.className=ev.goal===0?'gb':'go2';const l=ev.cast&&ev.cast.find(x=>!x.c);d.textContent=l?l.txt:ev.txt;f.prepend(d);while(f.children.length>5)f.lastChild.remove()}
+  const bn=$('#cxBan');if(bn&&ev.kind==='goal'){bn.innerHTML=`<div class="${ev.goal===0?'b':'o'}">BUT !<span>${esc(ev.act?ev.act.p.name:'')}</span></div>`;const el=bn.firstChild;setTimeout(()=>{if(el.parentNode)el.remove()},2400)}}
+
+/* ---------- affichage des cartes ---------- */
+function carteHtml(c,sz,attrs){sz=sz||'m';attrs=attrs||'';
+  if(!c)return `<div class="kc kc-${sz} kc-vide" ${attrs}><span>+</span></div>`;
+  const nv=c.nw?'<span class="kc-new" title="Nouvelle carte">Nouveau</span>':'';
+  if(c.t==='s'){const s=cS(c);if(!s)return '';const [rn,ik]=CROLE[s.role];
+    return `<div class="kc kc-${sz} k-${s.tier} kc-staff" ${attrs}><div class="kc-top"><b class="kc-o">${s.o}</b><span class="kc-r">STAFF</span><span class="kc-nat">${esc(s.nat)}</span></div>
+    <div class="kc-av kc-ic">${ic(ik,sz==='s'?26:40)}</div><div class="kc-nm">${esc(s.name)}</div><div class="kc-role">${rn}</div><div class="kc-eff">Niveau ${s.skill}/20</div>${nv}</div>`}
+  const p=cP(c);if(!p)return '';
+  return `<div class="kc kc-${sz} k-${p.tier}${p.tier==='rare'?' k-or':''}" ${attrs}><div class="kc-top"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span><span class="kc-nat">${esc(p.nat)}</span><span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},sz==='s'?18:24)}</span></div>
+  <div class="kc-av">${face('k'+p.k,p.col,sz==='s'?44:sz==='l'?84:62,1)}</div><div class="kc-nm">${esc(p.name)}</div>
+  <div class="kc-st">${p.st.map(([k,v])=>`<span><b>${v}</b>${k}</span>`).join('')}</div>${c.v?`<div class="kc-sp">${CSPE[c.v].n}</div>`:''}${nv}</div>`}
+const cTierChip=t=>`<span class="kchip k-${t}">${cTierLbl(t)}</span>`;
+function cPackArt(pk,big){const col={bronze:'bronze',argent:'argent',or:'or',premium:'rare',staff:'argent',depart:'or'}[pk.id];
+  return `<div class="kpack k-${col}${big?' big':''}"><span class="kpack-l">RL<b>MANAGER</b></span><span class="kpack-n">${esc(pk.n.replace('Pack ',''))}</span><span class="kpack-c">${pk.c.length} cartes</span></div>`}
+function cChances(pk){let g=0,sp=0;for(const s of pk.c){if(s.t!=='p')continue;const tot=Object.values(s.q).reduce((a,b)=>a+b,0);const go=((s.q.or||0)+(s.q.rare||0))/tot;g=1-(1-g)*(1-go);sp=1-(1-sp)*(1-(s.sp||0))}
+  return `Au moins un Or : ${Math.round(g*100)} % · spéciale : ${sp?Math.max(1,Math.round(sp*100))+' %':'non'}`}
+
+/* ---------- écrans ---------- */
+function renderCartes(){cLoad();cPool();document.documentElement.style.setProperty('--club','#b06cff');
+  if(CX.view==='match'&&CX.m&&!CX.m.res){cMatchView();return}
+  if(CX.view==='fin'&&CX.m&&CX.m.res){cFinView();return}
+  CX.view='hub';
+  const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['collec','Collection','star'],['jouer','Jouer','play']];
+  const corps={equipe:cVEquipe,packs:cVPacks,collec:cVCollec,jouer:cVJouer}[CX.tab]();
+  $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}
+  <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">RL<b>MANAGER</b></span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
+  <div class="kx-pills"><span class="kx-pill">${ic('star',16)} Division ${CS.div}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
+  <nav class="kx-tabs" role="tablist">${T.map(([k,l,i],j)=>`<button role="tab" aria-selected="${CX.tab===k}" class="${CX.tab===k?'on':''}" data-x="tab" data-v="${k}">${ic(i,18)} ${l}${k==='packs'&&n?` <span class="n">${n}</span>`:''}<kbd>${j+1}</kbd></button>`).join('')}</nav>
+  <main class="kx-m">${corps}</main>${CX.open?cOpenHtml():''}</div>`;
+  sizeCanvas();startDemo()}
+function cVEquipe(){const e=cEquipe(),pc=CS.eq.p.map(u=>u&&cU(u));
+  const slots=pc.map((c,i)=>`<div class="kx-slot s${i}">${carteHtml(c,'l',`data-x="choix" data-v="p${i}" role="button" tabindex="0" aria-label="${c?'Changer '+esc(cP(c).name):'Choisir un joueur'}"`)}</div>`).join('');
+  const st=CRK.map(r=>{const c=cEqS(r);return `<div class="kx-sslot"><div class="tiny mute">${CROLE[r][0]}</div>${carteHtml(c,'s',`data-x="choix" data-v="${r}" role="button" tabindex="0" aria-label="${CROLE[r][0]}"`)}</div>`}).join('');
+  const li=e.coll.li.map(x=>`<li><b>${esc(x.a.name)}</b> et <b>${esc(x.b.name)}</b> : ${x.l.length?x.l.join(', '):'aucun lien'} <span class="mute">(+${x.s})</span></li>`).join('');
+  const eff=CRK.map(r=>`<li>${ic(CROLE[r][1],16)} <b>${CROLE[r][0]}</b> (niveau ${e.sk[r]}) : ${CROLE[r][2].toLowerCase()}</li>`).join('');
+  return `<div class="kx-eq"><section class="kx-terrain" aria-label="Titulaires">${slots}<div class="kx-staffrow">${st}</div></section>
+  <aside class="kx-pan"><div class="kx-kpis"><div><span>Note d’équipe</span><b>${e.note||'–'}</b></div><div><span>Collectif</span><b class="${e.coll.v>=60?'good':e.coll.v<30?'bad':''}">${e.ok?e.coll.v:'–'}</b><i style="--p:${e.coll.v}%"></i></div></div>
+  <h3>Liens entre titulaires</h3><ul class="kx-li">${li||'<li class="mute">Placez 3 joueurs pour voir leurs liens.</li>'}</ul>
+  <p class="tiny mute">Même club +50, même pays +25, même région +12, trois rôles différents +18. Le collectif rend les passes et la rotation plus fiables en match.</p>
+  <h3>Style de jeu</h3>${`<div class="seg">${CSTY.map(([v,n])=>`<button class="${CS.sty===v?'on':''}" data-x="sty" data-v="${v}">${n}</button>`).join('')}</div>`}
+  <h3>Staff</h3><ul class="kx-li">${eff}</ul>
+  <div class="row"><button class="btn g" data-x="auto">${ic('bolt',16)} Équipe auto</button><button class="go" data-x="tab" data-v="jouer">Jouer ${ic('arrow',18)}</button></div></aside></div>`}
+function cVPacks(){const sac=CS.sac.map((id,i)=>`<button class="kx-sac" data-x="ouvrir" data-v="${i}">${cPackArt(cPk(id))}<b>${esc(cPk(id).n)}</b><span class="go s">Ouvrir</span></button>`).join('');
+  return `${sac?`<h2 class="kx-h2">Mes packs à ouvrir</h2><div class="kx-sacs">${sac}</div>`:''}<h2 class="kx-h2">Boutique de packs</h2>
+  <div class="kx-packs">${CPACK.filter(p=>!p.cache).map(p=>`<div class="kx-pk">${cPackArt(p,1)}<div class="kx-pk-i"><h3>${esc(p.n)}</h3><p class="small">${esc(p.d)}</p><p class="tiny mute">${cChances(p)}</p>
+  <button class="go" data-x="acheter" data-v="${p.id}" ${CS.cr<p.prix?'aria-disabled="true"':''}>${p.prix.toLocaleString('fr-FR')} cr</button></div></div>`).join('')}</div>
+  <p class="small mute">Gagnez des crédits en match (division ou défi entre amis). Un doublon est revendu tout seul.</p>`}
+function cVCollec(){const f=CX.f,P=CS.col.filter(c=>f==='tous'||(f==='staff'?c.t==='s':c.t==='p'&&(f==='joueurs'||(c.v?'spe':cP(c).tier==='rare'?'or':cP(c).tier)===f)));
+  P.sort((a,b)=>(a.t===b.t?0:a.t==='p'?-1:1)||cNote(b)-cNote(a));const eq=new Set([...CS.eq.p,...Object.values(CS.eq.s)]);
+  const F=[['tous','Toutes'],['joueurs','Joueurs'],['staff','Staff'],['bronze','Bronze'],['argent','Argent'],['or','Or'],['spe','Spéciales']];
+  return `<div class="kx-colh"><div class="seg">${F.map(([v,n])=>`<button class="${f===v?'on':''}" data-x="filtre" data-v="${v}">${n}</button>`).join('')}</div><span class="small mute">${CS.col.length} cartes · ${CS.col.filter(c=>c.t==='p').length} joueurs</span></div>
+  <div class="kx-grid">${P.map(c=>`<div class="kx-gc${eq.has(c.u)?' eq':''}">${carteHtml(c,'m',`data-x="fiche" data-v="${c.u}" role="button" tabindex="0"`)}${eq.has(c.u)?'<span class="kx-tag">Dans l’équipe</span>':''}</div>`).join('')||'<p class="mute">Aucune carte ici. Ouvrez des packs !</p>'}</div>`}
+function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
+  const pips=[0,1,2,3,4].map(i=>{const r=CS.dv.r[i];return `<span class="kx-pip ${r==='V'?'v':r==='D'?'d':''}">${r||i+1}</span>`}).join('');
+  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?' <span class="mute">(ami)</span>':` <span class="mute">(div. ${h.d})</span>`}</li>`).join('');
+  return `<div class="kx-jouer"><section class="kx-box"><div class="ctag cy">Divisions en ligne</div><h2>Division ${CS.div}</h2>
+  <p class="small mute">Saison de 5 matchs contre les équipes d’autres managers : 3 victoires pour monter, 1 ou moins pour descendre.</p><div class="kx-pips">${pips}</div>
+  <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">collectif ${e.ok?e.coll.v:'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
+  <div class="kx-adv">${a.c.map(c=>carteHtml(c,'s')).join('')}</div>
+  <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
+  <p class="tiny mute">Victoire : ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite : ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée : un pack offert.</p></section>
+  <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
+  <p class="small mute">Envoyez votre code d’équipe à un ami ; collez le sien pour jouer contre son équipe (elle est dirigée par l’ordinateur).</p>
+  <div class="row"><button class="btn" data-x="code">${ic('link',16)} Copier mon code d’équipe</button></div>
+  <textarea id="kxCode" rows="3" placeholder="Collez ici le code d’équipe de votre ami (RLMC1.…)" aria-label="Code d’équipe d’un ami"></textarea>
+  <button class="go" data-x="ami">${ic('play',18)} Défier cette équipe</button>
+  <h3 style="margin-top:14px">Derniers matchs</h3><ul class="kx-li">${hist||'<li class="mute">Aucun match pour l’instant.</li>'}</ul>
+  <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. Le jeu en direct contre un autre manager viendra avec un serveur en ligne.</p></section></div>`}
+function cOpenHtml(){const o=CX.open,pk=cPk(o.id),b=o.best;
+  if(o.step<3){const p=b.t==='p'?cP(b):null,tier=b.t==='p'?p.tier:cS(b).tier;
+    const indice=o.step===0?`<div class="kx-ind">${cPackArt(pk,1)}</div>`:o.step===1?`<div class="kx-ind big d">${esc(p?p.nat:cS(b).nat)}</div>`:`<div class="kx-ind">${p?crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},140):ic('staff',120)}<div class="d">${esc(p?p.club||'Agent libre':'Staff')}</div></div>`;
+    return `<div class="kx-open tease k-${tier}" data-x="vite" role="dialog" aria-label="Ouverture du pack">${indice}<div class="kx-ray"></div><p class="small">Cliquez pour tout révéler</p></div>`}
+  return `<div class="kx-open" role="dialog" aria-label="Contenu du pack"><h2>${esc(pk.n)}</h2><div class="kx-rev">${o.cards.map((c,i)=>`<div class="kx-rc" style="--i:${i}">${carteHtml(c,'m')}${c.dup?`<span class="kx-dup">Doublon · +${c.dup} cr</span>`:''}</div>`).join('')}</div>
+  <div class="row" style="justify-content:center"><button class="go" data-x="fermer">Continuer ${ic('arrow',18)}</button>${CS.sac.length?`<button class="btn g" data-x="ouvrir" data-v="0">Ouvrir le pack suivant (${CS.sac.length})</button>`:''}</div></div>`}
+function cMatchView(){const m=CX.m;MUS.stop();
+  $('#app').innerHTML=`<div class="accueil kx kx-live"><div class="acc-fond"><canvas id="cv"></canvas></div>
+  <div class="kx-bug"><div class="bt b">${esc(m.A.short)}</div><div class="bs" id="cxA">0</div><div class="bc"><span id="cxClk">5:00</span><small id="cxOt"></small></div><div class="bs" id="cxB">0</div><div class="bt o">${esc(m.B.short)}</div></div>
+  <div class="kx-ban" id="cxBan"></div><div class="kx-feed" id="cxFeed" aria-live="polite"></div>
+  <div class="kx-ctl">${`<div class="seg">${[['auto','Derrière la voiture'],['tv','Vue TV']].map(([v,n])=>`<button class="${(G3.cam3||'auto')===v?'on':''}" data-x="cam" data-v="${v}">${n}</button>`).join('')}</div>`}<div class="seg">${[1,2,4].map(v=>`<button class="${m.speed===v?'on':''}" data-x="vitesse" data-v="${v}">×${v}</button>`).join('')}</div><button class="btn g s" data-x="finir">Finir le match</button></div></div>`;
+  sizeCanvas();if(G3.idle){cancelAnimationFrame(G3.idle);G3.idle=0}
+  RD.teams=[{id:'cA',name:m.A.name,short:m.A.short,col:m.A.col},{id:'cB',name:m.B.name,short:m.B.short,col:m.B.col}];
+  rdSet(kickPos(m.g));RD.t=0;RD.first=true;cancelAnimationFrame(m.raf);m.raf=requestAnimationFrame(cLoop)}
+function cFinView(){const m=CX.m,r=m.res,g=m.g;
+  $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}<div class="acc-panneau setup kx-fin">
+  <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':'Division '+(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${g.sc[0]} – ${g.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
+  <p>Contre <b>${esc(m.adv.name)}</b>.${r.mvp?` Homme du match : <b>${esc(r.mvp)}</b>.`:''}</p>
+  <table class="kx-tab"><tr><th>Joueur</th><th>Buts</th><th>Passes</th><th>Arrêts</th><th>Note</th></tr>${r.stats.map(s=>`<tr><td>${esc(s.n)}</td><td>${s.g}</td><td>${s.as}</td><td>${s.sv}</td><td>${s.rt.toFixed(1).replace('.',',')}</td></tr>`).join('')}</table>
+  <p class="kx-gain">+${r.gain.toLocaleString('fr-FR')} crédits</p>${r.msg.map(x=>`<p class="good"><b>${esc(x)}</b></p>`).join('')}
+  <button class="go" data-x="apres" style="justify-content:center">Continuer ${ic('arrow',18)}</button></div></div>`;
+  sizeCanvas();startDemo()}
+function cChoixModal(slot){const isP=slot[0]==='p'&&slot.length===2,i=isP?+slot[1]:-1;
+  const l=CS.col.filter(c=>isP?c.t==='p'&&!CS.eq.p.some((u,j)=>j!==i&&u&&cU(u)&&cU(u).k===c.k):c.t==='s'&&cS(c).role===slot).sort((a,b)=>cNote(b)-cNote(a));
+  modal(`<div class="kx-choix"><div class="row" style="justify-content:space-between"><h2>${isP?'Choisir un titulaire':'Choisir : '+CROLE[slot][0]}</h2><button class="btn g s" data-a="close">Fermer</button></div>
+  <div class="kx-grid">${l.map(c=>`<div class="kx-gc">${carteHtml(c,'s',`data-x="pose" data-v="${slot}" data-u="${c.u}" role="button" tabindex="0"`)}</div>`).join('')||'<p class="mute">Aucune carte disponible : ouvrez des packs.</p>'}</div></div>`)}
+function cFiche(u){const c=cU(u);if(!c)return;const eq=[...CS.eq.p,...Object.values(CS.eq.s)].includes(u);c.nw=0;cSave();
+  const p=c.t==='p'?cP(c):null,s=c.t==='s'?cS(c):null;
+  const info=p?`<p><b>${esc(p.name)}</b> · ${ROLES[p.role].n} · ${esc(p.club||'Agent libre')} · ${esc(p.nat)} · ${REG[p.reg].n}</p><div class="kx-attr">${ATTR.map(([k,n])=>`<span><i>${esc(n)}</i><b class="${acls(p.a[k])}">${Math.round(p.a[k])}</b></span>`).join('')}</div>`
+    :`<p><b>${esc(s.name)}</b> · ${CROLE[s.role][0]} · niveau ${s.skill}/20</p><p class="small">${CROLE[s.role][2]}.</p>`;
+  modal(`<div class="kx-fiche">${carteHtml(c,'l')}<div><div class="row" style="justify-content:space-between">${cTierChip(p?p.tier:s.tier)}<button class="btn g s" data-a="close">Fermer</button></div>${info}
+  <button class="btn" data-x="vendre" data-v="${u}" ${eq?'aria-disabled="true" title="Retirez-la d’abord de l’équipe"':''}>Vendre rapidement · +${cVal(c).toLocaleString('fr-FR')} cr</button>${eq?'<p class="tiny mute">Carte dans votre équipe : remplacez-la avant de la vendre.</p>':''}</div></div>`)}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!el||UI.menu!=='multi')return;const a=el.dataset.x,v=el.dataset.v;
+  const H={
+    retour:()=>{UI.menu='main';CX.tab='equipe';render()},
+    tab:()=>{CX.tab=v;render();const b=document.querySelector('.kx-tabs .on');if(b)b.focus({preventScroll:true})},
+    acheter:()=>cBuy(v),
+    ouvrir:()=>{const id=CS.sac.splice(+v,1)[0];if(id)cOuvrir(id)},
+    vite:()=>{if(CX.open){clearTimeout(CX.open.tm);CX.open.step=9;render()}},
+    fermer:()=>{CX.open=null;render()},
+    auto:()=>{cAuto(false);cSave();render();toast('Équipe composée avec vos meilleures cartes.')},
+    sty:()=>{CS.sty=v;cSave();render()},
+    choix:()=>cChoixModal(v),
+    pose:()=>{const u=el.dataset.u;if(v[0]==='p'&&v.length===2){const i=+v[1],j=CS.eq.p.indexOf(u);if(j>=0)CS.eq.p[j]=CS.eq.p[i];CS.eq.p[i]=u}else CS.eq.s[v]=u;const c=cU(u);if(c)c.nw=0;cSave();modal('');render()},
+    filtre:()=>{CX.f=v;render()},
+    fiche:()=>cFiche(v),
+    vendre:()=>{const c=cU(v);if(!c)return;if([...CS.eq.p,...Object.values(CS.eq.s)].includes(v)){toast('Cette carte est dans votre équipe.');return}const g=cVal(c);CS.col=CS.col.filter(x=>x.u!==v);CS.cr+=g;cSave();modal('');render();toast(`Carte vendue : +${g.toLocaleString('fr-FR')} crédits.`)},
+    jouer:()=>{SND.init();cMatch(CS.adv||(CS.adv=cAdv(CS.div)),'div',v==='divd')},
+    code:()=>{const c=cCode();const ta=$('#kxCode');navigator.clipboard?.writeText(c).then(()=>toast('Code d’équipe copié : envoyez-le à votre ami.'),()=>{if(ta){ta.value=c;ta.select()}toast('Copie bloquée : le code est dans le champ.')})},
+    ami:()=>{const o=cDecode(($('#kxCode')||{}).value);if(!o){toast('Code d’équipe invalide.');return}SND.init();cMatch(o,'ami',false)},
+    cam:()=>{G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+    vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+    finir:()=>cFin(),
+    apres:()=>{CX.view='hub';CX.m=null;CX.tab='jouer';render()}};
+  (H[a]||(()=>{}))()});
+document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
+  if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else{UI.menu='main';render()}return}
+  if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer'][+e.key-1];render()}},true);
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP};
