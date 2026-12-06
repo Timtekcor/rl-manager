@@ -3,13 +3,14 @@
 // (3c3, 2c2, 1c1) restent dans des bornes raisonnables.
 // Lancer : node tests/test-saison.js   (besoin de : npm i playwright three@0.128.0)
 // Options : SAISONS=2 GRAINES=3 node tests/test-saison.js
-// Les mesures sont écrites dans test-captures/saison.json.
+// Les mesures sont écrites dans test-captures/saison.json (ou dans SORTIE=chemin.json).
+// JEU_DIR=dossier lance le jeu d'un autre dossier (utilisé par le rapport d'équilibrage, ticket #118).
 const {chromium} = require('playwright');
 const fs = require('fs'), path = require('path');
 
-const RACINE = path.resolve(__dirname, '..');
-const CAPTURES = path.join(RACINE, 'test-captures');
-fs.mkdirSync(CAPTURES, {recursive: true});
+const RACINE = path.resolve(process.env.JEU_DIR || path.join(__dirname, '..'));
+const SORTIE = path.resolve(process.env.SORTIE || path.join(__dirname, '..', 'test-captures', 'saison.json'));
+fs.mkdirSync(path.dirname(SORTIE), {recursive: true});
 const SAISONS = +process.env.SAISONS || 2;
 const GRAINES = [11, 4242, 987654].slice(0, +process.env.GRAINES || 3);
 
@@ -47,7 +48,7 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
   const resultats = [];
   for (const graine of GRAINES) {
     const r = await page.evaluate(({graine, saisons}) => {
-      /* global seed, S, newWorld, teamOvr */
+      /* global seed, S, newWorld, teamOvr, U, UPG */
       seed = graine; S = null; newWorld();
       const note = () => {
         const ps = Object.values(S.players).filter(p => p.team);
@@ -69,20 +70,42 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
       let v = 0;
       for (let i = 0; i < 150; i++) if (RLM.game(parNote[0], parNote[parNote.length - 1])) v++;
       // Carrière avec la 8e équipe EU, saisons simulées sans aucune gestion.
-      const equipe = eu[7];
+      // depense = vrai : on achète en plus chaque semaine toutes les améliorations possibles pour les titulaires
+      // (par le vrai bouton du jeu), pour mesurer combien de note l'argent peut acheter.
+      const carriere = depense => {
+        if (depense) { seed = graine; S = null; newWorld(); }
+        const eq = Object.values(S.teams).filter(t => t.region === 'EU').sort((a, b) => b.rep - a.rep)[7];
+        RLM.startCareer(eq.id, {man: 'Test'});
+        // Les titulaires de départ, suivis même s'ils changent d'équipe (un joueur retraité est ignoré).
+        const tit = U().starters.map(id => ({id, note: RLM.ovr(S.players[id]), upg: S.players[id].upg || 0}));
+        const budget0 = S.budget, s0 = S.season;
+        const acheter = () => {
+          for (const id of U().starters) {
+            const b = document.createElement('button');
+            b.dataset.a = 'upg'; b.dataset.id = id; document.body.appendChild(b); b.click(); b.remove();
+          }
+        };
+        let garde = 0;
+        while (S.season < s0 + saisons && garde++ < 2000) {
+          if (RLM.userMatch()) { RLM.simRest(); continue; }
+          if (depense) acheter();
+          RLM.advance();
+        }
+        const restants = tit.filter(t => S.players[t.id]);
+        const gain = restants.reduce((s, t) => s + RLM.ovr(S.players[t.id]) - t.note, 0) / Math.max(1, restants.length);
+        let achats = 0, paliers = 0;
+        for (const t of restants) for (let i = t.upg; i < (S.players[t.id].upg || 0); i++) { achats += UPG.cost[i]; paliers++; }
+        return {eq, s0, budget0, gainTitulaires: gain, achats, paliers};
+      };
       const note0 = note();
-      RLM.startCareer(equipe.id, {man: 'Test'});
-      const budget0 = S.budget, s0 = S.season;
-      let garde = 0;
-      while (S.season < s0 + saisons && garde++ < 2000) {
-        if (RLM.userMatch()) { RLM.simRest(); continue; }
-        RLM.advance();
-      }
+      const c = carriere(false);
+      const equipe = c.eq, budget0 = c.budget0, s0 = c.s0;
       const tournois = S.hist.filter(h => h.s < s0 + saisons).map(h => h.name);
+      const mesuresMonde = {budgetFin: Math.round(S.budget), budgetFinSurDebut: S.budget / budget0, noteMoyenneMonde: note(), derivNoteMonde: note() - note0, saisonsFinies: S.season - s0};
+      const d = carriere(true);
       return {
-        graine, equipe: equipe.name, saisonsFinies: S.season - s0,
-        budgetDepart: budget0, budgetFin: Math.round(S.budget), budgetFinSurDebut: S.budget / budget0,
-        noteMoyenneMonde: note(), derivNoteMonde: note() - note0,
+        graine, equipe: equipe.name, budgetDepart: budget0, ...mesuresMonde,
+        gainTitulairesSansGestion: c.gainTitulaires, gainTitulairesAvecAchats: d.gainTitulaires, depenseAmeliorations: d.achats, paliersAchetes: d.paliers,
         meilleureContreDerniere: v / 150, formats,
         tournoisJoues: tournois.length,
         open2c2: tournois.filter(n => /2c2/.test(n)).length, open1c1: tournois.filter(n => /1c1/.test(n)).length,
@@ -105,14 +128,16 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
     }
   }
 
-  fs.writeFileSync(path.join(CAPTURES, 'saison.json'), JSON.stringify({saisons: SAISONS, bornes: BORNES, resultats}, null, 2));
+  fs.writeFileSync(SORTIE, JSON.stringify({saisons: SAISONS, bornes: BORNES, resultats, fautes, erreurs}, null, 2));
   console.log(`Équilibrage sur ${SAISONS} saison(s), ${GRAINES.length} monde(s) :`);
   for (const r of resultats) {
     const f = r.formats;
     console.log(`• graine ${r.graine} (${r.equipe}) : budget ${Math.round(r.budgetDepart / 1000)} → ${Math.round(r.budgetFin / 1000)} k€, ` +
       `note moyenne ${r.noteMoyenneMonde.toFixed(1)} (${r.derivNoteMonde >= 0 ? '+' : ''}${r.derivNoteMonde.toFixed(1)}), ` +
       `buts 3c3/2c2/1c1 ${f['3c3'].buts.toFixed(2)}/${f['2c2'].buts.toFixed(2)}/${f['1c1'].buts.toFixed(2)}, ` +
-      `meilleure contre dernière ${(r.meilleureContreDerniere * 100).toFixed(0)} %`);
+      `meilleure contre dernière ${(r.meilleureContreDerniere * 100).toFixed(0)} %, ` +
+      `titulaires ${r.gainTitulairesSansGestion >= 0 ? '+' : ''}${r.gainTitulairesSansGestion.toFixed(1)} sans gestion, ` +
+      `${r.gainTitulairesAvecAchats >= 0 ? '+' : ''}${r.gainTitulairesAvecAchats.toFixed(1)} en achetant toutes les améliorations (${r.paliersAchetes} paliers, ${Math.round(r.depenseAmeliorations / 1000)} k€)`);
   }
   if (erreurs.length) console.log('\nErreurs dans la console :\n- ' + erreurs.join('\n- '));
   if (fautes.length) console.log('\nHors bornes :\n- ' + fautes.join('\n- '));
