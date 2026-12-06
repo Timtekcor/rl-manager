@@ -126,9 +126,27 @@ function advance(){
   if(S.event){UI.tab='comp';render();toast('Terminez d’abord le tournoi en cours.');return}
   weekly();S.week++;
   if(S.week>20)newSeason();
+  if(S.fired&&!S.chomage)licencie();
   const info=wk(S.week);if(info.ev)startEvent(info);
   save();if(S.event)UI.tab='comp';render();
 }
+
+/* ---------- licenciement (#74) : offres d'autres clubs ou fin de partie, plus de « mode libre » ---------- */
+function licencie(){const u=U();
+  const pool=Object.values(S.teams).filter(t=>t.id!==S.user).sort((a,b)=>(a.rep>u.rep)-(b.rep>u.rep)||(a.region!==u.region)-(b.region!==u.region)||(a.rep>u.rep?a.rep-b.rep:b.rep-a.rep));
+  const offers=[];for(const t of pool){if(offers.length>=3)break;if(rnd()<.7)offers.push(t.id)}
+  S.chomage={from:S.user,offers};S.fired=true;
+  const m=S.inbox.find(x=>x.title==='Vous êtes licencié');const txt=`Le propriétaire de ${u.name} a perdu confiance. ${offers.length?`${offers.length} club${offers.length>1?'s vous proposent':' vous propose'} un poste : choisissez votre prochain défi ou terminez votre carrière.`:'Aucun club ne vous propose de poste pour l’instant : votre carrière s’arrête ici.'}`;
+  if(m)m.body=txt;else newsAdd('Vous êtes licencié',txt);
+  save()}
+function prendrePoste(tid){const old=U(),t=S.teams[tid];if(!S.chomage||!S.chomage.offers.includes(tid)||!t)return;
+  t.staff=old.staff;delete old.staff;for(const id of [t.staff.coach,t.staff.assistant,t.staff.analyst,t.staff.psy,...t.staff.scouts])if(id&&S.staff[id])S.staff[id].team=t.id;
+  t.tac=t.tac||{tempo:1,press:1,boost:1,style:'mix',demo:1,kick:'std'};
+  S.user=tid;S.budget=t.budget;S.board={conf:55,obj:objFor(t.rep)};S.chomage=null;S.fired=false;
+  for(const id of t.roster)S.know[id]=100;fixStarters(t);fillAI(old);
+  newsAdd(`Bienvenue chez ${t.name}`,`Nouveau départ ! Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Votre staff vous a suivi.`);
+  UI.tab='home';save();render();toast(`Vous êtes le nouveau manager de ${t.name}.`)}
+function finCarriere(){if(!S.chomage)return;S.chomage.fin=true;save();render()}
 
 /* ---------- game start ---------- */
 function startCareer(tid,opts){

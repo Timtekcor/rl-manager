@@ -160,6 +160,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     neg:()=>{S.neg=0;negModal(id,el.dataset.r==='1')},
     offer:()=>doOffer(id,el.dataset.r==='1'),
     renew1:()=>renew1(id),
+    jobTake:()=>prendrePoste(id),
+    jobEnd:()=>finCarriere(),
     releaseP:()=>{const p=pl(id),u=U();if(u.roster.length<=3){toast('Il faut au moins 3 joueurs. Recrutez avant de libérer.');return}const c=p.ct.sal*3;S.budget-=c;finLog(`Indemnité ${p.name}`,-c);release(p);modal('');save();render();toast(`${p.name} est libéré.`)},
     swapIn:()=>swapIn(id,v),
     face:()=>faceModal(id),
