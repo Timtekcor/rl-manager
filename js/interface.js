@@ -6,6 +6,27 @@ const ICON={lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 
 ICON.car='<path d="M3 15.5V13l2-4.2A2 2 0 0 1 6.8 7.6h8.6a2 2 0 0 1 1.6.8L20 12.2l1 .8v2.5H3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>';
 const ic=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const TABS=[['home','Régie','home'],['squad','Garage','squad'],['tac','Tactique','tac'],['train','Entraînement','train'],['rec','Recrutement','rec'],['staff','Staff','staff'],['comp','Compétition','comp'],['fin','Finances','fin'],['shop','Boutique','shop'],['dealer','Concession','car'],['world','Monde','world'],['opt','Sauvegarde','opt']];
+/* Rubriques en haut (#149) : 5 rubriques, chacune avec ses sous-onglets (clés de TABS). Touches 1-5, Q / E, Échap. */
+const RUBS=[['bureau','Bureau','home',['home']],['equipe','Équipe','squad',['squad','tac','train','staff']],['mercato','Mercato','rec',['rec']],['saison','Saison','comp',['comp','world']],['club','Club','fin',['fin','shop','dealer','opt']]];
+const rubDe=k=>RUBS.find(r=>r[3].includes(k))||RUBS[0];
+const tabNom=k=>(TABS.find(t=>t[0]===k)||[,k])[1];
+function navHtml(unread){const r=rubDe(UI.tab);
+  return `<nav class="rubs" aria-label="Rubriques">${RUBS.map(([k,n,i,ss],j)=>`<button class="${r[0]===k?'on':''}" data-a="tab" data-v="${ss.includes(UI.tab)?UI.tab:(UI.last&&UI.last[k])||ss[0]}" ${r[0]===k?'aria-current="page"':''}><kbd class="hide-s">${j+1}</kbd>${ic(i,18)}<span>${n}</span>${k==='bureau'&&unread?`<span class="n" aria-label="${unread} non lus">${unread}</span>`:''}</button>`).join('')}</nav>`}
+function sousHtml(){const r=rubDe(UI.tab);return `<div class="sous"><div class="ariane"><b>${r[1]}</b> · ${tabNom(UI.tab)}</div>${r[3].length>1?`<div class="sous-o" role="tablist"><kbd class="hide-s" aria-hidden="true">Q</kbd>${r[3].map(k=>`<button role="tab" aria-selected="${UI.tab===k}" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${tabNom(k)}</button>`).join('')}<kbd class="hide-s" aria-hidden="true">E</kbd></div>`:''}</div>`}
+const ORDRE=RUBS.flatMap(r=>r[3]);
+window.addEventListener('resize',()=>{const h=$('.hdr');if(h)document.documentElement.style.setProperty('--hdr-h',getComputedStyle(h).position==='sticky'?h.offsetHeight+'px':'0px')});
+/* Change d'écran : retient le dernier sous-onglet de chaque rubrique, le sens du glissement et l'historique pour Échap. */
+function allerA(v,retour){if(!v||v===UI.tab){if(v)render();return}const a=ORDRE.indexOf(UI.tab),b=ORDRE.indexOf(v);
+  UI.dir=a<0||b<0?0:(b>a?1:-1);if(!retour&&UI.tab!=='match'){(UI.hist=UI.hist||[]).push(UI.tab);if(UI.hist.length>20)UI.hist.shift()}
+  if(b>=0){(UI.last=UI.last||{})[rubDe(v)[0]]=v}UI.tab=v;render()}
+/* Clavier : 1-5 rubriques, Q / E sous-onglets, Échap écran précédent. Jamais pendant la saisie, un match ou une fenêtre. */
+function toucheNav(e){if(UI.menu||!S||!S.user||S.chomage||UI.tab==='match'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
+  const t=e.target;if(t&&(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)||t.isContentEditable))return;
+  const k=e.key.toLowerCase(),r=rubDe(UI.tab),i=r[3].indexOf(UI.tab);
+  if(/^[1-5]$/.test(k)){const R=RUBS[+k-1];e.preventDefault();allerA(R[3].includes(UI.tab)?UI.tab:(UI.last&&UI.last[R[0]])||R[3][0])}
+  else if((k==='q'||k==='e')&&r[3].length>1){e.preventDefault();allerA(r[3][(i+(k==='e'?1:-1)+r[3].length)%r[3].length])}
+  else if(k==='escape'&&UI.hist&&UI.hist.length){e.preventDefault();allerA(UI.hist.pop(),true)}}
+const touchesHtml=()=>`<div class="touches" aria-hidden="true"><span><kbd>1</kbd>–<kbd>5</kbd> rubriques</span><span><kbd>Q</kbd> <kbd>E</kbd> onglets</span><span><kbd>Échap</kbd> retour</span></div>`;
 /* ---------- boutique : livrées maison aux couleurs des clubs réels (dessins originaux + écussons du jeu, pas de logos officiels) ---------- */
 const SKTIER=[['Élite','Chrome',{m:.92,r:.16}],['Pro','Perle',{m:.62,r:.26}],['Club','Satin',{m:.5,r:.36}]];
 const SKCR=1500,SKEUR=50000;
@@ -160,10 +181,10 @@ function render(){
   const btn=S.event?(userMatch()?'Jouer le match':'Suite du tournoi'):'Continuer';
   $('#app').innerHTML=`<div class="app"><header class="hdr">${crest(u,54)}<div><div class="tn">${esc(u.name)}</div><div class="sub">${esc(S.man)} · ${REG[u.region].n} · ${S.year}</div></div>
   <div class="hstats"><div class="hs">Saison ${S.season} · semaine ${S.week+1}<b>${info.l}</b></div><div class="hs">Budget<b class="${S.budget<0?'bad':''}">${keur(S.budget)}</b></div><div class="hs hide-s">Réputation<b>${u.rep}</b></div><div class="hs hide-s">Points<b>${u.pts.ss}</b></div>
-  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil" aria-label="Menu">${ic('home',18)}<span class="hide-s">Menu</span></button>${profBtn()}${gearBtn()}<button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
-  <nav class="side"><div class="lbl">Club</div>${TABS.map(([k,n,i],j)=>`${j===6?'<div class="lbl">Saison</div>':''}<button class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}" title="${n}">${ic(i)}<span class="t">${n}</span>${k==='home'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('')}</nav>
-  <main class="${R_LAST!==UI.tab?'enter':''}">${({home:()=>guideCard()+vHome(),squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,shop:vShop,dealer:vDealer,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
-  R_LAST=UI.tab;
+  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil" aria-label="Menu">${ic('home',18)}<span class="hide-s">Menu</span></button>${profBtn()}${gearBtn()}<button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div>
+  </header>${navHtml(unread)}
+  <main class="${R_LAST!==UI.tab?'enter':''}" style="--dx:${UI.dir||0}">${sousHtml()}${({home:()=>guideCard()+vHome(),squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,shop:vShop,dealer:vDealer,world:vWorld,opt:vOpt})[UI.tab]()}${touchesHtml()}</main></div>`;
+  R_LAST=UI.tab;UI.dir=0;{const h=$('.hdr');if(h&&getComputedStyle(h).position==='sticky')document.documentElement.style.setProperty('--hdr-h',h.offsetHeight+'px');else document.documentElement.style.setProperty('--hdr-h','0px')}
   if(UI.tab==='fin')drawFin();
   countUp();
 }
