@@ -65,6 +65,7 @@ function renderSetup(){
   <div><div class="small mute" style="margin-bottom:4px">Région</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
   <div><div class="small mute" style="margin-bottom:4px">Équipe de départ (les plus modestes de la région)</div><div class="tchoice">${ts.map(t=>`<button type="button" class="${t.id===st.tid?'on':''}" data-a="stid" data-id="${t.id}">${crest(t,36)}<span style="flex:1"><b>${esc(t.name)}</b><br><span class="tiny mute">Réputation ${t.rep} · budget ${keur(t.budget)}</span></span><span class="row" style="gap:3px">${t.starters.map(id=>face(id,t.col,26)).join('')}</span><span class="ob sm ${obc(teamOvr(t))}">${teamOvr(t)}</span></button>`).join('')}</div></div>
   <label class="f">Renommer l’équipe (facultatif)<input type="text" id="sname" value="${esc(st.name)}" placeholder="Garder le nom actuel" maxlength="28"></label>
+  <label class="small" style="display:flex;gap:8px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-fictif ${S.fictif?'checked':''} style="margin-top:3px"> <span><b>Monde fictif</b> : noms de joueurs, clubs et écussons inventés, sans aucun vrai joueur ni vrai club</span></label>
   <button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button></form></div>`;
   sizeCanvas();startDemo();
 }
