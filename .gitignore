@@ -1,2 +1,6 @@
 test-captures/
 node_modules/
+.github/exe/app/
+.github/exe/dist/
+.github/exe/node_modules/
+.github/exe/package-lock.json

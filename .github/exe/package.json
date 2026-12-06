@@ -1,0 +1,24 @@
+{
+  "name": "rl-manager-exe",
+  "version": "1.0.0",
+  "description": "RL Manager en application Windows portable",
+  "main": "main.js",
+  "private": true,
+  "author": "RL Manager",
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.rlmanager.exe",
+    "productName": "RL Manager",
+    "files": ["main.js", "icon.png", "app/**/*"],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": { "artifactName": "RL-Manager.exe" },
+    "directories": { "output": "dist" }
+  }
+}

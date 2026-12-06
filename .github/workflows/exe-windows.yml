@@ -1,0 +1,45 @@
+# Reconstruit RL-Manager.exe (Windows portable, Electron) après chaque fusion sur main
+# et le publie dans la release « exe-latest » : le bouton du suivi et du site pointe toujours dessus.
+name: .exe Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: exe-windows
+  cancel-in-progress: true
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Préparer le jeu
+        run: node .github/exe/preparer.js
+      - name: Construire le .exe
+        working-directory: .github/exe
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --x64 --publish never
+      - name: Publier dans la release exe-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COURT=$(git rev-parse --short=7 HEAD)
+          QUAND=$(TZ=Europe/Paris date '+%d/%m/%Y %H:%M')
+          printf '%s\n' \
+            "RL Manager pour Windows : un seul fichier, sans installation (Windows 10/11, x64). Le match en 3D a besoin d'internet." \
+            "" \
+            "Contenu : main de ${GITHUB_REPOSITORY} (${COURT})." \
+            "" \
+            "Version construite : ${COURT}, le ${QUAND}." \
+            "" \
+            "Construit automatiquement par GitHub Actions après chaque fusion sur main." \
+            "" \
+            "L'exe n'est pas signé : si SmartScreen affiche un avertissement, cliquer sur « Informations complémentaires » puis « Exécuter quand même »." > notes.txt
+          gh release upload exe-latest .github/exe/dist/RL-Manager.exe --clobber
+          gh release edit exe-latest --notes-file notes.txt
