@@ -164,6 +164,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     face:()=>faceModal(id),
     faceReset:()=>{if(S.look)delete S.look[id];save();render();faceModal(id)},
     faceImgDel:async()=>{await FACES.del(id);render();faceModal(id)},
+    pickF:()=>{const n=+el.dataset.n;S.picks=S.picks||{};if(!id){delete S.picks[n];save();render();return}const u=U();let l=(S.picks[n]&&S.picks[n].length===n?S.picks[n]:lineup(u,n,{})).filter(x=>u.roster.includes(x));
+      if(l.includes(id)){toast(n===1?'Choisissez un autre joueur pour le remplacer.':'Cliquez sur un autre joueur : il remplace le plus ancien choix.');return}l.push(id);while(l.length>n)l.shift();S.picks[n]=l;save();render()},
     starter:()=>{const u=U();if(u.starters.includes(id)){u.starters=u.starters.filter(x=>x!==id)}else{if(u.starters.length>=3){toast('Retirez d’abord un titulaire.');return}const imp=u.starters.filter(x=>isImport(pl(x),u)).length;if(isImport(pl(id),u)&&imp>=1){toast('Un seul joueur importé autorisé parmi les titulaires.');return}u.starters.push(id)}save();render()},
     tac:()=>{const u=U();const k=el.dataset.k;u.tac[k]=isNaN(+v)?v:+v;save();if(UI.tab==='match'){el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}else render()},
     preset:()=>{S.plan=PRESET[v].slice();save();render()},
