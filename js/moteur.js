@@ -6,7 +6,7 @@ function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd(
 /* Formats 3c3 / 2c2 / 1c1 (ticket #5) : ctx.n = joueurs par équipe (3 par défaut). En 2c2 et 1c1, les meilleurs titulaires
    jouent, sauf si ctx.picks[t.id] donne la liste. FMT règle ce qui change avec moins de joueurs sur le terrain. */
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
-function lineup(t,n,ctx){const pk=ctx.picks&&ctx.picks[t.id];if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
+function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(t.id===S.user&&n<3&&S.picks&&S.picks[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
   return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
 function synFor(t,ids){if(ids.length>=3)return trioSyn(t);if(ids.length===1)return 50;
   const [a,b]=ids,ch=pl(a).chem[b]??15,r=[a,b].map(id=>t.role[id]||pl(id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>pl(id).a.com))*1.1,0,100))}
