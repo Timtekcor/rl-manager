@@ -16,15 +16,16 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   const erreurs = [];
   page.on('pageerror', e => erreurs.push('Erreur JS : ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push('Console : ' + m.text()); });
-  await page.route(/^https?:/, r => {
+  const routeur = r => {
     const url = r.request().url();
     if (/three(@0\.128\.0|\.js\/r128)/.test(url)) {
       const f = url.includes('examples/js/') ? path.join(THREE, 'examples/js', url.split('examples/js/')[1]) : path.join(THREE, 'build/three.min.js');
       return r.fulfill({body: fs.readFileSync(f), contentType: 'application/javascript'});
     }
     return r.abort();
-  });
-  const etape = async (nom, fn) => { process.stdout.write('• ' + nom + ' … '); await fn(); console.log('ok'); };
+  };
+  await page.route(/^https?:/, routeur);
+  const etape = async (nom, fn) => { process.stdout.write('• ' + nom + ' … '); const t0 = Date.now(); await fn(); console.log('ok' + (process.env.CHRONO ? ` (${((Date.now() - t0) / 1000).toFixed(1)} s)` : '')); };
   let echec = null;
   try {
     await page.goto('file://' + path.join(RACINE, 'index.html'));
@@ -58,6 +59,12 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.click('[data-x=jouer][data-v=div]');
       await page.waitForSelector('#cxA', {timeout: 8000});
       await page.waitForTimeout(4000);
+      // consignes pendant le match : T ouvre le panneau, un plan de jeu s'applique tout de suite en solo
+      await page.keyboard.press('t');
+      await page.click('[data-x=cons][data-k=plan][data-v=toff]');
+      await page.keyboard.press('ArrowLeft');
+      const t = await page.evaluate(() => ({tac: {...CX.m.g.s[0].tac}, vis: CX.m.vis.plan, feed: document.querySelector('#cxFeed .tc')?.textContent || '', on: document.querySelector('[data-x=cons][data-v=off]')?.classList.contains('on')}));
+      if (t.vis !== 'off' || t.tac.tempo !== 2 || t.tac.press !== 1 || t.tac.boost !== 1 || !/offensif/.test(t.feed) || !t.on) throw new Error('consignes en solo fausses : ' + JSON.stringify(t));
       await page.screenshot({path: path.join(CAPTURES, 'cartes-match.png')});
       await page.click('[data-x=finir]');
       await page.waitForSelector('[data-x=apres]', {timeout: 8000});
@@ -206,6 +213,64 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.go || !r.hote || !r.hist) throw new Error('match en direct côté hôte faux : ' + JSON.stringify(r));
       if (!r.salut || !r.invite) throw new Error('match en direct côté invité faux : ' + JSON.stringify(r));
       if (!r.meme || !r.oriente) throw new Error('l’hôte et l’invité ne voient pas le même match : ' + JSON.stringify(r));
+    });
+    await etape('Consignes en direct : deux écrans, chaque consigne tombe à la même action, même match', async () => {
+      // deuxième joueur dans un autre navigateur (stockage séparé) ; le canal Realtime est simulé par un relais entre les deux pages
+      const ctx2 = await navigateur.newContext({viewport: {width: 640, height: 400}}), p2 = await ctx2.newPage();
+      await page.setViewportSize({width: 640, height: 400}); // petite 3D : deux pages en rendu logiciel
+      p2.on('pageerror', e => erreurs.push('Erreur JS (invité) : ' + e.message));
+      p2.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push('Console (invité) : ' + m.text()); });
+      // l'invité reprend la collection de l'hôte (plus rapide que d'ouvrir le pack de départ en 3D logicielle)
+      await ctx2.addInitScript(v => { if (!localStorage.getItem('rlm-cartes-v1')) localStorage.setItem('rlm-cartes-v1', v); }, await page.evaluate(() => localStorage.getItem('rlm-cartes-v1')));
+      const relais = {n: 0};
+      await page.exposeFunction('__relais', q => { relais.n++; return p2.evaluate(x => ENLIGNE.lvRecu(x), q).catch(() => {}); });
+      await p2.exposeFunction('__relais', q => { relais.n++; return page.evaluate(x => ENLIGNE.lvRecu(x), q).catch(() => {}); });
+      await p2.route(/^https?:/, routeur);
+      await p2.goto('file://' + path.join(RACINE, 'index.html'));
+      await p2.waitForFunction(() => window.CARTES && window.ENLIGNE && CARTES.CS && CARTES.equipe().ok, null, {timeout: 15000});
+      const brancher = () => {
+        const chan = {on: () => chan, subscribe: f => { f('SUBSCRIBED'); return chan; }, send: m => { window.__relais(m.payload); }};
+        window.supabase = {createClient: () => ({
+          auth: {getSession: async () => ({data: {session: {user: {id: 'u' + Math.random()}}}})},
+          from: () => { const q = {select: () => q, order: () => q, limit: async () => ({data: [], error: null}), upsert: async () => ({error: null})}; return q; },
+          rpc: async () => ({data: [], error: null}), channel: () => chan, removeChannel: () => {}})};
+        EL.etat = 'off'; EL.p = null; LV.delai = 800; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; CX.m = null; render();
+      };
+      await page.evaluate(brancher); await p2.evaluate(brancher);
+      await page.evaluate(() => lvCreer());
+      const code = await page.evaluate(() => LV.code);
+      await p2.evaluate(c => lvRejoindre(c), code);
+      const enMatch = () => CX.view === 'match' && CX.m && CX.m.lk;
+      await page.waitForFunction(enMatch, null, {timeout: 10000}); await p2.waitForFunction(enMatch, null, {timeout: 10000});
+      const vite = () => { CX.m.speed = 40; };
+      await page.evaluate(vite); await p2.evaluate(vite);
+      // l'hôte passe en très offensif au clavier, l'invité en très défensif + jeu aérien à la souris
+      await page.waitForFunction(() => CX.m.lk.i > 4, null, {timeout: 30000});
+      await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+      await p2.waitForFunction(() => CX.m.lk.i > 8, null, {timeout: 30000});
+      await p2.keyboard.press('t');
+      await p2.click('[data-x=cons][data-k=plan][data-v=tdef]');
+      await p2.click('[data-x=cons][data-k=style][data-v=aer]');
+      await p2.screenshot({path: path.join(CAPTURES, 'cartes-consignes-invite.png')});
+      // une fois les 4 consignes jouées chez l'invité, on finit d'un coup : l'hôte d'abord (il envoie son nombre total
+      // d'actions), puis l'invité, qui doit retomber exactement sur le même match
+      await p2.waitForFunction(() => { const k = CX.m.lk; return k.log.length === 4 && k.i > Math.max(...k.log.map(x => x[0])) && !CX.m.att; }, null, {timeout: 60000});
+      await page.evaluate(() => cFin()); await p2.waitForFunction(() => CX.m.lk.fin, null, {timeout: 5000});
+      await p2.evaluate(() => cFin());
+      const fini = () => CX.view === 'fin' && CX.m && CX.m.res;
+      await page.waitForFunction(fini, null, {timeout: 10000}); await p2.waitForFunction(fini, null, {timeout: 10000});
+      const bilan = () => { const g = CX.m.g, k = CX.m.lk;
+        return {emp: JSON.stringify([g.sc, g.shots, g.dm, g.n, g.s.map(s => s.pl.map(x => [x.st.g, x.st.as, x.st.sv]))]), log: k.log.map(x => [x[0], x[1], x[2]]),
+          tac: g.s.map(s => ({...s.tac})), seul: k.seul, res: CX.m.res.sc, hist: CARTES.CS.hist[0]}; };
+      const h = await page.evaluate(bilan), i = await p2.evaluate(bilan);
+      await page.evaluate(() => { delete window.supabase; EL.etat = 'err'; CX.view = 'hub'; CX.m = null; render(); });
+      await ctx2.close(); await page.setViewportSize({width: 1400, height: 900});
+      if (h.log.length !== 4 || h.log.filter(x => x[1] === 0).length !== 2 || h.log.filter(x => x[1] === 1).length !== 2) throw new Error('journal des consignes faux : ' + JSON.stringify(h.log));
+      if (JSON.stringify(h.log) !== JSON.stringify(i.log)) throw new Error('l’invité n’a pas le journal de l’hôte : ' + JSON.stringify({h: h.log, i: i.log}));
+      if (h.tac[0].tempo !== 2 || h.tac[0].press !== 2 || h.tac[1].tempo !== 0 || h.tac[1].style !== 'aer') throw new Error('consignes non appliquées : ' + JSON.stringify(h.tac));
+      if (h.emp !== i.emp) throw new Error('les deux écrans ont joué deux matchs différents : ' + JSON.stringify({h: h.emp, i: i.emp}));
+      if (h.seul || i.seul) throw new Error('un des deux a cru l’autre déconnecté');
+      if (JSON.stringify(i.res) !== JSON.stringify([h.res[1], h.res[0]]) || !i.hist.direct) throw new Error('score de l’invité mal orienté : ' + JSON.stringify({h: h.res, i: i.res}));
     });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
