@@ -3,9 +3,9 @@
 /* ---------- 3D match renderer ---------- */
 const RD={parts:[],rings:[],cars:[],ball:{x:0,y:0,z:0},b0:{x:0,y:0},b1:{x:0,y:0},bt0:0,bdur:1,bh:0,cam:0,shake:0,flash:0,spd:1,t:0,trail:[],led:0};
 const TC=[['#3d8cff','#163f8c','#9cc6ff','#7fb8ff'],['#ff9233','#8f430b','#ffcf9a','#ffb15c']];
-function rdSet(pos){RD.cars=pos.map((q,i)=>({x:q.x,y:q.y,vx:0,vy:0,a:q.team===0?0:Math.PI,tx:q.x,ty:q.y,vis:true,team:q.team,name:q.name,boost:33,sp:0}));RD.ball={x:0,y:0,z:0};RD.b0={x:0,y:0};RD.b1={x:0,y:0};RD.bh=0;RD.parts=[];RD.rings=[];RD.trail=[];RD.cam=0;RD.flash=0;RD.shake=0;RD.goalAt=0;RD.hideBall=false;RD.boom=null;RD.first=true;RD.cars.forEach(c=>{c.a=Math.atan2(-c.y,-c.x)});if(typeof G3!=='undefined'){G3.bs=null;G3.sc=null;G3.lastTeam=undefined}}
+function rdSet(pos){RD.cars=pos.map((q,i)=>({x:q.x,y:q.y,vx:0,vy:0,a:q.team===0?0:Math.PI,tx:q.x,ty:q.y,vis:!q.absent,absent:!!q.absent,team:q.team,name:q.name,boost:33,sp:0}));RD.ball={x:0,y:0,z:0};RD.b0={x:0,y:0};RD.b1={x:0,y:0};RD.bh=0;RD.parts=[];RD.rings=[];RD.trail=[];RD.cam=0;RD.flash=0;RD.shake=0;RD.goalAt=0;RD.hideBall=false;RD.boom=null;RD.first=true;RD.cars.forEach(c=>{c.a=Math.atan2(-c.y,-c.x)});if(typeof G3!=='undefined'){G3.bs=null;G3.sc=null;G3.lastTeam=undefined}}
 function rdEvent(ev,ms,now){RD.kickReset=ev.kind==='kick'&&(RD.reset||RD.first);RD.first=false;
-  if(ev.kind==='kick'&&RD.reset){RD.reset=false;RD.cars.forEach((c,i)=>{const q=ev.pos[i];c.x=q.x;c.y=q.y;c.vx=c.vy=0;c.a=Math.atan2(-q.y,-q.x);c.vis=true});RD.ball={x:0,y:0,z:0};RD.parts=[];RD.hideBall=false}
+  if(ev.kind==='kick'&&RD.reset){RD.reset=false;RD.cars.forEach((c,i)=>{const q=ev.pos[i];c.x=q.x;c.y=q.y;c.vx=c.vy=0;c.a=Math.atan2(-q.y,-q.x);c.vis=!q.absent});RD.ball={x:0,y:0,z:0};RD.parts=[];RD.hideBall=false}
   ev.pos.forEach((q,i)=>{const c=RD.cars[i];if(!c)return;c.tx=q.x;c.ty=q.y;c.boost=q.boost??c.boost;if(!q.vis&&c.vis){burst(c.x,c.y,.03,40,['#ff8a1f','#ffd25c','#3a3f48','#ffffff'],.9);RD.rings.push({x:c.x,y:c.y,r:0,max:.12,life:.6,col:'#ff8a1f'});RD.shake=Math.max(RD.shake,.4);if(typeof SND!=='undefined')SND.boom(.7)}if(q.vis&&!c.vis){c.x=q.x;c.y=q.y}c.vis=q.vis});
   RD.b0={x:RD.ball.x,y:RD.ball.y};RD.b1=ev.ball;RD.bt0=now;RD.bdur=ms*(ev.kind==='goal'?.42:.72);
   RD.bh=ev.kind==='goal'?(/aérien|volée|touche/.test(ev.txt)?.22:.07):ev.kind==='save'?.16:ev.kind==='prog'?(/aérien/.test(ev.txt)?.3:.1):.05;
