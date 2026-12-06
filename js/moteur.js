@@ -115,6 +115,8 @@ function rotSpot(att,k,bx,by,si,boost){const b=bx*si,side=by>=0?1:-1,cl=(v,a,c)=
   else{if(k===0){d=b-.1;y=by*.85}else if(k===1){d=cl(b-.38,-.86,.25);y=-side*cl(.18+Math.abs(by)*.25,.15,.45)}else{d=b<-.25?-.9:cl(b-.62,-.88,-.25);y=b<-.25?by*.18:by*.3}}
   if(k>0&&boost!==undefined&&boost<25){let best=null,bd=9;for(const q of BIGPADS){const qa=q[0]*si;if(qa>b-.15)continue;const dd=Math.hypot(qa-d,q[1]-y);if(dd<bd&&dd<.75){bd=dd;best=q}}if(best){d=best[0]*si;y=best[1]*.98}}
   return [d*si,y]}
+/* 6 places de voitures (0–2 bleus, 3–5 orange) même en 2c2 / 1c1 : les places vides restent cachées (absent). */
+function fillPos(pos){for(let i=0;i<6;i++)if(!pos[i]){const t=i<3?0:1,si=t===0?1:-1;pos[i]={x:-si*.97,y:.9*si,vis:false,absent:true,team:t,name:'',boost:0}}return pos}
 function layout(g,ev){
   const pos=[];let bx,by=clamp(gauss()*.35,-.85,.85);
   const s=g.poss===0?1:-1;
@@ -129,7 +131,7 @@ function layout(g,ev){
       else{const r=rotSpot(i===g.poss,k,bx,by,si,x.boost);px=r[0];py=r[1]}
       if(ev.kind==='goal'&&ev.goal===i&&k===0){px=si*.8;py=by}
       pos[i*3+idx]={x:clamp(px,-.97,.97),y:clamp(py+(rnd()-.5)*.1,-.92,.92),vis:x.demo<=g.t,team:i,name:x.p.name,boost:x.boost};});}
-  ev.pos=pos;
+  ev.pos=fillPos(pos);
 }
 function sideFor(t,ctx){return mkSide(t,ctx)}
 function playGame(ta,tb,ctx){const g=new Game(sideFor(ta,ctx),sideFor(tb,ctx));while(!g.done)g.step();postGame(g,ctx);return g}
