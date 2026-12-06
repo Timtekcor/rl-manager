@@ -259,7 +259,7 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
   msg.push(...cObjEv({mode:m.mode,win,sc:g.sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
   CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
   m.res={win,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
-  cSave();CX.view='fin';render()}
+  cSave();if(typeof elPublier==='function')elPublier(true);CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
   if(!m.ev||ts-m.t0>=m.dur){const ev=cMs(m,()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
     if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/m.speed);RD.spd=m.speed;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
@@ -358,7 +358,7 @@ function cVObj(){cObjTick();const P=CS.passe,t=cNow(),nv=P.nv,dans=ms=>{const j=
     <p class="tiny mute">Chaque match rapporte des points de saison (victoire 120, défaite 60 ; défi entre amis 60 et 30), jusqu’à ${CXPJ} par jour. Les objectifs en rapportent en plus, sans limite. Les récompenses arrivent dès que le niveau est atteint ; le passe repart à zéro à chaque saison.</p></section>
   <section class="kx-box"><div class="row" style="justify-content:space-between"><h2>Objectifs du jour</h2><span class="tiny mute">nouveaux dans ${dans(fd-t)}</span></div><ul class="kx-obl">${liste(CS.obj.d,CODJ)}</ul></section>
   <section class="kx-box"><div class="row" style="justify-content:space-between"><h2>Objectifs de la semaine</h2><span class="tiny mute">nouveaux dans ${dans(fw-t)}</span></div><ul class="kx-obl">${liste(CS.obj.w,CODW)}</ul></section></div>`}
-function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
+function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(typeof elJouer==='function')elJouer();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
   const d=CS.div,pal=d>0?[...Array(CPAL)].map((_,i)=>`<span class="kx-pal${i<=CS.pal?' on':''}${i===0?' cp':''}" title="${i===0?'Point de contrôle':'Palier '+(i+1)}">${i===0?ic('lock',13):''}</span>`).join('')+`<span class="kx-pal up" title="Montée">${ic('arrow',14)}</span>`:'';
   const wk=cWk(cNow()),nx=CWK0+(wk+1)*CWKMS,rest=nx-cNow(),rj=Math.floor(rest/864e5),rh=Math.floor(rest%864e5/36e5),sw=wk-CS.sais*CSAIS+1;
   const rb=cRecDe(d,false),rt=cRecDe(d,true),rtxt=r=>`${r.cr.toLocaleString('fr-FR')} cr + ${r.pk.map(x=>cPk(x).n).join(' + ')}`,pts=CS.sem.pts;
@@ -370,9 +370,10 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();cons
   <div class="kx-sem"><div class="row" style="justify-content:space-between"><b>Semaine : ${pts} points</b><span class="tiny mute">Récompenses ${new Date(nx).toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})} (dans ${rj?rj+' j ':''}${rh} h)</span></div>
     <div class="kx-semb"><i style="width:${Math.min(100,pts/CSEM[1]*100)}%"></i><span style="left:50%" class="${pts>=CSEM[0]?'on':''}">${CSEM[0]}</span><span style="left:100%" class="${pts>=CSEM[1]?'on':''}">${CSEM[1]}</span></div>
     <p class="tiny mute">3 points par victoire. ${CSEM[0]} points : ${rtxt(rb)}. ${CSEM[1]} points : ${rtxt(rt)}. Selon votre division jeudi. Fin de saison${CS.sais!=null?` dans ${CSAIS-sw+1} semaine${CSAIS-sw+1>1?'s':''}`:''} : retour 2 divisions plus bas.</p></div>
-  <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">chimie ${e.ok?e.chT+'/9':'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">chimie ${cChTot(cChimie(as.ps,as.cn))}/9 · ${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
+  <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">chimie ${e.ok?e.chT+'/9':'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}${a.enligne?' <span class="kx-enl">manager en ligne</span>':''}</div><b class="d">${an}</b><span class="tiny mute">chimie ${cChTot(cChimie(as.ps,as.cn))}/9 · ${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
   <div class="kx-adv">${as.ps.map(p=>carteHtml(a.c.find(c=>c.k===p.k),'s')).join('')}</div>
   <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
+  ${typeof elEtatTxt==='function'?`<p class="tiny kx-elst ${EL.etat}">${elEtatTxt()}</p>`:''}
   <p class="tiny mute">Chaque match : victoire ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée de division : un pack offert.</p></section>
   <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
   <p class="small mute">Envoyez votre code d’équipe à un ami ; collez le sien pour jouer contre son équipe (elle est dirigée par l’ordinateur).</p>

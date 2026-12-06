@@ -261,3 +261,7 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-cond li.ok{color:#3df5a0;background:#3df5a012}
 .kx-kpis b.small{font-size:18px;line-height:1.2}
 @media (prefers-reduced-motion:reduce){.kx-def{transition:none}}
+
+/* ---------- jeu en ligne ---------- */
+.kx-enl{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:3px;background:#3df5a022;color:#3df5a0;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.kx-elst{margin:6px 0 0;color:#8e9bb1}.kx-elst.on{color:#3df5a0}.kx-elst.err{color:#ffb21f}
