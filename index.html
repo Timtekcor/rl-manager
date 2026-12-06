@@ -1701,7 +1701,7 @@ function renderMenu(){
   <div><div class="small mute" style="margin-bottom:4px">Style de musique</div>${seg2('menuSty',MSTY.map(x=>[x[0],x[1]]),MUS.sty)}</div>
   <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`
   :`<h2>Menu</h2><button class="go" data-a="menu" data-v="" style="justify-content:center">${ic('play',18)} Jouer</button><button class="btn g" data-a="menu" data-v="opt" style="justify-content:center;min-height:48px">${ic('opt',18)} Paramètres</button>`;
-  $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p></div><div class="setup">${box}</div></div>`;
+  $('#app').innerHTML=`<div class="hero" style="grid-template-columns:minmax(0,460px);justify-content:center;align-content:center;min-height:100vh"><div style="text-align:center"><h1>RL Manager</h1><p class="mute" style="font-size:18px;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p></div><div class="setup">${box}</div></div>`;
 }
 function startDemo(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);const mk=()=>new Game(mkSide(ts[0],{}),mkSide(ts[1],{}));RD.teams=[ts[0],ts[1]];DEMO.g=mk();DEMO.ev=null;rdSet(kickPos(DEMO.g));RD.spd=1;RD.t=0;
   const bug=$('#dbug');if(bug)bug.innerHTML=`<div class="bt b">${esc(ts[0].short)}</div><div class="bs" id="dA">0</div><div class="bc"><span id="dclk">5:00</span><small>DÉMO</small></div><div class="bs" id="dB">0</div><div class="bt o">${esc(ts[1].short)}</div>`;
