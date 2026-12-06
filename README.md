@@ -1,0 +1,23 @@
+# RL Manager
+
+Jeu de gestion d'équipe esport dans le navigateur. Tout le jeu tient dans `index.html` : ouvre-le dans un navigateur pour jouer.
+
+- `index.html` : le jeu (3D, matchs 3c3, gestion de l'équipe)
+- `captures/`, `apercu-*.png` : captures d'écran
+
+## Travailler à deux
+
+**Tim (@Timtekcor)** est le dev principal et le directeur du projet. Rien n'arrive sur `main` sans son accord.
+
+1. Ne pousse jamais directement sur `main` : la branche est protégée.
+2. Crée une branche pour chaque changement, par exemple `feature/mode-2c2` ou `fix/camera-but`.
+3. Fais des commits courts et clairs, puis pousse ta branche.
+4. Ouvre une pull request vers `main` en expliquant ce qui change et comment le tester.
+5. Tim relit, commente, puis fusionne ou refuse. Son approbation est obligatoire (fichier `CODEOWNERS`).
+6. Avant de commencer une nouvelle tâche, mets ta branche à jour depuis `main`.
+
+Les changements majeurs (moteur de match, économie, refonte de l'interface) se discutent avec Tim avant de commencer.
+
+### Avec un assistant IA (AnythingLLM, Claude…)
+
+L'assistant peut proposer du code, mais c'est toi qui le relis, le testes dans le navigateur et ouvres la pull request. Vérifie que le jeu se lance sans erreur dans la console avant d'envoyer.
