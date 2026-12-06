@@ -201,6 +201,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     sreg:()=>{UI.setup.reg=v;UI.setup.tid=null;render()},
     stid:()=>{UI.setup.tid=id;render()},
     save:()=>{save();toast('Partie sauvegardée.')},
+    guideOff:()=>{if(S.guide)S.guide.off=true;save();render()},
     export:()=>{save();const txt=JSON.stringify(S);navigator.clipboard?.writeText(txt).then(()=>toast('Code copié. Gardez-le dans un fichier texte.'),()=>{const ta=$('#imp');ta.value=txt;ta.select();toast('Copie bloquée : le code est dans le champ, copiez-le à la main.')})},
     import:()=>{chargerPartie($('#imp').value)},
     dlsave:()=>{save();const d=new Date(),j=n=>String(n).padStart(2,'0');const nom=`rl-manager-${(U().name||'partie').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${d.getFullYear()}${j(d.getMonth()+1)}${j(d.getDate())}.json`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Fichier de sauvegarde téléchargé : '+nom)},
