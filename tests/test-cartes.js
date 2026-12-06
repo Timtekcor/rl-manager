@@ -53,6 +53,28 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       const apres = await page.evaluate(() => CARTES.CS.cr);
       if (apres > cr - 600 + 2000) throw new Error('crédits non débités');
     });
+    await etape('L’ouverture de pack se joue en entier, puis une grosse carte a droit à sa révélation', async () => {
+      await page.evaluate(() => { CARTES.CS.sac.push('bronze'); render(); });
+      await page.click('[data-x=ouvrir]');
+      await page.waitForSelector('.pkx');
+      await page.waitForFunction(() => PACKFX.etat && PACKFX.etat.pret, null, {timeout: 15000});
+      const dos = await page.evaluate(() => document.querySelectorAll('.pkx-c:not(.vu)').length);
+      if (dos) throw new Error(dos + ' carte(s) encore face cachée');
+      await page.click('.pkx [data-x=fermer]');
+      if (await page.$('.pkx')) throw new Error('l’animation reste affichée après « Continuer »');
+      // une Légende : indices (pays, poste, club), carte dans l'ombre, puis révélation
+      const phases = await page.evaluate(async () => {
+        const p = CARTES.pool().pl.slice().sort((a, b) => b.o - a.o)[0];
+        const cards = [{t: 'p', k: p.k, v: 'legende', u: 'test1', nw: 1}];
+        CX.open = {id: 'premium', cards, best: cards[0], step: 'fx'}; render(); PACKFX.joue(CX.open);
+        const vues = new Set();
+        for (let i = 0; i < 400 && !PACKFX.etat.pret; i++) { vues.add(PACKFX.etat.phase); await new Promise(r => setTimeout(r, 50)); }
+        return [...vues];
+      });
+      for (const ph of ['indices', 'montee', 'carte', 'fin']) if (!phases.includes(ph)) throw new Error('étape manquante : ' + ph + ' (vues : ' + phases + ')');
+      await page.keyboard.press('Escape');
+      if (await page.$('.pkx')) throw new Error('Échap ne ferme pas le contenu du pack');
+    });
     await etape('Un match de division se joue en 3D', async () => {
       await page.click('[data-x=tab][data-v=jouer]');
       await page.click('[data-x=jouer][data-v=div]');

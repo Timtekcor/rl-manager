@@ -12,6 +12,8 @@ const EO='cubic-bezier(0,0,.2,1)',EI='cubic-bezier(.3,0,1,.3)',EB='cubic-bezier(
 /* couleurs de lumière par rareté : [claire, vive] */
 const FXC={neutre:['#e6d4ff','#b06cff'],bronze:['#f1cfae','#d08a4c'],argent:['#f3f6f9','#b9c6d6'],or:['#fff0b0','#f0c23a'],rare:['#fff6c8','#ffc21a'],
   feu:['#ffc08a','#ff5a1f'],mondial:['#9ff8ff','#b06cff'],legende:['#ffffff','#f5e2a0']};
+const PAYS={FR:'France',BE:'Belgique',IT:'Italie',IE:'Irlande',PE:'Pérou',CA:'Canada',PT:'Portugal',DE:'Allemagne',NL:'Pays-Bas',HU:'Hongrie',PL:'Pologne',ES:'Espagne',AR:'Argentine',YE:'Yémen',EG:'Égypte',KW:'Koweït',TH:'Thaïlande',CL:'Chili',AE:'Émirats',ZA:'Afrique du Sud',
+  DK:'Danemark',SE:'Suède',NO:'Norvège',CH:'Suisse',GB:'Royaume-Uni',US:'États-Unis',BR:'Brésil',JP:'Japon',SA:'Arabie saoudite',MA:'Maroc',TR:'Turquie',AU:'Australie',NZ:'Nouvelle-Zélande'};
 const N=720;
 let X=null;
 const A=(el,kf,o)=>el.animate(kf,Object.assign({easing:EO,fill:'backwards'},o));
@@ -58,7 +60,7 @@ function signal(me,vite){if(me.dit)return;me.dit=true;me.root.classList.remove('
   if(!vite){onde(me,false);eclair(me,.28,300);son(S=>{S.tone(520+me.rg*90,1040+me.rg*180,.3,.07,'triangle')})}}
 
 function finHtml(me){const o=me.o;
-  return `<h2 class="pkx-t">${esc(me.pk.n)}</h2><div class="pkx-grid">${o.cards.map((c,i)=>`<div class="pkx-c k-${tierDe(c)} r${cRang(c)}${c===o.best?' best':''}" data-i="${i}"><div class="pkx-ci"><div class="pkx-f">${carteHtml(c,'m')}</div><div class="pkx-b"><div class="pkx-dos"><i></i><span>RL<b>MANAGER</b></span></div></div></div><span class="kx-dup">${c.dup?`Doublon · +${c.dup.toLocaleString('fr-FR')} cr`:''}</span></div>`).join('')}</div>
+  return `<h2 class="pkx-t">${esc(me.pk.n)}</h2><div class="pkx-grid" style="--n:${o.cards.length}">${o.cards.map((c,i)=>`<div class="pkx-c k-${tierDe(c)} r${cRang(c)}${c===o.best?' best':''}" data-i="${i}"><div class="pkx-ci"><div class="pkx-f">${carteHtml(c,'m')}</div><div class="pkx-b"><div class="pkx-dos"><i></i><span>RL<b>MANAGER</b></span></div></div></div><span class="kx-dup">${c.dup?`Doublon · +${c.dup.toLocaleString('fr-FR')} cr`:''}</span></div>`).join('')}</div>
   <div class="row pkx-btn"><button class="go" data-x="fermer">Continuer ${ic('arrow',18)}</button>${CS.sac.length?`<button class="btn g" data-x="ouvrir" data-v="0">Ouvrir le pack suivant (${CS.sac.length})</button>`:''}</div>`}
 function retourne(me,el,r){el.classList.add('vu');const ci=el.firstElementChild;
   ci.animate([{transform:'rotateY(180deg) scale(1)'},{transform:`rotateY(90deg) scale(${r>=2?1.16:1.08})`,offset:.5},{transform:'rotateY(0deg) scale(1)'}],{duration:r>=2?520:380,easing:'cubic-bezier(.3,.1,.2,1)'});
@@ -81,8 +83,9 @@ async function fin(me,direct){if(me.phase==='fin'){pret(me);return}me.phase='fin
   await att(cs.length*55+330);
   const ordre=cs.filter(e=>!e.classList.contains('vu')).sort((a,b)=>cRang(me.o.cards[+a.dataset.i])-cRang(me.o.cards[+b.dataset.i])||(a.dataset.i-b.dataset.i));
   for(const el of ordre){if(X!==me||me.pret)return;const r=cRang(me.o.cards[+el.dataset.i]);
-    if(r>=2){el.classList.add('chaud');son(S=>S.tone(180,420,.3,.05,'triangle'));await att(300);if(X!==me||me.pret)return}
-    retourne(me,el,r);await att(r>=2?460:150)}
+    const gros=r>=3||(r>=2&&el.classList.contains('best'));
+    if(gros){el.classList.add('chaud');son(S=>S.tone(180,420,.3,.05,'triangle'));await att(320);if(X!==me||me.pret)return}
+    retourne(me,el,r);await att(gros?480:r>=2?230:150)}
   await att(260);if(X===me)pret(me)}
 
 async function sequence(me){const R=me.root,q=s=>R.querySelector(s),cx=()=>me.w/2,cy=()=>me.h/2;
@@ -113,7 +116,7 @@ async function sequence(me){const R=me.root,q=s=>R.querySelector(s),cx=()=>me.w/
     if(me.walk){const p=cP(me.o.best),ind=q('.pkx-ind'),hero=q('.pkx-hero');
       /* 4. les indices, un par un */
       R.classList.add('cine');me.phase='indices';
-      const I=[['Pays',`<span class="pkx-dr">${cDrapeau(p.nat)}</span><b>${esc(p.nat&&p.nat!=='—'?p.nat:'Monde')}</b>`],['Poste',`<b>${esc(ROLES[p.role].n)}</b>`],
+      const I=[['Pays',`<span class="pkx-dr">${cDrapeau(p.nat)}</span><b>${esc(PAYS[p.nat]||(p.nat&&p.nat!=='—'?p.nat:'Monde'))}</b>`],['Poste',`<b>${esc(ROLES[p.role].n)}</b>`],
         ['Club',`<span class="pkx-cr">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},120)}</span><b>${esc(p.club||'Agent libre')}</b>`]];
       for(let i=0;i<3;i++){ind.innerHTML=`<div class="pkx-i"><small>${I[i][0]}</small><div class="pkx-iv">${I[i][1]}</div></div>`;const el=ind.firstElementChild;
         A(el,[{transform:'scale(2.7)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:240,easing:EO});
