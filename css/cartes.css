@@ -193,3 +193,15 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 @media(max-width:1000px){.kx-eq{grid-template-columns:1fr}.kx-terrain{gap:8px 10px}.kx-terrain .kc-l{--kw:158px}}
 @media(max-width:600px){.kx-tabs kbd{display:none}.kx-tabs button{padding:12px 12px}.kx-sslot .kc-s{--kw:76px}.kx-staffrow{gap:8px}.kx-pills .kx-pill{font-size:13px;padding:6px 9px}.kx-terrain .kc-l{--kw:104px}.kx-slot.s1{transform:translateY(-18px)}.kx-feed{width:auto;right:16px;bottom:70px}.kx-ctl{max-width:none;left:16px}.kx-fiche{grid-template-columns:1fr;justify-items:center}}
 @media(prefers-reduced-motion:reduce){.kx-ray,.k-mondial .kc-plis{animation:none}.kc-reflet{display:none}.kx-rc,.kx-ind,.kx-m{animation:none}}
+
+/* ---------- chimie par joueur (losanges 0 à 3) et postes ---------- */
+.kx-slot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.kx-pos{display:flex;align-items:center;justify-content:center;gap:8px;min-height:26px;padding:3px 10px;border-radius:4px;background:#0b1220cc;border:1px solid #ffffff1f;font:600 13px/1 'Chakra Petch';letter-spacing:.06em;text-transform:uppercase;color:#dfe7f5}
+.kx-pos span{color:#ff8a8a;font-size:12px}
+.kx-pos.hp{border-color:#ff6b6b66}
+.kx-dia{display:inline-flex;gap:3px;vertical-align:middle}
+.kx-dia i{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid #6f7d94;background:transparent}
+.kx-dia i.on{background:#3df5a0;border-color:#3df5a0;box-shadow:0 0 6px #3df5a088}
+.kx-kpis b small{font-size:16px;color:#8e9bb1;margin-left:2px}
+.kx-li .kx-dia{margin-right:4px}
+.kx-gc .kx-pos{margin-top:6px}
