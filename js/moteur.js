@@ -17,11 +17,12 @@ function mkSide(t,ctx){
   return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
 }
 class Game{
-  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0}
+  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  vr(){return (this.vs=this.vs*48271%2147483647)/2147483647}
   alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
   step(){
     if(this.done)return null;
-    const ev={t:this.t,kind:'',txt:'',goal:-1,side:-1,act:null};
+    const ev={t:this.t,kind:'',txt:'',goal:-1,side:-1,act:null,vs:Math.floor(this.vr()*2147483646)+1};
     let dur=(3.4+rnd()*2.4)*this.F.dur;
     for(let i=0;i<2;i++){const sd=this.s[i],op=this.s[1-i];for(const x of sd.pl){x.boost=clamp(x.boost-(5+rnd()*7)*(sd.tac.boost===0?.72:1)+(4+rnd()*8)*(.7+x.a.bst/20*.6)-(op.tac.boost===2?2.5:0),0,100)}}
     if(this.kick){
@@ -61,7 +62,7 @@ class Game{
             ev.txt=to?pick([`${car.p.name} trouve ${to.p.name} d’une passe`,`Belle remise de ${car.p.name} pour ${to.p.name}`,`${car.p.name} centre vers ${to.p.name}`]):st==='aer'?`${car.p.name} lance une action aérienne`:pick([`${car.p.name} part en dribble`,`${car.p.name} remonte le ballon`,`${car.p.name} élimine ${ch?ch.p.name:'son vis-à-vis'}`]);
             if(this.z===2)ev.txt+=pick([', danger !',' dans la zone de tir','']);
             {const a=car.a,P=x=>Math.max(0,x);const w=to?{airpass:(st==='aer'?4:.5)+P(a.aer-9)*.28,wallpass:.9+P(a.aer-11)*.1,pass:2.2}:{dribble:.7+a.dri/10,flick:P(a.fla-9)*.24+P(a.dri-11)*.08,aerial:.35+P(a.aer-8)*.16+(st==='aer'?2:0),wall:.9,ceiling:a.aer>13&&a.fla>12?(a.aer+a.fla-24)*.12:0};
-  let sm=0;for(const x in w)sm+=w[x];let r=Math.random()*sm;ev.sub=to?'pass':'dribble';for(const x in w){r-=w[x];if(r<=0){ev.sub=x;break}}}ev.from=car;ev.ch=ch;if(D.tac.boost===2&&alD.length&&rnd()<.14)ev.steal=pick(alD);
+  let sm=0;for(const x in w)sm+=w[x];let r=this.vr()*sm;ev.sub=to?'pass':'dribble';for(const x in w){r-=w[x];if(r<=0){ev.sub=x;break}}}ev.from=car;ev.ch=ch;if(D.tac.boost===2&&alD.length&&rnd()<.14)ev.steal=pick(alD);
           }else{
             const press=(A.tac.press===2||A.tac.tempo===2)&&this.z>=1;
             this.poss=1-ai;this.z=this.z===0?2:1;this.ctr=press&&rnd()<.5;this.lp=null;if(ch)ch.st.sc+=8;
