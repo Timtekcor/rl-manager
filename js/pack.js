@@ -17,7 +17,9 @@ const PAYS={FR:'France',BE:'Belgique',IT:'Italie',IE:'Irlande',PE:'Pérou',CA:'C
 const N=720;
 let X=null;
 const A=(el,kf,o)=>el.animate(kf,Object.assign({easing:EO,fill:'backwards'},o));
-const son=(f)=>{try{if(window.SND)f(SND)}catch(e){}};
+/* bande-son : js/pack-son.js */
+const PS=(n,...a)=>{try{if(window.PACKSON)PACKSON[n](...a)}catch(e){}};
+const panDe=(me,el)=>{const b=el.getBoundingClientRect();return ((b.left+b.width/2)/me.w)*1.4-.7};
 const tierDe=c=>{const x=c.t==='p'?cP(c):cS(c);return x?x.tier:'bronze'};
 
 function sprite(col){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
@@ -57,16 +59,16 @@ function secoue(me,amp){const k=[];for(let i=0;i<9;i++){const a=amp*(1-i/9);k.pu
 function tremble(){const k=[];for(let i=0;i<=30;i++){const u=i/30,a=u*u*10;k.push({transform:`translate(${(Math.sin(i*7.3)*a).toFixed(1)}px,${(Math.cos(i*5.1)*a).toFixed(1)}px) rotate(${(Math.sin(i*3.7)*u*u*3.4).toFixed(2)}deg) scale(${(1+u*u*.13).toFixed(3)})`})}return k}
 /* le « signal » : la scène prend la couleur de la meilleure carte du pack */
 function signal(me,vite){if(me.dit)return;me.dit=true;me.root.classList.remove('pkx-n');me.root.classList.add('k-'+me.tier,'pkx-r'+Math.min(5,me.rg));palette(me,me.tier);
-  if(!vite){onde(me,false);eclair(me,.28,300);son(S=>{S.tone(520+me.rg*90,1040+me.rg*180,.3,.07,'triangle')})}}
+  if(!vite){onde(me,false);eclair(me,.28,300);PS('signal',me.rg)}}
 
 function finHtml(me){const o=me.o;
   return `<h2 class="pkx-t">${esc(me.pk.n)}</h2><div class="pkx-grid" style="--n:${o.cards.length}">${o.cards.map((c,i)=>`<div class="pkx-c k-${tierDe(c)} r${cRang(c)}${c===o.best?' best':''}" data-i="${i}"><div class="pkx-ci"><div class="pkx-f">${carteHtml(c,'m')}</div><div class="pkx-b"><div class="pkx-dos"><i></i><span>RL<b>MANAGER</b></span></div></div></div><span class="kx-dup">${c.dup?`Doublon · +${c.dup.toLocaleString('fr-FR')} cr`:''}</span></div>`).join('')}</div>
   <div class="row pkx-btn"><button class="go" data-x="fermer">Continuer ${ic('arrow',18)}</button>${CS.sac.length?`<button class="btn g" data-x="ouvrir" data-v="0">Ouvrir le pack suivant (${CS.sac.length})</button>`:''}</div>`}
 function retourne(me,el,r){el.classList.add('vu');const ci=el.firstElementChild;
   ci.animate([{transform:'rotateY(180deg) scale(1)'},{transform:`rotateY(90deg) scale(${r>=2?1.16:1.08})`,offset:.5},{transform:'rotateY(0deg) scale(1)'}],{duration:r>=2?520:380,easing:'cubic-bezier(.3,.1,.2,1)'});
-  son(S=>{S.tone(640+r*110,860+r*150,.13,.05,'triangle');if(r>=2)S.chime()});
+  PS('retourne',r,panDe(me,el),r>=2?me.nb++:0);
   if(r>=2){const b=el.getBoundingClientRect();gerbe(me,b.left+b.width/2,b.top+b.height/2,r>=3?46:26,r>=3?560:420,false)}}
-function pret(me){if(me.pret)return;me.pret=true;me.root.classList.add('pret');me.root.querySelectorAll('.pkx-c').forEach(e=>e.classList.add('vu'));
+function pret(me){if(me.pret)return;me.pret=true;PS('pret',me.rg);me.root.classList.add('pret');me.root.querySelectorAll('.pkx-c').forEach(e=>e.classList.add('vu'));
   const b=me.root.querySelector('.pkx-btn .go');if(b)b.focus({preventScroll:true})}
 const att=ms=>new Promise(r=>setTimeout(r,ms));
 /* dernier temps : toutes les cartes du pack. direct = on a passé l'animation. */
@@ -75,16 +77,16 @@ async function fin(me,direct){if(me.phase==='fin'){pret(me);return}me.phase='fin
   for(const s of ['.pkx-pack','.pkx-ind','.pkx-hero','.pkx-lueur']){const e=R.querySelector(s);if(e){e.getAnimations().forEach(a=>a.cancel());e.remove()}}
   const F=R.querySelector('.pkx-fin');F.innerHTML=finHtml(me);F.hidden=false;me.braise=me.rg>=2?1:0;
   const cs=[...F.querySelectorAll('.pkx-c')];
-  if(direct){A(F,[{opacity:0},{opacity:1}],{duration:200});pret(me);return}
+  if(direct){PS('coupe');A(F,[{opacity:0},{opacity:1}],{duration:200});pret(me);return}
   A(F.firstElementChild,[{opacity:0,transform:'translateY(-14px)'},{opacity:1,transform:'none'}],{duration:300});
   cs.forEach((el,i)=>{A(el,[{opacity:0,transform:'translateY(54px) scale(.8)'},{opacity:1,transform:'none'}],{duration:340,delay:i*55})});
-  son(S=>{for(let i=0;i<cs.length;i++)setTimeout(()=>{if(X===me&&!me.pret)S.burst(3200,.9,.07,.06,'bandpass')},i*55)});
+  for(let i=0;i<cs.length;i++)PS('distribue',i,cs.length,i*.055+.04);
   if(me.walk){const b=F.querySelector('.pkx-c.best');if(b)b.classList.add('vu')}
   await att(cs.length*55+330);
   const ordre=cs.filter(e=>!e.classList.contains('vu')).sort((a,b)=>cRang(me.o.cards[+a.dataset.i])-cRang(me.o.cards[+b.dataset.i])||(a.dataset.i-b.dataset.i));
   for(const el of ordre){if(X!==me||me.pret)return;const r=cRang(me.o.cards[+el.dataset.i]);
     const gros=r>=3||(r>=2&&el.classList.contains('best'));
-    if(gros){el.classList.add('chaud');son(S=>S.tone(180,420,.3,.05,'triangle'));await att(320);if(X!==me||me.pret)return}
+    if(gros){el.classList.add('chaud');PS('chaud',panDe(me,el));await att(320);if(X!==me||me.pret)return}
     retourne(me,el,r);await att(gros?480:r>=2?230:150)}
   await att(260);if(X===me)pret(me)}
 
@@ -94,19 +96,19 @@ async function sequence(me){const R=me.root,q=s=>R.querySelector(s),cx=()=>me.w/
     /* 1. le pack arrive */
     const pack=q('.pkx-pack'),lueur=q('.pkx-lueur');
     A(pack,[{transform:'translateY(70vh) rotate(-16deg) scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:520,easing:EB});
-    son(S=>{S.burst(900,.6,.45,.16);S.tone(160,240,.35,.08,'triangle')});
+    PS('entree');
     await ok(600);
     /* 2. il se charge */
     const D=me.walk?1750:me.rg>=2?1300:1000;me.pull=1;
     pack.animate(tremble(),{duration:D,easing:'linear',fill:'forwards'});
     A(lueur,[{transform:'scale(.25)',opacity:0},{transform:'scale(1.2)',opacity:1}],{duration:D,easing:'cubic-bezier(.5,0,.9,.5)',fill:'both'});
     A(q('.pkx-couture'),[{transform:'rotate(-6.1deg) scaleX(0)',opacity:0},{transform:'rotate(-6.1deg) scaleX(1)',opacity:1}],{duration:D*.8,delay:D*.2,easing:EI,fill:'both'});
-    son(S=>{S.tone(70,me.walk?620:460,D/1000,.09,'triangle');S.burst(1600,1.2,D/1000,.07,'bandpass')});
+    PS('charge',D/1000,me.walk);
     await ok(D*.62);signal(me,false);await ok(D*.38);
     /* 3. il se déchire */
     me.pull=0;eclair(me,me.walk?.95:.75,me.walk?520:380);onde(me,true);secoue(me,me.walk?16:10);
     gerbe(me,cx(),cy(),me.walk?190:120,me.walk?1500:1150,true);
-    son(S=>{S.boom(me.walk?.7:.5);S.burst(5200,.5,.5,.16,'highpass')});
+    PS('dechire',me.walk);
     A(q('.pkx-h.t'),[{transform:'none',opacity:1},{transform:'translate(-6vw,-75vh) rotate(-24deg)',opacity:0}],{duration:520,fill:'both'});
     A(q('.pkx-h.b'),[{transform:'none',opacity:1},{transform:'translate(5vw,75vh) rotate(16deg)',opacity:0}],{duration:520,fill:'both'});
     A(q('.pkx-couture'),[{opacity:1},{opacity:0}],{duration:120,fill:'both'});
@@ -122,14 +124,14 @@ async function sequence(me){const R=me.root,q=s=>R.querySelector(s),cx=()=>me.w/
         A(el,[{transform:'scale(2.7)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:240,easing:EO});
         A(el.firstElementChild,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:260,delay:160});
         setTimeout(()=>{if(X===me&&me.phase==='indices'){secoue(me,5+i*2);onde(me,false);gerbe(me,cx(),cy(),22+i*8,520,false)}},200);
-        son(S=>{S.hit(.6+i*.12);S.tone(196*Math.pow(1.26,i),196*Math.pow(1.26,i),.5,.06,'triangle')});
+        PS('indice',i,.12);
         await ok(i===2?980:820);
         A(el,[{transform:'none',opacity:1},{transform:'scale(.86)',opacity:0}],{duration:170,easing:EI,fill:'both'});await ok(175)}
       ind.innerHTML='';
       /* 5. la carte monte dans l'ombre… */
       me.phase='montee';hero.hidden=false;me.pull=1;
       A(hero,[{transform:'translateY(64vh) scale(.72)',opacity:0},{transform:'translateY(0) scale(.94)',opacity:1}],{duration:900,easing:'cubic-bezier(.1,.7,.2,1)',fill:'both'});
-      son(S=>{S.tone(90,360,1.25,.09,'triangle');S.burst(700,.8,1.2,.08)});
+      PS('montee',1.3);
       await ok(1300);
       /* 6. … et s'allume */
       me.pull=0;me.phase='carte';const voile=hero.querySelector('.pkx-voile'),on=hero.querySelector('.kc-o');
@@ -138,7 +140,7 @@ async function sequence(me){const R=me.root,q=s=>R.querySelector(s),cx=()=>me.w/
       A(hero,[{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:520,easing:EB,fill:'both'});
       if(voile)voile.remove();
       if(on){const a=+on.textContent||0;me.note={el:on,de:Math.max(1,a-14),a,v:-1,t0:performance.now(),d:700}}
-      son(S=>{S.boom(.9);[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>S.tone(f,f,1.3,.05,'triangle'),i*70));if(me.rg>=4)setTimeout(()=>S.tone(1568,2093,.7,.04,'triangle'),320)});
+      PS('revele',me.rg);
       await ok(3400)}
     fin(me,false)}catch(e){if(e!==0)throw e}}
 
@@ -156,11 +158,11 @@ function joue(o){ferme();const pk=cPk(o.id),b=o.best,rg=cRang(b),p=b.t==='p'?cP(
   <p class="pkx-passe">Clic ou Espace : passer</p>`;
   document.body.appendChild(root);
   const cv=root.querySelector('.pkx-cv');
-  const me=X={root,o,pk,rg,walk,tier:tierDe(b),phase:'pack',dit:false,pret:false,pull:0,pluie:0,braise:0,note:null,cv,g:cv.getContext('2d'),sc:root.querySelector('.pkx-scene'),fl:root.querySelector('.pkx-flash'),
+  const me=X={root,o,pk,rg,walk,tier:tierDe(b),phase:'pack',nb:0,dit:false,pret:false,pull:0,pluie:0,braise:0,note:null,cv,g:cv.getContext('2d'),sc:root.querySelector('.pkx-scene'),fl:root.querySelector('.pkx-flash'),
     w:0,h:0,k:0,t0:performance.now(),ne:performance.now(),stats:{images:0,pire:0,sauts:0},
     PX:new Float32Array(N),PY:new Float32Array(N),VX:new Float32Array(N),VY:new Float32Array(N),L:new Float32Array(N),M:new Float32Array(N),SZ:new Float32Array(N),RO:new Float32Array(N),T:new Uint8Array(N),C:new Uint8Array(N)};
   if(walk){const kb=root.querySelector('.pkx-hero .kc-b');if(kb)kb.insertAdjacentHTML('beforeend','<div class="pkx-voile"></div>')}
-  palette(me,'neutre');taille(me);
+  palette(me,'neutre');taille(me);PS('ouvre');
   me.rz=()=>{if(X===me)taille(me)};window.addEventListener('resize',me.rz);
   root.addEventListener('click',e=>{if(e.target.closest('button')||performance.now()-me.ne<250)return;passe()});
   me.kd=e=>{if(X!==me||me.pret)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();passe()}};document.addEventListener('keydown',me.kd,true);
@@ -171,7 +173,7 @@ function joue(o){ferme();const pk=cPk(o.id),b=o.best,rg=cRang(b),p=b.t==='p'?cP(
   me.raf=requestAnimationFrame(loop);sequence(me);return me}
 /* passe au contenu ; renvoie false s'il n'y a plus rien à passer */
 function passe(){const me=X;if(!me||me.pret)return false;fin(me,me.phase!=='fin');return true}
-function ferme(){const me=X;if(!me)return;X=null;cancelAnimationFrame(me.raf);window.removeEventListener('resize',me.rz);document.removeEventListener('keydown',me.kd,true);me.root.remove()}
+function ferme(){const me=X;if(!me)return;X=null;PS('ferme');cancelAnimationFrame(me.raf);window.removeEventListener('resize',me.rz);document.removeEventListener('keydown',me.kd,true);me.root.remove()}
 const dispo=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)&&!!document.body.animate;
 window.PACKFX={joue,passe,ferme,dispo,get etat(){return X?{phase:X.phase,pret:X.pret,walk:X.walk,rg:X.rg,stats:X.stats}:null}};
 })();

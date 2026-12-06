@@ -111,7 +111,8 @@ const MSTY=[['synth','Synthwave'],['electro','Électro'],['rock','Rock'],['lofi'
 const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),sty:(()=>{try{const s=localStorage.getItem('rlm_mus_s'),v={house:'electro',phonk:'rock',trap:'hiphop'}[s]||s;return MSTY.some(x=>x[0]===v)?v:'synth'}catch(e){return 'synth'}})(),timer:0,el:null,n:0,
   set(on){this.on=on;try{localStorage.setItem('rlm_mus',on?'1':'0')}catch(e){}on?this.start():this.stop()},
   setSty(k){this.sty=k;try{localStorage.setItem('rlm_mus_s',k)}catch(e){}this.stop();this.start()},
-  cible(){return SND.on?Math.max(0,Math.min(1,SND.vol))*.5:0},
+  duck:1,/* baissée pendant une ouverture de pack */
+  cible(){return SND.on?Math.max(0,Math.min(1,SND.vol))*.5*this.duck:0},
   start(){if(this.timer||!this.on||!SND.ctx||(!UI.menu&&UI.tab==='match'))return;
     const el=new Audio(),k=this.sty;this.el=el;this.n=Math.random()<.5?1:2;el.volume=0;el.preload='auto';
     const joue=()=>{el.src=`js/musique/${k}-${this.n}.mp3`;el.play().catch(()=>{})};
