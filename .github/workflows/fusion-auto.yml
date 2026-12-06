@@ -1,13 +1,16 @@
 # Valide et fusionne automatiquement les pull requests de charlotrp22-ai
-# vers main, seulement si GitHub ne voit aucun conflit avec main.
+# et de Timtekcor (Tim, et Claude qui ouvre ses PR en son nom) vers main,
+# seulement si GitHub ne voit aucun conflit avec main.
 #
 # Règles :
-#   - auteur = charlotrp22-ai, branche cible = main, PR pas en brouillon ;
+#   - auteur = charlotrp22-ai ou Timtekcor, branche cible = main, PR pas en brouillon ;
 #   - aucun conflit avec main (mergeable = true) ;
 #   - la PR ne touche pas au dossier .github/ (ces règles-ci restent
 #     validées à la main par Tim) ;
 #   - le « Test du jeu » (test-jeu.yml) est vert sur le dernier commit ;
-#   - la PR n'a pas l'étiquette « majeur » et ne touche ni au moteur de
+#   - la PR n'a pas l'étiquette « majeur » (posable à la main sur
+#     n'importe quelle PR pour la retenir) ;
+#   - charlotrp22-ai seulement : la PR ne touche ni au moteur de
 #     match ni à l'économie (règle 3 de CLAUDE.md). Les zones surveillées
 #     sont listées dans .github/scripts/zones-sensibles.js ; si l'une
 #     change, la PR reçoit l'étiquette « majeur » et attend Tim ;
@@ -27,6 +30,9 @@
 #      Environment secrets : FUSION_TOKEN = le jeton.
 # L'environnement limité à main garantit que seul ce fichier, tel qu'il
 # est sur main, peut lire le jeton : une branche ou une PR ne peut pas.
+# PR de Tim : GitHub interdit d'approuver sa propre PR, donc pas
+# d'approbation ; la fusion passe par le droit d'administrateur de Tim
+# (« bypass rules », comme quand il fusionne à la main).
 # L'approbation est faite au nom de Tim (propriétaire du code), ce qui
 # satisfait la protection de main sans la contourner.
 name: Fusion automatique
@@ -67,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FUSION_TOKEN }}
           LECTURE_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          AUTEUR: charlotrp22-ai
+          AUTEURS: charlotrp22-ai Timtekcor
         run: |
           set -uo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
@@ -78,15 +84,17 @@ jobs:
           moi="$(gh api user --jq .login)" || { echo "::error::Jeton FUSION_TOKEN refusé par GitHub (expiré ?)."; exit 1; }
           echo "Jeton de : $moi"
 
+          liste="$(jq -cn --arg a "$AUTEURS" '$a | split(" ")')"
           prs="$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
-            --jq ".[] | select(.user.login == \"$AUTEUR\" and .draft == false) | .number")"
+            --jq ".[] | select((.user.login | IN($liste[])) and .draft == false) | \"\(.number):\(.user.login)\"")"
           if [ -z "$prs" ]; then
-            echo "Aucune PR prête de $AUTEUR."
+            echo "Aucune PR prête de : $AUTEURS."
             exit 0
           fi
 
-          for n in $prs; do
-            echo "::group::PR #$n"
+          for ligne in $prs; do
+            n="${ligne%%:*}"; auteur="${ligne#*:}"
+            echo "::group::PR #$n ($auteur)"
 
             if gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -q '^\.github/'; then
               echo "::notice title=PR #$n non fusionnée::Elle modifie .github/ : Tim doit la valider à la main."
@@ -117,7 +125,8 @@ jobs:
 
             # Moteur de match ou économie modifiés ? On compare index.html au point de départ de la PR.
             # Les deux versions sont lues comme du texte par le script de main.
-            if gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qx 'index.html'; then
+            # PR de Tim : c'est lui qui décide, pas de contrôle des zones (l'étiquette « majeur » suffit à retenir une PR).
+            if [ "$auteur" != "$moi" ] && gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qx 'index.html'; then
               base="$(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/compare/main...$sha" --jq .merge_base_commit.sha)"
               GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$base" >/tmp/avant.html \
                 && GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$sha" >/tmp/apres.html \
@@ -143,10 +152,11 @@ jobs:
 
             deja="$(gh api "repos/$REPO/pulls/$n/reviews?per_page=100" \
               --jq "[.[] | select(.user.login == \"$moi\" and .state == \"APPROVED\" and .commit_id == \"$sha\")] | length")"
-            if [ "$deja" = "0" ]; then
+            # Sa propre PR ne peut pas être approuvée : fusion directe (droit d'administrateur).
+            if [ "$auteur" != "$moi" ] && [ "$deja" = "0" ]; then
               gh api -X POST "repos/$REPO/pulls/$n/reviews" \
                 -f commit_id="$sha" -f event=APPROVE \
-                -f body="Validation automatique : PR de $AUTEUR sans conflit avec main." >/dev/null \
+                -f body="Validation automatique : PR de $auteur sans conflit avec main." >/dev/null \
                 || { echo "::warning title=PR #$n::Approbation refusée."; echo "::endgroup::"; continue; }
               echo "Approuvée."
             fi
