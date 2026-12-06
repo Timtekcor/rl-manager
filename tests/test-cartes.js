@@ -74,6 +74,19 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       const r = await page.evaluate(() => ({h: CARTES.CS.hist.length, r: CARTES.CS.dv.r.length}));
       if (r.h !== 3 || r.r !== 2) throw new Error('résultats non enregistrés : ' + JSON.stringify(r));
     });
+    await etape('Mêmes équipes + même graine = même match', async () => {
+      const r = await page.evaluate(() => {
+        const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
+        const x = CARTES.simule(a, b, 123456), y = CARTES.simule(a, b, 123456), z = CARTES.simule(a, b, 654321);
+        const k = o => JSON.stringify(o);
+        return {meme: k(x) === k(y), diff: k(x.ev) !== k(z.ev), n: x.ev.length, sc: x.sc, seed: seed === s0,
+          ms: CARTES.CS.hist.every(h => h.ms > 0)};
+      });
+      if (!r.meme) throw new Error('deux simulations avec la même graine donnent des matchs différents');
+      if (!r.diff || r.n < 20) throw new Error('la graine ne change rien au match : ' + JSON.stringify(r));
+      if (!r.seed) throw new Error('la simulation a touché le tirage de la carrière');
+      if (!r.ms) throw new Error('graine du match absente de l’historique');
+    });
     await etape('La carrière n’est pas touchée', async () => {
       const apres = await page.evaluate(() => ({seed, save: localStorage.getItem('rlm-save-v1')}));
       if (apres.seed !== avant.seed || apres.save !== avant.save) throw new Error('le mode Cartes a changé le tirage ou la sauvegarde de la carrière');

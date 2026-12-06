@@ -496,7 +496,9 @@ function g3Attach(cv){const p=cv.parentNode;if(!p)return;if(G3.cv.parentNode!==p
   const w=p.clientWidth,h=p.clientHeight;if(w&&h&&(w!==G3.w||h!==G3.h)){G3.w=w;G3.h=h;G3.r.setSize(w,h,false);G3.comp.setSize(w,h);if(G3.fxaa){const pr=G3.r.getPixelRatio();G3.fxaa.material.uniforms.resolution.value.set(1/(w*pr),1/(h*pr))}G3.cam.aspect=w/h;G3.cam.updateProjectionMatrix()}}
 /* ---------- 3D choreography v2: ball physics + visible touches ---------- */
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-const RND=(a,b)=>a+Math.random()*(b-a);
+/* hasard de la mise en scène : tiré de ev.vs, pour que le même match se rejoue à l'identique */
+let R3=Math.random;const R3mk=v=>()=>(v=v*16807%2147483647)/2147483647;
+const RND=(a,b)=>a+R3()*(b-a);
 const GRAV=30,ROOF=2.9;
 function wallPose(x,y,W){const {FZ,RR}=A3;let d,nz,ny;y=Math.max(0,y);if(y<RR){const t=Math.acos(Math.max(-1,Math.min(1,1-y/RR)));d=RR*(1-Math.sin(t));ny=Math.cos(t);nz=-W*Math.sin(t)}else{d=0;ny=0;nz=-W}return {p:V3(x,y,W*(FZ-d-.05)),n:V3(0,ny,nz).normalize()}}
 function physStep(s,dt){const {FX,FZ,BR,GW,GH,WH}=A3;s.v.y-=GRAV*dt;s.p.addScaledVector(s.v,dt);
@@ -514,7 +516,7 @@ function chBall(sc,k){const s=sc.segs;if(!s.length||k<s[0].k0){const i=Math.min(
   for(const sg of s)if(k<=sg.k1)return segAt(sg,k,sc.dur);return segAt(s[s.length-1],k,sc.dur)}
 function ballVel(sc,k){const e=.01;return chBall(sc,k+e).sub(chBall(sc,k)).multiplyScalar(1/(e*sc.dur))}
 /* plan: touches [{k,i(car idx, -1 = wall/none),P,st(style),carryTo}] ; last point is the aim E at k=1 */
-function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;const {FX,FZ,BR,GW,GH,WH}=A3;
+function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;R3=ev.vs?R3mk(ev.vs):Math.random;const {FX,FZ,BR,GW,GH,WH}=A3;
   const kind=ev.kind,sub=ev.sub||'';const dur=Math.max(.6,(kind==='goal'?RD.bdur:ms)/1000);const t0=now/1000;
   const idx=x=>x&&x.p?RD.cars.findIndex(c=>c.name===x.p.name):-1;
   // current ball state
@@ -524,7 +526,7 @@ function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;const {FX,FZ,BR,GW,G
   const preAt=k=>pre[Math.min(pre.length-1,Math.max(0,Math.round(k*dur*60)))].clone();
   const S=ev.side===1?-1:1;const E=clampIn(V3(ev.ball.x*FX,BR,ev.ball.y*FZ),5);
   const T=[];let wait=0;const add=(k,i,P,s,x)=>T.push(Object.assign({k,i,P:P.clone(),st:s||'none'},x||{}));
-  const W=()=>Math.sign((E.z||0)+(st.p.z||0))||(Math.random()<.5?1:-1);
+  const W=()=>Math.sign((E.z||0)+(st.p.z||0))||(R3()<.5?1:-1);
   const zg=Math.max(-GW+2.6,Math.min(GW-2.6,ev.ball.y*FZ*.45+RND(-3,3)));
   const first=(k)=>{const p=preAt(k);clampIn(p,4);if(p.y>12)p.y=RND(8,12);return p};
   const air=['aerial','double','redirect','airdribble','ceiling','airpass'].includes(sub);
@@ -540,7 +542,7 @@ function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;const {FX,FZ,BR,GW,G
     T.push({k:1,i:-1,P:ev.far?V3(S*FX*.55,BR,RND(-10,10)):E,st:'aim'})}
   else if(kind==='goal'||kind==='save'){const goal=kind==='goal';let sh=idx(goal?ev.act:ev.shooter),as=idx(ev.assist);
     const G=V3(S*(goal?FX+4:FX-3),goal?(air||ev.aer?RND(3.2,5.8):RND(1.6,4.8)):(ev.aer?RND(5,9):RND(2,5)),zg);
-    if(sub==='miss'&&!goal){G.x=S*(FX-BR);G.z=(Math.random()<.5?-1:1)*(GW+RND(2,7));G.y=RND(3,9)}
+    if(sub==='miss'&&!goal){G.x=S*(FX-BR);G.z=(R3()<.5?-1:1)*(GW+RND(2,7));G.y=RND(3,9)}
     const kS=goal?1:.66;let k1=.22;
     if(as>=0&&as!==sh){let ka;[as,ka]=pickT(as,.1,.32,first,ev.side);add(ka,as,first(ka),'flip');k1=Math.max(.5,ka+.25)}else{[sh,k1]=pickT(sh,.14,.42,first,ev.side)}
     let P1=k1>=.5?fwd(T[0].P,RND(14,22),RND(5,11)):first(k1);if(k1>=.5)P1=reachPt(sh,P1,k1);
@@ -548,26 +550,26 @@ function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;const {FX,FZ,BR,GW,G
     else if(sub==='airdribble'){const P0=P1.clone().setY(Math.max(P1.y,3.2));add(k1,sh,P0,'jump');const end=V3(S*(FX-9),RND(7.5,10),zg*.8);const ct=P0.clone().lerp(end,.5);ct.y=end.y+2.5;const n=5;
       for(let j=1;j<=n;j++){const u=j/(n+1),q=P0.clone().multiplyScalar((1-u)*(1-u)).add(ct.clone().multiplyScalar(2*u*(1-u))).add(end.clone().multiplyScalar(u*u));add(k1+u*(kS-k1)*.86,sh,q,'none')}add(k1+.9*(kS-k1),sh,end,'flip',{dodge:true})}
     else if(sub==='ceiling'){const w=W();add(k1,sh,P1,'none');const wq=wallPose(Math.max(-FX+14,Math.min(FX-14,P1.x+S*12)),WH-3,w).p;wq.z-=w*BR;T.push({k:k1+.3*(kS-k1),i:-1,P:wq,st:'wall'});add(k1+.62*(kS-k1),sh,V3(S*(FX-16),RND(9,13),zg*.6),'flip')}
-    else if(sub==='flick'){const P=P1.clone().setY(ROOF);add(k1,sh,P,'carry');const Q=fwd(P,RND(8,14),ROOF);Q.y=ROOF;T[T.length-1].carryTo={k:k1+.5*(kS-k1),Q};add(k1+.5*(kS-k1),sh,Q,Math.random()<.5?'musty':'flick')}
+    else if(sub==='flick'){const P=P1.clone().setY(ROOF);add(k1,sh,P,'carry');const Q=fwd(P,RND(8,14),ROOF);Q.y=ROOF;T[T.length-1].carryTo={k:k1+.5*(kS-k1),Q};add(k1+.5*(kS-k1),sh,Q,R3()<.5?'musty':'flick')}
     else if(sub==='pinch'){const w=W();const wp=wallPose(S*FX*.7,RND(1.5,3),w).p;wp.z-=w*BR;add(.5,sh,wp,'flip',{wall:w})}
     else if(sub==='aerial'||sub==='redirect'||ev.aer){add(k1,sh,P1.setY(Math.max(P1.y,RND(6,10))),'flip')}
-    else add(k1,sh,P1,sub==='power'||sub==='long'?'flip':Math.random()<.5?'diag':'jump');
+    else add(k1,sh,P1,sub==='power'||sub==='long'?'flip':R3()<.5?'diag':'jump');
     if(!goal){const kp=idx(ev.keeper);const Gk=sub==='miss'?G:reachPt(kp,G,kS);T.push({k:kS,i:sub==='miss'?-1:kp,P:Gk,st:sub==='miss'?'wall':(ev.aer||G.y>4?'flip':'jump')});T.push({k:1,i:-1,P:clampIn(V3(S*(FX-RND(20,30)),RND(4,10),zg+RND(-16,16))),st:'aim'})}
     else T.push({k:1,i:-1,P:G,st:'goal'})}
   else if(kind==='prog'){const pr=idx(ev.from),rc=idx(ev.act);let [c,k1]=pickT(pr>=0?pr:rc,.12,.42,first,ev.side);const P1=first(k1);
-    if(sub==='dribble'||sub==='flick'){P1.y=ROOF;add(k1,c,P1,'carry');const Q=fwd(P1,RND(10,16),ROOF);Q.y=ROOF;T[0].carryTo={k:.7,Q};add(.7,c,Q,sub==='flick'?(Math.random()<.5?'musty':'flick'):'jump');T.push({k:1,i:-1,P:fwd(Q,RND(8,14),RND(4,9)),st:'aim'})}
+    if(sub==='dribble'||sub==='flick'){P1.y=ROOF;add(k1,c,P1,'carry');const Q=fwd(P1,RND(10,16),ROOF);Q.y=ROOF;T[0].carryTo={k:.7,Q};add(.7,c,Q,sub==='flick'?(R3()<.5?'musty':'flick'):'jump');T.push({k:1,i:-1,P:fwd(Q,RND(8,14),RND(4,9)),st:'aim'})}
     else if(sub==='wall'||sub==='wallpass'||sub==='ceiling'){const w=W();add(k1,c,P1,'none');const hh=sub==='ceiling'?WH-3:RND(6,11);const wq=wallPose(P1.x+S*RND(8,14),hh,w).p;wq.z-=w*(BR+.2);
       if(sub==='wallpass'){T.push({k:.55,i:-1,P:wq,st:'wall'});if(rc>=0&&rc!==c)add(.88,rc,reachPt(rc,fwd(E,0,RND(4,9)),.88-k1),'flip');else add(.88,c,fwd(E,0,RND(4,9)),'flip')}
       else{add(.6,c,wq,'flip',{wall:w})}T.push({k:1,i:-1,P:fwd(E,RND(2,8),RND(3,8)),st:'aim'})}
     else if(sub==='aerial'){add(k1,c,P1,'jump');add(Math.max(.72,k1+.35),c,fwd(P1,RND(12,18),RND(8,12)),'flip');T.push({k:1,i:-1,P:fwd(E,4,RND(3,7)),st:'aim'})}
-    else{add(k1,c,P1,Math.random()<.35?'flip':'jump');const R=E.clone();R.y=sub==='airpass'?RND(7,11):RND(1.6,6);if(rc>=0&&rc!==c){const R2=reachPt(rc,R,.82-k1);R.x=R2.x;R.z=R2.z;add(.82,rc,R,R.y>4?'flip':'jump')}else add(.82,c,R,'jump');T.push({k:1,i:-1,P:fwd(R,RND(6,12),RND(2,6)),st:'aim'})}}
+    else{add(k1,c,P1,R3()<.35?'flip':'jump');const R=E.clone();R.y=sub==='airpass'?RND(7,11):RND(1.6,6);if(rc>=0&&rc!==c){const R2=reachPt(rc,R,.82-k1);R.x=R2.x;R.z=R2.z;add(.82,rc,R,R.y>4?'flip':'jump')}else add(.82,c,R,'jump');T.push({k:1,i:-1,P:fwd(R,RND(6,12),RND(2,6)),st:'aim'})}}
   else if(kind==='lost'){let ch=idx(ev.act),ca=idx(ev.from),kl;[ch,kl]=pickT(ch,.15,.6,first,ev.side);const P1=first(kl);if(sub==='fifty'){const kc=reach(ca,.15,.6,first);if(ca>=0&&kc>=0&&kc<=kl+.04)add(kl,ca,P1,'flip');if(ch>=0)add(kl,ch,P1,'flip');T.push({k:Math.min(.85,kl+.3),i:-1,P:clampIn(P1.clone().add(V3(RND(-6,6),RND(8,12),RND(-6,6)))),st:'aim'})}
     else{if(ch>=0)add(kl,ch,P1,P1.y>4?'flip':'diag')}T.push({k:1,i:-1,P:fwd(E,-S*0,RND(2,7)),st:'aim'})}
   // touch styles: most ground touches are pushes / drive-throughs; dodges are kept for power shots, 50/50s and kickoffs
   {const lastCar=[...T].reverse().find(t=>t.i>=0);T.forEach(t=>{if(t.i<0||kind==='kick'||(kind==='lost'&&sub==='fifty'))return;const ground=t.P.y<4.5;
-    if(!ground){if(t.st==='flip'&&t.dodge===undefined)t.dodge=Math.random()<.15;return}
+    if(!ground){if(t.st==='flip'&&t.dodge===undefined)t.dodge=R3()<.15;return}
     if(t.st!=='flip'&&t.st!=='diag')return;const shot=t===lastCar&&(kind==='goal'||kind==='save');
-    if(shot&&(sub==='power'||sub==='long'||ev.long))return;const r=Math.random();t.st=shot?(r<.35?t.st:r<.75?'none':'jump'):(r<.2?t.st:r<.85?'none':'jump')})}
+    if(shot&&(sub==='power'||sub==='long'||ev.long))return;const r=R3();t.st=shot?(r<.35?t.st:r<.75?'none':'jump'):(r<.2?t.st:r<.85?'none':'jump')})}
   // build ball segments
   T.sort((a,b)=>a.k-b.k);let segs=[];let prev=null;
   const build=()=>{segs=[];prev=null;for(const t of T){if(prev&&t.k>prev.k+1e-3){if(prev.carryTo&&Math.abs(prev.carryTo.k-t.k)<1e-3)segs.push({k0:prev.k,k1:t.k,carry:true,P:prev.P.clone(),Q:t.P.clone()});
@@ -586,7 +588,7 @@ function chStart(ev,ms,now){if(!G3.ok||!ev||!ev.ball)return;const {FX,FZ,BR,GW,G
   for(const i in sc.acts){const c=RD.cars[i],g=G3.cars[i];const tl=sc.acts[i];const a={i:+i,tl,p0:V3(c.x*FX,kind==='kick'?0:Math.max(0,g?g.position.y:0),c.y*FZ),wait:kind==='kick'?wait:0};
     a.wps=tl.map(t=>{const bv=ballVel(sc,Math.min(1,t.k+.005));let d=bv.clone().setY(0);if(d.lengthSq()<.01)d=V3(S,0,0);d.normalize();
       let C;if(t.st==='carry')C=V3(t.P.x,0,t.P.z);else if(t.wall){const wp=wallPose(t.P.x-d.x*2.2,Math.max(0,t.P.y-1.2),t.wall);C=wp.p;C.wall=t.wall;C.n=wp.n}else{C=t.P.clone().sub(d.clone().multiplyScalar(2.3));C.y=Math.max(0,t.P.y-1.4)}
-      return {k:t.k,C,d,st:t.st,P:t.P,dodge:t.dodge??(Math.random()<.15)}});
+      return {k:t.k,C,d,st:t.st,P:t.P,dodge:t.dodge??(R3()<.15)}});
     sc.acts[i]=a}
   G3.bs={p:st.p.clone(),v:st.v.clone()};G3.sc=sc;if(kind==='kick'&&RD.kickReset){G3.snapAll=true;g3Fade()}}
 /* car pose along waypoints */

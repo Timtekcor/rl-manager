@@ -98,6 +98,13 @@ function cSideW(W,id,sd){const t={id,name:sd.name,short:sd.short,col:sd.col,regi
   const li=cLiens(sd.ps);let n=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(15+li[n++].s*.9+sd.sk.assistant,0,100);W.players[ids[i]].chem[ids[j]]=c;W.players[ids[j]].chem[ids[i]]=c}
   t.roster=ids.slice();t.starters=ids.slice();W.teams[id]=t;return t}
 function cWith(W,fn){const S0=S;S=W;try{return fn()}finally{S=S0}}
+/* chaque match a sa propre graine (m.seed) : mêmes équipes + même graine = même match, but pour but et action pour action.
+   C'est ce qui permettra de jouer en ligne en n'échangeant que les deux équipes et la graine. */
+function cMs(m,fn){const sv=seed;seed=m.seed;try{return fn()}finally{m.seed=seed;seed=sv}}
+function cSimule(a,b,ms){const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
+  const A=cSideW(W,'cA',a),B=cSideW(W,'cB',b),m={seed:ms};
+  return cMs(m,()=>cWith(W,()=>{const g=new Game(mkSide(A,{}),mkSide(B,{}));const ev=[];let e;while(!g.done&&(e=g.step()))ev.push([e.kind,e.side,e.goal,e.sub||'',e.t,e.vs]);postGame(g,{});
+    return {sc:[...g.sc],ev,mvp:g.mvp?g.mvp.p.name:null,notes:g.s.map(sd=>sd.pl.map(x=>x.rt))}}))}
 function cMonSide(){const e=cEquipe();return {name:PROF.ps||'Mon équipe',short:(PROF.ps||'MOI').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps:e.ps,sk:e.sk,sty:CS.sty}}
 /* adversaire de division : 3 cartes autour de la note visée, parfois un trio du même club */
 const CPSEU=['Turbo','Nitro','Kaz','Mika','Zed','Orion','Pixel','Rook','Sly','Vega','Juno','Blitz','Echo','Fawk','Gizmo','Haze','Ivy','Jett','Koda','Lux'];
@@ -119,11 +126,11 @@ function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1
 function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
   const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
-  const g=cR(()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));
-  CX.m={g,W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1};
-  if(direct){cR(()=>{while(!g.done)g.step()});cFin();return}
+  const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;
+  const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
+  if(direct){cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
-function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cR(()=>{while(!g.done)g.step()});cWith(m.W,()=>postGame(g,{}));try{VOX.stop();SND.end(g)}catch(e){}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();SND.end(g)}catch(e){}
   const win=g.sc[0]>g.sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=g.sc[0];CS.st.bc+=g.sc[1];
   if(m.mode==='div'){gain=win?300+(10-d)*70:120+(10-d)*20;CS.dv.r.push(win?'V':'D');CS.dv[win?'w':'l']++;CS.adv=null;
@@ -131,11 +138,11 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
       else if(w>=3&&d===1){CS.sac.push('premium');msg.push('Titre de division 1 conservé ! Pack Or premium offert.')}
       else if(w<=1&&d<10){CS.div++;msg.push(`Descente en division ${CS.div}.`)}else msg.push(`Maintien en division ${d}.`);CS.dv={w:0,l:0,r:[]}}}
   else gain=win?150:50;
-  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d});if(CS.hist.length>12)CS.hist.length=12;
+  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
   m.res={win,gain,msg,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
   cSave();CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
-  if(!m.ev||ts-m.t0>=m.dur){const ev=cR(()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
+  if(!m.ev||ts-m.t0>=m.dur){const ev=cMs(m,()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
     if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/m.speed);RD.spd=m.speed;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
     rdEvent(ev,m.dur,ts);if(ev.kind==='goal'&&G3.ok)m.dur=RD.bdur+(m.speed<4?1300+3100/.55+600:1600);m.feed.push(ev);cHud(ev);
     if(m.g.done){m.end=ts+m.dur}}
@@ -297,4 +304,4 @@ document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerH
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
   if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else{UI.menu='main';render()}return}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,monSide:cMonSide,advSide:cAdvSide};
