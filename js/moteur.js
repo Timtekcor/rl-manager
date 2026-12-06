@@ -3,21 +3,29 @@
 /* ---------- match engine ---------- */
 const PROG_W={PM:3,PO:2,FI:2,EL:1.6,AN:1},SHOT_W={FI:3.2,PM:2,EL:1.5,PO:1.5,AN:.7},CHAL_W={EL:3,PO:2,PM:2,FI:1.5,AN:.8},DEMO_W={EL:3,PO:1.5,PM:1,FI:1,AN:.6};
 function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd()*tot;for(const x of arr){r-=w[x.role]||1;if(r<=0)return x}return arr[arr.length-1]}
+/* Formats 3c3 / 2c2 / 1c1 (ticket #5) : ctx.n = joueurs par équipe (3 par défaut). En 2c2 et 1c1, les meilleurs titulaires
+   jouent, sauf si ctx.picks[t.id] donne la liste. FMT règle ce qui change avec moins de joueurs sur le terrain. */
+const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
+function lineup(t,n,ctx){const pk=ctx.picks&&ctx.picks[t.id];if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
+  return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
+function synFor(t,ids){if(ids.length>=3)return trioSyn(t);if(ids.length===1)return 50;
+  const [a,b]=ids,ch=pl(a).chem[b]??15,r=[a,b].map(id=>t.role[id]||pl(id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>pl(id).a.com))*1.1,0,100))}
 function mkSide(t,ctx){
   fixStarters(t);
+  const n=ctx.n||3,ids=lineup(t,n,ctx);
   const coach=t.id===S.user?skillOf('coach'):t.staffQ;
-  return {t,tac:t.tac,syn:trioSyn(t),pl:t.starters.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=p.a[k]*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
+  return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=p.a[k]*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
 }
 class Game{
-  constructor(a,b){this.s=[a,b];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0}
+  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0}
   alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
   step(){
     if(this.done)return null;
     const ev={t:this.t,kind:'',txt:'',goal:-1,side:-1,act:null};
-    let dur=(3.4+rnd()*2.4);
+    let dur=(3.4+rnd()*2.4)*this.F.dur;
     for(let i=0;i<2;i++){const sd=this.s[i],op=this.s[1-i];for(const x of sd.pl){x.boost=clamp(x.boost-(5+rnd()*7)*(sd.tac.boost===0?.72:1)+(4+rnd()*8)*(.7+x.a.bst/20*.6)-(op.tac.boost===2?2.5:0),0,100)}}
     if(this.kick){
-      const k=[0,1].map(i=>{const al=this.alive(i);const b=al.reduce((m,x)=>x.a.kic+x.a.vit*.4>m.a.kic+m.a.vit*.4?x:m,al[0]);return b});
+      const k=[0,1].map(i=>{let al=this.alive(i);if(!al.length){for(const x of this.s[i].pl)x.demo=-1;al=this.s[i].pl}const b=al.reduce((m,x)=>x.a.kic+x.a.vit*.4>m.a.kic+m.a.vit*.4?x:m,al[0]);return b});
       const ks=k.map((x,i)=>x.a.kic+x.a.vit*.4+(this.s[i].tac.kick==='cheat'?.6:this.s[i].tac.kick==='fake'?.3:0));
       const w=rnd()<sig((ks[0]-ks[1])/2.5)?0:1;this.poss=w;this.z=1;this.kick=false;
       ev.kind='kick';ev.side=w;ev.act=k[w];ev.txt=`${k[w].p.name} remporte l’engagement`;dur=2.5;
@@ -47,7 +55,7 @@ class Game{
           let df=ch?ch.a.def*.35+ch.a.lec*.35+ch.a.vit*.3:0;
           df*=this.z===0?[.88,1,1.12][D.tac.press]:[.97,1,1.03][D.tac.press];
           df*=.93+avg(alD.map(x=>x.a.rot))/20*.12;if(ch&&ch.boost<15)df-=1.2;
-          const P=sig((at-df)/8+(this.z===0?.55:.05)+(alA.length-alD.length)*.6);
+          const P=sig((at-df)/this.F.ecart+(this.z===0?.55:.05)+(alA.length-alD.length)*.6);
           if(rnd()<P){this.z++;const pass=st==='pass'||(st!=='solo'&&rnd()<.45);const mates=alA.filter(x=>x!==car);const to=pass&&mates.length?pick(mates):null;this.lp={pl:to?car:null,to};car.st.sc+=4;
             ev.kind='prog';ev.side=ai;ev.act=to||car;
             ev.txt=to?pick([`${car.p.name} trouve ${to.p.name} d’une passe`,`Belle remise de ${car.p.name} pour ${to.p.name}`,`${car.p.name} centre vers ${to.p.name}`]):st==='aer'?`${car.p.name} lance une action aérienne`:pick([`${car.p.name} part en dribble`,`${car.p.name} remonte le ballon`,`${car.p.name} élimine ${ch?ch.p.name:'son vis-à-vis'}`]);
@@ -78,7 +86,7 @@ class Game{
     let xg=kind==='long'?.05:aerial?.18:.155;
     if(this.ctr)xg+=.07;
     const assist=this.lp&&this.lp.to===sh?this.lp.pl:null;if(assist)xg+=.04;
-    let pDC=.07*(1.5-avg(alD.map(x=>x.a.rot))/20)*(1.25-D.syn/100*.5)*(D.tac.boost===2?1.2:1);if(alD.length<3)pDC+=.13*(3-alD.length);
+    let pDC=this.F.trou*(1.5-avg(alD.map(x=>x.a.rot))/20)*(1.25-D.syn/100*.5)*(D.tac.boost===2?1.2:1);if(alD.length<this.np)pDC+=.13*(this.np-alD.length)*3/this.np;
     const open=kind!=='long'&&(!alD.length||rnd()<pDC);
     const sk=aerial?sh.a.aer*.6+sh.a.fla*.2+sh.a.tir*.2:sh.a.tir*.6+sh.a.dri*.15+sh.a.sgf*.25;
     const kp=alD.length?alD.reduce((m,x)=>x.a.def+x.a.lec*.5>m.a.def+m.a.lec*.5?x:m,alD[0]):null;
