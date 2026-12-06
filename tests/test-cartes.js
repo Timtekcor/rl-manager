@@ -140,6 +140,17 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.fini || !r.gain) throw new Error('objectifs jamais terminés : ' + JSON.stringify(r));
       if (r.ui !== 38) throw new Error('écran des objectifs incomplet : ' + r.ui);
     });
+    await etape('Un défi de composition échange 3 cartes contre un pack', async () => {
+      await page.evaluate(() => { UI.menu = 'multi'; for (let i = 0; i < 4; i++) CARTES.ouvrir('bronze'); render(); });
+      await page.click('[data-x=tab][data-v=defis]');
+      await page.click('[data-x=defi][data-v=bronze]');
+      await page.click('[data-x=defauto]');
+      const avant = await page.evaluate(() => ({col: CARTES.CS.col.length, sac: CARTES.CS.sac.length, sel: CX.def.sel.slice(), eq: [...CARTES.CS.eq.p]}));
+      if (avant.sel.some(u => !u) || avant.sel.some(u => avant.eq.includes(u))) throw new Error('remplissage automatique faux : ' + JSON.stringify(avant));
+      await page.click('[data-x=defvalider]');
+      const apres = await page.evaluate(() => ({col: CARTES.CS.col.length, sac: CARTES.CS.sac.length, def: CARTES.CS.def.bronze.n}));
+      if (apres.col !== avant.col - 3 || apres.sac !== avant.sac + 1 || apres.def !== 1) throw new Error('échange non fait : ' + JSON.stringify(apres));
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;

@@ -71,6 +71,45 @@ function cObjEv(c){cObjTick();const msg=[];let xp=0;
   for(const [L,D] of [[CS.obj.d,CODJ],[CS.obj.w,CODW]])for(const o of L){if(o.ok)continue;const def=D.find(x=>x.id===o.id);if(!def)continue;const k=def.f(c)||0;if(!k)continue;
     o.p=Math.min(def.n,o.p+k);if(o.p>=def.n){o.ok=1;xp+=def.xp;msg.push(`Objectif réussi : ${def.t} (+${def.xp} points de saison).`)}}
   const r=xp?cXp(xp,false):{msg:[]};return msg.concat(r.msg)}
+/* ---------- défis de composition : échanger des cartes en trop contre des packs ----------
+   lim : 'rep' (répétable), 'sem' (une fois par semaine), 'une' (une seule fois). Les cartes de l'équipe ne peuvent pas servir. */
+const cTierP=p=>p.tier==='rare'?'or':p.tier;
+const CDEF=[
+  {id:'bronze',n:'Échange Bronze',t:'p',lim:'rep',pk:'bronze',d:'3 joueurs Bronze',c:ps=>[['3 joueurs Bronze',ps.every(p=>cTierP(p)==='bronze')]]},
+  {id:'argent',n:'Échange Argent',t:'p',lim:'rep',pk:'argent',d:'3 joueurs Argent',c:ps=>[['3 joueurs Argent',ps.every(p=>cTierP(p)==='argent')]]},
+  {id:'staff',n:'Relève du staff',t:'s',lim:'sem',pk:'staff',d:'3 membres du staff',c:()=>[['3 cartes de staff',true]]},
+  {id:'pays',n:'Sélection nationale',t:'p',lim:'sem',pk:'or',d:'Au moins 2 joueurs du même pays, note moyenne 70 ou plus',c:ps=>{const n={};for(const p of ps)if(p.nat&&p.nat!=='—')n[p.nat]=(n[p.nat]||0)+1;return [['2 joueurs du même pays',Math.max(0,...Object.values(n))>=2],['Note moyenne 70 ou plus',avg(ps.map(p=>p.o))>=70]]}},
+  {id:'club',n:'Trio de club',t:'p',lim:'sem',pk:'or',d:'3 joueurs du même club',c:ps=>[['3 joueurs du même club',!!ps[0].club&&ps.every(p=>p.club===ps[0].club)]]},
+  {id:'n80',n:'Équipe d’élite',t:'p',lim:'sem',pk:'premium',d:'Note moyenne 80 ou plus',c:ps=>[['Note moyenne 80 ou plus',avg(ps.map(p=>p.o))>=80]]},
+  {id:'chim',n:'Chimie parfaite',t:'p',lim:'une',pk:'premium',d:'Une équipe à 9/9 de chimie (sans entraîneur)',c:ps=>[['Chimie 9/9',cChTot(cChimie(cPlace(ps,null),null))===9]]}];
+const cDefN=d=>({rep:'Répétable',sem:'Une fois par semaine',une:'Une seule fois'})[d.lim];
+function cDefDispo(d){const x=(CS.def||{})[d.id];if(!x)return true;return d.lim==='rep'||(d.lim==='sem'&&x.wk!==cWk(cNow()))}
+function cDefLibres(d){const eq=new Set([...CS.eq.p,...Object.values(CS.eq.s)]);return CS.col.filter(c=>c.t===d.t&&!eq.has(c.u))}
+function cDefEval(d,sel){const cs=sel.map(u=>u&&cU(u)).filter(Boolean);if(cs.length<3)return {ok:false,l:[[`3 cartes (${cs.length}/3)`,false],[d.d,false]]};
+  const ps=d.t==='p'?cs.map(cP):cs.map(cS),l=d.c(ps);return {ok:l.every(x=>x[1]),l}}
+/* remplissage automatique : les 3 cartes les moins chères qui remplissent les conditions */
+function cDefAuto(d){const L=cDefLibres(d).sort((a,b)=>cVal(a)-cVal(b)).slice(0,40);let best=null,bv=1e9;
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)for(let k=j+1;k<L.length;k++){const t=[L[i],L[j],L[k]],v=t.reduce((s,c)=>s+cVal(c),0);if(v>=bv)continue;if(cDefEval(d,t.map(c=>c.u)).ok){bv=v;best=t}}
+  return best?best.map(c=>c.u):null}
+function cDefValider(){const D=CX.def,d=D&&CDEF.find(x=>x.id===D.id);if(!d||!cDefDispo(d))return;const ev=cDefEval(d,D.sel);if(!ev.ok){toast('Les conditions ne sont pas remplies.');return}
+  CS.col=CS.col.filter(c=>!D.sel.includes(c.u));CS.sac.push(d.pk);CS.def=CS.def||{};const x=CS.def[d.id]||(CS.def[d.id]={n:0});x.n++;x.wk=cWk(cNow());
+  CX.def=null;CX.tab='packs';cSave();render();toast(`Défi « ${d.n} » réussi : ${cPk(d.pk).n} à ouvrir.`)}
+function cVDefis(){if(CX.def){const d=CDEF.find(x=>x.id===CX.def.id);if(d)return cVDefi(d);CX.def=null}
+  return `<h2 class="kx-h2">Défis de composition</h2><p class="small mute" style="margin:-4px 0 12px">Échangez des cartes en trop contre des packs. Les cartes données disparaissent de votre collection ; celles de votre équipe ne peuvent pas servir.</p>
+  <div class="kx-defs">${CDEF.map(d=>{const ok=cDefDispo(d),x=(CS.def||{})[d.id];return `<button class="kx-def${ok?'':' fait'}" data-x="defi" data-v="${d.id}" ${ok?'':'aria-disabled="true"'}>
+    <span class="kx-pkm m-${d.pk}">${ic('shop',20)}</span><span class="kx-def-i"><b>${esc(d.n)}</b><span class="small">${esc(d.d)}</span><span class="tiny mute">${cDefN(d)}${x&&x.n?` · réussi ${x.n} fois`:''}${ok?'':d.lim==='sem'?' · revient jeudi':' · terminé'}</span></span>
+    <span class="kx-def-r"><span class="tiny mute">Récompense</span><b>${esc(cPk(d.pk).n)}</b></span></button>`}).join('')}</div>`}
+function cVDefi(d){const D=CX.def,ev=cDefEval(d,D.sel),val=D.sel.reduce((s,u)=>s+(u&&cU(u)?cVal(cU(u)):0),0);
+  const slots=[0,1,2].map(i=>{const c=D.sel[i]&&cU(D.sel[i]);return `<div class="kx-slot">${carteHtml(c||null,'m',`data-x="defchoix" data-v="${i}" role="button" tabindex="0" aria-label="${c?'Changer la carte':'Choisir une carte'}"`)}</div>`}).join('');
+  return `<div class="row" style="gap:10px;margin-bottom:10px"><button class="btn g s" data-x="defretour">← Défis</button><h2 class="kx-h2" style="margin:0">${esc(d.n)}</h2><span class="tiny mute">${cDefN(d)}</span></div>
+  <div class="kx-eq"><section class="kx-terrain kx-defz">${slots}</section>
+  <aside class="kx-pan"><h3>Conditions</h3><ul class="kx-cond">${ev.l.map(([t,ok])=>`<li class="${ok?'ok':''}">${ok?'✓':'○'} ${esc(t)}</li>`).join('')}</ul>
+  <div class="kx-kpis"><div><span>Récompense</span><b class="small">${esc(cPk(d.pk).n)}</b></div><div><span>Valeur de revente des cartes</span><b class="small">${val.toLocaleString('fr-FR')} cr</b></div></div>
+  <p class="tiny mute">Les cartes données disparaissent de votre collection.</p>
+  <div class="row"><button class="btn g" data-x="defauto">${ic('bolt',16)} Remplir automatiquement</button><button class="go" data-x="defvalider" ${ev.ok?'':'aria-disabled="true"'}>Valider l’échange</button></div></aside></div>`}
+function cDefChoix(i){const D=CX.def,d=CDEF.find(x=>x.id===D.id);const l=cDefLibres(d).filter(c=>!D.sel.some((u,j)=>j!==i&&u===c.u)).sort((a,b)=>cNote(a)-cNote(b));
+  modal(`<div class="kx-choix"><div class="row" style="justify-content:space-between"><h2>Choisir une carte <span class="small mute">(${esc(d.d)})</span></h2><button class="btn g s" data-a="close">Fermer</button></div>
+  <div class="kx-grid">${l.map(c=>`<div class="kx-gc">${carteHtml(c,'s',`data-x="defpose" data-v="${i}" data-u="${c.u}" role="button" tabindex="0"`)}</div>`).join('')||'<p class="mute">Aucune carte disponible hors de votre équipe.</p>'}</div></div>`)}
 function cRecup(){if(!CS.recs.length)return;let cr=0,pk=[];for(const r of CS.recs){const x=cRecDe(r.d,r.top);cr+=x.cr;pk.push(...x.pk)}CS.recs=[];CS.cr+=cr;CS.sac.push(...pk);cSave();render();
   toast(`Récompenses de la semaine : +${cr.toLocaleString('fr-FR')} crédits et ${pk.length} pack${pk.length>1?'s':''} à ouvrir.`)}
 const CX={tab:'equipe',view:'hub',open:null,f:'tous'};
@@ -277,8 +316,8 @@ function renderCartes(){cLoad();cPool();cTick();document.documentElement.style.s
   if(CX.view==='match'&&CX.m&&!CX.m.res){cMatchView();return}
   if(CX.view==='fin'&&CX.m&&CX.m.res){cFinView();return}
   CX.view='hub';
-  const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['collec','Collection','star'],['jouer','Jouer','play'],['obj','Objectifs','target']];
-  const corps={equipe:cVEquipe,packs:cVPacks,collec:cVCollec,jouer:cVJouer,obj:cVObj}[CX.tab]();
+  const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['defis','Défis','swap'],['collec','Collection','star'],['jouer','Jouer','play'],['obj','Objectifs','target']];
+  const corps={equipe:cVEquipe,packs:cVPacks,defis:cVDefis,collec:cVCollec,jouer:cVJouer,obj:cVObj}[CX.tab]();
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}
   <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">RL<b>MANAGER</b></span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
   <div class="kx-pills"><span class="kx-pill">${ic('star',16)} ${cDivN(CS.div)}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
@@ -400,10 +439,16 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     finir:()=>cFin(),
     recup:()=>cRecup(),
+    defi:()=>{const d=CDEF.find(x=>x.id===v);if(!d||!cDefDispo(d))return;CX.def={id:v,sel:[null,null,null]};render()},
+    defretour:()=>{CX.def=null;render()},
+    defchoix:()=>cDefChoix(+v),
+    defpose:()=>{CX.def.sel[+v]=el.dataset.u;modal('');render()},
+    defauto:()=>{const d=CDEF.find(x=>x.id===CX.def.id),r=cDefAuto(d);if(r){CX.def.sel=r;render()}else toast('Pas assez de cartes hors de votre équipe pour ce défi.')},
+    defvalider:()=>cDefValider(),
     apres:()=>{CX.view='hub';CX.m=null;CX.tab='jouer';render()}};
   (H[a]||(()=>{}))()});
 document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
-  if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else{UI.menu='main';render()}return}
-  if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-5]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer','obj'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,objEv:cObjEv,xp:cXp,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+  if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
+  if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-6]$/.test(e.key)){CX.tab=['equipe','packs','defis','collec','jouer','obj'][+e.key-1];render()}},true);
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
