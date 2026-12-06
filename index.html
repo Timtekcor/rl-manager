@@ -714,7 +714,10 @@ const ic=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="no
 const TABS=[['home','Régie','home'],['squad','Garage','squad'],['tac','Tactique','tac'],['train','Entraînement','train'],['rec','Recrutement','rec'],['staff','Staff','staff'],['comp','Compétition','comp'],['fin','Finances','fin'],['shop','Boutique','shop'],['world','Monde','world'],['opt','Sauvegarde','opt']];
 /* ---------- boutique : livrées maison aux couleurs des clubs réels (dessins originaux + écussons du jeu, pas de logos officiels) ---------- */
 const SKTIER=[['Élite','Chrome',{m:.92,r:.16}],['Pro','Perle',{m:.62,r:.26}],['Club','Satin',{m:.5,r:.36}]];
-const SKCR=1500,SKEUR=50000,PACK={cr:1000,eur:5};
+const SKCR=1500,SKEUR=50000;
+/* Achat de crédits en argent réel : GELÉ (décision de Tim, ticket #69). Ne pas rouvrir sans son accord :
+   vrais clubs sans licence, TVA, droit de rétractation, joueurs mineurs, sauvegarde modifiable dans le navigateur. */
+const ACHAT_REEL=false;
 const SKINS=Object.entries(REAL).flatMap(([r,l])=>{const big=r==='EU'||r==='NA';return l.map(([n,tag,col],i)=>({id:tag,n,col,t:i<(big?2:r==='MENA'||r==='SAM'?1:0)?0:i<(big?5:2)?1:2}))});
 const SH=()=>S.shop||(S.shop={cr:0,own:[],eq:null});
 const skinEq=()=>{const k=S&&S.shop&&S.shop.eq;return k?SKINS.find(x=>x.id===k):null};
@@ -727,7 +730,7 @@ function vShop(){const sh=SH(),cash=S.budget;
     <div class="skv" style="background:radial-gradient(ellipse at 50% 70%,${k.col[0]}33,transparent 70%)">${skinCar(k)}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap">${own?`<span class="sp"></span><button class="btn s ${on?'g':''}" data-a="skinEq" data-id="${on?'':k.id}">${on?'Retirer':'Équiper'}</button>`:`<button class="btn b s" data-a="skinBuy" data-id="${k.id}" data-v="cr" ${sh.cr<SKCR?'disabled':''}>${crTxt(SKCR)}</button><button class="btn s" data-a="skinBuy" data-id="${k.id}" data-v="eur" ${cash<SKEUR?'disabled':''}>${keur(SKEUR)}</button>`}</div></div>`};
   return ph('Boutique','Livrées de voiture aux couleurs des clubs, portées par vos trois joueurs en match')+`<div class="kpis">${kp('star',crTxt(sh.cr),'Crédits')}${kp('comp',keur(cash),'Budget du club')}${kp('squad',sh.own.length+' / '+SKINS.length,'Livrées possédées')}</div>
-  <div class="card" style="margin-top:16px"><div class="row" style="gap:14px;flex-wrap:wrap"><div class="ki" style="color:var(--org)">${ic('shop',26)}</div><div style="flex:1;min-width:220px"><div class="pn" style="font-size:16px">Pack de ${crTxt(PACK.cr)} · ${PACK.eur} €</div><div class="tiny mute">Gagnez des crédits en jouant : +200 par série gagnée, +50 par série perdue, +50 par manche gagnée. Chaque livrée coûte ${crTxt(SKCR)} ou ${keur(SKEUR)} du budget du club.</div></div><button class="btn" data-a="buyCr" disabled title="Le paiement n’est pas encore ouvert">Acheter des crédits · bientôt</button></div></div>
+  <div class="card" style="margin-top:16px"><div class="row" style="gap:14px;flex-wrap:wrap"><div class="ki" style="color:var(--org)">${ic('shop',26)}</div><div style="flex:1;min-width:220px"><div class="pn" style="font-size:16px">Crédits : gagnés en jouant</div><div class="tiny mute">Gagnez des crédits en jouant : +200 par série gagnée, +50 par série perdue, +50 par manche gagnée. Chaque livrée coûte ${crTxt(SKCR)} ou ${keur(SKEUR)} du budget du club.</div></div>${ACHAT_REEL?'':'<button class="btn" disabled title="Pas d’achat en argent réel pour l’instant">Achat de crédits fermé</button>'}</div></div>
   <p class="tiny mute" style="margin:10px 0 0">Livrées originales inspirées des couleurs des clubs, sans logos officiels.</p>
   ${SKTIER.map((T,ti)=>`<h3 style="margin:18px 0 10px">${T[0]} <span class="tiny mute">· finition ${T[1].toLowerCase()}</span></h3><div class="grid shopg">${SKINS.filter(k=>k.t===ti).map(card).join('')}</div>`).join('')}`}
 /* ---------- profil joueur (logos maison + stats de carrière, gardés dans le navigateur à part de la partie) ---------- */
