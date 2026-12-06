@@ -1125,6 +1125,18 @@ function carLoft(top,yb,hw,n,tb){const T=THREE,sp=new T.SplineCurve(top.map(p=>n
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;idx.push(a,a+1,b,b,a+1,b+1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
 function carGeos(){if(CARGEO)return CARGEO;CARGEO=CARV.map(v=>({bg:carLoft(v.b,v.yb,v.w,v.n,.28),cg:carLoft(v.c,v.cb,v.cw*.86,2.4,.55),rg:carLoft(v.c.slice(1).map(p=>[p[0]-.08,p[1]+.03]),v.cb,v.cw*.62,2.4,.55)}));return CARGEO}
+// wheels, built once: lathed tire with rounded shoulders and tread texture, 5-spoke rim, hub (axis = z)
+let WHEELGEO=null;
+function wheelGeos(){if(WHEELGEO)return WHEELGEO;const T=THREE,W=.17;
+  const prof=[[.24,-W],[.3,-W],[.335,-W+.012],[.352,-W+.035],[.36,-W+.07],[.36,W-.07],[.352,W-.035],[.335,W-.012],[.3,W],[.24,W]];
+  const tg=new T.LatheGeometry(prof.map(q=>new T.Vector2(q[0],q[1])),36);tg.rotateX(Math.PI/2);
+  const tread=tex(cvs(512,64,(x,w,h)=>{x.fillStyle='#16181b';x.fillRect(0,0,w,h);x.fillStyle='#0a0b0d';for(let i=0;i<24;i++){const u=i*w/24;x.beginPath();x.moveTo(u,h*.3);x.lineTo(u+8,h*.5);x.lineTo(u,h*.7);x.lineTo(u+5,h*.7);x.lineTo(u+13,h*.5);x.lineTo(u+5,h*.3);x.fill()}x.fillRect(0,h*.49,w,2)}),[1,1]);
+  const sh=new T.Shape();sh.absarc(0,0,.25,0,Math.PI*2,false);
+  for(let k=0;k<5;k++){const a=k*Math.PI*2/5+Math.PI/5,hp=new T.Path();hp.absarc(0,0,.215,a-.48,a+.48,false);hp.absarc(0,0,.085,a+.3,a-.3,true);hp.closePath();sh.holes.push(hp)}
+  const disc=new T.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:2,curveSegments:10});
+  const barrel=new T.CylinderGeometry(.245,.245,.3,24,1,true);barrel.rotateX(Math.PI/2);
+  const hub=new T.CylinderGeometry(.05,.065,.07,12);hub.rotateX(Math.PI/2);
+  WHEELGEO={tire:tg,tread,disc,barrel,hub};return WHEELGEO}
 function g3Car(team){const T=THREE,grp=new T.Group(),col=new T.Color(TC[team][0]).convertSRGBToLinear(),dark=new T.Color(TC[team][1]).convertSRGBToLinear();const G=carGeos();
   const paint=new T.MeshPhysicalMaterial({color:col,metalness:.5,roughness:.36,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.1});paint.userData.env=1;
   const paint2=new T.MeshPhysicalMaterial({color:dark,metalness:.55,roughness:.34,clearcoat:.8,clearcoatRoughness:.1,envMapIntensity:1});paint2.userData.env=1;
@@ -1136,12 +1148,12 @@ function g3Car(team){const T=THREE,grp=new T.Group(),col=new T.Color(TC[team][0]
     const sp=new T.Mesh(new T.BoxGeometry(.46,.04,v.w*2+.5),paint2);sp.position.set(v.sp[0],v.sp[1],0);sp.rotation.z=.14;sp.castShadow=true;vg.add(sp);
     for(const z of [-.55,.55]){const p=new T.Mesh(new T.BoxGeometry(.06,.3,.04),paint2);p.position.set(v.sp[0]+.05,v.sp[1]-.17,z);vg.add(p)}
     vg.visible=j===0;grp.add(vg);grp.vars.push(vg)});
-  const wg=new T.CylinderGeometry(.36,.36,.34,28);wg.rotateX(Math.PI/2);const tire=new T.MeshStandardMaterial({color:0x141619,roughness:.95,metalness:0});const rim=new T.MeshStandardMaterial({color:0xd0d5dd,metalness:1,roughness:.32,emissive:col,emissiveIntensity:.18,envMapIntensity:1.2});rim.userData.env=1;grp.mats.rim=rim;
-  const rg=new T.CylinderGeometry(.21,.21,.36,20);rg.rotateX(Math.PI/2);grp.wheels=[];
+  const WG=wheelGeos();const tire=new T.MeshStandardMaterial({color:0xffffff,map:WG.tread,bumpMap:WG.tread,bumpScale:.02,roughness:.92,metalness:0});const hubM=new T.MeshStandardMaterial({color:0x2a2f37,metalness:.9,roughness:.38,side:T.DoubleSide});hubM.userData.env=1;const rim=new T.MeshStandardMaterial({color:0xd0d5dd,metalness:1,roughness:.32,emissive:col,emissiveIntensity:.18,envMapIntensity:1.2});rim.userData.env=1;grp.mats.rim=rim;
+  grp.wheels=[];
   // flared fenders over the exposed wheels, joined to the body by a side pod
   const fend=paint.clone();fend.side=T.DoubleSide;fend.userData.env=1;grp.mats.fend=fend;const fg=new T.CylinderGeometry(.46,.46,.38,20,1,true,Math.PI*.55,Math.PI*.9);fg.rotateX(Math.PI/2);
   for(const [wx,wz] of [[.95,.87],[-.92,.87]])for(const z of [-wz,wz]){const f=new T.Mesh(fg,fend);f.castShadow=true;f.position.set(wx,.36,z);grp.add(f);const pod=new T.Mesh(new T.BoxGeometry(.56,.06,.2),fend);pod.position.set(wx,.56,z*.72);grp.add(pod)}
-  for(const [wx,wz] of [[.95,.86],[.95,-.86],[-.92,.88],[-.92,-.88]]){const w=new T.Group();const t=new T.Mesh(wg,tire);t.castShadow=true;w.add(t);w.add(new T.Mesh(rg,rim));w.position.set(wx,.36,wz);grp.add(w);grp.wheels.push(w)}
+  for(const [wx,wz] of [[.95,.86],[.95,-.86],[-.92,.88],[-.92,-.88]]){const w=new T.Group(),o=Math.sign(wz);const t=new T.Mesh(WG.tire,tire);t.castShadow=true;w.add(t,new T.Mesh(WG.barrel,hubM));const d=new T.Mesh(WG.disc,rim);d.position.z=o>0?.11:-.15;const h=new T.Mesh(WG.hub,hubM);h.position.z=o*.15;w.add(d,h);w.position.set(wx,.36,wz);grp.add(w);grp.wheels.push(w)}
   const hl=new T.MeshBasicMaterial({color:new T.Color(3,3,2.6),toneMapped:false});for(const z of [-.55,.55]){const h=new T.Mesh(new T.BoxGeometry(.06,.1,.32),hl);h.position.set(1.42,.46,z*.62);grp.add(h)}
   const tl=new T.MeshBasicMaterial({color:new T.Color(3,.2,.2),toneMapped:false});for(const z of [-.6,.6]){const h=new T.Mesh(new T.BoxGeometry(.06,.1,.3),tl);h.position.set(-1.4,.66,z*.62);grp.add(h)}
   const glow=new T.Mesh(new T.PlaneGeometry(3.6,2.4),new T.MeshBasicMaterial({map:G3.dot,color:col.clone().multiplyScalar(1.6),transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));glow.rotation.x=-Math.PI/2;glow.position.y=.06;grp.add(glow);
