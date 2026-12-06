@@ -488,3 +488,16 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 @media(max-width:760px){.gx{grid-template-columns:minmax(0,1fr)}.gx-id h2{font-size:30px}.gx-bande{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.gx-c,.gx-db{animation:none}}
 .gx-bande b,.gx-bande b *{font:700 20px/1.1 "Chakra Petch",sans-serif;color:var(--ink)}
+/* === RECRUTEMENT ET CONTRATS (#159) : tableau + aperçu du joueur sélectionné === */
+.rx{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:16px;align-items:start}
+.rx-f{gap:8px;margin-bottom:14px}
+.rx-t{max-height:calc(100vh - 330px)}
+.rx-t tr.sel td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rx-t tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.rx-ap{position:sticky;top:calc(var(--hdr-h,0px) + 64px);display:grid;gap:16px;overflow:hidden;background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--mc) 30%,transparent),transparent 60%),var(--s1);animation:glisse var(--d-normal) var(--e-entree) both;--dx:1}
+.rx-ap.vide{place-items:center;min-height:260px;text-align:center;color:var(--mute)}
+.rx-h{display:flex;gap:14px;align-items:center}
+.rx-h h2{font-size:28px;text-transform:uppercase;letter-spacing:.02em;margin:2px 0 6px}
+.rx-ap .gx-stats b{font-size:17px}
+@media(max-width:1100px){.rx{grid-template-columns:minmax(0,1fr)}.rx-ap{position:static}.rx-t{max-height:420px}}
+@media(prefers-reduced-motion:reduce){.rx-ap{animation:none}}
