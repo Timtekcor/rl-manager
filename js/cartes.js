@@ -44,7 +44,7 @@ const CODJ=[
   {id:'cs',t:'Gagner sans encaisser de but',n:1,xp:200,f:c=>c.win&&c.sc[1]===0?1:0},
   {id:'br',t:'Marquer avec un joueur Bronze',n:1,xp:150,f:c=>c.bt?c.bt.bronze||0:0},
   {id:'pk',t:'Ouvrir 1 pack',n:1,xp:100,f:c=>c.pack?1:0},
-  {id:'am',t:'Jouer un défi entre amis',n:1,xp:100,f:c=>c.mode==='ami'?1:0},
+  {id:'am',t:'Jouer un défi entre amis ou un match en direct',n:1,xp:100,f:c=>c.mode==='ami'||c.mode==='direct'?1:0},
   {id:'e3',t:'Gagner avec 3 buts d’écart',n:1,xp:200,f:c=>c.win&&c.sc[0]-c.sc[1]>=3?1:0},
   {id:'c3',t:'Gagner avec une chimie de 3/9 ou plus',n:1,xp:150,f:c=>c.win&&c.chT>=3?1:0}];
 const CODW=[
@@ -245,21 +245,30 @@ function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 jo
   const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
   if(direct){cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
+/* match en direct (étape 8) : L = {hcode, icode, hps, ips, seed, moi} ; les deux joueurs construisent les deux équipes
+   depuis les mêmes codes, hôte en premier, avec la même graine : ils voient exactement le même match. */
+function cMatchLive(L){const A0=cDecode(L.hcode),B0=cDecode(L.icode);if(!A0||!B0){toast('Équipe de l’adversaire illisible.');return false}
+  const nm=(o,n,col)=>Object.assign(o,{name:String(n||'Manager').slice(0,16),short:String(n||'MGR').slice(0,4).toUpperCase(),col});
+  nm(A0,L.hps,['#ffb21f','#5a2a00']);nm(B0,L.ips,['#3df5ff','#0b3a4a']);
+  const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
+  const A=cSideW(W,'cA',cAdvSide(A0)),B=cSideW(W,'cB',cAdvSide(B0));
+  const m={W,A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;
+  m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;modal('');try{SND.init()}catch(e){}UI.menu='multi';CX.view='match';render();return true}
 function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();SND.end(g)}catch(e){}
-  const win=g.sc[0]>g.sc[1],d=CS.div;let gain=0,msg=[];
-  CS.st[win?'w':'l']++;CS.st.bp+=g.sc[0];CS.st.bc+=g.sc[1];
+  const me=m.moi||0,sc=[g.sc[me],g.sc[1-me]],win=sc[0]>sc[1],d=CS.div;let gain=0,msg=[];
+  CS.st[win?'w':'l']++;CS.st.bp+=sc[0];CS.st.bc+=sc[1];
   if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
     if(win){CS.serie++;const st=CS.serie>=3?2:1;CS.pal+=st;CS.sem.pts+=3;CS.sem.v++;if(st>1)msg.push(`Série de ${CS.serie} victoires : +2 paliers.`);
       if(d>0&&CS.pal>=CPAL){CS.div--;CS.pal=0;const pk=d>=6?'argent':'or';CS.sac.push(pk);msg.push(CS.div?`Montée en division ${CS.div} ! ${cPk(pk).n} offert.`:`Bienvenue en Élite ! ${cPk(pk).n} offert.`)}}
     else{CS.serie=0;if(CS.pal>0)CS.pal--;else if(d>0)msg.push('Point de contrôle : vous restez en '+cDivN(d).toLowerCase()+'.')}
     for(const x of CSEM)if(p0<x&&CS.sem.pts>=x)msg.push(`${x} points cette semaine : récompense ${x===CSEM[0]?'de base':'améliorée'} débloquée (donnée jeudi).`)}
   else gain=win?150:50;
-  cTick();const tiers={};{const e=cEquipe(),tn={};for(const p of e.pp)if(p)tn[p.name]=p.tier==='rare'?'or':p.tier;for(const x of g.s[0].pl){const t=tn[x.p.name];if(t&&x.st.g)tiers[t]=(tiers[t]||0)+x.st.g}}
+  cTick();const tiers={};{const e=cEquipe(),tn={};for(const p of e.pp)if(p)tn[p.name]=p.tier==='rare'?'or':p.tier;for(const x of g.s[me].pl){const t=tn[x.p.name];if(t&&x.st.g)tiers[t]=(tiers[t]||0)+x.st.g}}
   const xm=cXp(m.mode==='div'?(win?120:60):(win?60:30),true);
-  msg.push(...cObjEv({mode:m.mode,win,sc:g.sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
-  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
-  m.res={win,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
-  cSave();if(typeof elPublier==='function')elPublier(true);CX.view='fin';render()}
+  msg.push(...cObjEv({mode:m.mode,win,sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
+  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc,ami:m.mode!=='div',direct:m.mode==='direct'?1:0,d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
+  m.res={win,sc,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[me].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
+  cSave();if(typeof elPublier==='function')elPublier(true);if(m.mode==='direct'&&typeof lvFermer==='function')lvFermer();CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
   if(!m.ev||ts-m.t0>=m.dur){const ev=cMs(m,()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
     if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/m.speed);RD.spd=m.speed;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
@@ -363,7 +372,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   const wk=cWk(cNow()),nx=CWK0+(wk+1)*CWKMS,rest=nx-cNow(),rj=Math.floor(rest/864e5),rh=Math.floor(rest%864e5/36e5),sw=wk-CS.sais*CSAIS+1;
   const rb=cRecDe(d,false),rt=cRecDe(d,true),rtxt=r=>`${r.cr.toLocaleString('fr-FR')} cr + ${r.pk.map(x=>cPk(x).n).join(' + ')}`,pts=CS.sem.pts;
   const recs=CS.recs.length?`<div class="kx-recs">${ic('star',18)} <div><b>Récompenses de la semaine prêtes</b><span class="small">${CS.recs.map(r=>`${cDivN(r.d)} · ${r.top?'améliorée':'de base'}`).join(' ; ')}</span></div><button class="go s" data-x="recup">Récupérer</button></div>`:'';
-  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?' <span class="mute">(ami)</span>':` <span class="mute">(${h.d>0?'div. '+h.d:'Élite'})</span>`}</li>`).join('');
+  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?` <span class="mute">(${h.direct?'en direct':'ami'})</span>`:` <span class="mute">(${h.d>0?'div. '+h.d:'Élite'})</span>`}</li>`).join('');
   return `<div class="kx-jouer"><section class="kx-box">${recs}<div class="ctag cy">Divisions · saison ${CS.sais-(CS.sais0||CS.sais)+1}, semaine ${sw}/${CSAIS}</div><h2>${cDivN(d)}${d>0?` <span class="small mute">palier ${CS.pal+1}/${CPAL}</span>`:` <span class="small mute">${CS.pal} points</span>`}</h2>
   ${d>0?`<div class="kx-pals" aria-label="Palier ${CS.pal+1} sur ${CPAL}">${pal}</div>`:''}
   <p class="small mute">Victoire : +1 palier, +2 à partir de la 3e victoire de suite${CS.serie>=2?` <b class="good">(série en cours : ${CS.serie})</b>`:''}. Défaite : −1 palier. Le début de chaque division est un point de contrôle : pas de descente pendant la saison.</p>
@@ -380,6 +389,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <div class="row"><button class="btn" data-x="code">${ic('link',16)} Copier mon code d’équipe</button></div>
   <textarea id="kxCode" rows="3" placeholder="Collez ici le code d’équipe de votre ami (RLMC1.…)" aria-label="Code d’équipe d’un ami"></textarea>
   <button class="go" data-x="ami">${ic('play',18)} Défier cette équipe</button>
+  ${typeof lvHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:16px">Match en direct</h3>${lvHtml()}`:''}
   <h3 style="margin-top:14px">Derniers matchs</h3><ul class="kx-li">${hist||'<li class="mute">Aucun match pour l’instant.</li>'}</ul>
   <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. </p>${typeof elClsHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:14px">Classement en ligne</h3>${elClsHtml()}`:''}</section></div>`}
 function cOpenHtml(){const o=CX.open,pk=cPk(o.id),b=o.best;
@@ -398,7 +408,7 @@ function cMatchView(){const m=CX.m;MUS.stop();
   rdSet(kickPos(m.g));RD.t=0;RD.first=true;cancelAnimationFrame(m.raf);m.raf=requestAnimationFrame(cLoop)}
 function cFinView(){const m=CX.m,r=m.res,g=m.g;
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}<div class="acc-panneau setup kx-fin">
-  <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':cDivN(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${g.sc[0]} – ${g.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
+  <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':m.mode==='direct'?'Match en direct':cDivN(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${r.sc[0]} – ${r.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
   <p>Contre <b>${esc(m.adv.name)}</b>.${r.mvp?` Homme du match : <b>${esc(r.mvp)}</b>.`:''}</p>
   <table class="kx-tab"><tr><th>Joueur</th><th>Buts</th><th>Passes</th><th>Arrêts</th><th>Note</th></tr>${r.stats.map(s=>`<tr><td>${esc(s.n)}</td><td>${s.g}</td><td>${s.as}</td><td>${s.sv}</td><td>${s.rt.toFixed(1).replace('.',',')}</td></tr>`).join('')}</table>
   <p class="kx-gain">+${r.gain.toLocaleString('fr-FR')} crédits${r.xp?` · +${r.xp} points de saison`:''}</p>${r.msg.map(x=>`<p class="good"><b>${esc(x)}</b></p>`).join('')}
@@ -440,6 +450,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     finir:()=>cFin(),
     recup:()=>cRecup(),
+    salon:()=>{if(typeof lvCreer==='function')lvCreer()},
+    rejoindre:()=>{const c=(($('#kxSalon')||{}).value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c)){toast('Le code du salon a 4 caractères.');return}if(typeof lvRejoindre==='function')lvRejoindre(c)},
+    salonx:()=>{if(typeof lvFermer==='function')lvFermer();render()},
     defi:()=>{const d=CDEF.find(x=>x.id===v);if(!d||!cDefDispo(d))return;CX.def={id:v,sel:[null,null,null]};render()},
     defretour:()=>{CX.def=null;render()},
     defchoix:()=>cDefChoix(+v),
@@ -452,4 +465,4 @@ document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerH
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
   if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-6]$/.test(e.key)){CX.tab=['equipe','packs','defis','collec','jouer','obj'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
