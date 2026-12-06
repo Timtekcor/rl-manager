@@ -17,6 +17,11 @@ create table if not exists public.equipes (
 
 alter table public.equipes enable row level security;
 
+-- Droits de base pour les joueurs connectés (les nouveaux projets Supabase ne les donnent plus automatiquement) ;
+-- les règles RLS ci-dessous limitent ensuite chacun à sa propre ligne en écriture.
+grant select, insert, update on public.equipes to authenticated;
+revoke all on public.equipes from anon;
+
 drop policy if exists "equipes lisibles" on public.equipes;
 create policy "equipes lisibles" on public.equipes
   for select to authenticated using (true);
