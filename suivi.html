@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Suivi en direct de RL Manager : lit GitHub (tickets, PR, activité) toutes les 30 s.
+/* Suivi en direct de RL Manager : lit GitHub (tickets, PR, activité) toutes les 10 s avec une clé, 4 min sans.
    Une tâche = un ticket. Étiquettes : « en cours », « à faire », « programmé ». Fini = ticket fermé.
    Les requêtes sans changement (304) ne comptent pas dans la limite de l'API GitHub. */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1020);--card:light-dark(#fff,#141b31);--line:light-dark(#d9deea,#263055);--ink:light-dark(#121726,#e8ecf8);--mute:light-dark(#5a6380,#98a2c3);--blue:light-dark(#1557e0,#4c8dff);--orange:light-dark(#d9530a,#ff8a3d);--green:light-dark(#137a43,#3fd18a);--violet:light-dark(#6b3fd6,#a98bff);--red:light-dark(#c0262d,#ff6b6b)}
@@ -61,6 +61,13 @@ details{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 summary{cursor:pointer;font-weight:600}
 .err{color:var(--red)}
 .scroll{overflow-x:auto}
+button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--blue);outline:none}
+#cleForm{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;max-width:640px;font-size:14px}
+#cleForm p{margin:0 0 8px}
+#cleIn{font:16px Inter,sans-serif;width:min(100%,360px);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-right:6px}
+.live{flex-wrap:wrap}
+.warn{color:var(--orange)}
 @media(max-width:1000px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.board{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
 </style>
@@ -70,7 +77,13 @@ summary{cursor:pointer;font-weight:600}
   <div class="top">
     <div>
       <h1>Suivi RL Manager</h1>
-      <div class="live"><span class="dot" id="dot"></span><span id="etat">Connexion à GitHub…</span></div>
+      <div class="live"><span class="dot" id="dot"></span><span id="etat">Connexion à GitHub…</span><button type="button" id="maj">Actualiser</button><button type="button" id="cle">Clé GitHub</button></div>
+      <form id="cleForm" hidden>
+        <p>Sans clé, GitHub limite chaque appareil à 60 lectures par heure : la page ne peut alors vérifier que toutes les 4 minutes. Avec une clé, elle vérifie toutes les 10 secondes.</p>
+        <p>Crée une clé sur <a href="https://github.com/settings/personal-access-tokens/new">github.com/settings/personal-access-tokens/new</a> : choisis « Public repositories (read-only) », aucune autre permission, puis colle-la ici. Elle reste dans ce navigateur seulement.</p>
+        <input id="cleIn" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Clé GitHub">
+        <button type="submit">Enregistrer</button> <button type="button" id="cleDel">Retirer la clé</button>
+      </form>
     </div>
     <div class="kpis" id="kpis"></div>
   </div>
@@ -80,7 +93,7 @@ summary{cursor:pointer;font-weight:600}
   <details>
     <summary>Comment ça marche</summary>
     <p>Une tâche = un <a href="https://github.com/Timtekcor/rl-manager/issues">ticket GitHub</a>. Quand tu commences une tâche, assigne-toi le ticket et mets l'étiquette « en cours ». Les tâches prévues ont « à faire », les tâches à date fixe « programmé ». Un ticket fermé passe dans « Fini ».</p>
-    <p>Dans ta pull request, écris « Closes #numéro » : le ticket se ferme tout seul quand Tim fusionne. Cette page se met à jour toute seule toutes les 30 secondes.</p>
+    <p>Dans ta pull request, écris « Closes #numéro » : le ticket se ferme tout seul quand Tim fusionne. Avec une clé GitHub (bouton « Clé GitHub »), la page se met à jour toute seule toutes les 10 secondes ; sans clé, toutes les 4 minutes. Pousse ton travail souvent : tant qu'il reste sur ton ordinateur, personne ne le voit.</p>
   </details>
 </main>
 <section class="band two">
@@ -96,15 +109,21 @@ summary{cursor:pointer;font-weight:600}
 <script>
 {
 const R="Timtekcor/rl-manager",API="https://api.github.com/repos/"+R,WEB="https://github.com/"+R;
+const TEAM=["Timtekcor","charlotrp22-ai"];
 const cache={};
+let TOKEN="",RL=null,ERR="";try{TOKEN=localStorage.getItem("rlm_gh")||""}catch(e){}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return"à l'instant";if(s<3600)return"il y a "+Math.floor(s/60)+" min";if(s<86400)return"il y a "+Math.floor(s/3600)+" h";const j=Math.floor(s/86400);return j<7?"il y a "+j+" j":new Date(d).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})};
 async function get(path){
   const c=cache[path],h={Accept:"application/vnd.github+json"};
   if(c)h["If-None-Match"]=c.etag;
+  if(TOKEN)h.Authorization="Bearer "+TOKEN;
   const r=await fetch(API+path,{headers:h,cache:"no-store"});
+  const rem=r.headers.get("X-RateLimit-Remaining"),rst=r.headers.get("X-RateLimit-Reset");
+  if(rem!==null)RL={rem:+rem,reset:+rst};
   if(r.status===304)return{data:c.data,changed:false};
-  if(!r.ok){const e=new Error(r.status===403||r.status===429?"limite de GitHub atteinte, nouvel essai dans une minute":"GitHub répond "+r.status);throw e}
+  if(r.status===401){TOKEN="";try{localStorage.removeItem("rlm_gh")}catch(e){}throw new Error("clé GitHub refusée, elle a été retirée")}
+  if(!r.ok){const e=new Error(r.status===403||r.status===429?"limite de GitHub atteinte jusqu'à "+new Date((RL?.reset||0)*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+". Ajoute une clé GitHub pour le direct":"GitHub répond "+r.status);throw e}
   const data=await r.json();cache[path]={etag:r.headers.get("ETag"),data};return{data,changed:true};
 }
 const avatar=u=>u?`<img class="av" src="${esc(u.avatar_url)}&s=40" alt="">`:"";
@@ -130,28 +149,45 @@ function render(issues,pulls,events){
   document.getElementById("kpis").innerHTML=C.map(c=>`<div class="kpi" style="--c:${c.c}"><b>${issues.filter(i=>col(i)===c.k).length}</b><span>${c.t}</span></div>`).join("")+`<div class="kpi" style="--c:var(--orange)"><b>${open.filter(p=>!p.draft).length}</b><span>Push à valider</span></div>`;
   document.getElementById("board").innerHTML=C.map(c=>{let l=issues.filter(i=>col(i)===c.k);if(c.k==="fini")l=l.sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at)).slice(0,12);return`<div class="col" style="--c:${c.c}"><h3>${c.t}<small>${l.length}</small></h3>${l.length?l.map(i=>`<a class="t" href="${esc(i.html_url)}"><p>${esc(i.title)}</p><div class="meta"><span class="tag">#${+i.number}</span>${i.assignees.map(a=>`<span class="tag me">${avatar(a)} ${esc(a.login)}</span>`).join("")}${prFor(i.number).map(p=>`<span class="tag pr">PR #${+p.number}</span>`).join("")}<span class="tag">${ago(i.state==="closed"?i.closed_at:i.updated_at)}</span></div></a>`).join(""):`<div class="empty">Rien pour l'instant</div>`}</div>`}).join("");
   const ppl={};
+  TEAM.forEach(l=>ppl[l]={u:{login:l,avatar_url:"https://avatars.githubusercontent.com/"+l+"?v=4"},cours:[],prs:[],push:null});
   const add=(u,k,v)=>{if(!u)return;(ppl[u.login]??={u,cours:[],prs:[],push:null})[k].push?.(v)};
   issues.filter(i=>col(i)==="cours").forEach(i=>i.assignees.forEach(a=>add(a,"cours",i)));
   open.forEach(p=>add(p.user,"prs",p));
   events.filter(e=>e.type==="PushEvent").forEach(e=>{const o=ppl[e.actor.login]??={u:e.actor,cours:[],prs:[],push:null};if(!o.push)o.push=e});
   const P=Object.values(ppl);
-  document.getElementById("people").innerHTML=P.length?P.map(o=>`<div class="who"><img src="${esc(o.u.avatar_url)}" alt=""><div><b>${esc(o.u.login)}</b><ul>${o.cours.map(i=>`<li>Travaille sur <a href="${esc(i.html_url)}">#${+i.number}</a> ${esc(i.title)}</li>`).join("")}${o.prs.map(p=>`<li>PR <a href="${esc(p.html_url)}">#${+p.number}</a> ${p.draft?"en brouillon":"en attente de validation"}</li>`).join("")}${o.push?`<li>Dernier push sur ${esc((o.push.payload.ref||"").replace("refs/heads/",""))}, ${ago(o.push.created_at)}</li>`:""}${!o.cours.length&&!o.prs.length&&!o.push?"<li>Rien en cours</li>":""}</ul></div></div>`).join(""):`<div class="empty">Personne n'a de tâche « en cours » pour l'instant.</div>`;
+  document.getElementById("people").innerHTML=P.length?P.map(o=>`<div class="who"><img src="${esc(o.u.avatar_url)}" alt=""><div><b>${esc(o.u.login)}</b><ul>${o.cours.map(i=>`<li>Travaille sur <a href="${esc(i.html_url)}">#${+i.number}</a> ${esc(i.title)}</li>`).join("")}${o.prs.map(p=>`<li>PR <a href="${esc(p.html_url)}">#${+p.number}</a> ${p.draft?"en brouillon":"en attente de validation"}</li>`).join("")}${o.push?`<li>Dernier push sur ${esc((o.push.payload.ref||"").replace("refs/heads/",""))}, ${ago(o.push.created_at)}</li>`:""}${!o.cours.length&&!o.prs.length&&!o.push?"<li>Rien en cours pour l'instant</li>":""}</ul></div></div>`).join(""):`<div class="empty">Personne n'a de tâche « en cours » pour l'instant.</div>`;
   const ps=[...open,...pulls.filter(p=>p.state!=="open")].slice(0,15);
   document.getElementById("prs").innerHTML=ps.length?ps.map(p=>{const s=p.state==="open"?(p.draft?"draft":"open"):(p.merged_at?"merged":"closed");return`<tr><td class="n"><a href="${esc(p.html_url)}">#${+p.number}</a></td><td>${esc(p.title)}<div class="meta"><span class="tag">${esc(p.head.ref)}</span></div></td><td class="n">${avatar(p.user)} ${esc(p.user.login)}</td><td><span class="st ${s}">${{open:"À valider",draft:"Brouillon",merged:"Fusionnée",closed:"Fermée"}[s]}</span></td><td class="n">${ago(p.merged_at||p.closed_at||p.created_at)}</td></tr>`}).join(""):`<tr><td colspan="5" class="empty">Aucune demande</td></tr>`;
   document.getElementById("log").innerHTML=events.slice(0,20).map(e=>`<li><time>${ago(e.created_at)}</time>${evText(e)}</li>`).join("")||`<li class="empty">Aucune activité</li>`;
 }
-let last=0,data=null;
+let last=0,data=null,timer=0,busy=false;
+const every=()=>TOKEN?10000:240000;
 async function tick(){
-  const etat=document.getElementById("etat"),dot=document.getElementById("dot");
+  if(busy)return;busy=true;clearTimeout(timer);
+  const dot=document.getElementById("dot");
   try{
     const [i,p,e]=await Promise.all([get("/issues?state=all&per_page=100&sort=updated"),get("/pulls?state=all&per_page=30&sort=updated&direction=desc"),get("/events?per_page=40")]);
-    if(i.changed||p.changed||e.changed||!data){data=[i.data.filter(x=>!x.pull_request),p.data,e.data];}
-    render(...data);last=Date.now();dot.className="dot";
-  }catch(err){dot.className="dot err";etat.textContent="Hors ligne : "+err.message;return}
+    if(i.changed||p.changed||e.changed||!data){data=[i.data.filter(x=>!x.pull_request),p.data,e.data];render(...data)}
+    last=Date.now();dot.className="dot";ERR="";
+  }catch(err){dot.className="dot err";ERR=err.message}
+  busy=false;timer=setTimeout(tick,every());clock();
 }
-function clock(){if(last){const s=Math.round((Date.now()-last)/1000);document.getElementById("etat").textContent="En direct · vérifié il y a "+s+" s"}}
-tick();setInterval(tick,30000);setInterval(clock,1000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+function clock(){
+  const el=document.getElementById("etat");
+  if(ERR){el.innerHTML=`<span class="warn">${esc(ERR)}</span>`;return}
+  if(!last)return;
+  const s=Math.round((Date.now()-last)/1000),n=Math.max(0,Math.round((every()-(Date.now()-last))/1000));
+  el.textContent=(TOKEN?"En direct":"Mode lent, sans clé")+" · vérifié il y a "+(s<60?s+" s":Math.floor(s/60)+" min")+" · prochaine vérification dans "+(n<60?n+" s":Math.ceil(n/60)+" min");
+}
+tick();setInterval(clock,1000);
+let lastFocus=0;
+const refocus=()=>{if(!document.hidden&&Date.now()-lastFocus>(TOKEN?3000:120000)){lastFocus=Date.now();tick()}};
+document.addEventListener("visibilitychange",refocus);window.addEventListener("focus",refocus);
+document.getElementById("maj").onclick=()=>tick();
+const F=document.getElementById("cleForm");
+document.getElementById("cle").onclick=()=>{F.hidden=!F.hidden;if(!F.hidden)document.getElementById("cleIn").focus()};
+F.onsubmit=ev=>{ev.preventDefault();const v=document.getElementById("cleIn").value.trim();if(!v)return;TOKEN=v;try{localStorage.setItem("rlm_gh",v)}catch(e){}document.getElementById("cleIn").value="";F.hidden=true;for(const k in cache)delete cache[k];tick()};
+document.getElementById("cleDel").onclick=()=>{TOKEN="";try{localStorage.removeItem("rlm_gh")}catch(e){}F.hidden=true;tick()};
 window.RLM_SUIVI={tick,render};
 }
 </script>
