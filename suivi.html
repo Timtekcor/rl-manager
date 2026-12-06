@@ -109,6 +109,7 @@ button:hover,button:focus-visible{border-color:var(--blue);outline:none}
 <script>
 {
 const R="Timtekcor/rl-manager",API="https://api.github.com/repos/"+R,WEB="https://github.com/"+R;
+const TEAM=["Timtekcor","charlotrp22-ai"];
 const cache={};
 let TOKEN="",RL=null,ERR="";try{TOKEN=localStorage.getItem("rlm_gh")||""}catch(e){}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -148,12 +149,13 @@ function render(issues,pulls,events){
   document.getElementById("kpis").innerHTML=C.map(c=>`<div class="kpi" style="--c:${c.c}"><b>${issues.filter(i=>col(i)===c.k).length}</b><span>${c.t}</span></div>`).join("")+`<div class="kpi" style="--c:var(--orange)"><b>${open.filter(p=>!p.draft).length}</b><span>Push à valider</span></div>`;
   document.getElementById("board").innerHTML=C.map(c=>{let l=issues.filter(i=>col(i)===c.k);if(c.k==="fini")l=l.sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at)).slice(0,12);return`<div class="col" style="--c:${c.c}"><h3>${c.t}<small>${l.length}</small></h3>${l.length?l.map(i=>`<a class="t" href="${esc(i.html_url)}"><p>${esc(i.title)}</p><div class="meta"><span class="tag">#${+i.number}</span>${i.assignees.map(a=>`<span class="tag me">${avatar(a)} ${esc(a.login)}</span>`).join("")}${prFor(i.number).map(p=>`<span class="tag pr">PR #${+p.number}</span>`).join("")}<span class="tag">${ago(i.state==="closed"?i.closed_at:i.updated_at)}</span></div></a>`).join(""):`<div class="empty">Rien pour l'instant</div>`}</div>`}).join("");
   const ppl={};
+  TEAM.forEach(l=>ppl[l]={u:{login:l,avatar_url:"https://avatars.githubusercontent.com/"+l+"?v=4"},cours:[],prs:[],push:null});
   const add=(u,k,v)=>{if(!u)return;(ppl[u.login]??={u,cours:[],prs:[],push:null})[k].push?.(v)};
   issues.filter(i=>col(i)==="cours").forEach(i=>i.assignees.forEach(a=>add(a,"cours",i)));
   open.forEach(p=>add(p.user,"prs",p));
   events.filter(e=>e.type==="PushEvent").forEach(e=>{const o=ppl[e.actor.login]??={u:e.actor,cours:[],prs:[],push:null};if(!o.push)o.push=e});
   const P=Object.values(ppl);
-  document.getElementById("people").innerHTML=P.length?P.map(o=>`<div class="who"><img src="${esc(o.u.avatar_url)}" alt=""><div><b>${esc(o.u.login)}</b><ul>${o.cours.map(i=>`<li>Travaille sur <a href="${esc(i.html_url)}">#${+i.number}</a> ${esc(i.title)}</li>`).join("")}${o.prs.map(p=>`<li>PR <a href="${esc(p.html_url)}">#${+p.number}</a> ${p.draft?"en brouillon":"en attente de validation"}</li>`).join("")}${o.push?`<li>Dernier push sur ${esc((o.push.payload.ref||"").replace("refs/heads/",""))}, ${ago(o.push.created_at)}</li>`:""}${!o.cours.length&&!o.prs.length&&!o.push?"<li>Rien en cours</li>":""}</ul></div></div>`).join(""):`<div class="empty">Personne n'a de tâche « en cours » pour l'instant.</div>`;
+  document.getElementById("people").innerHTML=P.length?P.map(o=>`<div class="who"><img src="${esc(o.u.avatar_url)}" alt=""><div><b>${esc(o.u.login)}</b><ul>${o.cours.map(i=>`<li>Travaille sur <a href="${esc(i.html_url)}">#${+i.number}</a> ${esc(i.title)}</li>`).join("")}${o.prs.map(p=>`<li>PR <a href="${esc(p.html_url)}">#${+p.number}</a> ${p.draft?"en brouillon":"en attente de validation"}</li>`).join("")}${o.push?`<li>Dernier push sur ${esc((o.push.payload.ref||"").replace("refs/heads/",""))}, ${ago(o.push.created_at)}</li>`:""}${!o.cours.length&&!o.prs.length&&!o.push?"<li>Rien en cours pour l'instant</li>":""}</ul></div></div>`).join(""):`<div class="empty">Personne n'a de tâche « en cours » pour l'instant.</div>`;
   const ps=[...open,...pulls.filter(p=>p.state!=="open")].slice(0,15);
   document.getElementById("prs").innerHTML=ps.length?ps.map(p=>{const s=p.state==="open"?(p.draft?"draft":"open"):(p.merged_at?"merged":"closed");return`<tr><td class="n"><a href="${esc(p.html_url)}">#${+p.number}</a></td><td>${esc(p.title)}<div class="meta"><span class="tag">${esc(p.head.ref)}</span></div></td><td class="n">${avatar(p.user)} ${esc(p.user.login)}</td><td><span class="st ${s}">${{open:"À valider",draft:"Brouillon",merged:"Fusionnée",closed:"Fermée"}[s]}</span></td><td class="n">${ago(p.merged_at||p.closed_at||p.created_at)}</td></tr>`}).join(""):`<tr><td colspan="5" class="empty">Aucune demande</td></tr>`;
   document.getElementById("log").innerHTML=events.slice(0,20).map(e=>`<li><time>${ago(e.created_at)}</time>${evText(e)}</li>`).join("")||`<li class="empty">Aucune activité</li>`;
