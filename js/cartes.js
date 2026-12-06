@@ -11,6 +11,9 @@ const CRK=Object.keys(CROLE);
 const CSPE={feu:{n:'En feu',b:3},mondial:{n:'Mondial',b:5},legende:{n:'Légende',b:7}};
 const CTIER={bronze:'Bronze',argent:'Argent',or:'Or',rare:'Or rare'};
 const CSTY=[['pass','Passes'],['mix','Mixte'],['solo','Solo'],['aer','Aérien'],['long','Tirs de loin']];
+/* plans de jeu pendant le match (étape 9) : un clic règle tempo, pression et boost d'un coup, flèches ← → au clavier */
+const CPLAN=[['tdef','Très défensif',{tempo:0,press:0,boost:0}],['def','Défensif',{tempo:0,press:1,boost:1}],['equ','Équilibré',{tempo:1,press:1,boost:1}],['off','Offensif',{tempo:2,press:1,boost:1}],['toff','Très offensif',{tempo:2,press:2,boost:2}]],
+  CDEMO=[[0,'Jamais'],[1,'Si l’occasion'],[2,'Toujours']];
 /* contenu des packs : une ligne = une carte ; t = joueur (p) ou staff (s), q = chances par rareté, sp = chance d'une carte spéciale */
 const CPACK=[
   {id:'bronze',n:'Pack Bronze',prix:600,d:'5 joueurs Bronze, parfois Argent, et 1 staff',c:[...Array(5).fill({t:'p',q:{bronze:88,argent:12}}),{t:'s',q:{bronze:85,argent:15}}]},
@@ -242,7 +245,7 @@ function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1
 function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
   const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
-  const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;
+  const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;cTacInit(m);
   const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
   if(direct){m.direct=1;cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
@@ -253,9 +256,25 @@ function cMatchLive(L){const A0=cDecode(L.hcode),B0=cDecode(L.icode);if(!A0||!B0
   nm(A0,L.hps,['#ffb21f','#5a2a00']);nm(B0,L.ips,['#3df5ff','#0b3a4a']);
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
   const A=cSideW(W,'cA',cAdvSide(A0)),B=cSideW(W,'cB',cAdvSide(B0));
-  const m={W,A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;
+  const m={W,A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;cTacInit(m);if(typeof lkInit==='function')lkInit(m);
   m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;modal('');try{SND.init()}catch(e){}UI.menu='multi';CX.view='match';render();return true}
-function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
+/* consignes pendant le match (étape 9) : plan de jeu, style d'attaque, démos. En solo elles s'appliquent tout de suite ;
+   en direct elles passent par l'hôte (lkDemande, js/enligne.js) pour tomber à la même action sur les deux écrans. */
+function cTacInit(m){const t=(m.moi?m.B:m.A).tac;m.vis={plan:'equ',style:t.style,demo:t.demo};m.att=0}
+function cPas(m){if(m.lk&&typeof lkAvant==='function')lkAvant(m);return m.g.step()}
+const cPatch=(k,v)=>k==='plan'?{...CPLAN.find(x=>x[0]===v)[2]}:k==='style'?{style:v}:{demo:+v};
+function cConsTxt(p){const pl=p.tempo!=null&&CPLAN.find(x=>['tempo','press','boost'].every(k=>p[k]===x[2][k])),st=p.style!=null&&CSTY.find(x=>x[0]===p.style);
+  return [pl&&'plan '+pl[1].toLowerCase(),st&&'style '+st[1].toLowerCase(),p.demo!=null&&CDEMO[p.demo]&&'démos '+CDEMO[p.demo][1].toLowerCase()].filter(Boolean).join(', ')}
+function cApplique(m,side,p){Object.assign(m.g.s[side].tac,p);if(side!==(m.moi||0))return;m.att=Math.max(0,m.att-1);cTacMaj(m);
+  const f=$('#cxFeed');if(f){const d=document.createElement('div');d.className='tc';d.textContent='Consigne en place : '+cConsTxt(p)+'.';f.prepend(d);while(f.children.length>5)f.lastChild.remove()}}
+function cConsigne(m,k,v){if(!m||m.res||m.g.done||!m.vis||m.vis[k]===v)return;m.vis[k]=v;const p=cPatch(k,v);m.att++;
+  if(m.lk&&typeof lkDemande==='function')lkDemande(m,p);else cApplique(m,m.moi||0,p);cTacMaj(m)}
+function cTacHtml(m){const v=m.vis,sg=(k,L)=>`<div class="seg">${L.map(([x,n])=>`<button class="${v[k]===x?'on':''}" data-x="cons" data-k="${k}" data-v="${x}" aria-pressed="${v[k]===x}">${n}</button>`).join('')}</div>`;
+  return `<div class="row"><b>${ic('target',16)} Consignes</b><span class="sp"></span><span class="tiny ${m.att?'warn':'mute kx-tk'}">${m.att?'Envoyée : appliquée à la prochaine action':'Touches ← → : plan de jeu'}</span></div>
+  <div class="tiny mute">Plan de jeu</div>${sg('plan',CPLAN)}<div class="tiny mute">Style d’attaque</div>${sg('style',CSTY)}<div class="tiny mute">Démos</div>${sg('demo',CDEMO)}`}
+function cTacMaj(m){const el=$('#cxTac');if(el&&!el.hidden)el.innerHTML=cTacHtml(m)}
+function cTacOuvre(o){const el=$('#cxTac'),b=$('[data-x=tacp]');if(!el)return;el.hidden=o==null?!el.hidden:!o;if(b)b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)el.innerHTML=cTacHtml(CX.m)}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)cPas(m);cWith(m.W,()=>postGame(g,{}))});if(m.lk&&typeof lkFin==='function')lkFin(m);try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
   const me=m.moi||0,sc=[g.sc[me],g.sc[1-me]],win=sc[0]>sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=sc[0];CS.st.bc+=sc[1];
   if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
@@ -269,13 +288,15 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
   msg.push(...cObjEv({mode:m.mode,win,sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
   CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc,ami:m.mode!=='div',direct:m.mode==='direct'?1:0,d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
   m.res={win,sc,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[me].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
-  cSave();if(typeof elPublier==='function')elPublier(true);if(m.mode==='direct'&&typeof lvFermer==='function')lvFermer();CX.view='fin';render()}
+  cSave();if(typeof elPublier==='function')elPublier(true);if(m.mode==='direct'&&typeof lvFermer==='function')lvFermer(true);CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
-  if(!m.ev||ts-m.t0>=m.dur){const ev=cMs(m,()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
-    if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/m.speed);RD.spd=m.speed;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
-    rdEvent(ev,m.dur,ts);if(ev.kind==='goal'&&G3.ok)m.dur=RD.bdur+(m.speed<4?1300+3100/.55+600:1600);m.feed.push(ev);cHud(ev);
+  if(m.lk)lkPing(m);
+  if((!m.ev||ts-m.t0>=m.dur)&&!m.g.done&&(!m.lk||lkPret(m))){const ev=cMs(m,()=>cPas(m));if(!ev){cFin();return}const sp=m.speed*(m.lk?lkRattrape(m):1);m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*sp)*(ev.kind==='goal'?2.4:1);
+    if(ev.kind==='kick'&&G3.ok)m.dur=Math.max(m.dur,(RD.reset||RD.first?3400:1800)/sp);RD.spd=sp;try{ev.cast=castLines(m.g,ev)}catch(e){}try{SND.say(ev)}catch(e){}
+    rdEvent(ev,m.dur,ts);if(ev.kind==='goal'&&G3.ok)m.dur=RD.bdur+(sp<4?1300+3100/.55+600:1600);m.feed.push(ev);cHud(ev);
     if(m.g.done){m.end=ts+m.dur}}
   if(m.end&&ts>=m.end){cFin();return}
+  {const at=$('#cxAtt');if(at)at.hidden=!(m.lk&&m.lk.att&&Date.now()-m.lk.att>700)}
   rdFrame(cv,ts);m.raf=requestAnimationFrame(cLoop)}
 function cHud(ev){const a=$('#cxA');if(a){a.textContent=ev.sc[0];$('#cxB').textContent=ev.sc[1];$('#cxClk').textContent=ev.tEnd>300?'+'+fmtT(ev.tEnd-300):fmtT(300-ev.tEnd);$('#cxOt').textContent=CX.m.g.ot?'PROLONGATION':''}
   const f=$('#cxFeed');if(f){const d=document.createElement('div');if(ev.goal>=0)d.className=ev.goal===0?'gb':'go2';const l=ev.cast&&ev.cast.find(x=>!x.c);d.textContent=l?l.txt:ev.txt;f.prepend(d);while(f.children.length>5)f.lastChild.remove()}
@@ -404,7 +425,8 @@ function cMatchView(){const m=CX.m;MUS.stop();
   $('#app').innerHTML=`<div class="accueil kx kx-live"><div class="acc-fond"><canvas id="cv"></canvas></div>
   <div class="kx-bug"><div class="bt b">${esc(m.A.short)}</div><div class="bs" id="cxA">0</div><div class="bc"><span id="cxClk">5:00</span><small id="cxOt"></small></div><div class="bs" id="cxB">0</div><div class="bt o">${esc(m.B.short)}</div></div>
   <div class="kx-ban" id="cxBan"></div><div class="kx-feed" id="cxFeed" aria-live="polite"></div>
-  <div class="kx-ctl">${`<div class="seg">${[['auto','Derrière la voiture'],['tv','Vue TV']].map(([v,n])=>`<button class="${(G3.cam3||'auto')===v?'on':''}" data-x="cam" data-v="${v}">${n}</button>`).join('')}</div>`}<div class="seg">${[1,2,4].map(v=>`<button class="${m.speed===v?'on':''}" data-x="vitesse" data-v="${v}">×${v}</button>`).join('')}</div><button class="btn g s" data-x="finir">Finir le match</button></div></div>`;
+  <div class="kx-att" id="cxAtt" hidden>En attente de ${esc(m.adv.name)}…</div><div class="kx-tac" id="cxTac" hidden></div>
+  <div class="kx-ctl"><button class="btn s" data-x="tacp" aria-expanded="false" aria-controls="cxTac">${ic('target',16)} Consignes <kbd>T</kbd></button>${`<div class="seg">${[['auto','Derrière la voiture'],['tv','Vue TV']].map(([v,n])=>`<button class="${(G3.cam3||'auto')===v?'on':''}" data-x="cam" data-v="${v}">${n}</button>`).join('')}</div>`}${m.lk?`<span class="kx-dir">${ic('play',14)} En direct</span>`:`<div class="seg">${[1,2,4].map(v=>`<button class="${m.speed===v?'on':''}" data-x="vitesse" data-v="${v}">×${v}</button>`).join('')}</div><button class="btn g s" data-x="finir">Finir le match</button>`}</div></div>`;
   sizeCanvas();if(G3.idle){cancelAnimationFrame(G3.idle);G3.idle=0}
   RD.teams=[{id:'cA',name:m.A.name,short:m.A.short,col:m.A.col},{id:'cB',name:m.B.name,short:m.B.short,col:m.B.col}];
   rdSet(kickPos(m.g));RD.t=0;RD.first=true;cancelAnimationFrame(m.raf);m.raf=requestAnimationFrame(cLoop)}
@@ -451,6 +473,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     cam:()=>{G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     finir:()=>cFin(),
+    tacp:()=>cTacOuvre(),
+    cons:()=>{const k=el.dataset.k;cConsigne(CX.m,k,k==='demo'?+v:v)},
     recup:()=>cRecup(),
     salon:()=>{if(typeof lvCreer==='function')lvCreer()},
     rejoindre:()=>{const c=(($('#kxSalon')||{}).value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c)){toast('Le code du salon a 4 caractères.');return}if(typeof lvRejoindre==='function')lvRejoindre(c)},
@@ -465,6 +489,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
   (H[a]||(()=>{}))()});
 document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
-  if(e.key==='Escape'){if(CX.open&&CX.open.step==='fx'){if(!PACKFX.passe()){PACKFX.ferme();CX.open=null;render()}}else if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
+  if(e.key==='Escape'){if(CX.open&&CX.open.step==='fx'){if(!PACKFX.passe()){PACKFX.ferme();CX.open=null;render()}}else if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match'){const t=$('#cxTac');if(t&&!t.hidden)cTacOuvre(false);else if(!(CX.m&&CX.m.lk))cFin()}else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
+  if(CX.view==='match'&&CX.m&&!CX.m.res&&!/INPUT|TEXTAREA/.test(e.target.tagName)){const m=CX.m;
+    if(e.key==='t'||e.key==='T'){e.preventDefault();cTacOuvre();return}
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=CPLAN.findIndex(x=>x[0]===m.vis.plan)+(e.key==='ArrowRight'?1:-1);if(CPLAN[i]){cConsigne(m,'plan',CPLAN[i][0]);toast('Plan de jeu : '+CPLAN[i][1].toLowerCase()+'.')}return}}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-6]$/.test(e.key)){CX.tab=['equipe','packs','defis','collec','jouer','obj'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,consigne:cConsigne,plans:CPLAN,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};

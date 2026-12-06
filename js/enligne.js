@@ -51,7 +51,7 @@ function elClsHtml(){const c=EL.cls;if(!c)return EL.etat==='err'?'':'<p class="t
    Aucune donnée n'est stockée : le canal ne sert qu'à se retrouver. */
 const LV={ch:null,code:null,role:null,etat:null,tm:0,delai:3500};
 const lvPs=()=>String(PROF.ps||'Manager').slice(0,16);
-function lvFermer(){clearTimeout(LV.tm);if(LV.ch){try{EL.cli.removeChannel(LV.ch)}catch(e){}}Object.assign(LV,{ch:null,code:null,role:null,etat:null,go:null,lance:0})}
+function lvFermer(tard){clearTimeout(LV.tm);const ch=LV.ch,f=()=>{try{EL.cli.removeChannel(ch)}catch(e){}};if(ch){if(tard)setTimeout(f,1500);else f()}Object.assign(LV,{ch:null,code:null,role:null,etat:null,go:null,lance:0})}
 async function lvOuvrir(code,role){lvFermer();if(!cEquipe().ok){toast('Il faut 3 joueurs dans votre équipe.');return false}
   LV.code=code;LV.role=role;LV.etat='connexion';render();
   try{await elCharger();const ch=LV.ch=EL.cli.channel('rlm-salon-'+code,{config:{broadcast:{self:false,ack:false}}});
@@ -66,6 +66,7 @@ function lvRecu(p){
   if(LV.role==='hote'&&p.t==='salut'&&p.code){
     if(!LV.go){if(!cDecode(p.code))return;LV.go={t:'go',hcode:cCode(),hps:lvPs(),icode:p.code,ips:String(p.ps||'Invité').slice(0,16),seed:Math.floor(Math.random()*2147483646)+1,dans:LV.delai}}
     if(p.code===LV.go.icode){lvEnv(LV.go);if(!LV.lance){LV.lance=1;LV.etat='go';lvLancer(LV.go,0,LV.delai)}}}
+  else if((p.t==='pas'||p.t==='ici')&&LV.etat==='match'&&CX.m&&CX.m.lk&&!CX.m.res)lkRecu(CX.m,p);
   else if(LV.role==='invite'&&p.t==='go'&&p.icode===LV.icode&&!LV.lance){LV.lance=1;clearTimeout(LV.tm);LV.etat='go';lvLancer(p,1,Math.max(0,(p.dans||LV.delai)-250))}}
 function lvLancer(g,moi,dans){const adv=moi?g.hps:g.ips;toast(`Match en direct contre ${adv} : coup d’envoi dans ${Math.round(dans/1000)} s.`);render();
   setTimeout(()=>{if(LV.etat!=='go')return;LV.etat='match';cMatchLive({hcode:g.hcode,icode:g.icode,hps:g.hps,ips:g.ips,seed:g.seed,moi})},dans)}
@@ -77,4 +78,37 @@ function lvHtml(){if(LV.etat==='connexion')return `<p class="small">Connexion au
   if(LV.etat==='go')return `<p class="small good">Adversaire trouvé : le match va commencer.</p>`;
   return `<p class="small mute">Vous et un ami regardez le même match au même moment, chacun sur son écran.</p>
   <div class="row"><button class="btn" data-x="salon">${ic('play',16)} Créer un salon</button><input id="kxSalon" maxlength="4" placeholder="Code" aria-label="Code du salon" class="kx-salin"><button class="btn g" data-x="rejoindre">Rejoindre</button></div>`}
-window.ENLIGNE={SUPA,EL,LV,lvRecu,charger:elCharger,publier:elPublier,adversaire:elAdversaire,classement:elClassement};
+/* ---------- consignes pendant le match en direct (étape 9) ----------
+   Les deux écrans font tourner le même moteur avec la même graine : une consigne doit tomber à la même action des deux
+   côtés, sinon les matchs divergent. L'hôte décide : avant chaque action i, il range les consignes reçues (les siennes et
+   celles de l'invité) à l'action i et envoie le journal complet (« pas », n = i). L'invité ne joue l'action i qu'une fois
+   le « pas » i reçu, applique les consignes rangées à i, puis dit où il en est (« ici », avec ses demandes en attente).
+   L'hôte attend l'invité s'il a plus de LK_AV actions de retard ; l'invité en retard accélère (×2, ×4). Chacun renvoie
+   son dernier message toutes les 2 s ; sans nouvelles de l'autre pendant LK_TO, on continue seul. */
+const LK_AV=2,LK_TO=8000,LK_PING=2000,LK_TAC={tempo:[0,1,2],press:[0,1,2],boost:[0,1,2],demo:[0,1,2],style:['pass','mix','solo','aer','long']};
+function lkInit(m){m.lk={hote:!m.moi,i:0,hn:-1,gn:0,log:[],q:[],dem:[],vus:{},id:0,vu:Date.now(),env:0,dern:null,att:0,seul:0}}
+/* garde seulement des réglages connus : un message trafiqué ne peut rien glisser d'autre dans le moteur */
+function lkPropre(p){const o={};if(p&&typeof p==='object')for(const k in LK_TAC)if(LK_TAC[k].includes(p[k]))o[k]=p[k];return Object.keys(o).length?o:null}
+function lkEnv(m,p){m.lk.dern=p;m.lk.env=Date.now();lvEnv(p)}
+function lkDemande(m,p){const k=m.lk,id=(k.hote?'h':'g')+(++k.id);p=lkPropre(p);if(!p)return;
+  if(k.hote)k.q.push([0,p,id]);else{k.dem.push([id,p]);lkEnv(m,{t:'ici',n:k.i,d:k.dem})}}
+function lkRecu(m,p){const k=m.lk;k.vu=Date.now();
+  if(k.hote&&p.t==='ici'){const n=+p.n;if(Number.isFinite(n))k.gn=Math.max(k.gn,n);for(const [id,x] of (Array.isArray(p.d)?p.d:[]).slice(0,20)){const q=lkPropre(x);if(typeof id==='string'&&!k.vus[id]&&q){k.vus[id]=1;k.q.push([1,q,id])}}
+    if(k.seul&&k.gn>=k.i-LK_AV)k.seul=0}
+  else if(!k.hote&&p.t==='pas'&&Array.isArray(p.c)){const n=+p.n;if(Number.isFinite(n)&&n>=k.hn&&p.c.length>=k.log.length){k.hn=n;k.log=p.c.filter(Array.isArray)}if(p.fin)k.fin=1;
+    const ids=new Set(k.log.map(x=>x[3]));k.dem=k.dem.filter(x=>!ids.has(x[0]));if(k.seul&&k.hn>=k.i)k.seul=0}}
+/* juste avant l'action i (k.i) : l'hôte fixe les consignes en attente, l'invité applique celles que l'hôte a rangées à i */
+function lkAvant(m){const k=m.lk,i=k.i;
+  if(k.hote){for(const [side,p,id] of k.q){k.log.push([i,side,p,id]);cApplique(m,side,p)}k.q=[];lkEnv(m,{t:'pas',n:i,c:k.log})}
+  else for(const [at,side,p] of k.log)if(at===i){const q=lkPropre(p);if(q&&(side===0||side===1))cApplique(m,side,q)}
+  k.i++;if(!k.hote)lkEnv(m,{t:'ici',n:k.i,d:k.dem})}
+/* peut-on jouer l'action suivante ? */
+function lkPret(m){const k=m.lk;if(k.seul)return true;const t=Date.now();
+  if(k.hote?k.gn>=k.i-LK_AV:k.hn>=k.i){k.att=0;return true}
+  if(!k.att)k.att=t;if(t-k.vu>LK_TO&&t-k.att>LK_TO){k.seul=1;k.att=0;toast(k.hote?'Votre adversaire ne répond plus : le match continue sans l’attendre.':'L’hôte ne répond plus : le match continue sans ses consignes.');return true}return false}
+/* l'invité en retard sur l'hôte accélère pour le rattraper */
+function lkRattrape(m){const k=m.lk;if(k.hote||k.seul)return 1;const r=k.hn-k.i;return r>=8?4:r>=4?2:1}
+function lkPing(m){const k=m.lk;if(k.dern&&Date.now()-k.env>LK_PING)lkEnv(m,k.dern)}
+/* fin du match : on libère l'autre (l'hôte donne son nombre total d'actions, l'invité dit de ne plus l'attendre) */
+function lkFin(m){const k=m.lk;lkEnv(m,k.hote?{t:'pas',n:k.i,c:k.log,fin:1}:{t:'ici',n:1e9,d:[]})}
+window.ENLIGNE={SUPA,EL,LV,lvRecu,lk:{AV:LK_AV,TO:LK_TO},charger:elCharger,publier:elPublier,adversaire:elAdversaire,classement:elClassement};
