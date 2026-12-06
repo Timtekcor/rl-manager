@@ -269,3 +269,6 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-cls li{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:4px;background:#ffffff08;font-variant-numeric:tabular-nums}
 .kx-cls li.moi{background:#b06cff26;border:1px solid #b06cff88}
 .kx-rk{font:700 15px 'Chakra Petch';color:#ffd36a;text-align:center}
+.kx-salon{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:6px 0 10px;padding:12px;border-radius:4px;background:#b06cff1a;border:1px solid #b06cff66}
+.kx-salon b{font:700 40px/1 'Chakra Petch';letter-spacing:.18em;color:#fff}
+.kx-salin{width:90px;text-transform:uppercase;letter-spacing:.15em;font:700 16px 'Chakra Petch';text-align:center;background:#070a10;border:1px solid #ffffff26;border-radius:4px;padding:8px}

@@ -198,6 +198,37 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.affiche) throw new Error('l’adversaire en ligne n’est pas affiché');
       if (r.cls !== 2 || !r.moi || !r.palier) throw new Error('classement en ligne faux : ' + JSON.stringify({cls: r.cls, moi: r.moi, palier: r.palier}));
     });
+    await etape('Match en direct : salon à code, même match chez l’hôte et l’invité', async () => {
+      const r = await page.evaluate(async () => {
+        const envoyes = [], dort = ms => new Promise(f => setTimeout(f, ms)), out = {};
+        const chan = {on: () => chan, subscribe: f => { f('SUBSCRIBED'); return chan; }, send: m => { envoyes.push(m.payload); }};
+        window.supabase = {createClient: () => ({
+          auth: {getSession: async () => ({data: {session: {user: {id: 'moi'}}}})},
+          from: () => { const q = {select: () => q, order: () => q, limit: async () => ({data: [], error: null}), upsert: async () => ({error: null})}; return q; },
+          rpc: async () => ({data: [], error: null}), channel: () => chan, removeChannel: () => {}})};
+        EL.etat = 'off'; EL.p = null; LV.delai = 20; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; render();
+        // hôte : crée le salon, reçoit l'équipe de l'invité, répond « go » et lance le match
+        await lvCreer(); out.code = LV.code; out.attente = LV.etat; out.ui = !!document.querySelector('.kx-salon');
+        ENLIGNE.lvRecu({t: 'salut', code: CARTES.code(), ps: 'Invité'});
+        const go = envoyes.find(p => p.t === 'go'); out.go = !!go;
+        await dort(80); out.hote = CX.view === 'match' && CX.m.mode === 'direct' && CX.m.moi === 0;
+        cFin(); const scH = [...CX.m.g.sc]; out.hist = CARTES.CS.hist[0].direct === 1;
+        // invité : rejoint, envoie « salut », reçoit le même « go » : même match, vu de l'autre côté
+        CX.view = 'hub'; CX.m = null; await lvRejoindre('ABCD'); out.salut = envoyes.some(p => p.t === 'salut' && /^RLMC1\./.test(p.code));
+        ENLIGNE.lvRecu({...go, icode: LV.icode}); await dort(80);
+        out.invite = CX.view === 'match' && CX.m.moi === 1;
+        CX.m.g = null; CX.m = null; CX.view = 'hub';
+        CARTES.live({hcode: go.hcode, icode: go.icode, hps: go.hps, ips: go.ips, seed: go.seed, moi: 1}); cFin();
+        out.meme = JSON.stringify(CX.m.g.sc) === JSON.stringify(scH);
+        out.oriente = JSON.stringify(CARTES.CS.hist[0].sc) === JSON.stringify([scH[1], scH[0]]);
+        lvFermer(); delete window.supabase; EL.etat = 'err'; CX.view = 'hub'; CX.m = null; render();
+        return out;
+      });
+      if (!/^[A-Z0-9]{4}$/.test(r.code || '') || r.attente !== 'attente' || !r.ui) throw new Error('salon mal créé : ' + JSON.stringify(r));
+      if (!r.go || !r.hote || !r.hist) throw new Error('match en direct côté hôte faux : ' + JSON.stringify(r));
+      if (!r.salut || !r.invite) throw new Error('match en direct côté invité faux : ' + JSON.stringify(r));
+      if (!r.meme || !r.oriente) throw new Error('l’hôte et l’invité ne voient pas le même match : ' + JSON.stringify(r));
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
