@@ -55,18 +55,54 @@ function drawFrame(){drawStatic()}
 /* ---------- setup ---------- */
 const DEMO={};
 function stopDemo(){if(DEMO.raf)cancelAnimationFrame(DEMO.raf);DEMO.raf=0}
+/* ---------- création de carrière en 4 étapes : manager, club, offre, signature (#146) ---------- */
+const CREA_ET=['Le manager','Le club','L’offre','La signature'];
+function creaNeg(t){const st=UI.setup;if(st.neg&&st.neg.tid===t.id)return st.neg;
+  return st.neg={tid:t.id,pat:3,dur:t.rep<30?1:2,sal:Math.round((1.6+t.rep*.05)*10)/10,conf:60,done:{},log:[{w:'p',t:`Bienvenue ! Nous cherchons quelqu’un pour faire grandir ${t.name}. Voici notre proposition, elle est honnête pour un club de notre taille.`}]}}
+function creaAsk(k){const st=UI.setup,t=S.teams[st.tid],n=creaNeg(t);if(n.pat<=0||n.done[k])return;n.pat--;n.done[k]=1;
+  const ask={sal:'Je voudrais un meilleur salaire.',dur:'Je voudrais une saison de plus pour construire le projet.'}[k];n.log.push({w:'m',t:ask});
+  const ok=Math.random()<(k==='sal'?.5:.6)+(n.pat*.08);
+  if(ok&&k==='sal'){n.sal=Math.round(n.sal*1.2*10)/10;n.conf-=4;n.log.push({w:'p',t:`D’accord pour ${String(n.sal).replace('.',',')} k€ par mois. Mais à ce prix-là, j’attends des résultats rapidement.`})}
+  else if(ok){n.dur=Math.min(3,n.dur+1);n.conf-=3;n.log.push({w:'p',t:`Va pour ${n.dur} saisons. Je vous fais confiance sur la durée, ne me faites pas regretter ce choix.`})}
+  else{n.conf-=2;n.log.push({w:'p',t:k==='sal'?'Impossible, notre budget ne le permet pas. L’offre reste la même.':'Une saison de plus ? Prouvez d’abord ce que vous valez.'})}
+  if(n.pat<=0)n.log.push({w:'p',t:'Bon, on a assez discuté. C’est mon offre définitive.'});
+  try{SND.init();SND.tone(ok?520:300,ok?780:220,.14,.18)}catch(_){}render()}
 function renderSetup(){
   if(!S)newWorld();
-  const st=UI.setup;const ts=Object.values(S.teams).filter(t=>t.region===st.reg).sort((a,b)=>a.rep-b.rep).slice(0,8);if(!ts.find(t=>t.id===st.tid))st.tid=ts[1].id;
-  document.documentElement.style.setProperty('--club','#ff8a1f');
-  $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial : dénichez des talents cachés, réglez l’entraînement et la tactique, puis vivez chaque manche en direct dans l’arène.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div>
-  <form class="setup" id="setup"><div class="row"><h2>Nouvelle carrière</h2><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button>${gearBtn(1)}</div>
-  <label class="f">Votre nom de manager<input type="text" id="sman" value="${esc(st.man)}" placeholder="Ex. Tim" maxlength="24"></label>
-  <div><div class="small mute" style="margin-bottom:4px">Région</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
-  <div><div class="small mute" style="margin-bottom:4px">Équipe de départ (les plus modestes de la région)</div><div class="tchoice">${ts.map(t=>`<button type="button" class="${t.id===st.tid?'on':''}" data-a="stid" data-id="${t.id}">${crest(t,36)}<span style="flex:1"><b>${esc(t.name)}</b><br><span class="tiny mute">Réputation ${t.rep} · budget ${keur(t.budget)}</span></span><span class="row" style="gap:3px">${t.starters.map(id=>face(id,t.col,26)).join('')}</span><span class="ob sm ${obc(teamOvr(t))}">${teamOvr(t)}</span></button>`).join('')}</div></div>
-  <label class="f">Renommer l’équipe (facultatif)<input type="text" id="sname" value="${esc(st.name)}" placeholder="Garder le nom actuel" maxlength="28"></label>
-  <label class="small" style="display:flex;gap:8px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-fictif ${S.fictif?'checked':''} style="margin-top:3px"> <span><b>Monde fictif</b> : noms de joueurs, clubs et écussons inventés, sans aucun vrai joueur ni vrai club</span></label>
-  <button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button></form></div>`;
+  const st=UI.setup;st.step=st.step||1;const ts=Object.values(S.teams).filter(t=>t.region===st.reg).sort((a,b)=>a.rep-b.rep).slice(0,8);if(!ts.find(t=>t.id===st.tid))st.tid=ts[1].id;
+  const t=S.teams[st.tid];document.documentElement.style.setProperty('--club','#ff8a1f');
+  const nomM=esc(st.man||'Manager'),nomC=esc(st.name||t.name),k=st.step;
+  const etapes=`<ol class="crea-et">${CREA_ET.map((n,i)=>`<li class="${i+1<k?'fait':i+1===k?'on':''}">${i+1<k?`<button type="button" data-a="crea" data-v="${i+1}">`:'<span>'}<b>${i+1}</b>${n}${i+1<k?'</button>':'</span>'}</li>`).join('')}</ol>`;
+  const nav=(prev,next,lbl)=>`<div class="row crea-nav">${prev?`<button type="button" class="btn g" data-a="crea" data-v="${prev}">← Retour</button>`:''}<span class="sp"></span>${next?`<button type="button" class="go" data-a="crea" data-v="${next}">${lbl} ${ic('arrow',18)}</button>`:''}</div>`;
+  let body;
+  if(k===1)body=`<div class="crea-2c"><div class="grid" style="gap:14px;align-content:start"><h2>Qui êtes-vous ?</h2><p class="mute" style="margin:0">Un manager inconnu, un carnet d’adresses vide et une envie folle de gagner. Tout commence ici.</p>
+    <label class="f">Votre nom de manager<input type="text" id="sman" value="${esc(st.man)}" placeholder="Ex. Tim" maxlength="24"></label>
+    <div><div class="small mute" style="margin-bottom:4px">Région où vous voulez percer</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
+    <label class="small" style="display:flex;gap:8px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-fictif ${S.fictif?'checked':''} style="margin-top:3px"> <span><b>Monde fictif</b> : noms de joueurs, clubs et écussons inventés, sans aucun vrai joueur ni vrai club</span></label></div>
+    <div class="crea-carte"><div class="cc-top">${plogo(PROF.logo,64)}<span class="tiny">LICENCE DE MANAGER</span></div><b id="cmNom">${st.man?esc(st.man):'Votre nom'}</b><div class="cc-l"><span>Région</span><b>${st.reg==='EU'?'Europe':'Amérique du Nord'}</b></div><div class="cc-l"><span>Expérience</span><b>Débutant</b></div><div class="cc-l"><span>Réputation</span><b>${'★'}<span style="opacity:.3">★★★★</span></b></div></div></div>${nav(0,2,'Choisir un club')}`;
+  else if(k===2)body=`<h2>Quel club vous tente ?</h2><p class="mute" style="margin:0 0 4px">Les ${ts.length} clubs les plus modestes de la région cherchent un manager. Plus le club est petit, plus l’exploit sera beau.</p>
+    <div class="crea-clubs">${ts.map((c,i)=>`<button type="button" class="cclub ${c.id===st.tid?'on':''}" style="--tc:${c.col[0]};animation-delay:${i*.04}s" data-a="stid" data-id="${c.id}" aria-pressed="${c.id===st.tid}">${crest(c,52)}<span class="cc-n"><b>${esc(c.name)}</b><span class="tiny mute">Réputation ${c.rep}<br>Budget ${keur(c.budget)}</span></span><span class="ob sm ${obc(teamOvr(c))}">${teamOvr(c)}</span><span class="cc-trio">${c.starters.map(id=>face(id,c.col,30)).join('')}</span><span class="cc-obj">${ic('target',14)} ${objFor(c.rep).text}</span></button>`).join('')}</div>
+    <label class="f">Renommer l’équipe (facultatif)<input type="text" id="sname" value="${esc(st.name)}" placeholder="Garder « ${esc(t.name)} »" maxlength="28"></label>${nav(1,3,'Rencontrer le président')}`;
+  else if(k===3){const n=creaNeg(t),fin=n.pat<=0;
+    body=`<div class="crea-neg"><div class="cn-chat"><div class="row" style="gap:12px">${crest(t,48)}<div><b>Président de ${nomC}</b><div class="tiny mute">Patience : <span class="cn-pat">${[0,1,2].map(i=>`<i class="${i<n.pat?'on':''}"></i>`).join('')}</span></div></div></div>
+      <div class="cn-log" id="cnlog">${n.log.map((m,i)=>`<div class="bul ${m.w}${i>=n.log.length-2?' neuf':''}">${esc(m.t)}</div>`).join('')}</div>
+      <div class="cn-act"><button type="button" class="btn g" data-a="creaAsk" data-v="sal" ${fin||n.done.sal?'disabled':''}>${ic('fin',16)} Demander un meilleur salaire</button><button type="button" class="btn g" data-a="creaAsk" data-v="dur" ${fin||n.done.dur?'disabled':''}>${ic('comp',16)} Demander une saison de plus</button></div></div>
+      <div class="cn-offre"><div class="tiny mute">OFFRE DE CONTRAT</div><h3>${nomC}</h3>
+      <div class="cc-l"><span>Durée</span><b>${n.dur} saison${n.dur>1?'s':''}</b></div><div class="cc-l"><span>Salaire du manager</span><b>${String(n.sal).replace('.',',')} k€ / mois</b></div><div class="cc-l"><span>Budget du club</span><b>${keur(t.budget)}</b></div><div class="cc-l"><span>Objectif</span><b>${objFor(t.rep).text}</b></div>
+      <div class="cn-conf"><div class="row"><span class="small">Confiance du président au départ</span><span class="sp"></span><b>${n.conf+(Object.keys(n.done).length?0:5)}</b></div><div class="cn-bar"><i style="width:${n.conf+(Object.keys(n.done).length?0:5)}%"></i></div><div class="tiny mute">${Object.keys(n.done).length?'Chaque demande use un peu sa confiance.':'Accepter sans rien demander : +5 de confiance.'} Sous 15, vous êtes licencié.</div></div></div></div>
+      ${nav(2,4,'Accepter l’offre')}`}
+  else{const n=creaNeg(t),conf=n.conf+(Object.keys(n.done).length?0:5),sg=st.signed;
+    body=`<form id="setup" class="crea-sign ${sg?'signe':''}"><div class="contrat" style="--tc:${t.col[0]}"><div class="ct-h">${crest(t,56)}<div><div class="tiny">CONTRAT DE MANAGER</div><b>${nomC}</b></div><span class="sp"></span><span class="tiny">Saison ${S.season}</span></div>
+      <p>Entre <b>${nomC}</b>, ci-après « le club », et <b>${nomM}</b>, ci-après « le manager ».</p>
+      <ol><li>Le manager dirige l’équipe pendant <b>${n.dur} saison${n.dur>1?'s':''}</b>.</li><li>Il perçoit <b>${String(n.sal).replace('.',',')} k€ par mois</b>.</li><li>Le club confie au manager un budget de <b>${keur(t.budget)}</b>.</li><li>Objectif de la première saison : <b>${objFor(t.rep).text}</b>.</li></ol>
+      <div class="ct-sig"><div><div class="sig-z"><span class="sig">${nomM}</span></div><div class="tiny mute">Le manager</div></div><div><div class="sig-z"><span class="sig pres">Le Président</span></div><div class="tiny mute">Pour le club</div></div></div>
+      <div class="tampon" aria-hidden="true">OFFICIEL</div></div>
+      ${sg?`<div class="flash"><span>OFFICIEL</span>${nomM} est le nouveau manager de ${nomC}</div><div class="confetti" aria-hidden="true">${Array.from({length:44},(_,i)=>`<i style="--x:${(i*37%100)}%;--d:${(i%7)*.12}s;--r:${i*47%360}deg;background:${[t.col[0],t.col[1],'#fff','#ffc53d'][i%4]}"></i>`).join('')}</div>`:''}
+      <div class="row crea-nav">${sg?'':`<button type="button" class="btn g" data-a="crea" data-v="3">← Retour</button>`}<span class="sp"></span>${sg?`<button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button>`:`<button type="button" class="go" data-a="creaSign">${ic('star',18)} Signer le contrat</button>`}</div>
+      <input type="hidden" id="sconf" value="${conf}"></form>`}
+  $('#app').innerHTML=`<div class="accueil sous crea"><div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div><div class="acc-titre" aria-hidden="true">CARRIÈRE</div>
+  <div class="crea-box setup" data-k="${k}"><div class="row"><span class="acc-logo" style="font-size:15px">RL<b>MANAGER</b></span><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button>${gearBtn(1)}</div>${etapes}<div class="crea-corps">${body}</div></div></div>`;
+  const lg=$('#cnlog');if(lg)lg.scrollTop=lg.scrollHeight;
   sizeCanvas();startDemo();
 }
 /* musique du menu : morceaux originaux générés en Web Audio (aucun fichier externe), passent par le volume général */
@@ -167,8 +203,8 @@ function startDemo0(){const ts=Object.values(S.teams).filter(t=>t.region==='EU')
   DEMO.raf=requestAnimationFrame(lp)}
 
 /* ---------- events ---------- */
-document.addEventListener('submit',e=>{if(e.target.id==='amisf'){e.preventDefault();amisAdd($('#amisq').value);return}if(e.target.id==='setup'){e.preventDefault();const st=UI.setup;startCareer(st.tid,{man:$('#sman').value.trim()||'Manager',name:$('#sname').value.trim()})}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='vol'){SND.init();SND.setVol(t.value/100);$('#volv').textContent=t.value+' %';SND.tone(660,660,.12,.2)}if(t.id==='sman')UI.setup.man=t.value;if(t.id==='sname')UI.setup.name=t.value});
+document.addEventListener('submit',e=>{if(e.target.id==='amisf'){e.preventDefault();amisAdd($('#amisq').value);return}if(e.target.id==='setup'){e.preventDefault();const st=UI.setup,n=st.neg&&st.neg.tid===st.tid?st.neg:null,c=$('#sconf');UI.setup={reg:'EU',tid:null,man:'',name:''};startCareer(st.tid,{man:(st.man||'').trim()||'Manager',name:(st.name||'').trim(),conf:c?+c.value:60,contrat:n?{dur:n.dur,sal:n.sal,s:S.season}:null})}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='vol'){SND.init();SND.setVol(t.value/100);$('#volv').textContent=t.value+' %';SND.tone(660,660,.12,.2)}if(t.id==='sman'){UI.setup.man=t.value;const cm=$('#cmNom');if(cm)cm.textContent=t.value||'Votre nom'}if(t.id==='sname')UI.setup.name=t.value});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;const u=S&&S.user?U():null;
   if(c==='role'){u.role[t.dataset.id]=t.value;save();render()}
   else if(c==='day'){S.plan[+t.dataset.i]=t.value;save();render()}
@@ -245,6 +281,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     wreg:()=>{UI.wreg=v;render()},
     sreg:()=>{UI.setup.reg=v;UI.setup.tid=null;render()},
     stid:()=>{UI.setup.tid=id;render()},
+    crea:()=>{SND.init();UI.setup.step=+v;render();window.scrollTo(0,0)},
+    creaAsk:()=>creaAsk(v),
+    creaSign:()=>{UI.setup.signed=1;try{SND.init();SND.tone(900,1400,.25,.15);setTimeout(()=>SND.tone(140,50,.25,.4),1300)}catch(_){}render()},
     save:()=>{save();toast('Partie sauvegardée.')},
     guideOff:()=>{if(S.guide)S.guide.off=true;save();render()},
     export:()=>{save();const txt=JSON.stringify(S);navigator.clipboard?.writeText(txt).then(()=>toast('Code copié. Gardez-le dans un fichier texte.'),()=>{const ta=$('#imp');ta.value=txt;ta.select();toast('Copie bloquée : le code est dans le champ, copiez-le à la main.')})},
