@@ -2,28 +2,28 @@
    Scripts classiques chargés dans l'ordre par index.html (pas de modules : le jeu s'ouvre aussi en double-cliquant index.html). */
 /* ---------- tournaments ---------- */
 const SEED16=[1,16,8,9,4,13,5,12,2,15,7,10,3,14,6,11],SEED8=[1,8,4,5,2,7,3,6];
-function makeBracket(ids,type){const n=ids.length;const sd=n===16?SEED16:SEED8;const r0=[];for(let i=0;i<n;i+=2)r0.push({a:ids[sd[i]-1],b:ids[sd[i+1]-1],w:null,wa:0,wb:0,games:[]});return {rounds:[r0],R:Math.log2(n),type}}
-function boFor(br,ri_){const last=ri_===br.R-1;if(br.type==='open')return last?7:5;return ri_>=br.R-2?7:5}
-function simRound(br,lan,skipUser){const r=br.rounds.length-1;for(const m of br.rounds[r]){if(m.w)continue;if(skipUser&&(m.a===S.user||m.b===S.user))continue;const res=simSeries(team(m.a),team(m.b),boFor(br,r),{lan});m.wa=res.wa;m.wb=res.wb;m.games=res.games;m.w=res.wa>res.wb?m.a:m.b}}
+function makeBracket(ids,type){const n=ids.length;const sd=n===16?SEED16:SEED8;const r0=[];for(let i=0;i<n;i+=2)r0.push({a:ids[sd[i]-1],b:ids[sd[i+1]-1],w:null,wa:0,wb:0,games:[]});return {rounds:[r0],R:Math.log2(n),type,n:EVFMT[type]||3}}
+function boFor(br,ri_){const last=ri_===br.R-1;if(isOpen(br.type))return last?7:5;return ri_>=br.R-2?7:5}
+function simRound(br,lan,skipUser){const r=br.rounds.length-1;for(const m of br.rounds[r]){if(m.w)continue;if(skipUser&&(m.a===S.user||m.b===S.user))continue;const res=simSeries(team(m.a),team(m.b),boFor(br,r),{lan,n:br.n||3});m.wa=res.wa;m.wb=res.wb;m.games=res.games;m.w=res.wa>res.wb?m.a:m.b}}
 function nextRound(br){const r=br.rounds[br.rounds.length-1];if(r.some(m=>!m.w))return false;if(r.length===1)return 'done';const nr=[];for(let i=0;i<r.length;i+=2)nr.push({a:r[i].w,b:r[i+1].w,w:null,wa:0,wb:0,games:[]});br.rounds.push(nr);return true}
 function simAll(br,lan){let k;do{simRound(br,lan,false);k=nextRound(br)}while(k===true)}
 function places(br){const out={};br.rounds.forEach((r,i)=>{for(const m of r){const lo=m.w===m.a?m.b:m.a;out[lo]=Math.pow(2,br.R-i-1)+1}});const f=br.rounds[br.rounds.length-1][0];out[f.w]=1;return out}
 const plIdx=p=>p===1?0:p===2?1:p<=4?2:p<=8?3:4;
 const plTxt=p=>p===1?'Vainqueur':p===2?'Finaliste':p<=4?'Demi-finaliste':p<=8?'Quart de finaliste':'Top 16';
-function applyResults(br,type,name){const pls=places(br);for(const id in pls){const t=team(id),i=plIdx(pls[id]);t.pts.sp+=PTS[type][i];t.pts.ss+=PTS[type][i];const pr=PRIZE[type][i]*(type==='open'&&br.R===3?.6:1);
+function applyResults(br,type,name){const pls=places(br);for(const id in pls){const t=team(id),i=plIdx(pls[id]);t.pts.sp+=PTS[type][i];t.pts.ss+=PTS[type][i];const pr=PRIZE[type][i]*(isOpen(type)&&br.R===3?.6:1);
     if(id===S.user){S.budget+=pr;finLog(`Gains ${name}`,pr);recordUser(type,name,pls[id])}else t.budget+=pr*.6;
-    if(pls[id]===1){t.rep=clamp(t.rep+(type==='open'?2:type==='major'?5:8),1,99);for(const pid of t.starters){pl(pid).car.t++}}}
+    if(pls[id]===1){t.rep=clamp(t.rep+(type in EVFMT?1:type==='open'?2:type==='major'?5:8),1,99);for(const pid of t.starters){pl(pid).car.t++}}}
   return pls}
 function recordUser(type,name,place){S.hist.unshift({s:S.season,name,place});const sb=S.sb;if(type==='open')sb.open=Math.min(sb.open,place);if(type==='major'){sb.maj=true;if(place===1)sb.mwin=true}if(type==='worlds'){sb.wq=true;if(place===1)sb.wwin=true}
-  if(place===1){S.troph.push(`${name} · saison ${S.season}`);S.board.conf=clamp(S.board.conf+(type==='open'?8:20),0,100)}
+  if(place===1){S.troph.push(`${name} · saison ${S.season}`);S.board.conf=clamp(S.board.conf+(type in EVFMT?3:type==='open'?8:20),0,100)}
   else if(place<=4)S.board.conf=clamp(S.board.conf+3,0,100)}
 function qualified(type){const key=type==='major'?'sp':'ss';const out=[];for(const r in QUOTA){const ts=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts[key]-a.pts[key]||b.rep-a.rep);out.push(...ts.slice(0,QUOTA[r]))}return out.sort((a,b)=>b.pts[key]*REG[b.region].str-a.pts[key]*REG[a.region].str).map(t=>t.id)}
 function startEvent(info){
   ensureRoster();
-  const type=info.ev,name=type==='open'?`Open ${info.n}`:type==='major'?`Major ${info.n}`:'Mondial',lan=type!=='open';
-  if(type==='open'){
-    for(const r in REG){const ids=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.sp-a.pts.sp||b.rep-a.rep).map(t=>t.id);const br=makeBracket(ids.slice(0,ids.length>=16?16:8),'open');
-      if(r===U().region){S.event={type,name,lan,br,done:false}}else{simAll(br,lan);applyResults(br,type,name)}}
+  const type=info.ev,name=type in EVFMT?info.l:type==='open'?`Open ${info.n}`:type==='major'?`Major ${info.n}`:'Mondial',lan=!isOpen(type);
+  if(isOpen(type)){
+    for(const r in REG){const ids=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.sp-a.pts.sp||b.rep-a.rep).map(t=>t.id);const br=makeBracket(ids.slice(0,ids.length>=16?16:8),type);
+      if(r===U().region){S.event={type,name,lan,br,done:false,n:br.n}}else{simAll(br,lan);applyResults(br,type,name)}}
     if(!S.event.br.rounds[0].some(m=>m.a===S.user||m.b===S.user)){simAll(S.event.br,lan);finishEvent(true)}
   }else{
     const q=qualified(type);const br=makeBracket(q,type);S.event={type,name,lan,br,done:false};
@@ -34,7 +34,7 @@ function startEvent(info){
 function finishEvent(silent){
   const e=S.event;const pls=applyResults(e.br,e.type,e.name);const f=e.br.rounds[e.br.rounds.length-1][0];const wt=team(f.w);
   const up=pls[S.user];
-  if(!silent||up)newsAdd(`${e.name} : ${wt.name} s’impose`,`${wt.name} bat ${team(f.w===f.a?f.b:f.a).name} ${Math.max(f.wa,f.wb)}-${Math.min(f.wa,f.wb)} en finale.`+(up?` ${U().name} termine ${plTxt(up).toLowerCase()} et gagne ${eur(PRIZE[e.type][plIdx(up)]*(e.type==='open'&&e.br.R===3?.6:1))}.`:''));
+  if(!silent||up)newsAdd(`${e.name} : ${wt.name} s’impose`,`${wt.name} bat ${team(f.w===f.a?f.b:f.a).name} ${Math.max(f.wa,f.wb)}-${Math.min(f.wa,f.wb)} en finale.`+(up?` ${U().name} termine ${plTxt(up).toLowerCase()} et gagne ${eur(PRIZE[e.type][plIdx(up)]*(isOpen(e.type)&&e.br.R===3?.6:1))}.`:''));
   if(e.type==='major')for(const t of Object.values(S.teams))t.pts.sp=0;
   S.lastEvent={name:e.name,br:e.br,type:e.type};S.event=null;
 }
