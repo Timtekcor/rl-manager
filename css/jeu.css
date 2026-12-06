@@ -252,3 +252,50 @@ tr.moved td{animation:pulseRow 1.6s ease-out}
 
 /* téléphone et petit écran (#78) : en-tête compact, bouton d'amis réduit, contenu jamais caché derrière lui */
 @media(max-width:600px){.hdr{gap:8px;padding:8px 12px}.hdr>.crest{width:40px;height:40px}.hdr .tn{font-size:18px}.hdr .sub{font-size:12px}.hstats{margin-left:0;width:100%;gap:5px}.hs{padding:4px 8px;font-size:12px}.hs b{font-size:14px}.hstats .btn{padding-left:10px;padding-right:10px}.hstats .pfbtn{padding:4px}.hstats .go{margin-left:auto;padding:9px 14px;font-size:15px;min-height:44px}main{padding-bottom:84px}#amis{right:10px;bottom:10px}}
+/* === ÉCRAN D'ACCUEIL EN TUILES (#142) : arène de démo en fond, titre géant, tuiles inclinées, barre de profil === */
+.accueil{position:relative;min-height:100vh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:22px max(16px,4vw) 18px;isolation:isolate}
+.acc-fond{position:absolute;inset:0;z-index:-2;background:#04060a}
+.acc-fond canvas{position:absolute;inset:0;width:100%;height:100%;filter:saturate(.85) brightness(.8)}
+.acc-voile{position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 60% at 55% 50%,#080b1155,#080b11d9 90%),linear-gradient(180deg,#080b11a0,transparent 30%,transparent 70%,#080b11f0);pointer-events:none}
+.acc-titre{position:absolute;left:max(10px,2.6vw);top:-1.5vw;z-index:-1;font:700 clamp(90px,15vw,230px)/1 'Chakra Petch',sans-serif;letter-spacing:.02em;color:transparent;-webkit-text-stroke:2px #ffffff1f;background:linear-gradient(180deg,#ffffff24,#ffffff05);-webkit-background-clip:text;background-clip:text;pointer-events:none;user-select:none;font-style:italic}
+.acc-haut{display:flex;justify-content:flex-end}
+.acc-logo{font:700 20px/1 'Chakra Petch';letter-spacing:.08em;color:#eef3fa;padding:8px 14px;border-radius:10px;background:#0009;border:1px solid #ffffff1a}
+.acc-logo b{color:var(--org);margin-left:6px}
+.tuiles{align-self:center;justify-self:center;width:min(1180px,100%);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:clamp(140px,22vh,240px);gap:16px;transform:perspective(1800px) rotateY(-9deg) rotateX(3deg);transform-style:preserve-3d;margin:28px 0}
+.tuile{position:relative;overflow:hidden;border:2px solid #ffffff2a;border-radius:6px;padding:0;text-align:left;color:#fff;background:var(--tg);box-shadow:0 18px 40px #000a,inset 0 1px 0 #ffffff30;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s,filter .2s;grid-column:span 2;animation:tuIn .5s cubic-bezier(.2,.8,.2,1) backwards}
+.tuile:nth-child(2){animation-delay:.05s}.tuile:nth-child(3){animation-delay:.1s}.tuile:nth-child(4){animation-delay:.15s}.tuile:nth-child(5){animation-delay:.2s}
+@keyframes tuIn{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.tuile.big{grid-column:1/5}.tuile.t-multi{grid-column:5/8}
+.tuile.t-load{grid-column:2/4}.tuile.t-prof{grid-column:4/6}.tuile.t-opt{grid-column:6/8}
+.tuile::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff0a 0 2px,transparent 2px 16px);pointer-events:none}
+.tuile:hover,.tuile:focus-visible{transform:translateZ(30px) translateY(-4px);border-color:#fff;box-shadow:0 24px 50px #000c,0 0 0 3px var(--tc),0 0 36px var(--tc)}
+.tuile:active{transform:translateZ(10px) scale(.99)}
+.tu-art{position:absolute;inset:0}
+.tu-art svg{position:absolute;right:0;top:0;height:100%;width:auto;max-width:100%}
+.tu-lbl{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;background:linear-gradient(180deg,transparent,#0009 55%);display:grid;gap:2px}
+.tu-lbl b{font:700 clamp(18px,1.9vw,26px)/1 'Chakra Petch';text-transform:uppercase;letter-spacing:.04em;text-shadow:0 2px 8px #000a}
+.tu-lbl small{font-size:13.5px;color:#ffffffc8;line-height:1.25}
+.tuile.big .tu-lbl b{font-size:clamp(24px,2.8vw,40px)}
+.tu-badge{position:absolute;top:10px;left:12px;display:inline-flex;gap:6px;align-items:center;font:700 12px/1 'Chakra Petch';text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border-radius:4px;background:#000b;color:#ffe45c;border:1px solid #ffe45c80}
+.tu-badge.on{color:#1a0f04;background:var(--org);border-color:#fff8}
+.t-car{--tc:#ff8a1f;--tg:linear-gradient(125deg,#ff5a1f 0%,#c2410c 40%,#5a1a08 100%)}
+.t-multi{--tc:#b06cff;--tg:linear-gradient(125deg,#5b3fd6,#2b1b6e 55%,#140c33)}
+.t-load{--tc:#2ee6c8;--tg:linear-gradient(125deg,#0f8f86,#0a4a52 55%,#062126)}
+.t-prof{--tc:#3d8cff;--tg:linear-gradient(125deg,#2f80ff,#1a3f9e 55%,#0b1a40)}
+.t-opt{--tc:#a3e635;--tg:linear-gradient(125deg,#4d8c1a,#24480e 55%,#0f2007)}
+.tuile.lock{cursor:not-allowed}
+.tuile.lock .tu-art{filter:grayscale(.75) brightness(.7)}
+.tuile.lock:hover,.tuile.lock:focus-visible{transform:none;box-shadow:0 18px 40px #000a,0 0 0 2px #ffe45c80}
+.acc-bas{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-right:200px}
+.acc-prof{position:relative;display:flex;align-items:center;gap:12px;padding:8px 22px 12px 10px;background:linear-gradient(90deg,#2f80ffcc,#1a3f9e99 70%,transparent);border:0;border-left:3px solid #9ec9ff;border-radius:4px;color:#fff;text-align:left;min-width:260px;transform:skewX(-8deg)}
+.acc-prof>*{transform:skewX(8deg)}
+.acc-prof b{display:block;font:700 18px/1.1 'Chakra Petch'}
+.acc-prof small{color:#dbe7ff;font-size:13px}
+.acc-xp{position:absolute!important;left:10px;right:22px;bottom:5px;height:4px;border-radius:2px;background:#ffffff26;transform:none!important}
+.acc-xp::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,#9ec9ff,#fff);border-radius:2px}
+.acc-chip{display:inline-flex;align-items:center;gap:8px;font:700 14px/1 'Chakra Petch';padding:10px 16px;border-radius:4px;background:linear-gradient(90deg,#ffb02e,#ff7a0f);color:#1a0f04;transform:skewX(-8deg)}
+.acc-panneau{align-self:center;justify-self:center;width:min(480px,100%);margin:24px 0;animation:tuIn .35s ease-out backwards}
+@media(max-width:900px){.tuiles{grid-template-columns:repeat(2,minmax(0,1fr));transform:none;grid-auto-rows:150px}.tuile,.tuile.big,.tuile.t-multi,.tuile.t-load,.tuile.t-prof,.tuile.t-opt{grid-column:auto}.tuile.big{grid-column:1/-1}}
+@media(max-width:520px){.acc-bas{padding-right:0;padding-bottom:56px}.tuiles{grid-template-columns:minmax(0,1fr);gap:12px}.acc-prof{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){.tuile,.acc-panneau{animation:none}.tuile:hover,.tuile:focus-visible{transform:none}}
+.accueil.sous{grid-template-rows:minmax(0,1fr)}
