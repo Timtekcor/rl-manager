@@ -40,6 +40,14 @@ const PRESET={'Équilibré':['meca','scrim','vod','scrim','meca','stream','repos
 const UPG={note:2,cost:[20000,32000,51000,82000,131000]};
 /* Sponsors par semaine (−30 % par rapport à l'ancien 500 + rép² × 0,9) et frais du club par semaine selon sa taille :
    400 + 22 × rép, soit ~800 € (rép 20), 1 500 € (rép 50), 2 400 € (rép 90). */
+/* Concession (ticket #131) : le club achète une voiture pour un joueur. Index = carrosserie 3D de CARV (dessins originaux, pas les modèles du jeu officiel).
+   Une voiture achetée et réglée par le club donne +1 sur deux attributs en match (≈ +0,6 de note) ; la voiture d'origine du joueur ne donne rien.
+   Repère prix : 1er palier d'amélioration 20 000 € pour +2 de note. */
+const VEH=[{n:'Striker',t:'Polyvalente',d:'Équilibrée, nez plongeant : frappe et passes.',prix:10000,b:{tir:1,pas:1}},
+  {n:'Bruiser',t:'Costaude',d:'Haute et carrée : défense et démos.',prix:10000,b:{def:1,dem:1}},
+  {n:'Dart',t:'Basse et vive',d:'Très basse et longue : vitesse et dribble.',prix:12000,b:{vit:1,dri:1}},
+  {n:'Spectre',t:'Aérienne',d:'Roues avant à nu, gros aileron : jeu aérien et mécaniques.',prix:14000,b:{aer:1,fla:1}}];
+const vehBonus=(p,k)=>p.vh!=null&&VEH[p.vh]?VEH[p.vh].b[k]||0:0;
 const SPONS=rep=>Math.round((500+rep*rep*.9)*.7),FRAIS=rep=>Math.round(400+rep*22);
 function upgApply(p,role){const t=ovr(p,role)+UPG.note,m=meanA(p);while(ovr(p,role)<t&&AK.some(k=>p.a[k]<20))for(const k of AK)p.a[k]=Math.min(20,p.a[k]+.05);p.pot=clamp(p.pot+meanA(p)-m,1,20)}
 const STAFFR={coach:'Entraîneur principal',assistant:'Entraîneur assistant',analyst:'Analyste',psy:'Psychologue',scout:'Recruteur'};
