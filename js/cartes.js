@@ -163,19 +163,22 @@ function cDrapeau(n){const f=CFLAG[n];if(!f)return n&&n!=='—'?`<span class="kc
   return `<svg class="kc-fl" viewBox="0 0 30 20" role="img" aria-label="${esc(n)}">${g}</svg>`}
 /* portrait de carte : le visage dessiné du jeu, détouré (sans son fond rond) pour se poser sur la carte */
 const cBuste=(id,col)=>face(id,col,100,1).replace(/<rect width="100" height="100"[^>]*\/>\s*<circle[^>]*\/>/,'');
-const CCADRE='<svg class="kc-cadre" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><polygon class="k1" points="0.6,6.9 7.3,6.9 13.3,0.6 86.7,0.6 92.7,6.9 99.4,6.9 99.4,118.7 50,139.3 0.6,118.7"/><polygon class="k2" points="3.6,9.8 8.6,9.8 14.6,3.6 85.4,3.6 91.4,9.8 96.4,9.8 96.4,116.8 50,135.8 3.6,116.8"/></svg>';
+/* silhouette de carte (viewBox 100×140) : épaules douces en haut, pointe arrondie en bas. Sert de masque et de liseré. */
+const CFORME='M10 6Q10 2 16 2L84 2Q90 2 90 6L90 7Q90 9 93 9L96 9Q99 9 99 13L99 111Q99 119 91 123L56 137.6Q50 140 44 137.6L9 123Q1 119 1 111L1 13Q1 9 4 9L7 9Q10 9 10 7Z';
+const CCADRE=`<svg class="kc-cadre" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="${CFORME}"/></svg>`;
 function carteHtml(c,sz,attrs){sz=sz||'m';attrs=attrs||'';
   if(!c)return `<div class="kc kc-${sz} kc-vide" ${attrs}><div class="kc-b">${CCADRE}<span class="kc-plus">+</span></div></div>`;
   const nv=c.nw?'<span class="kc-new" title="Nouvelle carte">Nouveau</span>':'';
   if(c.t==='s'){const s=cS(c);if(!s)return '';const [rn,ik]=CROLE[s.role];
-    return `<div class="kc kc-${sz} k-${s.tier} kc-staff" ${attrs}><div class="kc-b"><div class="kc-lueur"></div><div class="kc-por">${cBuste('s'+s.k,['#2b3344','#11161f'])}</div>${CCADRE}
-    <div class="kc-col"><b class="kc-o">${s.o}</b><span class="kc-r">${ic(ik,16)}</span><i></i>${cDrapeau(s.nat)}</div>
-    <div class="kc-nm">${esc(s.name)}</div><div class="kc-sf"><b>${rn}</b><span>Niveau ${s.skill}/20</span></div><div class="kc-pied">Staff · ${cTierLbl(s.tier==='rare'?'or':s.tier)}</div>${nv}<div class="kc-reflet"></div></div></div>`}
+    return `<div class="kc kc-${sz} k-${s.tier} kc-staff" ${attrs}><div class="kc-b"><div class="kc-plis"></div><div class="kc-por">${cBuste('s'+s.k,['#2b3344','#11161f'])}</div>${CCADRE}
+    <div class="kc-col"><b class="kc-o">${s.o}</b><span class="kc-r">${ic(ik,16)}</span></div>
+    <div class="kc-bas"><div class="kc-nm">${esc(s.name)}</div><div class="kc-sf"><b>${rn}</b><span>Niveau ${s.skill}/20</span></div><div class="kc-ico">${cDrapeau(s.nat)}</div></div>${nv}<div class="kc-reflet"></div></div></div>`}
   const p=cP(c);if(!p)return '';
-  return `<div class="kc kc-${sz} k-${p.tier}" ${attrs}><div class="kc-b"><div class="kc-lueur"></div><div class="kc-por">${cBuste('k'+p.k,p.col)}</div>${CCADRE}
-  <div class="kc-col"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span><i></i>${cDrapeau(p.nat)}<span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},40)}</span></div>
-  <div class="kc-nm">${esc(p.name)}</div>
-  <div class="kc-st">${p.st.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div><div class="kc-pied">${cTierLbl(p.tier)}</div>${nv}<div class="kc-reflet"></div></div></div>`}
+  return `<div class="kc kc-${sz} k-${p.tier}" ${attrs}><div class="kc-b"><div class="kc-plis"></div><div class="kc-por">${cBuste('k'+p.k,p.col)}</div>${CCADRE}
+  <div class="kc-col"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span></div>
+  <div class="kc-bas"><div class="kc-nm">${esc(p.name)}</div>
+  <div class="kc-st">${p.st.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div>
+  <div class="kc-ico">${cDrapeau(p.nat)}<span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},40)}</span>${c.v?`<span class="kc-tag">${CSPE[c.v].n}</span>`:''}</div></div>${nv}<div class="kc-reflet"></div></div></div>`}
 const cTierChip=t=>`<span class="kchip k-${t}">${cTierLbl(t)}</span>`;
 function cPackArt(pk,big){const col={bronze:'bronze',argent:'argent',or:'or',premium:'rare',staff:'argent',depart:'or'}[pk.id];
   return `<div class="kpack k-${col}${big?' big':''}"><span class="kpack-l">RL<b>MANAGER</b></span><span class="kpack-n">${esc(pk.n.replace('Pack ',''))}</span><span class="kpack-c">${pk.c.length} cartes</span></div>`}
