@@ -197,10 +197,10 @@ function ballTex(){return cvs(1024,512,(x,W,H)=>{x.fillStyle='#d9dde3';x.fillRec
 function dotTex(){return cvs(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)})}
 // b: body top line nose→tail, c: canopy top line, yb/cb: their bottoms, w/cw: half-widths, n: section squareness, sp: wing
 // cars: closed bodies with wheel arches (ax), width profile (wf), dark trim (dark), own lights, airfoil wing and rim style. Original designs.
-const CARV=[{nom:'Striker',b:[[1.86,.3],[1.66,.42],[1.3,.55],[.9,.65],[.5,.72],[0,.78],[-.5,.82],[-1.0,.82],[-1.42,.76],[-1.68,.56]],yb:.23,w:.97,n:3.6,wf:x=>1-.07*Math.exp(-(x*x)/.25),
+const CARV=[{nom:'Octavo',b:[[1.86,.3],[1.66,.42],[1.3,.55],[.9,.65],[.5,.72],[0,.78],[-.5,.82],[-1.0,.82],[-1.42,.76],[-1.68,.56]],yb:.23,w:.97,n:3.6,wf:x=>1-.07*Math.exp(-(x*x)/.25),
     c:[[.62,.74],[.28,.96],[-.22,1.08],[-.72,1.05],[-1.15,.9],[-1.42,.8]],cb:.7,cw:.6,roof:1,dark:(x,y,zn)=>y<.3||(x>1.5&&y<.44&&Math.abs(zn)<.72)||(x<-1.5&&y<.48)||(x>-.05&&x<.3&&y>.42&&y<.6&&Math.abs(zn)>.85),
     wing:{x:-1.42,y:1.08,s:1.86,c:.44,a:-.12,py:.24},lt:{x:1.55,y:.47,z:.5,ry:.42,rz:-.3,l:.32},tl:{x:-1.66,y:.64,z:.42,l:.42},rim:{d:'d5',c:0xc8cdd4}},
-  {nom:'Bruiser',b:[[1.78,.4],[1.68,.58],[1.4,.72],[.95,.8],[.45,.86],[-.15,.9],[-.75,.94],[-1.25,.93],[-1.58,.84],[-1.74,.62]],yb:.27,w:1.0,n:4.4,
+  {nom:'Fennix',b:[[1.78,.4],[1.68,.58],[1.4,.72],[.95,.8],[.45,.86],[-.15,.9],[-.75,.94],[-1.25,.93],[-1.58,.84],[-1.74,.62]],yb:.27,w:1.0,n:4.4,
     c:[[.5,.84],[.22,1.1],[-.28,1.26],[-.85,1.25],[-1.28,1.1],[-1.52,.98]],cb:.82,cw:.66,roof:1,dark:(x,y,zn)=>y<.38||(x>1.6&&y<.66&&Math.abs(zn)<.7)||(x<-1.6&&y<.55),
     wing:{x:-1.3,y:1.2,s:1.3,c:.34,a:-.06,py:0},lt:{x:1.68,y:.6,z:.52,ry:.1,l:.3,d:[1,.35]},tl:{x:-1.73,y:.72,z:.5,l:.36},rim:{d:'d5',c:0x2a2f37}},
   {nom:'Dart',b:[[1.94,.26],[1.72,.36],[1.32,.47],[.85,.55],[.35,.61],[-.25,.66],[-.85,.68],[-1.35,.65],[-1.72,.5]],yb:.22,w:.95,n:3.2,wf:x=>1-.1*Math.exp(-((x-.1)*(x-.1))/.2025),
