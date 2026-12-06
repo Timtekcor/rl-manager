@@ -15,4 +15,8 @@ jobs:
   signal:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "PR #${{ github.event.pull_request.number }} par ${{ github.event.pull_request.user.login }}"
+      - env:
+          NUMERO: ${{ github.event.pull_request.number }}
+          AUTEUR: ${{ github.event.pull_request.user.login }}
+        run: |
+          echo "PR numéro $NUMERO par $AUTEUR"
