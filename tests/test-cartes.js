@@ -158,13 +158,15 @@ fs.mkdirSync(CAPTURES, {recursive: true});
         const lignes = [];
         window.supabase = {createClient: () => ({
           auth: {getSession: async () => ({data: {session: null}}), signInAnonymously: async () => ({data: {session: {user: {id: 'moi'}}}, error: null})},
-          from: () => ({upsert: async row => { lignes.push(row); return {error: null}; }}),
+          from: () => { const q = {select: () => q, order: () => q, upsert: async row => { lignes.push(row); return {error: null}; },
+            limit: async () => ({data: [{user_id: 'autre', pseudo: 'Rival', division: 9, palier: 2, victoires: 5, defaites: 1, note: 70}, {user_id: 'moi', pseudo: 'Moi', division: 10, palier: 0, victoires: 1, defaites: 0, note: 67}], error: null})}; return q; },
           rpc: async (f, a) => ({data: [{user_id: 'autre', pseudo: 'Rival', code: CARTES.code(), division: a.p_div}], error: null})})};
         EL.etat = 'off'; EL.p = null; EL.pub = 0; EL.essai = null;
         out.pub = await ENLIGNE.publier(true); out.ligne = lignes[0];
         const o = await ENLIGNE.adversaire(CARTES.CS.div); out.adv = o && {name: o.name, enligne: o.enligne, n: o.c.length};
         UI.menu = 'multi'; CARTES.CS.adv = null; CX.tab = 'jouer'; render(); await new Promise(f => setTimeout(f, 50));
         out.affiche = CARTES.CS.adv && CARTES.CS.adv.enligne && !!document.querySelector('.kx-enl');
+        await new Promise(f => setTimeout(f, 50)); out.cls = document.querySelectorAll('.kx-cls li').length; out.moi = !!document.querySelector('.kx-cls li.moi'); out.palier = 'palier' in out.ligne;
         CARTES.CS.adv = null; cSave(); delete window.supabase; EL.etat = 'err'; render();
         return out;
       });
@@ -172,6 +174,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.pub || !r.ligne || r.ligne.user_id !== 'moi' || !/^RLMC1\./.test(r.ligne.code) || r.ligne.division !== undefined && typeof r.ligne.division !== 'number') throw new Error('publication fausse : ' + JSON.stringify(r.ligne));
       if (!r.adv || r.adv.name !== 'Rival' || r.adv.n !== 3) throw new Error('adversaire en ligne faux : ' + JSON.stringify(r.adv));
       if (!r.affiche) throw new Error('l’adversaire en ligne n’est pas affiché');
+      if (r.cls !== 2 || !r.moi || !r.palier) throw new Error('classement en ligne faux : ' + JSON.stringify({cls: r.cls, moi: r.moi, palier: r.palier}));
     });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {

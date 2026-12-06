@@ -52,3 +52,9 @@ $$;
 
 revoke execute on function public.adversaire(integer) from anon, public;
 grant execute on function public.adversaire(integer) to authenticated;
+
+-- Étape 7 : classement en ligne (palier et points de la semaine publiés avec l'équipe).
+alter table public.equipes add column if not exists palier smallint not null default 0;
+alter table public.equipes add column if not exists pts_semaine smallint not null default 0;
+alter table public.equipes add column if not exists semaine integer not null default 0;
+create index if not exists equipes_classement on public.equipes (division, palier desc, victoires desc);
