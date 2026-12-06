@@ -20,6 +20,22 @@ const CPACK=[
   {id:'staff',n:'Pack Staff',prix:2500,d:'3 membres du staff, du Bronze à l’Or',c:Array(3).fill({t:'s',q:{bronze:30,argent:50,or:20}})},
   {id:'depart',n:'Pack de départ',prix:0,cache:1,d:'5 joueurs et un staff complet pour commencer',c:[{t:'p',q:{argent:100}},{t:'p',q:{argent:100}},...Array(3).fill({t:'p',q:{bronze:100}}),...CRK.map(r=>({t:'s',q:{bronze:100},r}))]}];
 const cPk=id=>CPACK.find(x=>x.id===id);
+/* ---------- divisions en paliers, semaine et saison (comme les divisions classées des modes à cartes) ----------
+   Chaque division a 5 paliers. Victoire +1 palier (+2 à partir de la 3e victoire de suite), défaite −1 palier ;
+   le début de chaque division est un point de contrôle (pas de descente pendant la saison). Au-delà de la division 1 : l'Élite (0).
+   Semaine : 3 points par victoire ; 15 points = récompense de base, 30 = récompense améliorée, données le jeudi à 8 h UTC
+   selon la division atteinte. Saison de 4 semaines : à la fin, retour 2 divisions plus bas. */
+const CPAL=5,CSEM=[15,30],CWK0=Date.UTC(2026,0,1,8),CWKMS=6048e5,CSAIS=4;
+const cNow=()=>CX.now||Date.now(),cWk=t=>Math.floor((t-CWK0)/CWKMS);
+const cDivN=d=>d>0?'Division '+d:'Élite';
+function cRecDe(d,top){const cr=d>0?500+(10-d)*250:3500,pk=d>=7?'bronze':d>=4?'argent':'or',pk2=d>=7?'argent':d>=1?'or':'premium';return top?{cr:cr*2,pk:[pk,pk2]}:{cr,pk:[pk]}}
+function cTick(){const wk=cWk(cNow()),sa=Math.floor(wk/CSAIS);let msg=[];
+  if(!CS.sem)CS.sem={wk,pts:0,v:0};if(CS.sais==null)CS.sais=sa;if(CS.sais0==null)CS.sais0=CS.sais;
+  if(CS.sem.wk!==wk){if(CS.sem.pts>=CSEM[0])CS.recs.push({wk:CS.sem.wk,d:CS.div,top:CS.sem.pts>=CSEM[1]});CS.sem={wk,pts:0,v:0}}
+  if(sa>CS.sais){CS.sais=sa;const d0=CS.div;CS.div=Math.min(10,CS.div+2);CS.pal=0;CS.serie=0;CS.adv=null;msg.push(`Nouvelle saison : ${cDivN(d0)} → ${cDivN(CS.div)}.`)}
+  if(msg.length){cSave();setTimeout(()=>toast(msg.join(' ')),300)}}
+function cRecup(){if(!CS.recs.length)return;let cr=0,pk=[];for(const r of CS.recs){const x=cRecDe(r.d,r.top);cr+=x.cr;pk.push(...x.pk)}CS.recs=[];CS.cr+=cr;CS.sac.push(...pk);cSave();render();
+  toast(`Récompenses de la semaine : +${cr.toLocaleString('fr-FR')} crédits et ${pk.length} pack${pk.length>1?'s':''} à ouvrir.`)}
 const CX={tab:'equipe',view:'hub',open:null,f:'tous'};
 let CS=null,CPOOL=null;
 
@@ -47,6 +63,7 @@ function cVal(c){const o=cNote(c);let v=o<65?30+o:o<75?150+(o-65)*15:400+(o-75)*
 /* ---------- sauvegarde ---------- */
 function cLoad(){if(CS)return CS;try{const o=JSON.parse(localStorage.getItem(CK));if(o&&o.v===1)CS=o}catch(e){}
   if(!CS)CS={v:1,cr:2500,col:[],eq:{p:[null,null,null],s:{coach:null,assistant:null,analyst:null,psy:null}},sty:'mix',div:10,dv:{w:0,l:0,r:[]},sac:['depart'],hist:[],nid:1,seed:(Date.now()%2147480000)+97,st:{w:0,l:0,bp:0,bc:0,packs:0},adv:null};
+  if(CS.pal==null){CS.pal=0;CS.serie=0;CS.recs=[];delete CS.dv}
   return CS}
 function cSave(){try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}}
 /* le mode a son propre tirage : la carrière garde exactement le sien */
@@ -155,10 +172,11 @@ function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 jo
 function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();SND.end(g)}catch(e){}
   const win=g.sc[0]>g.sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=g.sc[0];CS.st.bc+=g.sc[1];
-  if(m.mode==='div'){gain=win?300+(10-d)*70:120+(10-d)*20;CS.dv.r.push(win?'V':'D');CS.dv[win?'w':'l']++;CS.adv=null;
-    if(CS.dv.r.length>=5){const w=CS.dv.w;if(w>=3&&d>1){CS.div--;const pk=d>=6?'argent':'or';CS.sac.push(pk);msg.push(`Montée en division ${CS.div} ! ${cPk(pk).n} offert.`)}
-      else if(w>=3&&d===1){CS.sac.push('premium');msg.push('Titre de division 1 conservé ! Pack Or premium offert.')}
-      else if(w<=1&&d<10){CS.div++;msg.push(`Descente en division ${CS.div}.`)}else msg.push(`Maintien en division ${d}.`);CS.dv={w:0,l:0,r:[]}}}
+  if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
+    if(win){CS.serie++;const st=CS.serie>=3?2:1;CS.pal+=st;CS.sem.pts+=3;CS.sem.v++;if(st>1)msg.push(`Série de ${CS.serie} victoires : +2 paliers.`);
+      if(d>0&&CS.pal>=CPAL){CS.div--;CS.pal=0;const pk=d>=6?'argent':'or';CS.sac.push(pk);msg.push(CS.div?`Montée en division ${CS.div} ! ${cPk(pk).n} offert.`:`Bienvenue en Élite ! ${cPk(pk).n} offert.`)}}
+    else{CS.serie=0;if(CS.pal>0)CS.pal--;else if(d>0)msg.push('Point de contrôle : vous restez en '+cDivN(d).toLowerCase()+'.')}
+    for(const x of CSEM)if(p0<x&&CS.sem.pts>=x)msg.push(`${x} points cette semaine : récompense ${x===CSEM[0]?'de base':'améliorée'} débloquée (donnée jeudi).`)}
   else gain=win?150:50;
   CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
   m.res={win,gain,msg,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
@@ -215,7 +233,7 @@ function cChances(pk){let g=0,sp=0;for(const s of pk.c){if(s.t!=='p')continue;co
   return `Au moins un Or : ${Math.round(g*100)} % · spéciale : ${sp?Math.max(1,Math.round(sp*100))+' %':'non'}`}
 
 /* ---------- écrans ---------- */
-function renderCartes(){cLoad();cPool();document.documentElement.style.setProperty('--club','#b06cff');
+function renderCartes(){cLoad();cPool();cTick();document.documentElement.style.setProperty('--club','#b06cff');
   if(CX.view==='match'&&CX.m&&!CX.m.res){cMatchView();return}
   if(CX.view==='fin'&&CX.m&&CX.m.res){cFinView();return}
   CX.view='hub';
@@ -223,8 +241,8 @@ function renderCartes(){cLoad();cPool();document.documentElement.style.setProper
   const corps={equipe:cVEquipe,packs:cVPacks,collec:cVCollec,jouer:cVJouer}[CX.tab]();
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}
   <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">RL<b>MANAGER</b></span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
-  <div class="kx-pills"><span class="kx-pill">${ic('star',16)} Division ${CS.div}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
-  <nav class="kx-tabs" role="tablist">${T.map(([k,l,i],j)=>`<button role="tab" aria-selected="${CX.tab===k}" class="${CX.tab===k?'on':''}" data-x="tab" data-v="${k}">${ic(i,18)} ${l}${k==='packs'&&n?` <span class="n">${n}</span>`:''}<kbd>${j+1}</kbd></button>`).join('')}</nav>
+  <div class="kx-pills"><span class="kx-pill">${ic('star',16)} ${cDivN(CS.div)}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
+  <nav class="kx-tabs" role="tablist">${T.map(([k,l,i],j)=>`<button role="tab" aria-selected="${CX.tab===k}" class="${CX.tab===k?'on':''}" data-x="tab" data-v="${k}">${ic(i,18)} ${l}${k==='packs'&&n?` <span class="n">${n}</span>`:''}${k==='jouer'&&CS.recs.length?` <span class="n">!</span>`:''}<kbd>${j+1}</kbd></button>`).join('')}</nav>
   <main class="kx-m">${corps}</main>${CX.open?cOpenHtml():''}</div>`;
   sizeCanvas();startDemo()}
 function cVEquipe(){const e=cEquipe(),pc=CS.eq.p.map(u=>u&&cU(u));
@@ -251,14 +269,21 @@ function cVCollec(){const f=CX.f,P=CS.col.filter(c=>f==='tous'||(f==='staff'?c.t
   return `<div class="kx-colh"><div class="seg">${F.map(([v,n])=>`<button class="${f===v?'on':''}" data-x="filtre" data-v="${v}">${n}</button>`).join('')}</div><span class="small mute">${CS.col.length} cartes · ${CS.col.filter(c=>c.t==='p').length} joueurs</span></div>
   <div class="kx-grid">${P.map(c=>`<div class="kx-gc${eq.has(c.u)?' eq':''}">${carteHtml(c,'m',`data-x="fiche" data-v="${c.u}" role="button" tabindex="0"`)}${eq.has(c.u)?'<span class="kx-tag">Dans l’équipe</span>':''}</div>`).join('')||'<p class="mute">Aucune carte ici. Ouvrez des packs !</p>'}</div>`}
 function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
-  const pips=[0,1,2,3,4].map(i=>{const r=CS.dv.r[i];return `<span class="kx-pip ${r==='V'?'v':r==='D'?'d':''}">${r||i+1}</span>`}).join('');
-  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?' <span class="mute">(ami)</span>':` <span class="mute">(div. ${h.d})</span>`}</li>`).join('');
-  return `<div class="kx-jouer"><section class="kx-box"><div class="ctag cy">Divisions en ligne</div><h2>Division ${CS.div}</h2>
-  <p class="small mute">Saison de 5 matchs contre les équipes d’autres managers : 3 victoires pour monter, 1 ou moins pour descendre.</p><div class="kx-pips">${pips}</div>
+  const d=CS.div,pal=d>0?[...Array(CPAL)].map((_,i)=>`<span class="kx-pal${i<=CS.pal?' on':''}${i===0?' cp':''}" title="${i===0?'Point de contrôle':'Palier '+(i+1)}">${i===0?ic('lock',13):''}</span>`).join('')+`<span class="kx-pal up" title="Montée">${ic('arrow',14)}</span>`:'';
+  const wk=cWk(cNow()),nx=CWK0+(wk+1)*CWKMS,rest=nx-cNow(),rj=Math.floor(rest/864e5),rh=Math.floor(rest%864e5/36e5),sw=wk-CS.sais*CSAIS+1;
+  const rb=cRecDe(d,false),rt=cRecDe(d,true),rtxt=r=>`${r.cr.toLocaleString('fr-FR')} cr + ${r.pk.map(x=>cPk(x).n).join(' + ')}`,pts=CS.sem.pts;
+  const recs=CS.recs.length?`<div class="kx-recs">${ic('star',18)} <div><b>Récompenses de la semaine prêtes</b><span class="small">${CS.recs.map(r=>`${cDivN(r.d)} · ${r.top?'améliorée':'de base'}`).join(' ; ')}</span></div><button class="go s" data-x="recup">Récupérer</button></div>`:'';
+  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?' <span class="mute">(ami)</span>':` <span class="mute">(${h.d>0?'div. '+h.d:'Élite'})</span>`}</li>`).join('');
+  return `<div class="kx-jouer"><section class="kx-box">${recs}<div class="ctag cy">Divisions · saison ${CS.sais-(CS.sais0||CS.sais)+1}, semaine ${sw}/${CSAIS}</div><h2>${cDivN(d)}${d>0?` <span class="small mute">palier ${CS.pal+1}/${CPAL}</span>`:` <span class="small mute">${CS.pal} points</span>`}</h2>
+  ${d>0?`<div class="kx-pals" aria-label="Palier ${CS.pal+1} sur ${CPAL}">${pal}</div>`:''}
+  <p class="small mute">Victoire : +1 palier, +2 à partir de la 3e victoire de suite${CS.serie>=2?` <b class="good">(série en cours : ${CS.serie})</b>`:''}. Défaite : −1 palier. Le début de chaque division est un point de contrôle : pas de descente pendant la saison.</p>
+  <div class="kx-sem"><div class="row" style="justify-content:space-between"><b>Semaine : ${pts} points</b><span class="tiny mute">Récompenses ${new Date(nx).toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})} (dans ${rj?rj+' j ':''}${rh} h)</span></div>
+    <div class="kx-semb"><i style="width:${Math.min(100,pts/CSEM[1]*100)}%"></i><span style="left:50%" class="${pts>=CSEM[0]?'on':''}">${CSEM[0]}</span><span style="left:100%" class="${pts>=CSEM[1]?'on':''}">${CSEM[1]}</span></div>
+    <p class="tiny mute">3 points par victoire. ${CSEM[0]} points : ${rtxt(rb)}. ${CSEM[1]} points : ${rtxt(rt)}. Selon votre division jeudi. Fin de saison${CS.sais!=null?` dans ${CSAIS-sw+1} semaine${CSAIS-sw+1>1?'s':''}`:''} : retour 2 divisions plus bas.</p></div>
   <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">chimie ${e.ok?e.chT+'/9':'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">chimie ${cChTot(cChimie(as.ps,as.cn))}/9 · ${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
   <div class="kx-adv">${as.ps.map(p=>carteHtml(a.c.find(c=>c.k===p.k),'s')).join('')}</div>
   <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
-  <p class="tiny mute">Victoire : ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite : ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée : un pack offert.</p></section>
+  <p class="tiny mute">Chaque match : victoire ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée de division : un pack offert.</p></section>
   <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
   <p class="small mute">Envoyez votre code d’équipe à un ami ; collez le sien pour jouer contre son équipe (elle est dirigée par l’ordinateur).</p>
   <div class="row"><button class="btn" data-x="code">${ic('link',16)} Copier mon code d’équipe</button></div>
@@ -282,7 +307,7 @@ function cMatchView(){const m=CX.m;MUS.stop();
   rdSet(kickPos(m.g));RD.t=0;RD.first=true;cancelAnimationFrame(m.raf);m.raf=requestAnimationFrame(cLoop)}
 function cFinView(){const m=CX.m,r=m.res,g=m.g;
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}<div class="acc-panneau setup kx-fin">
-  <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':'Division '+(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${g.sc[0]} – ${g.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
+  <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':cDivN(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${g.sc[0]} – ${g.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
   <p>Contre <b>${esc(m.adv.name)}</b>.${r.mvp?` Homme du match : <b>${esc(r.mvp)}</b>.`:''}</p>
   <table class="kx-tab"><tr><th>Joueur</th><th>Buts</th><th>Passes</th><th>Arrêts</th><th>Note</th></tr>${r.stats.map(s=>`<tr><td>${esc(s.n)}</td><td>${s.g}</td><td>${s.as}</td><td>${s.sv}</td><td>${s.rt.toFixed(1).replace('.',',')}</td></tr>`).join('')}</table>
   <p class="kx-gain">+${r.gain.toLocaleString('fr-FR')} crédits</p>${r.msg.map(x=>`<p class="good"><b>${esc(x)}</b></p>`).join('')}
@@ -323,10 +348,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     cam:()=>{G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     finir:()=>cFin(),
+    recup:()=>cRecup(),
     apres:()=>{CX.view='hub';CX.m=null;CX.tab='jouer';render()}};
   (H[a]||(()=>{}))()});
 document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
   if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else{UI.menu='main';render()}return}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,monSide:cMonSide,advSide:cAdvSide};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
