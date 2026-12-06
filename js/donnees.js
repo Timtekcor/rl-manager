@@ -64,6 +64,17 @@ function ovr(p,role){const rw=ROLES[role||p.role].w;let s=0,w=0;for(const k of A
 const upgCost=p=>ovr(p)>=99||AK.every(k=>p.a[k]>=20)?0:UPG.cost[p.upg||0];
 /* Un seul palier d'amélioration par joueur et par saison (ticket #117) : l'argent ne peut plus acheter +10 de note d'un coup. */
 const upgAttente=p=>p.upgS===S.season;
+/* Stats de la fiche joueur (Offensif, Défensif, Mécanique) sur 0-100, calées sur la note de la carte : leur moyenne donne la note.
+   Un palier d'amélioration monte tous les attributs ensemble, donc les 3 stats montent d'autant (+2 chacune). */
+const STATS=[['off','Offensif',{tir:3,pas:2,sgf:2,dem:1,com:1}],['def','Défensif',{def:3,rot:3,lec:2,bst:1,cst:1,ada:1}],['mec','Mécanique',{aer:3,dri:2,vit:2,fla:1,kic:1}]];
+function stats3(p,role){const raw=STATS.map(([,,w])=>{let s=0,t=0;for(const k in w){s+=p.a[k]*w[k];t+=w[k]}return s/t*5.2-2});const d=ovr(p,role)-avg(raw);return raw.map(v=>Math.round(clamp(v+d,1,99)))}
+/* Entraînement ciblé : une stat par joueur, dure 24 h (temps réel), relançable une fois fini, coûte de la fraîcheur.
+   À la fin : +1 sur la stat choisie (les attributs de cette stat montent jusqu'à +1 affiché, plafond 20). */
+const TRN={dur:864e5,fat:15,gain:1,max:85};
+const trnOf=p=>(S.trn||{})[p.id]||null;
+function trnStart(p,k){S.trn=S.trn||{};if(trnOf(p)||!STATS.some(s=>s[0]===k)||p.fat>TRN.max)return false;S.trn[p.id]={k,t:Date.now()};p.fat=clamp(p.fat+TRN.fat,0,100);return true}
+function trnFin(){if(!S||!S.trn)return [];const fin=[];for(const [id,e] of Object.entries(S.trn)){if(Date.now()-e.t<TRN.dur)continue;delete S.trn[id];const p=S.players[id],st=STATS.find(s=>s[0]===e.k);if(!p||!st||p.team!==S.user)continue;
+  const i=STATS.indexOf(st),r=U().role[p.id],t=stats3(p,r)[i]+TRN.gain;let n=0;while(stats3(p,r)[i]<t&&n++<400&&Object.keys(st[2]).some(k=>p.a[k]<20))for(const k in st[2])p.a[k]=Math.min(20,p.a[k]+.01);fin.push([p,st[1]])}return fin}
 function value(p){const o=ovr(p);let v=Math.max(3000,Math.pow(Math.max(o-50,1)/10,3)*6000);if(p.age<=20)v*=1.2+clamp(p.pot*5-o,0,30)/25;else if(p.age>=26)v*=.7;return Math.round(v/500)*500}
 function ask(p){return Math.round((value(p)*0.02+700)/50)*50}
 const team=id=>S.teams[id];

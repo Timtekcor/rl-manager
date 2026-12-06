@@ -105,38 +105,21 @@ function renderSetup(){
   const lg=$('#cnlog');if(lg)lg.scrollTop=lg.scrollHeight;
   sizeCanvas();startDemo();
 }
-/* musique du menu : morceaux originaux générés en Web Audio (aucun fichier externe), passent par le volume général */
-const MSTY=[['synth','Synthwave',100],['house','House',124],['phonk','Phonk',140],['lofi','Lo-fi',78],['trap','Trap',140]];
-const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),sty:(()=>{try{return localStorage.getItem('rlm_mus_s')||'synth'}catch(e){return 'synth'}})(),timer:0,
+/* musique du menu : vrais morceaux libres de droits (CC0, domaine public), fichiers dans js/musique/ (sources dans js/musique/CREDITS.md).
+   Lecture par un élément <audio> (marche aussi en double-cliquant index.html), volume réglé sur le volume général et coupé avec le son. */
+const MSTY=[['synth','Synthwave'],['electro','Électro'],['rock','Rock'],['lofi','Lo-fi'],['hiphop','Hip-hop']];
+const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),sty:(()=>{try{const s=localStorage.getItem('rlm_mus_s'),v={house:'electro',phonk:'rock',trap:'hiphop'}[s]||s;return MSTY.some(x=>x[0]===v)?v:'synth'}catch(e){return 'synth'}})(),timer:0,el:null,n:0,
   set(on){this.on=on;try{localStorage.setItem('rlm_mus',on?'1':'0')}catch(e){}on?this.start():this.stop()},
   setSty(k){this.sty=k;try{localStorage.setItem('rlm_mus_s',k)}catch(e){}this.stop();this.start()},
-  start(){if(this.timer||!this.on||!SND.ctx||(!UI.menu&&UI.tab==='match'))return;const c=SND.ctx;this.g=c.createGain();this.g.gain.value=1;this.g.connect(SND.master);let step=0,next=c.currentTime+.1;const st=MSTY.find(x=>x[0]===this.sty)||MSTY[0],dt=15/st[2];
-    this.timer=setInterval(()=>{while(next<c.currentTime+.3){this.note(step,next,dt);next+=dt;step++}},100)},
-  stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=0;const g=this.g;g.gain.setTargetAtTime(0,SND.t(),.2);setTimeout(()=>g.disconnect(),1500)},
-  note(i,t,dt){const c=SND.ctx,o=this.g,hz=m=>440*Math.pow(2,(m-69)/12),b=i%16,bar=(i>>4)%4;
-    const v=(f,type,a,d,fq,f1)=>{const s=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();s.type=type;s.frequency.setValueAtTime(f,t);if(f1)s.frequency.exponentialRampToValueAtTime(f1,t+d);lp.type='lowpass';lp.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(lp);lp.connect(g);g.connect(o);s.start(t);s.stop(t+d+.05)};
-    const nz=(a,d,fq,type,at)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),tt=at||t;s.buffer=SND.noise;f.type=type||'highpass';f.frequency.value=fq;g.gain.setValueAtTime(a,tt);g.gain.exponentialRampToValueAtTime(.001,tt+d);s.connect(f);f.connect(g);g.connect(o);s.start(tt,Math.random()*2);s.stop(tt+d+.05)};
-    const kick=a=>v(150,'sine',a,.35,2000,40),snare=a=>{nz(a,.18,1800,'bandpass');v(190,'triangle',a*.6,.1,1000)},hat=(a,at)=>nz(a,.05,7000,'highpass',at);
-    const s=this.sty;
-    if(s==='house'){const ch=[[57,60,64,67],[53,57,60,64],[48,52,55,59],[55,59,62,65]][bar];
-      if(b%4===0)kick(.5);if(b%4===2)hat(.12);if(b%8===4)nz(.18,.12,1400,'bandpass');
-      if(b===3||b===6||b===11||b===14)ch.forEach(m=>v(hz(m),'square',.03,.18,1600));if(b%4===2)v(hz(ch[0]-24),'sawtooth',.14,.2,500)}
-    else if(s==='phonk'){const sc=[53,56,58,60,63,65],mel=[0,0,3,0,2,0,3,4,0,0,3,0,5,4,3,2];
-      if(b===0||b===10)kick(.42);if(b===8)snare(.3);if(b%2===0)hat(.09);
-      if(b===0||b===6||b===10)v(hz(41+(bar===3?-2:0)),'sine',.22,.9,400,hz(39));
-      if(b%2===0||b>12){const f=hz(sc[mel[b]]+12);v(f,'square',.05,.16,1200);v(f*1.48,'square',.035,.12,1500)}}
-    else if(s==='lofi'){const ch=[[57,60,64,67],[50,53,57,60],[55,59,62,65],[48,52,55,59]][bar];
-      if(b===0||b===7||b===10)kick(.35);if(b===4||b===12)snare(.13);if(b%2===0)hat(.04+Math.random()*.03);
-      if(b===0)ch.forEach(m=>v(hz(m),'triangle',.05,dt*15,700));if(b===0||b===10)v(hz(ch[0]-24),'sine',.2,.6,300);
-      if(b%4===2&&Math.random()<.6)v(hz(ch[(i>>2)%4]+12),'sine',.04,.5,1800);if(Math.random()<.3)nz(.012,.02,3000,'bandpass')}
-    else if(s==='trap'){const r=[46,46,49,44][bar];
-      if(b===0||b===7||b===11)kick(.45);if(b===8)snare(.32);hat(.08);if(b>=12&&bar%2)hat(.06,t+dt/2);
-      if(b===0||b===11)v(hz(r-12),'sine',.25,1.2,350,hz(r-14));
-      if(b===0)[r+12,r+15,r+19].forEach(m=>v(hz(m),'sawtooth',.02,dt*15,800));if(b%4===2)v(hz(r+24+[0,3,7,10][bar]),'triangle',.04,.25,2200)}
-    else{const ch=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]][bar];
-      if(b===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,dt*16,900));
-      if(b%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
-      if(b%2===0||b>11)v(hz(ch[[0,1,2,1][b%4]]+12),'square',.04,.22,2400)}}};
+  duck:1,/* baissée pendant une ouverture de pack */
+  cible(){return SND.on?Math.max(0,Math.min(1,SND.vol))*.5*this.duck:0},
+  start(){if(this.timer||!this.on||!SND.ctx||(!UI.menu&&UI.tab==='match'))return;
+    const el=new Audio(),k=this.sty;this.el=el;this.n=Math.random()<.5?1:2;el.volume=0;el.preload='auto';
+    const joue=()=>{el.src=`js/musique/${k}-${this.n}.mp3`;el.play().catch(()=>{})};
+    el.onended=()=>{this.n=this.n===1?2:1;joue()};joue();
+    this.timer=setInterval(()=>{const c=this.cible();el.volume=Math.abs(el.volume-c)<.03?c:el.volume+(c>el.volume?.03:-.03)},100)},
+  stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=0;const el=this.el;this.el=null;el.onended=null;
+    const f=setInterval(()=>{if(el.volume>.04)el.volume-=.04;else{clearInterval(f);el.pause();el.removeAttribute('src');el.load()}},60)}};
 /* ---------- écran d'accueil : menu en grandes tuiles (#142) ---------- */
 /* illustrations originales en SVG (viewBox 320×180), dessinées pour RL Manager */
 const TUART={
@@ -218,7 +201,7 @@ document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}else toucheNav(e)});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
-  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
+  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
   const H={
     skinBuy:()=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
     skSel:()=>{UI.skSel=id;render()},vhSel:()=>{UI.vhSel=+v;render()},
@@ -246,6 +229,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     read:()=>{const m=S.inbox.find(x=>x.id===id);if(m&&!m.read){m.read=true;save();render()}},
     offerYes:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){S.budget+=m.act.fee;finLog(`Vente de ${p.name}`,m.act.fee);b.budget-=m.act.fee;sign(p,b,ask(p),S.season+2);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
     offerNo:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid);if(p&&p.amb>13){p.mor=clamp(p.mor-10,5,100);toast(`${p.name} est déçu de rester.`)}m.act.done=true;m.read=true;save();render()},
+    trnPick:()=>trnModal(id),
+    trnGo:()=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
+      const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${TRN.fat}).`)},
     player:()=>playerModal(id),close:()=>modal(''),closeBg:()=>modal(''),
     teamv:()=>teamModal(id),
     watch:()=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render();playerModal(id)},

@@ -166,7 +166,8 @@ function cOpen(id){const pk=cPk(id);if(!pk)return null;
 function cBuy(id){const pk=cPk(id);if(!pk||pk.cache)return;if(CS.cr<pk.prix){toast(`Pas assez de crédits : il faut ${pk.prix.toLocaleString('fr-FR')} cr.`);return}
   CS.cr-=pk.prix;cOuvrir(id)}
 function cOuvrir(id){const cards=cOpen(id);if(!cards)return;const best=cards.reduce((m,c)=>cRang(c)>cRang(m)?c:m,cards[0]);
-  CX.open={id,cards,best,step:cRang(best)>=3?0:9};try{SND.init();SND.tone(220,880,.5,.12)}catch(e){}render();if(CX.open.step===0)cTease()}
+  const fx=!!window.PACKFX&&PACKFX.dispo(); /* mise en scène complète : js/pack.js ; sinon (animations réduites) révélation simple */
+  CX.open={id,cards,best,step:fx?'fx':cRang(best)>=3?0:9};try{SND.init();if(!fx)SND.tone(220,880,.5,.12)}catch(e){}render();if(fx)PACKFX.joue(CX.open);else if(CX.open.step===0)cTease()}
 /* rang d'éclat du pack : 0 bronze … 3 or rare, 4 spéciale, 5 légende (révélation en 3 temps pour les grosses cartes) */
 const cRang=c=>c.t==='s'?{bronze:0,argent:1,or:2,rare:2}[cS(c).tier]:c.v==='legende'?5:c.v?4:{bronze:0,argent:1,or:2,rare:3}[cP(c).tier];
 function cTease(){const o=CX.open;if(!o||o.step>=3)return;clearTimeout(o.tm);o.tm=setTimeout(()=>{if(CX.open!==o)return;o.step++;try{SND.tone(300+o.step*180,600+o.step*240,.35,.12)}catch(e){}if(o.step>=3)o.step=9;render();cTease()},1100)}
@@ -246,7 +247,7 @@ function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 jo
   const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
   const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;cTacInit(m);
   const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
-  if(direct){cMs(m,()=>{while(!g.done)g.step()});cFin();return}
+  if(direct){m.direct=1;cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
 /* match en direct (étape 8) : L = {hcode, icode, hps, ips, seed, moi} ; les deux joueurs construisent les deux équipes
    depuis les mêmes codes, hôte en premier, avec la même graine : ils voient exactement le même match. */
@@ -273,7 +274,7 @@ function cTacHtml(m){const v=m.vis,sg=(k,L)=>`<div class="seg">${L.map(([x,n])=>
   <div class="tiny mute">Plan de jeu</div>${sg('plan',CPLAN)}<div class="tiny mute">Style d’attaque</div>${sg('style',CSTY)}<div class="tiny mute">Démos</div>${sg('demo',CDEMO)}`}
 function cTacMaj(m){const el=$('#cxTac');if(el&&!el.hidden)el.innerHTML=cTacHtml(m)}
 function cTacOuvre(o){const el=$('#cxTac'),b=$('[data-x=tacp]');if(!el)return;el.hidden=o==null?!el.hidden:!o;if(b)b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)el.innerHTML=cTacHtml(CX.m)}
-function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)cPas(m);cWith(m.W,()=>postGame(g,{}))});if(m.lk&&typeof lkFin==='function')lkFin(m);try{VOX.stop();SND.end(g)}catch(e){}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)cPas(m);cWith(m.W,()=>postGame(g,{}))});if(m.lk&&typeof lkFin==='function')lkFin(m);try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
   const me=m.moi||0,sc=[g.sc[me],g.sc[1-me]],win=sc[0]>sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=sc[0];CS.st.bc+=sc[1];
   if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
@@ -414,6 +415,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <h3 style="margin-top:14px">Derniers matchs</h3><ul class="kx-li">${hist||'<li class="mute">Aucun match pour l’instant.</li>'}</ul>
   <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. </p>${typeof elClsHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:14px">Classement en ligne</h3>${elClsHtml()}`:''}</section></div>`}
 function cOpenHtml(){const o=CX.open,pk=cPk(o.id),b=o.best;
+  if(o.step==='fx')return '';
   if(o.step<3){const p=b.t==='p'?cP(b):null,tier=b.t==='p'?p.tier:cS(b).tier;
     const indice=o.step===0?`<div class="kx-ind">${cPackArt(pk,1)}</div>`:o.step===1?`<div class="kx-ind big d">${esc(p?p.nat:cS(b).nat)}</div>`:`<div class="kx-ind">${p?crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},140):ic('staff',120)}<div class="d">${esc(p?p.club||'Agent libre':'Staff')}</div></div>`;
     return `<div class="kx-open tease k-${tier}" data-x="vite" role="dialog" aria-label="Ouverture du pack">${indice}<div class="kx-ray"></div><p class="small">Cliquez pour tout révéler</p></div>`}
@@ -457,7 +459,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     acheter:()=>cBuy(v),
     ouvrir:()=>{const id=CS.sac.splice(+v,1)[0];if(id)cOuvrir(id)},
     vite:()=>{if(CX.open){clearTimeout(CX.open.tm);CX.open.step=9;render()}},
-    fermer:()=>{CX.open=null;render()},
+    fermer:()=>{if(window.PACKFX)PACKFX.ferme();CX.open=null;render()},
     auto:()=>{cAuto(false);cSave();render();toast('Équipe composée avec vos meilleures cartes.')},
     sty:()=>{CS.sty=v;cSave();render()},
     choix:()=>cChoixModal(v),
@@ -487,7 +489,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
   (H[a]||(()=>{}))()});
 document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
-  if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match'){const t=$('#cxTac');if(t&&!t.hidden)cTacOuvre(false);else if(!(CX.m&&CX.m.lk))cFin()}else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
+  if(e.key==='Escape'){if(CX.open&&CX.open.step==='fx'){if(!PACKFX.passe()){PACKFX.ferme();CX.open=null;render()}}else if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match'){const t=$('#cxTac');if(t&&!t.hidden)cTacOuvre(false);else if(!(CX.m&&CX.m.lk))cFin()}else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else if(CX.def&&CX.tab==='defis'){CX.def=null;render()}else{UI.menu='main';render()}return}
   if(CX.view==='match'&&CX.m&&!CX.m.res&&!/INPUT|TEXTAREA/.test(e.target.tagName)){const m=CX.m;
     if(e.key==='t'||e.key==='T'){e.preventDefault();cTacOuvre();return}
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=CPLAN.findIndex(x=>x[0]===m.vis.plan)+(e.key==='ArrowRight'?1:-1);if(CPLAN[i]){cConsigne(m,'plan',CPLAN[i][0]);toast('Plan de jeu : '+CPLAN[i][1].toLowerCase()+'.')}return}}
