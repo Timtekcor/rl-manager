@@ -45,4 +45,36 @@ const elEtatTxt=()=>EL.etat==='on'?'En ligne : vos adversaires de division sont 
 function elClsHtml(){const c=EL.cls;if(!c)return EL.etat==='err'?'':'<p class="tiny mute">Chargement du classement…</p>';if(!c.rows.length)return '<p class="tiny mute">Personne n’est encore classé : soyez le premier !</p>';
   const L=c.rows.slice(0,10).map((r,i)=>`<li class="${r.user_id===EL.uid?'moi':''}"><span class="kx-rk">${i+1}</span><b>${esc(r.pseudo)}</b><span>${r.division>0?'Div. '+r.division:'Élite'}${r.palier!=null?' · pal. '+(r.division>0?r.palier+1:r.palier):''}</span><span class="tiny mute">${r.victoires} V · ${r.defaites} D</span></li>`).join('');
   return `<ol class="kx-cls">${L}</ol><p class="tiny mute">${c.moi>=0?`Vous êtes ${c.moi+1}${c.moi?'e':'er'} sur ${c.rows.length}${c.rows.length>=50?' (top 50)':''}.`:'Vous n’êtes pas encore dans le top 50.'}</p>`}
-window.ENLIGNE={SUPA,EL,charger:elCharger,publier:elPublier,adversaire:elAdversaire,classement:elClassement};
+/* ---------- match en direct (étape 8) : salon à code, canal « broadcast » de Supabase Realtime ----------
+   L'hôte crée un salon (code de 4 caractères) ; l'invité tape le code et envoie son équipe (« salut », répété tant que
+   l'hôte n'a pas répondu) ; l'hôte répond « go » avec son équipe, la graine et le délai ; les deux lancent le même match.
+   Aucune donnée n'est stockée : le canal ne sert qu'à se retrouver. */
+const LV={ch:null,code:null,role:null,etat:null,tm:0,delai:3500};
+const lvPs=()=>String(PROF.ps||'Manager').slice(0,16);
+function lvFermer(){clearTimeout(LV.tm);if(LV.ch){try{EL.cli.removeChannel(LV.ch)}catch(e){}}Object.assign(LV,{ch:null,code:null,role:null,etat:null,go:null,lance:0})}
+async function lvOuvrir(code,role){lvFermer();if(!cEquipe().ok){toast('Il faut 3 joueurs dans votre équipe.');return false}
+  LV.code=code;LV.role=role;LV.etat='connexion';render();
+  try{await elCharger();const ch=LV.ch=EL.cli.channel('rlm-salon-'+code,{config:{broadcast:{self:false,ack:false}}});
+    ch.on('broadcast',{event:'m'},({payload})=>lvRecu(payload||{}));
+    await new Promise((ok,ko)=>{const t=setTimeout(()=>ko(new Error('délai dépassé')),12e3);ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(t);ok()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(t);ko(new Error(st))}})});
+    if(LV.ch!==ch)return false;LV.etat='attente';
+    if(role==='invite'){LV.icode=cCode();const env=()=>{if(LV.ch===ch&&LV.etat==='attente'){lvEnv({t:'salut',code:LV.icode,ps:lvPs()});LV.tm=setTimeout(env,1500)}};env()}
+    render();return true}
+  catch(e){console.warn('Salon en direct impossible :',e&&e.message||e);lvFermer();toast('Connexion au salon impossible. Réessayez.');render();return false}}
+function lvEnv(p){if(LV.ch)LV.ch.send({type:'broadcast',event:'m',payload:p})}
+function lvRecu(p){
+  if(LV.role==='hote'&&p.t==='salut'&&p.code){
+    if(!LV.go){if(!cDecode(p.code))return;LV.go={t:'go',hcode:cCode(),hps:lvPs(),icode:p.code,ips:String(p.ps||'Invité').slice(0,16),seed:Math.floor(Math.random()*2147483646)+1,dans:LV.delai}}
+    if(p.code===LV.go.icode){lvEnv(LV.go);if(!LV.lance){LV.lance=1;LV.etat='go';lvLancer(LV.go,0,LV.delai)}}}
+  else if(LV.role==='invite'&&p.t==='go'&&p.icode===LV.icode&&!LV.lance){LV.lance=1;clearTimeout(LV.tm);LV.etat='go';lvLancer(p,1,Math.max(0,(p.dans||LV.delai)-250))}}
+function lvLancer(g,moi,dans){const adv=moi?g.hps:g.ips;toast(`Match en direct contre ${adv} : coup d’envoi dans ${Math.round(dans/1000)} s.`);render();
+  setTimeout(()=>{if(LV.etat!=='go')return;LV.etat='match';cMatchLive({hcode:g.hcode,icode:g.icode,hps:g.hps,ips:g.ips,seed:g.seed,moi})},dans)}
+function lvCreer(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return lvOuvrir(c,'hote')}
+const lvRejoindre=c=>lvOuvrir(c,'invite');
+function lvHtml(){if(LV.etat==='connexion')return `<p class="small">Connexion au salon ${esc(LV.code)}…</p><button class="btn g s" data-x="salonx">Annuler</button>`;
+  if(LV.etat==='attente'&&LV.role==='hote')return `<div class="kx-salon"><span class="tiny mute">Code du salon</span><b>${esc(LV.code)}</b><span class="small">Donnez ce code à votre ami. Le match commence dès qu’il le tape.</span></div><button class="btn g s" data-x="salonx">Fermer le salon</button>`;
+  if(LV.etat==='attente')return `<p class="small">Salon ${esc(LV.code)} : en attente de l’hôte…</p><button class="btn g s" data-x="salonx">Annuler</button>`;
+  if(LV.etat==='go')return `<p class="small good">Adversaire trouvé : le match va commencer.</p>`;
+  return `<p class="small mute">Vous et un ami regardez le même match au même moment, chacun sur son écran.</p>
+  <div class="row"><button class="btn" data-x="salon">${ic('play',16)} Créer un salon</button><input id="kxSalon" maxlength="4" placeholder="Code" aria-label="Code du salon" class="kx-salin"><button class="btn g" data-x="rejoindre">Rejoindre</button></div>`}
+window.ENLIGNE={SUPA,EL,LV,lvRecu,charger:elCharger,publier:elPublier,adversaire:elAdversaire,classement:elClassement};
