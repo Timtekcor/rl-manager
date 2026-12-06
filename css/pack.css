@@ -48,9 +48,9 @@ body:has(.pkx){overflow:hidden}
 /* les indices */
 .pkx-ind{display:grid;place-items:center;text-align:center}
 .pkx-i{display:grid;justify-items:center;gap:22px;will-change:transform,opacity}
-.pkx-i small{font:700 18px/1 'Chakra Petch',sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--fx1)}
+.pkx-i small{font:700 18px/1 var(--f-titre);letter-spacing:.34em;text-transform:uppercase;color:var(--fx1)}
 .pkx-iv{display:grid;justify-items:center;gap:16px}
-.pkx-iv b{font:700 clamp(40px,8.4vw,112px)/.95 'Chakra Petch',sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 0 34px var(--fx2),0 4px 0 #0008;max-width:92vw}
+.pkx-iv b{font:700 clamp(40px,8.4vw,112px)/.95 var(--f-titre);letter-spacing:.03em;text-transform:uppercase;text-shadow:0 0 34px var(--fx2),0 4px 0 #0008;max-width:92vw}
 .pkx-dr .kc-fl{width:clamp(120px,19vw,210px);height:auto;aspect-ratio:3/2;border-radius:6px;box-shadow:0 0 0 2px #fff3,0 0 46px var(--fx2)}
 .pkx-dr .kc-flt{display:none}
 .pkx-cr svg{width:clamp(96px,15vw,150px);height:auto;filter:drop-shadow(0 0 24px var(--fx2))}
@@ -72,8 +72,8 @@ body:has(.pkx){overflow:hidden}
 @keyframes pkx-reflet{0%{transform:translateX(-70%)}45%,100%{transform:translateX(70%)}}
 .pkx-nom{position:relative;display:grid;justify-items:center;gap:6px;opacity:0;transform:translateY(14px);transition:opacity .35s var(--pk-e) .25s,transform .35s var(--pk-e) .25s}
 .pkx-hero.vu .pkx-nom{opacity:1;transform:none}
-.pkx-nom b{font:700 clamp(26px,4vw,44px)/1 'Chakra Petch',sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 22px var(--fx2)}
-.pkx-nom i{font:600 14px/1 Barlow,sans-serif;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--fx1)}
+.pkx-nom b{font:700 clamp(26px,4vw,44px)/1 var(--f-titre);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 22px var(--fx2)}
+.pkx-nom i{font:600 14px/1 var(--f-texte);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--fx1)}
 /* le contenu du pack */
 .pkx-fin{display:grid;justify-items:center;align-content:center;gap:18px;padding:28px 20px 34px;width:100%;min-height:100%;align-self:stretch}
 .pkx-t{font-size:24px;text-transform:uppercase;letter-spacing:.14em;text-shadow:0 0 18px var(--fx2)}
@@ -89,7 +89,7 @@ body:has(.pkx){overflow:hidden}
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M10 6Q10 2 16 2L84 2Q90 2 90 6L90 7Q90 9 93 9L96 9Q99 9 99 13L99 111Q99 119 91 123L56 137.6Q50 140 44 137.6L9 123Q1 119 1 111L1 13Q1 9 4 9L7 9Q10 9 10 7Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32' viewBox='0 0 84 96'%3E%3Cpath d='M42 0L84 24V72L42 96L0 72V24Z' fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='3'/%3E%3C/svg%3E") 0 0/28px 32px,linear-gradient(160deg,#2a2154,#120f2a 55%,#07060f)}
 .pkx-dos i{position:absolute;inset:5%;border:2px solid #ffffff38;border-radius:9% / 6.5%}
-.pkx-dos span{font:700 13px/1 'Chakra Petch',sans-serif;letter-spacing:.08em;color:#d9c8ff;text-align:center;display:grid;gap:2px}
+.pkx-dos span{font:700 13px/1 var(--f-titre);letter-spacing:.08em;color:#d9c8ff;text-align:center;display:grid;gap:2px}
 .pkx-dos b{font-size:10px;letter-spacing:.2em;color:#fff}
 /* une belle carte s'annonce : son dos s'illumine avant de se retourner */
 .pkx-c::before{content:'';position:absolute;left:50%;top:45%;width:150%;aspect-ratio:1;margin:-75% 0 0 -75%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c2) 80%,transparent),transparent 62%);opacity:0;transform:scale(.6);transition:opacity .28s var(--pk-e),transform .28s var(--pk-e);pointer-events:none}
@@ -102,7 +102,7 @@ body:has(.pkx){overflow:hidden}
 .pkx-c .kx-dup{min-height:12px;opacity:0;transition:opacity .25s .3s}.pkx-c.vu .kx-dup{opacity:1}
 .pkx-btn{justify-content:center;gap:10px;flex-wrap:wrap;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .25s var(--pk-e),transform .25s var(--pk-e)}
 .pkx.pret .pkx-btn{opacity:1;visibility:visible;transform:none}
-.pkx-passe{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:600 14px/1 Barlow,sans-serif;letter-spacing:.06em;color:#ffffffb0;pointer-events:none;z-index:3;transition:opacity .2s}
+.pkx-passe{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:600 14px/1 var(--f-texte);letter-spacing:.06em;color:#ffffffb0;pointer-events:none;z-index:3;transition:opacity .2s}
 .pkx.pret .pkx-passe{opacity:0}
 @media(max-width:600px){.pkx-pack{--ps:1.6}.pkx-fin{align-content:start;padding-top:20px;gap:14px}.pkx-grid{gap:12px 10px}.pkx-dos span{font-size:10px}.pkx-dos b{font-size:8px}}
 @media(max-height:520px){.pkx-pack{--ps:1.25}.pkx-hero{gap:10px}.pkx-nom b{font-size:22px}}
