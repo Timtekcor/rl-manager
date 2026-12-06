@@ -12,7 +12,7 @@
   "build": {
     "appId": "com.rlmanager.exe",
     "productName": "RL Manager",
-    "files": ["main.js", "icon.png", "app/**/*"],
+    "files": ["main.js", "preload.js", "icon.png", "app/**/*"],
     "win": {
       "target": [{ "target": "portable", "arch": ["x64"] }],
       "icon": "icon.png",

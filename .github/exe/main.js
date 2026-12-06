@@ -1,5 +1,22 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, session } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+// Réglages du son (volume, Son, commentateurs, musique) gardés aussi dans un fichier du profil :
+// localStorage n'est pas toujours écrit sur le disque quand on ferme l'appli, et le jeu repartait à 100 %.
+const CLES = ['rlm_vol', 'rlm_snd', 'rlm_voice', 'rlm_mus', 'rlm_mus_s'];
+const fichierReglages = () => path.join(app.getPath('userData'), 'reglages.json');
+ipcMain.on('rlm-reglages-lire', (e) => {
+  try { e.returnValue = JSON.parse(fs.readFileSync(fichierReglages(), 'utf8')) || {}; } catch (_) { e.returnValue = {}; }
+});
+ipcMain.on('rlm-reglages-ecrire', (e, r) => {
+  try {
+    const o = {};
+    for (const k of CLES) if (r && typeof r[k] === 'string') o[k] = r[k];
+    fs.writeFileSync(fichierReglages(), JSON.stringify(o));
+  } catch (_) {}
+  e.returnValue = true;
+});
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -8,7 +25,7 @@ function createWindow() {
     title: 'RL Manager',
     icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#000000',
-    webPreferences: { contextIsolation: true, nodeIntegration: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') }
   });
   // RLM_MUTE=1 : son coupé (tests). Sans la variable, le son est normal.
   if (process.env.RLM_MUTE === '1') win.webContents.setAudioMuted(true);
@@ -49,4 +66,5 @@ function createWindow() {
 if (process.env.RLM_SHOT) app.setPath('userData', path.join(app.getPath('temp'), 'rl-manager-test-profile'));
 Menu.setApplicationMenu(null);
 app.whenReady().then(createWindow);
+app.on('before-quit', () => { try { session.defaultSession.flushStorageData(); } catch (_) {} });
 app.on('window-all-closed', () => app.quit());
