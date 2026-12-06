@@ -196,12 +196,20 @@ function ballTex(){return cvs(1024,512,(x,W,H)=>{x.fillStyle='#d9dde3';x.fillRec
   x.fillStyle='#2c323b';x.fillRect(0,H/2-7,W,14)})}
 function dotTex(){return cvs(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)})}
 // b: body top line nose→tail, c: canopy top line, yb/cb: their bottoms, w/cw: half-widths, n: section squareness, sp: wing
-const CARV=[{n:'Striker',b:[[1.7,.34],[1.5,.46],[1.1,.62],[.5,.8],[-.2,.86],[-.9,.9],[-1.3,.86],[-1.46,.64]],yb:.3,w:.56,n:3.6,c:[[.62,.76],[.3,.98],[-.15,1.14],[-.6,1.12],[-.95,.96],[-1.12,.84]],cb:.72,cw:.5,sp:[-1.3,1.16]},
-  {n:'Bruiser',b:[[1.6,.42],[1.5,.62],[1.1,.8],[.4,.9],[-.4,.94],[-1.1,.98],[-1.42,.9],[-1.52,.66]],yb:.32,w:.62,n:4,c:[[.55,.86],[.28,1.12],[-.2,1.32],[-.7,1.3],[-1.0,1.14],[-1.18,.94]],cb:.82,cw:.56,sp:[-1.32,1.34]},
-  {n:'Dart',b:[[1.76,.32],[1.55,.44],[1.0,.56],[.3,.66],[-.5,.72],[-1.2,.74],[-1.5,.6]],yb:.28,w:.52,n:3.2,c:[[.5,.62],[.15,.84],[-.3,.96],[-.75,.92],[-1.0,.78],[-1.12,.7]],cb:.6,cw:.44,sp:[-1.36,1.0]},
-  {n:'Spectre',closed:true,b:[[1.95,.26],[1.75,.36],[1.45,.48],[1.05,.58],[.6,.66],[.2,.74],[-.3,.84],[-.8,.9],[-1.25,.88],[-1.6,.8],[-1.78,.58]],yb:.22,w:.98,n:4.2,ax:[-.92],
+// cars: closed bodies with wheel arches (ax), width profile (wf), dark trim (dark), own lights, airfoil wing and rim style. Original designs.
+const CARV=[{nom:'Striker',b:[[1.86,.3],[1.66,.42],[1.3,.55],[.9,.65],[.5,.72],[0,.78],[-.5,.82],[-1.0,.82],[-1.42,.76],[-1.68,.56]],yb:.23,w:.97,n:3.6,wf:x=>1-.07*Math.exp(-(x*x)/.25),
+    c:[[.62,.74],[.28,.96],[-.22,1.08],[-.72,1.05],[-1.15,.9],[-1.42,.8]],cb:.7,cw:.6,roof:1,dark:(x,y,zn)=>y<.3||(x>1.5&&y<.44&&Math.abs(zn)<.72)||(x<-1.5&&y<.48)||(x>-.05&&x<.3&&y>.42&&y<.6&&Math.abs(zn)>.85),
+    wing:{x:-1.42,y:1.08,s:1.86,c:.44,a:-.12,py:.24},lt:{x:1.55,y:.47,z:.5,ry:.42,rz:-.3,l:.32},tl:{x:-1.66,y:.64,z:.42,l:.42},rim:{d:'d5',c:0xc8cdd4}},
+  {nom:'Bruiser',b:[[1.78,.4],[1.68,.58],[1.4,.72],[.95,.8],[.45,.86],[-.15,.9],[-.75,.94],[-1.25,.93],[-1.58,.84],[-1.74,.62]],yb:.27,w:1.0,n:4.4,
+    c:[[.5,.84],[.22,1.1],[-.28,1.26],[-.85,1.25],[-1.28,1.1],[-1.52,.98]],cb:.82,cw:.66,roof:1,dark:(x,y,zn)=>y<.38||(x>1.6&&y<.66&&Math.abs(zn)<.7)||(x<-1.6&&y<.55),
+    wing:{x:-1.3,y:1.2,s:1.3,c:.34,a:-.06,py:0},lt:{x:1.68,y:.6,z:.52,ry:.1,l:.3,d:[1,.35]},tl:{x:-1.73,y:.72,z:.5,l:.36},rim:{d:'d5',c:0x2a2f37}},
+  {nom:'Dart',b:[[1.94,.26],[1.72,.36],[1.32,.47],[.85,.55],[.35,.61],[-.25,.66],[-.85,.68],[-1.35,.65],[-1.72,.5]],yb:.22,w:.95,n:3.2,wf:x=>1-.1*Math.exp(-((x-.1)*(x-.1))/.2025),
+    c:[[.45,.58],[.15,.78],[-.3,.88],[-.75,.84],[-1.05,.72],[-1.25,.66]],cb:.55,cw:.5,roof:1,dark:(x,y,zn)=>y<.29||(x>1.6&&y<.4&&Math.abs(zn)<.7)||(x<-1.55&&y<.44)||(x>-.75&&x<-.4&&y>.38&&y<.55&&Math.abs(zn)>.84),
+    wing:{x:-1.6,y:.88,s:1.9,c:.38,a:-.1,py:.18},lt:{x:1.62,y:.4,z:.48,ry:.5,rz:-.25,l:.3},tl:{x:-1.7,y:.54,z:.42,l:.42},rim:{d:'d10',c:0xc8cdd4}},
+  {nom:'Spectre',b:[[1.95,.26],[1.75,.36],[1.45,.48],[1.05,.58],[.6,.66],[.2,.74],[-.3,.84],[-.8,.9],[-1.25,.88],[-1.6,.8],[-1.78,.58]],yb:.22,w:.98,n:4.2,ax:[-.92],
     wf:x=>{const t=Math.min(1,Math.max(0,(x+.3)/.8));return 1-.46*t*t*(3-2*t)},// narrow nose between the exposed front wheels, wide rear haunches
-    c:[[.55,.7],[.25,.9],[-.2,1.02],[-.7,.98],[-1.2,.86],[-1.55,.8]],cb:.62,cw:.5,dark:(x,y,zn)=>y<.31||(x>1.25&&y<.37)||(x<-1.55&&y<.52)||(x>-.62&&x<-.16&&y>.42&&y<.64&&Math.abs(zn)>.8)}];
+    c:[[.55,.7],[.25,.9],[-.2,1.02],[-.7,.98],[-1.2,.86],[-1.55,.8]],cb:.62,cw:.5,dark:(x,y,zn)=>y<.31||(x>1.25&&y<.37)||(x<-1.55&&y<.52)||(x>-.62&&x<-.16&&y>.42&&y<.64&&Math.abs(zn)>.8),
+    blades:1,wing:{x:-1.5,y:1.2,s:2.04,c:.52,a:-.14,py:.36},lt:{x:1.5,y:.445,z:.32,ry:.38,rz:-.28,l:.3,w:.05},tl:{x:-1.74,y:.64,z:.36,l:.4},rim:{d:'d10',c:0x15181c}}];
 const BOOSTS=[{n:'Flamme',core:[2.6,2.9,4],out:[4,.8,.05],p:['#ffb347','#ff6a1a']},{n:'Plasma',core:[2.6,3.2,4],out:[.6,1.4,4],p:['#9fd2ff','#4aa3ff']},{n:'Néon',core:[3.4,1.2,3.6],out:[1.6,.3,3],p:['#ff6af0','#b05cff']},{n:'Étincelles',core:[4,3.6,1.6],out:[3,2.2,.4],p:['#fff3a0','#ffd24a','#ffffff']},{n:'Toxique',core:[2,4,1.2],out:[.6,3,.4],p:['#9dff6a','#3dff8a']}];
 const GOALFX=['Nova','Feu d’artifice','Éclairs','Confettis','Vortex'];
 const _cx=document.createElement('canvas').getContext('2d');function cssHex(s){_cx.fillStyle='#000';_cx.fillStyle=s;return _cx.fillStyle}
@@ -215,7 +223,16 @@ function carLoft(top,yb,hw,n,tb,o={}){const T=THREE,{arch,dark,wf,ax=[.95,-.92],
       const zn=f(Math.cos(t),2/n)*(1-tb*Math.max(0,s)**2);pos.push(q.x,y,hw*e*zn);const k=dark&&dark(q.x,y,zn)?.05:1;col.push(k,k,k)}}
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;idx.push(a,a+1,b,b,a+1,b+1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g}
-function carGeos(){if(CARGEO)return CARGEO;CARGEO=CARV.map(v=>({bg:carLoft(v.b,v.yb,v.w,v.n,v.closed?.3:.28,v.closed?{arch:.47,ax:v.ax,dark:v.dark,wf:v.wf,N:64,M:40}:{}),cg:carLoft(v.c,v.cb,v.cw*.86,2.4,.55,v.closed?{N:40,M:28}:{}),rg:carLoft(v.c.slice(1,v.closed?4:undefined).map(p=>[p[0]-(v.closed?0:.08),p[1]+(v.closed?.012:.03)]),v.cb,v.cw*(v.closed?.76:.62),2.4,.55,v.closed?{N:40,M:28}:{})}));return CARGEO}
+function carGeos(){if(CARGEO)return CARGEO;const lo={N:40,M:28};CARGEO=CARV.map(v=>({bg:carLoft(v.b,v.yb,v.w,v.n,.3,{arch:.47,ax:v.ax,dark:v.dark,wf:v.wf,N:64,M:40}),cg:carLoft(v.c,v.cb,v.cw*.86,2.4,.55,lo),
+  rg:v.roof?carLoft(v.c.slice(1,5).map(p=>[p[0]-.04,p[1]+.014]),v.cb,v.cw*.72,2.4,.55,lo):null}));
+  // lamps sit on the body: ray toward each lamp target, flat ellipsoid aligned with the surface there
+  const T=THREE,rc=new T.Raycaster(),sp=new T.SphereGeometry(1,14,6),bm=new T.MeshBasicMaterial({side:T.DoubleSide}),n=new T.Vector3(),u=new T.Vector3(),m=new T.Matrix4();
+  CARGEO.lamp=sp;CARV.forEach((v,j)=>{const body=new T.Mesh(CARGEO[j].bg,bm),L=v.lt,R=v.tl;CARGEO[j].lamps=[];
+    for(const z of [-1,1])for(const [x,y,lz,d,a]of[[L.x,L.y,L.z,L.d||[.6,1],new T.Vector3(Math.cos(L.ry),0,-z*Math.sin(L.ry))],[R.x,R.y,R.z,[-1,.25],new T.Vector3(0,0,1)]]){
+      const tg=new T.Vector3(x,y,z*lz),dir=new T.Vector3(d[0],d[1],0).normalize();rc.set(tg.clone().addScaledVector(dir,3),dir.clone().negate());const h=rc.intersectObject(body)[0];
+      if(h){tg.copy(h.point);n.copy(h.face.normal);if(n.dot(dir)<0)n.negate()}else n.copy(dir);
+      u.copy(a).addScaledVector(n,-a.dot(n)).normalize();m.makeBasis(u,n,new T.Vector3().crossVectors(u,n));CARGEO[j].lamps.push({p:tg,q:new T.Quaternion().setFromRotationMatrix(m),head:a.z!==1})}});
+  return CARGEO}
 // wheels, built once: lathed tire with rounded shoulders and tread texture, 5-spoke rim, hub (axis = z)
 // boost flame: alpha textures (outer plume with flame tongues, core with shock diamonds) and an additive material with soft edges seen from the side, full when seen end-on
 let FLAMETEX=null;
@@ -234,7 +251,7 @@ function wheelGeos(){if(WHEELGEO)return WHEELGEO;const T=THREE,W=.17;
   const tread=tex(cvs(512,64,(x,w,h)=>{x.fillStyle='#16181b';x.fillRect(0,0,w,h);x.fillStyle='#0a0b0d';for(let i=0;i<24;i++){const u=i*w/24;x.beginPath();x.moveTo(u,h*.3);x.lineTo(u+8,h*.5);x.lineTo(u,h*.7);x.lineTo(u+5,h*.7);x.lineTo(u+13,h*.5);x.lineTo(u+5,h*.3);x.fill()}x.fillRect(0,h*.49,w,2)}),[1,1]);
   const sh=new T.Shape();sh.absarc(0,0,.25,0,Math.PI*2,false);
   for(let k=0;k<5;k++){const a=k*Math.PI*2/5+Math.PI/5,hp=new T.Path();hp.absarc(0,0,.215,a-.48,a+.48,false);hp.absarc(0,0,.085,a+.3,a-.3,true);hp.closePath();sh.holes.push(hp)}
-  const disc=new T.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:2,curveSegments:10});
+  const disc=new T.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:1,curveSegments:6});
   const s10=new T.Shape();s10.absarc(0,0,.25,0,Math.PI*2,false);
   for(let k=0;k<10;k++){const a=k*Math.PI/5,hp=new T.Path();hp.absarc(0,0,.222,a-.22,a+.22,false);hp.absarc(0,0,.095,a+.12,a-.12,true);hp.closePath();s10.holes.push(hp)}
   const disc10=new T.ExtrudeGeometry(s10,{depth:.035,bevelEnabled:true,bevelThickness:.01,bevelSize:.008,bevelSegments:1,curveSegments:6});const ring=new T.TorusGeometry(.25,.011,6,40);
@@ -247,36 +264,30 @@ function g3Car(team){const T=THREE,grp=new T.Group(),col=new T.Color(TC[team][0]
   const side=new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.55,metalness:.2,roughness:.4});
   const glass=new T.MeshPhysicalMaterial({color:0x070b12,metalness:.3,roughness:.04,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.2});glass.userData.env=1;
   grp.mats={paint,paint2,side};grp.vars=[];
-  CARV.forEach((v,j)=>{const vg=new T.Group();const body=new T.Mesh(G[j].bg,paint);body.castShadow=true;vg.add(body);const cab=new T.Mesh(G[j].cg,glass);cab.castShadow=true;vg.add(cab);if(!v.closed)vg.add(new T.Mesh(G[j].rg,paint));
-    if(v.closed){// Spectre: separate front fender blades, splitter, slim LEDs, big rear wing (original design)
-      const blk=new T.MeshStandardMaterial({color:0x07090c,roughness:.5,metalness:.4}),led=new T.MeshBasicMaterial({color:new T.Color(3,3,3.2),toneMapped:false}),red=new T.MeshBasicMaterial({color:new T.Color(3,.15,.15),toneMapped:false});
-      const wc=g=>{g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));return g};// paint uses vertex colours
+  const blk=new T.MeshStandardMaterial({color:0x07090c,roughness:.5,metalness:.4}),led=new T.MeshBasicMaterial({color:new T.Color(3,3,3.2),toneMapped:false}),red=new T.MeshBasicMaterial({color:new T.Color(3,.15,.15),toneMapped:false});
+  const wc=g=>{g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));return g};// paint uses vertex colours
+  const af=new T.Shape();af.moveTo(.5,0);af.quadraticCurveTo(.23,.16,-.5,.08);af.lineTo(-.5,.04);af.quadraticCurveTo(.1,-.06,.5,0);// airfoil, chord 1
+  CARV.forEach((v,j)=>{const vg=new T.Group();const body=new T.Mesh(G[j].bg,paint);body.castShadow=true;vg.add(body);const cab=new T.Mesh(G[j].cg,glass);cab.castShadow=true;vg.add(cab);if(G[j].rg)vg.add(new T.Mesh(G[j].rg,paint));
+    const W=v.wing,wg=new T.ExtrudeGeometry(af,{depth:W.s,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:2,curveSegments:10});wg.scale(W.c,W.c,1);wg.translate(0,0,-W.s/2);
+    const wing=new T.Mesh(wg,paint2);wing.position.set(W.x,W.y,0);wing.rotation.z=W.a;wing.castShadow=true;vg.add(wing);
+    for(const z of [-1,1]){const ep=new T.Mesh(new T.BoxGeometry(W.c*1.15,.06+W.c*.3,.02),paint2);ep.position.set(W.x-.02,W.y-.03,z*(W.s/2+.01));ep.rotation.z=W.a;vg.add(ep);
+      if(W.py){const py=new T.Mesh(new T.BoxGeometry(.07,W.py,.035),blk);py.position.set(W.x+.08,W.y-W.py/2+.02,z*.4);py.rotation.z=.4;vg.add(py)}
+}
+    for(const lp of G[j].lamps){const hd=lp.head,a=hd?v.lt.l/2:v.tl.l/2,c=hd?(v.lt.w||.07)/2:.028;// black housing with the glowing strip inside, both flush with the paint
+      for(const [mt,s,o] of [[blk,.03,-.004],[hd?led:red,0,.004]]){const k=new T.Mesh(G.lamp,mt);k.quaternion.copy(lp.q);k.scale.set(a+s,.012,c+s);k.position.copy(lp.p).add(new T.Vector3(0,o,0).applyQuaternion(lp.q));vg.add(k)}}
+    if(v.blades){// Spectre: separate front fender blades on black arms, front splitter
       const fb=new T.Shape();fb.absarc(0,0,.5,.12,Math.PI-.3,false);fb.absarc(0,0,.43,Math.PI-.3,.12,true);fb.closePath();
       const fg=wc(new T.ExtrudeGeometry(fb,{depth:.3,bevelEnabled:true,bevelThickness:.02,bevelSize:.018,bevelSegments:2,curveSegments:14}));fg.translate(0,0,-.15);
       const sg=new T.Shape();sg.moveTo(1.36,-.74);sg.lineTo(1.9,-.56);sg.quadraticCurveTo(2.04,0,1.9,.56);sg.lineTo(1.36,.74);sg.lineTo(1.5,0);sg.closePath();
       const spl=new T.ExtrudeGeometry(sg,{depth:.03,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:1,curveSegments:8});spl.rotateX(Math.PI/2);const sm=new T.Mesh(spl,blk);sm.position.y=.24;vg.add(sm);
       for(const z of [-1,1]){const f=new T.Mesh(fg,paint);f.position.set(.95,.36,z*.86);f.castShadow=true;vg.add(f);
-        const st=new T.Mesh(new T.BoxGeometry(.38,.035,.3),blk);st.position.set(.9,.62,z*.6);st.rotation.x=-z*.85;vg.add(st);
-        const l=new T.Mesh(new T.BoxGeometry(.3,.018,.05),led);l.position.set(1.5,.445,z*.32);l.rotation.y=z*.38;l.rotation.z=-.28;vg.add(l);
-        const tl=new T.Mesh(new T.BoxGeometry(.03,.03,.4),red);tl.position.set(-1.74,.64,z*.36);vg.add(tl)}
-      const af=new T.Shape();af.moveTo(.26,0);af.quadraticCurveTo(.12,.085,-.26,.04);af.lineTo(-.26,.02);af.quadraticCurveTo(.05,-.03,.26,0);
-      const wg=new T.ExtrudeGeometry(af,{depth:2.04,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:2,curveSegments:10});wg.translate(0,0,-1.02);
-      const wing=new T.Mesh(wg,paint2);wing.position.set(-1.5,1.2,0);wing.rotation.z=-.14;wing.castShadow=true;vg.add(wing);
-      for(const z of [-1,1]){const ep=new T.Mesh(new T.BoxGeometry(.6,.2,.02),paint2);ep.position.set(-1.52,1.16,z*1.03);ep.rotation.z=-.14;vg.add(ep);
-        const py=new T.Mesh(new T.BoxGeometry(.07,.36,.035),blk);py.position.set(-1.42,1.02,z*.4);py.rotation.z=.4;vg.add(py)}
-      vg.visible=j===0;grp.add(vg);grp.vars.push(vg);return}
-    for(const z of [-1,1]){const s=new T.Mesh(new T.BoxGeometry(1.5,.07,.03),side);s.position.set(0,v.yb+.14,z*(v.w*.93));vg.add(s)}
-    const sp=new T.Mesh(new T.BoxGeometry(.46,.04,v.w*2+.5),paint2);sp.position.set(v.sp[0],v.sp[1],0);sp.rotation.z=.14;sp.castShadow=true;vg.add(sp);
-    for(const z of [-.55,.55]){const p=new T.Mesh(new T.BoxGeometry(.06,.3,.04),paint2);p.position.set(v.sp[0]+.05,v.sp[1]-.17,z);vg.add(p)}
+        const st=new T.Mesh(new T.BoxGeometry(.38,.035,.3),blk);st.position.set(.9,.62,z*.6);st.rotation.x=-z*.85;vg.add(st)}}
     vg.visible=j===0;grp.add(vg);grp.vars.push(vg)});
-  const WG=wheelGeos();const tire=new T.MeshStandardMaterial({color:0xffffff,map:WG.tread,bumpMap:WG.tread,bumpScale:.02,roughness:.92,metalness:0});const hubM=new T.MeshStandardMaterial({color:0x2a2f37,metalness:.9,roughness:.38,side:T.DoubleSide});hubM.userData.env=1;const rim=new T.MeshStandardMaterial({color:0xd0d5dd,metalness:1,roughness:.32,emissive:col,emissiveIntensity:.18,envMapIntensity:1.2});rim.userData.env=1;grp.mats.rim=rim;
+  const WG=wheelGeos();const tire=new T.MeshStandardMaterial({color:0xffffff,map:WG.tread,bumpMap:WG.tread,bumpScale:.02,roughness:.92,metalness:0});const hubM=new T.MeshStandardMaterial({color:0x2a2f37,metalness:.9,roughness:.38,side:T.DoubleSide});hubM.userData.env=1;const rim=new T.MeshStandardMaterial({color:0xd0d5dd,metalness:1,roughness:.32,envMapIntensity:1.2});rim.userData.env=1;grp.mats.rim=rim;
   grp.wheels=[];const ringM=new T.MeshBasicMaterial({color:col.clone().multiplyScalar(2.2),toneMapped:false});
-  // flared fenders over the exposed wheels, joined to the body by a side pod
-  const fend=paint.clone();fend.vertexColors=false;fend.side=T.DoubleSide;fend.userData.env=1;grp.mats.fend=fend;const fg=new T.CylinderGeometry(.46,.46,.38,20,1,true,Math.PI*.55,Math.PI*.9);fg.rotateX(Math.PI/2);
-  grp.fenders=new T.Group();grp.add(grp.fenders);for(const [wx,wz] of [[.95,.87],[-.92,.87]])for(const z of [-wz,wz]){const f=new T.Mesh(fg,fend);f.castShadow=true;f.position.set(wx,.36,z);grp.fenders.add(f);const pod=new T.Mesh(new T.BoxGeometry(.56,.06,.2),fend);pod.position.set(wx,.56,z*.72);grp.fenders.add(pod)}
-  for(const [wx,wz] of [[.95,.86],[.95,-.86],[-.92,.88],[-.92,-.88]]){const w=new T.Group(),o=Math.sign(wz);const t=new T.Mesh(WG.tire,tire);t.castShadow=true;w.add(t,new T.Mesh(WG.barrel,hubM));const d=new T.Mesh(WG.disc,rim);d.position.z=o>0?.11:-.15;const d10=new T.Mesh(WG.disc10,rim);d10.position.z=d.position.z;d10.visible=false;w.add(d10);const rr=new T.Mesh(WG.ring,ringM);rr.position.z=o*.16;rr.visible=false;w.add(rr);(grp.d5=grp.d5||[]).push(d);(grp.d10=grp.d10||[]).push(d10);(grp.rr=grp.rr||[]).push(rr);const h=new T.Mesh(WG.hub,hubM);h.position.z=o*.15;w.add(d,h);w.position.set(wx,.36,wz);grp.add(w);grp.wheels.push(w)}
-  const hl=new T.MeshBasicMaterial({color:new T.Color(3,3,2.6),toneMapped:false});grp.hl=[];for(const z of [-.55,.55]){const h=new T.Mesh(new T.BoxGeometry(.06,.1,.32),hl);h.position.set(1.42,.46,z*.62);grp.add(h);grp.hl.push(h)}
-  const tl=new T.MeshBasicMaterial({color:new T.Color(3,.2,.2),toneMapped:false});for(const z of [-.6,.6]){const h=new T.Mesh(new T.BoxGeometry(.06,.1,.3),tl);h.position.set(-1.4,.66,z*.62);grp.add(h);grp.hl.push(h)}
+  grp.mats.fend=paint;// liveries and skins still set mats.fend
+  for(const [wx,wz] of [[.95,.86],[.95,-.86],[-.92,.88],[-.92,-.88]]){const w=new T.Group(),o=Math.sign(wz);const t=new T.Mesh(WG.tire,tire);t.castShadow=true;w.add(t,new T.Mesh(WG.barrel,hubM));const d=new T.Mesh(WG.disc,rim);d.position.z=o>0?.11:-.15;const d10=new T.Mesh(WG.disc10,rim);d10.position.z=d.position.z;d10.visible=false;w.add(d10);const rr=new T.Mesh(WG.ring,ringM);rr.position.z=o*.16;w.add(rr);(grp.d5=grp.d5||[]).push(d);(grp.d10=grp.d10||[]).push(d10);(grp.rr=grp.rr||[]).push(rr);const h=new T.Mesh(WG.hub,hubM);h.position.z=o*.15;w.add(d,h);w.position.set(wx,.36,wz);grp.add(w);grp.wheels.push(w)}
+  grp.applyVar=k=>{const v=CARV[k];grp.vars.forEach((vg,j)=>vg.visible=j===k);rim.color.set(v.rim.c);grp.d5.forEach(m=>m.visible=v.rim.d==='d5');grp.d10.forEach(m=>m.visible=v.rim.d==='d10')};grp.applyVar(0);
   const glow=new T.Mesh(new T.PlaneGeometry(3.6,2.4),new T.MeshBasicMaterial({map:G3.dot,color:col.clone().multiplyScalar(1.6),transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));glow.rotation.x=-Math.PI/2;glow.position.y=.06;grp.add(glow);
   const FT=flameTex(),fl=new T.Group(),plume=(L,r0,r1,k,seg)=>{const g=new T.LatheGeometry(Array.from({length:13},(_,i)=>{const t=i/12;return new T.Vector2(Math.max(.001,(r0+r1*Math.sin(Math.min(t/.3,1)*Math.PI/2))*Math.pow(1-t,k)),t*L)}),seg);g.rotateZ(Math.PI/2);return g};// narrow at the nozzle, swells, then tapers to the tip
   const fc=plume(1.9,.12,.2,.7,16),cc=plume(1.1,.06,.06,.6,12);
@@ -291,7 +302,7 @@ function g3Livery(){if(!G3.ok||!RD.teams)return;const key=RD.teams.map(t=>t&&t.i
   RD.cars.forEach((c,i)=>{const g=G3.cars[i];if(!g)return;const t=RD.teams[c.team];const h=hs(c.name);
     const sk=t&&S&&t.id===S.user?skinEq():null,fin=sk?SKTIER[sk.t][2]:{m:.5,r:.36};const op=RD.teams[1-c.team];const col=sk?(op&&op.name===sk.n?[sk.col[1],sk.col[0]]:sk.col):t&&t.col?t.col:[TC[c.team][0],TC[c.team][1]];g.mats.paint.metalness=g.mats.fend.metalness=fin.m;g.mats.paint.roughness=g.mats.fend.roughness=fin.r;const c1=new THREE.Color(cssHex(col[0])).convertSRGBToLinear(),c2=new THREE.Color(cssHex(col[1])).convertSRGBToLinear();
     g.mats.paint.color.copy(c1);g.mats.fend.color.copy(c1);g.mats.paint2.color.copy(c2);
-    const v=h%CARV.length;g.vars.forEach((vg,j)=>vg.visible=j===v);g.carName=CARV[v].n;g.fenders.visible=!CARV[v].closed;g.mats.rim.color.set(CARV[v].closed?0x15181c:0xd0d5dd);g.mats.rim.emissiveIntensity=CARV[v].closed?.02:.18;g.d5.forEach(m=>m.visible=!CARV[v].closed);g.d10.forEach(m=>m.visible=!!CARV[v].closed);g.rr.forEach(m=>m.visible=!!CARV[v].closed);g.hl.forEach(m=>m.visible=!CARV[v].closed);
+    const v=h%CARV.length;g.vars.forEach((vg,j)=>vg.visible=j===v);g.carName=CARV[v].nom;g.applyVar(v);
     const b=BOOSTS[(h>>>3)%BOOSTS.length];g.boost=b;g.fmat.forEach((m,k)=>m.color.setRGB(...(k%2?b.out:b.core)));
     g.fx=(h>>>6)%GOALFX.length})}
 
