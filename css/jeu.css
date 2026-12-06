@@ -427,6 +427,9 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 @media(max-width:900px){.boite{grid-template-columns:minmax(0,1fr)}.bl{max-height:340px;min-height:0}.bl-lect{position:static}}
 @media(prefers-reduced-motion:reduce){.bl-lect{animation:none}}
 .bm .row{flex-wrap:nowrap;gap:8px}
+/* Liste des messages : chaque ligne garde sa hauteur (sinon le flex de .bl les écrase les unes sur les autres) */
+.bl>.bm{flex-shrink:0;border-radius:0;overflow:hidden;font-size:inherit}
+.bl>.bm .bt{min-width:0}.bl>.bm .bt>.row>small:last-child{flex-shrink:0}
 /* === BUREAU EN HUB (#153) : prochain match en tête, À traiter, pouls, classement, actu en cartes === */
 .bureau{display:grid;gap:16px}
 .b-hero{padding:22px 26px}
