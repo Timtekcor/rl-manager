@@ -123,14 +123,20 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
-            # Moteur de match ou économie modifiés ? On compare index.html au point de départ de la PR.
-            # Les deux versions sont lues comme du texte par le script de main.
+            # Moteur de match ou économie modifiés ? On compare le code du jeu (index.html + js/*.js)
+            # au point de départ de la PR. Les fichiers sont lus comme du texte par le script de main.
             # PR de Tim : c'est lui qui décide, pas de contrôle des zones (l'étiquette « majeur » suffit à retenir une PR).
-            if [ "$auteur" != "$moi" ] && gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qx 'index.html'; then
+            if [ "$auteur" != "$moi" ] && gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qE '^(index\.html|js/.*\.js)$'; then
               base="$(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/compare/main...$sha" --jq .merge_base_commit.sha)"
-              GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$base" >/tmp/avant.html \
-                && GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$sha" >/tmp/apres.html \
-                || { echo "::warning title=PR #$n::index.html illisible : pas de fusion."; echo "::endgroup::"; continue; }
+              code() {  # code du jeu à un commit donné, tous fichiers bout à bout
+                local ref="$1" f
+                GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$ref" || return 1
+                for f in $(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/contents/js?ref=$ref" --jq '.[] | select(.name | endswith(".js")) | .name' 2>/dev/null); do
+                  echo; GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/js/$f?ref=$ref" || return 1
+                done
+              }
+              code "$base" >/tmp/avant.html && code "$sha" >/tmp/apres.html \
+                || { echo "::warning title=PR #$n::Code du jeu illisible : pas de fusion."; echo "::endgroup::"; continue; }
               zones="$(node .github/scripts/zones-sensibles.js /tmp/avant.html /tmp/apres.html)" \
                 || { echo "::warning title=PR #$n::Contrôle des zones sensibles en erreur : pas de fusion."; echo "::endgroup::"; continue; }
               if [ -n "$zones" ]; then
