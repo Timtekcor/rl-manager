@@ -1,0 +1,100 @@
+# Poste les consignes dans le salon Discord « travaux-en-cours ».
+#
+# Une consigne = un ticket GitHub avec l'étiquette « consigne ».
+# - étiquette posée (ou ticket créé avec) : la consigne est postée ;
+# - nouveau commentaire sur ce ticket : la mise à jour est postée ;
+# - ticket fermé : « consigne levée » est posté.
+# Seuls le propriétaire et les collaborateurs du dépôt déclenchent un envoi.
+#
+# Réglage : secret du dépôt DISCORD_TRAVAUX = URL du webhook du salon
+# « travaux-en-cours ». Sans ce secret, ou si Discord refuse, l'action
+# échoue (croix rouge). Aucun code du dépôt n'est récupéré ni exécuté.
+name: Consignes Discord
+
+on:
+  issues:
+    types: [labeled, closed]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  consigne:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'consigne') &&
+      !github.event.issue.pull_request &&
+      (
+        (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'consigne') ||
+        (github.event_name == 'issues' && github.event.action == 'closed') ||
+        (github.event_name == 'issue_comment' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer la consigne
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_TRAVAUX }}
+          EVENT: ${{ github.event_name }}/${{ github.event.action }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+          WHO: ${{ github.event.sender.login }}
+          WHO_AVATAR: ${{ github.event.sender.avatar_url }}
+          ASSIGNEES: ${{ join(github.event.issue.assignees.*.login, ', ') }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK:-}" ]; then
+            echo "::error title=Secret manquant::Le secret DISCORD_TRAVAUX n'existe pas (Settings > Secrets and variables > Actions > Repository secrets). Aucune consigne envoyée."
+            exit 1
+          fi
+
+          clean() {
+            printf '%s\n' "$1" | tr -d '\r' \
+              | grep -viE '^<!--|^_Requested by|Generated (with|by) \[Claude|claude\.ai/code|^---[[:space:]]*$' \
+              | cat -s | sed -e '/./,$!d' || true
+          }
+
+          case "$EVENT" in
+            issues/labeled)
+              head="📌 Nouvelle consigne"; color=15105570
+              text="$(clean "${ISSUE_BODY:-}")"; link="$ISSUE_URL" ;;
+            issue_comment/created)
+              head="🔄 Mise à jour de la consigne"; color=3447003
+              text="$(clean "${COMMENT_BODY:-}")"; link="$COMMENT_URL" ;;
+            issues/closed)
+              head="✅ Consigne levée"; color=5763719
+              text="Cette consigne n'est plus à suivre."; link="$ISSUE_URL" ;;
+            *) echo "Événement ignoré : $EVENT"; exit 0 ;;
+          esac
+          [ -z "$(printf '%s' "$text" | tr -d '[:space:]')" ] && text="(pas de détail)"
+          if [ "${#text}" -gt 3000 ]; then text="${text:0:3000}…"; fi
+          [ -n "${ASSIGNEES:-}" ] && text="$text"$'\n\n'"**Pour :** ${ASSIGNEES}"
+          text="$text"$'\n\n'"[Voir la consigne #${ISSUE_NUMBER} sur GitHub](${link})"
+
+          payload="$(jq -n \
+            --arg title "${head} #${ISSUE_NUMBER} : ${ISSUE_TITLE}" \
+            --arg url "$link" --arg desc "$text" \
+            --arg who "Par ${WHO}" --arg avatar "$WHO_AVATAR" \
+            --argjson color "$color" \
+            '{
+              username: "RL Manager · Travaux en cours",
+              allowed_mentions: {parse: []},
+              embeds: [{
+                title: ($title | .[0:250]), url: $url, description: $desc,
+                color: $color, author: {name: $who, icon_url: $avatar},
+                footer: {text: "Les consignes ouvertes : étiquette « consigne » sur GitHub"}
+              }]
+            }')"
+
+          code="$(curl -sS -o /tmp/discord.txt -w '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            --data-binary "$payload" "$DISCORD_WEBHOOK")"
+          echo "Réponse Discord : HTTP $code"
+          if [ "$code" -ge 300 ]; then
+            cat /tmp/discord.txt
+            echo "::error title=Discord a refusé le message::HTTP $code. Vérifie que le webhook existe toujours et que le secret contient l'URL complète."
+            exit 1
+          fi

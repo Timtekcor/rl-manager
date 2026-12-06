@@ -31,3 +31,12 @@ Tim et les autres devs suivent le travail en direct sur https://timtekcor.github
 3. Pousser la branche tôt, même si le travail n'est pas fini : ouvrir la pull request en brouillon (draft) pour que l'autre voie sur quoi tu travailles. Ensuite, commit et push après chaque étape terminée : un travail qui reste sur ton ordinateur est invisible dans le suivi.
 4. Dans la description de la pull request, écrire `Closes #numéro` : le ticket passe dans « Fini » quand Tim fusionne.
 5. Si tu abandonnes une tâche, retire-toi du ticket et remets l'étiquette `à faire`.
+
+## Consignes en cours (obligatoire)
+
+Tim publie des consignes à suivre (par exemple « mets ta PR en pause, attends telle fusion, puis repars de main »). Une consigne est un ticket avec l'étiquette `consigne` ; elle est aussi postée dans le salon Discord « travaux-en-cours ».
+
+1. Au début de chaque session et avant de commencer ou de reprendre une tâche, lire les consignes ouvertes : https://github.com/Timtekcor/rl-manager/issues?q=is%3Aissue+is%3Aopen+label%3Aconsigne (ou `GET /repos/Timtekcor/rl-manager/issues?labels=consigne&state=open`), avec leurs commentaires : le dernier commentaire peut changer la consigne.
+2. Une consigne ouverte passe avant la tâche en cours. Si elle te concerne (assignée à toi, ou qui parle de ta branche ou de ta PR), applique-la et dis-le dans ta réponse.
+3. Pour publier une consigne (Tim, ou un Claude à sa demande) : créer un ticket avec l'étiquette `consigne`, une phrase claire par action, assigné à la personne concernée. Pour la modifier, ajouter un commentaire sur le ticket. Quand elle n'a plus lieu d'être, fermer le ticket. Chaque étape est postée sur Discord automatiquement.
+4. Ne pas mettre `Closes #numéro` d'une consigne dans une PR : c'est Tim (ou l'auteur de la consigne) qui la ferme.

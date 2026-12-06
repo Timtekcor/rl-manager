@@ -151,6 +151,7 @@ function evText(e){
   }
 }
 function render(issues,pulls,events){
+  issues=issues.filter(i=>!L(i).includes("consigne"));
   const C=[{k:"cours",t:"En cours",c:"var(--blue)"},{k:"faire",t:"À faire",c:"var(--orange)"},{k:"prog",t:"Programmé",c:"var(--violet)"},{k:"fini",t:"Fini",c:"var(--green)"}];
   const open=pulls.filter(p=>p.state==="open");
   const prFor=n=>open.filter(p=>(p.body||"").match(new RegExp("#"+n+"\\b")));
