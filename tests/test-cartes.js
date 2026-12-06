@@ -38,7 +38,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
     await etape('Le pack de départ donne une équipe complète', async () => {
       await page.click('[data-x=tab][data-v=packs]');
       await page.click('[data-x=ouvrir]');
-      await page.click('.kx-open.tease', {timeout: 2000}).catch(() => {});
+      await page.keyboard.press('Escape');
       await page.waitForSelector('[data-x=fermer]', {timeout: 8000});
       await page.click('[data-x=fermer]');
       const e = await page.evaluate(() => ({ok: CARTES.equipe().ok, staff: Object.values(CARTES.CS.eq.s).filter(Boolean).length, n: CARTES.CS.col.length}));
@@ -47,7 +47,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
     await etape('Un pack Bronze s’achète avec des crédits', async () => {
       const cr = await page.evaluate(() => CARTES.CS.cr);
       await page.click('[data-x=acheter][data-v=bronze]');
-      await page.click('.kx-open.tease', {timeout: 1500}).catch(() => {});
+      await page.keyboard.press('Escape');
       await page.waitForSelector('[data-x=fermer]', {timeout: 8000});
       await page.click('[data-x=fermer]');
       const apres = await page.evaluate(() => CARTES.CS.cr);
