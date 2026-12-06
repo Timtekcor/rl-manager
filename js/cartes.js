@@ -78,24 +78,46 @@ function cTease(){const o=CX.open;if(!o||o.step>=3)return;clearTimeout(o.tm);o.t
 /* ---------- équipe et collectif ---------- */
 function cEqP(){return CS.eq.p.map(u=>u&&cU(u)).filter(Boolean)}
 function cEqS(r){const u=CS.eq.s[r];return u?cU(u):null}
+/* ---------- chimie : de 0 à 3 points par titulaire (total sur 9), comme dans les modes à cartes des jeux de foot ----------
+   Les 3 places ont un poste ; un joueur hors de son poste n'a aucune chimie. Liens : chaque coéquipier du même club +1,
+   chaque coéquipier du même pays +1, les trois de la même région +1, entraîneur du même pays +1. Les Légendes ont toujours 3. */
+const CPOS=[{id:'sou',n:'Soutien',r:['PM','EL','PO']},{id:'att',n:'Attaque',r:['FI','EL','PO']},{id:'def',n:'Défense',r:['AN','PO']}];
+const cPoste=(p,i)=>!!p&&CPOS[i].r.includes(p.role);
+function cChimie(ps,cn){return [0,1,2].map(i=>{const p=ps[i];if(!p)return {v:0,w:[],ok:false};
+  if(p.tier==='legende')return {v:3,w:['Légende : toujours au maximum'],ok:true};
+  if(!cPoste(p,i))return {v:0,w:[`hors poste : ${ROLES[p.role].n} en ${CPOS[i].n.toLowerCase()}`],ok:false};
+  const o=ps.filter((q,j)=>q&&j!==i),w=[];let v=0;
+  const cl=o.filter(q=>p.club&&q.club===p.club).length;if(cl){v+=cl;w.push(cl>1?'même club que ses 2 coéquipiers':'même club qu’un coéquipier')}
+  const na=o.filter(q=>p.nat&&p.nat!=='—'&&q.nat===p.nat).length;if(na){v+=na;w.push(na>1?'même pays que ses 2 coéquipiers':'même pays qu’un coéquipier')}
+  if(o.length===2&&o.every(q=>q.reg===p.reg)){v++;w.push('les trois de la même région')}
+  if(cn&&cn===p.nat){v++;w.push('entraîneur du même pays')}
+  return {v:Math.min(3,v),w,ok:true}})}
+const cChTot=ch=>ch.reduce((s,x)=>s+x.v,0);
+const cDia=v=>`<span class="kx-dia" aria-label="Chimie ${v} sur 3">${[0,1,2].map(i=>`<i class="${i<v?'on':''}"></i>`).join('')}</span>`;
+/* meilleur ordre des 3 joueurs (postes) pour la chimie, à note égale */
+const CPERM=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+function cPlace(ps,cn){if(ps.length!==3)return ps;let best=ps,bs=-1;for(const o of CPERM){const q=o.map(i=>ps[i]),t=cChTot(cChimie(q,cn));if(t>bs){bs=t;best=q}}return best}
 function cLiens(ps){const out=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],l=[];let s=0;
   if(a.club&&a.club===b.club){s+=50;l.push('même club')}if(a.nat&&a.nat!=='—'&&a.nat===b.nat){s+=25;l.push('même pays')}if(a.reg===b.reg){s+=12;l.push('même région')}out.push({a,b,s:Math.min(70,s),l})}return out}
 function cColl(ps,asst){if(ps.length<3)return {v:0,li:[],d:0};const li=cLiens(ps),d=new Set(ps.map(p=>p.role)).size;
   return {v:Math.round(clamp(avg(li.map(x=>x.s))+(d===3?18:d===2?8:0)+(asst||4)*.6,0,100)),li,d}}
 /* sélection automatique : les 3 meilleurs joueurs (en privilégiant le collectif à note égale) et le meilleur staff de chaque rôle */
 function cAuto(seul){const P=CS.col.filter(c=>c.t==='p').sort((a,b)=>cNote(b)-cNote(a));
-  if(!seul||CS.eq.p.some(x=>!x||!cU(x))){const top=P.slice(0,8);let best=null,bs=-1;for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++){const t=[top[i],top[j],top[k]],ps=t.map(cP),sc=avg(ps.map(p=>p.o))*3+cColl(ps).v*.25;if(sc>bs){bs=sc;best=t}}
-    if(best)CS.eq.p=best.map(c=>c.u);else CS.eq.p=[0,1,2].map(i=>P[i]?P[i].u:null)}
-  for(const r of CRK)if(!seul||!CS.eq.s[r]||!cU(CS.eq.s[r])){const s=CS.col.filter(c=>c.t==='s'&&cS(c).role===r).sort((a,b)=>cNote(b)-cNote(a))[0];CS.eq.s[r]=s?s.u:null}}
-function cEquipe(){const ps=cEqP().map(cP),sk=r=>{const c=cEqS(r);return c?cS(c).skill:4};const coll=cColl(ps,sk('assistant'));
-  return {ps,coll,note:ps.length?Math.round(avg(ps.map(p=>p.o))):0,sk:{coach:sk('coach'),assistant:sk('assistant'),analyst:sk('analyst'),psy:sk('psy')},ok:ps.length===3}}
+  for(const r of CRK)if(!seul||!CS.eq.s[r]||!cU(CS.eq.s[r])){const s=CS.col.filter(c=>c.t==='s'&&cS(c).role===r).sort((a,b)=>cNote(b)-cNote(a))[0];CS.eq.s[r]=s?s.u:null}
+  if(!seul||CS.eq.p.some(x=>!x||!cU(x))){const cn=cCoachNat(),top=P.slice(0,10);let best=null,bs=-1;
+    for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)for(let k=j+1;k<top.length;k++)for(const o of CPERM){const t=o.map(x=>[top[i],top[j],top[k]][x]),ps=t.map(cP),ch=cChimie(ps,cn),sc=ps.reduce((s,p,x)=>s+p.o-(cPoste(p,x)||p.tier==="legende"?0:4),0)+cChTot(ch)*1.2;if(sc>bs){bs=sc;best=t}}
+    if(best)CS.eq.p=best.map(c=>c.u);else CS.eq.p=[0,1,2].map(i=>P[i]?P[i].u:null)}}
+function cCoachNat(){const c=cEqS('coach');return c?cS(c).nat:null}
+function cEquipe(){const ps=cEqP().map(cP),sk=r=>{const c=cEqS(r);return c?cS(c).skill:4};const coll=cColl(ps,sk('assistant')),pp=CS.eq.p.map(u=>u&&cU(u)?cP(cU(u)):null),cn=cCoachNat(),ch=cChimie(pp,cn);
+  return {ps,pp,ch,chT:cChTot(ch),cn,coll,note:ps.length?Math.round(avg(ps.map(p=>p.o))):0,sk:{coach:sk('coach'),assistant:sk('assistant'),analyst:sk('analyst'),psy:sk('psy')},ok:ps.length===3}}
 
 /* ---------- match : un mini-monde au format de la carrière, branché le temps du match ---------- */
 function cSideW(W,id,sd){const t={id,name:sd.name,short:sd.short,col:sd.col,region:'EU',rep:50,roster:[],starters:[],role:{},tac:{tempo:1,press:1,boost:1,style:sd.sty||'mix',demo:1,kick:'std'},staffQ:sd.sk.coach,staff:{coach:null,assistant:null,analyst:null,psy:null,scouts:[]},pts:{sp:0,ss:0}};
   for(const r of CRK){const sid=id+r;W.staff[sid]={id:sid,role:r,skill:sd.sk[r],judge:sd.sk[r],team:id};t.staff[r]=sid}
-  const ids=sd.ps.map((b,i)=>{const pid=id+'_'+i,a={...b.a},an=sd.sk.analyst*.04,ps=sd.sk.psy*.04;a.lec+=an;a.rot+=an;a.def+=an;a.sgf+=ps;a.cst+=ps;for(const k of AK)a[k]=Math.min(20.5,a[k]);
+  const ch=cChimie(sd.ps,sd.cn).map(x=>x.v);t.chim=ch;
+  const ids=sd.ps.map((b,i)=>{const pid=id+'_'+i,a={...b.a},an=sd.sk.analyst*.04,ps=sd.sk.psy*.04,cb=ch[i]*.2;a.lec+=an;a.rot+=an;a.def+=an;a.sgf+=ps;a.cst+=ps;for(const k of AK)a[k]=Math.min(20.5,a[k]+cb);
     W.players[pid]={id:pid,name:b.name,nat:b.nat,region:b.reg,role:b.role,a,pot:10,age:22,team:id,mor:clamp(52+sd.sk.psy*2.2,5,100),fat:8,tilt:8,traits:[],chem:{},nz:AK.map(()=>0),ss:{gp:0,g:0,as:0,sv:0,sh:0,mvp:0},car:{gp:0,g:0,t:0}};return pid});
-  const li=cLiens(sd.ps);let n=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(15+li[n++].s*.9+sd.sk.assistant,0,100);W.players[ids[i]].chem[ids[j]]=c;W.players[ids[j]].chem[ids[i]]=c}
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(20+(ch[i]+ch[j])*10+sd.sk.assistant,0,100);W.players[ids[i]].chem[ids[j]]=c;W.players[ids[j]].chem[ids[i]]=c}
   t.roster=ids.slice();t.starters=ids.slice();W.teams[id]=t;return t}
 function cWith(W,fn){const S0=S;S=W;try{return fn()}finally{S=S0}}
 /* chaque match a sa propre graine (m.seed) : mêmes équipes + même graine = même match, but pour but et action pour action.
@@ -105,23 +127,23 @@ function cSimule(a,b,ms){const W={v:1,season:1,week:0,teams:{},players:{},staff:
   const A=cSideW(W,'cA',a),B=cSideW(W,'cB',b),m={seed:ms};
   return cMs(m,()=>cWith(W,()=>{const g=new Game(mkSide(A,{}),mkSide(B,{}));const ev=[];let e;while(!g.done&&(e=g.step()))ev.push([e.kind,e.side,e.goal,e.sub||'',e.t,e.vs]);postGame(g,{});
     return {sc:[...g.sc],ev,mvp:g.mvp?g.mvp.p.name:null,notes:g.s.map(sd=>sd.pl.map(x=>x.rt))}}))}
-function cMonSide(){const e=cEquipe();return {name:PROF.ps||'Mon équipe',short:(PROF.ps||'MOI').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps:e.ps,sk:e.sk,sty:CS.sty}}
+function cMonSide(){const e=cEquipe();return {name:PROF.ps||'Mon équipe',short:(PROF.ps||'MOI').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps:e.pp.filter(Boolean),sk:e.sk,sty:CS.sty,cn:e.cn}}
 /* adversaire de division : 3 cartes autour de la note visée, parfois un trio du même club */
 const CPSEU=['Turbo','Nitro','Kaz','Mika','Zed','Orion','Pixel','Rook','Sly','Vega','Juno','Blitz','Echo','Fawk','Gizmo','Haze','Ivy','Jett','Koda','Lux'];
 function cAdv(d){return cR(()=>{const P=cPool(),tg=56+(10-d)*3.6;let ps;
   if(rnd()<.35){const cl={};for(const p of P.pl)if(p.club)(cl[p.club]=cl[p.club]||[]).push(p);const ok=Object.values(cl).filter(l=>l.length>=3&&Math.abs(avg(l.slice(0,3).map(p=>p.o))-tg)<5);if(ok.length)ps=pick(ok).slice(0,3).map(p=>({k:p.k,v:''}))}
   if(!ps){let w=5,l=[];while(l.length<6&&w<40){l=P.pl.filter(p=>Math.abs(p.o-tg)<=w);w+=3}const pk=[];while(pk.length<3&&l.length){const x=l.splice(Math.floor(rnd()*l.length),1)[0];pk.push(x)}ps=pk.map(p=>({k:p.k,v:''}))}
   if(d<=3&&rnd()<.5)ps[ri(0,2)].v=rnd()<.8?'feu':'mondial';
-  const sk={};for(const r of CRK)sk[r]=clamp(Math.round(3+(10-d)*1.6+gauss()),3,20);
+  const sk={};for(const r of CRK)sk[r]=clamp(Math.round(3+(10-d)*1.6+gauss()),3,20);const cn=rnd()<.25+(10-d)*.05?cP(pick(ps)).nat:null;
   const nm=pick(CPSEU)+pick(['','_77','RL','x','Pro','42','GG','.exe']),h=ri(0,359);
-  return {name:nm,short:nm.slice(0,4).toUpperCase(),col:[`hsl(${h} 70% 50%)`,`hsl(${(h+30)%360} 60% 22%)`],c:ps,sk,sty:pick(['pass','mix','solo','aer'])}})}
-const cAdvSide=a=>({name:a.name,short:a.short,col:a.col,ps:a.c.map(cP).filter(Boolean),sk:a.sk,sty:a.sty});
+  return {name:nm,short:nm.slice(0,4).toUpperCase(),col:[`hsl(${h} 70% 50%)`,`hsl(${(h+30)%360} 60% 22%)`],c:ps,sk,cn,sty:pick(['pass','mix','solo','aer'])}})}
+const cAdvSide=a=>{const ps=a.c.map(cP).filter(Boolean);return {name:a.name,short:a.short,col:a.col,ps:a.ami?ps:cPlace(ps,a.cn),sk:a.sk,sty:a.sty,cn:a.cn||null}};
 /* code d'équipe : ce qu'il faut pour rejouer l'équipe d'un ami chez soi (cartes, staff, style), rien d'autre */
-function cCode(){const e=cEquipe();const o={n:PROF.ps||'Ami',c:cEqP().map(c=>[c.k,c.v||'']),s:CRK.map(r=>{const c=cEqS(r);return c?c.k:''}),y:CS.sty};
+function cCode(){const e=cEquipe();const o={n:PROF.ps||'Ami',c:CS.eq.p.map(u=>cU(u)).filter(Boolean).map(c=>[c.k,c.v||'']),s:CRK.map(r=>{const c=cEqS(r);return c?c.k:''}),y:CS.sty};
   return 'RLMC1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1.'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(6)))));const P=cPool();
   if(!Array.isArray(o.c)||o.c.length!==3||!o.c.every(x=>P.P[x[0]]&&(!x[1]||CSPE[x[1]])))return null;const sk={};CRK.forEach((r,i)=>{const b=P.ST[(o.s||[])[i]];sk[r]=b&&b.role===r?b.skill:4});
-  const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||''})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',ami:1}}catch(e){return null}}
+  const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||''})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',cn:(P.ST[(o.s||[])[0]]||{}).nat||null,ami:1}}catch(e){return null}}
 
 function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
@@ -206,14 +228,15 @@ function renderCartes(){cLoad();cPool();document.documentElement.style.setProper
   <main class="kx-m">${corps}</main>${CX.open?cOpenHtml():''}</div>`;
   sizeCanvas();startDemo()}
 function cVEquipe(){const e=cEquipe(),pc=CS.eq.p.map(u=>u&&cU(u));
-  const slots=pc.map((c,i)=>`<div class="kx-slot s${i}">${carteHtml(c,'l',`data-x="choix" data-v="p${i}" role="button" tabindex="0" aria-label="${c?'Changer '+esc(cP(c).name):'Choisir un joueur'}"`)}</div>`).join('');
+  const slots=pc.map((c,i)=>{const h=e.ch[i],hp=c&&!h.ok;return `<div class="kx-slot s${i}">${carteHtml(c,'l',`data-x="choix" data-v="p${i}" role="button" tabindex="0" aria-label="${CPOS[i].n} : ${c?'changer '+esc(cP(c).name):'choisir un joueur'}"`)}
+    <div class="kx-pos${hp?' hp':''}"><b>${CPOS[i].n}</b>${c?cDia(h.v):''}${hp?'<span>Hors poste</span>':''}</div></div>`}).join('');
   const st=CRK.map(r=>{const c=cEqS(r);return `<div class="kx-sslot"><div class="tiny mute">${CROLE[r][0]}</div>${carteHtml(c,'s',`data-x="choix" data-v="${r}" role="button" tabindex="0" aria-label="${CROLE[r][0]}"`)}</div>`}).join('');
-  const li=e.coll.li.map(x=>`<li><b>${esc(x.a.name)}</b> et <b>${esc(x.b.name)}</b> : ${x.l.length?x.l.join(', '):'aucun lien'} <span class="mute">(+${x.s})</span></li>`).join('');
+  const li=e.pp.map((p,i)=>p?`<li>${cDia(e.ch[i].v)} <b>${esc(p.name)}</b> <span class="mute">(${CPOS[i].n.toLowerCase()})</span> : ${e.ch[i].w.length?e.ch[i].w.join(', '):'aucun lien'}</li>`:'').join('');
   const eff=CRK.map(r=>`<li>${ic(CROLE[r][1],16)} <b>${CROLE[r][0]}</b> (niveau ${e.sk[r]}) : ${CROLE[r][2].toLowerCase()}</li>`).join('');
   return `<div class="kx-eq"><section class="kx-terrain" aria-label="Titulaires">${slots}<div class="kx-staffrow">${st}</div></section>
-  <aside class="kx-pan"><div class="kx-kpis"><div><span>Note d’équipe</span><b>${e.note||'–'}</b></div><div><span>Collectif</span><b class="${e.coll.v>=60?'good':e.coll.v<30?'bad':''}">${e.ok?e.coll.v:'–'}</b><i style="--p:${e.coll.v}%"></i></div></div>
-  <h3>Liens entre titulaires</h3><ul class="kx-li">${li||'<li class="mute">Placez 3 joueurs pour voir leurs liens.</li>'}</ul>
-  <p class="tiny mute">Même club +50, même pays +25, même région +12, trois rôles différents +18. Le collectif rend les passes et la rotation plus fiables en match.</p>
+  <aside class="kx-pan"><div class="kx-kpis"><div><span>Note d’équipe</span><b>${e.note||'–'}</b></div><div><span>Chimie</span><b class="${e.chT>=6?'good':e.chT<3?'bad':''}">${e.ok?e.chT+'<small>/9</small>':'–'}</b><i style="--p:${e.chT/9*100}%"></i></div></div>
+  <h3>Chimie des titulaires</h3><ul class="kx-li">${li||'<li class="mute">Placez 3 joueurs pour voir leur chimie.</li>'}</ul>
+  <p class="tiny mute">De 0 à 3 points par joueur, seulement à son poste (Soutien : PM, EL, PO · Attaque : FI, EL, PO · Défense : AN, PO). Chaque coéquipier du même club +1, chaque coéquipier du même pays +1, les trois de la même région +1, entraîneur du même pays +1. Les Légendes ont toujours 3. Chaque point améliore toutes les stats du joueur en match et rend les passes plus fiables.</p>
   <h3>Style de jeu</h3>${`<div class="seg">${CSTY.map(([v,n])=>`<button class="${CS.sty===v?'on':''}" data-x="sty" data-v="${v}">${n}</button>`).join('')}</div>`}
   <h3>Staff</h3><ul class="kx-li">${eff}</ul>
   <div class="row"><button class="btn g" data-x="auto">${ic('bolt',16)} Équipe auto</button><button class="go" data-x="tab" data-v="jouer">Jouer ${ic('arrow',18)}</button></div></aside></div>`}
@@ -232,8 +255,8 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();cons
   const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?' <span class="mute">(ami)</span>':` <span class="mute">(div. ${h.d})</span>`}</li>`).join('');
   return `<div class="kx-jouer"><section class="kx-box"><div class="ctag cy">Divisions en ligne</div><h2>Division ${CS.div}</h2>
   <p class="small mute">Saison de 5 matchs contre les équipes d’autres managers : 3 victoires pour monter, 1 ou moins pour descendre.</p><div class="kx-pips">${pips}</div>
-  <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">collectif ${e.ok?e.coll.v:'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
-  <div class="kx-adv">${a.c.map(c=>carteHtml(c,'s')).join('')}</div>
+  <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">chimie ${e.ok?e.chT+'/9':'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">chimie ${cChTot(cChimie(as.ps,as.cn))}/9 · ${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
+  <div class="kx-adv">${as.ps.map(p=>carteHtml(a.c.find(c=>c.k===p.k),'s')).join('')}</div>
   <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
   <p class="tiny mute">Victoire : ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite : ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée : un pack offert.</p></section>
   <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
@@ -267,8 +290,10 @@ function cFinView(){const m=CX.m,r=m.res,g=m.g;
   sizeCanvas();startDemo()}
 function cChoixModal(slot){const isP=slot[0]==='p'&&slot.length===2,i=isP?+slot[1]:-1;
   const l=CS.col.filter(c=>isP?c.t==='p'&&!CS.eq.p.some((u,j)=>j!==i&&u&&cU(u)&&cU(u).k===c.k):c.t==='s'&&cS(c).role===slot).sort((a,b)=>cNote(b)-cNote(a));
-  modal(`<div class="kx-choix"><div class="row" style="justify-content:space-between"><h2>${isP?'Choisir un titulaire':'Choisir : '+CROLE[slot][0]}</h2><button class="btn g s" data-a="close">Fermer</button></div>
-  <div class="kx-grid">${l.map(c=>`<div class="kx-gc">${carteHtml(c,'s',`data-x="pose" data-v="${slot}" data-u="${c.u}" role="button" tabindex="0"`)}</div>`).join('')||'<p class="mute">Aucune carte disponible : ouvrez des packs.</p>'}</div></div>`)}
+  const pp=CS.eq.p.map(u=>u&&cU(u)?cP(cU(u)):null),cn=cCoachNat(),chA=c=>{if(isP){const q=pp.slice(),j=CS.eq.p.indexOf(c.u);if(j>=0)q[j]=q[i];q[i]=cP(c);return cChimie(q,cn)[i].v}return null};
+  if(isP)l.sort((a,b)=>(cPoste(cP(b),i)?1:0)-(cPoste(cP(a),i)?1:0));
+  modal(`<div class="kx-choix"><div class="row" style="justify-content:space-between"><h2>${isP?'Choisir : '+CPOS[i].n+' <span class="small mute">('+CPOS[i].r.join(', ')+')</span>':'Choisir : '+CROLE[slot][0]}</h2><button class="btn g s" data-a="close">Fermer</button></div>
+  <div class="kx-grid">${l.map(c=>{const v=chA(c);return `<div class="kx-gc">${carteHtml(c,'s',`data-x="pose" data-v="${slot}" data-u="${c.u}" role="button" tabindex="0"`)}${v===null?'':`<div class="kx-pos${cPoste(cP(c),i)?'':' hp'}">${cDia(v)}${cPoste(cP(c),i)?'':'<span>Hors poste</span>'}</div>`}</div>`}).join('')||'<p class="mute">Aucune carte disponible : ouvrez des packs.</p>'}</div></div>`)}
 function cFiche(u){const c=cU(u);if(!c)return;const eq=[...CS.eq.p,...Object.values(CS.eq.s)].includes(u);c.nw=0;cSave();
   const p=c.t==='p'?cP(c):null,s=c.t==='s'?cS(c):null;
   const info=p?`<p><b>${esc(p.name)}</b> · ${ROLES[p.role].n} · ${esc(p.club||'Agent libre')} · ${esc(p.nat)} · ${REG[p.reg].n}</p><div class="kx-attr">${ATTR.map(([k,n])=>`<span><i>${esc(n)}</i><b class="${acls(p.a[k])}">${Math.round(p.a[k])}</b></span>`).join('')}</div>`

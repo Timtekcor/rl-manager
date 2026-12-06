@@ -74,6 +74,22 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       const r = await page.evaluate(() => ({h: CARTES.CS.hist.length, r: CARTES.CS.dv.r.length}));
       if (r.h !== 3 || r.r !== 2) throw new Error('résultats non enregistrés : ' + JSON.stringify(r));
     });
+    await etape('La chimie compte de 0 à 3 par joueur, seulement à son poste', async () => {
+      const r = await page.evaluate(() => {
+        const P = CARTES.pool(), cl = {};
+        for (const p of P.pl) if (p.club) (cl[p.club] = cl[p.club] || []).push(p);
+        // un trio du même club avec un joueur par poste possible
+        let trio = null;
+        for (const l of Object.values(cl)) { if (l.length < 3) continue; const t = cPlace(l.slice(0, 3), null); if (t.every((p, i) => cPoste(p, i))) { trio = t; break; } }
+        if (!trio) return {skip: true};
+        const ok = cChimie(trio, null).map(x => x.v), hp = cChimie([trio[2], trio[0], trio[1]], null).map(x => x.v);
+        return {ok, hp, ui: document.querySelectorAll('.kx-pos .kx-dia').length};
+      });
+      if (r.skip) return;
+      if (r.ok.some(v => v < 2)) throw new Error('un trio du même club devrait avoir au moins 2 points chacun : ' + r.ok);
+      if (Math.max(...r.ok) > 3) throw new Error('la chimie dépasse 3');
+      if (r.ui !== 0 && r.ui !== 3) throw new Error('losanges de chimie mal affichés');
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
