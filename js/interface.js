@@ -76,6 +76,7 @@ function amisAdd(raw){const p=raw.trim(),k=p.toLowerCase();if(!psOk(p)){toast(PS
   if(AMIS.length>=50){toast('50 amis au maximum.');return}
   AMIS.push({ps:p,t:Date.now()});AMIS.sort((a,b)=>a.ps.localeCompare(b.ps));amisSave();amisW();$('#amisq').focus();toast(`${p} ajouté à vos amis.`)}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function gainToast(gp,won){const d=document.createElement('div');d.className='toast gain';d.setAttribute('role','status');d.innerHTML=`<span class="gi">${ic('fin',24)}</span><span><span class="gl">${won?'Victoire':'Défaite'} · gain de match</span><b class="vn">+${keur(gp)}</b><span class="gs">ajoutés au budget du club</span></span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}
 const vc=v=>v>17?'v5':v>14?'v4':v>10?'v3':v>5?'v2':'v1';
 const obc=o=>o>=85?'g':o>=72?'s':'b';
 function obHtml(p,sm,mine){const t=mine||p.team===S.user?String(ovr(p,mine&&U().role[p.id])):shownOvr(p);const known=!t.includes('–');return `<span class="ob ${sm?'sm ':''}${known?obc(+t):'u'}">${t}</span>`}
