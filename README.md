@@ -3,7 +3,7 @@
 Jeu de gestion d'équipe esport dans le navigateur. Tout le jeu tient dans `index.html` : ouvre-le dans un navigateur pour jouer.
 
 - `index.html` : le jeu (3D, matchs 3c3, gestion de l'équipe)
-- `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes.
+- `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes. Une copie de secours des nouveautés est dans `site/nouveautes.json` (rafraîchir avec `bash site/maj-nouveautes.sh`).
 - `captures/`, `apercu-*.png` : captures d'écran
 
 ## Travailler à deux
