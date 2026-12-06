@@ -33,7 +33,44 @@ function cTick(){const wk=cWk(cNow()),sa=Math.floor(wk/CSAIS);let msg=[];
   if(!CS.sem)CS.sem={wk,pts:0,v:0};if(CS.sais==null)CS.sais=sa;if(CS.sais0==null)CS.sais0=CS.sais;
   if(CS.sem.wk!==wk){if(CS.sem.pts>=CSEM[0])CS.recs.push({wk:CS.sem.wk,d:CS.div,top:CS.sem.pts>=CSEM[1]});CS.sem={wk,pts:0,v:0}}
   if(sa>CS.sais){CS.sais=sa;const d0=CS.div;CS.div=Math.min(10,CS.div+2);CS.pal=0;CS.serie=0;CS.adv=null;msg.push(`Nouvelle saison : ${cDivN(d0)} → ${cDivN(CS.div)}.`)}
-  if(msg.length){cSave();setTimeout(()=>toast(msg.join(' ')),300)}}
+  cObjTick();if(msg.length){cSave();setTimeout(()=>toast(msg.join(' ')),300)}}
+/* ---------- objectifs du jour et de la semaine, passe de saison ----------
+   Les objectifs sont les mêmes pour tous les joueurs le même jour (tirés de l'index du jour / de la semaine).
+   Points de saison : matchs (plafonnés à 400 par jour) + objectifs. 30 niveaux de 600 points, remis à zéro à chaque saison. */
+const CODJ=[
+  {id:'j3',t:'Jouer 3 matchs de division',n:3,xp:150,f:c=>c.mode==='div'?1:0},
+  {id:'g2',t:'Gagner 2 matchs de division',n:2,xp:200,f:c=>c.mode==='div'&&c.win?1:0},
+  {id:'b6',t:'Marquer 6 buts',n:6,xp:150,f:c=>c.sc?c.sc[0]:0},
+  {id:'cs',t:'Gagner sans encaisser de but',n:1,xp:200,f:c=>c.win&&c.sc[1]===0?1:0},
+  {id:'br',t:'Marquer avec un joueur Bronze',n:1,xp:150,f:c=>c.bt?c.bt.bronze||0:0},
+  {id:'pk',t:'Ouvrir 1 pack',n:1,xp:100,f:c=>c.pack?1:0},
+  {id:'am',t:'Jouer un défi entre amis',n:1,xp:100,f:c=>c.mode==='ami'?1:0},
+  {id:'e3',t:'Gagner avec 3 buts d’écart',n:1,xp:200,f:c=>c.win&&c.sc[0]-c.sc[1]>=3?1:0},
+  {id:'c3',t:'Gagner avec une chimie de 3/9 ou plus',n:1,xp:150,f:c=>c.win&&c.chT>=3?1:0}];
+const CODW=[
+  {id:'wg',t:'Gagner 8 matchs de division',n:8,xp:600,f:c=>c.mode==='div'&&c.win?1:0},
+  {id:'wb',t:'Marquer 25 buts',n:25,xp:500,f:c=>c.sc?c.sc[0]:0},
+  {id:'wc',t:'Gagner 3 matchs avec une chimie de 6/9 ou plus',n:3,xp:600,f:c=>c.win&&c.chT>=6?1:0},
+  {id:'wp',t:'Ouvrir 5 packs',n:5,xp:400,f:c=>c.pack?1:0},
+  {id:'wa',t:'Marquer 5 buts avec des joueurs Argent',n:5,xp:500,f:c=>c.bt?c.bt.argent||0:0},
+  {id:'ws',t:'Gagner 3 matchs de suite en division',n:1,xp:500,f:c=>c.mode==='div'&&c.win&&c.serie===3?1:0},
+  {id:'wm',t:'Monter de division',n:1,xp:700,f:c=>c.promo?1:0},
+  {id:'wn',t:'Gagner 3 matchs sans encaisser',n:3,xp:600,f:c=>c.win&&c.sc[1]===0?1:0}];
+const CXPN=600,CXPJ=400,CPN=30;
+const cJour=t=>Math.floor((t-CWK0)/864e5);
+function cTirObj(L,k,n){let v=(k*7919+13)%2147483646+1;const r=()=>(v=v*16807%2147483647)/2147483647,a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n).map(o=>({id:o.id,p:0}))}
+function cPasseRec(i){if(i%5===0)return {pk:{5:'bronze',10:'argent',15:'staff',20:'or',25:'or',30:'premium'}[i]};if(i%3===0)return {pk:i<15?'bronze':'argent'};return {cr:150+i*20}}
+const cRecTxt=r=>r.pk?cPk(r.pk).n:r.cr.toLocaleString('fr-FR')+' cr';
+function cObjTick(){const t=cNow(),dj=cJour(t),wk=cWk(t);if(!CS.obj)CS.obj={};const O=CS.obj;
+  if(O.dj!==dj){O.dj=dj;O.d=cTirObj(CODJ,dj,3)}if(O.wk!==wk){O.wk=wk;O.w=cTirObj(CODW,wk,5)}
+  if(!CS.passe||CS.passe.sais!==CS.sais)CS.passe={sais:CS.sais,xp:0,nv:0};if(!CS.passe.j||CS.passe.j.dj!==dj)CS.passe.j={dj,xp:0}}
+function cXp(n,match){const P=CS.passe,msg=[];if(match){n=Math.max(0,Math.min(n,CXPJ-P.j.xp));P.j.xp+=n}P.xp+=n;
+  while(P.nv<CPN&&P.xp>=(P.nv+1)*CXPN){P.nv++;const r=cPasseRec(P.nv);if(r.pk)CS.sac.push(r.pk);else CS.cr+=r.cr;msg.push(`Passe de saison niveau ${P.nv} : ${cRecTxt(r)}.`)}return {n,msg}}
+/* c = {mode, win, sc, chT, bt (buts par rareté), serie, promo, pack} ; renvoie les messages (objectifs terminés, niveaux du passe) */
+function cObjEv(c){cObjTick();const msg=[];let xp=0;
+  for(const [L,D] of [[CS.obj.d,CODJ],[CS.obj.w,CODW]])for(const o of L){if(o.ok)continue;const def=D.find(x=>x.id===o.id);if(!def)continue;const k=def.f(c)||0;if(!k)continue;
+    o.p=Math.min(def.n,o.p+k);if(o.p>=def.n){o.ok=1;xp+=def.xp;msg.push(`Objectif réussi : ${def.t} (+${def.xp} points de saison).`)}}
+  const r=xp?cXp(xp,false):{msg:[]};return msg.concat(r.msg)}
 function cRecup(){if(!CS.recs.length)return;let cr=0,pk=[];for(const r of CS.recs){const x=cRecDe(r.d,r.top);cr+=x.cr;pk.push(...x.pk)}CS.recs=[];CS.cr+=cr;CS.sac.push(...pk);cSave();render();
   toast(`Récompenses de la semaine : +${cr.toLocaleString('fr-FR')} crédits et ${pk.length} pack${pk.length>1?'s':''} à ouvrir.`)}
 const CX={tab:'equipe',view:'hub',open:null,f:'tous'};
@@ -83,7 +120,7 @@ function cOpen(id){const pk=cPk(id);if(!pk)return null;
   const out=got.map(c=>{const dup=CS.col.some(x=>x.t===c.t&&x.k===c.k&&(x.v||'')===(c.v||''));const card={...c,u:'c'+(CS.nid++),nw:1};
     if(dup){const v=cVal(card);CS.cr+=v;return {...card,dup:v}}CS.col.push(card);return card});
   CS.st.packs++;out.sort((a,b)=>(a.t===b.t?0:a.t==='p'?-1:1)||cNote(a)-cNote(b));
-  cAuto(true);cSave();return out}
+  cAuto(true);if(CS.sem){const mo=cObjEv({pack:1});if(mo.length)setTimeout(()=>toast(mo.join(' ')),400)}cSave();return out}
 function cBuy(id){const pk=cPk(id);if(!pk||pk.cache)return;if(CS.cr<pk.prix){toast(`Pas assez de crédits : il faut ${pk.prix.toLocaleString('fr-FR')} cr.`);return}
   CS.cr-=pk.prix;cOuvrir(id)}
 function cOuvrir(id){const cards=cOpen(id);if(!cards)return;const best=cards.reduce((m,c)=>cRang(c)>cRang(m)?c:m,cards[0]);
@@ -178,8 +215,11 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
     else{CS.serie=0;if(CS.pal>0)CS.pal--;else if(d>0)msg.push('Point de contrôle : vous restez en '+cDivN(d).toLowerCase()+'.')}
     for(const x of CSEM)if(p0<x&&CS.sem.pts>=x)msg.push(`${x} points cette semaine : récompense ${x===CSEM[0]?'de base':'améliorée'} débloquée (donnée jeudi).`)}
   else gain=win?150:50;
+  cTick();const tiers={};{const e=cEquipe(),tn={};for(const p of e.pp)if(p)tn[p.name]=p.tier==='rare'?'or':p.tier;for(const x of g.s[0].pl){const t=tn[x.p.name];if(t&&x.st.g)tiers[t]=(tiers[t]||0)+x.st.g}}
+  const xm=cXp(m.mode==='div'?(win?120:60):(win?60:30),true);
+  msg.push(...cObjEv({mode:m.mode,win,sc:g.sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
   CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc:[...g.sc],ami:m.mode==='ami',d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
-  m.res={win,gain,msg,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
+  m.res={win,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[0].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
   cSave();CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
   if(!m.ev||ts-m.t0>=m.dur){const ev=cMs(m,()=>m.g.step());if(!ev||m.g.done&&!ev){cFin();return}m.ev=ev;m.t0=ts;m.dur=ev.dur*1000/(3*m.speed)*(ev.kind==='goal'?2.4:1);
@@ -237,8 +277,8 @@ function renderCartes(){cLoad();cPool();cTick();document.documentElement.style.s
   if(CX.view==='match'&&CX.m&&!CX.m.res){cMatchView();return}
   if(CX.view==='fin'&&CX.m&&CX.m.res){cFinView();return}
   CX.view='hub';
-  const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['collec','Collection','star'],['jouer','Jouer','play']];
-  const corps={equipe:cVEquipe,packs:cVPacks,collec:cVCollec,jouer:cVJouer}[CX.tab]();
+  const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['collec','Collection','star'],['jouer','Jouer','play'],['obj','Objectifs','target']];
+  const corps={equipe:cVEquipe,packs:cVPacks,collec:cVCollec,jouer:cVJouer,obj:cVObj}[CX.tab]();
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}
   <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">RL<b>MANAGER</b></span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
   <div class="kx-pills"><span class="kx-pill">${ic('star',16)} ${cDivN(CS.div)}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
@@ -268,6 +308,17 @@ function cVCollec(){const f=CX.f,P=CS.col.filter(c=>f==='tous'||(f==='staff'?c.t
   const F=[['tous','Toutes'],['joueurs','Joueurs'],['staff','Staff'],['bronze','Bronze'],['argent','Argent'],['or','Or'],['spe','Spéciales']];
   return `<div class="kx-colh"><div class="seg">${F.map(([v,n])=>`<button class="${f===v?'on':''}" data-x="filtre" data-v="${v}">${n}</button>`).join('')}</div><span class="small mute">${CS.col.length} cartes · ${CS.col.filter(c=>c.t==='p').length} joueurs</span></div>
   <div class="kx-grid">${P.map(c=>`<div class="kx-gc${eq.has(c.u)?' eq':''}">${carteHtml(c,'m',`data-x="fiche" data-v="${c.u}" role="button" tabindex="0"`)}${eq.has(c.u)?'<span class="kx-tag">Dans l’équipe</span>':''}</div>`).join('')||'<p class="mute">Aucune carte ici. Ouvrez des packs !</p>'}</div>`}
+function cVObj(){cObjTick();const P=CS.passe,t=cNow(),nv=P.nv,dans=ms=>{const j=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mn=Math.floor(ms%36e5/6e4);return j?`${j} j ${h} h`:h?`${h} h ${mn} min`:`${mn} min`};
+  const fd=CWK0+(cJour(t)+1)*864e5,fw=CWK0+(cWk(t)+1)*CWKMS,fs=CWK0+(CS.sais+1)*CSAIS*CWKMS;
+  const pr=nv>=CPN?100:(P.xp-nv*CXPN)/CXPN*100;
+  const track=[...Array(CPN)].map((_,i)=>{const n=i+1,r=cPasseRec(n),st=n<=nv?'ok':n===nv+1?'cur':'';return `<li class="kx-pn ${st}${r.pk?' pk':''}"><span class="tiny">Niv. ${n}</span>${r.pk?`<span class="kx-pkm m-${r.pk}">${ic('shop',20)}</span>`:`<b>${r.cr.toLocaleString('fr-FR')}</b><span class="tiny">crédits</span>`}${r.pk?`<span class="tiny">${esc(cPk(r.pk).n)}</span>`:''}${n<=nv?`<i class="kx-ok">${ic('star',12)}</i>`:''}</li>`}).join('');
+  const liste=(L,D)=>L.map(o=>{const d=D.find(x=>x.id===o.id);return d?`<li class="kx-ob${o.ok?' ok':''}"><div><b>${esc(d.t)}</b><span class="tiny mute">+${d.xp} points de saison</span></div><div class="kx-obp"><span>${o.p}/${d.n}</span><i><u style="width:${o.p/d.n*100}%"></u></i></div></li>`:''}).join('');
+  return `<div class="kx-objs"><section class="kx-box kx-passe"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="ctag cy">Passe de saison · saison ${CS.sais-(CS.sais0||CS.sais)+1}</div><h2>Niveau ${nv}<span class="small mute">/${CPN}</span></h2></div>
+    <div class="kx-xp"><span class="small">${nv>=CPN?'Passe terminé !':`${P.xp-nv*CXPN}/${CXPN} points vers le niveau ${nv+1}`}</span><i><u style="width:${pr}%"></u></i><span class="tiny mute">Matchs aujourd’hui : ${P.j.xp}/${CXPJ} points · fin de saison dans ${dans(fs-t)}</span></div></div>
+    <ol class="kx-track">${track}</ol>
+    <p class="tiny mute">Chaque match rapporte des points de saison (victoire 120, défaite 60 ; défi entre amis 60 et 30), jusqu’à ${CXPJ} par jour. Les objectifs en rapportent en plus, sans limite. Les récompenses arrivent dès que le niveau est atteint ; le passe repart à zéro à chaque saison.</p></section>
+  <section class="kx-box"><div class="row" style="justify-content:space-between"><h2>Objectifs du jour</h2><span class="tiny mute">nouveaux dans ${dans(fd-t)}</span></div><ul class="kx-obl">${liste(CS.obj.d,CODJ)}</ul></section>
+  <section class="kx-box"><div class="row" style="justify-content:space-between"><h2>Objectifs de la semaine</h2><span class="tiny mute">nouveaux dans ${dans(fw-t)}</span></div><ul class="kx-obl">${liste(CS.obj.w,CODW)}</ul></section></div>`}
 function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
   const d=CS.div,pal=d>0?[...Array(CPAL)].map((_,i)=>`<span class="kx-pal${i<=CS.pal?' on':''}${i===0?' cp':''}" title="${i===0?'Point de contrôle':'Palier '+(i+1)}">${i===0?ic('lock',13):''}</span>`).join('')+`<span class="kx-pal up" title="Montée">${ic('arrow',14)}</span>`:'';
   const wk=cWk(cNow()),nx=CWK0+(wk+1)*CWKMS,rest=nx-cNow(),rj=Math.floor(rest/864e5),rh=Math.floor(rest%864e5/36e5),sw=wk-CS.sais*CSAIS+1;
@@ -310,7 +361,7 @@ function cFinView(){const m=CX.m,r=m.res,g=m.g;
   <div class="ctag ${r.win?'cy':''}">${m.mode==='ami'?'Défi entre amis':cDivN(m.adv&&CS.hist[0]?CS.hist[0].d:CS.div)}</div><h2 class="${r.win?'good':'bad'}">${r.win?'Victoire':'Défaite'} ${g.sc[0]} – ${g.sc[1]}${g.ot?' <span class="small mute">(prolongation)</span>':''}</h2>
   <p>Contre <b>${esc(m.adv.name)}</b>.${r.mvp?` Homme du match : <b>${esc(r.mvp)}</b>.`:''}</p>
   <table class="kx-tab"><tr><th>Joueur</th><th>Buts</th><th>Passes</th><th>Arrêts</th><th>Note</th></tr>${r.stats.map(s=>`<tr><td>${esc(s.n)}</td><td>${s.g}</td><td>${s.as}</td><td>${s.sv}</td><td>${s.rt.toFixed(1).replace('.',',')}</td></tr>`).join('')}</table>
-  <p class="kx-gain">+${r.gain.toLocaleString('fr-FR')} crédits</p>${r.msg.map(x=>`<p class="good"><b>${esc(x)}</b></p>`).join('')}
+  <p class="kx-gain">+${r.gain.toLocaleString('fr-FR')} crédits${r.xp?` · +${r.xp} points de saison`:''}</p>${r.msg.map(x=>`<p class="good"><b>${esc(x)}</b></p>`).join('')}
   <button class="go" data-x="apres" style="justify-content:center">Continuer ${ic('arrow',18)}</button></div></div>`;
   sizeCanvas();startDemo()}
 function cChoixModal(slot){const isP=slot[0]==='p'&&slot.length===2,i=isP?+slot[1]:-1;
@@ -354,5 +405,5 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
 document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerHTML||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&e.target.matches('[data-x][role=button]')){e.preventDefault();e.target.click();return}
   if(e.key==='Escape'){if(CX.open){CX.open.step<3?(clearTimeout(CX.open.tm),CX.open.step=9):CX.open=null;render()}else if(CX.view==='match')cFin();else if(CX.view==='fin'){CX.view='hub';CX.m=null;render()}else{UI.menu='main';render()}return}
-  if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+  if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-5]$/.test(e.key)){CX.tab=['equipe','packs','collec','jouer','obj'][+e.key-1];render()}},true);
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,tick:cTick,objEv:cObjEv,xp:cXp,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};

@@ -115,6 +115,31 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (r.saison[1] !== Math.min(10, r.saison[0] + 2)) throw new Error('fin de saison fausse : ' + JSON.stringify(r));
       await page.keyboard.press('Escape');
     });
+    await etape('Objectifs du jour et de la semaine, passe de saison', async () => {
+      const r = await page.evaluate(() => {
+        const C = CARTES.CS, sv = JSON.stringify(C);
+        CARTES.tick();
+        const out = {d: C.obj.d.length, w: C.obj.w.length};
+        // un même jour donne les mêmes objectifs
+        const ids = C.obj.d.map(o => o.id).join(); C.obj.dj = -1; CARTES.tick(); out.memes = C.obj.d.map(o => o.id).join() === ids;
+        // plafond des points de match par jour, puis niveaux du passe
+        C.passe = {sais: C.sais, xp: 0, nv: 0, j: C.passe.j}; C.passe.j.xp = 0;
+        let m = 0; for (let i = 0; i < 10; i++) m += CARTES.xp(120, true).n; out.plafond = m;
+        const sac = C.sac.length, cr = C.cr; CARTES.xp(3000, false); out.nv = C.passe.nv; out.recu = C.sac.length - sac + (C.cr > cr ? 1 : 0);
+        // un objectif se remplit et rapporte des points
+        const o = C.obj.d[0], xp0 = C.passe.xp;
+        for (let i = 0; i < 30; i++) CARTES.objEv({mode: i % 2 ? 'ami' : 'div', win: true, sc: [4, 0], chT: 9, bt: {bronze: 1, argent: 1}, serie: 3, promo: true, pack: 1});
+        out.fini = C.obj.d.every(x => x.ok) && C.obj.w.every(x => x.ok); out.gain = C.passe.xp > xp0;
+        UI.menu = 'multi'; CX.tab = 'obj'; try { render(); } catch (e) { out.err = e.message; } out.ui = document.querySelectorAll('.kx-pn').length + document.querySelectorAll('.kx-ob').length;
+        Object.assign(C, JSON.parse(sv)); cSave(); CX.tab = 'jouer'; render();
+        return out;
+      });
+      if (r.d !== 3 || r.w !== 5 || !r.memes) throw new Error('objectifs mal tirés : ' + JSON.stringify(r));
+      if (r.plafond !== 400) throw new Error('plafond de points par jour faux : ' + r.plafond);
+      if (r.nv !== 5 || r.recu < 3) throw new Error('niveaux du passe faux : ' + JSON.stringify(r));
+      if (!r.fini || !r.gain) throw new Error('objectifs jamais terminés : ' + JSON.stringify(r));
+      if (r.ui !== 38) throw new Error('écran des objectifs incomplet : ' + r.ui);
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
