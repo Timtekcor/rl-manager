@@ -128,6 +128,7 @@ function render(){
   if(!UI.menu&&UI.tab==='match')MUS.stop();else MUS.start();
   if(UI.menu){renderMenu();return}
   if(!S||!S.user){renderSetup();return}
+  guideMark();
   if(UI.tab==='match'){renderMatch();return}
   if(S.chomage){renderChomage();return}
   const u=U(),info=wk(S.week),unread=S.inbox.filter(m=>!m.read).length;
@@ -136,7 +137,7 @@ function render(){
   <div class="hstats"><div class="hs">Saison ${S.season} · semaine ${S.week+1}<b>${info.l}</b></div><div class="hs">Budget<b class="${S.budget<0?'bad':''}">${keur(S.budget)}</b></div><div class="hs hide-s">Réputation<b>${u.rep}</b></div><div class="hs hide-s">Points<b>${u.pts.ss}</b></div>
   <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil">${ic('home',18)} Menu</button>${profBtn()}${gearBtn()}<button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
   <nav class="side"><div class="lbl">Club</div>${TABS.map(([k,n,i],j)=>`${j===6?'<div class="lbl">Saison</div>':''}<button class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}" title="${n}">${ic(i)}<span class="t">${n}</span>${k==='home'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('')}</nav>
-  <main class="${R_LAST!==UI.tab?'enter':''}">${({home:vHome,squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,shop:vShop,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
+  <main class="${R_LAST!==UI.tab?'enter':''}">${({home:()=>guideCard()+vHome(),squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,shop:vShop,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
   R_LAST=UI.tab;
   if(UI.tab==='fin')drawFin();
   countUp();
@@ -155,6 +156,12 @@ function briefing(u){const out=[];
   const exp=u.roster.map(pl).filter(p=>p.ct&&p.ct.end<=S.season);if(exp.length===1){const p=exp[0];out.push({who:['Directeur sportif','var(--org)','Contrat'],t:`Le contrat de ${p.name} se termine cette saison`,b:`Salaire actuel ${keur(p.ct.sal)}/mois. Prolongez-le ou préparez son départ.`,btn:`<button class="btn s" data-a="renew1" data-id="${p.id}">Prolonger de 2 saisons à ${keur(renewSal(p))}/mois</button><button class="btn s g" data-a="player" data-id="${p.id}">Voir le joueur</button>`})}else if(exp.length)out.push({who:['Directeur sportif','var(--org)','Contrats'],t:`${exp.length} contrats se terminent cette saison`,b:exp.map(p=>`${p.name} (${keur(renewSal(p))}/mois)`).join(', ')+'. Prolongez de 2 saisons en un clic ceux que vous voulez garder.',btn:exp.slice(0,3).map(p=>`<button class="btn s" data-a="renew1" data-id="${p.id}">Prolonger ${esc(p.name)}</button>`).join('')})
   for(const m of S.inbox.filter(x=>!x.read||(x.act&&x.act.type==='offer'&&!x.act.done)).slice(0,3)){const offer=m.act&&m.act.type==='offer'&&!m.act.done;out.push({who:msgWho(m),t:m.title,b:m.body,btn:offer?`<button class="btn s" data-a="offerYes" data-id="${m.id}">Accepter ${keur(m.act.fee)}</button><button class="btn g s" data-a="offerNo" data-id="${m.id}">Refuser</button>`:`<button class="btn g s" data-a="read" data-id="${m.id}">Marquer comme lu</button>`})}
   return out.slice(0,5)}
+/* premiers pas guidés (#76) : 5 étapes cochées toutes seules quand le joueur ouvre l'écran */
+const GUIDE=[['squad','Effectif','Découvrez vos joueurs : notes, rôles, contrats.','squad'],['tac','Tactique','Choisissez le tempo, le pressing et le style de jeu.','tac'],['train','Entraînement','Donnez un focus à chaque joueur pour le faire progresser.','bolt'],['match','Premier match','Cliquez sur Continuer jusqu’au premier Open, puis regardez le match en direct.','comp'],['fin','Finances','Surveillez le budget : salaires, sponsors et gains de match.','fin']];
+function guideMark(){const g=S.guide;if(!g||g.off)return;const k=UI.tab;if(k==='match'&&!(S.event&&userMatch()))return;if(GUIDE.some(x=>x[0]===k)&&!g.done[k]){g.done[k]=1;save()}}
+function guideCard(){const g=S.guide;if(!g||g.off)return '';const n=GUIDE.filter(x=>g.done[x[0]]).length,fini=n===GUIDE.length;
+  return `<div class="card" style="margin-bottom:16px"><div class="ch">${ic('star',18)}<h3>Premiers pas</h3><span class="sp"></span><span class="tiny mute">${n}/${GUIDE.length}</span><button class="btn g s" data-a="guideOff" style="margin-left:10px">${fini?'Fermer':'Masquer le guide'}</button></div>
+  ${fini?'<p class="small">Bravo, vous connaissez l’essentiel ! Visez maintenant l’objectif du propriétaire.</p>':`<div class="guide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">${GUIDE.map(([k,t,d,i],j)=>{const ok=g.done[k];return `<div class="kp" style="align-items:flex-start;${ok?'opacity:.55':''}"><div class="ki">${ok?'✓':ic(i,20)}</div><div style="flex:1"><b style="font-size:15px">${j+1}. ${t}</b><span style="display:block;margin:4px 0 8px">${d}</span>${ok?'<span class="tiny good">Fait</span>':k==='match'?'':`<button class="btn s" data-a="tab" data-v="${k}">Ouvrir</button>`}</div></div>`}).join('')}</div>`}</div>`}
 function vHome(){
   const u=U(),info=wk(S.week),syn=trioSyn(u),m=userMatch();const n=nextInfo();
   const rows=Object.values(S.teams).filter(t=>t.region===u.region).sort((a,b)=>b.pts.ss-a.pts.ss||b.rep-a.rep);

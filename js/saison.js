@@ -160,6 +160,7 @@ function startCareer(tid,opts){
   S.budget=t.budget;S.board={conf:60,obj:objFor(t.rep)};S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
   newsAdd(`Bienvenue chez ${t.name}`,`Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.`);
   newsAdd('Conseil de votre entraîneur',`Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.`);
+  S.guide={done:{}};
   UI.tab='home';save();render();
 }
 
