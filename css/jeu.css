@@ -559,3 +559,6 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .trn3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.trnb{flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-left:3px solid var(--sc);height:auto}
 @media (max-width:600px){.trn3{grid-template-columns:1fr}.st3{grid-template-columns:90px minmax(0,1fr) 28px}}
 .pc.click{cursor:pointer}.pc.click:hover .pn{text-decoration:underline}
+/* objectif du propriétaire (#214) */
+.obj-st{font-size:12px}.obj-st.good{color:var(--good)}.obj-st.warn{color:var(--warn)}.obj-st.bad{color:var(--bad)}
+.obj-risk{display:flex;align-items:center;gap:5px;font-weight:600}

@@ -228,6 +228,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     goEvent:()=>{UI.tab=userMatch()?'match':'comp';if(UI.tab==='comp'&&S.event&&!userMatch()){progressEvent();save()}render()},
     read:()=>{const m=S.inbox.find(x=>x.id===id);if(m&&!m.read){m.read=true;save();render()}},
     offerYes:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){S.budget+=m.act.fee;finLog(`Vente de ${p.name}`,m.act.fee);b.budget-=m.act.fee;sign(p,b,ask(p),S.season+2);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
+    mgrOui:()=>contratRepondre(id,true),
+    mgrNon:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : quitter le club';return}contratRepondre(id,false)},
     offerNo:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid);if(p&&p.amb>13){p.mor=clamp(p.mor-10,5,100);toast(`${p.name} est déçu de rester.`)}m.act.done=true;m.read=true;save();render()},
     trnPick:()=>trnModal(id),
     trnGo:()=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
