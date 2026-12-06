@@ -501,3 +501,18 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .rx-ap .gx-stats b{font-size:17px}
 @media(max-width:1100px){.rx{grid-template-columns:minmax(0,1fr)}.rx-ap{position:static}.rx-t{max-height:420px}}
 @media(prefers-reduced-motion:reduce){.rx-ap{animation:none}}
+/* === TACTIQUE ET STAFF (#162) : terrain au centre, postes en cartes, marché avec aperçu === */
+.tx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.tx-terrain{position:sticky;top:calc(var(--hdr-h,0px) + 64px)}
+.tx-terrain .minip{aspect-ratio:16/10}
+.tx-plan .seg{flex-wrap:wrap}
+.sx-postes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sx-poste{display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--ligne);border-radius:14px;padding:14px;border-top:3px solid var(--accent)}
+.sx-poste.vac{border-top-color:var(--ligne);border-style:dashed;background:var(--s1)}
+.sx-poste>.row{margin-top:auto!important}
+.sx-imp{display:grid;gap:4px}
+@media(max-width:1250px){.tx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tx-terrain{grid-column:1/-1;grid-row:1;position:static}.sx-postes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.tx,.sx-postes{grid-template-columns:minmax(0,1fr)}}
+.tx .scroll select{max-width:180px;font-size:14px;padding-top:6px;padding-bottom:6px}
+.tx .scroll td{padding-left:4px;padding-right:4px}
+.rx-h h2{font-size:24px;overflow-wrap:anywhere}
