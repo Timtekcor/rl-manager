@@ -50,8 +50,14 @@ fs.mkdirSync(CAPTURES, {recursive: true});
 
     await etape('Une carrière démarre', async () => {
       await page.locator('input').first().fill('Test auto');
+      // Création en 4 étapes : manager, club, offre du président, signature du contrat.
+      await page.getByRole('button', {name: /Choisir un club/}).click();
       await page.getByRole('button', {name: /Réputation/}).first().click();
-      await page.getByRole('button', {name: 'Commencer la carrière'}).click();
+      await page.getByRole('button', {name: /Rencontrer le président/}).click();
+      await page.getByRole('button', {name: /Demander un meilleur salaire/}).click();
+      await page.getByRole('button', {name: /Accepter l’offre/}).click();
+      await page.getByRole('button', {name: /Signer le contrat/}).click();
+      await page.getByRole('button', {name: /Commencer la carrière/}).click();
       await page.waitForFunction(() => RLM.S && RLM.S.user, null, {timeout: 10000});
     });
 
