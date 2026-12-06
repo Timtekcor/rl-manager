@@ -106,6 +106,11 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .pflogos button:hover{border-color:var(--s4);transform:translateY(-2px)}
 .pflogos button.on{border-color:var(--org);color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--org) 35%,transparent),0 6px 18px #0006}
 .pfhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+/* liste d'amis : widget en bas à droite */
+#amis{position:fixed;right:16px;bottom:16px;z-index:25;display:grid;justify-items:end;gap:10px}
+#amis .amb{box-shadow:0 8px 24px #0008}#amis .amb .n{background:var(--org);color:#111;border-radius:10px;font-size:12px;padding:0 7px;font-weight:700}
+.amp{width:min(320px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--s1);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px #000a;padding:14px;display:grid;gap:12px}
+.amp input{min-width:0;flex:1}.amr{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid #ffffff0b}.amr:last-child{border-bottom:0}.amr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .msg{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid #ffffff0b;cursor:pointer}
 .msg:last-child{border-bottom:0}
 .msg .mi{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--s3);color:var(--mute)}
@@ -252,6 +257,7 @@ tr.moved td{animation:pulseRow 1.6s ease-out}
 <body>
 <div id="app"></div>
 <div id="modal"></div>
+<div id="amis"></div>
 <script>
 {
 'use strict';
@@ -739,13 +745,14 @@ const PLOGO=[
  ['Néon','#b46cff','#160a28',A=>`<path d="${starP(5,12,5)}" fill="none" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="20" cy="20" r="3" fill="#fff"/>`],
  ['Turbo','#00d1d1','#06201f',A=>`<path d="M8 25a12 12 0 0 1 24 0" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/><path d="M20 25l6.5-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="25" r="2.6" fill="#fff"/><path d="M11 30h18" stroke="${A}" stroke-width="2" stroke-linecap="round" opacity=".6"/>`],
  ['Flamme','#ff6a1f','#2a0e06',A=>`<path d="M20 6c4.5 5 9 8.5 9 15a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.4 1.2 5.4 3.4 5.6C18 13.6 18.8 9.5 20 6z" fill="${A}"/><path d="M20.5 19c2 2.3 3.6 3.6 3.6 6.2a4.1 4.1 0 0 1-8.2 0c0-2.3 2.4-3.8 4.6-6.2z" fill="#ffd76a"/>`]];
-const PROF=(()=>{const d={logo:0,w:0,l:0,gw:0,gl:0,bp:0,bc:0};try{return Object.assign(d,JSON.parse(localStorage.getItem('rlm_prof'))||{})}catch(e){return d}})();
+const PROF=(()=>{const d={ps:'',logo:0,w:0,l:0,gw:0,gl:0,bp:0,bc:0};try{return Object.assign(d,JSON.parse(localStorage.getItem('rlm_prof'))||{})}catch(e){return d}})();
 function profSave(){try{localStorage.setItem('rlm_prof',JSON.stringify(PROF))}catch(e){}}
 function plogo(i,s=40){const [n,A,B,sym]=PLOGO[i]||PLOGO[0];return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="Logo ${n}"><path d="${CSHAPE.hex}" fill="${B}" stroke="${A}" stroke-width="2.2"/>${sym(A)}</svg>`}
 /* une série jouée par l'équipe du joueur = un match ; sc[0] = buts du joueur dans chaque manche */
 function profRecord(games,won){if(won)PROF.w++;else PROF.l++;for(const sc of games){PROF.bp+=sc[0];PROF.bc+=sc[1];if(sc[0]>sc[1])PROF.gw++;else PROF.gl++}profSave()}
 function profHtml(){const m=PROF.w+PROF.l,avg=m?(PROF.bp/m).toFixed(1).replace('.',','):'0',pct=m?Math.round(PROF.w/m*100):0,kp=(i,v,n,c='')=>`<div class="kp"><div class="ki">${ic(i)}</div><div><b class="${c}">${v}</b><span>${n}</span></div></div>`;
   return `<div class="pfhead">${plogo(PROF.logo,84)}<div><div class="tiny mute">Votre logo</div><div class="d" style="font-size:24px;font-weight:700">${esc(PLOGO[PROF.logo][0])}</div><div class="small mute">${m?`${m} match${m>1?'s':''} joué${m>1?'s':''} · ${pct} % de victoires`:'Aucun match joué pour l’instant'}</div></div></div>
+  <label class="f">Votre pseudo (pour la liste d’amis)<input type="text" id="pfps" maxlength="16" value="${esc(PROF.ps)}" placeholder="Ex. : Turbo_77" aria-label="Votre pseudo"></label>
   <div><div class="small mute" style="margin-bottom:6px">Choisir un logo</div><div class="pflogos">${PLOGO.map((x,i)=>`<button type="button" class="${i===PROF.logo?'on':''}" data-a="profLogo" data-v="${i}" aria-pressed="${i===PROF.logo}">${plogo(i,46)}${esc(x[0])}</button>`).join('')}</div></div>
   ${profCrests()}
   <div><div class="small mute" style="margin-bottom:6px">Statistiques de carrière</div><div class="kpis">${kp('star',PROF.w,'Matchs gagnés','good')}${kp('swap',PROF.l,'Matchs perdus','bad')}${kp('target',avg,'Buts en moyenne par match')}${kp('bolt',PROF.bp,'Buts au total')}</div>
@@ -756,6 +763,23 @@ function profCrests(){if(!S||!S.user||!U())return `<div class="small mute">Écus
   return `<div><div class="small mute" style="margin-bottom:6px">Écusson du club</div><div class="pflogos">${b('',ow,'D’origine')}${real.map(t=>b(t.id,t,t.name)).join('')}${fict.map(t=>b(t.id,t,t.name)).join('')}</div><div class="tiny mute" style="margin-top:6px">Écussons maison inspirés des clubs (dessins originaux, pas les logos officiels). Le choix est gardé dans la sauvegarde de la carrière.</div></div>`}
 function profModal(){modal(`<div style="padding:20px 22px;position:relative;display:grid;gap:16px"><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button><h2>Profil</h2>${profHtml()}</div>`)}
 const profBtn=s=>`<button type="button" class="btn g pfbtn${s?' s':''}" data-a="profModal" title="Profil" aria-label="Profil">${plogo(PROF.logo,s?24:30)} Profil</button>`;
+/* ---------- liste d'amis (widget en bas à droite) : gardée dans le navigateur pour l'instant, un service en ligne pourra la remplacer plus tard ---------- */
+const AMIS=(()=>{try{const a=JSON.parse(localStorage.getItem('rlm_amis'));return Array.isArray(a)?a.filter(f=>f&&typeof f.ps==='string'):[]}catch(e){return []}})();
+function amisSave(){try{localStorage.setItem('rlm_amis',JSON.stringify(AMIS))}catch(e){}}
+const psOk=s=>/^[\p{L}\p{N}_.-]{3,16}$/u.test(s),PSERR='Pseudo : 3 à 16 caractères (lettres, chiffres, _ . -).';
+function amisW(){const w=$('#amis');if(!w)return;if(!UI.menu&&UI.tab==='match'){w.innerHTML='';return}
+  const row=f=>`<div class="amr">${plogo(hsh(f.ps.toLowerCase())%PLOGO.length,30)}<b>${esc(f.ps)}</b><button type="button" class="btn g s" data-a="amisDel" data-v="${esc(f.ps)}" title="Retirer" aria-label="Retirer ${esc(f.ps)}">✕</button></div>`;
+  w.innerHTML=`${UI.amis?`<div class="amp" role="dialog" aria-label="Liste d’amis">
+  <div class="row" style="gap:10px">${plogo(PROF.logo,40)}<div style="flex:1;min-width:0"><b>${PROF.ps?esc(PROF.ps):'Sans pseudo'}</b><div class="tiny mute">${PROF.ps?'Votre profil':'<button type="button" class="btn g s" data-a="profModal">Choisir un pseudo</button>'}</div></div>${S&&S.user&&U()?crest(U(),32):''}</div>
+  <form id="amisf" class="row" style="gap:6px"><input type="text" id="amisq" maxlength="16" placeholder="Pseudo d’un ami" aria-label="Pseudo de l’ami à ajouter" autocomplete="off"><button class="btn s">Ajouter</button></form>
+  <div>${AMIS.length?AMIS.map(row).join(''):'<div class="small mute">Aucun ami pour l’instant. Ajoutez-en un avec son pseudo.</div>'}</div>
+  <div class="tiny mute">Liste gardée sur cet ordinateur. Les amis en ligne arriveront plus tard.</div></div>`:''}
+  <button type="button" class="btn g amb" data-a="amisTog" aria-expanded="${!!UI.amis}">${ic('squad',18)} Liste d’amis <span class="n">${AMIS.length}</span></button>`}
+function amisAdd(raw){const p=raw.trim(),k=p.toLowerCase();if(!psOk(p)){toast(PSERR);return}
+  if(PROF.ps&&PROF.ps.toLowerCase()===k){toast('C’est votre propre pseudo.');return}
+  if(AMIS.some(f=>f.ps.toLowerCase()===k)){toast(`${p} est déjà dans vos amis.`);return}
+  if(AMIS.length>=50){toast('50 amis au maximum.');return}
+  AMIS.push({ps:p,t:Date.now()});AMIS.sort((a,b)=>a.ps.localeCompare(b.ps));amisSave();amisW();$('#amisq').focus();toast(`${p} ajouté à vos amis.`)}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 const vc=v=>v>17?'v5':v>14?'v4':v>10?'v3':v>5?'v2':'v1';
 const obc=o=>o>=85?'g':o>=72?'s':'b';
@@ -806,7 +830,7 @@ const PROFL=['Méca','Aérien','Tir','Défense','Collectif','Mental'];
 function setClub(){const u=S&&S.user?U():null;const r=document.documentElement.style;if(u){r.setProperty('--club',u.col[0]);r.setProperty('--club2',u.col[1])}}
 let R_LAST='';
 function render(){
-  stopDemo();setClub();
+  stopDemo();setClub();amisW();
   if(!UI.menu&&UI.tab==='match')MUS.stop();else MUS.start();
   if(UI.menu){renderMenu();return}
   if(!S||!S.user){renderSetup();return}
@@ -1951,7 +1975,7 @@ function startDemo(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').
   DEMO.raf=requestAnimationFrame(lp)}
 
 /* ---------- events ---------- */
-document.addEventListener('submit',e=>{if(e.target.id==='setup'){e.preventDefault();const st=UI.setup;startCareer(st.tid,{man:$('#sman').value.trim()||'Manager',name:$('#sname').value.trim()})}});
+document.addEventListener('submit',e=>{if(e.target.id==='amisf'){e.preventDefault();amisAdd($('#amisq').value);return}if(e.target.id==='setup'){e.preventDefault();const st=UI.setup;startCareer(st.tid,{man:$('#sman').value.trim()||'Manager',name:$('#sname').value.trim()})}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='vol'){SND.init();SND.setVol(t.value/100);$('#volv').textContent=t.value+' %';SND.tone(660,660,.12,.2)}if(t.id==='sman')UI.setup.man=t.value;if(t.id==='sname')UI.setup.name=t.value});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;const u=S&&S.user?U():null;
   if(c==='role'){u.role[t.dataset.id]=t.value;save();render()}
@@ -1959,9 +1983,10 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)retu
   else if(c==='focus'){if(t.value)S.focus[t.dataset.id]=t.value;else delete S.focus[t.dataset.id];save()}
   else if(c==='scoutReg'){S.staff[t.dataset.id].reg=t.value;save()}
   else if(c==='f'){const k=t.dataset.k;UI.f[k]=t.type==='checkbox'?t.checked:k==='age'?+t.value:t.value;render();if(k==='q'){const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='pfps')return;const v=t.value.trim();if(v&&!psOk(v)){toast(PSERR);t.value=PROF.ps;return}PROF.ps=v;profSave();amisW();if(v)toast('Pseudo enregistré.')});
 const optRf=()=>$('#modal').innerHTML?optModal():render();
 document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
   if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
@@ -1971,6 +1996,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     tab:()=>{if(UI.tab==='match'){M.live=M.stage!=='live'&&M.live;if(M.stage==='live'){cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()}}UI.tab=v;render()},
     advance:()=>advance(),
     profModal:()=>profModal(),
+    amisTog:()=>{UI.amis=!UI.amis;amisW();if(UI.amis)$('#amisq').focus()},
+    amisDel:()=>{const i=AMIS.findIndex(f=>f.ps===v);if(i>=0){AMIS.splice(i,1);amisSave();amisW()}},
     profCrest:()=>{if(!S||!S.user)return;S.ck=v||null;save();if($('#modal').innerHTML){profModal();if(!UI.menu&&UI.tab!=='match')render()}else render()},
     profLogo:()=>{PROF.logo=+v;profSave();if($('#modal').innerHTML){profModal();if(!UI.menu&&S&&S.user&&UI.tab!=='match')render()}else render()},
     goEvent:()=>{UI.tab=userMatch()?'match':'comp';if(UI.tab==='comp'&&S.event&&!userMatch()){progressEvent();save()}render()},
