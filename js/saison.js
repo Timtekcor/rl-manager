@@ -176,7 +176,7 @@ function startCareer(tid,opts){
   S.budget=t.budget;S.board={conf:clamp(opts.conf??60,15,70),obj:objFor(t.rep)};if(opts.contrat)S.contrat=opts.contrat;S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
   newsAdd(`Bienvenue chez ${t.name}`,`${S.contrat?`Contrat signé : ${S.contrat.dur} saison${S.contrat.dur>1?'s':''}, ${String(S.contrat.sal).replace('.',',')} k€ par mois. `:''}Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.`);
   newsAdd('Conseil de votre entraîneur',`Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.`);
-  S.guide={done:{}};
+  S.guide={done:{}};S.tuto={e:0,fini:false,vus:{}};
   UI.tab='home';save();render();
 }
 
