@@ -7,6 +7,10 @@
 #   - la PR ne touche pas au dossier .github/ (ces règles-ci restent
 #     validées à la main par Tim) ;
 #   - le « Test du jeu » (test-jeu.yml) est vert sur le dernier commit ;
+#   - la PR n'a pas l'étiquette « majeur » et ne touche ni au moteur de
+#     match ni à l'économie (règle 3 de CLAUDE.md). Les zones surveillées
+#     sont listées dans .github/scripts/zones-sensibles.js ; si l'une
+#     change, la PR reçoit l'étiquette « majeur » et attend Tim ;
 #   - fusion classique (merge commit), comme les fusions faites à la main.
 #
 # Quand ça tourne : à chaque ouverture ou mise à jour d'une PR (via
@@ -38,7 +42,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  checks: read   # lire le résultat du « Test du jeu » avec le jeton du workflow
+  checks: read          # lire le résultat du « Test du jeu »
+  contents: read        # lire le script des zones sensibles sur main
+  pull-requests: write  # étiquette « majeur » et commentaire
+  issues: write
 
 concurrency:
   group: fusion-auto
@@ -49,6 +56,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: fusion-auto
     steps:
+      # Toujours main : jamais de code venant d'une PR ici (le jeton est lisible).
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - name: Valider et fusionner les PR sans conflit
         env:
           GH_TOKEN: ${{ secrets.FUSION_TOKEN }}
@@ -80,6 +93,11 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
+            if gh api "repos/$REPO/issues/$n/labels" --jq '.[].name' | grep -qx 'majeur'; then
+              echo "::notice title=PR #$n non fusionnée::Étiquette « majeur » : Tim doit la valider à la main."
+              echo "::endgroup::"; continue
+            fi
+
             # GitHub calcule « mergeable » en arrière-plan : on attend sa réponse.
             mergeable=null
             for essai in 1 2 3 4 5 6; do
@@ -95,6 +113,25 @@ jobs:
             if [ "$mergeable" != "true" ]; then
               echo "::notice title=PR #$n en attente::Conflit avec main (ou calcul pas fini) : pas de fusion. Elle sera retentée après correction."
               echo "::endgroup::"; continue
+            fi
+
+            # Moteur de match ou économie modifiés ? On compare index.html au point de départ de la PR.
+            # Les deux versions sont lues comme du texte par le script de main.
+            if gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qx 'index.html'; then
+              base="$(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/compare/main...$sha" --jq .merge_base_commit.sha)"
+              GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$base" >/tmp/avant.html \
+                && GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$sha" >/tmp/apres.html \
+                || { echo "::warning title=PR #$n::index.html illisible : pas de fusion."; echo "::endgroup::"; continue; }
+              zones="$(node .github/scripts/zones-sensibles.js /tmp/avant.html /tmp/apres.html)" \
+                || { echo "::warning title=PR #$n::Contrôle des zones sensibles en erreur : pas de fusion."; echo "::endgroup::"; continue; }
+              if [ -n "$zones" ]; then
+                echo "$zones"
+                GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/issues/$n/labels" -f 'labels[]=majeur' >/dev/null || true
+                corps="$(printf 'Fusion automatique suspendue : cette PR touche au moteur de match ou à l'"'"'économie (règle 3 de CLAUDE.md). Tim doit la valider.\n\nZones modifiées :\n%s\n' "$(sed 's/^/- /' <<<"$zones")")"
+                GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/issues/$n/comments" -f body="$corps" >/dev/null || true
+                echo "::notice title=PR #$n non fusionnée::Moteur ou économie modifiés : étiquette « majeur », Tim valide."
+                echo "::endgroup::"; continue
+              fi
             fi
 
             test="$(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/commits/$sha/check-runs?check_name=Test%20du%20jeu&per_page=100" \
