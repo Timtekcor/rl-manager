@@ -199,7 +199,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     stid:()=>{UI.setup.tid=id;render()},
     save:()=>{save();toast('Partie sauvegardée.')},
     export:()=>{save();const txt=JSON.stringify(S);navigator.clipboard?.writeText(txt).then(()=>toast('Code copié. Gardez-le dans un fichier texte.'),()=>{const ta=$('#imp');ta.value=txt;ta.select();toast('Copie bloquée : le code est dans le champ, copiez-le à la main.')})},
-    import:()=>{try{const o=JSON.parse($('#imp').value);if(!o||o.v!==1||!o.user)throw 0;S=o;seed=o.seed||seed;save();UI.tab='home';render();toast('Partie chargée.')}catch(_){toast('Code de sauvegarde invalide.')}},
+    import:()=>{chargerPartie($('#imp').value)},
+    dlsave:()=>{save();const d=new Date(),j=n=>String(n).padStart(2,'0');const nom=`rl-manager-${(U().name||'partie').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${d.getFullYear()}${j(d.getMonth()+1)}${j(d.getDate())}.json`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Fichier de sauvegarde téléchargé : '+nom)},
     reset:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : tout effacer';return}try{localStorage.removeItem(KEY)}catch(_){}S=null;UI.setup={reg:'EU',tid:null,man:'',name:''};render()},
   };
   (H[a]||(()=>{}))();

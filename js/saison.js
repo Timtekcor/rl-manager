@@ -148,5 +148,7 @@ function startCareer(tid,opts){
 /* ---------- save ---------- */
 function save(){S.seed=seed;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===1&&o.user){S=o;seed=o.seed||seed;realify();return true}}}catch(e){}return false}
+/* charge une partie depuis un code ou un fichier de sauvegarde (#77) */
+function chargerPartie(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1||!o.user)throw 0;S=o;seed=o.seed||seed;realify();save();UI.tab='home';render();toast('Partie chargée.');return true}catch(_){toast('Sauvegarde invalide : ce fichier ou ce code ne vient pas de RL Manager.');return false}}
 window.claude?.hot?.snapshot?.(()=>S?(S.seed=seed,S):null);
 
