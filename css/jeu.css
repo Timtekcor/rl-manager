@@ -553,3 +553,9 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .tuto-bt .go{padding:8px 16px;font-size:15px}
 .tuto-agir{display:inline-flex;align-items:center;gap:6px;font:700 14px 'Chakra Petch';color:var(--cy);text-transform:uppercase;letter-spacing:.04em}
 @media(prefers-reduced-motion:reduce){#tuto .tuto-spot,#tuto .tuto-bulle,.tuto-prog i{transition:none;animation:none}}
+/* Stats de la fiche joueur et entraînement ciblé */
+.stats3{display:grid;gap:9px}.st3{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr) 30px;gap:10px;align-items:center;font-size:13.5px}.st3 .bar{height:9px}.st3 b{text-align:right}
+.st3t{font-size:11px;padding:1px 6px;margin-left:4px}
+.trn3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.trnb{flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-left:3px solid var(--sc);height:auto}
+@media (max-width:600px){.trn3{grid-template-columns:1fr}.st3{grid-template-columns:90px minmax(0,1fr) 28px}}
+.pc.click{cursor:pointer}.pc.click:hover .pn{text-decoration:underline}
