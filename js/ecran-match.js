@@ -220,6 +220,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
   if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
   const H={
     skinBuy:()=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
+    skSel:()=>{UI.skSel=id;render()},vhSel:()=>{UI.vhSel=+v;render()},
     skinEq:()=>{SH().eq=id||null;save();render()},
     vehBuy:()=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(S.budget<c.prix){toast('Budget du club insuffisant.');return}S.budget-=c.prix;finLog(`Concession : ${c.n} pour ${p.name}`,-c.prix);(p.vg||(p.vg=[])).push(i);p.vh=i;save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
     vehEq:()=>{const p=pl(id),i=+v;if(!p||p.team!==S.user||!vehOwn(p,i))return;p.vh=i;save();render()},
