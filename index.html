@@ -1169,23 +1169,39 @@ function fieldLines(x,W,H,em){const {FX,FZ}=A3;const px=v=>(v/FX+1)/2*W,pz=v=>(v
   x.strokeStyle=em?'#fff':'rgba(255,255,255,.85)';x.lineWidth=7;x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,H);x.stroke();x.beginPath();x.arc(W/2,H/2,H*.17,0,7);x.stroke();
   x.lineWidth=5;for(const sd of [-1,1]){x.strokeStyle=em?(sd<0?'#7fb6ff':'#ffb070'):(sd<0?'rgba(150,205,255,.85)':'rgba(255,195,130,.85)');x.beginPath();x.rect(sd<0?0:W-px(-FX+14),pz(-16),px(-FX+14),pz(16)-pz(-16));x.stroke();x.beginPath();x.arc(sd<0?px(-FX+14):W-px(-FX+14),H/2,H*.09,sd<0?-Math.PI/2:Math.PI/2,sd<0?Math.PI/2:Math.PI*1.5);x.stroke()}
   x.fillStyle=em?'#fff':'rgba(255,255,255,.8)';x.beginPath();x.arc(W/2,H/2,10,0,7);x.fill()}
+// hexagon cells in a band along the field edge (b px wide), drawn by cell(cx,cy,r,f) where f=0 at the edge … 1 inside
+function hexBand(W,H,b,r,cell){const h=r*Math.sqrt(3);for(let c=-1;c*r*1.5<W+r;c++)for(let row=-1;row*h<H+h;row++){const cx=c*r*1.5,cy=row*h+(c%2?h/2:0);const d=Math.min(cx,W-cx,cy,H-cy);if(d>b)continue;cell(cx,cy,r,Math.max(0,d)/b)}}
+function hexPath(x,cx,cy,r){x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath()}
 function fieldTex(o={}){const W=2048,H=1640,st=o.stripe||.07;return cvs(W,H,(x)=>{
   x.fillStyle=o.grass||'#24502f';x.fillRect(0,0,W,H);
   // subtle team tint per half
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(40,110,210,.22)');g.addColorStop(.46,'rgba(40,110,210,0)');g.addColorStop(.54,'rgba(230,120,30,0)');g.addColorStop(1,'rgba(230,120,30,.2)');x.fillStyle=g;x.fillRect(0,0,W,H);
-  // mowing stripes
-  for(let i=0;i<20;i++){x.fillStyle=i%2?`rgba(255,255,235,${st*.7})`:`rgba(0,20,0,${st})`;x.fillRect(i*W/20,0,W/20,H)}
-  // grass grain
-  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<140000;i++){const l=r();x.fillStyle=l<.5?`rgba(150,215,140,${r()*.07})`:`rgba(0,12,0,${r()*.09})`;x.fillRect(r()*W,r()*H,1.5,2.5)}
+  // mowing stripes with soft edges, plus a fainter cross cut for a checkered lawn
+  const N=20,sw=W/N;for(let i=0;i<N;i++){const gg=x.createLinearGradient(i*sw,0,(i+1)*sw,0),c=i%2?`255,255,235,${st*.8}`:`0,20,0,${st*1.1}`;gg.addColorStop(0,`rgba(${c.replace(/,[^,]*$/,',0')})`);gg.addColorStop(.12,`rgba(${c})`);gg.addColorStop(.88,`rgba(${c})`);gg.addColorStop(1,`rgba(${c.replace(/,[^,]*$/,',0')})`);x.fillStyle=gg;x.fillRect(i*sw,0,sw,H)}
+  for(let j=0;j<16;j++)if(j%2){x.fillStyle=`rgba(255,255,235,${st*.3})`;x.fillRect(0,j*H/16,W,H/16)}
+  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+  // grass blades: short slanted strokes, dark base and light tip, written straight into the pixels
+  {const im=x.getImageData(0,0,W,H),d=im.data;for(let i=0;i<W*H;i+=1){const k=i*4,n=(r()-.5)*14;d[k]+=n;d[k+1]+=n*1.2;d[k+2]+=n}
+   for(let b=0;b<420000;b++){let px=r()*W,py=r()*H;const L=4+r()*7|0,sl=(r()-.5)*.7,lt=r()<.55,amp=lt?18+r()*26:-(14+r()*22),hue=r();for(let t=0;t<L;t++){const xi=px|0,yi=py|0;if(xi<0||yi<0||xi>=W||yi>=H)break;const k=(yi*W+xi)*4,f=lt?t/L:1-t/L;d[k]+=amp*f*(.75+hue*.3);d[k+1]+=amp*f*(1.1+hue*.25);d[k+2]+=amp*f*.55;px+=sl;py-=1}}
+   x.putImageData(im,0,0)}
   if(o.frost){for(let i=0;i<60000;i++){x.fillStyle=`rgba(235,245,255,${r()*.16})`;x.fillRect(r()*W,r()*H,2,2)}const e=W*.06;for(const [x0,y0,x1,y1,rx,ry,rw,rh] of [[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const gg=x.createLinearGradient(x0,y0,x1,y1);gg.addColorStop(0,'rgba(240,247,255,.75)');gg.addColorStop(1,'rgba(240,247,255,0)');x.fillStyle=gg;x.fillRect(rx,ry,rw,rh)}}
   if(o.wet)for(let i=0;i<70;i++){const px=r()*W,py=r()*H,rr=40+r()*160,gg=x.createRadialGradient(px,py,0,px,py,rr);gg.addColorStop(0,'rgba(0,6,12,.28)');gg.addColorStop(1,'rgba(0,6,12,0)');x.fillStyle=gg;x.fillRect(px-rr,py-rr,rr*2,rr*2)}
+  // hexagon turf panels along the walls, fading into the grass
+  hexBand(W,H,W*.06,30,(cx,cy,rr,f)=>{const a=(1-f)*(1-f);const blue=cx<W/2;hexPath(x,cx,cy,rr*.9);x.fillStyle=`rgba(${blue?'8,22,40':'40,20,6'},${.55*a})`;x.fill();x.lineWidth=3;x.strokeStyle=`rgba(${blue?'120,180,255':'255,180,110'},${.45*a})`;x.stroke()});
   fieldLines(x,W,H,false);
   x.globalAlpha=.12;x.fillStyle='#fff';x.font=`700 ${H*.12}px "Chakra Petch",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('RL',W/2,H/2);x.globalAlpha=1;
   // ambient occlusion toward the walls
   const e=W*.035;for(const [x0,y0,x1,y1,rx,ry,rw,rh] of [[0,0,e,0,0,0,e,H],[W,0,W-e,0,W-e,0,e,H],[0,0,0,e,0,0,W,e],[0,H,0,H-e,0,H-e,W,e]]){const gg=x.createLinearGradient(x0,y0,x1,y1);gg.addColorStop(0,'rgba(0,0,0,.5)');gg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gg;x.fillRect(rx,ry,rw,rh)}
   const vg=x.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,W*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.3)');x.fillStyle=vg;x.fillRect(0,0,W,H)})}
-function lineTex(){return cvs(2048,1640,(x,W,H)=>{x.fillStyle='#000';x.fillRect(0,0,W,H);fieldLines(x,W,H,true)})}
-function grainTex(){return cvs(256,256,(x,W,H)=>{const d=x.createImageData(W,H);let s=3;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<W*H;i++){const yy=(i/W|0),v=120+r()*110*(yy%3?1:.6);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}x.putImageData(d,0,0)})}
+function lineTex(){return cvs(2048,1640,(x,W,H)=>{x.fillStyle='#000';x.fillRect(0,0,W,H);
+  // faint glowing seams on the hexagon panels, then a bright team-colour line where the panels meet the grass
+  const b=W*.06;hexBand(W,H,b,30,(cx,cy,rr,f)=>{hexPath(x,cx,cy,rr*.9);x.lineWidth=3;x.strokeStyle=`rgba(${cx<W/2?'70,150,255':'255,150,60'},${.5*(1-f)})`;x.stroke()});
+  x.lineWidth=6;for(const blue of [1,0]){x.strokeStyle=blue?'#5aa8ff':'#ffa04a';x.beginPath();if(blue){x.moveTo(W/2,b);x.lineTo(b,b);x.lineTo(b,H-b);x.lineTo(W/2,H-b)}else{x.moveTo(W/2,b);x.lineTo(W-b,b);x.lineTo(W-b,H-b);x.lineTo(W/2,H-b)}x.stroke()}
+  fieldLines(x,W,H,true)})}
+function grainTex(){return cvs(256,256,(x,W,H)=>{const d=x.createImageData(W,H);let s=3;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<W*H;i++){const v=110+r()*40;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}
+  // blades: short vertical strokes, brighter at the tip, wrapping at the tile edges
+  for(let b=0;b<2600;b++){let px=r()*W,py=r()*H;const L=5+r()*9|0,sl=(r()-.5)*.6;for(let t=0;t<L;t++){const k=((((py|0)%H+H)%H)*W+(((px|0)%W+W)%W))*4,v=150+105*t/L;d.data[k]=d.data[k+1]=d.data[k+2]=Math.max(d.data[k],v);px+=sl;py-=1}}
+  x.putImageData(d,0,0)})}
 function ballEmTex(){return cvs(1024,512,(x,W,H)=>{x.fillStyle='#000';x.fillRect(0,0,W,H);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;const r=46,h=r*Math.sqrt(3);
   for(let row=-1;row<7;row++)for(let c=-1;c<16;c++){const cx=c*r*1.5,cy=row*h+(c%2?h/2:0);x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;x.lineTo(cx+Math.cos(a)*r*.95,cy+Math.sin(a)*r*.95)}x.closePath();x.stroke()}
   x.fillStyle='#fff';x.fillRect(0,H/2-9,W,18)})}
@@ -1323,7 +1339,7 @@ function g3Setup(){const T=THREE;const {FX,FZ,RR,WH,CR,GW,GH,GD,BR}=A3;
   // floor
   const fs=new T.Shape();const ip=rrect(FX-RR,FZ-RR,Math.max(1,CR-RR),8);ip.forEach((p,i)=>i?fs.lineTo(p[0],p[1]):fs.moveTo(p[0],p[1]));
   const fg=new T.ShapeGeometry(fs,8);fg.rotateX(Math.PI/2);const uvs=fg.attributes.uv,ps=fg.attributes.position;for(let i=0;i<ps.count;i++)uvs.setXY(i,(ps.getX(i)/(FX-RR)+1)/2,1-(ps.getZ(i)/(FZ-RR)+1)/2);
-  const ft=tex(fieldTex());const lt=tex(lineTex());const gt=new T.CanvasTexture(grainTex());gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(60,48);const floor=new T.Mesh(fg,new T.MeshStandardMaterial({map:ft,roughness:.9,metalness:0,bumpMap:gt,bumpScale:.04,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:.32,side:T.DoubleSide}));floor.receiveShadow=true;sc.add(floor);G3.floor=floor;
+  const ft=tex(fieldTex());const lt=tex(lineTex());const gt=new T.CanvasTexture(grainTex());gt.wrapS=gt.wrapT=T.RepeatWrapping;gt.repeat.set(60,48);const floor=new T.Mesh(fg,new T.MeshStandardMaterial({map:ft,roughness:.9,metalness:0,bumpMap:gt,bumpScale:.06,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:.32,side:T.DoubleSide}));floor.receiveShadow=true;sc.add(floor);G3.floor=floor;
   // walls
   const {g:wg,ol}=g3Wall();const ht=tex(hexTex(),[1,1]);
   const wall=new T.Mesh(wg,new T.MeshStandardMaterial({color:0x3a5a8a,map:ht,transparent:true,opacity:.22,roughness:.2,metalness:.2,side:T.FrontSide,depthWrite:false,envMapIntensity:1.5}));wall.receiveShadow=true;sc.add(wall);G3.wall=wall;
