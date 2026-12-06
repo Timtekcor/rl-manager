@@ -1,0 +1,17 @@
+/* Vue 2D du match (js/vue2d.js) : canvas tactique par-dessus la 3D, et bouton 3D / 2D sur le terrain */
+.stage canvas.v2{display:none}
+.stage.is2d canvas.v2{display:block}
+.stage.is2d canvas.g3,.stage.is2d .tags{visibility:hidden}
+.vtog{position:absolute;top:10px;right:10px;z-index:3;display:flex;padding:3px;border-radius:999px;background:#05090fcc;border:1px solid #ffffff1f;box-shadow:0 6px 18px #0008;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.vtog button{position:relative;z-index:1;border:0;background:none;color:#8a96a8;font:700 13px 'Chakra Petch','Chakra Petch RLM',sans-serif;letter-spacing:.06em;width:44px;height:30px;border-radius:999px;cursor:pointer;transition:color .2s}
+.vtog button:hover{color:#dfe7f3}
+.vtog button.on{color:#fff}
+.vtog button:focus-visible{outline:2px solid #ff9233;outline-offset:1px}
+.vtog i{position:absolute;top:3px;left:3px;width:44px;height:30px;border-radius:999px;background:linear-gradient(180deg,#3d8cff,#1f5fcc);box-shadow:0 2px 10px #3d8cff66;transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .25s}
+.vtog.r i{transform:translateX(44px);background:linear-gradient(180deg,#ff9a3c,#d96b0c);box-shadow:0 2px 10px #ff923366}
+.camseg{display:contents}
+.camseg.off>*{opacity:.4;pointer-events:none}
+@media(max-width:600px){.vtog{top:8px;right:auto;left:8px}.vtog button,.vtog i{width:38px;height:28px}.vtog.r i{transform:translateX(38px)}}
+@media(prefers-reduced-motion:reduce){.vtog i{transition:none}}
+@media(max-width:600px){.stage .rpl{left:auto;right:8px}}
+@media(max-width:600px){.stage.is2d{aspect-ratio:5/4}}

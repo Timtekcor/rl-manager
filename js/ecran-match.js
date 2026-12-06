@@ -13,8 +13,8 @@ function renderMatch(){const m=userMatch();const e=S.event;if(!e||!m){UI.tab='co
   <div class="boosts l" id="bl"></div><div class="boosts r" id="br"></div><div class="banner" id="ban"></div><div class="cast" id="cast"></div></div>
   <div class="row" style="margin-top:12px" id="ctl"></div></div>
   <div class="card" id="side" style="align-self:start"></div></div></div>`;
-  M.live=true;sizeCanvas();
-  if(M.stage==='pre')preMatch();else if(M.stage==='post')postView();else liveView();
+  M.live=true;sizeCanvas();v2Sync();
+  if(M.stage==='pre')preMatch();else if(M.stage==='post')postView();else liveView();v2Sync();
 }
 function analystReport(o){const ps=o.starters.map(pl);const k=avg(ps.map(p=>know(p.id)));const an=skillOf('analyst');
   const weak=k<25?null:(()=>{const a={};for(const kk of ['aer','def','rot','bst','tir','pas'])a[kk]=avg(ps.map(p=>p.a[kk]));return Object.entries(a).sort((x,y)=>x[1]-y[1])[0][0]})();
@@ -25,7 +25,7 @@ function tacQuick(){const u=U();return ['tempo','press','boost','style','demo'].
 function startPos(){const u=U();return kickPos({s:[{pl:u.starters.map(id=>({p:pl(id)}))},{pl:M.o.starters.map(id=>({p:pl(id)}))}]})}
 function preMatch(){RD.teams=[U(),M.o];rdSet(startPos());drawStatic();$('#side').innerHTML=analystReport(M.o)+`<div class="ch" style="margin:16px -16px 12px;border-top:1px solid var(--line)">${ic('target',18)}<h3>Vos consignes</h3></div>${tacQuick()}`;
   $('#ctl').innerHTML=`<button class="go" data-a="mWatch">${ic('play',18)} Regarder la manche ${M.wa+M.wb+1}</button><button class="btn g" data-a="mSimSeries">Simuler la série</button><button class="btn g" data-a="tab" data-v="tac">Changer le trio</button>`}
-function liveView(){if(M.cam===undefined)M.cam='auto';G3.cam3=M.cam;const u3=U();$('#ctl').innerHTML=`<span class="small mute">Caméra</span>${seg2('mCam',[['auto','Derrière la voiture'],['tv','Vue TV']].concat((M.g?M.g.s[0].pl.map(x=>x.p.id):u3.starters).map((id,i)=>[String(i),pl(id).name])),String(M.cam))}<span class="small mute">Vitesse</span>${seg2('mSpeed',[['1','×1'],['2','×2'],['4','×4']],String(M.speed))}<button class="btn g s" data-a="mSnd">${SND.on?'Son activé':'Son coupé'}</button><button class="btn g s" data-a="mVoice">${SND.voice?'Commentateurs activés':'Commentateurs coupés'}</button><button class="btn g s" data-a="clips">Mes extraits (${CLIPS.count()})</button><button class="btn g s" data-a="mSkip">Finir la manche</button>`;
+function liveView(){if(M.cam===undefined)M.cam='auto';G3.cam3=M.cam;const u3=U();$('#ctl').innerHTML=`<span class="camseg"><span class="small mute">Caméra</span>${seg2('mCam',[['auto','Derrière la voiture'],['tv','Vue TV']].concat((M.g?M.g.s[0].pl.map(x=>x.p.id):u3.starters).map((id,i)=>[String(i),pl(id).name])),String(M.cam))}</span><span class="small mute">Vitesse</span>${seg2('mSpeed',[['1','×1'],['2','×2'],['4','×4']],String(M.speed))}<button class="btn g s" data-a="mSnd">${SND.on?'Son activé':'Son coupé'}</button><button class="btn g s" data-a="mVoice">${SND.voice?'Commentateurs activés':'Commentateurs coupés'}</button><button class="btn g s" data-a="clips">Mes extraits (${CLIPS.count()})</button><button class="btn g s" data-a="mSkip">Finir la manche</button>`;
   $('#side').innerHTML=`<div class="ch">${ic('mail',18)}<h3>Commentaire en direct</h3></div><div class="feed" id="feed"></div><div class="ch" style="margin:16px -16px 12px;border-top:1px solid var(--line)">${ic('target',18)}<h3>Consignes en direct</h3></div>${tacQuick()}`;for(const f of M.feed.slice(-40))feedAdd(f)}
 function feedAdd(ev){const f=$('#feed');if(!f)return;const d=document.createElement('div');if(ev.goal>=0)d.className=ev.goal===0?'gb':'go2';const t=ev.tEnd>300?`+${fmtT(ev.tEnd-300)}`:fmtT(300-ev.tEnd);d.innerHTML=`<span class="tm">${t}</span>`+(ev.cast&&ev.cast.length?ev.cast.map(l=>`<span class="cl ${l.c?'an':''}"><b>${l.c?'Consultant':'Commentateur'}</b> ${esc(l.txt)}</span>`).join(''):esc(ev.txt));f.prepend(d);while(f.children.length>60)f.lastChild.remove()}
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -273,6 +273,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     clipDel:async()=>{await CLIPS.del(+v);clipsView()},
     clipTry:()=>{SND.init();CLIPS.stop();CLIPS.play('#'+v,9)},
     mCam:()=>{M.cam=v;G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+    mVue:()=>v2Set(v),
     mSpeed:()=>{M.speed=+v;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     mEnd:()=>finishSeries(),
     sqv:()=>{UI.sqv=v;render()},gTab:()=>{UI.gTab=v;render()},
