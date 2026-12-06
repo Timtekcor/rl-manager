@@ -51,11 +51,18 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright three@0.128.0
           npx playwright install --with-deps chromium
-      # Le même script (celui de la PR) mesure les deux versions du jeu, pour comparer ce qui est comparable.
+      # Le même script mesure les deux versions du jeu, pour comparer ce qui est comparable :
+      # celui de la PR s'il sait mesurer un autre dossier (JEU_DIR), sinon celui de main
+      # (cas d'une PR partie d'un main plus ancien que ce rapport).
+      - name: Choisir le script de mesure
+        run: |
+          mkdir -p mesures
+          if grep -q JEU_DIR apres/tests/test-saison.js 2>/dev/null; then echo "MESURE=apres/tests/test-saison.js" >> "$GITHUB_ENV"
+          else echo "MESURE=avant/tests/test-saison.js" >> "$GITHUB_ENV"; echo "::notice::Script de mesure de main utilisé (la PR part d'un main plus ancien)."; fi
       - name: Simuler main
-        run: JEU_DIR=avant SORTIE=mesures/avant.json node apres/tests/test-saison.js || true
+        run: JEU_DIR=avant SORTIE=mesures/avant.json node "$MESURE" || true
       - name: Simuler la pull request
-        run: JEU_DIR=apres SORTIE=mesures/apres.json node apres/tests/test-saison.js || true
+        run: JEU_DIR=apres SORTIE=mesures/apres.json node "$MESURE" || true
       - name: Rapport
         run: |
           s=avant/.github/scripts/rapport-equilibrage.js; [ -f "$s" ] || s=apres/.github/scripts/rapport-equilibrage.js
