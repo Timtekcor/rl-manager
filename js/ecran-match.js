@@ -223,6 +223,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     skinEq:()=>{SH().eq=id||null;save();render()},
     vehBuy:()=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(S.budget<c.prix){toast('Budget du club insuffisant.');return}S.budget-=c.prix;finLog(`Concession : ${c.n} pour ${p.name}`,-c.prix);(p.vg||(p.vg=[])).push(i);p.vh=i;save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
     vehEq:()=>{const p=pl(id),i=+v;if(!p||p.team!==S.user||!vehOwn(p,i))return;p.vh=i;save();render()},
+    stF:()=>{UI.stF=v;UI.stSel=null;render();const b=document.querySelector(".bf");if(b&&el.closest(".sx-poste"))b.scrollIntoView({block:"start",behavior:"smooth"})},stSel:()=>{UI.stSel=id;render()},
     rSel:()=>{UI.rSel=id;render()},rv:()=>{UI.rv=v;render()},
     rWatch:()=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render()},
     gSel:()=>{UI.gSel=id;render();const el=document.querySelector(`.gx-l[data-id="${id}"]`);if(el)el.focus({preventScroll:true})},
