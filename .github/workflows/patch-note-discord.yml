@@ -3,7 +3,8 @@
 #
 # Réglage : secret du dépôt DISCORD_WEBHOOK = URL du webhook Discord
 # (Paramètres du salon > Intégrations > Webhooks). Sans ce secret,
-# l'action ne fait rien et ne bloque rien.
+# ou si Discord refuse le message, l'action échoue (croix rouge).
+# Test : onglet Actions > Patch note Discord > Run workflow.
 #
 # Événement pull_request (GitHub bloque pull_request_target par défaut
 # sur les dépôts publics). Le secret est disponible pour les branches
@@ -16,12 +17,13 @@ on:
   pull_request:
     types: [closed]
     branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   patch-note:
-    if: github.event.pull_request.merged == true
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - name: Envoyer le patch note
@@ -39,8 +41,20 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DISCORD_WEBHOOK:-}" ]; then
-            echo "Secret DISCORD_WEBHOOK absent : aucun patch note envoyé."
-            exit 0
+            echo "::error title=Secret manquant::Le secret DISCORD_WEBHOOK n'existe pas (Settings > Secrets and variables > Actions > Repository secrets). Aucun patch note envoyé."
+            exit 1
+          fi
+
+          # Lancement à la main : message de test.
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            PR_TITLE="Test du webhook patch notes"
+            PR_BODY="Si tu lis ce message, les patch notes automatiques fonctionnent."
+            PR_NUMBER="0"
+            PR_URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            PR_AUTHOR="${GITHUB_ACTOR}"
+            PR_AUTHOR_AVATAR="https://github.com/${GITHUB_ACTOR}.png"
+            MERGED_BY=""
+            MERGED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           fi
 
           # Résumé : la section « Ce qui change » si elle existe,
@@ -95,5 +109,6 @@ jobs:
           echo "Réponse Discord : HTTP $code"
           if [ "$code" -ge 300 ]; then
             cat /tmp/discord.txt
+            echo "::error title=Discord a refusé le message::HTTP $code. Vérifie que le webhook existe toujours et que le secret contient l'URL complète."
             exit 1
           fi
