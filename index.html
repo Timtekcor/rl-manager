@@ -1659,17 +1659,38 @@ function renderSetup(){
   <button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button></form></div>`;
   sizeCanvas();startDemo();
 }
-/* musique du menu : boucle originale générée en Web Audio, passe par le volume général */
-const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),timer:0,
+/* musique du menu : morceaux originaux générés en Web Audio (aucun fichier externe), passent par le volume général */
+const MSTY=[['synth','Synthwave',100],['house','House',124],['phonk','Phonk',140],['lofi','Lo-fi',78],['trap','Trap',140]];
+const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),sty:(()=>{try{return localStorage.getItem('rlm_mus_s')||'synth'}catch(e){return 'synth'}})(),timer:0,
   set(on){this.on=on;try{localStorage.setItem('rlm_mus',on?'1':'0')}catch(e){}on?this.start():this.stop()},
-  start(){if(this.timer||!this.on||!SND.ctx)return;const c=SND.ctx;this.g=c.createGain();this.g.gain.value=1;this.g.connect(SND.master);let step=0,next=c.currentTime+.1;
-    this.timer=setInterval(()=>{while(next<c.currentTime+.3){this.note(step,next);next+=.25;step++}},100)},
+  setSty(k){this.sty=k;try{localStorage.setItem('rlm_mus_s',k)}catch(e){}this.stop();this.start()},
+  start(){if(this.timer||!this.on||!SND.ctx)return;const c=SND.ctx;this.g=c.createGain();this.g.gain.value=1;this.g.connect(SND.master);let step=0,next=c.currentTime+.1;const st=MSTY.find(x=>x[0]===this.sty)||MSTY[0],dt=15/st[2];
+    this.timer=setInterval(()=>{while(next<c.currentTime+.3){this.note(step,next,dt);next+=dt;step++}},100)},
   stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=0;const g=this.g;g.gain.setTargetAtTime(0,SND.t(),.2);setTimeout(()=>g.disconnect(),1500)},
-  note(i,t){const c=SND.ctx,ch=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]][(i>>4)%4],hz=m=>440*Math.pow(2,(m-69)/12);
-    const v=(f,type,a,d,fq)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(lp);lp.connect(g);g.connect(this.g);o.start(t);o.stop(t+d+.05)};
-    if(i%16===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,4,900));
-    if(i%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
-    if(i%2===0||i%16>11)v(hz(ch[[0,1,2,1][i%4]]+12),'square',.04,.22,2400)}};
+  note(i,t,dt){const c=SND.ctx,o=this.g,hz=m=>440*Math.pow(2,(m-69)/12),b=i%16,bar=(i>>4)%4;
+    const v=(f,type,a,d,fq,f1)=>{const s=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();s.type=type;s.frequency.setValueAtTime(f,t);if(f1)s.frequency.exponentialRampToValueAtTime(f1,t+d);lp.type='lowpass';lp.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(lp);lp.connect(g);g.connect(o);s.start(t);s.stop(t+d+.05)};
+    const nz=(a,d,fq,type,at)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),tt=at||t;s.buffer=SND.noise;f.type=type||'highpass';f.frequency.value=fq;g.gain.setValueAtTime(a,tt);g.gain.exponentialRampToValueAtTime(.001,tt+d);s.connect(f);f.connect(g);g.connect(o);s.start(tt,Math.random()*2);s.stop(tt+d+.05)};
+    const kick=a=>v(150,'sine',a,.35,2000,40),snare=a=>{nz(a,.18,1800,'bandpass');v(190,'triangle',a*.6,.1,1000)},hat=(a,at)=>nz(a,.05,7000,'highpass',at);
+    const s=this.sty;
+    if(s==='house'){const ch=[[57,60,64,67],[53,57,60,64],[48,52,55,59],[55,59,62,65]][bar];
+      if(b%4===0)kick(.5);if(b%4===2)hat(.12);if(b%8===4)nz(.18,.12,1400,'bandpass');
+      if(b===3||b===6||b===11||b===14)ch.forEach(m=>v(hz(m),'square',.03,.18,1600));if(b%4===2)v(hz(ch[0]-24),'sawtooth',.14,.2,500)}
+    else if(s==='phonk'){const sc=[53,56,58,60,63,65],mel=[0,0,3,0,2,0,3,4,0,0,3,0,5,4,3,2];
+      if(b===0||b===10)kick(.42);if(b===8)snare(.3);if(b%2===0)hat(.09);
+      if(b===0||b===6||b===10)v(hz(41+(bar===3?-2:0)),'sine',.22,.9,400,hz(39));
+      if(b%2===0||b>12){const f=hz(sc[mel[b]]+12);v(f,'square',.05,.16,1200);v(f*1.48,'square',.035,.12,1500)}}
+    else if(s==='lofi'){const ch=[[57,60,64,67],[50,53,57,60],[55,59,62,65],[48,52,55,59]][bar];
+      if(b===0||b===7||b===10)kick(.35);if(b===4||b===12)snare(.13);if(b%2===0)hat(.04+Math.random()*.03);
+      if(b===0)ch.forEach(m=>v(hz(m),'triangle',.05,dt*15,700));if(b===0||b===10)v(hz(ch[0]-24),'sine',.2,.6,300);
+      if(b%4===2&&Math.random()<.6)v(hz(ch[(i>>2)%4]+12),'sine',.04,.5,1800);if(Math.random()<.3)nz(.012,.02,3000,'bandpass')}
+    else if(s==='trap'){const r=[46,46,49,44][bar];
+      if(b===0||b===7||b===11)kick(.45);if(b===8)snare(.32);hat(.08);if(b>=12&&bar%2)hat(.06,t+dt/2);
+      if(b===0||b===11)v(hz(r-12),'sine',.25,1.2,350,hz(r-14));
+      if(b===0)[r+12,r+15,r+19].forEach(m=>v(hz(m),'sawtooth',.02,dt*15,800));if(b%4===2)v(hz(r+24+[0,3,7,10][bar]),'triangle',.04,.25,2200)}
+    else{const ch=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]][bar];
+      if(b===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,dt*16,900));
+      if(b%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
+      if(b%2===0||b>11)v(hz(ch[[0,1,2,1][b%4]]+12),'square',.04,.22,2400)}}};
 function renderMenu(){
   if(!S)newWorld();
   document.documentElement.style.setProperty('--club','#ff8a1f');
@@ -1677,10 +1698,10 @@ function renderMenu(){
   const box=UI.menu==='opt'?`<h2>Paramètres</h2>
   <label class="f">Volume du son : <b id="volv">${Math.round(SND.vol*100)} %</b><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(SND.vol*100)}" aria-label="Volume du son"></label>
   <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}</div>
+  <div><div class="small mute" style="margin-bottom:4px">Style de musique</div>${seg2('menuSty',MSTY.map(x=>[x[0],x[1]]),MUS.sty)}</div>
   <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`
   :`<h2>Menu</h2><button class="go" data-a="menu" data-v="" style="justify-content:center">${ic('play',18)} Jouer</button><button class="btn g" data-a="menu" data-v="opt" style="justify-content:center;min-height:48px">${ic('opt',18)} Paramètres</button>`;
-  $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div><div class="setup">${box}</div></div>`;
-  sizeCanvas();startDemo();
+  $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p></div><div class="setup">${box}</div></div>`;
 }
 function startDemo(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);const mk=()=>new Game(mkSide(ts[0],{}),mkSide(ts[1],{}));RD.teams=[ts[0],ts[1]];DEMO.g=mk();DEMO.ev=null;rdSet(kickPos(DEMO.g));RD.spd=1;RD.t=0;
   const bug=$('#dbug');if(bug)bug.innerHTML=`<div class="bt b">${esc(ts[0].short)}</div><div class="bs" id="dA">0</div><div class="bc"><span id="dclk">5:00</span><small>DÉMO</small></div><div class="bs" id="dB">0</div><div class="bt o">${esc(ts[1].short)}</div>`;
@@ -1733,6 +1754,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     mSkip:()=>{cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()},
     menu:()=>{SND.init();UI.menu=v||null;render()},
     menuSnd:()=>{SND.init();SND.set(!SND.on);render()},
+    menuSty:()=>{SND.init();MUS.on||MUS.set(true);MUS.setSty(v);render()},
     menuMus:()=>{SND.init();MUS.set(!MUS.on);render()},
     menuVoice:()=>{SND.setVoice(!SND.voice);render()},
     mSnd:()=>{SND.init();SND.set(!SND.on);el.textContent=SND.on?'Son activé':'Son coupé'},
