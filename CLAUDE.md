@@ -27,6 +27,6 @@ Tim et les autres devs suivent le travail en direct sur https://timtekcor.github
 
 1. Avant de commencer une tâche, trouver son ticket dans les issues, ou en créer un s'il n'existe pas.
 2. S'assigner le ticket et lui mettre l'étiquette `en cours` (retirer `à faire`). Les autres étiquettes : `à faire` (prévu, personne dessus), `programmé` (à date fixe ou automatique).
-3. Pousser la branche tôt, même si le travail n'est pas fini : ouvrir la pull request en brouillon (draft) pour que l'autre voie sur quoi tu travailles.
+3. Pousser la branche tôt, même si le travail n'est pas fini : ouvrir la pull request en brouillon (draft) pour que l'autre voie sur quoi tu travailles. Ensuite, commit et push après chaque étape terminée : un travail qui reste sur ton ordinateur est invisible dans le suivi.
 4. Dans la description de la pull request, écrire `Closes #numéro` : le ticket passe dans « Fini » quand Tim fusionne.
 5. Si tu abandonnes une tâche, retire-toi du ticket et remets l'étiquette `à faire`.
