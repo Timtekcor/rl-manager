@@ -178,7 +178,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)retu
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='pfps')return;const v=t.value.trim();if(v&&!psOk(v)){toast(PSERR);t.value=PROF.ps;return}PROF.ps=v;profSave();amisW();if(v)toast('Pseudo enregistré.')});
 const optRf=()=>$('#modal').innerHTML?optModal():render();
 document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}else toucheNav(e)});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
   if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
@@ -187,7 +187,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     skinEq:()=>{SH().eq=id||null;save();render()},
     vehBuy:()=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(S.budget<c.prix){toast('Budget du club insuffisant.');return}S.budget-=c.prix;finLog(`Concession : ${c.n} pour ${p.name}`,-c.prix);(p.vg||(p.vg=[])).push(i);p.vh=i;save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
     vehEq:()=>{const p=pl(id),i=+v;if(!p||p.team!==S.user||!vehOwn(p,i))return;p.vh=i;save();render()},
-    tab:()=>{if(UI.tab==='match'){M.live=M.stage!=='live'&&M.live;if(M.stage==='live'){cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()}}UI.tab=v;render()},
+    tab:()=>{if(UI.tab==='match'){M.live=M.stage!=='live'&&M.live;if(M.stage==='live'){cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()}}allerA(v)},
     advance:()=>advance(),
     profModal:()=>profModal(),
     amisTog:()=>{UI.amis=!UI.amis;amisW();if(UI.amis)$('#amisq').focus()},
