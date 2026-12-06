@@ -205,3 +205,19 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-kpis b small{font-size:16px;color:#8e9bb1;margin-left:2px}
 .kx-li .kx-dia{margin-right:4px}
 .kx-gc .kx-pos{margin-top:6px}
+
+/* ---------- divisions en paliers, semaine, récompenses ---------- */
+.kx-pals{display:flex;gap:6px;margin:10px 0 6px}
+.kx-pal{flex:1;height:30px;display:grid;place-items:center;border-radius:4px;border:1px solid #ffffff2a;background:#ffffff08;color:#8e9bb1;transform:skewX(-12deg)}
+.kx-pal>*{transform:skewX(12deg)}
+.kx-pal.on{background:linear-gradient(90deg,#7c4dff,#b06cff);border-color:transparent;color:#fff;box-shadow:0 0 10px #b06cff55}
+.kx-pal.up{flex:.6;border-style:dashed;color:#3df5a0}
+.kx-sem{margin:12px 0;padding:12px;border-radius:4px;background:#ffffff08;border:1px solid #ffffff14}
+.kx-semb{position:relative;height:10px;margin:22px 12px 8px 0;border-radius:5px;background:#ffffff14}
+.kx-semb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#ffb21f,#ffd36a);transition:width .3s cubic-bezier(0,0,.2,1)}
+.kx-semb span{position:absolute;top:-20px;transform:translateX(-50%);font:700 12px 'Chakra Petch';color:#8e9bb1;font-variant-numeric:tabular-nums}
+.kx-semb span::after{content:'';position:absolute;left:50%;top:18px;width:2px;height:14px;background:#ffffff55}
+.kx-semb span.on{color:#ffd36a}
+.kx-recs{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px;border-radius:4px;background:linear-gradient(90deg,#ffb21f26,#ffb21f0a);border:1px solid #ffb21f66;color:#ffd36a}
+.kx-recs div{flex:1;display:flex;flex-direction:column;gap:2px;color:#f2f5fb}
+@media (prefers-reduced-motion:reduce){.kx-semb i{transition:none}}

@@ -71,8 +71,8 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.click('[data-x=ami]');
       await page.click('[data-x=finir]');
       await page.click('[data-x=apres]');
-      const r = await page.evaluate(() => ({h: CARTES.CS.hist.length, r: CARTES.CS.dv.r.length}));
-      if (r.h !== 3 || r.r !== 2) throw new Error('résultats non enregistrés : ' + JSON.stringify(r));
+      const r = await page.evaluate(() => ({h: CARTES.CS.hist.length, v: CARTES.CS.sem.v, pts: CARTES.CS.sem.pts}));
+      if (r.h !== 3 || r.pts !== r.v * 3) throw new Error('résultats non enregistrés : ' + JSON.stringify(r));
     });
     await etape('La chimie compte de 0 à 3 par joueur, seulement à son poste', async () => {
       const r = await page.evaluate(() => {
@@ -89,6 +89,31 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (r.ok.some(v => v < 2)) throw new Error('un trio du même club devrait avoir au moins 2 points chacun : ' + r.ok);
       if (Math.max(...r.ok) > 3) throw new Error('la chimie dépasse 3');
       if (r.ui !== 0 && r.ui !== 3) throw new Error('losanges de chimie mal affichés');
+    });
+    await etape('Paliers, points de la semaine, récompenses du jeudi et fin de saison', async () => {
+      const r = await page.evaluate(() => {
+        const C = CARTES.CS, sv = JSON.stringify(C), out = {};
+        // victoires de suite : +1, +1, puis +2 paliers ; montée au-delà de 5 paliers
+        C.div = 10; C.pal = 0; C.serie = 0;
+        const gagne = w => { CX.m = {res: null, g: {sc: w ? [3, 0] : [0, 3], s: [{pl: []}], mvp: null, done: true}, W: {}, adv: {name: 'X'}, mode: 'div', ms: 1}; cMs = (m, f) => null; cFin(); };
+        const cMs0 = cMs;
+        gagne(1); gagne(1); out.p2 = C.pal; gagne(1); out.p3 = C.pal; out.div = C.div;
+        gagne(0); out.perdu = [C.div, C.pal, C.serie];
+        cMs = cMs0;
+        // semaine suivante : la récompense de base est prête, puis on la récupère
+        C.sem.pts = 15; const pk = C.sac.length, cr = C.cr;
+        CX.now = Date.now() + 7 * 864e5; CARTES.tick(); out.recs = C.recs.length; CARTES.recup(); out.gainPk = C.sac.length - pk; out.gainCr = C.cr - cr;
+        // fin de saison : 2 divisions plus bas
+        const d0 = C.div; CX.now = Date.now() + 5 * 7 * 864e5; CARTES.tick(); out.saison = [d0, C.div];
+        CX.now = 0; CX.view = 'hub'; CX.m = null;
+        Object.assign(C, JSON.parse(sv)); cSave(); render();
+        return out;
+      });
+      if (r.p2 !== 2 || r.p3 !== 4) throw new Error('paliers faux : ' + JSON.stringify(r));
+      if (r.perdu[1] !== 3 || r.perdu[2] !== 0) throw new Error('défaite mal comptée : ' + JSON.stringify(r));
+      if (r.recs !== 1 || r.gainPk < 1 || r.gainCr <= 0) throw new Error('récompense de la semaine absente : ' + JSON.stringify(r));
+      if (r.saison[1] !== Math.min(10, r.saison[0] + 2)) throw new Error('fin de saison fausse : ' + JSON.stringify(r));
+      await page.keyboard.press('Escape');
     });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
