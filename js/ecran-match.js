@@ -200,7 +200,7 @@ document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}else toucheNav(e)});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
-  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
+  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
   const H={
     skinBuy:()=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
     skSel:()=>{UI.skSel=id;render()},vhSel:()=>{UI.vhSel=+v;render()},
@@ -228,6 +228,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     read:()=>{const m=S.inbox.find(x=>x.id===id);if(m&&!m.read){m.read=true;save();render()}},
     offerYes:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){S.budget+=m.act.fee;finLog(`Vente de ${p.name}`,m.act.fee);b.budget-=m.act.fee;sign(p,b,ask(p),S.season+2);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
     offerNo:()=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid);if(p&&p.amb>13){p.mor=clamp(p.mor-10,5,100);toast(`${p.name} est déçu de rester.`)}m.act.done=true;m.read=true;save();render()},
+    trnPick:()=>trnModal(id),
+    trnGo:()=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
+      const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${TRN.fat}).`)},
     player:()=>playerModal(id),close:()=>modal(''),closeBg:()=>modal(''),
     teamv:()=>teamModal(id),
     watch:()=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render();playerModal(id)},
