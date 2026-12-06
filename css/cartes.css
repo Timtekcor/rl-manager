@@ -188,6 +188,14 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-feed div{background:#0b0f18d9;border-left:3px solid #ffffff40;padding:6px 10px;font-size:14px;border-radius:2px}
 .kx-feed div.gb{border-color:#3d8cff}.kx-feed div.go2{border-color:#ff9233}
 .kx-ctl{position:absolute;right:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;z-index:2;max-width:60vw}
+/* coupe du week-end (étape 10) */
+.kx-cup{border-top:3px solid #ffd54a}
+.kx-cupm{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:6px 0 10px}
+.kx-cupm i{height:10px;border-radius:2px;background:#ffffff1a}.kx-cupm i.v{background:var(--good)}.kx-cupm i.d{background:var(--bad)}
+.kx-cupr{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
+.kx-cupr li{display:grid;grid-template-columns:2.2em 1fr;gap:8px;align-items:center;padding:4px 8px;border-radius:3px;background:#ffffff08;font-size:14px;color:var(--mute)}
+.kx-cupr li b{font:700 15px/1 'Chakra Petch';color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.kx-cupr li.on{background:#ffd54a1f;color:var(--ink)}.kx-cupr li.on b{color:#ffd54a}
 /* consignes pendant le match (étape 9) */
 .kx-tac{position:absolute;right:16px;bottom:68px;width:min(480px,calc(100vw - 32px));display:grid;gap:6px;padding:12px 14px;background:#0b0f18ee;border:1px solid #ffffff1f;border-left:3px solid #ffd54a;border-radius:4px;z-index:3;box-shadow:0 12px 32px #000a;animation:kxmonte .2s var(--e-entree,ease-out) both}
 @keyframes kxmonte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

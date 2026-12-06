@@ -295,6 +295,46 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (h.seul || i.seul) throw new Error('un des deux a cru l’autre déconnecté');
       if (JSON.stringify(i.res) !== JSON.stringify([h.res[1], h.res[0]]) || !i.hist.direct) throw new Error('score de l’invité mal orienté : ' + JSON.stringify({h: h.res, i: i.res}));
     });
+    await etape('Coupe du week-end : qualification, 10 matchs, récompense selon les victoires', async () => {
+      const r = await page.evaluate(() => {
+        const out = {}, W = 6048e5, T0 = Date.UTC(2026, 0, 1, 8), h = 36e5, base = T0 + (Math.floor((Date.now() - T0) / W) + 2) * W;
+        const CS = CARTES.CS, coupe = () => document.querySelector('.kx-cup'), btn = v => document.querySelector(`[data-x=coupe][data-v=${v}]`);
+        const retour = () => { CX.view = 'hub'; CX.m = null; render(); };
+        UI.menu = 'multi'; CX.tab = 'jouer'; CX.m = null; CS.cup = null; CS.qual = 0;
+        const nv0 = CS.passe.nv; CS.passe.nv = 30;                 // passe au maximum : ses récompenses ne se mêlent pas à celles de la coupe
+        CX.now = base + 6 * 24 * h; retour();                       // mercredi : fermée
+        out.ferme = !btn('entrer') && /Fermée/.test(coupe().textContent);
+        // qualification : 2 points par victoire de division
+        for (let i = 0; i < 60 && CS.qual < 6; i++) { CARTES.match(CS.adv || (CS.adv = CARTES.adv(CS.div)), 'div', true); retour(); }
+        out.qual = CS.qual;
+        CX.now = base + 26 * h; retour();                            // vendredi 10 h UTC : ouverte
+        btn('entrer').click();
+        out.entree = !!CS.cup && CS.qual === out.qual - 6 && !!btn('direct');
+        const cr0 = CS.cr, sac0 = CS.sac.length; let gains = 0;
+        for (let i = 0; i < 10; i++) { btn('direct').click(); gains += CX.m.res.gain; retour(); }
+        out.cup = {v: CS.cup.v, d: CS.cup.d, fin: CS.cup.fin}; out.cr = CS.cr - cr0 - gains; out.sac = CS.sac.slice(sac0);
+        out.attendu = CARTES.coupe.rec(CS.cup.v);
+        out.rejouer = !!btn('entrer'); out.texte = /Coupe terminée/.test(coupe().textContent);
+        out.hist = CS.hist[0].coupe === 1;
+        // week-end suivant : la coupe ferme lundi en cours de route, la récompense des victoires déjà faites tombe quand même
+        CS.qual = 6; CX.now = base + W + 26 * h; retour(); btn('entrer').click();
+        for (let i = 0; i < 2; i++) { btn('direct').click(); retour(); }
+        const v2 = CS.cup.v, cr1 = CS.cr; CX.now = base + W + 4 * 24 * h + h; retour();
+        out.ferm = {fin: CS.cup.fin, cr: CS.cr - cr1, attendu: CARTES.coupe.rec(v2).cr};
+        // le pack Légende de la coupe donne bien une Légende
+        const L = CARTES.ouvrir('legende').find(c => c.v === 'legende'); out.leg = !!L && CARTES.carte(L).o >= 84;
+        CX.now = null; CS.cup = null; CS.qual = 0; CS.passe.nv = nv0; cSave(); retour();
+        return out;
+      });
+      if (!r.ferme) throw new Error('la coupe devrait être fermée le mercredi');
+      if (r.qual < 6 || r.qual % 2) throw new Error('points de qualification faux : ' + r.qual);
+      if (!r.entree) throw new Error('entrée dans la coupe impossible : ' + JSON.stringify(r));
+      if (r.cup.v + r.cup.d !== 10 || !r.cup.fin || !r.texte || !r.hist) throw new Error('campagne de 10 matchs fausse : ' + JSON.stringify(r.cup));
+      if (r.cr !== r.attendu.cr || JSON.stringify(r.sac) !== JSON.stringify(r.attendu.pk)) throw new Error('récompense de la coupe fausse : ' + JSON.stringify({cr: r.cr, sac: r.sac, attendu: r.attendu}));
+      if (r.rejouer) throw new Error('une deuxième coupe le même week-end ne devrait pas être possible');
+      if (!r.ferm.fin || r.ferm.cr !== r.ferm.attendu) throw new Error('fermeture de la coupe : récompense non donnée ' + JSON.stringify(r.ferm));
+      if (!r.leg) throw new Error('le pack Légende ne donne pas de Légende');
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
