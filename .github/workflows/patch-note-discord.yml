@@ -1,0 +1,97 @@
+# Poste un patch note dans le salon Discord « patch-note »
+# à chaque pull request fusionnée sur main.
+#
+# Réglage : secret du dépôt DISCORD_WEBHOOK = URL du webhook Discord
+# (Paramètres du salon > Intégrations > Webhooks). Sans ce secret,
+# l'action ne fait rien et ne bloque rien.
+#
+# pull_request_target : le secret est disponible même pour une PR
+# venant d'un fork. Aucun code de la PR n'est récupéré ni exécuté :
+# on lit seulement le titre, l'auteur et la description.
+name: Patch note Discord
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  patch-note:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Envoyer le patch note
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_AVATAR: ${{ github.event.pull_request.user.avatar_url }}
+          MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          GAME_URL: https://timtekcor.github.io/rl-manager/
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK:-}" ]; then
+            echo "Secret DISCORD_WEBHOOK absent : aucun patch note envoyé."
+            exit 0
+          fi
+
+          # Résumé : la section « Ce qui change » si elle existe,
+          # sinon toute la description, sans les lignes techniques.
+          body="$(printf '%s\n' "${PR_BODY:-}" | tr -d '\r')"
+          section="$(printf '%s\n' "$body" | awk '
+            /^##+[[:space:]]*Ce qui change/ {on=1; next}
+            on && /^##+[[:space:]]/ {exit}
+            on {print}')"
+          [ -n "$(printf '%s' "$section" | tr -d '[:space:]')" ] && body="$section"
+
+          summary="$(printf '%s\n' "$body" | grep -viE \
+            '^<!--|^_Requested by|^Closes #|^Fixes #|^Resolves #|Generated (with|by) \[Claude|claude\.ai/code|^!\[|^---[[:space:]]*$' \
+            | cat -s | sed -e '/./,$!d')"
+          [ -z "$(printf '%s' "$summary" | tr -d '[:space:]')" ] && summary="Pas de description."
+
+          # Discord limite la description d'un embed : on coupe proprement.
+          if [ "${#summary}" -gt 1800 ]; then
+            summary="${summary:0:1800}…"
+          fi
+          summary="$summary"$'\n\n'"[Voir la pull request #${PR_NUMBER}](${PR_URL}) · [Jouer](${GAME_URL})"
+
+          author_line="Par ${PR_AUTHOR}"
+          if [ -n "${MERGED_BY:-}" ] && [ "$MERGED_BY" != "$PR_AUTHOR" ]; then
+            author_line="$author_line · validé par ${MERGED_BY}"
+          fi
+
+          payload="$(jq -n \
+            --arg title "🛠️ ${PR_TITLE}" \
+            --arg url "$PR_URL" \
+            --arg desc "$summary" \
+            --arg author "$author_line" \
+            --arg avatar "$PR_AUTHOR_AVATAR" \
+            --arg ts "$MERGED_AT" \
+            '{
+              username: "RL Manager · Patch notes",
+              allowed_mentions: {parse: []},
+              embeds: [{
+                title: ($title | .[0:250]),
+                url: $url,
+                description: $desc,
+                color: 3447003,
+                author: {name: $author, icon_url: $avatar},
+                footer: {text: "Nouvelle mise à jour de RL Manager"},
+                timestamp: $ts
+              }]
+            }')"
+
+          code="$(curl -sS -o /tmp/discord.txt -w '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            --data-binary "$payload" "$DISCORD_WEBHOOK")"
+          echo "Réponse Discord : HTTP $code"
+          if [ "$code" -ge 300 ]; then
+            cat /tmp/discord.txt
+            exit 1
+          fi
