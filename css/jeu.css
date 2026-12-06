@@ -242,3 +242,6 @@ tr.moved td{animation:pulseRow 1.6s ease-out}
 @media(max-width:1000px){.garage{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.st3,.pulse3{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){main.enter>*,main.enter .rg>*,.up,.dn,.synl i{animation:none!important}}
+
+/* téléphone et petit écran (#78) : en-tête compact, bouton d'amis réduit, contenu jamais caché derrière lui */
+@media(max-width:600px){.hdr{gap:8px;padding:8px 12px}.hdr>.crest{width:40px;height:40px}.hdr .tn{font-size:18px}.hdr .sub{font-size:12px}.hstats{margin-left:0;width:100%;gap:5px}.hs{padding:4px 8px;font-size:12px}.hs b{font-size:14px}.hstats .btn{padding-left:10px;padding-right:10px}.hstats .pfbtn{padding:4px}.hstats .go{margin-left:auto;padding:9px 14px;font-size:15px;min-height:44px}main{padding-bottom:84px}#amis{right:10px;bottom:10px}}

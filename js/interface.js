@@ -57,7 +57,7 @@ function profCrests(){if(!S||!S.user||!U())return `<div class="small mute">Écus
   const cur=S.ck&&S.teams[S.ck]?S.ck:'',ow={...u,id:'_'},b=(id,t,n)=>`<button type="button" class="${id===cur?'on':''}" data-a="profCrest" data-v="${id}" aria-pressed="${id===cur}" title="${esc(n)}">${crest(t,46)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px">${esc(n)}</span></button>`;
   return `<div><div class="small mute" style="margin-bottom:6px">Écusson du club</div><div class="pflogos">${b('',ow,'D’origine')}${real.map(t=>b(t.id,t,t.name)).join('')}${fict.map(t=>b(t.id,t,t.name)).join('')}</div><div class="tiny mute" style="margin-top:6px">Écussons maison inspirés des clubs (dessins originaux, pas les logos officiels). Le choix est gardé dans la sauvegarde de la carrière.</div></div>`}
 function profModal(){modal(`<div style="padding:20px 22px;position:relative;display:grid;gap:16px"><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button><h2>Profil</h2>${profHtml()}</div>`)}
-const profBtn=s=>`<button type="button" class="btn g pfbtn${s?' s':''}" data-a="profModal" title="Profil" aria-label="Profil">${plogo(PROF.logo,s?24:30)} Profil</button>`;
+const profBtn=s=>`<button type="button" class="btn g pfbtn${s?' s':''}" data-a="profModal" title="Profil" aria-label="Profil">${plogo(PROF.logo,s?24:30)}<span class="hide-s">Profil</span></button>`;
 /* ---------- liste d'amis (widget en bas à droite) : gardée dans le navigateur pour l'instant, un service en ligne pourra la remplacer plus tard ---------- */
 const AMIS=(()=>{try{const a=JSON.parse(localStorage.getItem('rlm_amis'));return Array.isArray(a)?a.filter(f=>f&&typeof f.ps==='string'):[]}catch(e){return []}})();
 function amisSave(){try{localStorage.setItem('rlm_amis',JSON.stringify(AMIS))}catch(e){}}
@@ -69,7 +69,7 @@ function amisW(){const w=$('#amis');if(!w)return;if(!UI.menu&&UI.tab==='match'){
   <form id="amisf" class="row" style="gap:6px"><input type="text" id="amisq" maxlength="16" placeholder="Pseudo d’un ami" aria-label="Pseudo de l’ami à ajouter" autocomplete="off"><button class="btn s">Ajouter</button></form>
   <div>${AMIS.length?AMIS.map(row).join(''):'<div class="small mute">Aucun ami pour l’instant. Ajoutez-en un avec son pseudo.</div>'}</div>
   <div class="tiny mute">Liste gardée sur cet ordinateur. Les amis en ligne arriveront plus tard.</div></div>`:''}
-  <button type="button" class="btn g amb" data-a="amisTog" aria-expanded="${!!UI.amis}">${ic('squad',18)} Liste d’amis <span class="n">${AMIS.length}</span></button>`}
+  <button type="button" class="btn g amb" data-a="amisTog" aria-expanded="${!!UI.amis}">${ic('squad',18)}<span class="hide-s">Liste d’amis</span> <span class="n">${AMIS.length}</span></button>`}
 function amisAdd(raw){const p=raw.trim(),k=p.toLowerCase();if(!psOk(p)){toast(PSERR);return}
   if(PROF.ps&&PROF.ps.toLowerCase()===k){toast('C’est votre propre pseudo.');return}
   if(AMIS.some(f=>f.ps.toLowerCase()===k)){toast(`${p} est déjà dans vos amis.`);return}
@@ -135,7 +135,7 @@ function render(){
   const btn=S.event?(userMatch()?'Jouer le match':'Suite du tournoi'):'Continuer';
   $('#app').innerHTML=`<div class="app"><header class="hdr">${crest(u,54)}<div><div class="tn">${esc(u.name)}</div><div class="sub">${esc(S.man)} · ${REG[u.region].n} · ${S.year}</div></div>
   <div class="hstats"><div class="hs">Saison ${S.season} · semaine ${S.week+1}<b>${info.l}</b></div><div class="hs">Budget<b class="${S.budget<0?'bad':''}">${keur(S.budget)}</b></div><div class="hs hide-s">Réputation<b>${u.rep}</b></div><div class="hs hide-s">Points<b>${u.pts.ss}</b></div>
-  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil">${ic('home',18)} Menu</button>${profBtn()}${gearBtn()}<button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
+  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil" aria-label="Menu">${ic('home',18)}<span class="hide-s">Menu</span></button>${profBtn()}${gearBtn()}<button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
   <nav class="side"><div class="lbl">Club</div>${TABS.map(([k,n,i],j)=>`${j===6?'<div class="lbl">Saison</div>':''}<button class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}" title="${n}">${ic(i)}<span class="t">${n}</span>${k==='home'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('')}</nav>
   <main class="${R_LAST!==UI.tab?'enter':''}">${({home:()=>guideCard()+vHome(),squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,shop:vShop,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
   R_LAST=UI.tab;
