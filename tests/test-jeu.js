@@ -61,6 +61,19 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.waitForFunction(() => RLM.S && RLM.S.user, null, {timeout: 10000});
     });
 
+    await etape('Le tutoriel se suit jusqu’au bout', async () => {
+      // Tutoriel guidé (#168) : on clique comme un joueur, « Suivant » ou l'élément mis en lumière pour les étapes « à vous ».
+      await page.waitForSelector('#tuto .tuto-bulle', {timeout: 5000});
+      for (let i = 0; i < 40; i++) {
+        const st = await page.evaluate(() => ({fini: RLM.S.tuto.fini, agir: !!document.querySelector('#tuto.agir'), sel: (TUTO_CARR[RLM.S.tuto.e] || {}).sel}));
+        if (st.fini) break;
+        if (st.agir) await cliquer(st.sel); else await cliquer('#tuto [data-t=suiv]');
+        await page.waitForTimeout(150);
+      }
+      const r = await page.evaluate(() => ({fini: RLM.S.tuto.fini, bulle: !!document.querySelector('#tuto'), onglet: UI.tab}));
+      if (!r.fini || r.bulle || r.onglet !== 'home') throw new Error('tutoriel pas terminé : ' + JSON.stringify(r));
+    });
+
     await etape('Le premier match est prêt', async () => {
       for (let i = 0; i < 20; i++) {
         if (await page.locator('[data-a=mWatch]').count()) break;
@@ -72,6 +85,8 @@ fs.mkdirSync(CAPTURES, {recursive: true});
         if (!a) throw new Error('aucun bouton pour avancer jusqu’au match');
         await page.waitForTimeout(400);
       }
+      // Conseils du premier match (#168) : on les lit jusqu'au bout avant de lancer la manche.
+      for (let i = 0; i < 5 && await page.locator('#tuto [data-t=suiv]').count(); i++) { await cliquer('#tuto [data-t=suiv]'); await page.waitForTimeout(150); }
       await cliquer('[data-a=mWatch]');
     });
 

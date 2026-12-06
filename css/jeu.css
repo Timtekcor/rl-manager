@@ -531,3 +531,25 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .rx-t th[colspan]{background:var(--s2);color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
 .rx-ap.skin.on{border-color:var(--sc)}
 .rx-ap .skv svg{margin:0 auto;width:100%;max-width:380px;height:auto}
+
+/* ---------- TUTORIEL GUIDÉ (#168) : voile en 4 bandes autour de l'élément expliqué, halo, bulle de l'entraîneur ---------- */
+#tuto{position:fixed;inset:0;z-index:35;pointer-events:none}
+#tuto .tuto-v{position:fixed;background:rgba(3,5,9,.72);pointer-events:auto}
+#tuto .tuto-spot{position:fixed;border-radius:12px;border:2px solid var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 25%,transparent),0 0 28px color-mix(in srgb,var(--cy) 45%,transparent);pointer-events:auto;transition:left .3s cubic-bezier(0,0,.2,1),top .3s cubic-bezier(0,0,.2,1),width .3s cubic-bezier(0,0,.2,1),height .3s cubic-bezier(0,0,.2,1)}
+#tuto.agir .tuto-spot{pointer-events:none;animation:tutoPouls 1.4s ease-in-out infinite}
+@keyframes tutoPouls{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--cy) 18%,transparent),0 0 40px color-mix(in srgb,var(--cy) 60%,transparent)}}
+#tuto .tuto-bulle{position:fixed;width:min(400px,calc(100vw - 24px));background:linear-gradient(160deg,var(--s2),var(--s1) 70%);border:1px solid color-mix(in srgb,var(--cy) 40%,var(--line));border-radius:16px;padding:16px 18px 14px;box-shadow:0 20px 60px #000c;pointer-events:auto;animation:tutoIn .3s cubic-bezier(0,0,.2,1)}
+#tuto .tuto-bulle.centre{left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 24px));animation:none}
+#tuto .tuto-bulle.bas{left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto}
+@keyframes tutoIn{from{opacity:0;transform:translateY(8px)}}
+.tuto-tete{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.tuto-tete h3{font-size:18px}
+.tuto-bulle p{font-size:15px;line-height:1.5;color:#d9e2ee;margin:0 0 12px}
+.tuto-bulle p b{color:var(--ink)}
+.tuto-bulle kbd{font:600 12px 'Chakra Petch';background:var(--s4,#263145);border:1px solid #ffffff26;border-bottom-width:2px;border-radius:5px;padding:0 5px}
+.tuto-prog{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-bottom:12px}
+.tuto-prog i{display:block;height:100%;background:var(--cy);transition:width .3s cubic-bezier(0,0,.2,1)}
+.tuto-bt{gap:8px;flex-wrap:wrap;align-items:center}
+.tuto-bt .go{padding:8px 16px;font-size:15px}
+.tuto-agir{display:inline-flex;align-items:center;gap:6px;font:700 14px 'Chakra Petch';color:var(--cy);text-transform:uppercase;letter-spacing:.04em}
+@media(prefers-reduced-motion:reduce){#tuto .tuto-spot,#tuto .tuto-bulle,.tuto-prog i{transition:none;animation:none}}
