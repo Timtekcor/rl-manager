@@ -130,6 +130,17 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!fin) throw new Error('pas d’écran de fin de série');
     });
 
+    await etape('La sauvegarde garde une copie de secours et survit à une sauvegarde abîmée', async () => {
+      const r = await page.evaluate(() => {
+        const b = secoursInfo(), sem = S.season + '-' + S.week, vraie = localStorage.getItem(KEY);
+        localStorage.setItem(KEY, '{"v":1,"user":');          // sauvegarde coupée en plein milieu
+        const S0 = S; const ok = load(); const res = {b, ok, sem: S && S.season + '-' + S.week};
+        localStorage.setItem(KEY, vraie); S = S0; return res;
+      });
+      if (!r.b) throw new Error('pas de copie de secours après plusieurs semaines');
+      if (!r.ok) throw new Error('la copie de secours ne se charge pas');
+    });
+
     await etape('Moteur : 20 matchs simulés', async () => {
       const r = await page.evaluate(() => {
         const t = Object.values(RLM.S.teams);
