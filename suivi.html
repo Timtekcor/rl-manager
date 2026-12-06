@@ -178,7 +178,10 @@ function renderExe(pulls){
   const a=(rel.assets||[]).find(x=>/\.exe$/i.test(x.name));
   if(!a){el.className="exever warn";el.textContent="Aucun .exe dans la dernière version publiée.";return}
   const built=new Date(a.updated_at),sha=((rel.body||"").match(/Version construite\s*:\s*([0-9a-f]{7,40})/i)||[])[1];
-  const late=(pulls||[]).filter(p=>p.merged_at&&p.base?.ref==="main"&&new Date(p.merged_at)>built).sort((x,y)=>new Date(x.merged_at)-new Date(y.merged_at));
+  // Le .exe contient main jusqu'au commit « Version construite » : on part de la fusion de ce commit (l'heure d'envoi peut être bien plus tardive que la construction).
+  const src=sha&&(pulls||[]).find(p=>p.merge_commit_sha&&p.merge_commit_sha.startsWith(sha.toLowerCase()));
+  const cut=src?new Date(src.merged_at):built;
+  const late=(pulls||[]).filter(p=>p.merged_at&&p.base?.ref==="main"&&new Date(p.merged_at)>cut).sort((x,y)=>new Date(x.merged_at)-new Date(y.merged_at));
   const v=`Version du .exe : ${sha?`<a href="${WEB}/commit/${esc(sha)}">${esc(sha.slice(0,7))}</a>, `:""}construite ${ago(a.updated_at)}`;
   if(!late.length){el.className="exever ok";el.innerHTML=v+" · à jour avec main";return}
   const old=(Date.now()-new Date(late[0].merged_at))/60000>30;
