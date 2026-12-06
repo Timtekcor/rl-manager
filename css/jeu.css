@@ -145,6 +145,11 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .mhead{position:relative;padding:22px 110px 22px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,color-mix(in srgb,var(--mc,#ff8a1f) 55%,#0e131c),#111824 65%)}
 .mbody{padding:20px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--s3);border:1px solid var(--line);padding:11px 18px;border-radius:12px;z-index:40;max-width:90vw;box-shadow:0 10px 30px #0008}
+.toast.gain{display:flex;width:max-content;max-width:92vw;white-space:nowrap;align-items:center;gap:14px;padding:12px 22px 12px 14px;border:2px solid var(--good);border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--good) 22%,var(--s3)),var(--s2) 70%);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 18%,transparent),0 0 28px color-mix(in srgb,var(--good) 35%,transparent),0 12px 30px #0009;animation:gainIn .45s cubic-bezier(.2,1.4,.4,1)}
+.toast.gain .gi{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--good);color:#06301a;box-shadow:inset 0 1px 0 #fff6}
+.toast.gain .gl,.toast.gain .gs{display:block;font-size:12px;color:var(--mute)}.toast.gain .gl{text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:color-mix(in srgb,var(--good) 70%,var(--ink))}
+.toast.gain b{display:block;font-size:26px;line-height:1.1;color:var(--good);text-shadow:0 0 14px color-mix(in srgb,var(--good) 45%,transparent)}
+@keyframes gainIn{from{opacity:0;transform:translate(-50%,18px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .minip{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#1b7040,#15603a);border:1px solid #ffffff1a}
 .minip .tok{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;font-size:12.5px;font-weight:700;text-shadow:0 1px 3px #000}
 /* match */
