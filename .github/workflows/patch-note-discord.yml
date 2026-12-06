@@ -5,13 +5,15 @@
 # (Paramètres du salon > Intégrations > Webhooks). Sans ce secret,
 # l'action ne fait rien et ne bloque rien.
 #
-# pull_request_target : le secret est disponible même pour une PR
-# venant d'un fork. Aucun code de la PR n'est récupéré ni exécuté :
-# on lit seulement le titre, l'auteur et la description.
+# Événement pull_request (GitHub bloque pull_request_target par défaut
+# sur les dépôts publics). Le secret est disponible pour les branches
+# du dépôt ; une PR venant d'un fork ne poste rien (pas de secret).
+# Aucun code de la PR n'est récupéré ni exécuté : on lit seulement
+# le titre, l'auteur et la description.
 name: Patch note Discord
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
     branches: [main]
 
