@@ -1098,7 +1098,7 @@ function g3Car(team){const T=THREE,grp=new T.Group(),col=new T.Color(TC[team][0]
   const f1=new T.Mesh(fc,new T.MeshBasicMaterial({color:new T.Color(4,1.6,.3),transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
   const f2=new T.Mesh(fc,new T.MeshBasicMaterial({color:new T.Color(3,3,2.4),transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));f2.scale.set(.55,.5,.5);
   fl.add(f1,f2);fl.position.set(-1.45,.62,0);grp.add(fl);grp.flame=fl;grp.fmat=[f2.material,f1.material];grp.boost=BOOSTS[0];
-  const s=1.75;grp.scale.set(s,s,s);return grp}
+  const s=1.75;grp.scale.set(s,s,s);grp.qb=new T.Quaternion();grp.off=new T.Vector3();grp.offV=new T.Vector3();grp.rawP=null;grp.lean=new T.Vector2();return grp}
 /* liveries: club colours on body, side colour (blue/orange) on stripes and glow */
 function g3Smoke(C,n,sd){if(!G3.smoke)return;let k=0;for(const p of G3.smoke){if(p.life>0)continue;const a=Math.random()*Math.PI*2,r=Math.random();p.s.position.set(C.x-sd*Math.random()*3,Math.max(.8,C.y-2+Math.random()*4),C.z+(Math.random()-.5)*6);p.v.set(-sd*(2+Math.random()*7)+Math.cos(a)*3*r,1+Math.random()*3,Math.sin(a)*6*r);p.max=p.life=2.2+Math.random()*1.6;p.sz=2.2+Math.random()*2.4;if(++k>=n)break}}
 function g3Livery(){if(!G3.ok||!RD.teams)return;const key=RD.teams.map(t=>t&&t.id).join()+RD.cars.map(c=>c.name).join();if(G3.livKey===key)return;G3.livKey=key;
@@ -1348,18 +1348,25 @@ function g3Draw(cv){g3Attach(cv);const T=THREE,{FX,FZ,BR,HS,GH}=A3,now=performan
     else bp=V3(RD.ball.x*FX,BR+RD.ball.z*HS,RD.ball.y*FZ)}
   if(active){let lt=null;for(const t of sc.T){if(t.k<=k&&t.i>=0)lt=t}if(lt&&RD.cars[lt.i]){G3.lastTeam=RD.cars[lt.i].team;G3.lastIdx=lt.i}g3Touches(sc,k)}
   if(sc&&sc.kind==='kick'&&sc.wait&&G3.cd){const s=k<sc.wait*.33?'3':k<sc.wait*.66?'2':k<sc.wait?'1':k<sc.wait+.12?'GO!':'';if(s!==G3.cdLast&&s){SND.beep(s==='GO!')}G3.cdLast=s;G3.cd.textContent=s;G3.cd.style.opacity=s?1:0}else if(G3.cd)G3.cd.style.opacity=0;
-  RD.cars.forEach((c,i)=>{const g=G3.cars[i];if(!g)return;g.visible=c.vis;if(!c.vis){c.h=0;c.vh=0;return}
+  RD.cars.forEach((c,i)=>{const g=G3.cars[i];if(!g)return;g.visible=c.vis;if(!c.vis){c.h=0;c.vh=0;g.rawP=null;return}
     const a=active?sc.acts[i]:null;const pose=a?chActor(a,k,sc):null;let sp=c.sp||0;
-    if(pose){const prev=g.position.clone();if(!G3.snapAll){const dd=pose.p.distanceTo(prev),mm=130*Math.max(1,RD.spd)*dt;if(dd>mm)pose.p=prev.clone().lerp(pose.p,mm/dd)}g.position.copy(pose.p);if((k-(a.wait||0))*sc.dur<.22)g.quaternion.slerp(pose.q,Math.min(1,dt*14));else g.quaternion.copy(pose.q);const ndt=Math.max(.005,dt);c.vx=(pose.p.x/FX-c.x)/ndt;c.vy=(pose.p.z/FZ-c.y)/ndt;const vm=Math.hypot(c.vx,c.vy),vmax=2.2*RD.spd;if(vm>vmax){c.vx*=vmax/vm;c.vy*=vmax/vm}c.x=pose.p.x/FX;c.y=pose.p.z/FZ;c.s=Math.hypot(c.vx,c.vy);c.ya=undefined;c.hfReq=false;c.h=pose.p.y;c.vh=0;const fw=V3(1,0,0).applyQuaternion(pose.q);if(Math.abs(fw.y)<.8)c.a=Math.atan2(fw.z/FZ,fw.x/FX);g.flame.visible=pose.boost;sp=prev.distanceTo(pose.p)/Math.max(.005,dt)/FX}
+    if(pose){const prev=g.rawP||pose.p;g.position.copy(pose.p);if(G3.snapAll||!g.rawP)g.qb.copy(pose.q);else g.qb.slerp(pose.q,1-Math.exp(-dt*16));const ndt=Math.max(.005,dt);c.vx=(pose.p.x/FX-c.x)/ndt;c.vy=(pose.p.z/FZ-c.y)/ndt;const vm=Math.hypot(c.vx,c.vy),vmax=2.2*RD.spd;if(vm>vmax){c.vx*=vmax/vm;c.vy*=vmax/vm}c.x=pose.p.x/FX;c.y=pose.p.z/FZ;c.s=Math.hypot(c.vx,c.vy);c.ya=undefined;c.hfReq=false;c.h=pose.p.y;c.vh=0;const fw=V3(1,0,0).applyQuaternion(pose.q);if(Math.abs(fw.y)<.8)c.a=Math.atan2(fw.z/FZ,fw.x/FX);g.flame.visible=pose.boost;sp=prev.distanceTo(pose.p)/Math.max(.005,dt)/FX}
     else{c.h=c.h||0;if(c.h>0||c.vh>0){c.vh=(c.vh||0)-30*dt;c.h+=c.vh*dt;if(c.h<=0){c.h=0;c.vh=0}}
       if(sc&&sc.kind==='kick'&&k<sc.wait){c.x=c.x;}
       if(c.h===0&&c.wasAir&&live){c.wasAir=false;for(let j=0;j<6;j++)RD.parts.push({x:c.x,y:c.y,z:.005,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,vz:.05,life:.35,max:.35,col:'#c9d3e0',sz:.005,g:0})}if(c.h>.8)c.wasAir=true;
       g.position.set(c.x*FX,c.h,c.y*FZ);const yawOf=a=>Math.atan2(-Math.sin(a)*FZ,Math.cos(a)*FX);
       if(c.ya===undefined)c.ya=c.a;let da=c.a-c.ya;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;let tq,lean=0;
-      if(c.hf!==undefined){c.hf+=dt/.6;const s1=sstep(0,.45,c.hf),s2=sstep(.4,1,c.hf);tq=new T.Quaternion().setFromEuler(new T.Euler(0,yawOf(c.hfa),0,'YXZ'));tq=flipQ(tq,'back',s1*Math.PI);tq=flipQ(tq,'roll',s2*Math.PI);g.position.y+=Math.sin(Math.min(1,c.hf)*Math.PI)*1.6;g.quaternion.copy(tq);if(c.hf>=1){c.hf=undefined;c.ya=c.hfa+Math.PI}}
+      if(c.hf!==undefined){c.hf+=dt/.6;const s1=sstep(0,.45,c.hf),s2=sstep(.4,1,c.hf);tq=new T.Quaternion().setFromEuler(new T.Euler(0,yawOf(c.hfa),0,'YXZ'));tq=flipQ(tq,'back',s1*Math.PI);tq=flipQ(tq,'roll',s2*Math.PI);g.position.y+=Math.sin(Math.min(1,c.hf)*Math.PI)*1.6;g.qb.copy(tq);if(c.hf>=1){c.hf=undefined;c.ya=c.hfa+Math.PI}}
       else{if(live&&c.hfReq&&c.h===0){c.hfReq=false;c.hf=0;c.hfa=c.ya}else{c.ya+=da*Math.min(1,dt*7);if(Math.abs(da)>.7&&c.h===0&&sp>RD.spd*.4){lean=Math.sign(da)*.12;if(live&&RD.parts.length<850&&Math.random()<.6){const rr=V3(-1.8,.1,(Math.random()<.5?-1:1)*1.2).applyMatrix4(g.matrixWorld);RD.parts.push({x:rr.x/FX,y:rr.z/FZ,z:.004,vx:0,vy:0,vz:.02,life:.4,max:.4,col:'#e6edf5',sz:.004,g:0})}}}
-        tq=new T.Quaternion().setFromEuler(new T.Euler(lean,yawOf(c.ya)-da*.25*(Math.abs(da)>.7?1:0),c.h>0?Math.max(-.45,Math.min(.45,(c.vh||0)*.05)):0,'YXZ'));g.quaternion.slerp(tq,Math.min(1,dt*10))}
+        tq=new T.Quaternion().setFromEuler(new T.Euler(lean,yawOf(c.ya)-da*.25*(Math.abs(da)>.7?1:0),c.h>0?Math.max(-.45,Math.min(.45,(c.vh||0)*.05)):0,'YXZ'));g.qb.slerp(tq,1-Math.exp(-dt*10))}
       g.flame.visible=live&&sp>RD.spd*.5}
+    // smoothing: a jump in the scripted pose goes into an offset that a critically damped spring brings back to 0
+    if(G3.snapAll||!g.rawP){g.off.set(0,0,0);g.offV.set(0,0,0);g.lp=null;g.sv=0}else{const d=g.position.clone().sub(g.rawP),L=d.length(),mx=(g.sv+30*Math.max(1,RD.spd))*dt;if(L>mx)g.off.addScaledVector(d,mx/L-1);g.sv+=(Math.min(L,mx)/Math.max(.005,dt)-g.sv)*Math.min(1,dt*6)}
+    g.rawP=g.position.clone();g.offV.addScaledVector(g.off,-64*dt).multiplyScalar(Math.max(0,1-16*dt));g.off.addScaledVector(g.offV,dt);g.position.add(g.off);
+    // suspension: pitch on acceleration, roll in turns, from the car's own-frame acceleration
+    {const ndt=Math.max(.005,dt),v=g.lp?g.position.clone().sub(g.lp).divideScalar(ndt):V3(0,0,0),ac=g.lv?v.clone().sub(g.lv).divideScalar(ndt).applyQuaternion(g.qb.clone().invert()):V3(0,0,0);g.lp=g.position.clone();g.lv=v;
+      const gr=g.position.y<.6,cl=(x,m)=>Math.max(-m,Math.min(m,x)),e=1-Math.exp(-dt*6);g.lean.x+=((gr?cl(-ac.z*.0012,.1):0)-g.lean.x)*e;g.lean.y+=((gr?cl(ac.x*.0009,.07):0)-g.lean.y)*e;
+      g.quaternion.copy(g.qb).multiply(new T.Quaternion().setFromEuler(new T.Euler(g.lean.x,0,g.lean.y)))}
     if(G3.cshadow){const cs=G3.cshadow[i];cs.visible=g.visible;if(g.visible){const hh=Math.max(0,g.position.y);cs.position.set(g.position.x,.05,g.position.z);const fw=V3(1,0,0).applyQuaternion(g.quaternion);cs.rotation.z=Math.atan2(-fw.z,fw.x);const sk=1+hh*.05;cs.scale.set(sk,sk,1);cs.material.opacity=.62*Math.max(0,1-hh/14)}}
     g.spd=sp;for(const w of g.wheels)w.children.forEach(m=>m.rotation.z-=sp*dt*40);
     if(g.flame.visible){const ln=.55+Math.min(1.1,(g.spd||0)/Math.max(1,RD.spd)*.75);g.flame.scale.set(ln*(.85+Math.random()*.3),1,1);if(RD.parts.length<850){const bk=V3(-2.5,.9,0).applyMatrix4(g.matrixWorld);RD.parts.push({x:bk.x/FX,y:bk.z/FZ,z:bk.y/HS,vx:(Math.random()-.5)*.05,vy:(Math.random()-.5)*.05,vz:.02,life:.45,max:.45,col:PK(g.boost.p),sz:.006,g:0})}}});
