@@ -1,0 +1,93 @@
+// Test du multijoueur « mode Cartes » (ticket #170) : la tuile s'ouvre, le pack de départ donne une équipe complète,
+// un pack s'achète, un match 3D se joue puis un match en résultat direct, le code d'équipe d'un ami se relit,
+// sans erreur console et sans toucher au tirage ni à la sauvegarde de la carrière.
+// Lancé par tests/test-jeu.js ; seul : node tests/test-cartes.js   (besoin de : npm i playwright three@0.128.0)
+const {chromium} = require('playwright');
+const fs = require('fs'), path = require('path');
+
+const RACINE = path.resolve(__dirname, '..');
+const THREE = path.dirname(require.resolve('three/package.json'));
+const CAPTURES = path.join(RACINE, 'test-captures');
+fs.mkdirSync(CAPTURES, {recursive: true});
+
+(async () => {
+  const navigateur = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+  const page = await navigateur.newPage({viewport: {width: 1400, height: 900}});
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push('Erreur JS : ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push('Console : ' + m.text()); });
+  await page.route(/^https?:/, r => {
+    const url = r.request().url();
+    if (/three(@0\.128\.0|\.js\/r128)/.test(url)) {
+      const f = url.includes('examples/js/') ? path.join(THREE, 'examples/js', url.split('examples/js/')[1]) : path.join(THREE, 'build/three.min.js');
+      return r.fulfill({body: fs.readFileSync(f), contentType: 'application/javascript'});
+    }
+    return r.abort();
+  });
+  const etape = async (nom, fn) => { process.stdout.write('• ' + nom + ' … '); await fn(); console.log('ok'); };
+  let echec = null;
+  try {
+    await page.goto('file://' + path.join(RACINE, 'index.html'));
+    await page.waitForSelector('.tuile.t-multi', {timeout: 15000});
+    const avant = await page.evaluate(() => ({seed, save: localStorage.getItem('rlm-save-v1')}));
+
+    await etape('La tuile Multijoueur ouvre le mode Cartes', async () => {
+      await page.click('.tuile.t-multi');
+      await page.waitForSelector('.kx-tabs', {timeout: 10000});
+    });
+    await etape('Le pack de départ donne une équipe complète', async () => {
+      await page.click('[data-x=tab][data-v=packs]');
+      await page.click('[data-x=ouvrir]');
+      await page.click('.kx-open.tease', {timeout: 2000}).catch(() => {});
+      await page.waitForSelector('[data-x=fermer]', {timeout: 8000});
+      await page.click('[data-x=fermer]');
+      const e = await page.evaluate(() => ({ok: CARTES.equipe().ok, staff: Object.values(CARTES.CS.eq.s).filter(Boolean).length, n: CARTES.CS.col.length}));
+      if (!e.ok || e.staff !== 4) throw new Error('équipe incomplète : ' + JSON.stringify(e));
+    });
+    await etape('Un pack Bronze s’achète avec des crédits', async () => {
+      const cr = await page.evaluate(() => CARTES.CS.cr);
+      await page.click('[data-x=acheter][data-v=bronze]');
+      await page.click('.kx-open.tease', {timeout: 1500}).catch(() => {});
+      await page.waitForSelector('[data-x=fermer]', {timeout: 8000});
+      await page.click('[data-x=fermer]');
+      const apres = await page.evaluate(() => CARTES.CS.cr);
+      if (apres > cr - 600 + 2000) throw new Error('crédits non débités');
+    });
+    await etape('Un match de division se joue en 3D', async () => {
+      await page.click('[data-x=tab][data-v=jouer]');
+      await page.click('[data-x=jouer][data-v=div]');
+      await page.waitForSelector('#cxA', {timeout: 8000});
+      await page.waitForTimeout(4000);
+      await page.screenshot({path: path.join(CAPTURES, 'cartes-match.png')});
+      await page.click('[data-x=finir]');
+      await page.waitForSelector('[data-x=apres]', {timeout: 8000});
+      await page.click('[data-x=apres]');
+    });
+    await etape('Résultat direct et défi entre amis', async () => {
+      await page.click('[data-x=jouer][data-v=divd]');
+      await page.click('[data-x=apres]');
+      const code = await page.evaluate(() => CARTES.code());
+      await page.fill('#kxCode', code);
+      await page.click('[data-x=ami]');
+      await page.click('[data-x=finir]');
+      await page.click('[data-x=apres]');
+      const r = await page.evaluate(() => ({h: CARTES.CS.hist.length, r: CARTES.CS.dv.r.length}));
+      if (r.h !== 3 || r.r !== 2) throw new Error('résultats non enregistrés : ' + JSON.stringify(r));
+    });
+    await etape('La carrière n’est pas touchée', async () => {
+      const apres = await page.evaluate(() => ({seed, save: localStorage.getItem('rlm-save-v1')}));
+      if (apres.seed !== avant.seed || apres.save !== avant.save) throw new Error('le mode Cartes a changé le tirage ou la sauvegarde de la carrière');
+      await page.keyboard.press('Escape');
+      if (await page.evaluate(() => UI.menu) !== 'main') throw new Error('Échap ne revient pas à l’accueil');
+    });
+  } catch (e) {
+    echec = e;
+    console.log('ÉCHEC');
+    await page.screenshot({path: path.join(CAPTURES, 'echec-cartes.png')}).catch(() => {});
+  }
+  await navigateur.close();
+  if (erreurs.length) console.log('\nErreurs dans la console :\n- ' + erreurs.join('\n- '));
+  if (echec) console.log('\nÉtape ratée : ' + echec.message);
+  if (echec || erreurs.length) process.exit(1);
+  console.log('Mode Cartes : tout est bon.');
+})();

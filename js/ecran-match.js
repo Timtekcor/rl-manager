@@ -161,6 +161,7 @@ const TUART={
 function tuile(cls,art,titre,sous,attrs,badge){return `<button type="button" class="tuile ${cls}" ${attrs}><span class="tu-art">${art}</span><span class="tu-lbl"><b>${titre}</b><small>${sous}</small></span>${badge||''}</button>`}
 function renderMenu(){
   if(!S)newWorld();
+  if(UI.menu==='multi'){renderCartes();return}
   document.documentElement.style.setProperty('--club','#ff8a1f');
   const back=`<button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`;
   const fond=`<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>`;
@@ -177,7 +178,7 @@ function renderMenu(){
   <div class="acc-haut"><span class="acc-logo">RL<b>MANAGER</b></span></div>
   <nav class="tuiles" aria-label="Menu principal">
     ${tuile('t-car big',TUART.car,u?'Continuer la carrière':'Carrière',carSous,'data-a="menu" data-v=""',u?'<span class="tu-badge on">En cours</span>':'')}
-    ${tuile('t-multi lock',TUART.multi,'Multijoueur','Affrontez d’autres managers en ligne','data-a="menuSoon" aria-disabled="true"',`<span class="tu-badge">${ic('lock',14)} Bientôt</span>`)}
+    ${tuile('t-multi',TUART.multi,'Multijoueur','Mode Cartes : packs, collection, divisions','data-a="menu" data-v="multi"',`<span class="tu-badge on">Nouveau</span>`)}
     ${tuile('t-load',TUART.load,'Charger une partie','Fichier ou code de sauvegarde','data-a="menu" data-v="load"')}
     ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
     ${tuile('t-opt',TUART.opt,'Paramètres','Son, commentateurs, musique','data-a="menu" data-v="opt"')}
