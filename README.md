@@ -7,6 +7,8 @@ Jeu de gestion d'équipe esport dans le navigateur. Tout le jeu tient dans `inde
 
 ## Travailler à deux
 
+**Suivi en direct** : https://timtekcor.github.io/rl-manager/suivi.html montre qui travaille sur quoi, les tâches (tickets) et les demandes de push. Chaque tâche est un ticket : assigne-toi le ticket et mets l'étiquette « en cours » avant de commencer.
+
 **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Rien n'arrive sur `main` sans son accord.
 
 1. Ne pousse jamais directement sur `main` : la branche est protégée.
