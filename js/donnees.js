@@ -26,10 +26,12 @@ const RK=Object.keys(ROLES);
 const TRAITS=['Démo dès le kickoff','Joue tout en l’air','Leader vocal','Tireur de loin','Gardien né','Voleur de boost','Joueur de grands matchs','Sujet au tilt','Bourreau de travail','Créatif imprévisible'];
 const REG={EU:{n:'Europe',str:1,teams:16,nat:['FR','DE','ES','GB','NL','DK','IT','PL','SE','BE','PT','NO']},NA:{n:'Amérique du Nord',str:.97,teams:16,nat:['US','US','US','CA']},SAM:{n:'Amérique du Sud',str:.9,teams:12,nat:['BR','BR','AR','CL']},MENA:{n:'MENA',str:.89,teams:8,nat:['SA','MA','AE','EG','KW']},OCE:{n:'Océanie',str:.82,teams:8,nat:['AU','AU','NZ']},APAC:{n:'Asie-Pacifique',str:.78,teams:8,nat:['JP','KR','SG','TH']},SSA:{n:'Afrique subsaharienne',str:.72,teams:8,nat:['ZA','ZA','NG','KE']}};
 const QUOTA={EU:5,NA:4,SAM:2,MENA:2,OCE:1,APAC:1,SSA:1};
-const CAL=['Intersaison','Intersaison','Open 1','Entraînement','Open 2','Entraînement','Open 3','Entraînement','Major 1','Mercato','Open 4','Entraînement','Open 5','Entraînement','Open 6','Entraînement','Major 2','Été','Été','Mondial','Fin de saison'];
-const wk=w=>{const l=CAL[w];return {l,ev:l.startsWith('Open')?'open':l.startsWith('Major')?'major':l==='Mondial'?'worlds':null,n:parseInt(l.split(' ')[1])||0,merc:[0,1,9,20].includes(w)}};
-const PTS={open:[30,22,16,10,4],major:[120,90,70,45,20],worlds:[0,0,0,0,0]};
-const PRIZE={open:[25000,12000,6000,3000,1000],major:[150000,75000,35000,18000,8000],worlds:[400000,180000,90000,45000,20000]};
+const CAL=['Intersaison','Intersaison','Open 1','Entraînement','Open 2','Entraînement','Open 3','Open 2c2','Major 1','Mercato','Open 4','Entraînement','Open 5','Open 1c1','Open 6','Entraînement','Major 2','Été','Été','Mondial','Fin de saison'];
+/* Formats (ticket #5) : « Open 2c2 » (duo) et « Open 1c1 » (solo), un de chaque par saison. Gains et points à part : ils ne comptent pas pour le Major ni le Mondial. */
+const EVFMT={duo:2,solo:1},isOpen=t=>t==='open'||t in EVFMT;
+const wk=w=>{const l=CAL[w];return {l,ev:l==='Open 2c2'?'duo':l==='Open 1c1'?'solo':l.startsWith('Open')?'open':l.startsWith('Major')?'major':l==='Mondial'?'worlds':null,n:parseInt(l.split(' ')[1])||0,merc:[0,1,9,20].includes(w)}};
+const PTS={duo:[0,0,0,0,0],solo:[0,0,0,0,0],open:[30,22,16,10,4],major:[120,90,70,45,20],worlds:[0,0,0,0,0]};
+const PRIZE={duo:[15000,7000,3500,1500,500],solo:[10000,5000,2500,1000,500],open:[25000,12000,6000,3000,1000],major:[150000,75000,35000,18000,8000],worlds:[400000,180000,90000,45000,20000]};
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const ACT={meca:{n:'Méca',f:6,m:1,j:.2,x:.1},scrim:{n:'Scrims',f:8,m:.4,j:.9,x:.3},vod:{n:'VOD review',f:3,m:0,j:.6,x:.5},ranked:{n:'Ranked',f:5,m:.5,j:.4,x:.1},repos:{n:'Repos',f:-16,m:0,j:0,x:0},stream:{n:'Stream',f:2,m:0,j:0,x:0}};
 const PRESET={'Équilibré':['meca','scrim','vod','scrim','meca','stream','repos'],'Intensif':['meca','scrim','scrim','vod','meca','scrim','repos'],'Récupération':['vod','repos','meca','repos','scrim','stream','repos']};
