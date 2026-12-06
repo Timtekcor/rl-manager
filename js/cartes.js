@@ -244,7 +244,7 @@ function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 jo
   const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
   const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;
   const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
-  if(direct){cMs(m,()=>{while(!g.done)g.step()});cFin();return}
+  if(direct){m.direct=1;cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
 /* match en direct (étape 8) : L = {hcode, icode, hps, ips, seed, moi} ; les deux joueurs construisent les deux équipes
    depuis les mêmes codes, hôte en premier, avec la même graine : ils voient exactement le même match. */
@@ -255,7 +255,7 @@ function cMatchLive(L){const A0=cDecode(L.hcode),B0=cDecode(L.icode);if(!A0||!B0
   const A=cSideW(W,'cA',cAdvSide(A0)),B=cSideW(W,'cB',cAdvSide(B0));
   const m={W,A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;
   m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;modal('');try{SND.init()}catch(e){}UI.menu='multi';CX.view='match';render();return true}
-function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();SND.end(g)}catch(e){}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)g.step();cWith(m.W,()=>postGame(g,{}))});try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
   const me=m.moi||0,sc=[g.sc[me],g.sc[1-me]],win=sc[0]>sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=sc[0];CS.st.bc+=sc[1];
   if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
