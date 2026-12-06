@@ -265,3 +265,7 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 /* ---------- jeu en ligne ---------- */
 .kx-enl{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:3px;background:#3df5a022;color:#3df5a0;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .kx-elst{margin:6px 0 0;color:#8e9bb1}.kx-elst.on{color:#3df5a0}.kx-elst.err{color:#ffb21f}
+.kx-cls{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:4px}
+.kx-cls li{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:4px;background:#ffffff08;font-variant-numeric:tabular-nums}
+.kx-cls li.moi{background:#b06cff26;border:1px solid #b06cff88}
+.kx-rk{font:700 15px 'Chakra Petch';color:#ffd36a;text-align:center}

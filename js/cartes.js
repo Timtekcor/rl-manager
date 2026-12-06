@@ -381,7 +381,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <textarea id="kxCode" rows="3" placeholder="Collez ici le code d’équipe de votre ami (RLMC1.…)" aria-label="Code d’équipe d’un ami"></textarea>
   <button class="go" data-x="ami">${ic('play',18)} Défier cette équipe</button>
   <h3 style="margin-top:14px">Derniers matchs</h3><ul class="kx-li">${hist||'<li class="mute">Aucun match pour l’instant.</li>'}</ul>
-  <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. Le jeu en direct contre un autre manager viendra avec un serveur en ligne.</p></section></div>`}
+  <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. </p>${typeof elClsHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:14px">Classement en ligne</h3>${elClsHtml()}`:''}</section></div>`}
 function cOpenHtml(){const o=CX.open,pk=cPk(o.id),b=o.best;
   if(o.step<3){const p=b.t==='p'?cP(b):null,tier=b.t==='p'?p.tier:cS(b).tier;
     const indice=o.step===0?`<div class="kx-ind">${cPackArt(pk,1)}</div>`:o.step===1?`<div class="kx-ind big d">${esc(p?p.nat:cS(b).nat)}</div>`:`<div class="kx-ind">${p?crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},140):ic('staff',120)}<div class="d">${esc(p?p.club||'Agent libre':'Staff')}</div></div>`;
