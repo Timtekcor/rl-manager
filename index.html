@@ -709,7 +709,7 @@ function render(){
   const btn=S.event?(userMatch()?'Jouer le match':'Suite du tournoi'):'Continuer';
   $('#app').innerHTML=`<div class="app"><header class="hdr">${crest(u,54)}<div><div class="tn">${esc(u.name)}</div><div class="sub">${esc(S.man)} · ${REG[u.region].n} · ${S.year}</div></div>
   <div class="hstats"><div class="hs">Saison ${S.season} · semaine ${S.week+1}<b>${info.l}</b></div><div class="hs">Budget<b class="${S.budget<0?'bad':''}">${keur(S.budget)}</b></div><div class="hs hide-s">Réputation<b>${u.rep}</b></div><div class="hs hide-s">Points<b>${u.pts.ss}</b></div>
-  <button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
+  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil">${ic('home',18)} Menu</button><button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
   <nav class="side"><div class="lbl">Club</div>${TABS.map(([k,n,i],j)=>`${j===6?'<div class="lbl">Saison</div>':''}<button class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}" title="${n}">${ic(i)}<span class="t">${n}</span>${k==='home'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('')}</nav>
   <main class="${R_LAST!==UI.tab?'enter':''}">${({home:vHome,squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
   R_LAST=UI.tab;
@@ -1647,7 +1647,7 @@ function renderSetup(){
   const st=UI.setup;const ts=Object.values(S.teams).filter(t=>t.region===st.reg).sort((a,b)=>a.rep-b.rep).slice(0,8);if(!ts.find(t=>t.id===st.tid))st.tid=ts[1].id;
   document.documentElement.style.setProperty('--club','#ff8a1f');
   $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial : dénichez des talents cachés, réglez l’entraînement et la tactique, puis vivez chaque manche en direct dans l’arène.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div>
-  <form class="setup" id="setup"><h2>Nouvelle carrière</h2>
+  <form class="setup" id="setup"><div class="row"><h2>Nouvelle carrière</h2><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button></div>
   <label class="f">Votre nom de manager<input type="text" id="sman" value="${esc(st.man)}" placeholder="Ex. Tim" maxlength="24"></label>
   <div><div class="small mute" style="margin-bottom:4px">Région</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
   <div><div class="small mute" style="margin-bottom:4px">Équipe de départ (les plus modestes de la région)</div><div class="tchoice">${ts.map(t=>`<button type="button" class="${t.id===st.tid?'on':''}" data-a="stid" data-id="${t.id}">${crest(t,36)}<span style="flex:1"><b>${esc(t.name)}</b><br><span class="tiny mute">Réputation ${t.rep} · budget ${keur(t.budget)}</span></span><span class="row" style="gap:3px">${t.starters.map(id=>face(id,t.col,26)).join('')}</span><span class="ob sm ${obc(teamOvr(t))}">${teamOvr(t)}</span></button>`).join('')}</div></div>
