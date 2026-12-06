@@ -647,7 +647,7 @@ function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s
 window.claude?.hot?.snapshot?.(()=>S?(S.seed=seed,S):null);
 
 /* ---------- UI ---------- */
-const UI={tab:'home',sqv:'cards',f:{reg:'',role:'',age:30,q:'',fa:false,sort:'ovr',known:false},setup:{reg:'EU',tid:null,man:'',name:''}};
+const UI={menu:'main',tab:'home',sqv:'cards',f:{reg:'',role:'',age:30,q:'',fa:false,sort:'ovr',known:false},setup:{reg:'EU',tid:null,man:'',name:''}};
 const ICON={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',squad:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.2 4.6 1.9 5.4 5.4"/>',tac:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3M8 11h8M8 15h5"/>',train:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',rec:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',staff:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',comp:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 21h8"/>',fin:'<circle cx="12" cy="12" r="8.5"/><path d="M15 8.5c-.8-.7-1.8-1-3-1-2 0-3.3 1-3.3 2.4 0 3.3 6.6 1.7 6.6 5 0 1.4-1.4 2.6-3.3 2.6-1.3 0-2.6-.4-3.3-1.2M12 5.5v13"/>',world:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',opt:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',link:'<path d="M9 15l6-6M10 6l1.5-1.5a4 4 0 0 1 5.7 5.7L15.5 12M8.5 12l-1.7 1.7a4 4 0 0 0 5.7 5.7L14 18"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',play:'<path d="M7 4.5l12 7.5-12 7.5z"/>'};
 const ic=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const TABS=[['home','Régie','home'],['squad','Garage','squad'],['tac','Tactique','tac'],['train','Entraînement','train'],['rec','Recrutement','rec'],['staff','Staff','staff'],['comp','Compétition','comp'],['fin','Finances','fin'],['world','Monde','world'],['opt','Sauvegarde','opt']];
@@ -702,13 +702,15 @@ function setClub(){const u=S&&S.user?U():null;const r=document.documentElement.s
 let R_LAST='';
 function render(){
   stopDemo();setClub();
+  if(UI.menu){renderMenu();MUS.start();return}
+  MUS.stop();
   if(!S||!S.user){renderSetup();return}
   if(UI.tab==='match'){renderMatch();return}
   const u=U(),info=wk(S.week),unread=S.inbox.filter(m=>!m.read).length;
   const btn=S.event?(userMatch()?'Jouer le match':'Suite du tournoi'):'Continuer';
   $('#app').innerHTML=`<div class="app"><header class="hdr">${crest(u,54)}<div><div class="tn">${esc(u.name)}</div><div class="sub">${esc(S.man)} · ${REG[u.region].n} · ${S.year}</div></div>
   <div class="hstats"><div class="hs">Saison ${S.season} · semaine ${S.week+1}<b>${info.l}</b></div><div class="hs">Budget<b class="${S.budget<0?'bad':''}">${keur(S.budget)}</b></div><div class="hs hide-s">Réputation<b>${u.rep}</b></div><div class="hs hide-s">Points<b>${u.pts.ss}</b></div>
-  <button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
+  <button class="btn g" data-a="menu" data-v="main" title="Retour à l’accueil">${ic('home',18)} Menu</button><button class="go" data-a="${S.event?'goEvent':'advance'}">${btn} ${ic('arrow',18)}</button></div></header>
   <nav class="side"><div class="lbl">Club</div>${TABS.map(([k,n,i],j)=>`${j===6?'<div class="lbl">Saison</div>':''}<button class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}" title="${n}">${ic(i)}<span class="t">${n}</span>${k==='home'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('')}</nav>
   <main class="${R_LAST!==UI.tab?'enter':''}">${({home:vHome,squad:vSquad,tac:vTac,train:vTrain,rec:vRec,staff:vStaff,comp:vComp,fin:vFin,world:vWorld,opt:vOpt})[UI.tab]()}</main></div>`;
   R_LAST=UI.tab;
@@ -1435,9 +1437,9 @@ function g3Loading(cv){const x=cv.getContext('2d');const W=cv.width,H=cv.height;
 function g3Idle(){if(G3.idle)return;const step=now=>{const c=$('#cv');if(!c||!G3.ok||(UI.tab==='match'&&M.stage==='live')||DEMO.raf){G3.idle=0;return}rdFrame(c,now);G3.idle=requestAnimationFrame(step)};G3.snapO=true;G3.idle=requestAnimationFrame(step)}
 
 /* ---------- sound: procedural stadium audio + French synthetic commentary ---------- */
-const SND={ctx:null,on:(()=>{try{return localStorage.getItem('rlm_snd')!=='0'}catch(e){return true}})(),voice:(()=>{try{return localStorage.getItem('rlm_voice')!=='0'}catch(e){return true}})(),
+const SND={ctx:null,vol:(()=>{try{const v=parseFloat(localStorage.getItem('rlm_vol'));return isNaN(v)?1:v}catch(e){return 1}})(),on:(()=>{try{return localStorage.getItem('rlm_snd')!=='0'}catch(e){return true}})(),voice:(()=>{try{return localStorage.getItem('rlm_voice')!=='0'}catch(e){return true}})(),
   init(){if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{this.ctx=new AC()}catch(e){return}const c=this.ctx;
-    this.master=c.createGain();this.master.gain.value=this.on?.9:0;this.master.connect(c.destination);
+    this.master=c.createGain();this.master.gain.value=this.on?.9*this.vol:0;this.master.connect(c.destination);
     const len=c.sampleRate*3,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let b0=0,b1=0,b2=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;d[i]=(b0+b1+b2+w*.18)*.2}this.noise=buf;
     // crowd bed
     const src=c.createBufferSource();src.buffer=buf;src.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.6;this.crowd=c.createGain();this.crowd.gain.value=0;src.connect(bp);bp.connect(this.crowd);this.crowd.connect(this.master);src.start();
@@ -1446,7 +1448,8 @@ const SND={ctx:null,on:(()=>{try{return localStorage.getItem('rlm_snd')!=='0'}ca
     this.eng=c.createOscillator();this.eng.type='sawtooth';this.eng.frequency.value=70;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;this.engG=c.createGain();this.engG.gain.value=0;this.eng.connect(lp);lp.connect(this.engG);this.engG.connect(this.master);this.eng.start();
     const bs=c.createBufferSource();bs.buffer=buf;bs.loop=true;const hp=c.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=.8;this.bst=c.createGain();this.bst.gain.value=0;bs.connect(hp);hp.connect(this.bst);this.bst.connect(this.master);bs.start()},
   t(){return this.ctx?this.ctx.currentTime:0},ok(){return this.ctx&&this.on},
-  set(on){this.on=on;try{localStorage.setItem('rlm_snd',on?'1':'0')}catch(e){}if(this.master)this.master.gain.setTargetAtTime(on?.9:0,this.t(),.05);if(!on)CLIPS.stop()},
+  set(on){this.on=on;try{localStorage.setItem('rlm_snd',on?'1':'0')}catch(e){}if(this.master)this.master.gain.setTargetAtTime(on?.9*this.vol:0,this.t(),.05);if(!on)CLIPS.stop()},
+  setVol(v){this.vol=v;try{localStorage.setItem('rlm_vol',String(v))}catch(e){}if(this.master)this.master.gain.setTargetAtTime(this.on?.9*v:0,this.t(),.05)},
   setVoice(on){this.voice=on;try{localStorage.setItem('rlm_voice',on?'1':'0')}catch(e){}if(!on)CLIPS.stop()},
   frame(live,boosting,speed,danger){if(!this.ctx)return;const t=this.t(),dk=CLIPS.src?.45:1;this.crowd.gain.setTargetAtTime(live?(.05+danger*.09)*dk:0,t,.4);this.engG.gain.setTargetAtTime(live?.012+Math.min(.03,speed*.0004):0,t,.2);this.eng.frequency.setTargetAtTime(55+Math.min(90,speed*.9),t,.2);this.bst.gain.setTargetAtTime(live?Math.min(.06,boosting*.012):0,t,.1)},
   swell(a,dur){if(!this.ctx)return;const t=this.t(),g=this.roar.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(a,t+.25);g.exponentialRampToValueAtTime(.001,t+dur)},
@@ -1648,7 +1651,7 @@ function renderSetup(){
   const st=UI.setup;const ts=Object.values(S.teams).filter(t=>t.region===st.reg).sort((a,b)=>a.rep-b.rep).slice(0,8);if(!ts.find(t=>t.id===st.tid))st.tid=ts[1].id;
   document.documentElement.style.setProperty('--club','#ff8a1f');
   $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial : dénichez des talents cachés, réglez l’entraînement et la tactique, puis vivez chaque manche en direct dans l’arène.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div>
-  <form class="setup" id="setup"><h2>Nouvelle carrière</h2>
+  <form class="setup" id="setup"><div class="row"><h2>Nouvelle carrière</h2><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button></div>
   <label class="f">Votre nom de manager<input type="text" id="sman" value="${esc(st.man)}" placeholder="Ex. Tim" maxlength="24"></label>
   <div><div class="small mute" style="margin-bottom:4px">Région</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
   <div><div class="small mute" style="margin-bottom:4px">Équipe de départ (les plus modestes de la région)</div><div class="tchoice">${ts.map(t=>`<button type="button" class="${t.id===st.tid?'on':''}" data-a="stid" data-id="${t.id}">${crest(t,36)}<span style="flex:1"><b>${esc(t.name)}</b><br><span class="tiny mute">Réputation ${t.rep} · budget ${keur(t.budget)}</span></span><span class="row" style="gap:3px">${t.starters.map(id=>face(id,t.col,26)).join('')}</span><span class="ob sm ${obc(teamOvr(t))}">${teamOvr(t)}</span></button>`).join('')}</div></div>
@@ -1656,22 +1659,46 @@ function renderSetup(){
   <button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button></form></div>`;
   sizeCanvas();startDemo();
 }
+/* musique du menu : boucle originale générée en Web Audio, passe par le volume général */
+const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),timer:0,
+  set(on){this.on=on;try{localStorage.setItem('rlm_mus',on?'1':'0')}catch(e){}on?this.start():this.stop()},
+  start(){if(this.timer||!this.on||!SND.ctx)return;const c=SND.ctx;this.g=c.createGain();this.g.gain.value=1;this.g.connect(SND.master);let step=0,next=c.currentTime+.1;
+    this.timer=setInterval(()=>{while(next<c.currentTime+.3){this.note(step,next);next+=.25;step++}},100)},
+  stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=0;const g=this.g;g.gain.setTargetAtTime(0,SND.t(),.2);setTimeout(()=>g.disconnect(),1500)},
+  note(i,t){const c=SND.ctx,ch=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]][(i>>4)%4],hz=m=>440*Math.pow(2,(m-69)/12);
+    const v=(f,type,a,d,fq)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(lp);lp.connect(g);g.connect(this.g);o.start(t);o.stop(t+d+.05)};
+    if(i%16===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,4,900));
+    if(i%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
+    if(i%2===0||i%16>11)v(hz(ch[[0,1,2,1][i%4]]+12),'square',.04,.22,2400)}};
+function renderMenu(){
+  if(!S)newWorld();
+  document.documentElement.style.setProperty('--club','#ff8a1f');
+  const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
+  const box=UI.menu==='opt'?`<h2>Paramètres</h2>
+  <label class="f">Volume du son : <b id="volv">${Math.round(SND.vol*100)} %</b><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(SND.vol*100)}" aria-label="Volume du son"></label>
+  <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}</div>
+  <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`
+  :`<h2>Menu</h2><button class="go" data-a="menu" data-v="" style="justify-content:center">${ic('play',18)} Jouer</button><button class="btn g" data-a="menu" data-v="opt" style="justify-content:center;min-height:48px">${ic('opt',18)} Paramètres</button>`;
+  $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div><div class="setup">${box}</div></div>`;
+  sizeCanvas();startDemo();
+}
 function startDemo(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);const mk=()=>new Game(mkSide(ts[0],{}),mkSide(ts[1],{}));RD.teams=[ts[0],ts[1]];DEMO.g=mk();DEMO.ev=null;rdSet(kickPos(DEMO.g));RD.spd=1;RD.t=0;
   const bug=$('#dbug');if(bug)bug.innerHTML=`<div class="bt b">${esc(ts[0].short)}</div><div class="bs" id="dA">0</div><div class="bc"><span id="dclk">5:00</span><small>DÉMO</small></div><div class="bs" id="dB">0</div><div class="bt o">${esc(ts[1].short)}</div>`;
-  const lp=now=>{const c=$('#cv');if(!c||S&&S.user){DEMO.raf=0;return}if(!DEMO.ev||now-DEMO.t0>=DEMO.dur){let ev=DEMO.g.step();if(!ev){DEMO.g=mk();rdSet(kickPos(DEMO.g));ev=DEMO.g.step()}DEMO.ev=ev;DEMO.t0=now;DEMO.dur=ev.dur*330*(ev.kind==='goal'?2.4:1);if(ev.kind==='kick'&&G3.ok)DEMO.dur=Math.max(DEMO.dur,RD.reset||RD.first?3400:1800);rdEvent(ev,DEMO.dur,now);if(ev.kind==='goal'&&G3.ok)DEMO.dur=RD.bdur+1300+5636+600;const a=$('#dA');if(a){a.textContent=ev.sc[0];$('#dB').textContent=ev.sc[1];$('#dclk').textContent=fmtT(300-Math.min(300,ev.tEnd))}}
+  const lp=now=>{const c=$('#cv');if(!c||S&&S.user&&!UI.menu){DEMO.raf=0;return}if(!DEMO.ev||now-DEMO.t0>=DEMO.dur){let ev=DEMO.g.step();if(!ev){DEMO.g=mk();rdSet(kickPos(DEMO.g));ev=DEMO.g.step()}DEMO.ev=ev;DEMO.t0=now;DEMO.dur=ev.dur*330*(ev.kind==='goal'?2.4:1);if(ev.kind==='kick'&&G3.ok)DEMO.dur=Math.max(DEMO.dur,RD.reset||RD.first?3400:1800);rdEvent(ev,DEMO.dur,now);if(ev.kind==='goal'&&G3.ok)DEMO.dur=RD.bdur+1300+5636+600;const a=$('#dA');if(a){a.textContent=ev.sc[0];$('#dB').textContent=ev.sc[1];$('#dclk').textContent=fmtT(300-Math.min(300,ev.tEnd))}}
     rdFrame(c,now);DEMO.raf=requestAnimationFrame(lp)};
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){drawStatic();return}
   DEMO.raf=requestAnimationFrame(lp)}
 
 /* ---------- events ---------- */
 document.addEventListener('submit',e=>{if(e.target.id==='setup'){e.preventDefault();const st=UI.setup;startCareer(st.tid,{man:$('#sman').value.trim()||'Manager',name:$('#sname').value.trim()})}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='sman')UI.setup.man=t.value;if(t.id==='sname')UI.setup.name=t.value});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='vol'){SND.init();SND.setVol(t.value/100);$('#volv').textContent=t.value+' %';SND.tone(660,660,.12,.2)}if(t.id==='sman')UI.setup.man=t.value;if(t.id==='sname')UI.setup.name=t.value});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;const u=S&&S.user?U():null;
   if(c==='role'){u.role[t.dataset.id]=t.value;save();render()}
   else if(c==='day'){S.plan[+t.dataset.i]=t.value;save();render()}
   else if(c==='focus'){if(t.value)S.focus[t.dataset.id]=t.value;else delete S.focus[t.dataset.id];save()}
   else if(c==='scoutReg'){S.staff[t.dataset.id].reg=t.value;save()}
   else if(c==='f'){const k=t.dataset.k;UI.f[k]=t.type==='checkbox'?t.checked:k==='age'?+t.value:t.value;render();if(k==='q'){const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+document.addEventListener('pointerdown',()=>{if(UI.menu){SND.init();MUS.start()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('')});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
@@ -1704,6 +1731,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     mWatch:()=>{startLiveGame()},
     mSimSeries:()=>{cancelAnimationFrame(M.raf);simRestSeries()},
     mSkip:()=>{cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()},
+    menu:()=>{SND.init();UI.menu=v||null;render()},
+    menuSnd:()=>{SND.init();SND.set(!SND.on);render()},
+    menuMus:()=>{SND.init();MUS.set(!MUS.on);render()},
+    menuVoice:()=>{SND.setVoice(!SND.voice);render()},
     mSnd:()=>{SND.init();SND.set(!SND.on);el.textContent=SND.on?'Son activé':'Son coupé'},
     mVoice:()=>{SND.setVoice(!SND.voice);el.textContent=SND.voice?'Commentateurs activés':'Commentateurs coupés'},
     clips:()=>{SND.init();clipsView()},
@@ -1726,7 +1757,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
 window.addEventListener('resize',()=>{const c=$('#cv');if(!c)return;sizeCanvas();if(!(UI.tab==='match'&&M.stage==='live')&&!DEMO.raf)drawStatic()});
 
 /* test hook */
-window.SND=SND;window.CLIPS=CLIPS;window.RD=RD;window.chBall=chBall;window.chStart=chStart;window.RLM={get S(){return S},goalFx,ovr,game:(a,b)=>{const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();return G.sc[0]>G.sc[1]},advance,progressEvent,userMatch,simRest:()=>{const m=userMatch();if(!m)return;const o=team(m.a===S.user?m.b:m.a);const r=simSeries(U(),o,boFor(S.event.br,S.event.br.rounds.length-1),{lan:S.event.lan});const uA=m.a===S.user;m.wa=uA?r.wa:r.wb;m.wb=uA?r.wb:r.wa;m.w=r.wa>r.wb?S.user:o.id;progressEvent()},calib:n=>{const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);let g=0,sh=0,ot=0,ev=0,w0=0;for(let i=0;i<n;i++){const a=ts[i%16],b=ts[(i*7+3)%16];const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();g+=G.sc[0]+G.sc[1];sh+=G.shots[0]+G.shots[1];ot+=G.ot?1:0;ev+=G.n}const A=ts[0],B=ts[15];for(let i=0;i<n;i++){const G=new Game(mkSide(A,{}),mkSide(B,{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w0++}let w1=0;for(let i=0;i<n;i++){const G=new Game(mkSide(ts[4],{}),mkSide(ts[8],{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w1++}return {midGap:w1/n,goals:g/n/2,shots:sh/n/2,ot:ot/n,events:ev/n,topVsBottom:w0/n,ovrTop:teamOvr(A),ovrBot:teamOvr(B)}},render,startCareer};
+window.SND=SND;window.MUS=MUS;window.CLIPS=CLIPS;window.RD=RD;window.chBall=chBall;window.chStart=chStart;window.RLM={get S(){return S},goalFx,ovr,game:(a,b)=>{const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();return G.sc[0]>G.sc[1]},advance,progressEvent,userMatch,simRest:()=>{const m=userMatch();if(!m)return;const o=team(m.a===S.user?m.b:m.a);const r=simSeries(U(),o,boFor(S.event.br,S.event.br.rounds.length-1),{lan:S.event.lan});const uA=m.a===S.user;m.wa=uA?r.wa:r.wb;m.wb=uA?r.wb:r.wa;m.w=r.wa>r.wb?S.user:o.id;progressEvent()},calib:n=>{const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);let g=0,sh=0,ot=0,ev=0,w0=0;for(let i=0;i<n;i++){const a=ts[i%16],b=ts[(i*7+3)%16];const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();g+=G.sc[0]+G.sc[1];sh+=G.shots[0]+G.shots[1];ot+=G.ot?1:0;ev+=G.n}const A=ts[0],B=ts[15];for(let i=0;i<n;i++){const G=new Game(mkSide(A,{}),mkSide(B,{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w0++}let w1=0;for(let i=0;i<n;i++){const G=new Game(mkSide(ts[4],{}),mkSide(ts[8],{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w1++}return {midGap:w1/n,goals:g/n/2,shots:sh/n/2,ot:ot/n,events:ev/n,topVsBottom:w0/n,ovrTop:teamOvr(A),ovrBot:teamOvr(B)}},render,startCareer};
 
 /* boot */
 const start=data=>{if(data&&data.v===1&&data.user){S=data;seed=data.seed||seed;realify()}else load();render()};
