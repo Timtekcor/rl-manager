@@ -62,7 +62,7 @@ function cDraw(sl){const P=cPool();
   let v='';if(sl.sp&&rnd()<sl.sp){const x=rnd();v=x<.7?'feu':x<.95||b.o<82?'mondial':'legende'}
   return {t:'p',k:b.k,v}}
 function cOpen(id){const pk=cPk(id);if(!pk)return null;
-  const got=cR(()=>pk.c.map(cDraw));
+  const got=cR(()=>{const l=[];for(const sl of pk.c){let c=cDraw(sl);for(let i=0;i<8&&l.some(x=>x.t===c.t&&x.k===c.k);i++)c=cDraw(sl);l.push(c)}return l});
   const out=got.map(c=>{const dup=CS.col.some(x=>x.t===c.t&&x.k===c.k&&(x.v||'')===(c.v||''));const card={...c,u:'c'+(CS.nid++),nw:1};
     if(dup){const v=cVal(card);CS.cr+=v;return {...card,dup:v}}CS.col.push(card);return card});
   CS.st.packs++;out.sort((a,b)=>(a.t===b.t?0:a.t==='p'?-1:1)||cNote(a)-cNote(b));
@@ -146,16 +146,36 @@ function cHud(ev){const a=$('#cxA');if(a){a.textContent=ev.sc[0];$('#cxB').textC
   const bn=$('#cxBan');if(bn&&ev.kind==='goal'){bn.innerHTML=`<div class="${ev.goal===0?'b':'o'}">BUT !<span>${esc(ev.act?ev.act.p.name:'')}</span></div>`;const el=bn.firstChild;setTimeout(()=>{if(el.parentNode)el.remove()},2400)}}
 
 /* ---------- affichage des cartes ---------- */
+/* drapeaux dessinés (formes simples), repli sur le code du pays */
+const CFLAG={FR:['v','#1f4fa8','#fff','#e0343c'],BE:['v','#111','#f6d023','#e0343c'],IT:['v','#1d9a4b','#fff','#d5303a'],IE:['v','#1d9a5b','#fff','#f08a32'],PE:['v','#d5303a','#fff','#d5303a'],CA:['v','#d5303a','#fff','#d5303a','dot','#d5303a'],PT:['v','#1d7a3b','#d5303a','#d5303a'],
+  DE:['h','#111','#d5303a','#f3c81e'],NL:['h','#b5262f','#fff','#274b9c'],HU:['h','#c8363f','#fff','#3f8a54'],PL:['h','#fff','#fff','#d5303a'],ES:['h','#c8242c','#f5c518','#c8242c'],AR:['h','#74acdf','#fff','#74acdf','dot','#f3b91e'],YE:['h','#c8242c','#fff','#111'],EG:['h','#c8242c','#fff','#111','dot','#c9a227'],KW:['h','#1d8a4b','#fff','#c8242c'],TH:['h','#c8242c','#2a3d8f','#c8242c'],CL:['h','#fff','#fff','#d5303a','dot','#2a4da0'],AE:['h','#1d8a4b','#fff','#111'],ZA:['h','#d5303a','#1d8a4b','#2a3d9a'],MY:['h','#c8242c','#fff','#22368a','dot','#f3c81e'],
+  DK:['x','#c8242c','#fff'],SE:['x','#1b68a8','#f6cc1b'],NO:['x','#c22a35','#22408a'],CH:['p','#d5303a','#fff'],GB:['u','#22337a','#fff','#c8242c'],US:['s','#b5262f','#fff','#2a3a78'],
+  BR:['d','#1d9a4b','#f6d023','#22408a'],JP:['d','#fff','#fff','#c8242c'],SA:['d','#1a7a45','#1a7a45','#fff'],MA:['d','#c22a35','#c22a35','#1d8a4b'],TR:['d','#d5303a','#d5303a','#fff'],AU:['d','#22337a','#22337a','#fff'],NZ:['d','#22337a','#22337a','#d5303a']};
+function cDrapeau(n){const f=CFLAG[n];if(!f)return n&&n!=='—'?`<span class="kc-fl kc-flt">${esc(n)}</span>`:'<span class="kc-fl kc-flt">·</span>';const [t,a,b,c]=f;let g='';
+  if(t==='v')g=`<rect width="10" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`;
+  else if(t==='h')g=`<rect width="30" height="7" fill="${a}"/><rect y="6.6" width="30" height="7" fill="${b}"/><rect y="13.3" width="30" height="6.7" fill="${c}"/>`;
+  else if(t==='x')g=`<rect width="30" height="20" fill="${a}"/><path d="M0 10h30M11 0v20" stroke="${b}" stroke-width="4"/>`;
+  else if(t==='p')g=`<rect width="30" height="20" fill="${a}"/><path d="M9 10h12M15 4v12" stroke="${b}" stroke-width="4"/>`;
+  else if(t==='u')g=`<rect width="30" height="20" fill="${a}"/><path d="M0 0l30 20M30 0L0 20" stroke="${b}" stroke-width="3"/><path d="M0 10h30M15 0v20" stroke="${b}" stroke-width="6"/><path d="M0 10h30M15 0v20" stroke="${c}" stroke-width="3"/>`;
+  else if(t==='s')g=`<rect width="30" height="20" fill="${b}"/><path d="M0 1.5h30M0 7.2h30M0 12.9h30M0 18.6h30" stroke="${a}" stroke-width="2.9"/><rect width="13" height="10.5" fill="${c}"/>`;
+  else g=`<rect width="30" height="20" fill="${a}"/>${n==='BR'?`<path d="M15 3l11 7-11 7L4 10z" fill="${b}"/>`:''}<circle cx="${n==='AU'||n==='NZ'?21:15}" cy="10" r="${n==='BR'?3.6:4.4}" fill="${c}"/>`;
+  if(f[4]==='dot')g+=`<circle cx="15" cy="10" r="2.6" fill="${f[5]}"/>`;
+  return `<svg class="kc-fl" viewBox="0 0 30 20" role="img" aria-label="${esc(n)}">${g}</svg>`}
+/* portrait de carte : le visage dessiné du jeu, détouré (sans son fond rond) pour se poser sur la carte */
+const cBuste=(id,col)=>face(id,col,100,1).replace(/<rect width="100" height="100"[^>]*\/>\s*<circle[^>]*\/>/,'');
+const CCADRE='<svg class="kc-cadre" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><polygon class="k1" points="0.6,6.9 7.3,6.9 13.3,0.6 86.7,0.6 92.7,6.9 99.4,6.9 99.4,118.7 50,139.3 0.6,118.7"/><polygon class="k2" points="3.6,9.8 8.6,9.8 14.6,3.6 85.4,3.6 91.4,9.8 96.4,9.8 96.4,116.8 50,135.8 3.6,116.8"/></svg>';
 function carteHtml(c,sz,attrs){sz=sz||'m';attrs=attrs||'';
-  if(!c)return `<div class="kc kc-${sz} kc-vide" ${attrs}><span>+</span></div>`;
+  if(!c)return `<div class="kc kc-${sz} kc-vide" ${attrs}><div class="kc-b">${CCADRE}<span class="kc-plus">+</span></div></div>`;
   const nv=c.nw?'<span class="kc-new" title="Nouvelle carte">Nouveau</span>':'';
   if(c.t==='s'){const s=cS(c);if(!s)return '';const [rn,ik]=CROLE[s.role];
-    return `<div class="kc kc-${sz} k-${s.tier} kc-staff" ${attrs}><div class="kc-top"><b class="kc-o">${s.o}</b><span class="kc-r">STAFF</span><span class="kc-nat">${esc(s.nat)}</span></div>
-    <div class="kc-av kc-ic">${ic(ik,sz==='s'?26:40)}</div><div class="kc-nm">${esc(s.name)}</div><div class="kc-role">${rn}</div><div class="kc-eff">Niveau ${s.skill}/20</div>${nv}</div>`}
+    return `<div class="kc kc-${sz} k-${s.tier} kc-staff" ${attrs}><div class="kc-b"><div class="kc-lueur"></div><div class="kc-por">${cBuste('s'+s.k,['#2b3344','#11161f'])}</div>${CCADRE}
+    <div class="kc-col"><b class="kc-o">${s.o}</b><span class="kc-r">${ic(ik,16)}</span><i></i>${cDrapeau(s.nat)}</div>
+    <div class="kc-nm">${esc(s.name)}</div><div class="kc-sf"><b>${rn}</b><span>Niveau ${s.skill}/20</span></div><div class="kc-pied">Staff · ${cTierLbl(s.tier==='rare'?'or':s.tier)}</div>${nv}<div class="kc-reflet"></div></div></div>`}
   const p=cP(c);if(!p)return '';
-  return `<div class="kc kc-${sz} k-${p.tier}${p.tier==='rare'?' k-or':''}" ${attrs}><div class="kc-top"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span><span class="kc-nat">${esc(p.nat)}</span><span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},sz==='s'?18:24)}</span></div>
-  <div class="kc-av">${face('k'+p.k,p.col,sz==='s'?44:sz==='l'?84:62,1)}</div><div class="kc-nm">${esc(p.name)}</div>
-  <div class="kc-st">${p.st.map(([k,v])=>`<span><b>${v}</b>${k}</span>`).join('')}</div>${c.v?`<div class="kc-sp">${CSPE[c.v].n}</div>`:''}${nv}</div>`}
+  return `<div class="kc kc-${sz} k-${p.tier}" ${attrs}><div class="kc-b"><div class="kc-lueur"></div><div class="kc-por">${cBuste('k'+p.k,p.col)}</div>${CCADRE}
+  <div class="kc-col"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span><i></i>${cDrapeau(p.nat)}<span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},40)}</span></div>
+  <div class="kc-nm">${esc(p.name)}</div>
+  <div class="kc-st">${p.st.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div><div class="kc-pied">${cTierLbl(p.tier)}</div>${nv}<div class="kc-reflet"></div></div></div>`}
 const cTierChip=t=>`<span class="kchip k-${t}">${cTierLbl(t)}</span>`;
 function cPackArt(pk,big){const col={bronze:'bronze',argent:'argent',or:'or',premium:'rare',staff:'argent',depart:'or'}[pk.id];
   return `<div class="kpack k-${col}${big?' big':''}"><span class="kpack-l">RL<b>MANAGER</b></span><span class="kpack-n">${esc(pk.n.replace('Pack ',''))}</span><span class="kpack-c">${pk.c.length} cartes</span></div>`}
