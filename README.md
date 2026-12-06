@@ -1,8 +1,11 @@
 # RL Manager
 
-Jeu de gestion d'équipe esport dans le navigateur. Tout le jeu tient dans `index.html` : ouvre-le dans un navigateur pour jouer.
+Jeu de gestion d'équipe esport dans le navigateur. Ouvre `index.html` dans un navigateur pour jouer (pas de build).
 
-- `index.html` : le jeu (3D, matchs 3c3, gestion de l'équipe)
+- `index.html` : la page du jeu, qui charge les fichiers ci-dessous
+- `css/jeu.css` : l'apparence
+- `js/donnees.js` : données et calculs sur les joueurs · `js/monde.js` : clubs et effectifs · `js/moteur.js` : moteur de match · `js/saison.js` : tournois, semaines, saisons, sauvegarde
+- `js/interface.js` : écrans · `js/match3d.js` : match en 3D · `js/sons.js` : sons et commentaire · `js/ecran-match.js` : écran du match et démarrage
 - `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes. Une copie de secours des nouveautés est dans `site/nouveautes.json` (rafraîchir avec `bash site/maj-nouveautes.sh`).
 - `captures/`, `apercu-*.png` : captures d'écran
 

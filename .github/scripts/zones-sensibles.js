@@ -1,4 +1,4 @@
-// Compare deux versions de index.html et liste les zones « majeures » modifiées :
+// Compare deux versions du code du jeu (index.html puis js/*.js mis bout à bout) et liste les zones « majeures » modifiées :
 // moteur de match et économie (règle 3 de CLAUDE.md, ticket #71).
 // Usage : node .github/scripts/zones-sensibles.js avant.html apres.html
 // Sortie : une zone modifiée par ligne (rien si aucune). Ne lit les fichiers que comme du texte.

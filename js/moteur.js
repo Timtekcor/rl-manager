@@ -1,0 +1,139 @@
+/* RL Manager · Moteur de match.
+   Scripts classiques chargés dans l'ordre par index.html (pas de modules : le jeu s'ouvre aussi en double-cliquant index.html). */
+/* ---------- match engine ---------- */
+const PROG_W={PM:3,PO:2,FI:2,EL:1.6,AN:1},SHOT_W={FI:3.2,PM:2,EL:1.5,PO:1.5,AN:.7},CHAL_W={EL:3,PO:2,PM:2,FI:1.5,AN:.8},DEMO_W={EL:3,PO:1.5,PM:1,FI:1,AN:.6};
+function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd()*tot;for(const x of arr){r-=w[x.role]||1;if(r<=0)return x}return arr[arr.length-1]}
+function mkSide(t,ctx){
+  fixStarters(t);
+  const coach=t.id===S.user?skillOf('coach'):t.staffQ;
+  return {t,tac:t.tac,syn:trioSyn(t),pl:t.starters.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=p.a[k]*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
+}
+class Game{
+  constructor(a,b){this.s=[a,b];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0}
+  alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
+  step(){
+    if(this.done)return null;
+    const ev={t:this.t,kind:'',txt:'',goal:-1,side:-1,act:null};
+    let dur=(3.4+rnd()*2.4);
+    for(let i=0;i<2;i++){const sd=this.s[i],op=this.s[1-i];for(const x of sd.pl){x.boost=clamp(x.boost-(5+rnd()*7)*(sd.tac.boost===0?.72:1)+(4+rnd()*8)*(.7+x.a.bst/20*.6)-(op.tac.boost===2?2.5:0),0,100)}}
+    if(this.kick){
+      const k=[0,1].map(i=>{const al=this.alive(i);const b=al.reduce((m,x)=>x.a.kic+x.a.vit*.4>m.a.kic+m.a.vit*.4?x:m,al[0]);return b});
+      const ks=k.map((x,i)=>x.a.kic+x.a.vit*.4+(this.s[i].tac.kick==='cheat'?.6:this.s[i].tac.kick==='fake'?.3:0));
+      const w=rnd()<sig((ks[0]-ks[1])/2.5)?0:1;this.poss=w;this.z=1;this.kick=false;
+      ev.kind='kick';ev.side=w;ev.act=k[w];ev.txt=`${k[w].p.name} remporte l’engagement`;dur=2.5;
+      if(this.s[1-w].tac.kick==='cheat'&&rnd()<.25){this.z=2;ev.txt+=', le cheat adverse est puni';}
+      else if(rnd()<.05){this.z=2;ev.txt+=' et file vers le but';}
+      ev.sub=this.s[w].tac.kick==='fake'?'fake':k[w].a.kic>14&&rnd()<.6?'speedflip':'classic';ev.opp=k[1-w];ev.far=this.z===2;
+    }else{
+      const A=this.s[this.poss],D=this.s[1-this.poss],ai=this.poss;
+      const alA=this.alive(ai),alD=this.alive(1-ai);
+      const dr=[0,.05,.12];const dp=dr[A.tac.demo]+dr[D.tac.demo];
+      if(!alA.length){this.poss=1-ai;this.z=1;ev.kind='lost';ev.side=1-ai;ev.txt='Plus personne en vie, le ballon change de camp';}
+      else if(rnd()<dp*.55&&alA.length&&alD.length){
+        const by=rnd()*dp<dr[D.tac.demo]?1-ai:ai;const atkL=by===ai?alA:alD,tgL=by===ai?alD:alA;
+        const at=pickW(atkL,DEMO_W),tg=pick(tgL);
+        const ps=sig((at.a.dem-tg.a.vit*.6-tg.a.lec*.4)/2.5)*.6;
+        ev.side=by;ev.act=at;
+        if(rnd()<ps){tg.demo=this.t+4;at.st.dm++;at.st.sc+=25;this.dm[by]++;ev.kind='demo';ev.target=tg;ev.txt=`${at.p.name} démolit ${tg.p.name} !`;if(by!==ai&&rnd()<.5){this.poss=by;this.z=1;ev.txt+=' Ballon récupéré.'}}
+        else{ev.kind='miss';ev.target=tg;ev.txt=`${at.p.name} rate sa tentative de démo sur ${tg.p.name}`;if(by!==ai)this.z=Math.min(2,this.z+(rnd()<.4?1:0))}
+        dur=2;
+      }else if(this.z<2){
+        const st=A.tac.style;
+        if(st==='long'&&this.z===1&&rnd()<.33)this.shoot(ev,alA,alD,'long');
+        else{
+          const car=pickW(alA,PROG_W),ch=alD.length?pickW(alD,CHAL_W):null;
+          let at=st==='pass'?car.a.pas*.45+car.a.lec*.25+car.a.vit*.3:st==='solo'?car.a.dri*.55+car.a.vit*.3+car.a.fla*.15:st==='aer'?car.a.aer*.5+car.a.pas*.2+car.a.vit*.3:car.a.dri*.35+car.a.pas*.35+car.a.vit*.3;
+          at*=.92+A.syn/100*.16;if(car.boost<15)at-=1.4;if(A.tac.tempo===2)at-=.35;if(A.tac.tempo===0)at+=.25;
+          let df=ch?ch.a.def*.35+ch.a.lec*.35+ch.a.vit*.3:0;
+          df*=this.z===0?[.88,1,1.12][D.tac.press]:[.97,1,1.03][D.tac.press];
+          df*=.93+avg(alD.map(x=>x.a.rot))/20*.12;if(ch&&ch.boost<15)df-=1.2;
+          const P=sig((at-df)/8+(this.z===0?.55:.05)+(alA.length-alD.length)*.6);
+          if(rnd()<P){this.z++;const pass=st==='pass'||(st!=='solo'&&rnd()<.45);const mates=alA.filter(x=>x!==car);const to=pass&&mates.length?pick(mates):null;this.lp={pl:to?car:null,to};car.st.sc+=4;
+            ev.kind='prog';ev.side=ai;ev.act=to||car;
+            ev.txt=to?pick([`${car.p.name} trouve ${to.p.name} d’une passe`,`Belle remise de ${car.p.name} pour ${to.p.name}`,`${car.p.name} centre vers ${to.p.name}`]):st==='aer'?`${car.p.name} lance une action aérienne`:pick([`${car.p.name} part en dribble`,`${car.p.name} remonte le ballon`,`${car.p.name} élimine ${ch?ch.p.name:'son vis-à-vis'}`]);
+            if(this.z===2)ev.txt+=pick([', danger !',' dans la zone de tir','']);
+            {const a=car.a,P=x=>Math.max(0,x);const w=to?{airpass:(st==='aer'?4:.5)+P(a.aer-9)*.28,wallpass:.9+P(a.aer-11)*.1,pass:2.2}:{dribble:.7+a.dri/10,flick:P(a.fla-9)*.24+P(a.dri-11)*.08,aerial:.35+P(a.aer-8)*.16+(st==='aer'?2:0),wall:.9,ceiling:a.aer>13&&a.fla>12?(a.aer+a.fla-24)*.12:0};
+  let sm=0;for(const x in w)sm+=w[x];let r=Math.random()*sm;ev.sub=to?'pass':'dribble';for(const x in w){r-=w[x];if(r<=0){ev.sub=x;break}}}ev.from=car;ev.ch=ch;if(D.tac.boost===2&&alD.length&&rnd()<.14)ev.steal=pick(alD);
+          }else{
+            const press=(A.tac.press===2||A.tac.tempo===2)&&this.z>=1;
+            this.poss=1-ai;this.z=this.z===0?2:1;this.ctr=press&&rnd()<.5;this.lp=null;if(ch)ch.st.sc+=8;
+            ev.kind='lost';ev.side=1-ai;ev.act=ch;ev.txt=ch?pick([`${ch.p.name} récupère devant ${car.p.name}`,`Challenge gagné par ${ch.p.name}`,`${ch.p.name} coupe la trajectoire`]):`${car.p.name} perd le ballon`;
+            if(this.ctr)ev.txt+=', contre-attaque !';ev.sub=rnd()<.35?'fifty':rnd()<.5?'intercept':'challenge';ev.from=car;ev.ctr=this.ctr;
+          }
+          if(A.tac.tempo===2)dur*=.82;else if(A.tac.tempo===0)dur*=1.2;
+        }
+      }else this.shoot(ev,alA,alD,null);
+    }
+    this.pt[this.poss]+=dur;this.t+=dur;this.n++;
+    if(ev.goal>=0&&this.ot){this.done=true}
+    else if(!this.ot&&this.t>=300){if(this.sc[0]===this.sc[1]){this.ot=true;this.kick=true;ev.txt+=(ev.txt?' · ':'')+'Égalité au buzzer, prolongation !';ev.ot=true}else{this.done=true;this.t=300}}
+    if(this.t>900&&!this.done){this.done=true;this.sc[this.shots[0]>=this.shots[1]?0:1]++}
+    ev.wasOT=this.ot&&!ev.ot;ev.buzzer=ev.goal>=0&&!ev.wasOT&&this.t>=300;ev.dur=dur;ev.poss=this.poss;ev.z=this.z;ev.sc=[...this.sc];ev.tEnd=Math.min(this.t,this.ot?this.t:300);
+    layout(this,ev);return ev;
+  }
+  shoot(ev,alA,alD,kind){
+    const ai=this.poss,A=this.s[ai],D=this.s[1-ai];
+    const sh=A.tac.style==='aer'?alA.reduce((m,x)=>x.a.aer>m.a.aer&&rnd()<.6?x:m,pickW(alA,SHOT_W)):pickW(alA,SHOT_W);
+    const aerial=kind!=='long'&&rnd()<(A.tac.style==='aer'?.45:.22);
+    let xg=kind==='long'?.05:aerial?.18:.155;
+    if(this.ctr)xg+=.07;
+    const assist=this.lp&&this.lp.to===sh?this.lp.pl:null;if(assist)xg+=.04;
+    let pDC=.07*(1.5-avg(alD.map(x=>x.a.rot))/20)*(1.25-D.syn/100*.5)*(D.tac.boost===2?1.2:1);if(alD.length<3)pDC+=.13*(3-alD.length);
+    const open=kind!=='long'&&(!alD.length||rnd()<pDC);
+    const sk=aerial?sh.a.aer*.6+sh.a.fla*.2+sh.a.tir*.2:sh.a.tir*.6+sh.a.dri*.15+sh.a.sgf*.25;
+    const kp=alD.length?alD.reduce((m,x)=>x.a.def+x.a.lec*.5>m.a.def+m.a.lec*.5?x:m,alD[0]):null;
+    let pg;if(open||!kp)pg=clamp(.55*Math.exp((sk-10)/12),.3,.85);else{const kv=kp.a.def*.5+kp.a.lec*.3+kp.a.rot*.2-(kp.boost<10?1:0);pg=clamp(xg*Math.exp((sk-kv)/14),.02,.85)}
+    sh.st.sh++;sh.st.sc+=15;this.shots[ai]++;ev.side=ai;ev.act=sh;
+    if(rnd()<pg){this.sc[ai]++;sh.st.g++;sh.st.sc+=100;if(assist){assist.st.as++;assist.st.sc+=50}
+      ev.kind='goal';ev.goal=ai;this.kick=true;this.z=1;
+      ev.txt=open?`BUT ! ${sh.p.name} profite d’un trou dans la rotation`:kind==='long'?`BUT ! Frappe lointaine de ${sh.p.name}`:aerial?pick([`BUT ! ${sh.p.name} conclut en aérien`,`BUT ! Double touche de ${sh.p.name}`,`BUT ! ${sh.p.name} reprend de volée en l’air`]):pick([`BUT ! ${sh.p.name} trompe la défense`,`BUT ! Tir puissant de ${sh.p.name}`,`BUT ! ${sh.p.name} place le ballon au fond`]);
+      if(assist)ev.txt+=` (passe de ${assist.p.name})`;
+      ev.sub=open?'open':kind==='long'?'long':aerial?(sh.a.aer>14&&sh.a.fla>13&&rnd()<.3?'airdribble':rnd()<.15?'ceiling':pick(['aerial','double','redirect'])):(()=>{const a=sh.a,P=x=>Math.max(0,x),w={power:.4+a.tir/12,flick:.15+P(a.fla-10)*.25,placed:1,redirect:.3+P(a.aer-10)*.12,pinch:.35};let sm=0;for(const x in w)sm+=w[x];let r=rnd()*sm;for(const x in w){r-=w[x];if(r<=0)return x}return 'placed'})();ev.assist=assist;ev.xg=pg;ev.ctr=this.ctr;
+    }else{
+      ev.kind='save';
+      if(kp&&!open){kp.st.sv++;kp.st.sc+=50;ev.txt=pick([`Arrêt de ${kp.p.name} devant ${sh.p.name}`,`${kp.p.name} sort le tir de ${sh.p.name}`,`Parade de ${kp.p.name}`]);ev.keeper=kp}else ev.txt=`${sh.p.name} manque le cadre`;
+      if(kind==='long')ev.txt=`${sh.p.name} tente sa chance de loin, `+(kp?`${kp.p.name} capte`:'à côté');
+      if(rnd()<.22){this.z=2;ev.txt+=', le rebond reste chaud'}else{this.poss=1-ai;this.z=rnd()<.5?0:1}
+      ev.sub=kp&&!open?(aerial?'airsave':pg>.42?'bigsave':pick(['save','block'])):'miss';ev.shooter=sh;ev.reb=this.z===2&&this.poss===ai;ev.xg=pg;ev.long=kind==='long';ev.aer=aerial;
+    }
+    this.ctr=false;this.lp=null;
+  }
+}
+/* 3v3 rotation spots (attack frame: +1 = opponent goal). Attack: 1st man on the ball, 2nd man supports offset to the far side, 3rd man holds midfield.
+   Defence: 1st man shadows between ball and goal, 2nd man back post, 3rd man in net / last back. Low boost on a support role = rotate through a big pad behind the play. */
+const BIGPADS=[[-.86,-.82],[-.86,.82],[.86,-.82],[.86,.82],[0,-.92],[0,.92]];
+function rotSpot(att,k,bx,by,si,boost){const b=bx*si,side=by>=0?1:-1,cl=(v,a,c)=>Math.max(a,Math.min(c,v));let d,y;
+  if(att){if(k===0){d=b-.05;y=by+.04}else if(k===1){d=b>.45?cl(b-.22,.25,.7):cl(b-.32,-.5,.6);y=b>.45?-side*cl(.25+Math.abs(by)*.2,.2,.5):-by*.55}else{d=cl(b-.72,-.82,b>.5?.05:-.15);y=by*.25}}
+  else{if(k===0){d=b-.1;y=by*.85}else if(k===1){d=cl(b-.38,-.86,.25);y=-side*cl(.18+Math.abs(by)*.25,.15,.45)}else{d=b<-.25?-.9:cl(b-.62,-.88,-.25);y=b<-.25?by*.18:by*.3}}
+  if(k>0&&boost!==undefined&&boost<25){let best=null,bd=9;for(const q of BIGPADS){const qa=q[0]*si;if(qa>b-.15)continue;const dd=Math.hypot(qa-d,q[1]-y);if(dd<bd&&dd<.75){bd=dd;best=q}}if(best){d=best[0]*si;y=best[1]*.98}}
+  return [d*si,y]}
+function layout(g,ev){
+  const pos=[];let bx,by=clamp(gauss()*.35,-.85,.85);
+  const s=g.poss===0?1:-1;
+  if(ev.kind==='goal'){const ss=ev.goal===0?1:-1;bx=ss*1.04;by=clamp(gauss()*.12,-.2,.2)}
+  else if(g.kick&&ev.kind!=='save'){bx=0;by=0}
+  else{bx=s*[-.5,.08,.62][g.z];if(ev.kind==='save'&&g.z!==2)bx=-s*.82}
+  ev.ball={x:bx,y:by};
+  for(let i=0;i<2;i++){const si=i===0?1:-1;const al=g.s[i].pl;
+    const order=al.slice().sort((a,b)=>(a===ev.act||a===ev.opp?-1:b===ev.act||b===ev.opp?1:0)||((a.role==='AN')-(b.role==='AN')));
+    order.forEach((x,k)=>{const idx=al.indexOf(x);let px,py;
+      if(ev.kind==='goal'||(g.kick&&ev.kind!=='save'&&ev.kind!=='goal')){px=-si*[.5,.75,.92][k];py=[.5*si,-.07*si,0][k]}
+      else{const r=rotSpot(i===g.poss,k,bx,by,si,x.boost);px=r[0];py=r[1]}
+      if(ev.kind==='goal'&&ev.goal===i&&k===0){px=si*.8;py=by}
+      pos[i*3+idx]={x:clamp(px,-.97,.97),y:clamp(py+(rnd()-.5)*.1,-.92,.92),vis:x.demo<=g.t,team:i,name:x.p.name,boost:x.boost};});}
+  ev.pos=pos;
+}
+function sideFor(t,ctx){return mkSide(t,ctx)}
+function playGame(ta,tb,ctx){const g=new Game(sideFor(ta,ctx),sideFor(tb,ctx));while(!g.done)g.step();postGame(g,ctx);return g}
+function postGame(g,ctx){
+  const win=g.sc[0]>g.sc[1]?0:1;let mvp=null;
+  g.s.forEach((sd,i)=>sd.pl.forEach(x=>{const p=x.p;p.ss.gp++;p.ss.g+=x.st.g;p.ss.as+=x.st.as;p.ss.sv+=x.st.sv;p.ss.sh+=x.st.sh;p.car.gp++;p.car.g+=x.st.g;p.fat=clamp(p.fat+.8*(1.3-p.a.end/20),0,100);
+    x.rt=clamp(5.6+x.st.g*.8+x.st.as*.5+x.st.sv*.45+x.st.dm*.15+x.st.sh*.08+(i===win?.6:-.3),1,10);if(i===win&&(!mvp||x.st.sc>mvp.st.sc))mvp=x}));
+  if(mvp)mvp.p.ss.mvp++;g.mvp=mvp;
+  for(const sd of g.s){const ids=sd.pl.map(x=>x.p.id);for(const a of ids)for(const b of ids)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+.5,0,100)}
+}
+function simSeries(ta,tb,bo,ctx){let wa=0,wb=0;const games=[];const need=Math.ceil(bo/2);while(wa<need&&wb<need){const g=playGame(ta,tb,ctx);games.push([...g.sc]);if(g.sc[0]>g.sc[1])wa++;else wb++;aiAdjust(ta,g.sc[0]<g.sc[1]);aiAdjust(tb,g.sc[1]<g.sc[0])}seriesAfter(ta,tb,wa>wb);return {wa,wb,games}}
+function aiAdjust(t,lost){if(t.id===S.user||!lost||rnd()>.4)return;const k=pick(['tempo','press','demo','style']);if(k==='style')t.tac.style=pick(['pass','solo','mix','aer','long']);else t.tac[k]=ri(0,2)}
+function seriesAfter(ta,tb,aWon){for(const [t,w] of [[ta,aWon],[tb,!aWon]]){for(const id of t.starters){const p=pl(id);p.mor=clamp(p.mor+(w?4:-3)-(p.tilt>14&&!w?2:0),5,100)}}
+  const u=S.user;if(ta.id===u||tb.id===u){const o=ta.id===u?tb:ta;S.form=S.form||[];S.form.unshift((ta.id===u)===aWon?'V':'D');if(S.form.length>10)S.form.length=10;const bonus=22+skillOf('analyst');for(const id of o.roster)S.know[id]=clamp((S.know[id]||0)+bonus,0,100)}}
+
