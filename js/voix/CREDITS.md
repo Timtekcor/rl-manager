@@ -1,75 +1,75 @@
 # Voix des commentateurs — sources et licences
 
-Répliques générées à l'avance avec le synthétiseur neuronal libre **Piper** (licence MIT), puis réencodées en MP3 64 kb/s mono, volume harmonisé (-16 LUFS). Aucune voix n'est générée pendant le jeu : tout marche hors ligne.
+Répliques générées à l'avance avec des synthétiseurs neuronaux libres, puis réencodées en MP3 64 kb/s mono, volume harmonisé (-16 LUFS). Aucune voix n'est générée pendant le jeu : tout marche hors ligne.
 
 | Voix | Rôle | Modèle | Données d'entraînement | Licence |
 |---|---|---|---|---|
-| Pierre | Commentateur | fr_FR-upmc-medium (locuteur « pierre ») | UPMC Pierre, https://github.com/marytts/upmc-pierre-data | CC BY-SA 4.0 |
-| Siwis | Consultante | fr_FR-siwis-medium | SIWIS French Speech Synthesis Database, https://datashare.is.ed.ac.uk/handle/10283/2353 | CC BY 4.0 |
+| Siwis | Commentatrice | Kokoro-82M v1.0, voix ff_siwis (Apache 2.0, https://github.com/hexgrad/kokoro) | SIWIS French Speech Synthesis Database, https://datashare.is.ed.ac.uk/handle/10283/2353 | CC BY 4.0 |
+| Pierre | Consultant | Piper fr_FR-upmc-medium, locuteur « pierre » (Piper : MIT, https://github.com/rhasspy/piper) | UPMC Pierre, https://github.com/marytts/upmc-pierre-data | CC BY-SA 4.0 |
 
-Les fichiers audio de ce dossier sont donc diffusés sous **CC BY-SA 4.0** (Pierre) et **CC BY 4.0** (Siwis), avec attribution aux jeux de données ci-dessus et à Piper (https://github.com/rhasspy/piper). Modèles récupérés depuis https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models.
+Les fichiers audio de ce dossier sont donc diffusés sous **CC BY 4.0** (Siwis) et **CC BY-SA 4.0** (Pierre), avec attribution aux jeux de données et aux modèles ci-dessus. Modèles récupérés depuis https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models ; phonèmes français par espeak-ng.
 
 Les répliques ne citent aucun nom de joueur : les noms restent dans le commentaire écrit. Pour ajouter une réplique : générer `categorie-N.mp3` avec la même voix et augmenter le compteur de la catégorie dans `VOX.N` (`js/sons.js`).
 
 | Fichier | Voix | Texte |
 |---|---|---|
-| kick-1.mp3 | Commentateur (Pierre) | Et c'est parti ! |
-| kick-2.mp3 | Commentateur (Pierre) | Coup d'envoi, on y va ! |
-| kick-3.mp3 | Commentateur (Pierre) | L'engagement est lancé ! |
-| kick-4.mp3 | Commentateur (Pierre) | C'est parti pour cette manche ! |
-| kick-5.mp3 | Commentateur (Pierre) | Les deux équipes s'élancent vers le ballon ! |
-| goal-1.mp3 | Commentateur (Pierre) | But ! Et c'est au fond ! |
-| goal-2.mp3 | Commentateur (Pierre) | Il marque ! Quel but ! |
-| goal-3.mp3 | Commentateur (Pierre) | But ! Le gardien n'a rien pu faire ! |
-| goal-4.mp3 | Commentateur (Pierre) | Ça rentre ! But ! |
-| goal-5.mp3 | Commentateur (Pierre) | Et c'est le but ! Superbe action ! |
-| goal-6.mp3 | Commentateur (Pierre) | But ! Les filets tremblent ! |
-| goal-7.mp3 | Commentateur (Pierre) | Et ça fait mouche ! But ! |
-| goal-8.mp3 | Commentateur (Pierre) | But ! Il ne s'est pas fait prier ! |
-| wow-1.mp3 | Commentateur (Pierre) | Oh, quel but magnifique ! |
-| wow-2.mp3 | Commentateur (Pierre) | Incroyable ! Un but de toute beauté ! |
-| wow-3.mp3 | Commentateur (Pierre) | Mais c'est fou ! Quel geste technique ! |
-| wow-4.mp3 | Commentateur (Pierre) | Spectaculaire ! Le public est debout ! |
-| wow-5.mp3 | Commentateur (Pierre) | Quelle action aérienne, c'est somptueux ! |
-| wow-6.mp3 | Commentateur (Pierre) | Mais qu'est-ce que c'est que ça ? Sublime ! |
-| clutch-1.mp3 | Commentateur (Pierre) | À la dernière seconde ! C'est incroyable ! |
-| clutch-2.mp3 | Commentateur (Pierre) | Au buzzer ! Quel scénario ! |
-| clutch-3.mp3 | Commentateur (Pierre) | But en or ! C'est terminé, quelle fin de match ! |
-| egal-1.mp3 | Commentateur (Pierre) | Et c'est l'égalisation ! |
-| egal-2.mp3 | Commentateur (Pierre) | Tout est à refaire, égalité parfaite ! |
-| egal-3.mp3 | Commentateur (Pierre) | Ils recollent au score ! |
-| save-1.mp3 | Commentateur (Pierre) | Quel arrêt ! |
-| save-2.mp3 | Commentateur (Pierre) | Énorme parade ! |
-| save-3.mp3 | Commentateur (Pierre) | Le gardien dit non ! |
-| save-4.mp3 | Commentateur (Pierre) | Sauvé sur la ligne ! |
-| save-5.mp3 | Commentateur (Pierre) | Superbe intervention défensive ! |
-| save-6.mp3 | Commentateur (Pierre) | Arrêt décisif, magnifique ! |
-| miss-1.mp3 | Commentateur (Pierre) | Oh, c'est à côté ! |
-| miss-2.mp3 | Commentateur (Pierre) | Le tir passe juste au-dessus ! |
-| miss-3.mp3 | Commentateur (Pierre) | Pas cadré, dommage ! |
-| demo-1.mp3 | Commentateur (Pierre) | Démolition ! |
-| demo-2.mp3 | Commentateur (Pierre) | Boum ! Il l'a explosé ! |
-| demo-3.mp3 | Commentateur (Pierre) | Énorme démolition ! |
-| demo-4.mp3 | Commentateur (Pierre) | Il ne l'a pas raté ! Démolition ! |
-| ctr-1.mp3 | Commentateur (Pierre) | Attention, contre-attaque ! |
-| ctr-2.mp3 | Commentateur (Pierre) | Ça part très vite en contre ! |
-| ctr-3.mp3 | Commentateur (Pierre) | Contre-attaque, ils sont en surnombre ! |
-| danger-1.mp3 | Commentateur (Pierre) | Attention, danger devant le but ! |
-| danger-2.mp3 | Commentateur (Pierre) | Ça chauffe devant la cage ! |
-| danger-3.mp3 | Commentateur (Pierre) | Grosse occasion qui se présente ! |
-| danger-4.mp3 | Commentateur (Pierre) | Ils arrivent dans la zone de tir ! |
-| min1-1.mp3 | Commentateur (Pierre) | Plus qu'une minute à jouer ! |
-| min1-2.mp3 | Commentateur (Pierre) | Dernière minute, tout peut encore arriver ! |
-| s30-1.mp3 | Commentateur (Pierre) | Trente secondes ! Tout se joue maintenant ! |
-| s30-2.mp3 | Commentateur (Pierre) | Plus que trente secondes au chrono ! |
-| ot-1.mp3 | Commentateur (Pierre) | Égalité au buzzer ! On part en prolongation ! |
-| ot-2.mp3 | Commentateur (Pierre) | Prolongation ! Le prochain but sera un but en or ! |
-| end-1.mp3 | Commentateur (Pierre) | C'est terminé ! Fin de la manche ! |
-| end-2.mp3 | Commentateur (Pierre) | Coup de sifflet final ! La manche est terminée ! |
-| end-3.mp3 | Commentateur (Pierre) | Et c'est fini ! Quelle manche ! |
-| ana-1.mp3 | Consultante (Siwis) | Très belle construction collective sur cette action. |
-| ana-2.mp3 | Consultante (Siwis) | La défense n'a rien pu faire, c'était parfaitement exécuté. |
-| ana-3.mp3 | Consultante (Siwis) | Ils ont exploité l'espace laissé derrière, c'est du très bon travail. |
-| ana-4.mp3 | Consultante (Siwis) | Regardez la rotation, il y avait toujours un joueur en soutien. |
-| ana-5.mp3 | Consultante (Siwis) | Quelle lecture du jeu, il avait tout anticipé. |
-| ana-6.mp3 | Consultante (Siwis) | C'est la gestion du boost qui fait la différence ici. |
+| kick-1.mp3 | Commentatrice (Siwis, Kokoro) | Et c'est parti pour cette manche, les deux équipes foncent vers le ballon ! |
+| kick-2.mp3 | Commentatrice (Siwis, Kokoro) | Coup d'envoi, on y va, et ça démarre fort ! |
+| kick-3.mp3 | Commentatrice (Siwis, Kokoro) | L'engagement est lancé, voyons qui prend l'avantage. |
+| kick-4.mp3 | Commentatrice (Siwis, Kokoro) | Allez, c'est parti, le ballon est en jeu ! |
+| kick-5.mp3 | Commentatrice (Siwis, Kokoro) | Les voitures s'élancent, et la manche commence ! |
+| goal-1.mp3 | Commentatrice (Siwis, Kokoro) | Et c'est le but ! Quelle frappe, le gardien n'a rien pu faire ! |
+| goal-2.mp3 | Commentatrice (Siwis, Kokoro) | But ! Le ballon termine au fond des filets ! |
+| goal-3.mp3 | Commentatrice (Siwis, Kokoro) | Et ça rentre ! Superbe action, c'est le but ! |
+| goal-4.mp3 | Commentatrice (Siwis, Kokoro) | But ! Il ne s'est pas fait prier, c'est au fond ! |
+| goal-5.mp3 | Commentatrice (Siwis, Kokoro) | Et c'est au fond ! Une finition parfaite, but ! |
+| goal-6.mp3 | Commentatrice (Siwis, Kokoro) | Ça fait mouche ! Le but est validé, quelle action ! |
+| goal-7.mp3 | Commentatrice (Siwis, Kokoro) | But ! Ils font trembler les filets, le public exulte ! |
+| goal-8.mp3 | Commentatrice (Siwis, Kokoro) | Et voilà le but ! Une action menée de main de maître. |
+| wow-1.mp3 | Commentatrice (Siwis, Kokoro) | Oh, mais quel but magnifique ! C'est d'une beauté incroyable ! |
+| wow-2.mp3 | Commentatrice (Siwis, Kokoro) | Incroyable ! Un geste technique de toute beauté, c'est au fond ! |
+| wow-3.mp3 | Commentatrice (Siwis, Kokoro) | Mais c'est fou ! Qu'est-ce qu'il vient de faire là ? Sublime ! |
+| wow-4.mp3 | Commentatrice (Siwis, Kokoro) | Spectaculaire ! Le public est debout, quel but aérien ! |
+| wow-5.mp3 | Commentatrice (Siwis, Kokoro) | Quelle merveille ! On va revoir ce but pendant longtemps ! |
+| wow-6.mp3 | Commentatrice (Siwis, Kokoro) | Oh, la folie ! Une action aérienne absolument somptueuse ! |
+| clutch-1.mp3 | Commentatrice (Siwis, Kokoro) | À la toute dernière seconde ! C'est incroyable, quel scénario ! |
+| clutch-2.mp3 | Commentatrice (Siwis, Kokoro) | Au buzzer ! Mais quelle fin de match, c'est complètement fou ! |
+| clutch-3.mp3 | Commentatrice (Siwis, Kokoro) | But en or ! C'est terminé, et quelle délivrance ! |
+| egal-1.mp3 | Commentatrice (Siwis, Kokoro) | Et c'est l'égalisation, tout est à refaire ! |
+| egal-2.mp3 | Commentatrice (Siwis, Kokoro) | Ils recollent au score, égalité parfaite ! |
+| egal-3.mp3 | Commentatrice (Siwis, Kokoro) | Égalisation ! Le match est complètement relancé. |
+| save-1.mp3 | Commentatrice (Siwis, Kokoro) | Oh, l'arrêt énorme ! Il sort le ballon du bout du capot ! |
+| save-2.mp3 | Commentatrice (Siwis, Kokoro) | Quelle parade ! Le gardien dit non ! |
+| save-3.mp3 | Commentatrice (Siwis, Kokoro) | Sauvé sur la ligne ! C'était chaud, très chaud ! |
+| save-4.mp3 | Commentatrice (Siwis, Kokoro) | Superbe intervention, il a tout lu, magnifique arrêt ! |
+| save-5.mp3 | Commentatrice (Siwis, Kokoro) | Arrêt décisif ! Il garde son équipe dans le match. |
+| save-6.mp3 | Commentatrice (Siwis, Kokoro) | Quel réflexe ! Le ballon ne passera pas ! |
+| miss-1.mp3 | Commentatrice (Siwis, Kokoro) | Oh, c'est à côté, de très peu ! |
+| miss-2.mp3 | Commentatrice (Siwis, Kokoro) | Le tir passe juste au-dessus, quel dommage ! |
+| miss-3.mp3 | Commentatrice (Siwis, Kokoro) | Pas cadré, il avait pourtant de l'espace. |
+| demo-1.mp3 | Commentatrice (Siwis, Kokoro) | Démolition ! Il l'a littéralement pulvérisé ! |
+| demo-2.mp3 | Commentatrice (Siwis, Kokoro) | Boum ! Énorme démolition, il ne l'a pas raté ! |
+| demo-3.mp3 | Commentatrice (Siwis, Kokoro) | Oh, la démo ! Il roule sur son adversaire ! |
+| demo-4.mp3 | Commentatrice (Siwis, Kokoro) | Démolition ! Son équipe va jouer en infériorité quelques secondes. |
+| ctr-1.mp3 | Commentatrice (Siwis, Kokoro) | Attention, contre-attaque, et ils sont en surnombre ! |
+| ctr-2.mp3 | Commentatrice (Siwis, Kokoro) | Ça part très vite en contre, la défense est prise de vitesse ! |
+| ctr-3.mp3 | Commentatrice (Siwis, Kokoro) | Contre-attaque éclair, attention danger ! |
+| danger-1.mp3 | Commentatrice (Siwis, Kokoro) | Attention, ça chauffe devant le but ! |
+| danger-2.mp3 | Commentatrice (Siwis, Kokoro) | Grosse occasion qui se présente, attention ! |
+| danger-3.mp3 | Commentatrice (Siwis, Kokoro) | Ils arrivent dans la zone de tir, la défense recule ! |
+| danger-4.mp3 | Commentatrice (Siwis, Kokoro) | Danger devant la cage, il faut dégager ! |
+| min1-1.mp3 | Commentatrice (Siwis, Kokoro) | Plus qu'une minute à jouer, tout peut encore arriver ! |
+| min1-2.mp3 | Commentatrice (Siwis, Kokoro) | Dernière minute, et rien n'est encore joué ! |
+| s30-1.mp3 | Commentatrice (Siwis, Kokoro) | Trente secondes ! Tout se joue maintenant ! |
+| s30-2.mp3 | Commentatrice (Siwis, Kokoro) | Plus que trente secondes au chrono, la tension est énorme ! |
+| ot-1.mp3 | Commentatrice (Siwis, Kokoro) | Égalité au buzzer ! On part en prolongation, le prochain but sera décisif ! |
+| ot-2.mp3 | Commentatrice (Siwis, Kokoro) | Prolongation ! Le prochain but est un but en or ! |
+| end-1.mp3 | Commentatrice (Siwis, Kokoro) | Et c'est terminé ! Fin de la manche, quel spectacle ! |
+| end-2.mp3 | Commentatrice (Siwis, Kokoro) | Coup de sifflet final, la manche est terminée ! |
+| end-3.mp3 | Commentatrice (Siwis, Kokoro) | C'est fini ! Une manche intense jusqu'au bout. |
+| ana-1.mp3 | Consultant (Pierre, Piper) | Très belle construction collective sur cette action, tout le monde a participé. |
+| ana-2.mp3 | Consultant (Pierre, Piper) | La défense n'a rien pu faire, c'était parfaitement exécuté. |
+| ana-3.mp3 | Consultant (Pierre, Piper) | Ils ont exploité l'espace laissé derrière, c'est du très bon travail. |
+| ana-4.mp3 | Consultant (Pierre, Piper) | Regardez la rotation, il y avait toujours un joueur en soutien. |
+| ana-5.mp3 | Consultant (Pierre, Piper) | Quelle lecture du jeu, il avait tout anticipé. |
+| ana-6.mp3 | Consultant (Pierre, Piper) | C'est la gestion du boost qui fait la différence sur cette action. |
