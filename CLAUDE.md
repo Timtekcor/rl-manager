@@ -4,7 +4,7 @@ RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Tout le je
 
 ## Qui décide
 
-- **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`.
+- **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`, sauf les pull requests de charlotrp22-ai sans conflit avec `main`, qui sont validées et fusionnées automatiquement (`.github/workflows/fusion-auto.yml`, hors changements de `.github/`).
 - Les autres contributeurs sont devs secondaires : ils proposent, Tim décide.
 
 ## Règles obligatoires

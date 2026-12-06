@@ -1,0 +1,113 @@
+# Valide et fusionne automatiquement les pull requests de charlotrp22-ai
+# vers main, seulement si GitHub ne voit aucun conflit avec main.
+#
+# Règles :
+#   - auteur = charlotrp22-ai, branche cible = main, PR pas en brouillon ;
+#   - aucun conflit avec main (mergeable = true) ;
+#   - la PR ne touche pas au dossier .github/ (ces règles-ci restent
+#     validées à la main par Tim) ;
+#   - fusion classique (merge commit), comme les fusions faites à la main.
+#
+# Quand ça tourne : à chaque ouverture ou mise à jour d'une PR (via
+# « Signal PR »), après chaque fusion sur main (une PR en conflit peut
+# avoir été corrigée), toutes les 10 minutes, et à la main
+# (onglet Actions > Fusion automatique > Run workflow).
+#
+# Réglage (une fois, par Tim) :
+#   1. Jeton fine-grained : github.com/settings/personal-access-tokens/new
+#      Dépôt : Timtekcor/rl-manager uniquement.
+#      Permissions : Contents = Read and write, Pull requests = Read and write.
+#   2. Settings > Environments > New environment « fusion-auto ».
+#      Deployment branches and tags : Selected branches > main.
+#      Environment secrets : FUSION_TOKEN = le jeton.
+# L'environnement limité à main garantit que seul ce fichier, tel qu'il
+# est sur main, peut lire le jeton : une branche ou une PR ne peut pas.
+# L'approbation est faite au nom de Tim (propriétaire du code), ce qui
+# satisfait la protection de main sans la contourner.
+name: Fusion automatique
+
+on:
+  workflow_run:
+    workflows: [Signal PR]
+    types: [completed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fusion-auto
+  cancel-in-progress: false
+
+jobs:
+  fusion:
+    runs-on: ubuntu-latest
+    environment: fusion-auto
+    steps:
+      - name: Valider et fusionner les PR sans conflit
+        env:
+          GH_TOKEN: ${{ secrets.FUSION_TOKEN }}
+          REPO: ${{ github.repository }}
+          AUTEUR: charlotrp22-ai
+        run: |
+          set -uo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::warning title=Jeton manquant::Le secret FUSION_TOKEN de l'environnement fusion-auto n'existe pas. Rien n'est fusionné (voir le haut de .github/workflows/fusion-auto.yml)."
+            exit 0
+          fi
+
+          moi="$(gh api user --jq .login)" || { echo "::error::Jeton FUSION_TOKEN refusé par GitHub (expiré ?)."; exit 1; }
+          echo "Jeton de : $moi"
+
+          prs="$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
+            --jq ".[] | select(.user.login == \"$AUTEUR\" and .draft == false) | .number")"
+          if [ -z "$prs" ]; then
+            echo "Aucune PR prête de $AUTEUR."
+            exit 0
+          fi
+
+          for n in $prs; do
+            echo "::group::PR #$n"
+
+            if gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -q '^\.github/'; then
+              echo "::notice title=PR #$n non fusionnée::Elle modifie .github/ : Tim doit la valider à la main."
+              echo "::endgroup::"; continue
+            fi
+
+            # GitHub calcule « mergeable » en arrière-plan : on attend sa réponse.
+            mergeable=null
+            for essai in 1 2 3 4 5 6; do
+              pr="$(gh api "repos/$REPO/pulls/$n")"
+              mergeable="$(jq -r '.mergeable' <<<"$pr")"
+              [ "$mergeable" != "null" ] && break
+              sleep 5
+            done
+            sha="$(jq -r '.head.sha' <<<"$pr")"
+            etat="$(jq -r '.mergeable_state' <<<"$pr")"
+            echo "mergeable=$mergeable état=$etat commit=$sha"
+
+            if [ "$mergeable" != "true" ]; then
+              echo "::notice title=PR #$n en attente::Conflit avec main (ou calcul pas fini) : pas de fusion. Elle sera retentée après correction."
+              echo "::endgroup::"; continue
+            fi
+
+            deja="$(gh api "repos/$REPO/pulls/$n/reviews?per_page=100" \
+              --jq "[.[] | select(.user.login == \"$moi\" and .state == \"APPROVED\" and .commit_id == \"$sha\")] | length")"
+            if [ "$deja" = "0" ]; then
+              gh api -X POST "repos/$REPO/pulls/$n/reviews" \
+                -f commit_id="$sha" -f event=APPROVE \
+                -f body="Validation automatique : PR de $AUTEUR sans conflit avec main." >/dev/null \
+                || { echo "::warning title=PR #$n::Approbation refusée."; echo "::endgroup::"; continue; }
+              echo "Approuvée."
+            fi
+
+            if gh api -X PUT "repos/$REPO/pulls/$n/merge" -f sha="$sha" -f merge_method=merge >/tmp/fusion.json 2>&1; then
+              echo "::notice title=PR #$n fusionnée::$(jq -r '.message' /tmp/fusion.json 2>/dev/null)"
+            else
+              echo "::warning title=PR #$n non fusionnée::$(cat /tmp/fusion.json)"
+            fi
+            echo "::endgroup::"
+          done

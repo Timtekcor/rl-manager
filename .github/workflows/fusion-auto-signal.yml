@@ -1,0 +1,18 @@
+# Signal léger : prévient « Fusion automatique » qu'une pull request
+# vers main vient d'être ouverte ou mise à jour, pour qu'elle soit
+# traitée tout de suite au lieu d'attendre le prochain passage (10 min).
+# Ce workflow n'a aucun droit ni secret et n'exécute aucun code de la PR.
+name: Signal PR
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "PR #${{ github.event.pull_request.number }} par ${{ github.event.pull_request.user.login }}"
