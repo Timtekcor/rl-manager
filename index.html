@@ -604,6 +604,8 @@ function progressEvent(){const e=S.event;simRound(e.br,e.lan,true);if(userMatch(
 
 /* ---------- week simulation ---------- */
 function finLog(label,amt){S.fin.log.unshift({s:S.season,w:S.week,label,amt});if(S.fin.log.length>60)S.fin.log.length=60}
+/* Progression (ticket #73) : entraînement des joueurs IA ralenti de moitié (3 → 1,5) et baisse des mécaniques dès 24 ans (avant 25). */
+const IA_ENT=1.5,VIEUX=24;
 function weekly(){
   const u=U(),info=wk(S.week);
   const assist=skillOf('assistant'),analyst=skillOf('analyst'),coach=skillOf('coach'),psy=skillOf('psy');
@@ -620,7 +622,7 @@ function weekly(){
       p.fat=clamp(p.fat+f*.4-6,0,100);
       p.mor=clamp(p.mor+(62-p.mor)*.12+(p.fat>75?-4:0)+(cnt.repos||0)*.6+(cnt.stream||0)*.4+psy/20*1.5+(u.starters.includes(p.id)?0:(p.amb>13?-1.5:0)),5,100);
       if(p.fat>88&&rnd()<.3){p.mor=clamp(p.mor-10,5,100);newsAdd(`${p.name} frôle le burn-out`,`Fatigue à ${Math.round(p.fat)} %. Prévoyez des jours de repos ou baissez l’intensité, sinon ses performances vont chuter.`)}
-    }else if(p.team){const t=S.teams[p.team];for(const k of AK)p.a[k]=clamp(p.a[k]+.02*3*ageF*gapF*proF*(.7+t.staffQ/20*.6)*(.6+rnd()*.8),1,20);p.fat=clamp(p.fat+(info.ev?4:0)-3+gauss(),0,60);p.mor=clamp(p.mor+(62-p.mor)*.15,5,100)}
+    }else if(p.team){const t=S.teams[p.team];for(const k of AK)p.a[k]=clamp(p.a[k]+.02*IA_ENT*ageF*gapF*proF*(.7+t.staffQ/20*.6)*(.6+rnd()*.8),1,20);p.fat=clamp(p.fat+(info.ev?4:0)-3+gauss(),0,60);p.mor=clamp(p.mor+(62-p.mor)*.15,5,100)}
     else{for(const k of AK)p.a[k]=clamp(p.a[k]+.02*2*ageF*gapF*proF*(.6+rnd()*.8),1,20);p.fat=clamp(p.fat-5,0,100)}
   }
   const sc=cnt.scrim||0;const ids=u.roster;for(const a of ids)for(const b of ids)if(a<b){const add=sc*2.2*(.7+coach/20*.6)*(u.starters.includes(a)&&u.starters.includes(b)?1:.6);const c=clamp((pl(a).chem[b]??15)+add,0,100);pl(a).chem[b]=c;pl(b).chem[a]=c}
@@ -663,7 +665,7 @@ function newSeason(){
   const all=Object.values(S.teams).sort((a,b)=>b.pts.ss-a.pts.ss);all.forEach((t,i)=>{const tgt=15+(1-i/all.length)*85;t.rep=Math.round(clamp(t.rep*.75+tgt*.25,3,99));t.pts={sp:0,ss:0};if(t.id!==S.user)t.budget=budgetFor(t.rep)});
   S.season++;S.year++;S.week=0;
   for(const p of Object.values(S.players)){p.age++;
-    if(p.age>=25)for(const [k,,g] of ATTR){if(g==='m')p.a[k]=clamp(p.a[k]-rnd()*.5*(p.age-24)*.45,1,20);if((k==='lec'||k==='rot')&&p.age<=28)p.a[k]=clamp(p.a[k]+rnd()*.4,1,20)}
+    if(p.age>=VIEUX)for(const [k,,g] of ATTR){if(g==='m')p.a[k]=clamp(p.a[k]-rnd()*.5*(p.age-VIEUX+1)*.45,1,20);if((k==='lec'||k==='rot')&&p.age<=28)p.a[k]=clamp(p.a[k]+rnd()*.4,1,20)}
     p.ss={gp:0,g:0,as:0,sv:0,sh:0,mvp:0};p.fat=clamp(p.fat-30,0,100);p.mor=clamp(p.mor+(65-p.mor)*.5,5,100);
     const ret=(p.age>=28&&rnd()<.22*(p.age-27))||(ovr(p)<40&&p.age>22&&rnd()<.35);
     if(ret){if(p.team===S.user)newsAdd(`${p.name} prend sa retraite`,`À ${p.age} ans, ${p.name} arrête la compétition pour se consacrer au stream.`);release(p);delete S.players[p.id];delete S.know[p.id];continue}
