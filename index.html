@@ -295,7 +295,11 @@ const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const ACT={meca:{n:'Méca',f:6,m:1,j:.2,x:.1},scrim:{n:'Scrims',f:8,m:.4,j:.9,x:.3},vod:{n:'VOD review',f:3,m:0,j:.6,x:.5},ranked:{n:'Ranked',f:5,m:.5,j:.4,x:.1},repos:{n:'Repos',f:-16,m:0,j:0,x:0},stream:{n:'Stream',f:2,m:0,j:0,x:0}};
 const PRESET={'Équilibré':['meca','scrim','vod','scrim','meca','stream','repos'],'Intensif':['meca','scrim','scrim','vod','meca','scrim','repos'],'Récupération':['vod','repos','meca','repos','scrim','stream','repos']};
 /* Améliorations payées avec le budget du club : +2 de note garantis par palier (les attributs sous 20 montent ensemble), 5 paliers par joueur, coût ×1,8 à chaque palier */
-const UPG={note:2,cost:[10000,18000,32000,58000,105000]};
+/* Économie (ticket #72) : paliers ×1,6 (20 000 × 1,6^palier), 316 k€ pour les 5 paliers d'un joueur. */
+const UPG={note:2,cost:[20000,32000,51000,82000,131000]};
+/* Sponsors par semaine (−30 % par rapport à l'ancien 500 + rép² × 0,9) et frais du club par semaine selon sa taille :
+   400 + 22 × rép, soit ~800 € (rép 20), 1 500 € (rép 50), 2 400 € (rép 90). */
+const SPONS=rep=>Math.round((500+rep*rep*.9)*.7),FRAIS=rep=>Math.round(400+rep*22);
 function upgApply(p,role){const t=ovr(p,role)+UPG.note,m=meanA(p);while(ovr(p,role)<t&&AK.some(k=>p.a[k]<20))for(const k of AK)p.a[k]=Math.min(20,p.a[k]+.05);p.pot=clamp(p.pot+meanA(p)-m,1,20)}
 const STAFFR={coach:'Entraîneur principal',assistant:'Entraîneur assistant',analyst:'Analyste',psy:'Psychologue',scout:'Recruteur'};
 const SYL1=['Zen','Vat','Kai','Rix','Mon','Atow','Joy','Fly','Nyx','Sky','Volt','Drak','Lum','Kro','Tyr','Ax','Jui','Rapt','Seb','Ost','Nov','Bram','Ech','Vex','Kur','Fiz','Hex','Lyn','Puls','Zyph','Mar','Ret','Sol','Daw','Kin','Gal','Oxy','Tox','Ryz','Vel','Arc','Bly','Cyr','Dex','Fen','Gho','Ivo','Jax','Kev','Lio'];
@@ -626,8 +630,8 @@ function weekly(){
   const sc=cnt.scrim||0;const ids=u.roster;for(const a of ids)for(const b of ids)if(a<b){const add=sc*2.2*(.7+coach/20*.6)*(u.starters.includes(a)&&u.starters.includes(b)?1:.6);const c=clamp((pl(a).chem[b]??15)+add,0,100);pl(a).chem[b]=c;pl(b).chem[a]=c}
   for(const t of Object.values(S.teams))if(t.id!==S.user)for(const a of t.starters)for(const b of t.starters)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+1.2,0,100);
   // finances
-  const wages=u.roster.reduce((s,id)=>s+pl(id).ct.sal,0)/4.33;const sw=staffList().reduce((s,x)=>s+x.sal,0)/4.33;const spons=500+u.rep*u.rep*.9;const stream=(cnt.stream||0)*u.roster.reduce((s,id)=>s+pl(id).pop*7,0);
-  S.budget+=spons+stream-wages-sw;finLog('Sponsors',spons);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
+  const wages=u.roster.reduce((s,id)=>s+pl(id).ct.sal,0)/4.33;const sw=staffList().reduce((s,x)=>s+x.sal,0)/4.33;const spons=SPONS(u.rep);const stream=(cnt.stream||0)*u.roster.reduce((s,id)=>s+pl(id).pop*7,0);
+  const fr=FRAIS(u.rep);S.budget+=spons+stream-wages-sw-fr;finLog('Sponsors',spons);finLog('Frais du club',-fr);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
   S.fin.hist.push({s:S.season,w:S.week,b:Math.round(S.budget)});if(S.fin.hist.length>63)S.fin.hist.shift();
   if(S.budget<0){S.board.conf=clamp(S.board.conf-4,0,100);if(S.week%3===0)newsAdd('Trésorerie dans le rouge','Le propriétaire s’inquiète du solde négatif. Réduisez la masse salariale ou vendez un joueur.')}
   // scouting
@@ -723,7 +727,7 @@ const SKINS=Object.entries(REAL).flatMap(([r,l])=>{const big=r==='EU'||r==='NA';
 const SH=()=>S.shop||(S.shop={cr:0,own:[],eq:null});
 const skinEq=()=>{const k=S&&S.shop&&S.shop.eq;return k?SKINS.find(x=>x.id===k):null};
 /* Gain de fin de série versé au budget du club (plus de crédits) : victoire 3 000 €, défaite 1 000 €, +500 € par manche gagnée.
-   Repère : 1er palier d'amélioration 10 000 €, Open gagné 25 000 €. */
+   Repère : 1er palier d'amélioration 20 000 €, Open gagné 25 000 €. */
 const MGAIN=(won,gw)=>(won?3000:1000)+gw*500;
 const crTxt=n=>n.toLocaleString('fr-FR')+' crédits';
 function skinCar(k,w=200){const [a,b]=k.col;return `<svg viewBox="0 0 200 84" width="${w}" style="max-width:100%;display:block" aria-hidden="true"><ellipse cx="100" cy="76" rx="86" ry="5" fill="#0006"/><path d="M14 58L18 44Q30 38 60 36L82 22Q96 18 124 20L150 34Q178 37 186 46L188 58Z" fill="${a}" stroke="#0008" stroke-width="1.2"/><path d="M86 25Q98 22 122 23L142 35H74Z" fill="#0b111b"/><path d="M18 50H186" stroke="${b}" stroke-width="5"/><path d="M20 48L80 47" stroke="#fff" stroke-width="1.6" opacity=".55"/><path d="M10 31H42L40 37H14Z" fill="${b}"/><path d="M28 37V42" stroke="${b}" stroke-width="3"/>${[50,154].map(x=>`<circle cx="${x}" cy="62" r="13" fill="#15181d"/><circle cx="${x}" cy="62" r="7" fill="#cfd5dd" stroke="${a}" stroke-width="2"/>`).join('')}<path d="M182 42h5v5h-5z" fill="#fff6c8"/></svg>`}
@@ -972,8 +976,8 @@ function vComp(){const u=U();const e=S.event;let h=ph('Compétition',`Saison ${S
   <div class="grid st"><div class="card"><div class="ch">${ic('star',18)}<h3>Vos résultats</h3></div>${S.hist.slice(0,12).map(x=>`<div class="row small" style="padding:5px 0"><span>S${x.s} · ${esc(x.name)}</span><span class="sp"></span><b class="${x.place===1?'good':''}">${plTxt(x.place)}</b></div>`).join('')||'<p class="small mute">Aucun résultat cette carrière.</p>'}</div>
   <div class="card scroll"><div class="ch">${ic('target',18)}<h3>Course à la qualification ${S.week<9?'pour le Major 1':S.week<17?'pour le Major 2':'pour le Mondial'}</h3></div><p class="tiny mute">Places : ${Object.entries(QUOTA).map(([r,q])=>`${r} ${q}`).join(' · ')}</p><table><tr><th>#</th><th>Équipe</th><th class="num">Split</th><th class="num">Saison</th></tr>${Object.values(S.teams).filter(t=>t.region===u.region).sort((a,b)=>(S.week>=17?b.pts.ss-a.pts.ss:b.pts.sp-a.pts.sp)||b.rep-a.rep).map((t,i)=>`<tr class="${t.id===S.user?'me':''}"><td>${i+1}${i<QUOTA[u.region]?' <span class="good tiny">Q</span>':''}</td><td><div class="pc">${crest(t,20)}${esc(t.name)}</div></td><td class="num">${t.pts.sp}</td><td class="num vn">${t.pts.ss}</td></tr>`).join('')}</table></div></div></div>`;
   return h}
-function vFin(){const u=U();const wages=u.roster.reduce((s,id)=>s+pl(id).ct.sal,0),sw=staffList().reduce((s,x)=>s+x.sal,0),sp=(500+u.rep*u.rep*.9)*4.33;
-  return ph('Finances','Revenus hors gains de tournoi et ventes')+`<div class="kpis">${kp('fin',keur(S.budget),'Solde')}${kp('star',keur(sp),'Sponsors / mois')}${kp('squad',keur(wages),'Salaires joueurs / mois')}${kp('staff',keur(sw),'Salaires staff / mois')}${kp('arrow',(sp-wages-sw>=0?'+':'')+keur(sp-wages-sw),'Solde mensuel')}</div>
+function vFin(){const u=U();const wages=u.roster.reduce((s,id)=>s+pl(id).ct.sal,0),sw=staffList().reduce((s,x)=>s+x.sal,0),sp=SPONS(u.rep)*4.33,fr=FRAIS(u.rep)*4.33;
+  return ph('Finances','Revenus hors gains de tournoi et ventes')+`<div class="kpis">${kp('fin',keur(S.budget),'Solde')}${kp('star',keur(sp),'Sponsors / mois')}${kp('squad',keur(wages),'Salaires joueurs / mois')}${kp('staff',keur(sw),'Salaires staff / mois')}${kp('comp',keur(fr),'Frais du club / mois')}${kp('arrow',(sp-wages-sw-fr>=0?'+':'')+keur(sp-wages-sw-fr),'Solde mensuel')}</div>
   <div class="grid g2" style="margin-top:16px"><div class="card"><div class="ch">${ic('fin',18)}<h3>Évolution du solde</h3></div><div style="position:relative;height:250px"><svg id="finsvg" style="position:absolute;inset:0;width:100%;height:100%"></svg></div></div>
   <div class="card scroll"><div class="ch">${ic('tac',18)}<h3>Dernières opérations</h3></div><table>${S.fin.log.slice(0,18).map(l=>`<tr><td class="tiny mute">S${l.s} · sem. ${l.w+1}</td><td>${esc(l.label)}</td><td class="num ${l.amt<0?'bad':'good'}">${l.amt<0?'−':'+'}${keur(Math.abs(l.amt))}</td></tr>`).join('')}</table></div></div>`}
 function drawFin(){const s=$('#finsvg');if(!s)return;const d=S.fin.hist;const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(d.length<2){s.innerHTML=`<text x="12" y="24" fill="#8e9bb1" font-size="14">La courbe apparaît après deux semaines.</text>`;return}
