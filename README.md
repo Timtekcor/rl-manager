@@ -18,6 +18,6 @@ Jeu de gestion d'équipe esport dans le navigateur. Tout le jeu tient dans `inde
 
 Les changements majeurs (moteur de match, économie, refonte de l'interface) se discutent avec Tim avant de commencer.
 
-### Avec un assistant IA (AnythingLLM, Claude…)
+### Avec Claude
 
-L'assistant peut proposer du code, mais c'est toi qui le relis, le testes dans le navigateur et ouvres la pull request. Vérifie que le jeu se lance sans erreur dans la console avant d'envoyer.
+Le fichier `CLAUDE.md` donne ces règles à Claude automatiquement. Claude peut proposer du code, mais c'est toi qui le relis, le testes dans le navigateur et ouvres la pull request. Vérifie que le jeu se lance sans erreur dans la console avant d'envoyer.
