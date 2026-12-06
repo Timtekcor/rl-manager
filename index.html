@@ -333,7 +333,8 @@ const CREST={
  'Spacestation Gaming':['round',A=>`<circle cx="20" cy="20" r="7.5" fill="${A}"/><ellipse cx="20" cy="20" rx="13.5" ry="4" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-22 20 20)"/><circle cx="29" cy="11" r="1.4" fill="#fff"/>`],
  'FUT Esports':['shield',A=>`<circle cx="20" cy="19.5" r="10" fill="#fff"/><path d="${starP(5,4.4,4.4*.81,20,19.5)}" fill="${A}"/><path d="M20 15.1V9.5M24.2 18.1l5.3-1.7M22.6 23l3.3 4.5M17.4 23l-3.3 4.5M15.8 18.1l-5.3-1.7" stroke="${A}" stroke-width="1.6"/>`],
  'M80':['hex',A=>`<path d="${starP(12,12,6.2)}" fill="${A}"/><circle cx="20" cy="20" r="3.4" fill="#fff"/>`]};
-function crest(t,s=28){const c=CREST[t.name];if(c){const [sh,sym]=c;return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="${esc(t.name)}"><path d="${CSHAPE[sh]}" fill="${t.col[1]}" stroke="${t.col[0]}" stroke-width="2.2"/>${sym(t.col[0])}</svg>`}return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2L36 8V20C36 30 28 36 20 39C12 36 4 30 4 20V8Z" fill="${t.col[0]}"/><path d="M20 2L36 8V20C36 30 28 36 20 39Z" fill="${t.col[1]}"/><text x="20" y="25" text-anchor="middle" font-size="${t.short.length>3?9:11}" font-family="Chakra Petch,sans-serif" font-weight="700" fill="#fff">${esc(t.short)}</text></svg>`}
+/* écusson choisi par le joueur dans le Profil (S.ck = id du club dont il reprend l'écusson maison) */
+function crest(t,s=28){const o=S&&S.ck&&t.id===S.user&&S.teams[S.ck];if(o&&o!==t)t=o;const c=CREST[t.name];if(c){const [sh,sym]=c;return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="${esc(t.name)}"><path d="${CSHAPE[sh]}" fill="${t.col[1]}" stroke="${t.col[0]}" stroke-width="2.2"/>${sym(t.col[0])}</svg>`}return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2L36 8V20C36 30 28 36 20 39C12 36 4 30 4 20V8Z" fill="${t.col[0]}"/><path d="M20 2L36 8V20C36 30 28 36 20 39Z" fill="${t.col[1]}"/><text x="20" y="25" text-anchor="middle" font-size="${t.short.length>3?9:11}" font-family="Chakra Petch,sans-serif" font-weight="700" fill="#fff">${esc(t.short)}</text></svg>`}
 function nick(){for(let i=0;i<50;i++){let n=pick(SYL1)+pick(SYL2);if(rnd()<.12)n+=ri(1,99);if(rnd()<.15)n=n.toLowerCase();if(!S.names[n.toLowerCase()]){S.names[n.toLowerCase()]=1;return n}}return 'Player'+S.nid}
 
 function genPlayer(r,q,age){
@@ -725,8 +726,13 @@ function profRecord(games,won){if(won)PROF.w++;else PROF.l++;for(const sc of gam
 function profHtml(){const m=PROF.w+PROF.l,avg=m?(PROF.bp/m).toFixed(1).replace('.',','):'0',pct=m?Math.round(PROF.w/m*100):0,kp=(i,v,n,c='')=>`<div class="kp"><div class="ki">${ic(i)}</div><div><b class="${c}">${v}</b><span>${n}</span></div></div>`;
   return `<div class="pfhead">${plogo(PROF.logo,84)}<div><div class="tiny mute">Votre logo</div><div class="d" style="font-size:24px;font-weight:700">${esc(PLOGO[PROF.logo][0])}</div><div class="small mute">${m?`${m} match${m>1?'s':''} joué${m>1?'s':''} · ${pct} % de victoires`:'Aucun match joué pour l’instant'}</div></div></div>
   <div><div class="small mute" style="margin-bottom:6px">Choisir un logo</div><div class="pflogos">${PLOGO.map((x,i)=>`<button type="button" class="${i===PROF.logo?'on':''}" data-a="profLogo" data-v="${i}" aria-pressed="${i===PROF.logo}">${plogo(i,46)}${esc(x[0])}</button>`).join('')}</div></div>
+  ${profCrests()}
   <div><div class="small mute" style="margin-bottom:6px">Statistiques de carrière</div><div class="kpis">${kp('star',PROF.w,'Matchs gagnés','good')}${kp('swap',PROF.l,'Matchs perdus','bad')}${kp('target',avg,'Buts en moyenne par match')}${kp('bolt',PROF.bp,'Buts au total')}</div>
   <div class="tiny mute" style="margin-top:8px">Manches : ${PROF.gw} gagnée${PROF.gw>1?'s':''}, ${PROF.gl} perdue${PROF.gl>1?'s':''} · Buts encaissés : ${PROF.bc}. Un match = une série jouée par votre équipe en tournoi.</div></div>`}
+function profCrests(){if(!S||!S.user||!U())return `<div class="small mute">Écusson du club : lancez une carrière pour le personnaliser.</div>`;
+  const u=U(),all=Object.values(S.teams),real=all.filter(t=>CREST[t.name]&&t.id!==u.id).sort((a,b)=>a.name.localeCompare(b.name)),fict=all.filter(t=>!CREST[t.name]&&t.id!==u.id&&t.region===u.region).sort((a,b)=>b.rep-a.rep).slice(0,8);
+  const cur=S.ck&&S.teams[S.ck]?S.ck:'',ow={...u,id:'_'},b=(id,t,n)=>`<button type="button" class="${id===cur?'on':''}" data-a="profCrest" data-v="${id}" aria-pressed="${id===cur}" title="${esc(n)}">${crest(t,46)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px">${esc(n)}</span></button>`;
+  return `<div><div class="small mute" style="margin-bottom:6px">Écusson du club</div><div class="pflogos">${b('',ow,'D’origine')}${real.map(t=>b(t.id,t,t.name)).join('')}${fict.map(t=>b(t.id,t,t.name)).join('')}</div><div class="tiny mute" style="margin-top:6px">Écussons maison inspirés des clubs (dessins originaux, pas les logos officiels). Le choix est gardé dans la sauvegarde de la carrière.</div></div>`}
 function profModal(){modal(`<div style="padding:20px 22px;position:relative;display:grid;gap:16px"><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button><h2>Profil</h2>${profHtml()}</div>`)}
 const profBtn=s=>`<button type="button" class="btn g pfbtn${s?' s':''}" data-a="profModal" title="Profil" aria-label="Profil">${plogo(PROF.logo,s?24:30)} Profil</button>`;
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
@@ -1937,11 +1943,12 @@ document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('')});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
-  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo'].includes(a))return;
+  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest'].includes(a))return;
   const H={
     tab:()=>{if(UI.tab==='match'){M.live=M.stage!=='live'&&M.live;if(M.stage==='live'){cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()}}UI.tab=v;render()},
     advance:()=>advance(),
     profModal:()=>profModal(),
+    profCrest:()=>{if(!S||!S.user)return;S.ck=v||null;save();if($('#modal').innerHTML){profModal();if(!UI.menu&&UI.tab!=='match')render()}else render()},
     profLogo:()=>{PROF.logo=+v;profSave();if($('#modal').innerHTML){profModal();if(!UI.menu&&S&&S.user&&UI.tab!=='match')render()}else render()},
     goEvent:()=>{UI.tab=userMatch()?'match':'comp';if(UI.tab==='comp'&&S.event&&!userMatch()){progressEvent();save()}render()},
     read:()=>{const m=S.inbox.find(x=>x.id===id);if(m&&!m.read){m.read=true;save();render()}},
