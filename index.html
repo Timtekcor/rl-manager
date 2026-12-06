@@ -701,7 +701,8 @@ function setClub(){const u=S&&S.user?U():null;const r=document.documentElement.s
 let R_LAST='';
 function render(){
   stopDemo();setClub();
-  if(UI.menu){renderMenu();return}
+  if(UI.menu){renderMenu();MUS.start();return}
+  MUS.stop();
   if(!S||!S.user){renderSetup();return}
   if(UI.tab==='match'){renderMatch();return}
   const u=U(),info=wk(S.week),unread=S.inbox.filter(m=>!m.read).length;
@@ -1654,13 +1655,24 @@ function renderSetup(){
   <button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button></form></div>`;
   sizeCanvas();startDemo();
 }
+/* musique du menu : boucle originale générée en Web Audio, passe par le volume général */
+const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){return true}})(),timer:0,
+  set(on){this.on=on;try{localStorage.setItem('rlm_mus',on?'1':'0')}catch(e){}on?this.start():this.stop()},
+  start(){if(this.timer||!this.on||!SND.ctx)return;const c=SND.ctx;this.g=c.createGain();this.g.gain.value=1;this.g.connect(SND.master);let step=0,next=c.currentTime+.1;
+    this.timer=setInterval(()=>{while(next<c.currentTime+.3){this.note(step,next);next+=.25;step++}},100)},
+  stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=0;const g=this.g;g.gain.setTargetAtTime(0,SND.t(),.2);setTimeout(()=>g.disconnect(),1500)},
+  note(i,t){const c=SND.ctx,ch=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]][(i>>4)%4],hz=m=>440*Math.pow(2,(m-69)/12);
+    const v=(f,type,a,d,fq)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=fq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(lp);lp.connect(g);g.connect(this.g);o.start(t);o.stop(t+d+.05)};
+    if(i%16===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,4,900));
+    if(i%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
+    if(i%2===0||i%16>11)v(hz(ch[[0,1,2,1][i%4]]+12),'square',.04,.22,2400)}};
 function renderMenu(){
   if(!S)newWorld();
   document.documentElement.style.setProperty('--club','#ff8a1f');
   const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
   const box=UI.menu==='opt'?`<h2>Paramètres</h2>
   <label class="f">Volume du son : <b id="volv">${Math.round(SND.vol*100)} %</b><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(SND.vol*100)}" aria-label="Volume du son"></label>
-  <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}</div>
+  <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}</div>
   <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`
   :`<h2>Menu</h2><button class="go" data-a="menu" data-v="" style="justify-content:center">${ic('play',18)} Jouer</button><button class="btn g" data-a="menu" data-v="opt" style="justify-content:center;min-height:48px">${ic('opt',18)} Paramètres</button>`;
   $('#app').innerHTML=`<div class="hero"><div><h1>RL Manager</h1><p class="mute" style="font-size:18px;max-width:36em;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p><div class="stage" style="margin-top:20px"><canvas id="cv"></canvas><div class="bug" id="dbug"></div></div></div><div class="setup">${box}</div></div>`;
@@ -1682,6 +1694,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)retu
   else if(c==='focus'){if(t.value)S.focus[t.dataset.id]=t.value;else delete S.focus[t.dataset.id];save()}
   else if(c==='scoutReg'){S.staff[t.dataset.id].reg=t.value;save()}
   else if(c==='f'){const k=t.dataset.k;UI.f[k]=t.type==='checkbox'?t.checked:k==='age'?+t.value:t.value;render();if(k==='q'){const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+document.addEventListener('pointerdown',()=>{if(UI.menu){SND.init();MUS.start()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('')});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
@@ -1716,6 +1729,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     mSkip:()=>{cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()},
     menu:()=>{SND.init();UI.menu=v||null;render()},
     menuSnd:()=>{SND.init();SND.set(!SND.on);render()},
+    menuMus:()=>{SND.init();MUS.set(!MUS.on);render()},
     menuVoice:()=>{SND.setVoice(!SND.voice);render()},
     mSnd:()=>{SND.init();SND.set(!SND.on);el.textContent=SND.on?'Son activé':'Son coupé'},
     mVoice:()=>{SND.setVoice(!SND.voice);el.textContent=SND.voice?'Commentateurs activés':'Commentateurs coupés'},
@@ -1739,7 +1753,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
 window.addEventListener('resize',()=>{const c=$('#cv');if(!c)return;sizeCanvas();if(!(UI.tab==='match'&&M.stage==='live')&&!DEMO.raf)drawStatic()});
 
 /* test hook */
-window.SND=SND;window.CLIPS=CLIPS;window.RD=RD;window.chBall=chBall;window.chStart=chStart;window.RLM={get S(){return S},goalFx,ovr,game:(a,b)=>{const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();return G.sc[0]>G.sc[1]},advance,progressEvent,userMatch,simRest:()=>{const m=userMatch();if(!m)return;const o=team(m.a===S.user?m.b:m.a);const r=simSeries(U(),o,boFor(S.event.br,S.event.br.rounds.length-1),{lan:S.event.lan});const uA=m.a===S.user;m.wa=uA?r.wa:r.wb;m.wb=uA?r.wb:r.wa;m.w=r.wa>r.wb?S.user:o.id;progressEvent()},calib:n=>{const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);let g=0,sh=0,ot=0,ev=0,w0=0;for(let i=0;i<n;i++){const a=ts[i%16],b=ts[(i*7+3)%16];const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();g+=G.sc[0]+G.sc[1];sh+=G.shots[0]+G.shots[1];ot+=G.ot?1:0;ev+=G.n}const A=ts[0],B=ts[15];for(let i=0;i<n;i++){const G=new Game(mkSide(A,{}),mkSide(B,{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w0++}let w1=0;for(let i=0;i<n;i++){const G=new Game(mkSide(ts[4],{}),mkSide(ts[8],{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w1++}return {midGap:w1/n,goals:g/n/2,shots:sh/n/2,ot:ot/n,events:ev/n,topVsBottom:w0/n,ovrTop:teamOvr(A),ovrBot:teamOvr(B)}},render,startCareer};
+window.SND=SND;window.MUS=MUS;window.CLIPS=CLIPS;window.RD=RD;window.chBall=chBall;window.chStart=chStart;window.RLM={get S(){return S},goalFx,ovr,game:(a,b)=>{const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();return G.sc[0]>G.sc[1]},advance,progressEvent,userMatch,simRest:()=>{const m=userMatch();if(!m)return;const o=team(m.a===S.user?m.b:m.a);const r=simSeries(U(),o,boFor(S.event.br,S.event.br.rounds.length-1),{lan:S.event.lan});const uA=m.a===S.user;m.wa=uA?r.wa:r.wb;m.wb=uA?r.wb:r.wa;m.w=r.wa>r.wb?S.user:o.id;progressEvent()},calib:n=>{const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);let g=0,sh=0,ot=0,ev=0,w0=0;for(let i=0;i<n;i++){const a=ts[i%16],b=ts[(i*7+3)%16];const G=new Game(mkSide(a,{}),mkSide(b,{}));while(!G.done)G.step();g+=G.sc[0]+G.sc[1];sh+=G.shots[0]+G.shots[1];ot+=G.ot?1:0;ev+=G.n}const A=ts[0],B=ts[15];for(let i=0;i<n;i++){const G=new Game(mkSide(A,{}),mkSide(B,{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w0++}let w1=0;for(let i=0;i<n;i++){const G=new Game(mkSide(ts[4],{}),mkSide(ts[8],{}));while(!G.done)G.step();if(G.sc[0]>G.sc[1])w1++}return {midGap:w1/n,goals:g/n/2,shots:sh/n/2,ot:ot/n,events:ev/n,topVsBottom:w0/n,ovrTop:teamOvr(A),ovrBot:teamOvr(B)}},render,startCareer};
 
 /* boot */
 const start=data=>{if(data&&data.v===1&&data.user){S=data;seed=data.seed||seed;realify()}else load();render()};
