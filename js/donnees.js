@@ -43,8 +43,8 @@ const UPG={note:2,cost:[20000,32000,51000,82000,131000]};
 /* Concession (ticket #131) : le club achète une voiture pour un joueur. Index = carrosserie 3D de CARV (dessins originaux, pas les modèles du jeu officiel).
    Une voiture achetée et réglée par le club donne +1 sur deux attributs en match (≈ +0,6 de note) ; la voiture d'origine du joueur ne donne rien.
    Repère prix : 1er palier d'amélioration 20 000 € pour +2 de note. */
-const VEH=[{n:'Striker',t:'Polyvalente',d:'Équilibrée, nez plongeant : frappe et passes.',prix:10000,b:{tir:1,pas:1}},
-  {n:'Bruiser',t:'Costaude',d:'Haute et carrée : défense et démos.',prix:10000,b:{def:1,dem:1}},
+const VEH=[{n:'Octavo',t:'Polyvalente',d:'Équilibrée, nez plongeant : frappe et passes.',prix:10000,b:{tir:1,pas:1}},
+  {n:'Fennix',t:'Costaude',d:'Haute et carrée : défense et démos.',prix:10000,b:{def:1,dem:1}},
   {n:'Dart',t:'Basse et vive',d:'Très basse et longue : vitesse et dribble.',prix:12000,b:{vit:1,dri:1}},
   {n:'Spectre',t:'Aérienne',d:'Roues avant à nu, gros aileron : jeu aérien et mécaniques.',prix:14000,b:{aer:1,fla:1}}];
 const vehBonus=(p,k)=>p.vh!=null&&VEH[p.vh]?VEH[p.vh].b[k]||0:0;
