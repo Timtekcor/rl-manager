@@ -1,0 +1,114 @@
+// Test automatique du jeu (ticket #70) : le jeu se charge, une carrière démarre,
+// un match 3D se joue en direct puis la série se termine, sans aucune erreur console.
+// Lancer : node tests/test-jeu.js   (besoin de : npm i playwright three@0.128.0)
+const {chromium} = require('playwright');
+const fs = require('fs'), path = require('path');
+
+const RACINE = path.resolve(__dirname, '..');
+const THREE = path.dirname(require.resolve('three/package.json'));
+const CAPTURES = path.join(RACINE, 'test-captures');
+fs.mkdirSync(CAPTURES, {recursive: true});
+
+(async () => {
+  const navigateur = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+  const page = await navigateur.newPage({viewport: {width: 1400, height: 900}});
+  const erreurs = [], bloquees = new Set();
+  page.on('pageerror', e => erreurs.push('Erreur JS : ' + e.message));
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    const url = (m.location() || {}).url || '';
+    if (/Failed to load resource/.test(m.text()) && (bloquees.has(url) || !url.startsWith('file:'))) return; // polices et sites externes coupés exprès
+    erreurs.push('Console : ' + m.text());
+  });
+
+  // Three.js r128 servi en local (le test ne dépend pas des CDN), tout le reste d'internet est coupé.
+  await page.route(/^https?:/, r => {
+    const url = r.request().url();
+    if (/three(@0\.128\.0|\.js\/r128)/.test(url)) {
+      const f = url.includes('examples/js/') ? path.join(THREE, 'examples/js', url.split('examples/js/')[1]) : path.join(THREE, 'build/three.min.js');
+      return r.fulfill({body: fs.readFileSync(f), contentType: 'application/javascript'});
+    }
+    bloquees.add(url);
+    return r.abort();
+  });
+
+  const etape = async (nom, fn) => {
+    process.stdout.write('• ' + nom + ' … ');
+    await fn();
+    console.log('ok');
+  };
+  const cliquer = sel => page.locator(sel).first().click();
+  let echec = null;
+
+  try {
+    await etape('Le jeu se charge', async () => {
+      await page.goto('file://' + path.join(RACINE, 'index.html'));
+      await page.waitForFunction(() => window.RLM && window.RLM.S !== undefined, null, {timeout: 15000});
+      await page.getByText('Jouer', {exact: true}).click();
+    });
+
+    await etape('Une carrière démarre', async () => {
+      await page.locator('input').first().fill('Test auto');
+      await page.getByRole('button', {name: /Réputation/}).first().click();
+      await page.getByRole('button', {name: 'Commencer la carrière'}).click();
+      await page.waitForFunction(() => RLM.S && RLM.S.user, null, {timeout: 10000});
+    });
+
+    await etape('Le premier match est prêt', async () => {
+      for (let i = 0; i < 20; i++) {
+        if (await page.locator('[data-a=mWatch]').count()) break;
+        const a = await page.evaluate(() => {
+          const b = document.querySelector('[data-a=prematch],[data-a=advance],[data-a=goEvent]');
+          if (b) b.click();
+          return b ? b.dataset.a : null;
+        });
+        if (!a) throw new Error('aucun bouton pour avancer jusqu’au match');
+        await page.waitForTimeout(400);
+      }
+      await cliquer('[data-a=mWatch]');
+    });
+
+    await etape('Le match 3D se joue en direct', async () => {
+      await page.waitForFunction(() => window.G3 && (G3.ok || G3.fail), null, {timeout: 20000});
+      if (!(await page.evaluate(() => G3.ok))) throw new Error('la 3D ne s’est pas lancée (repli 2D)');
+      await page.waitForTimeout(6000);
+      await page.screenshot({path: path.join(CAPTURES, 'match.png')});
+    });
+
+    await etape('La série va jusqu’au bout', async () => {
+      let fin = false;
+      for (let i = 0; i < 20 && !fin; i++) {
+        const a = await page.evaluate(() => {
+          for (const k of ['mEnd', 'mSimSeries', 'mSkip', 'mWatch']) {
+            const b = document.querySelector(`[data-a=${k}]`);
+            if (b) { b.click(); return k; }
+          }
+          return null;
+        });
+        if (a === 'mEnd') fin = true;
+        await page.waitForTimeout(800);
+      }
+      await page.screenshot({path: path.join(CAPTURES, 'apres-match.png')});
+      if (!fin) throw new Error('pas d’écran de fin de série');
+    });
+
+    await etape('Moteur : 20 matchs simulés', async () => {
+      const r = await page.evaluate(() => {
+        const t = Object.values(RLM.S.teams);
+        for (let i = 0; i < 20; i++) RLM.game(t[i % t.length], t[(i * 7 + 3) % t.length]);
+        return true;
+      });
+      if (!r) throw new Error('simulation impossible');
+    });
+  } catch (e) {
+    echec = e;
+    console.log('ÉCHEC');
+    await page.screenshot({path: path.join(CAPTURES, 'echec.png')}).catch(() => {});
+  }
+
+  await navigateur.close();
+  if (erreurs.length) console.log('\nErreurs dans la console :\n- ' + erreurs.join('\n- '));
+  if (echec) console.log('\nÉtape ratée : ' + echec.message);
+  if (echec || erreurs.length) process.exit(1);
+  console.log('\nTout est bon : aucune erreur console.');
+})();

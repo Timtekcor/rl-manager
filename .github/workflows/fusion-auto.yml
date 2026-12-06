@@ -6,6 +6,7 @@
 #   - aucun conflit avec main (mergeable = true) ;
 #   - la PR ne touche pas au dossier .github/ (ces règles-ci restent
 #     validées à la main par Tim) ;
+#   - le « Test du jeu » (test-jeu.yml) est vert sur le dernier commit ;
 #   - fusion classique (merge commit), comme les fusions faites à la main.
 #
 # Quand ça tourne : à chaque ouverture ou mise à jour d'une PR (via
@@ -28,7 +29,7 @@ name: Fusion automatique
 
 on:
   workflow_run:
-    workflows: [Signal PR]
+    workflows: [Signal PR, Test du jeu]
     types: [completed]
   push:
     branches: [main]
@@ -36,7 +37,8 @@ on:
     - cron: "*/10 * * * *"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  checks: read   # lire le résultat du « Test du jeu » avec le jeton du workflow
 
 concurrency:
   group: fusion-auto
@@ -50,6 +52,7 @@ jobs:
       - name: Valider et fusionner les PR sans conflit
         env:
           GH_TOKEN: ${{ secrets.FUSION_TOKEN }}
+          LECTURE_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           AUTEUR: charlotrp22-ai
         run: |
@@ -91,6 +94,13 @@ jobs:
 
             if [ "$mergeable" != "true" ]; then
               echo "::notice title=PR #$n en attente::Conflit avec main (ou calcul pas fini) : pas de fusion. Elle sera retentée après correction."
+              echo "::endgroup::"; continue
+            fi
+
+            test="$(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/commits/$sha/check-runs?check_name=Test%20du%20jeu&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status)/\(.conclusion)"')"
+            if [ "$test" != "completed/success" ]; then
+              echo "::notice title=PR #$n en attente::Test du jeu pas vert sur ce commit ($test) : pas de fusion."
               echo "::endgroup::"; continue
             fi
 

@@ -18,6 +18,7 @@ RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Tout le je
 ## Avant d'ouvrir une pull request
 
 - Ouvrir `index.html` dans un navigateur, lancer un match, et vérifier qu'il n'y a aucune erreur dans la console.
+- Le test automatique « Test du jeu » (`tests/test-jeu.js`, lancé sur chaque pull request) doit être vert. En local : `npm i --no-save playwright three@0.128.0 && npx playwright install chromium && node tests/test-jeu.js`.
 - Joindre une capture d'écran si l'apparence change.
 - Expliquer en français : ce qui change, pourquoi, et comment le tester.
 
