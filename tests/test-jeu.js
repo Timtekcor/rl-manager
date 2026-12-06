@@ -45,7 +45,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
     await etape('Le jeu se charge', async () => {
       await page.goto('file://' + path.join(RACINE, 'index.html'));
       await page.waitForFunction(() => window.RLM && window.RLM.S !== undefined, null, {timeout: 15000});
-      await page.getByText('Jouer', {exact: true}).click();
+      await page.getByRole('button', {name: /^Carrière/}).click();
     });
 
     await etape('Une carrière démarre', async () => {

@@ -101,14 +101,54 @@ const MUS={on:(()=>{try{return localStorage.getItem('rlm_mus')!=='0'}catch(e){re
       if(b===0)ch.forEach(m=>v(hz(m),'sawtooth',.035,dt*16,900));
       if(b%4===0)v(hz(ch[0]-24),'triangle',.22,.45,600);
       if(b%2===0||b>11)v(hz(ch[[0,1,2,1][b%4]]+12),'square',.04,.22,2400)}}};
+/* ---------- écran d'accueil : menu en grandes tuiles (#142) ---------- */
+/* illustrations originales en SVG (viewBox 320×180), dessinées pour RL Manager */
+const TUART={
+  car:`<svg viewBox="0 0 320 180" aria-hidden="true"><defs><linearGradient id="tuC1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7a0f"/></linearGradient><linearGradient id="tuC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3550"/><stop offset="1" stop-color="#0d121c"/></linearGradient></defs>
+  <g opacity=".22" stroke="#fff" fill="none">${[0,1,2,3,4,5].map(i=>`<path d="M${150+i*28} 0 l-60 180"/>`).join('')}</g>
+  <g transform="translate(206 26)"><path d="M10 0h60v10c0 26-14 42-30 46C24 52 10 36 10 10z" fill="url(#tuC1)" stroke="#fff6" stroke-width="2"/><path d="M10 8H0c0 16 8 24 16 26M70 8h10c0 16-8 24-16 26" fill="none" stroke="#ffc76b" stroke-width="5" stroke-linecap="round"/><rect x="34" y="56" width="12" height="14" fill="#ffb347"/><rect x="20" y="70" width="40" height="10" rx="3" fill="#ff9a3c"/><path d="M40 14l5 10 11 1-8 7 3 11-11-6-11 6 3-11-8-7 11-1z" fill="#fff" opacity=".9"/></g>
+  <g transform="translate(40 92) rotate(-6)"><path d="M6 46 18 22c4-8 10-12 20-13l58-4c12 0 22 4 30 12l16 14c8 1 14 6 14 14v10H6z" fill="url(#tuC2)" stroke="#ff9a3c" stroke-width="2.5"/><path d="M44 14l50-3c8 0 15 3 20 9l8 9H34z" fill="#9ec9ff" opacity=".55"/><rect x="128" y="40" width="20" height="6" rx="3" fill="#ffd27a"/><circle cx="38" cy="64" r="15" fill="#0a0d14" stroke="#ff9a3c" stroke-width="3"/><circle cx="124" cy="64" r="15" fill="#0a0d14" stroke="#ff9a3c" stroke-width="3"/><path d="M-30 40h28M-46 52h40M-24 28h20" stroke="#ffd27a" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>
+  </svg>`,
+  multi:`<svg viewBox="0 0 320 180" aria-hidden="true"><g opacity=".2" fill="none" stroke="#fff">${[0,1,2,3].map(i=>`<circle cx="230" cy="90" r="${30+i*24}"/>`).join('')}</g>
+  <g transform="translate(130 60) scale(.8)"><path d="M6 46 18 22c4-8 10-12 20-13l58-4c12 0 22 4 30 12l16 14c8 1 14 6 14 14v10H6z" fill="#1c2a4a" stroke="#6aa8ff" stroke-width="3"/><circle cx="38" cy="64" r="15" fill="#0a0d14" stroke="#6aa8ff" stroke-width="3"/><circle cx="124" cy="64" r="15" fill="#0a0d14" stroke="#6aa8ff" stroke-width="3"/></g>
+  <g transform="translate(330 70) scale(-.8 .8)"><path d="M6 46 18 22c4-8 10-12 20-13l58-4c12 0 22 4 30 12l16 14c8 1 14 6 14 14v10H6z" fill="#3a1f4d" stroke="#d58cff" stroke-width="3"/><circle cx="38" cy="64" r="15" fill="#0a0d14" stroke="#d58cff" stroke-width="3"/><circle cx="124" cy="64" r="15" fill="#0a0d14" stroke="#d58cff" stroke-width="3"/></g>
+  <path d="M236 22l-18 46h16l-12 40 34-54h-18l14-32z" fill="#ffe45c" stroke="#fff" stroke-width="2"/></svg>`,
+  load:`<svg viewBox="0 0 320 180" aria-hidden="true"><g opacity=".18" stroke="#fff">${[0,1,2,3,4,5,6].map(i=>`<path d="M${120+i*30} 180V0"/>`).join('')}</g>
+  <g transform="translate(176 30)"><rect x="0" y="10" width="110" height="120" rx="14" fill="#0f3a3e" stroke="#4fe0d0" stroke-width="3"/><rect x="18" y="0" width="74" height="40" rx="6" fill="#4fe0d0"/><rect x="28" y="8" width="14" height="24" rx="3" fill="#0f3a3e"/><rect x="16" y="64" width="78" height="54" rx="6" fill="#eafffb" opacity=".9"/><path d="M28 80h54M28 92h40M28 104h48" stroke="#0f3a3e" stroke-width="4" stroke-linecap="round"/></g>
+  <path d="M150 70a50 50 0 1 0 14-34" fill="none" stroke="#4fe0d0" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M168 22l-2 20-20-4z" fill="#4fe0d0" opacity=".7"/></svg>`,
+  prof:()=>`<svg viewBox="0 0 320 180" aria-hidden="true"><g opacity=".16" fill="#fff">${[0,1,2,3,4,5].map(i=>`<polygon points="${210+i*20},0 ${230+i*20},0 ${170+i*20},180 ${150+i*20},180"/>`).join('')}</g>
+  <g transform="translate(196 22) scale(3.4)">${plogo(PROF.logo,40).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</g></svg>`,
+  opt:`<svg viewBox="0 0 320 180" aria-hidden="true"><g opacity=".18" stroke="#fff" fill="none"><path d="M120 150h200M120 120h200M120 90h200"/></g>
+  <g transform="translate(232 82)" fill="#c6ff5c"><circle r="34" fill="none" stroke="#c6ff5c" stroke-width="16" stroke-dasharray="14 9.6"/><circle r="26" fill="#203018" stroke="#c6ff5c" stroke-width="6"/><circle r="9"/></g>
+  <g stroke-linecap="round"><path d="M150 40h44M150 70h30M150 100h56" stroke="#ffffff55" stroke-width="6"/><circle cx="180" cy="40" r="8" fill="#c6ff5c"/><circle cx="160" cy="70" r="8" fill="#c6ff5c"/><circle cx="196" cy="100" r="8" fill="#c6ff5c"/></g></svg>`
+};
+function tuile(cls,art,titre,sous,attrs,badge){return `<button type="button" class="tuile ${cls}" ${attrs}><span class="tu-art">${art}</span><span class="tu-lbl"><b>${titre}</b><small>${sous}</small></span>${badge||''}</button>`}
 function renderMenu(){
   if(!S)newWorld();
   document.documentElement.style.setProperty('--club','#ff8a1f');
-  const box=UI.menu==='prof'?`<h2>Profil</h2>${profHtml()}
-  <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`:UI.menu==='opt'?`<h2>Paramètres</h2>${optHtml()}
-  <button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`
-  :`<h2>Menu</h2><button class="go" data-a="menu" data-v="" style="justify-content:center">${ic('play',18)} Jouer</button><button class="btn g" data-a="menu" data-v="prof" style="justify-content:center;min-height:48px">${plogo(PROF.logo,26)} Profil</button><button class="btn g" data-a="menu" data-v="opt" style="justify-content:center;min-height:48px">${ic('gear',18)} Paramètres</button>`;
-  $('#app').innerHTML=`<div class="hero" style="grid-template-columns:minmax(0,460px);justify-content:center;align-content:center;min-height:100vh"><div style="text-align:center"><h1>RL Manager</h1><p class="mute" style="font-size:18px;margin-top:10px">Prenez une petite équipe de football en voitures et menez-la jusqu’au Mondial.</p></div><div class="setup">${box}</div></div>`;
+  const back=`<button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`;
+  const fond=`<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>`;
+  if(UI.menu==='prof'||UI.menu==='opt'||UI.menu==='load'){
+    const box=UI.menu==='prof'?`<h2>Profil</h2>${profHtml()}${back}`:UI.menu==='opt'?`<h2>Paramètres</h2>${optHtml()}${back}`
+      :`<h2>Charger une partie</h2><p class="small mute" style="margin:0">Reprenez une carrière depuis un fichier de sauvegarde ou un code copié.</p><label class="btn" style="cursor:pointer;justify-content:center;min-height:48px">${ic('swap',18)} Choisir un fichier<input type="file" accept=".json,application/json,text/plain" data-loadfile style="display:none"></label><textarea id="imp" rows="4" style="width:100%;font-size:14px" placeholder="Ou collez ici un code de sauvegarde" aria-label="Code de sauvegarde"></textarea><button class="go" data-a="import" style="justify-content:center">Charger le code</button>${back}`;
+    $('#app').innerHTML=`<div class="accueil sous">${fond}<div class="acc-titre" aria-hidden="true">${UI.menu==='prof'?'PROFIL':UI.menu==='opt'?'RÉGLAGES':'CHARGER'}</div><div class="acc-panneau setup">${box}</div></div>`;
+    sizeCanvas();startDemo();return}
+  const u=S&&S.user?U():null;
+  const carSous=u?`Reprendre avec ${esc(u.name)} · saison ${S.season}, semaine ${S.week+1}`:'Prenez un petit club et visez le Mondial';
+  const nom=esc(PROF.ps||(u&&S.man)||'Manager'),m=PROF.w+PROF.l;
+  $('#app').innerHTML=`<div class="accueil">${fond}
+  <div class="acc-titre" aria-hidden="true">JOUER</div>
+  <div class="acc-haut"><span class="acc-logo">RL<b>MANAGER</b></span></div>
+  <nav class="tuiles" aria-label="Menu principal">
+    ${tuile('t-car big',TUART.car,u?'Continuer la carrière':'Carrière',carSous,'data-a="menu" data-v=""',u?'<span class="tu-badge on">En cours</span>':'')}
+    ${tuile('t-multi lock',TUART.multi,'Multijoueur','Affrontez d’autres managers en ligne','data-a="menuSoon" aria-disabled="true"',`<span class="tu-badge">${ic('lock',14)} Bientôt</span>`)}
+    ${tuile('t-load',TUART.load,'Charger une partie','Fichier ou code de sauvegarde','data-a="menu" data-v="load"')}
+    ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
+    ${tuile('t-opt',TUART.opt,'Paramètres','Son, commentateurs, musique','data-a="menu" data-v="opt"')}
+  </nav>
+  <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?`${PROF.w} V · ${PROF.l} D`:'Aucun match joué'}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
+  ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} Nouvelle saison prête</span>`}</div></div>`;
+  sizeCanvas();startDemo();
 }
 /* paramètres : mêmes réglages dans le menu et dans la fenêtre ouverte par la roue dentée */
 function optHtml(){const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
@@ -117,9 +157,11 @@ function optHtml(){const tg=(a,on,yes,no)=>`<button type="button" class="btn g" 
   <div><div class="small mute" style="margin-bottom:4px">Style de musique</div>${seg2('menuSty',MSTY.map(x=>[x[0],x[1]]),MUS.sty)}</div>`}
 function optModal(){modal(`<div style="padding:20px 22px;position:relative;display:grid;gap:14px"><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button><h2>${ic('gear',22)} Paramètres</h2>${optHtml()}</div>`)}
 const gearBtn=s=>`<button type="button" class="btn g${s?' s':''}" data-a="optModal" title="Paramètres" aria-label="Paramètres">${ic('gear',s?16:18)}</button>`;
-function startDemo(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);const mk=()=>new Game(mkSide(ts[0],{}),mkSide(ts[1],{}));RD.teams=[ts[0],ts[1]];DEMO.g=mk();DEMO.ev=null;rdSet(kickPos(DEMO.g));RD.spd=1;RD.t=0;
+/* la démo ne touche pas au tirage « seed » de la partie : l'accueil peut s'afficher pendant une carrière (#142) */
+function startDemo(){const sv=seed;try{startDemo0()}finally{seed=sv}}
+function startDemo0(){const ts=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep);const mk=()=>new Game(mkSide(ts[0],{}),mkSide(ts[1],{}));RD.teams=[ts[0],ts[1]];DEMO.g=mk();DEMO.ev=null;rdSet(kickPos(DEMO.g));RD.spd=1;RD.t=0;
   const bug=$('#dbug');if(bug)bug.innerHTML=`<div class="bt b">${esc(ts[0].short)}</div><div class="bs" id="dA">0</div><div class="bc"><span id="dclk">5:00</span><small>DÉMO</small></div><div class="bs" id="dB">0</div><div class="bt o">${esc(ts[1].short)}</div>`;
-  const lp=now=>{const c=$('#cv');if(!c||S&&S.user&&!UI.menu){DEMO.raf=0;return}if(!DEMO.ev||now-DEMO.t0>=DEMO.dur){let ev=DEMO.g.step();if(!ev){DEMO.g=mk();rdSet(kickPos(DEMO.g));ev=DEMO.g.step()}DEMO.ev=ev;DEMO.t0=now;DEMO.dur=ev.dur*330*(ev.kind==='goal'?2.4:1);if(ev.kind==='kick'&&G3.ok)DEMO.dur=Math.max(DEMO.dur,RD.reset||RD.first?3400:1800);rdEvent(ev,DEMO.dur,now);if(ev.kind==='goal'&&G3.ok)DEMO.dur=RD.bdur+1300+5636+600;const a=$('#dA');if(a){a.textContent=ev.sc[0];$('#dB').textContent=ev.sc[1];$('#dclk').textContent=fmtT(300-Math.min(300,ev.tEnd))}}
+  const lp=now=>{const c=$('#cv');if(!c||S&&S.user&&!UI.menu){DEMO.raf=0;return}if(!DEMO.ev||now-DEMO.t0>=DEMO.dur){const sv=seed;let ev=DEMO.g.step();if(!ev){DEMO.g=mk();rdSet(kickPos(DEMO.g));ev=DEMO.g.step()}DEMO.ev=ev;DEMO.t0=now;DEMO.dur=ev.dur*330*(ev.kind==='goal'?2.4:1);if(ev.kind==='kick'&&G3.ok)DEMO.dur=Math.max(DEMO.dur,RD.reset||RD.first?3400:1800);rdEvent(ev,DEMO.dur,now);if(ev.kind==='goal'&&G3.ok)DEMO.dur=RD.bdur+1300+5636+600;const a=$('#dA');if(a){a.textContent=ev.sc[0];$('#dB').textContent=ev.sc[1];$('#dclk').textContent=fmtT(300-Math.min(300,ev.tEnd))}seed=sv}
     rdFrame(c,now);DEMO.raf=requestAnimationFrame(lp)};
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){drawStatic();return}
   DEMO.raf=requestAnimationFrame(lp)}
@@ -207,6 +249,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     guideOff:()=>{if(S.guide)S.guide.off=true;save();render()},
     export:()=>{save();const txt=JSON.stringify(S);navigator.clipboard?.writeText(txt).then(()=>toast('Code copié. Gardez-le dans un fichier texte.'),()=>{const ta=$('#imp');ta.value=txt;ta.select();toast('Copie bloquée : le code est dans le champ, copiez-le à la main.')})},
     import:()=>{chargerPartie($('#imp').value)},
+    menuSoon:()=>toast('Le mode multijoueur arrive plus tard dans le développement.'),
     dlsave:()=>{save();const d=new Date(),j=n=>String(n).padStart(2,'0');const nom=`rl-manager-${(U().name||'partie').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${d.getFullYear()}${j(d.getMonth()+1)}${j(d.getDate())}.json`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Fichier de sauvegarde téléchargé : '+nom)},
     reset:()=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : tout effacer';return}try{localStorage.removeItem(KEY)}catch(_){}S=null;UI.setup={reg:'EU',tid:null,man:'',name:''};render()},
   };
