@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RL Manager : dirige ton équipe esport de foot-voiture</title>
+<meta name="description" content="RL Manager, jeu de gestion d'équipe esport : recrute tes joueurs, prépare la tactique et regarde tes matchs 3c3 en 3D. Téléchargement gratuit pour Windows.">
+<meta property="og:title" content="RL Manager">
+<meta property="og:description" content="Dirige ton équipe esport de foot-voiture. Téléchargement gratuit pour Windows.">
+<meta property="og:image" content="https://timtekcor.github.io/rl-manager/site/img/match-fluide-camera.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Site de présentation de RL Manager.
+   Mise à jour automatique : le bouton télécharge toujours le dernier .exe (releases/latest),
+   la date de version et les « Nouveautés » sont lues dans GitHub à chaque visite
+   (release exe-latest + pull requests fusionnées sur main). Rien à modifier à la main. */
+:root{--bg:#070b18;--bg2:#0d1428;--card:#121a33;--line:#24305a;--ink:#e9eefb;--mute:#9aa5c8;--cyan:#5fe3f0;--orange:#ff8a24;--blue:#3b82ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.08;margin:0}
+a{color:var(--cyan)}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:auto;padding:0 max(5vw,18px)}
+section{padding:clamp(56px,8vw,96px) 0}
+.kicker{font:700 14px "Chakra Petch",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin-bottom:10px}
+h2{font-size:clamp(30px,4.2vw,44px);margin-bottom:14px}
+.lead{color:var(--mute);max-width:640px;margin:0}
+
+/* Barre du haut */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:700 20px "Chakra Petch",sans-serif}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav ul{display:flex;gap:22px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{color:var(--mute);text-decoration:none;font-weight:500;font-size:15px}
+nav ul a:hover,nav ul a:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:10px;border-radius:12px;font:700 17px "Chakra Petch",Inter,sans-serif;text-decoration:none;padding:12px 22px;min-height:48px;transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.btn.main{background:linear-gradient(180deg,#ffa045,var(--orange));color:#1b0d00;box-shadow:0 8px 28px -8px color-mix(in srgb,var(--orange) 70%,transparent)}
+.btn.ghost{border:1px solid var(--line);color:var(--ink);background:var(--card)}
+.btn.small{font-size:15px;padding:8px 16px;min-height:40px}
+.btn svg{width:22px;height:22px;flex:none}
+
+/* Accueil */
+.hero{position:relative;padding:clamp(48px,7vw,88px) 0 0;background:
+  radial-gradient(900px 500px at 15% 0%,color-mix(in srgb,var(--blue) 22%,transparent),transparent 70%),
+  radial-gradient(700px 400px at 90% 10%,color-mix(in srgb,var(--orange) 14%,transparent),transparent 70%)}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(color-mix(in srgb,var(--cyan) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--cyan) 7%,transparent) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 80%);pointer-events:none}
+.hero .top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center}
+.hero .logo{width:96px;height:96px;border-radius:22px;filter:drop-shadow(0 0 24px color-mix(in srgb,var(--cyan) 45%,transparent));margin-bottom:22px}
+.hero h1{font-size:clamp(44px,6.4vw,76px)}
+.hero h1 span{color:var(--cyan);text-shadow:0 0 22px color-mix(in srgb,var(--cyan) 55%,transparent)}
+.hero p.lead{font-size:19px;margin:18px 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ver{margin-top:14px;font-size:14px;color:var(--mute)}
+.ver b{color:var(--ink);font-weight:600}
+.shot{border-radius:16px;border:1px solid var(--line);overflow:hidden;box-shadow:0 30px 80px -30px #000,0 0 0 6px color-mix(in srgb,var(--card) 80%,transparent);transform:perspective(1400px) rotateY(-6deg)}
+.stripe{display:flex;gap:10px;margin-top:22px}
+.stripe i{height:6px;border-radius:3px;transform:skewX(-30deg)}
+.stripe i:first-child{width:180px;background:var(--orange)}.stripe i:last-child{width:120px;background:var(--blue)}
+
+/* Chiffres */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:clamp(48px,6vw,72px)}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat b{display:block;font:700 34px "Chakra Petch",sans-serif;color:var(--cyan)}
+.stat span{color:var(--mute);font-size:15px}
+
+/* Fonctionnalités */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.f{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:22px}
+.f .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--cyan)) 16%,transparent);color:var(--c,var(--cyan));margin-bottom:14px}
+.f .ic svg{width:24px;height:24px}
+.f h3{font-size:21px;margin-bottom:6px}
+.f p{margin:0;color:var(--mute);font-size:16px}
+
+/* Captures */
+.alt{background:var(--bg2);border-block:1px solid var(--line)}
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:190px;gap:12px;margin-top:36px}
+.gal button{all:unset;cursor:zoom-in;border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
+.gal button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.gal button:hover img{transform:scale(1.04)}
+.gal button span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 8px;font-size:14px;font-weight:600;background:linear-gradient(transparent,#000c)}
+.gal .big{grid-column:span 2;grid-row:span 2}
+.gal .wide{grid-column:span 2}
+dialog{border:0;padding:0;background:transparent;max-width:min(1300px,94vw)}
+dialog::backdrop{background:#000d}
+dialog img{border-radius:12px;max-height:84vh;width:auto;margin:auto}
+dialog p{text-align:center;color:#fff;margin:10px 0 0}
+dialog button{position:fixed;top:16px;right:20px;font:700 28px Inter,sans-serif;background:#0008;color:#fff;border:1px solid #fff4;border-radius:50%;width:48px;height:48px;cursor:pointer}
+
+/* Nouveautés */
+.news{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;margin-top:36px;align-items:start}
+.log{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.log li{position:relative;padding:0 0 18px 22px}
+.log li:before{content:"";position:absolute;left:-7px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange)}
+.log time{display:block;font-size:13px;color:var(--mute)}
+.log a{color:var(--ink);text-decoration:none;font-weight:600}
+.log a:hover,.log a:focus-visible{color:var(--cyan);text-decoration:underline}
+.log .day{list-style:none;padding:6px 0 10px;margin-left:-2px;font:700 15px "Chakra Petch",sans-serif;color:var(--cyan);border-left:2px solid var(--bg2)}
+.log .day:before{display:none}
+.side{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;position:sticky;top:84px}
+.side h3{font-size:20px;margin-bottom:8px}
+.side p{color:var(--mute);font-size:15px;margin:0 0 14px}
+.more{margin-top:8px}
+.muted{color:var(--mute)}
+
+/* Installation */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;counter-increment:s}
+.step:before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--orange);color:#1b0d00;font:700 18px "Chakra Petch",sans-serif;margin-bottom:12px}
+.step h3{font-size:20px;margin-bottom:6px}
+.step p{margin:0;color:var(--mute);font-size:16px}
+.final{text-align:center;background:radial-gradient(600px 260px at 50% 100%,color-mix(in srgb,var(--orange) 18%,transparent),transparent 70%)}
+.final .cta{justify-content:center;margin-top:24px}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{color:var(--mute)}
+
+@media(max-width:960px){
+  .hero .top,.news{grid-template-columns:minmax(0,1fr)}
+  .shot{transform:none}
+  .feat,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side{position:static}
+  nav ul{display:none}
+  nav .btn{margin-left:auto}
+}
+@media(max-width:600px){
+  .feat,.steps{grid-template-columns:minmax(0,1fr)}
+  .gal{grid-auto-rows:150px}
+  .gal .big{grid-row:span 1}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icone.png" alt="">RL Manager</a>
+    <ul>
+      <li><a href="#jeu">Le jeu</a></li>
+      <li><a href="#captures">Captures</a></li>
+      <li><a href="#nouveautes">Nouveautés</a></li>
+      <li><a href="#installer">Installer</a></li>
+    </ul>
+    <a class="btn main small dl" href="https://github.com/Timtekcor/rl-manager/releases/latest/download/RL-Manager.exe">Télécharger</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap top">
+    <div>
+      <img class="logo" src="img/icone.png" alt="Icône de RL Manager">
+      <h1>Dirige ton équipe <span>esport</span> de foot-voiture</h1>
+      <p class="lead">Recrute tes joueurs, entraîne-les, choisis la tactique et vis chaque match 3c3 en 3D, du coup d'envoi au but en prolongation.</p>
+      <div class="cta">
+        <a class="btn main dl" href="https://github.com/Timtekcor/rl-manager/releases/latest/download/RL-Manager.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Télécharger pour Windows
+        </a>
+        <a class="btn ghost" href="../">Jouer dans le navigateur</a>
+      </div>
+      <p class="ver" id="ver">Gratuit · Windows 10/11 · sans installation · jouable hors ligne</p>
+      <div class="stripe" aria-hidden="true"><i></i><i></i></div>
+    </div>
+    <div class="shot"><img src="img/match-fluide-camera.jpg" alt="Un match 3c3 en 3D avec le commentaire en direct" width="1400" height="850"></div>
+  </div>
+  <div class="wrap" style="position:relative">
+    <div class="stats">
+      <div class="stat"><b>76</b><span>équipes réelles à affronter</span></div>
+      <div class="stat"><b>3c3</b><span>matchs en 3D, en direct</span></div>
+      <div class="stat"><b>5</b><span>arènes qui tournent à chaque match</span></div>
+      <div class="stat"><b>100 %</b><span>gratuit et hors ligne</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="jeu">
+  <div class="wrap">
+    <div class="kicker">Le jeu</div>
+    <h2>Tout ce qu'un manager doit gérer</h2>
+    <p class="lead">Une saison complète, des tournois Open aux Majors, avec un budget à tenir et des joueurs qui progressent.</p>
+    <div class="feat">
+      <div class="f" style="--c:var(--cyan)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg></div><h3>Matchs 3D en direct</h3><p>Voitures, ballon, ralentis et vue caméra joueur ou vue TV. Le commentaire raconte chaque action.</p></div>
+      <div class="f" style="--c:var(--orange)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg></div><h3>Mercato et effectif</h3><p>76 équipes et des agents libres. Recrute, transfère et construis ton trio idéal.</p></div>
+      <div class="f" style="--c:var(--blue)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Entraînement</h3><p>Fais progresser chaque joueur, travaille les mécaniques et dépense les gains de tournoi pour les améliorer.</p></div>
+      <div class="f" style="--c:var(--orange)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Tactique et régie</h3><p>Choisis le style de jeu, ajuste en plein match et suis les stats de ton équipe en temps réel.</p></div>
+      <div class="f" style="--c:var(--cyan)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-5 4-2h6l4 3 2 4H3z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg></div><h3>Garage</h3><p>Des voitures profilées avec ailerons et jantes sculptées, et un garage pour préparer ton équipe.</p></div>
+      <div class="f" style="--c:var(--blue)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></div><h3>Carrière et profil</h3><p>Choisis ton écusson, suis tes stats de carrière et vise le titre mondial saison après saison.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="captures" class="alt">
+  <div class="wrap">
+    <div class="kicker">Captures</div>
+    <h2>Dans le jeu</h2>
+    <p class="lead">Clique sur une image pour l'agrandir.</p>
+    <div class="gal">
+      <button class="big"><img src="img/roues-match.jpg" alt="Un match en direct" loading="lazy"><span>Un match en direct</span></button>
+      <button class="wide"><img src="img/ui-regie.jpg" alt="La régie du manager" loading="lazy"><span>La régie du manager</span></button>
+      <button><img src="img/voitures-apres.jpg" alt="Les voitures" loading="lazy"><span>Les voitures</span></button>
+      <button><img src="img/ecussons-clubs.jpg" alt="Écussons des clubs" loading="lazy"><span>Écussons des clubs</span></button>
+      <button class="wide"><img src="img/arenes-rotation.jpg" alt="Les 5 arènes" loading="lazy"><span>Les 5 arènes</span></button>
+      <button><img src="img/ui-garage.jpg" alt="Le garage" loading="lazy"><span>Le garage</span></button>
+      <button><img src="img/portrait-vatira.jpg" alt="Fiche d'un joueur" loading="lazy"><span>Fiche d'un joueur</span></button>
+      <button class="wide"><img src="img/match-casters.jpg" alt="Commentaire en direct" loading="lazy"><span>Commentaire en direct</span></button>
+      <button class="wide"><img src="img/profil-joueur.jpg" alt="Profil et stats de carrière" loading="lazy"><span>Profil et stats de carrière</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="nouveautes">
+  <div class="wrap">
+    <div class="kicker">Nouveautés</div>
+    <h2>Le jeu évolue chaque semaine</h2>
+    <p class="lead">Les dernières améliorations ajoutées au jeu. Cette liste se met à jour toute seule à chaque nouvelle version.</p>
+    <div class="news">
+      <div>
+        <ul class="log" id="log"><li class="muted">Chargement des nouveautés…</li></ul>
+        <p class="more"><a href="https://github.com/Timtekcor/rl-manager/pulls?q=is%3Apr+is%3Amerged">Tout l'historique sur GitHub</a></p>
+      </div>
+      <aside class="side">
+        <h3>Dernière version</h3>
+        <p id="side">Le bouton télécharge toujours la version la plus récente.</p>
+        <a class="btn main small dl" href="https://github.com/Timtekcor/rl-manager/releases/latest/download/RL-Manager.exe">Télécharger le .exe</a>
+        <p style="margin:14px 0 0"><a href="../suivi.html">Voir le travail en cours</a></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section id="installer" class="alt">
+  <div class="wrap">
+    <div class="kicker">Installer</div>
+    <h2>Prêt à jouer en 1 minute</h2>
+    <div class="steps">
+      <div class="step"><h3>Télécharge</h3><p>Clique sur « Télécharger pour Windows ». Tu obtiens un seul fichier, RL-Manager.exe.</p></div>
+      <div class="step"><h3>Lance</h3><p>Double-clique dessus. Si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires » puis « Exécuter quand même » : le jeu n'est simplement pas signé.</p></div>
+      <div class="step"><h3>Joue</h3><p>Aucune installation, aucun compte. Ta carrière est sauvegardée sur ton PC. Pour mettre à jour, retélécharge le fichier.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>À toi de construire la meilleure équipe</h2>
+    <p class="lead" style="margin:auto">Gratuit, sans pub, sans compte.</p>
+    <div class="cta">
+      <a class="btn main dl" href="https://github.com/Timtekcor/rl-manager/releases/latest/download/RL-Manager.exe">Télécharger pour Windows</a>
+      <a class="btn ghost" href="../">Jouer dans le navigateur</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>RL Manager, un jeu de fans développé à deux. Projet non officiel, sans lien avec un éditeur de jeu.</span>
+    <span><a href="https://github.com/Timtekcor/rl-manager">Code source</a> · <a href="../suivi.html">Suivi du développement</a></span>
+  </div>
+</footer>
+
+<dialog id="zoom"><button aria-label="Fermer">×</button><img alt=""><p></p></dialog>
+
+<script>
+// Agrandir une capture
+const zoom=document.getElementById("zoom");
+document.querySelectorAll(".gal button").forEach(b=>b.onclick=()=>{
+  const i=b.querySelector("img");zoom.querySelector("img").src=i.src;zoom.querySelector("img").alt=i.alt;zoom.querySelector("p").textContent=i.alt;zoom.showModal();
+});
+zoom.onclick=e=>{if(e.target!==zoom.querySelector("img"))zoom.close()};
+
+// Infos lues dans GitHub à chaque visite : rien à mettre à jour à la main.
+const API="https://api.github.com/repos/Timtekcor/rl-manager";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const jour=d=>new Date(d).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+async function lire(path,cle){
+  // Garde la dernière réponse 10 min : évite la limite de l'API (60 requêtes/heure sans compte).
+  const k="rlm-site-"+cle,c=JSON.parse(localStorage.getItem(k)||"null");
+  if(c&&Date.now()-c.t<6e5)return c.d;
+  try{
+    const r=await fetch(API+path);if(!r.ok)throw r.status;
+    const d=await r.json();localStorage.setItem(k,JSON.stringify({t:Date.now(),d}));return d;
+  }catch(e){if(c)return c.d;throw e}
+}
+lire("/releases/latest","rel").then(r=>{
+  const exe=(r.assets||[]).find(a=>/\.exe$/i.test(a.name));
+  const taille=exe?" · "+Math.round(exe.size/1048576)+" Mo":"";
+  document.getElementById("ver").innerHTML="Version du <b>"+jour(r.published_at)+"</b>"+taille+" · Windows 10/11 · sans installation";
+  document.getElementById("side").textContent="Mise à jour le "+jour(r.published_at)+(exe?", "+Math.round(exe.size/1048576)+" Mo":"")+". Le bouton télécharge toujours la version la plus récente.";
+}).catch(()=>{});
+lire("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=40","prs").then(prs=>{
+  const ok=prs.filter(p=>p.merged_at).sort((a,b)=>b.merged_at.localeCompare(a.merged_at)).slice(0,15);
+  if(!ok.length)throw 0;
+  let h="",j="";
+  for(const p of ok){
+    const d=jour(p.merged_at);
+    if(d!==j){h+='<li class="day">'+d+"</li>";j=d}
+    h+='<li><a href="'+esc(p.html_url)+'">'+esc(p.title)+"</a></li>";
+  }
+  document.getElementById("log").innerHTML=h;
+}).catch(()=>{
+  document.getElementById("log").innerHTML='<li class="muted">Impossible de charger les nouveautés pour le moment. <a href="https://github.com/Timtekcor/rl-manager/pulls?q=is%3Apr+is%3Amerged">Voir la liste sur GitHub</a>.</li>';
+});
+</script>
+</body>
+</html>
