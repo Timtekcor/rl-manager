@@ -12,9 +12,9 @@ const SND={ctx:null,vol:(()=>{try{const v=parseFloat(localStorage.getItem('rlm_v
     this.eng=c.createOscillator();this.eng.type='sawtooth';this.eng.frequency.value=70;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;this.engG=c.createGain();this.engG.gain.value=0;this.eng.connect(lp);lp.connect(this.engG);this.engG.connect(this.master);this.eng.start();
     const bs=c.createBufferSource();bs.buffer=buf;bs.loop=true;const hp=c.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=.8;this.bst=c.createGain();this.bst.gain.value=0;bs.connect(hp);hp.connect(this.bst);this.bst.connect(this.master);bs.start()},
   t(){return this.ctx?this.ctx.currentTime:0},ok(){return this.ctx&&this.on},
-  set(on){this.on=on;try{localStorage.setItem('rlm_snd',on?'1':'0')}catch(e){}if(this.master)this.master.gain.setTargetAtTime(on?.9*this.vol:0,this.t(),.05);if(!on)CLIPS.stop()},
+  set(on){this.on=on;try{localStorage.setItem('rlm_snd',on?'1':'0')}catch(e){}if(this.master)this.master.gain.setTargetAtTime(on?.9*this.vol:0,this.t(),.05);if(!on){CLIPS.stop();VOX.stop()}},
   setVol(v){this.vol=v;try{localStorage.setItem('rlm_vol',String(v))}catch(e){}if(this.master)this.master.gain.setTargetAtTime(this.on?.9*v:0,this.t(),.05)},
-  setVoice(on){this.voice=on;try{localStorage.setItem('rlm_voice',on?'1':'0')}catch(e){}if(!on)CLIPS.stop()},
+  setVoice(on){this.voice=on;try{localStorage.setItem('rlm_voice',on?'1':'0')}catch(e){}if(!on){CLIPS.stop();VOX.stop()}},
   frame(live,boosting,speed,danger){if(!this.ctx)return;const t=this.t(),dk=CLIPS.src?.45:1;this.crowd.gain.setTargetAtTime(live?(.05+danger*.09)*dk:0,t,.4);this.engG.gain.setTargetAtTime(live?.012+Math.min(.03,speed*.0004):0,t,.2);this.eng.frequency.setTargetAtTime(55+Math.min(90,speed*.9),t,.2);this.bst.gain.setTargetAtTime(live?Math.min(.06,boosting*.012):0,t,.1)},
   swell(a,dur){if(!this.ctx)return;const t=this.t(),g=this.roar.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(a,t+.25);g.exponentialRampToValueAtTime(.001,t+dur)},
   burst(freq,q,dur,vol,type){if(!this.ok())return;const c=this.ctx,t=this.t();const s=c.createBufferSource();s.buffer=this.noise;const f=c.createBiquadFilter();f.type=type||'lowpass';f.frequency.value=freq;f.Q.value=q;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(this.master);s.start(t,Math.random()*2);s.stop(t+dur+.05)},
@@ -26,8 +26,9 @@ const SND={ctx:null,vol:(()=>{try{const v=parseFloat(localStorage.getItem('rlm_v
   chime(){this.tone(1400,1800,.12,.04,'triangle')},
   goal(){this.boom(1);setTimeout(()=>this.boom(.6),120);this.swell(.42,5)},
   whoosh(){this.burst(1200,.4,.5,.15,'bandpass')},
-  /* commentary = Tim's own audio clips (stored in his browser only) */
-  say(ev){if(!this.on||!this.voice)return;CLIPS.event(ev)}};
+  /* commentary: Tim's own audio clips when he added some for this moment, otherwise the synthetic French voice (VOX) */
+  say(ev){if(!this.on||!this.voice)return;if(!CLIPS.event(ev))VOX.event(ev)},
+  end(g){if(!this.on||!this.voice)return;if(CLIPS.has('end'))CLIPS.play('end',4);else VOX.end(g)}};
 document.addEventListener('pointerdown',()=>SND.init(),{capture:true});
 
 /* ---------- commentary clips: audio files Tim adds himself, kept in IndexedDB on his device ---------- */
@@ -44,13 +45,45 @@ const CLIPS={db:null,meta:{},all:[],dec:{},src:null,prio:0,last:{},
     let c=L[Math.floor(Math.random()*L.length)];if(L.length>1&&c.id===this.last[cat])c=L.find(x=>x.id!==c.id);this.last[cat]=c.id;
     try{let buf=this.dec[c.id];if(!buf){const raw=this.all.find(x=>x.id===c.id);if(!raw)return false;buf=await SND.ctx.decodeAudioData(raw.buf.slice(0));this.dec[c.id]=buf}
       this.stop();const s=SND.ctx.createBufferSource();s.buffer=buf;const g=SND.ctx.createGain();g.gain.value=1.1;s.connect(g);g.connect(SND.master);s.onended=()=>{if(this.src===s){this.src=null;this.prio=0}};s.start();this.src=s;this.prio=prio;return true}catch(e){return false}},
+  has(...cats){return cats.some(c=>(this.meta[c]||[]).length)},
+  /* returns true when Tim has clips for this moment (they replace the synthetic voice) */
   event(ev){const sp=(typeof RD!=='undefined'&&RD.spd)||1;
     if(ev.kind==='goal'){const clutch=ev.buzzer||ev.wasOT,wow=['airdribble','ceiling','double','flick','long','aerial'].includes(ev.sub);
-      if(clutch)this.play('clutch',3,['wow','goal']);else if(wow)this.play('wow',2,['goal']);else this.play('goal',2,['wow'])}
-    else if(sp>=4)return;
-    else if(ev.kind==='save'&&(ev.sub==='bigsave'||Math.random()<.3))this.play('save',1);
-    else if(ev.kind==='demo')this.play('demo',1);
-    else if(ev.kind==='kick'&&(ev.ot||(ev.tEnd||0)<8))this.play('kick',1)}};
+      if(!this.has('goal','wow','clutch'))return false;
+      if(clutch)this.play('clutch',3,['wow','goal']);else if(wow)this.play('wow',2,['goal']);else this.play('goal',2,['wow']);return true}
+    const cat=ev.kind==='save'?'save':ev.kind==='demo'?'demo':ev.kind==='kick'?'kick':null;
+    if(!cat||!this.has(cat))return false;
+    if(sp>=4)return true;
+    if(cat==='save'&&(ev.sub==='bigsave'||Math.random()<.3))this.play('save',1);
+    else if(cat==='demo')this.play('demo',1);
+    else if(cat==='kick'&&(ev.ot||(ev.tEnd||0)<8))this.play('kick',1);return true}};
+/* ---------- voix des commentateurs : synthèse vocale française du navigateur (Web Speech API, hors ligne avec les voix Windows) ---------- */
+const VOX={ok:typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'&&!navigator.webdriver&&!/[?&]muet\b/.test(location.search),voices:null,prio:0,lastEnd:0,
+  pick(){if(this.voices&&this.voices.length)return this.voices;const all=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));
+    const rank=v=>(/fr[-_]FR/i.test(v.lang)?0:2)+(v.localService?0:1)+(/natural|neural|online/i.test(v.name)?-2:0);
+    this.voices=all.sort((a,b)=>rank(a)-rank(b));return this.voices},
+  muted(){return !this.ok||!SND.on||!SND.voice||SND.vol<=0||(typeof CLIPS!=='undefined'&&CLIPS.src)||(typeof window!=='undefined'&&window.RLM_MUTE)},
+  stop(){if(this.ok){try{speechSynthesis.cancel()}catch(e){}}this.prio=0},
+  /* c = 0 commentateur, 1 consultant : deux voix différentes quand Windows en a deux en français, sinon une voix plus grave */
+  utt(txt,c,rate){const u=new SpeechSynthesisUtterance(txt.replace(/–/g,' à ').replace(/…/g,', '));const V=this.pick();u.lang='fr-FR';
+    const v=V.length>1?V[c?1:0]:V[0];if(v)u.voice=v;u.pitch=c&&V.length<2?.8:1;u.rate=rate;u.volume=Math.max(0,Math.min(1,SND.vol));return u},
+  speak(lines,prio,rate){if(!lines.length)return;if(prio>this.prio||!speechSynthesis.speaking)speechSynthesis.cancel();this.prio=prio;
+    const id=this.id=(this.id||0)+1;
+    lines.forEach((l,i)=>{const u=this.utt(l.txt,l.c,rate);if(i===lines.length-1)u.onend=u.onerror=()=>{if(this.id!==id)return;this.prio=0;this.lastEnd=performance.now()};speechSynthesis.speak(u)})},
+  /* ne parle pas sans arrêt : les buts coupent tout, le reste seulement quand la voix est libre et après un petit silence */
+  event(ev){if(this.muted()||!ev.cast||!ev.cast.length)return;const sp=(typeof RD!=='undefined'&&RD.spd)||1,rate=sp>=2?1.25:1.1;
+    const C=ev.cast.filter(l=>!l.c),A=ev.cast.filter(l=>l.c);
+    if(ev.kind==='goal'){this.speak(sp>=4?C.slice(0,1):C.slice(0,2).concat(sp<2?A.slice(0,1):[]),3,rate);return}
+    if(sp>=4)return;
+    const big=(ev.kind==='save'&&ev.sub==='bigsave')||ev.ot||C.some(l=>/^(Plus qu’une minute|30 secondes|Égalité au buzzer)/.test(l.txt));
+    const pr=big?2:ev.kind==='demo'||ev.kind==='save'||(ev.kind==='kick'&&(ev.tEnd||0)<8)||ev.z===2||ev.ctr?1:0;
+    if(pr===0||(sp>=2&&pr<2))return;
+    const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy&&pr<=this.prio)return;
+    if(!busy&&pr<2&&performance.now()-this.lastEnd<3500/sp)return;
+    const L=C.filter(l=>/^(Plus qu|30 secondes|Égalité au buzzer|Prolongation)/.test(l.txt)).slice(0,1);this.speak(L.length?L:C.slice(0,1),pr,rate)},
+  end(g){if(this.muted()||!g)return;const a=g.s[0].t.name,b=g.s[1].t.name,[x,y]=g.sc;
+    this.speak([{c:0,txt:`C’est terminé ! ${x>y?a:b} remporte la manche, ${Math.max(x,y)} à ${Math.min(x,y)}.`}],4,1.1)}};
+if(VOX.ok){VOX.pick();speechSynthesis.onvoiceschanged=()=>{VOX.voices=null;VOX.pick()}}
 CLIPS.load();
 /* visages : réglages (S.look) + images importées (IndexedDB, jamais publiées) */
 const FIMG={};
