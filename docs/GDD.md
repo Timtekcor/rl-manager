@@ -84,7 +84,7 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 
 - Fichier unique `js/carriere/economie.js` : toutes les entrées et sorties passent par `payer`, `debiter`, `crediter`, avec un journal (`finLog`).
 - **Entrées** : prix des tournois (`PRIZE`, jusqu'à 400 000 € pour le Mondial), sponsors selon la réputation (`SPONS`), aide de la ligue aux petits clubs (`AIDE`), streams, ventes de joueurs.
-- **Sorties** : salaires des joueurs et du staff, frais de fonctionnement (`FRAIS`), améliorations, voitures, installations (achat + entretien), Base Camp, transferts.
+- **Sorties** : salaires des joueurs et du staff, frais de fonctionnement (`FRAIS`), améliorations, voitures, installations (bâtiments + entretien, matériel, lieu de vie), transferts.
 - Garde-fous mesurés par `tests/test-saison.js` : un club non géré garde entre 0,6 et 1,3 fois son budget en 2 saisons ; aucune faillite automatique des petits clubs.
 - État : **À finir** : trop de « puits d'argent » qui se recouvrent (voir §13).
 
@@ -100,13 +100,16 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 
 - 4 bâtiments à 5 niveaux (`INST`) : centre d'entraînement (progression +8 % par niveau), salle d'analyse (connaissance +3 par semaine et par niveau), studio de création (streams +15 %, ventes de produits), académie (talent des jeunes +4 %).
 - Coût = base × 1,6 par niveau ; entretien 300 € par niveau et par semaine.
-- État : **Solide**, mais chevauche Base Camp (§13).
+- **Matériel** (onglet Matériel, ancien Base Camp fusionné par #319) : 8 catégories × 4 raretés, un équipement par catégorie ; chaque équipement ajoute de la progression à l'entraînement (+0,5 à +7,5 %), au plus +20 % au total, en plus du centre d'entraînement (`campProg`, appliqué dans `weekly`).
+- **Lieu de vie** (onglet Lieu de vie) : 6 lieux du garage au stade ; le lieu actif réduit la fraîcheur perdue à l'entraînement (0 à 60 %). Un lieu acheté reste acquis.
+- Aucun de ces bonus ne touche directement le match : la note monte par l'entraînement, une seule progression.
+- État : **Solide** ; un seul système d'infrastructure depuis #319.
 
 ## 13. Systèmes qui se chevauchent (à trancher au périmètre)
 
 | Système | Ce qu'il fait | Problème |
 |---|---|---|
-| **Base Camp** (Équipe › Base Camp, `js/carriere/basecamp.js`) | 8 catégories de matériel × 4 raretés, bonus affiché jusqu'à +40 % | **Le bonus n'est pas appliqué au match** (écrit dans le code : « maquette ») ; doublon des installations ; la PR #294 lui ajoute une carte des lieux |
+| ~~Base Camp~~ | **Réglé (#319)** : fusionné dans les installations (onglets Matériel et Lieu de vie), bonus de progression réellement appliqué | — |
 | **Améliorations payées** (`UPG`) | +2 de note contre 20 000 à 131 000 € | Raccourci de l'entraînement par l'argent |
 | **Concession** (Club › Concession) | 4 voitures originales (Aster, Bastion, Dart, Spectre), +1 sur 2 attributs | Petit effet, utile surtout comme cosmétique |
 | **Boutique** (Club › Boutique) | 23 livrées de clubs inventés | Cosmétique pur dans un jeu de gestion ; doublon de nom avec la boutique de packs du mode Cartes |
@@ -124,9 +127,9 @@ Proposition (au périmètre) : fusionner Base Camp dans les installations, garde
 ## 15. Écrans et prise en main
 
 - Accueil en tuiles, création de carrière en 4 étapes (manager, club, offre, signature).
-- 5 rubriques en onglets : **Bureau** (Régie, messages, objectifs), **Équipe** (Garage, tactique, entraînement, staff, Base Camp), **Mercato**, **Saison** (compétition, monde), **Club** (finances, installations, boutique, concession, sauvegarde).
+- 5 rubriques en onglets : **Bureau** (Régie, messages, objectifs), **Équipe** (Garage, tactique, entraînement, staff), **Mercato**, **Saison** (compétition, monde), **Club** (finances, installations, boutique, concession, sauvegarde).
 - Tutoriel guidé par l'entraîneur du club (#168), premiers pas cochés (#76), clavier complet, version téléphone, audit d'accessibilité (#276).
-- Paramètres : son, musique, graphismes, plein écran.
+- Paramètres : son, musique, graphismes, plein écran, crédits et licences.
 - Profil du joueur (logo, records) et liste d'amis.
 - État : **À finir** : écran Sauvegarde (#271), traduction anglaise (`docs/CONCEPT.md`, décision D).
 

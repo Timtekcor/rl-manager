@@ -172,6 +172,18 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.ok) throw new Error('la copie de secours ne se charge pas');
     });
 
+    await etape('Installations : le matériel du centre d’entraînement donne un vrai bonus (#319)', async () => {
+      const r = await page.evaluate(() => {
+        const b0 = S.budget, c0 = JSON.stringify(S.camp || {});
+        S.budget += 200000;
+        const a = campAcheter('pc', 1), p = campProg();
+        S.camp = JSON.parse(c0); S.budget = b0; save();
+        return {ok: a.ok, p, onglet: TABS.some(t => t[0] === 'camp')};
+      });
+      if (!r.ok || r.p !== 3) throw new Error('achat de matériel sans bonus de progression : ' + JSON.stringify(r));
+      if (r.onglet) throw new Error('l’ancien onglet Base Camp est encore là');
+    });
+
     await etape('Moteur : 20 matchs simulés', async () => {
       const r = await page.evaluate(() => {
         const t = Object.values(RLM.S.teams);
