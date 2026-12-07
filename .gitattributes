@@ -1,0 +1,23 @@
+# Version Unity (docs/MIGRATION-UNITY.md) : fichiers lourds dans Git LFS (installer Git LFS une fois : git lfs install)
+unity/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+unity/**/*.blend filter=lfs diff=lfs merge=lfs -text
+unity/**/*.png filter=lfs diff=lfs merge=lfs -text
+unity/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+unity/**/*.psd filter=lfs diff=lfs merge=lfs -text
+unity/**/*.tga filter=lfs diff=lfs merge=lfs -text
+unity/**/*.exr filter=lfs diff=lfs merge=lfs -text
+unity/**/*.hdr filter=lfs diff=lfs merge=lfs -text
+unity/**/*.wav filter=lfs diff=lfs merge=lfs -text
+unity/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+unity/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+unity/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+unity/**/*.otf filter=lfs diff=lfs merge=lfs -text
+# Fichiers texte d'Unity : fusion en texte, fins de ligne fixes
+unity/**/*.unity text eol=lf
+unity/**/*.prefab text eol=lf
+unity/**/*.asset text eol=lf
+unity/**/*.meta text eol=lf
+unity/**/*.mat text eol=lf
+unity/**/*.cs text eol=lf
+unity/**/*.uxml text eol=lf
+unity/**/*.uss text eol=lf

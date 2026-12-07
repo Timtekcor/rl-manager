@@ -23,4 +23,6 @@ for (const k of Object.keys(en)) {
 const manque = Object.keys(fr).filter(k => !(k in en));
 console.log(`Langues : ${Object.keys(fr).length} textes en français, ${Object.keys(en).length} en anglais (${Math.round(Object.keys(en).length / Math.max(1, Object.keys(fr).length) * 100) } %), ${utilisees.size} clés écrites dans le code.`);
 if (manque.length) console.log(`À traduire en anglais (${manque.length}) : ${manque.slice(0, 15).join(', ')}${manque.length > 15 ? '…' : ''}`);
+// Version Unity (docs/MIGRATION-UNITY.md) : les JSON de unity/Assets/Jeu/Langues/ doivent suivre js/langues/.
+if (require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, '../outils/exporter-langues.js'), '--verifier']).status) pb.push("textes Unity pas à jour : lancer node outils/exporter-langues.js");
 if (pb.length) { console.log('ÉCHEC :\n- ' + pb.join('\n- ')); process.exit(1); }
