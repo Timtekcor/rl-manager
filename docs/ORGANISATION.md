@@ -90,14 +90,14 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
 - **Pour 5/5** :
   - #265 : ✓ le moteur ne lit plus la partie (`S`) : la carrière le branche par `MOTEUR.joueur` et `MOTEUR.apresSerie` (`js/moteur/joueurs.js`, `js/carriere/donnees.js`), résultats identiques. Partie 2 ✓ (PR #288) : les joueurs passent par `jr(t, id)` (`t.joueurs` ou `MOTEUR.pl`) et `dirige(t)` ; le mode Cartes n'a plus de « mini-monde ».
   - #266 : ✓ remplaçants (PR #281) : `Game.remplacer(i, k, id)`, entrée au prochain engagement, panneau « Remplacements » du match en direct. Suites possibles (nouveaux tickets) : changements de l'ordinateur sur fatigue (change l'équilibrage), banc du mode Cartes.
-  - #267 : test-saison sur 12 graines (plus de faux échecs) et moyennes suivies.
+  - #267 : ✓ test-saison sur 12 graines, bornes vérifiées sur la moyenne des mondes (plus de faux échecs).
 - **Décide** : Tim (zone `majeur`).
 
 ### 2. Carrière · 3/5
 
 - **Bien** : la boucle tourne sur plusieurs saisons sans faillite, objectifs réalistes (≈74 % de réussite), économie maintenant dans un seul fichier (`economie.js`), sauvegarde avec copie de secours.
 - **Pour 5/5** :
-  - #267 : tests des objectifs du propriétaire, installations, contrat, licenciement.
+  - #267 : ✓ `tests/test-carriere.js` vérifie les objectifs du propriétaire, les installations, le contrat du manager et le licenciement.
   - #270 : ✓ sauvegarde versionnée (`SAUV` dans `js/commun/sauvegarde.js`) : ajouter un champ à `S` = monter `SAUV.v` et écrire la migration ; testé par `tests/test-sauvegarde.js`.
   - #269 : test automatique qui refuse `document` ou `render` dans `js/carriere/` et `js/moteur/`.
 - **Décide** : Tim pour l'économie (`majeur`) ; le reste est ouvert.
@@ -143,7 +143,7 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
 |---|---|---|---|---|
 | ✓ | #258–#263 | Rangement en dossiers (JS et CSS) | toutes | Claude (Tim), PR #274 |
 | ✓ | #264 | Médias rangés, Three.js embarqué, .exe hors ligne | spectacle, outils | Claude (Tim) |
-| 1 | #267 | test-saison sur 12 graines, tests de carrière | moteur, carrière | **Charlo** (seulement `tests/`) |
+| ✓ | #267 | test-saison sur 12 graines, tests de carrière | moteur, carrière | Charlo |
 | ✓ | #269 | Test des règles de dépendance | outils | Claude (Tim) |
 | ✓ | #275 | Comparaison des captures sur chaque PR | écrans, outils | Claude (Tim) |
 | ✓ | #268 | Actions déclarées par chaque écran | écrans | Claude (Tim) |
