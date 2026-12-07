@@ -164,14 +164,24 @@ function renderMenu(){
     ${tuile('t-multi',TUART.multi,'Multijoueur','Mode Cartes : packs, collection, divisions','data-a="menu" data-v="multi"',`<span class="tu-badge on">Nouveau</span>`)}
     ${tuile('t-load',TUART.load,'Charger une partie','Fichier ou code de sauvegarde','data-a="menu" data-v="load"')}
     ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
-    ${tuile('t-opt',TUART.opt,'Paramètres','Son, commentateurs, musique','data-a="menu" data-v="opt"')}
+    ${tuile('t-opt',TUART.opt,'Paramètres','Son, musique, graphismes','data-a="menu" data-v="opt"')}
   </nav>
   <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?`${PROF.w} V · ${PROF.l} D`:'Aucun match joué'}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
   ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} Nouvelle saison prête</span>`}</div></div>`;
   sizeCanvas();startDemo();
 }
 /* paramètres : mêmes réglages dans le menu et dans la fenêtre ouverte par la roue dentée */
-function optHtml(){const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
+/* Paramètres > Graphismes : dans le .exe, preload.js donne window.rlmExe (mode gardé au relancement) ; sinon plein écran du navigateur */
+const estPlein=()=>{try{return window.rlmExe?!!rlmExe.estPlein():!!document.fullscreenElement}catch(e){return false}};
+function setPlein(b){try{if(window.rlmExe)rlmExe.plein(b);else if(b)document.documentElement.requestFullscreen().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+/* l'onglet suit le vrai mode (aussi après F11) : redessiné quand la taille de la fenêtre change */
+let optRz=0;const optSuit=()=>{clearTimeout(optRz);optRz=setTimeout(()=>{const o=$('[data-a="ecran"].on');if(o&&o.dataset.v!==(estPlein()?'plein':'fen'))optRf()},150)};
+window.addEventListener('resize',optSuit);document.addEventListener('fullscreenchange',optSuit);
+function optHtml(){const ot=UI.optT||'son',tabs=seg2('optT',[['son','Son'],['gfx','Graphismes']],ot);
+  if(ot==='gfx')return `${tabs}<div><div class="small mute" style="margin-bottom:4px">Affichage</div>${seg2('ecran',[['fen','Fenêtré'],['plein','Plein écran']],estPlein()?'plein':'fen')}</div>
+  <div class="tiny mute">${window.rlmExe?'Le jeu se relance dans le mode choisi. Raccourci : F11.':'Dans le navigateur, le plein écran n’est pas gardé au relancement : il l’est dans la version .exe.'}</div>`;
+  return tabs+optSon()}
+function optSon(){const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
   return `<label class="f">Volume du son : <b id="volv">${Math.round(SND.vol*100)} %</b><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(SND.vol*100)}" aria-label="Volume du son"></label>
   <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}</div>
   <div><div class="small mute" style="margin-bottom:4px">Style de musique</div>${seg2('menuSty',MSTY.map(x=>[x[0],x[1]]),MUS.sty)}</div>`}
@@ -201,7 +211,7 @@ document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}else toucheNav(e)});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
-  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
+  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','optT','ecran','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
   const H={
     skinBuy:()=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
     skSel:()=>{UI.skSel=id;render()},vhSel:()=>{UI.vhSel=+v;render()},
@@ -264,6 +274,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
     menu:()=>{SND.init();UI.menu=v||null;render()},
     optModal:()=>optModal(),
     menuSnd:()=>{SND.init();SND.set(!SND.on);optRf()},
+    optT:()=>{UI.optT=v;optRf()},
+    ecran:()=>setPlein(v==='plein'),
     menuSty:()=>{SND.init();MUS.on||MUS.set(true);MUS.setSty(v);optRf()},
     menuMus:()=>{SND.init();MUS.set(!MUS.on);optRf()},
     menuVoice:()=>{SND.setVoice(!SND.voice);optRf()},
