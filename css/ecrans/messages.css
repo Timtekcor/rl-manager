@@ -1,0 +1,35 @@
+/* RL Manager · Bureau : Messages. Voir docs/ORGANISATION.md. */
+/* === MESSAGES (#151) : boîte de réception, liste à gauche, message ouvert à droite === */
+.sous-o .n{display:inline-block;margin-left:4px;background:var(--org);color:#111;border-radius:10px;font-size:12px;font-weight:700;padding:0 7px;line-height:1.5}
+.bf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bf button{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--ligne);border-radius:999px;color:var(--mute);padding:6px 14px;min-height:38px;font-weight:600;transition:background var(--d-rapide),color var(--d-rapide)}
+.bf button span{font:600 12px var(--f-titre);color:inherit;opacity:.8}
+.bf button:hover{color:var(--ink);background:var(--s2)}
+.bf button.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.boite{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start}
+.bl{display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--ligne);border-radius:14px;overflow:auto;max-height:calc(100vh - 300px);min-height:320px}
+.bm{display:flex;gap:12px;align-items:flex-start;text-align:left;background:none;border:0;border-bottom:1px solid #ffffff0b;border-left:3px solid transparent;padding:12px 14px;color:var(--mute);transition:background var(--d-rapide)}
+.bm:hover{background:var(--s2)}
+.bm.on{background:color-mix(in srgb,var(--accent) 12%,var(--s2));border-left-color:var(--accent)}
+.bm .bt{flex:1;display:flex;flex-direction:column;gap:4px}
+.bm b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm.nl b{font-weight:700;color:#fff}
+.bm.nl b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--org);margin-right:7px;vertical-align:1px}
+.bm small{font-size:12.5px;white-space:nowrap}
+.bm .ell{overflow:hidden;text-overflow:ellipsis}
+.bi{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;color:var(--mc);background:color-mix(in srgb,var(--mc) 16%,transparent)}
+.tag{display:inline-flex;align-items:center;gap:5px;font:700 11px/1 var(--f-titre);letter-spacing:.1em;text-transform:uppercase;color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,transparent);border:1px solid color-mix(in srgb,var(--mc) 40%,transparent);border-radius:5px;padding:4px 7px}
+.bl-lect{position:sticky;top:calc(var(--hdr-h,0px) + 64px);background:var(--s1);border:1px solid var(--ligne);border-radius:14px;padding:22px 26px;display:flex;flex-direction:column;gap:16px;animation:glisse var(--d-normal) var(--e-entree) both;--dx:1}
+.bl-lect h2{font-size:28px;line-height:1.15}
+.bl-de{display:flex;gap:12px;align-items:center}
+.bl-corps{font-size:17px;line-height:1.6;color:#d6deea;max-width:68ch;white-space:pre-line}
+.bl-offre{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--org) 10%,var(--s2));border:1px solid color-mix(in srgb,var(--org) 40%,transparent)}
+.bl-offre b{font-size:26px}
+.bl-act{gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--ligne)}
+.bl-lect.vide{align-items:center;justify-content:center;min-height:320px;color:var(--mute)}
+@media(max-width:900px){.boite{grid-template-columns:minmax(0,1fr)}.bl{max-height:340px;min-height:0}.bl-lect{position:static}}
+@media(prefers-reduced-motion:reduce){.bl-lect{animation:none}}
+.bm .row{flex-wrap:nowrap;gap:8px}
+/* Liste des messages : chaque ligne garde sa hauteur (sinon le flex de .bl les écrase les unes sur les autres) */
+.bl>.bm{flex-shrink:0;border-radius:0;overflow:hidden;font-size:inherit}
+.bl>.bm .bt{min-width:0}.bl>.bm .bt>.row>small:last-child{flex-shrink:0}

@@ -1,0 +1,71 @@
+/* RL Manager · Visages des joueurs et du staff : avatars dessinés, portraits, réglages et images importées.
+   Partie « commun » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
+/* avatars */
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const SKIN=['#f5d0b5','#e9b896','#d49c78','#b67b56','#8c593a','#5e3a24'],HAIRC=['#18181d','#2f2018','#5a3822','#8a5a2e','#caa064','#e6e0cf','#a8382a','#24357f','#18181d'];
+/* portraits réalistes générés par IA (FLUX.1 schnell, Apache 2.0) : personnes qui n'existent pas, un par joueur ou membre du staff, choisi selon son id */
+/* chaque joueur ou membre du staff garde un visage libre (S.vis), jamais deux pareils en même temps ; plus de visage libre : dessin automatique */
+const NVIS=48;function visOn(){try{return localStorage.getItem('rlm_visages')!=='0'}catch(e){return true}}
+function visOf(id){if(!S||!(S.players[id]||S.staff[id]))return 0;const V=S.vis||(S.vis={});if(V[id])return V[id];
+  let used=new Set(Object.values(V));if(used.size>=NVIS){for(const k in V)if(!S.players[k]&&!S.staff[k])delete V[k];used=new Set(Object.values(V))}
+  const h=hsh('v'+id);for(let i=0;i<NVIS;i++){const n=(h+i)%NVIS+1;if(!used.has(n))return V[id]=n}return 0}
+function face(id,col,size,sq){let x=hsh(id)||7;const n=m=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x%m};
+  if(FIMG[id])return `<span class="avw ${sq?'sq':''}" style="width:${size}px;height:${size}px"><img src="${FIMG[id]}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;
+  const L0=S&&S.look&&S.look[id],vn=visOn()&&!(L0&&Object.keys(L0).length)&&visOf(id);if(vn)return `<span class="avw ${sq?'sq':''}" style="width:${size}px;height:${size}px"><img src="img/visages/${String(vn).padStart(3,'0')}.webp" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;
+  let sk=SKIN[n(6)],hc=HAIRC[n(9)],st=n(7),beard=n(5)===0,hs=st!==5&&n(4)!==0,ey=n(3),mo=n(3),gl=n(6)===0?1:0,nz=n(3);
+  const L=(S&&S.look&&S.look[id])||{};if(L.sk!=null)sk=SKIN[L.sk];if(L.hc!=null)hc=HAIRC[L.hc];if(L.st!=null){st=L.st;if(st===5)hs=false}if(L.beard!=null)beard=!!L.beard;if(L.hs!=null)hs=!!L.hs&&st!==5;if(L.ey!=null)ey=L.ey;if(L.mo!=null)mo=L.mo;if(L.gl!=null)gl=L.gl;if(L.nz!=null)nz=L.nz;
+  const c0=col?col[0]:'#3b4659',c1=col?col[1]:'#1f2735';
+  const HAIR=[`<path d="M29.5 44c-1-17 8-25.5 20.5-25.5S71.5 27 70.5 44c-2-8-6-12-8-13-4 3-15 4-25 1-2 2-6 6-8 12z" fill="${hc}"/>`,
+    `<path d="M29.5 42c-1-15 8-23.5 20.5-23.5S71.5 27 70.5 42c-3-7-9-10-20.5-10S32 35 29.5 42z" fill="${hc}" opacity=".55"/>`,
+    [[34,32],[42,25],[51,22],[60,25],[67,32],[30,41],[70,41],[38,30],[62,30],[50,28]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="7.2" fill="${hc}"/>`).join(''),
+    `<path d="M27 50c-2-22 8-32 23-32s25 10 23 32c0 10 1 16 3 22-6-2-9-8-9-16V42c-4-3-12-6-17-6s-13 3-17 6v14c0 8-3 14-9 16 2-6 3-12 3-22z" fill="${hc}"/>`,
+    `<path d="M44 21c2-6 10-6 12 0l1 13H43z" fill="${hc}"/><path d="M31 44c0-9 2-14 6-18M69 44c0-9-2-14-6-18" stroke="${hc}" stroke-opacity=".4" stroke-width="4" fill="none"/>`,
+    `<path d="M28 40c0-15 9-23 22-23s22 8 22 23z" fill="${c0}"/><path d="M28 40h44c5 0 9 2 11 5H28z" fill="${c1}"/><circle cx="50" cy="18" r="2" fill="${c1}"/>`,
+    `<path d="M29 44c-1-16 8-26 21-26s22 9 21 26c-1-5-4-10-7-12-8 4-20 4-30-2-2 3-4 8-5 14z" fill="${hc}"/>`];
+  const eyes=ey===2?`<path d="M38 46q4-2.5 8 0M54 46q4-2.5 8 0" stroke="#15151a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`:`<ellipse cx="42" cy="46" rx="4.6" ry="${ey?3.6:4.6}" fill="#fff"/><ellipse cx="58" cy="46" rx="4.6" ry="${ey?3.6:4.6}" fill="#fff"/><ellipse cx="42" cy="46" rx="2.4" ry="2.7" fill="#15151a"/><ellipse cx="58" cy="46" rx="2.4" ry="2.7" fill="#15151a"/><circle cx="42.8" cy="45.2" r=".8" fill="#fff"/><circle cx="58.8" cy="45.2" r=".8" fill="#fff"/>`;
+  const mouth=['M42 58.5q8 7 16 0','M44 60h12','M43 59.5q7 3 14-3'][mo];
+  const svg=`<svg class="face" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${c1}"/><circle cx="50" cy="38" r="48" fill="${c0}" opacity=".4"/><path d="M0 100V70l100-40v70z" fill="#fff" opacity=".04"/>
+  <path d="M14 101c2-19 16-28 36-28s34 9 36 28z" fill="${c0}"/><path d="M14 101c2-19 16-28 36-28" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/><path d="M40 74l10 9 10-9" fill="none" stroke="${c1}" stroke-width="4"/>
+  <rect x="42" y="58" width="16" height="17" rx="5" fill="${sk}"/><rect x="42" y="62" width="16" height="6" fill="#000" opacity=".14"/><g transform="translate(50 50) scale(1.2) translate(-50 -47)">
+  <ellipse cx="29.5" cy="47" rx="4" ry="6" fill="${sk}"/><ellipse cx="70.5" cy="47" rx="4" ry="6" fill="${sk}"/>
+  <ellipse cx="50" cy="44" rx="20.5" ry="24" fill="${sk}"/><ellipse cx="44" cy="36" rx="9" ry="6" fill="#fff" opacity=".1"/>
+  ${beard?`<path d="M30 48c1 14 8 21 20 21s19-7 20-21c-3 9-9 12-20 12s-17-3-20-12z" fill="${hc}" opacity=".92"/>`:''}
+  ${eyes}<path d="M37 40q5-3 9 0M54 40q5-3 9 0" stroke="${hc==='#e6e0cf'?'#8a7f6a':hc}" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+  ${['<path d="M50 46v8l-3.5 1.5" stroke="#000" stroke-opacity=".25" stroke-width="1.8" fill="none" stroke-linecap="round"/>','<ellipse cx="50" cy="53" rx="4.2" ry="3.4" fill="#000" opacity=".13"/>','<path d="M49 45q-1 7-4 10q5 2 9 0" stroke="#000" stroke-opacity=".22" stroke-width="1.8" fill="none" stroke-linecap="round"/>'][nz]}<ellipse cx="37" cy="54" rx="4" ry="2.5" fill="#ff6a6a" opacity=".16"/><ellipse cx="63" cy="54" rx="4" ry="2.5" fill="#ff6a6a" opacity=".16"/><path d="${mouth}" stroke="#5a2a22" stroke-width="2" fill="none" stroke-linecap="round"/>
+  ${HAIR[st]}${gl===1?`<g fill="none" stroke="#111" stroke-width="2"><circle cx="42" cy="46" r="6.5" fill="#fff" fill-opacity=".12"/><circle cx="58" cy="46" r="6.5" fill="#fff" fill-opacity=".12"/><path d="M48.5 46h3M35.5 45l-5-2M64.5 45l5-2"/></g>`:gl===2?`<g fill="none" stroke="#111" stroke-width="2.2"><rect x="34.5" y="41" width="13" height="10" rx="2" fill="#fff" fill-opacity=".12"/><rect x="52.5" y="41" width="13" height="10" rx="2" fill="#fff" fill-opacity=".12"/><path d="M47.5 45h5M34.5 44l-4-1M65.5 44l4-1"/></g>`:''}
+  ${hs?`<path d="M27 47c0-20 10-31 23-31s23 11 23 31" fill="none" stroke="#14171d" stroke-width="4.5"/><rect x="21.5" y="40" width="10" height="16" rx="4.5" fill="#14171d"/><rect x="68.5" y="40" width="10" height="16" rx="4.5" fill="#14171d"/><rect x="23.5" y="42.5" width="6" height="11" rx="3" fill="${c0}"/><rect x="70.5" y="42.5" width="6" height="11" rx="3" fill="${c0}"/><path d="M27 55q2 8 12 7" stroke="#14171d" stroke-width="2.2" fill="none"/><circle cx="40" cy="62" r="2.2" fill="#14171d"/>`:''}</g></svg>`;
+  return `<span class="avw ${sq?'sq':''}" style="width:${size}px;height:${size}px">${svg}</span>`}
+const pface=(p,s,sq)=>face(p.id,p.team?team(p.team).col:null,s,sq);
+/* visages : réglages (S.look) + images importées (IndexedDB, jamais publiées) */
+const FIMG={};
+const FACES={db:null,
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open('rlm_faces',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+  async load(){try{const db=await this.open();const all=await new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});for(const x of all)FIMG[x.id]=x.img;if(all.length&&S&&S.user)render()}catch(e){}},
+  async put(id,img){const db=await this.open();await new Promise((res,rej)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put({id,img});t.oncomplete=res;t.onerror=()=>rej(t.error)});FIMG[id]=img},
+  async del(id){const db=await this.open();await new Promise((res,rej)=>{const t=db.transaction('f','readwrite');t.objectStore('f').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)});delete FIMG[id]}};
+/* effet caricature : grossit le centre du visage (loupe), aplats de couleurs et contour encré */
+function toonify(c){const W=256,x=c.getContext('2d'),src=x.getImageData(0,0,W,W),a=src.data,out=x.createImageData(W,W),o=out.data;
+  const cx=W/2,cy=W*.4,R=W*.42,str=.6;
+  for(let y=0;y<W;y++)for(let X=0;X<W;X++){const dx=X-cx,dy=y-cy,d=Math.hypot(dx,dy),r=d/R;let sx=X,sy=y;if(r<1&&d>0){const rs=r*(1-str)+Math.pow(r,1.7)*str;sx=cx+dx/d*rs*R;sy=cy+dy/d*rs*R}
+    const ix=Math.min(W-1,Math.max(0,Math.round(sx))),iy=Math.min(W-1,Math.max(0,Math.round(sy))),si=(iy*W+ix)*4,di=(y*W+X)*4;o[di]=a[si];o[di+1]=a[si+1];o[di+2]=a[si+2];o[di+3]=255}
+  const L=new Float32Array(W*W);for(let i=0;i<W*W;i++)L[i]=o[i*4]*.3+o[i*4+1]*.59+o[i*4+2]*.11;
+  const q=v=>Math.round(v/42)*42;
+  for(let y=1;y<W-1;y++)for(let X=1;X<W-1;X++){const i=y*W+X;const gx=L[i+1]-L[i-1]+.5*(L[i-W+1]-L[i-W-1]+L[i+W+1]-L[i+W-1]),gy=L[i+W]-L[i-W]+.5*(L[i+W-1]-L[i-W-1]+L[i+W+1]-L[i-W+1]);const e=Math.hypot(gx,gy);const k=e>70?.25:e>45?.6:1;const di=i*4;
+    let r=o[di],g=o[di+1],b=o[di+2];const m=(r+g+b)/3;r=m+(r-m)*1.3;g=m+(g-m)*1.3;b=m+(b-m)*1.3;o[di]=clamp(q(r),0,255)*k;o[di+1]=clamp(q(g),0,255)*k;o[di+2]=clamp(q(b),0,255)*k}
+  x.putImageData(out,0,0);return c}
+function shrinkImg(file,toon){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const k=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-k)/2,Math.max(0,(im.height-k)*.2),k,k,0,0,256,256);if(toon)toonify(c);res(c.toDataURL('image/jpeg',.86))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+const normN=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]/g,'');
+async function bulkFaces(files){const idx={};for(const p of Object.values(S.players))idx[normN(p.name)]=p.id;for(const x of Object.values(S.staff))idx[normN(x.name)]=idx[normN(x.name)]||x.id;for(const p of Object.values(S.players)){const n=PHOTO[normN(p.name)];if(n)idx[String(n)]=p.id}
+  let ok=0;const miss=[];for(const f of files){const id=idx[normN(f.name)];if(!id){miss.push(f.name);continue}try{await FACES.put(id,await shrinkImg(f,UI.toon===true));ok++}catch(_){miss.push(f.name)}}
+  UI.bulk={ok,miss};render();toast(`${ok} photo${ok>1?'s':''} associée${ok>1?'s':''}${miss.length?`, ${miss.length} sans correspondance`:''}.`)}
+const FOPT={sk:['Teint',['Très clair','Clair','Mat','Hâlé','Foncé','Très foncé']],hc:['Couleur des cheveux',['Noir','Brun foncé','Châtain','Brun clair','Blond','Blanc','Roux','Bleu','Noir 2']],st:['Coiffure',['Courte','Rasée','Bouclée','Longue','Crête','Casquette','Mèche']],beard:['Barbe',['Non','Oui']],hs:['Casque audio',['Non','Oui']],gl:['Lunettes',['Aucune','Rondes','Carrées']],ey:['Yeux',['Grands','Plissés','Rieurs']],mo:['Bouche',['Sourire','Neutre','En coin']],nz:['Nez',['Fin','Rond','Fort']]};
+function whoOf(id){const p=S.players[id];if(p)return {name:p.name,col:p.team?team(p.team).col:null};const s=S.staff[id];return s?{name:s.name,col:s.team?team(s.team).col:null}:null}
+function faceModal(id){const w=whoOf(id);if(!w)return;const L=(S.look&&S.look[id])||{};
+  modal(`<div class="mhead" style="--mc:${w.col?w.col[0]:'#3b4659'}">${face(id,w.col,120,true)}<div style="flex:1"><div class="ctag">Visage</div><h2>${esc(w.name)}</h2><div class="small" style="opacity:.85">Style caricature dessiné, ou ton image importée.</div></div><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button></div>
+  <div class="mbody"><div class="grid g3">${Object.entries(FOPT).map(([k,[lab,opts]])=>`<label class="f">${lab}<select data-fc="${k}" data-id="${id}"><option value="">Automatique</option>${opts.map((o,i)=>`<option value="${i}" ${L[k]===i?'selected':''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="card" style="margin-top:16px"><div class="ch">${ic('eye',18)}<h3>Image personnalisée</h3></div><p class="small mute">Ajoute une photo du joueur ou du membre du staff. Avec « Effet caricature », le visage est grossi et redessiné en aplats avec un contour. L’image reste uniquement dans ce navigateur : elle n’est jamais publiée avec le jeu.</p>
+  <div class="row"><label class="btn" style="cursor:pointer">Importer une photo<input type="file" accept="image/*" data-fimg="${id}" style="display:none"></label><label class="row small" style="gap:6px;cursor:pointer"><input type="checkbox" data-toon ${UI.toon===true?'checked':''}> Effet caricature</label>${FIMG[id]?`<button class="btn g" data-a="faceImgDel" data-id="${id}">Retirer l’image</button>`:''}<span class="sp"></span><button class="btn g" data-a="faceReset" data-id="${id}">Tout remettre en automatique</button></div></div>
+  ${S.players[id]?`<div class="row" style="margin-top:14px"><button class="btn g" data-a="player" data-id="${id}">← Retour à la fiche</button></div>`:''}</div>`)}
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.fictif!=null&&S&&!S.user){try{localStorage.setItem('rlm_fictif',t.checked?'1':'0')}catch(_){}const m=$('#sman'),n=$('#sname');if(m)UI.setup.man=m.value;if(n)UI.setup.name=n.value;UI.setup.tid=null;S=null;render();return}if(t.dataset&&t.dataset.toon!=null){UI.toon=t.checked;return}if(t.dataset&&t.dataset.visages!=null){try{localStorage.setItem('rlm_visages',t.checked?'1':'0')}catch(_){}render();return}if(t.dataset&&t.dataset.loadfile!=null&&t.files&&t.files[0]){const f=t.files[0];t.value='';chargerPartie(await f.text());return}if(t.dataset&&t.dataset.bulk!=null&&t.files&&t.files.length){await bulkFaces([...t.files]);return}if(t.dataset&&t.dataset.fc){const id=t.dataset.id;S.look=S.look||{};const L=S.look[id]=S.look[id]||{};if(t.value==='')delete L[t.dataset.fc];else L[t.dataset.fc]=+t.value;save();render();faceModal(id);return}
+  if(t.dataset&&t.dataset.fimg&&t.files&&t.files[0]){const id=t.dataset.fimg;try{await FACES.put(id,await shrinkImg(t.files[0],UI.toon===true));toast('Image enregistrée dans ce navigateur.')}catch(_){toast('Image illisible.')}render();faceModal(id)}});
+FACES.load();

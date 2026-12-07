@@ -1,6 +1,6 @@
 # Règles pour Claude dans ce dépôt
 
-RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Le jeu tient dans `index.html` (squelette), `css/jeu.css` et `js/*.js`, sans build : des scripts classiques chargés dans l'ordre par `index.html` (pas de modules ES, pour que le jeu s'ouvre aussi en double-cliquant `index.html`). Le moteur de match est dans `js/moteur.js`, l'économie dans `js/donnees.js` et `js/saison.js`.
+RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Le jeu tient dans `index.html` (squelette), `css/` (un fichier par écran dans `css/ecrans/`) et `js/` rangé par parties (`commun/`, `moteur/`, `carriere/`, `spectacle/`, `ecrans/`, `cartes/`, puis `demarrage.js`), sans build : des scripts classiques chargés dans l'ordre par `index.html` (pas de modules ES, pour que le jeu s'ouvre aussi en double-cliquant `index.html`). Le moteur de match est dans `js/moteur/`, l'économie dans `js/carriere/economie.js` (et `weekly`, `newSeason`, `aiMarket` dans `js/carriere/semaine.js`). L'ordre des scripts dans `index.html` compte : un nouveau fichier s'ajoute à sa place dans la liste.
 
 Avant une tâche, lire `docs/ORGANISATION.md` : il dit à quelle partie du jeu elle appartient, qui en décide et les règles de dépendance entre parties.
 
