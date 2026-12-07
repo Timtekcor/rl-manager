@@ -13,11 +13,11 @@ Ce qui reste pour que chaque partie atteigne 5/5 est découpé en tickets (table
 
 | Partie | Ce qu'elle fait | Où | Maturité |
 |---|---|---|---|
-| **1. Moteur de match** | Simule un match à partir des joueurs, de la tactique et du staff. Aucun affichage. | `js/moteur/` | ●●●●○ 4/5 |
+| **1. Moteur de match** | Simule un match à partir des joueurs, de la tactique et du staff. Aucun affichage. | `js/moteur/` | ●●●●● 5/5 |
 | **2. Carrière** | Monde, calendrier, tournois, semaine, argent, mercato, propriétaire, entraînement, installations. | `js/carriere/` | ●●●○○ 3/5 |
 | **3. Spectacle du match** | Ce qu'on voit et entend pendant le match : 2D, 3D, stades, vue tactique, sons, voix, commentaire, musique. | `js/spectacle/`, `medias/`, `lib/three/` | ●●●●○ 4/5 |
-| **4. Écrans** | Accueil, création, Bureau, Équipe, Mercato, Saison, Club, fenêtres, tutoriel, écran du match. | `js/ecrans/`, `css/` | ●●●○○ 3/5 |
-| **5. Mode Cartes (multijoueur)** | Packs, collection, chimie, divisions, coupe, draft, évolutions, jeu en ligne. | `js/cartes/`, `css/cartes/`, `supabase/` | ●●●○○ 3/5 |
+| **4. Écrans** | Accueil, création, Bureau, Équipe, Mercato, Saison, Club, fenêtres, tutoriel, écran du match. | `js/ecrans/`, `css/` | ●●●●○ 4/5 |
+| **5. Mode Cartes (multijoueur)** | Packs, collection, chimie, divisions, coupe, draft, évolutions, jeu en ligne. | `js/cartes/`, `css/cartes/`, `supabase/` | ●●●●○ 4/5 |
 | **6. Outils et livraison** | Tests, fusion automatique, rapport d'équilibrage, .exe Windows, site, suivi, Discord. | `tests/`, `.github/`, `site/`, `suivi.html` | ●●●●○ 4/5 |
 
 Et un socle commun : `js/commun/` (outils, écussons, visages, sauvegarde) et `js/demarrage.js` (actions des boutons, lancement).
@@ -82,12 +82,12 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
 
 ## Le point sur chaque partie et ce qui manque pour 5/5
 
-### 1. Moteur de match · 4/5
+### 1. Moteur de match · 5/5 (reste #267, les tests de Charlo)
 
 - **Bien** : aucun affichage, stats calées sur le RLCS (≈2,2 buts par équipe et par manche en 3c3, 2c2, 1c1), vérifié par `tests/test-saison.js` et le rapport d'équilibrage des PR `majeur`.
 - **Pour 5/5** :
-  - #265 : ✓ le moteur ne lit plus la partie (`S`) : la carrière le branche par `MOTEUR.joueur` et `MOTEUR.apresSerie` (`js/moteur/joueurs.js`, `js/carriere/donnees.js`), résultats identiques. Reste : il lit encore les joueurs par `pl()` ; une fois les joueurs passés en paramètres, le mode Cartes n'aura plus besoin de son « mini-monde ».
-  - #266 : remplaçants pendant un match (banc du mode Cartes, fatigue).
+  - #265 : ✓ le moteur ne lit plus la partie (`S`) : la carrière le branche par `MOTEUR.joueur` et `MOTEUR.apresSerie` (`js/moteur/joueurs.js`, `js/carriere/donnees.js`), résultats identiques. Partie 2 ✓ (PR #288) : les joueurs passent par `jr(t, id)` (`t.joueurs` ou `MOTEUR.pl`) et `dirige(t)` ; le mode Cartes n'a plus de « mini-monde ».
+  - #266 : ✓ remplaçants (PR #281) : `Game.remplacer(i, k, id)`, entrée au prochain engagement, panneau « Remplacements » du match en direct. Suites possibles (nouveaux tickets) : changements de l'ordinateur sur fatigue (change l'équilibrage), banc du mode Cartes.
   - #267 : test-saison sur 12 graines (plus de faux échecs) et moyennes suivies.
 - **Décide** : Tim (zone `majeur`).
 
@@ -108,23 +108,23 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
   - Performance mesurée sur un petit PC (images par seconde pendant un match) : à ajouter au test.
 - **Décide** : ouvert, une seule personne à la fois sur `rendu3d.js` / `choregraphie.js`.
 
-### 4. Écrans · 3/5
+### 4. Écrans · 4/5
 
 - **Bien** : un fichier par rubrique (JS et CSS), gabarit Carrière sur presque tous les écrans, tutoriel testé.
 - **Pour 5/5** :
-  - #268 : ✓ chaque écran déclare ses actions de boutons (fin du grand aiguillage de `demarrage.js`) ; reste : les achats (livrées, voitures, améliorations, staff) doivent passer par des fonctions de `carriere/economie.js` au lieu de changer le budget dans le bouton.
+  - #268 : ✓ chaque écran déclare ses actions de boutons (fin du grand aiguillage de `demarrage.js`) ; ✓ l'argent du club passe par `payer`, `acheterVehicule`, `libererJoueur`… de `carriere/economie.js` (PR #289) : aucun écran ne touche `S.budget`.
   - #271 : écran Sauvegarde au gabarit des menus.
-  - #275 : comparaison des captures sur chaque PR.
-  - #276 : téléphone et accessibilité.
+  - #275 : ✓ comparaison des captures sur chaque PR.
+  - #276 : ✓ audit automatique (`AUDIT=1 LARGEURS=390 node tests/captures.js` → `audit.json` : débordements, éléments coupés, règles axe-core si `axe-core` est installé) et corrections. Reste mineur : ordre des titres (h1 → h3) et région principale sur certains écrans.
 - **Décide** : ouvert, une rubrique = une personne à la fois (le dire dans le ticket).
 
-### 5. Mode Cartes · 3/5
+### 5. Mode Cartes · 4/5
 
 - **Bien** : le mieux testé du jeu (16 étapes dans `tests/test-cartes.js`, dont le match en direct à deux), rangé en 12 fichiers, sauvegarde séparée.
 - **Pour 5/5** :
-  - #265 : jouer les matchs sans « mini-monde » branché dans la carrière.
+  - #265 : ✓ matchs sans « mini-monde » (chaque équipe porte ses joueurs).
   - #272 : packs tirés par le serveur (sinon triche facile en ligne) ; SQL à lancer par Tim.
-  - #266 : remplaçants (banc).
+  - Banc des remplaçants : le moteur sait faire (#266), reste à l'ajouter à l'équipe de cartes, au code d'équipe et au direct.
 - **Décide** : ouvert.
 
 ### 6. Outils et livraison · 4/5
@@ -142,15 +142,15 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
 | ✓ | #258–#263 | Rangement en dossiers (JS et CSS) | toutes | Claude (Tim), PR #274 |
 | ✓ | #264 | Médias rangés, Three.js embarqué, .exe hors ligne | spectacle, outils | Claude (Tim) |
 | 1 | #267 | test-saison sur 12 graines, tests de carrière | moteur, carrière | **Charlo** (seulement `tests/`) |
-| 2 | #269 | Test des règles de dépendance | outils | Claude (Tim) |
-| 3 | #275 | Comparaison des captures sur chaque PR | écrans, outils | Claude (Tim) |
-| 4 | #268 | Actions déclarées par chaque écran | écrans | Claude (Tim) |
-| 5 | #265 | Moteur indépendant de la carrière, Cartes sans mini-monde | moteur, cartes | Claude (Tim), `majeur` |
-| 6 | #266 | Remplaçants pendant un match | moteur, cartes | Claude (Tim), `majeur` |
-| 7 | #270 | Sauvegarde versionnée avec migration | carrière | Claude (Tim) |
+| ✓ | #269 | Test des règles de dépendance | outils | Claude (Tim) |
+| ✓ | #275 | Comparaison des captures sur chaque PR | écrans, outils | Claude (Tim) |
+| ✓ | #268 | Actions déclarées par chaque écran | écrans | Claude (Tim) |
+| ✓ | #265 | Moteur indépendant de la carrière, Cartes sans mini-monde | moteur, cartes | Claude (Tim), `majeur` |
+| ✓ | #266 | Remplaçants pendant un match | moteur, cartes | Claude (Tim), `majeur` |
+| ✓ | #270 | Sauvegarde versionnée avec migration | carrière | Claude (Tim) |
 | 8 | #271 | Écran Sauvegarde au gabarit | écrans | ouvert |
 | 9 | #272 | Packs tirés par le serveur | cartes | **Charlo** + SQL lancé par Tim |
-| 10 | #276 | Téléphone et accessibilité | écrans | ouvert |
+| ✓ | #276 | Téléphone et accessibilité | écrans | Claude (Tim) |
 
 ## Qui touche à quoi
 

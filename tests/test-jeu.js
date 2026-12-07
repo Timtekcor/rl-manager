@@ -113,6 +113,17 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (await page.evaluate(() => document.querySelector('.stage').classList.contains('is2d'))) throw new Error('retour en 3D raté');
     });
 
+    await etape('« Finir la manche » est bloqué 30 s au début de la manche', async () => {
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('[data-a=mSkip]');
+        if (!b) return 'bouton absent';
+        if (!b.disabled || !/\d+ s\)/.test(b.textContent)) return 'bouton pas bloqué : ' + b.textContent;
+        M.skipAt = 0; skipTick();                                   // le test n’attend pas les 30 s
+        return b.disabled ? 'toujours bloqué après le délai' : 'ok';
+      });
+      if (r !== 'ok') throw new Error(r);
+    });
+
     await etape('Un remplaçant entre en jeu (#266)', async () => {
       // Si l'effectif n'a pas de banc, on lui ajoute un agent libre (comme un recrutement) pour pouvoir tester le changement.
       const r = await page.evaluate(() => {
@@ -136,6 +147,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       let fin = false;
       for (let i = 0; i < 20 && !fin; i++) {
         const a = await page.evaluate(() => {
+          if (typeof M !== 'undefined') M.skipAt = 0;              // lever le blocage de 30 s de « Finir la manche »
           for (const k of ['mEnd', 'mSimSeries', 'mSkip', 'mWatch']) {
             const b = document.querySelector(`[data-a=${k}]`);
             if (b) { b.click(); return k; }

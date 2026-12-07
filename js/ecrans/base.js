@@ -63,7 +63,11 @@ let R_LAST='';
 const vueCle=()=>UI.menu?'m'+UI.menu:!S||!S.user?'setup'+((UI.setup&&UI.setup.step)||0):UI.tab;
 function scrollGarde(){const app=$('#app'),l=[];if(app)app.querySelectorAll('*').forEach(e=>{if(e.scrollTop||e.scrollLeft){const c=e.tagName+'.'+e.className;l.push([c,[...app.getElementsByClassName(e.className)].filter(x=>x.tagName===e.tagName).indexOf(e),e.scrollTop,e.scrollLeft])}});return {k:vueCle(),y:scrollY,l}}
 function scrollRend(g){if(g.k!==vueCle())return;const app=$('#app');if(app)g.l.forEach(([c,i,t,x])=>{const [tag,...cl]=c.split('.'),cn=cl.join('.');const e=cn?[...app.getElementsByClassName(cn)].filter(z=>z.tagName===tag)[i]:null;if(e&&!e.scrollTop&&!e.scrollLeft){e.scrollTop=t;e.scrollLeft=x}});if(scrollY!==g.y)scrollTo(scrollX,g.y)}
-function render(){const g=scrollGarde();renderVue();scrollRend(g)}
+/* état vide commun (#295) : icône, titre court et ce qui fera apparaître le contenu, au centre du cadre */
+const etatVide=(i,t,d)=>`<div class="etat-vide">${ic(i,26)}<b>${t}</b>${d?`<span>${d}</span>`:''}</div>`;
+function render(){const g=scrollGarde();renderVue();scrollRend(g);a11yScroll()}
+/* accessibilité (#276) : un tableau qui défile de côté doit pouvoir défiler au clavier */
+function a11yScroll(){for(const e of document.querySelectorAll('.scroll:not([tabindex])')){e.tabIndex=0;if(!e.hasAttribute('aria-label'))e.setAttribute('aria-label','Tableau (défile)')}}
 function renderVue(){
   queueMicrotask(()=>{if(typeof tutoMaj==="function")tutoMaj()});
   stopDemo();setClub();amisW();
