@@ -1,6 +1,6 @@
 // Test automatique du jeu (ticket #70) : le jeu se charge, une carrière démarre,
 // un match 3D se joue en direct puis la série se termine, sans aucune erreur console.
-// Il lance ensuite tests/test-saison.js (équilibrage sur des saisons entières).
+// Il lance ensuite tests/test-dependances.js (règles entre parties), tests/test-saison.js (équilibrage) et tests/test-cartes.js.
 // Lancer : node tests/test-jeu.js   (besoin de : npm i playwright three@0.128.0)
 const {chromium} = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -160,6 +160,11 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   if (echec) console.log('\nÉtape ratée : ' + echec.message);
   if (echec || erreurs.length) process.exit(1);
   console.log('\nTout est bon : aucune erreur console.');
+
+  // Règles de dépendance entre les parties du jeu (ticket #269) : lecture du code, quelques millisecondes.
+  console.log('\n— Dépendances —');
+  const dep = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-dependances.js')], {stdio: 'inherit'});
+  if (dep.status !== 0) process.exit(1);
 
   // Ensuite, l'équilibrage sur des saisons entières (ticket #116) : économie, progression, formats.
   console.log('\n— Équilibrage —');
