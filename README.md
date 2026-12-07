@@ -8,6 +8,7 @@ Jeu de gestion d'équipe esport dans le navigateur. Ouvre `index.html` dans un n
 - `js/interface.js` : écrans · `js/match3d.js` : match en 3D · `js/sons.js` : sons et commentaire · `js/tutoriel.js` : tutoriel guidé du début de carrière · `js/ecran-match.js` : écran du match et démarrage
 - `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes. Une copie de secours des nouveautés est dans `site/nouveautes.json` (rafraîchir avec `bash site/maj-nouveautes.sh`).
 - `captures/`, `apercu-*.png` : captures d'écran
+- `docs/ORGANISATION.md` : les parties du jeu, leur état, leur maturité et le plan de rangement (à lire avant de commencer une tâche)
 
 ## Travailler à deux
 
