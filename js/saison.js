@@ -121,7 +121,10 @@ function newSeason(){
   newsAdd(ok?'Objectif de saison atteint':'Objectif de saison manqué',ok?`Le propriétaire est satisfait : « ${o.text} » est rempli${bilan.plus?', et même dépassé':''}. Confiance +${bilan.d}.`:bilan.proche?`« ${o.text} » n’est pas atteint, mais vous n’êtes pas passé loin. Confiance ${bilan.d}.`:`« ${o.text} » n’est pas atteint, et de loin. Confiance ${bilan.d}.`);
   if(S.board.conf<15&&!S.fired){S.fired=true;newsAdd('Vous êtes licencié','Le propriétaire a perdu confiance. Vous pouvez recommencer une carrière ou continuer en mode libre.')}
   contratFinSaison(ok);
-  const all=Object.values(S.teams).sort((a,b)=>b.pts.ss-a.pts.ss);all.forEach((t,i)=>{const tgt=15+(1-i/all.length)*85;t.rep=Math.round(clamp(t.rep*.75+tgt*.25,3,99));t.pts={sp:0,ss:0};if(t.id!==S.user)t.budget=budgetFor(t.rep)});
+  /* Réputation (#230) : visée selon le classement de la saison DANS la région (points, puis niveau réel), pondérée par la force
+     de la région. Avant, le rang mondial des points faisait baisser un club d'Europe qui progressait. */
+  for(const r in REG){const ts=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.ss-a.pts.ss||teamOvr(b)-teamOvr(a));
+    ts.forEach((t,i)=>{const tgt=15+85*REG[r].str*(1-i/ts.length);t.rep=Math.round(clamp(t.rep*.75+tgt*.25,3,99));t.pts={sp:0,ss:0};if(t.id!==S.user)t.budget=budgetFor(t.rep)})}
   S.season++;S.year++;S.week=0;
   for(const p of Object.values(S.players)){p.age++;
     if(p.age>=VIEUX)for(const [k,,g] of ATTR){if(g==='m')p.a[k]=clamp(p.a[k]-rnd()*.5*(p.age-VIEUX+1)*.45,1,20);if((k==='lec'||k==='rot')&&p.age<=28)p.a[k]=clamp(p.a[k]+rnd()*.4,1,20)}
