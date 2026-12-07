@@ -8,7 +8,7 @@ function renderCartes(){cLoad();cPool();cTick();document.documentElement.style.s
   const n=CS.sac.length,T=[['equipe','Équipe','squad'],['packs','Packs','shop'],['defis','Défis','swap'],['collec','Collection','star'],['jouer','Jouer','play'],['obj','Objectifs','target']];
   const corps={equipe:cVEquipe,packs:cVPacks,defis:cVDefis,collec:cVCollec,jouer:cVJouer,obj:cVObj}[CX.tab]();
   $('#app').innerHTML=`<div class="accueil kx">${'<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>'}
-  <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">RL<b>MANAGER</b></span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
+  <header class="kx-h"><button class="btn g" data-x="retour">← Accueil</button><div class="kx-t"><span class="acc-logo">${NOM_LOGO}</span><span class="kx-mode">Multijoueur · Mode Cartes</span></div>
   <div class="kx-pills"><span class="kx-pill">${ic('star',16)} ${cDivN(CS.div)}</span><span class="kx-pill cr" id="kxCr">${CS.cr.toLocaleString('fr-FR')} cr</span><span class="kx-pill">${plogo(PROF.logo,22)} ${esc(PROF.ps||'Manager')}</span></div></header>
   <nav class="kx-tabs" role="tablist">${T.map(([k,l,i],j)=>`<button role="tab" aria-selected="${CX.tab===k}" class="${CX.tab===k?'on':''}" data-x="tab" data-v="${k}">${ic(i,18)} ${l}${k==='packs'&&n?` <span class="n">${n}</span>`:''}${k==='jouer'&&CS.recs.length?` <span class="n">!</span>`:''}<kbd>${j+1}</kbd></button>`).join('')}</nav>
   <main class="kx-m">${corps}</main>${CX.open?cOpenHtml():''}</div>`;

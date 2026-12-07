@@ -8,6 +8,8 @@
 .acc-haut{display:flex;justify-content:flex-end}
 .acc-logo{font:700 20px/1 var(--f-titre);letter-spacing:.08em;color:#eef3fa;padding:8px 14px;border-radius:10px;background:#0009;border:1px solid #ffffff1a}
 .acc-logo b{color:var(--org);margin-left:6px}
+/* Nom commercial plus long que l’ancien (J4) : au téléphone, le logo de la création reste sur la même ligne que Menu et Paramètres. */
+@media (max-width:480px){.crea-box .acc-logo{font-size:12px!important;letter-spacing:.03em;padding:7px 10px}.crea-box .acc-logo b{margin-left:4px}}
 .tuiles{align-self:center;justify-self:center;width:min(1180px,100%);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:clamp(140px,22vh,240px);gap:16px;transform:perspective(1800px) rotateY(-9deg) rotateX(3deg);transform-style:preserve-3d;margin:28px 0}
 .tuile{position:relative;overflow:hidden;border:2px solid #ffffff2a;border-radius:6px;padding:0;text-align:left;color:#fff;background:var(--tg);box-shadow:0 18px 40px #000a,inset 0 1px 0 #ffffff30;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s,filter .2s;grid-column:span 2;animation:tuIn .5s cubic-bezier(.2,.8,.2,1) backwards}
 .tuile:nth-child(2){animation-delay:.05s}.tuile:nth-child(3){animation-delay:.1s}.tuile:nth-child(4){animation-delay:.15s}.tuile:nth-child(5){animation-delay:.2s}
