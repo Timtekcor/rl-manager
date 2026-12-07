@@ -109,7 +109,7 @@ Object.assign(ACTIONS,{
   trnPick:({id})=>trnModal(id),
   trnGo:({id,v})=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
       const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${TRN.fat}).`)},
-  releaseP:({id})=>{const p=pl(id),u=U();if(u.roster.length<=3){toast('Il faut au moins 3 joueurs. Recrutez avant de libérer.');return}const c=p.ct.sal*3;S.budget-=c;finLog(`Indemnité ${p.name}`,-c);release(p);modal('');save();render();toast(`${p.name} est libéré.`)},
+  releaseP:({id})=>{const p=pl(id),u=U();if(u.roster.length<=3){toast('Il faut au moins 3 joueurs. Recrutez avant de libérer.');return}libererJoueur(p);modal('');save();render();toast(`${p.name} est libéré.`)},
   swapIn:({id,v})=>swapIn(id,v),
   pickF:({id,el})=>{const n=+el.dataset.n;S.picks=S.picks||{};if(!id){delete S.picks[n];save();render();return}const u=U();let l=(S.picks[n]&&S.picks[n].length===n?S.picks[n]:lineup(u,n,{})).filter(x=>u.roster.includes(x));
       if(l.includes(id)){toast(n===1?'Choisissez un autre joueur pour le remplacer.':'Cliquez sur un autre joueur : il remplace le plus ancien choix.');return}l.push(id);while(l.length>n)l.shift();S.picks[n]=l;save();render()},
@@ -117,10 +117,10 @@ Object.assign(ACTIONS,{
   tac:({v,el})=>{const u=U();const k=el.dataset.k;u.tac[k]=isNaN(+v)?v:+v;save();if(UI.tab==='match'){el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}else render()},
   preset:({v})=>{S.plan=PRESET[v].slice();save();render()},
   upg:({a,id})=>{const p=pl(id),c=upgCost(p);if(!c)return;if(upgAttente(p)){toast(`${p.name} a déjà été amélioré cette saison : prochain palier à la saison ${S.season+1}.`);return}if(S.budget<c){toast(`Budget du club insuffisant : il faut ${keur(c)}.`);return}
-      const o=ovr(p,U().role[p.id]);S.budget-=c;finLog(`Amélioration de ${p.name}`,-c);upgApply(p,U().role[p.id]);p.upg=(p.upg||0)+1;p.upgS=S.season;
+      const o=ovr(p,U().role[p.id]);acheterAmelioration(p,U().role[p.id]);
       save();render();toast(`${p.name} passe de ${o} à ${ovr(p,U().role[p.id])} (palier ${p.upg}/${UPG.cost.length}).`)},
   hire:({id})=>{const s=S.staff[id],u=U();if(s.role==='scout'){if(u.staff.scouts.length>=3){toast('3 recruteurs au maximum.');return}u.staff.scouts.push(id);s.reg=u.region}else{if(u.staff[s.role]){const o=S.staff[u.staff[s.role]];o.team=null}u.staff[s.role]=id}s.team=u.id;save();render();toast(`${s.name} rejoint le staff.`)},
-  fire:({id})=>{const s=S.staff[id],u=U();S.budget-=s.sal;finLog(`Départ de ${s.name}`,-s.sal);if(s.role==='scout')u.staff.scouts=u.staff.scouts.filter(x=>x!==id);else u.staff[s.role]=null;s.team=null;save();render()},
+  fire:({id})=>{const s=S.staff[id],u=U();licencierStaff(s);if(s.role==='scout')u.staff.scouts=u.staff.scouts.filter(x=>x!==id);else u.staff[s.role]=null;s.team=null;save();render()},
   sqv:({v})=>{UI.sqv=v;render()},
   gTab:({v})=>{UI.gTab=v;render()}
 });
