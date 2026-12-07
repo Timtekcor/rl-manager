@@ -43,6 +43,17 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(n, Is.GreaterThan(2000));
         }
 
+        /// <summary>Math.Pow de .NET donne les mêmes bits que JavaScript pour les puissances qu'utilise la carrière.</summary>
+        [Test]
+        public void PowIdentiqueAuNavigateur()
+        {
+            foreach (var p in Lire("bases.json").GetProperty("pow").EnumerateArray())
+            {
+                double x = Bits(p[0].GetString()), y = Bits(p[1].GetString()), attendu = Bits(p[2].GetString());
+                Assert.That(BitConverter.DoubleToInt64Bits(MathsJs.Pow(x, y)), Is.EqualTo(BitConverter.DoubleToInt64Bits(attendu)), $"pow({x:R}, {y:R})");
+            }
+        }
+
         /// <summary>L'empreinte des événements (FNV-1a 32 bits) se calcule pareil en C# : la porte de U1 compare ces empreintes.</summary>
         [Test]
         public void EmpreinteIdentiqueAuNavigateur()

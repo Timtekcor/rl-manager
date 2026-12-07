@@ -70,11 +70,35 @@ function bases() {
   let s = 12345; const u = () => (s = s * 16807 % 2147483647) / 2147483647;
   const xs = [0, -0, 1, -1, .5, -.5, 1e-9, -1e-9, 0.34657359027997264, 1.0397207708399179, 20, -20, 700, -740];
   for (let i = 0; i < 2000; i++) xs.push((u() - .5) * 16);
-  return {note: 'Généré par outils/exporter-reference.js : ne pas modifier à la main.', hasard, exp: xs.map(x => [bits(x), bits(Math.exp(x))])};
+  // Math.pow tel que la carrière l'utilise : valeur des joueurs (note entière, donc 49 cas) et coût des installations.
+  const pow = [];
+  for (let o = 1; o < 50; o++) pow.push([bits(o / 10), bits(3), bits(Math.pow(o / 10, 3))]);
+  for (let l = 0; l <= 5; l++) pow.push([bits(1.6), bits(l), bits(Math.pow(1.6, l))]);
+  return {note: 'Généré par outils/exporter-reference.js : ne pas modifier à la main.', hasard, exp: xs.map(x => [bits(x), bits(Math.exp(x))]), pow};
+}
+
+// Carrière de référence (porte de U2) : le jeu navigateur complet sans écrans (js/carriere/, comme tests/test-saison.js).
+// Monde de la graine, carrière avec la 8e équipe d'Europe, 2 saisons simulées sans aucune gestion.
+// Écrit l'état S complet après la création du monde et à la fin, et la graine du hasard après chaque pas (pour trouver un écart).
+const CARRIERE = ['js/commun/version.js', 'js/commun/langue.js', 'js/commun/outils.js', 'js/moteur/joueurs.js', 'js/carriere/donnees.js', 'js/commun/ecussons.js',
+  'js/carriere/generation.js', 'js/carriere/economie.js', 'js/carriere/entrainement.js', 'js/carriere/monde.js', 'js/moteur/match.js', 'js/carriere/competitions.js',
+  'js/carriere/semaine.js', 'js/carriere/club.js', 'js/commun/sauvegarde.js', 'js/carriere/bilan-saison.js', 'js/carriere/installations.js', 'js/carriere/basecamp.js'];
+function carriere(graine) {
+  const c = {console, Math, JSON, Object, Array, Set, String, Number, parseInt, isFinite, Date: {now: () => 0}, window: {},
+    localStorage: {getItem: () => null, setItem: () => {}, removeItem: () => {}}, document: {title: '', documentElement: {}}, render: () => {}, toast: () => {}, UI: {}};
+  vm.createContext(c);
+  for (const f of CARRIERE) vm.runInContext(fs.readFileSync(path.join(RACINE, f), 'utf8'), c, {filename: f});
+  return vm.runInContext(`(()=>{seed=${graine};S=null;newWorld();S.seed=seed;const monde=JSON.parse(JSON.stringify(S));
+    const eq=Object.values(S.teams).filter(t=>t.region==='EU').sort((a,b)=>b.rep-a.rep)[7];startCareer(eq.id,{man:'Test'});
+    /* simRest de window.RLM (js/demarrage.js) : la série du joueur est simulée comme celles de l'ordinateur */
+    const simRest=()=>{const m=userMatch();if(!m)return;const o=team(m.a===S.user?m.b:m.a);const r=simSeries(U(),o,boFor(S.event.br,S.event.br.rounds.length-1),{lan:S.event.lan});const uA=m.a===S.user;m.wa=uA?r.wa:r.wb;m.wb=uA?r.wb:r.wa;m.w=r.wa>r.wb?S.user:o.id;progressEvent()};
+    const pas=[[0,S.season,S.week,seed,Math.round(S.budget)]],s0=S.season;let g=0;
+    while(S.season<s0+2&&g++<2000){if(userMatch()){simRest();pas.push([1,S.season,S.week,seed,Math.round(S.budget)]);continue}advance();pas.push([2,S.season,S.week,seed,Math.round(S.budget)])}
+    S.seed=seed;return {graine:${graine},equipe:eq.id,note:'Généré par outils/exporter-reference.js depuis js/carriere/ : ne pas modifier à la main. pas = [0 début, 1 série du joueur simulée, 2 semaine avancée ; saison ; semaine ; graine ; budget arrondi].',pas,monde,fin:JSON.parse(JSON.stringify(S))}})()`, c);
 }
 
 let ecart = 0;
-const fichiers = GRAINES.map(g => [`matchs-${g}.json`, () => exporter(g)]).concat([['bases.json', bases]]);
+const fichiers = GRAINES.map(g => [`matchs-${g}.json`, () => exporter(g)]).concat([['bases.json', bases]], GRAINES.map(g => [`carriere-${g}.json`, () => carriere(g)]));
 for (const [nom, faire] of fichiers) {
   const MANCHES_TXT =nom.startsWith('matchs') ? `${MANCHES} manches, ` : '';
   const f = path.join(SORTIE, nom), json = JSON.stringify(faire()) + '\n';

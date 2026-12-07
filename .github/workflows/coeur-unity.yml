@@ -5,10 +5,10 @@ name: Cœur Unity
 
 on:
   pull_request:
-    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
   push:
     branches: [main]
-    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,9 +25,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Node 26 : le même V8 que Chrome pour Math.exp et Math.pow (bases.json change d'un Node à l'autre).
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
       - name: Textes et références à jour
         run: |
           node outils/exporter-langues.js --verifier
