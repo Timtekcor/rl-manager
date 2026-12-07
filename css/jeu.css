@@ -598,3 +598,5 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .bs-fin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .bs-pied{padding:0 22px;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){.bs-kpis{grid-template-columns:1fr 1fr;padding:0 14px}.bs-g,.bs-fin{grid-template-columns:minmax(0,1fr)}.bs-g{padding:0 14px}.bs-pied{padding:0 14px}.bs-h{padding:16px}}
+.fat-prev{margin-top:3px;font-variant-numeric:tabular-nums}.fat-prev.warn{color:var(--warn)}.fat-prev.bad{color:var(--bad);font-weight:600}
+.trn-al{margin:10px 0 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--bad);background:var(--s2)}
