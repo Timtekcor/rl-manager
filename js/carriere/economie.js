@@ -45,7 +45,17 @@ function acheterVehicule(p,i){const c=VEH[i];if(!payer(c.prix,`Concession : ${c.
 function acheterAmelioration(p,role){if(!payer(upgCost(p),`Amélioration de ${p.name}`))return false;upgApply(p,role);p.upg=(p.upg||0)+1;p.upgS=S.season;return true}
 /* clause payée au club vendeur, qui se renforce avec un agent libre */
 function payerTransfert(p,fee){debiter(fee,`Transfert de ${p.name}`);const o=team(p.team);o.budget+=fee;release(p);fillAI(o)}
-const coutLiberation=p=>p.ct.sal*3;
+/* Clauses de contrat (P4, #318) : p.ct.ind = indemnité de départ en mois de salaire (0, 3 ou 6 ; 3 pour les anciens contrats),
+   p.ct.part = part des gains de tournoi du club versée au joueur, en % (0, 5 ou 10). Seulement pour le club du joueur :
+   les contrats de l'IA n'ont pas de clauses, l'équilibrage du monde ne change pas. */
+const CLAUSE_IND=[0,3,6],CLAUSE_PART=[0,5,10];
+const ctInd=p=>p.ct&&p.ct.ind!=null?p.ct.ind:3,ctPart=p=>p.ct&&p.ct.part||0;
+/* ce que les clauses valent aux yeux du joueur, ajouté à son envie de signer (même échelle que le salaire : 0,05 = 1 % de salaire) */
+const clauseAttrait=(ind,part)=>(ind-3)*.06+part*.05;
+const coutLiberation=p=>p.ct.sal*ctInd(p);
+/* part des gains : prélevée sur les gains de tournoi du club, partagée entre les joueurs qui ont la clause */
+function primesGains(pr){const u=U();const pc=u.roster.reduce((s,id)=>s+ctPart(pl(id)),0);if(!pc||!pr)return 0;const c=Math.round(pr*pc/100);debiter(c,'Primes de gains des joueurs');
+  for(const id of u.roster){const p=pl(id);if(ctPart(p))p.mor=clamp(p.mor+2,5,100)}return c}
 function libererJoueur(p){debiter(coutLiberation(p),`Indemnité ${p.name}`);release(p)}
 const licencierStaff=s=>debiter(s.sal,`Départ de ${s.name}`);
 function vendreJoueur(p,b,fee){crediter(fee,`Vente de ${p.name}`);b.budget-=fee;sign(p,b,ask(p),S.season+2)}

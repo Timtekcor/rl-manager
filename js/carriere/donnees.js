@@ -34,6 +34,11 @@ function staffOf(role){const t=U();const id=t.staff[role];return id?S.staff[id]:
 const skillOf=r=>{const s=staffOf(r);return s?s.skill:4};
 function scoutJudge(){const sc=U().staff.scouts.map(id=>S.staff[id]);return sc.length?Math.max(...sc.map(s=>s.judge)):5}
 const isImport=(p,t)=>p.region!==t.region;
+/* Règle d'effectif régional (P4, #318) : au plus un joueur importé (d'une autre région) parmi les 3 titulaires, donc 2 titulaires
+   sur 3 de la région du club. Pour pouvoir toujours aligner un trio en règle, l'effectif garde au moins 2 joueurs de la région.
+   Les clubs de l'IA ne recrutent que dans leur région (aiMarket) : la règle ne les touche pas. */
+const IMPORTS_MAX=1,LOCAUX_MIN=2;
+const nbLocaux=(t,sans)=>t.roster.filter(id=>id!==sans&&!isImport(jr(t,id),t)).length;
 /* Branchement du moteur sur la carrière (#265, voir MOTEUR dans js/moteur/joueurs.js) : l'équipe du joueur a son entraîneur et ses compos ;
    après une série du joueur, sa forme et la connaissance de l'adversaire (analyste) progressent. */
 MOTEUR.pl=pl;

@@ -27,6 +27,14 @@ function ovr(p,role){const rw=ROLES[role||p.role].w;let s=0,w=0;for(const k of A
    Un palier d'amélioration monte tous les attributs ensemble, donc les 3 stats montent d'autant (+2 chacune). */
 const STATS=[['off','Offensif',{tir:3,pas:2,sgf:2,dem:1,com:1}],['def','Défensif',{def:3,rot:3,lec:2,bst:1,cst:1,ada:1}],['mec','Mécanique',{aer:3,dri:2,vit:2,fla:1,kic:1}]];
 function stats3(p,role){const raw=STATS.map(([,,w])=>{let s=0,t=0;for(const k in w){s+=p.a[k]*w[k];t+=w[k]}return s/t*5.2-2});const d=ovr(p,role)-avg(raw);return raw.map(v=>Math.round(clamp(v+d,1,99)))}
-function fixStarters(t){t.starters=t.starters.filter(id=>t.roster.includes(id));const J=dirige(t);if(!J||t.starters.length<3){const rest=t.roster.filter(id=>!t.starters.includes(id)).sort((a,b)=>ovr(jr(t,b))-ovr(jr(t,a)));if(!J)t.starters=t.roster.slice().sort((a,b)=>ovr(jr(t,b))-ovr(jr(t,a))).slice(0,3);else while(t.starters.length<3&&rest.length)t.starters.push(rest.shift())}}
+/* Club dirigé par le joueur : titulaires complétés et remis en règle (P4, #318 : au plus un importé, voir IMPORTS_MAX dans carriere/donnees.js).
+   Un importé de trop est remplacé par le meilleur remplaçant de la région ; sans remplaçant de la région, il reste (l'effectif en garde 2 au moins).
+   Les clubs de l'IA n'ont que des joueurs de leur région : leur calcul ne change pas. */
+function fixStarters(t){t.starters=t.starters.filter(id=>t.roster.includes(id));const J=dirige(t);
+  const imp=id=>typeof isImport==='function'&&isImport(jr(t,id),t),max=typeof IMPORTS_MAX==='number'?IMPORTS_MAX:3;
+  if(J){let n=t.starters.filter(imp).length;if(n>max){const sorts=t.starters.filter(imp).sort((a,b)=>ovr(jr(t,a))-ovr(jr(t,b)));
+      for(const id of sorts){if(n<=max)break;const loc=t.roster.filter(x=>!t.starters.includes(x)&&!imp(x)).sort((a,b)=>ovr(jr(t,b))-ovr(jr(t,a)))[0];if(!loc)break;t.starters[t.starters.indexOf(id)]=loc;n--}}}
+  if(!J||t.starters.length<3){const rest=t.roster.filter(id=>!t.starters.includes(id)).sort((a,b)=>ovr(jr(t,b))-ovr(jr(t,a)));if(!J)t.starters=t.roster.slice().sort((a,b)=>ovr(jr(t,b))-ovr(jr(t,a))).slice(0,3);
+    else while(t.starters.length<3&&rest.length){const n=t.starters.filter(imp).length,i=n>=max?rest.findIndex(id=>!imp(id)):0;t.starters.push(rest.splice(i<0?0:i,1)[0])}}}
 const teamOvr=t=>Math.round(avg(t.starters.map(id=>ovr(jr(t,id),t.role[id]))));
 function trioSyn(t){const ids=t.starters;if(ids.length<3)return 0;const pr=[[0,1],[0,2],[1,2]].map(([i,j])=>jr(t,ids[i]).chem[ids[j]]??15);const roles=ids.map(id=>t.role[id]||jr(t,id).role);const d=new Set(roles).size;let s=avg(pr)*.75+(d===3?12:d===2?4:-10)+avg(ids.map(id=>jr(t,id).a.com))*1.1;if(!roles.includes('AN')&&!roles.includes('PO'))s-=7;return Math.round(clamp(s,0,100))}
