@@ -62,6 +62,7 @@ Règles pratiques :
 - Une nouvelle fonction va dans le fichier de sa partie, pas « au plus près ». Un nouvel écran : `js/ecrans/<rubrique>.js` et `css/ecrans/<rubrique>.css`.
 - Un nouveau bouton : `data-a="monAction"` dans le HTML de l'écran, et l'action dans le même fichier : `Object.assign(ACTIONS,{monAction:({id,v})=>{…}})` (bloc en bas de chaque fichier de `js/ecrans/`). `js/demarrage.js` ne contient plus que le clic commun qui les lance.
 - Toutes les clés du navigateur (localStorage) sont listées en tête de `js/commun/sauvegarde.js`.
+- Un nouveau champ dans la partie (`S.…`) que les anciennes sauvegardes n'ont pas : monter `SAUV.v` et ajouter sa migration `SAUV.migr[ancienne version]` (même fichier).
 
 ### Règle de dépendance (qui a le droit d'appeler qui)
 
@@ -95,7 +96,7 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (le moteur l
 - **Bien** : la boucle tourne sur plusieurs saisons sans faillite, objectifs réalistes (≈74 % de réussite), économie maintenant dans un seul fichier (`economie.js`), sauvegarde avec copie de secours.
 - **Pour 5/5** :
   - #267 : tests des objectifs du propriétaire, installations, contrat, licenciement.
-  - #270 : sauvegarde versionnée avec migration (une ancienne sauvegarde se charge toujours).
+  - #270 : ✓ sauvegarde versionnée (`SAUV` dans `js/commun/sauvegarde.js`) : ajouter un champ à `S` = monter `SAUV.v` et écrire la migration ; testé par `tests/test-sauvegarde.js`.
   - #269 : test automatique qui refuse `document` ou `render` dans `js/carriere/` et `js/moteur/`.
 - **Décide** : Tim pour l'économie (`majeur`) ; le reste est ouvert.
 

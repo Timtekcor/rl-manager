@@ -32,7 +32,7 @@ function realify(){if(!S||S.real||S.fictif)return;
 /* interrupteur « monde fictif » (#80) : noms, clubs et écussons inventés, choisi à la création de la carrière */
 function fictifPref(){try{return localStorage.getItem('rlm_fictif')==='1'}catch(e){return false}}
 function newWorld(){
-  S={v:1,season:1,year:2027,week:0,teams:{},players:{},staff:{},know:{},watch:[],inbox:[],fin:{hist:[],log:[]},board:null,event:null,hist:[],troph:[],nid:1,names:{},user:null,man:'',plan:PRESET['Équilibré'].slice(),focus:{},sb:null,neg:0,fired:false,fictif:fictifPref()};
+  S={v:SAUV.v,season:1,year:2027,week:0,teams:{},players:{},staff:{},know:{},watch:[],inbox:[],fin:{hist:[],log:[]},board:null,event:null,hist:[],troph:[],nid:1,names:{},user:null,man:'',plan:PRESET['Équilibré'].slice(),focus:{},sb:null,neg:0,fired:false,fictif:fictifPref()};
   const used=new Set();
   for(const r in REG){const n=REG[r].teams;for(let i=0;i<n;i++){
     let nm;do{nm=(pick(TN1)+' '+pick(TN2)).trim()}while(used.has(nm));used.add(nm);
