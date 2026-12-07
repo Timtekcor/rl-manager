@@ -575,7 +575,7 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .inst [aria-disabled="true"]{opacity:.6;cursor:not-allowed}
 /* finition interface : indications clavier cachées sur écran tactile, bouton « Liste d'amis » qui ne cache plus le bas des écrans */
 @media (hover:none),(max-width:700px){.kb-hint{display:none}}
-@media(max-width:700px){#app main{padding-bottom:84px}}
+#app main{padding-bottom:84px} /* le bouton « Liste d’amis » flotte en bas à droite : la fin de chaque écran reste lisible au-dessus */
 @media(max-width:600px){.ch{flex-wrap:wrap}.ch>.go{width:100%;justify-content:center;white-space:normal}}
 /* bilan de fin de saison (#238) */
 .bs{display:grid;gap:16px;padding:0 0 18px;max-width:900px}
