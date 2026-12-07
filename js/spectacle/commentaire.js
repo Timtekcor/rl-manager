@@ -7,6 +7,7 @@ function castLines(g,ev){const out=[],C=t=>out.push({c:0,txt:t}),A=t=>out.push({
   const N=x=>x&&x.p?x.p.name:'',T=i=>g.s[i].t.name,Ts=i=>g.s[i].t.short;
   const s=ev.side,o=1-s,a=ev.act,sc=ev.sc,left=300-ev.tEnd,sub=ev.sub||'';
   const scoreTxt=`${sc[0]}–${sc[1]}`;
+  if(ev.chg)for(const f of ev.chg)C(PK([`Changement chez ${Ts(f.side)} : ${N(f.in)} entre à la place de ${N(f.out)}.`,`${T(f.side)} fait tourner : ${N(f.out)} sort, ${N(f.in)} prend sa place.`]));
   if(ev.kind==='kick'){const k=N(a),op=N(ev.opp);
     if(sub==='speedflip')C(PK([`Speedflip parfait de ${k}, il gagne le kickoff face à ${op} !`,`${k} arrive en speedflip, beaucoup plus rapide que ${op} sur l’engagement.`,`Kickoff pour ${k}, le speedflip fait la différence.`]));
     else if(sub==='fake')C(PK([`${N(ev.opp)} fait le fake ! ${k} récupère tranquillement le ballon.`,`Fake kickoff côté ${Ts(o)}, ${k} prend le ballon sans opposition.`]));

@@ -113,6 +113,25 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (await page.evaluate(() => document.querySelector('.stage').classList.contains('is2d'))) throw new Error('retour en 3D raté');
     });
 
+    await etape('Un remplaçant entre en jeu (#266)', async () => {
+      // Si l'effectif n'a pas de banc, on lui ajoute un agent libre (comme un recrutement) pour pouvoir tester le changement.
+      const r = await page.evaluate(() => {
+        const u = U();
+        if (u.roster.length <= M.g.s[0].pl.length) { const fa = Object.values(S.players).find(p => !p.team); fa.team = u.id; u.roster.push(fa.id); }
+        liveView();
+        const b = document.querySelector('[data-a=mSub]');
+        if (!b) return 'pas de bouton de remplacement';
+        const entrant = b.dataset.id; b.click();
+        if (!document.querySelector('[data-a=mSubX]')) return 'changement pas enregistré';
+        document.querySelector('[data-a=mSkip]').click();
+        const sd = M.last.s[0];
+        if (sd.sortis.length !== 1 || !sd.pl.some(x => x.p.id === entrant)) return 'le remplaçant n’est pas entré : ' + sd.sortis.length;
+        if (!document.querySelector('#side').textContent.includes('entré')) return 'tableau de fin de manche sans le remplaçant';
+        return 'ok';
+      });
+      if (r !== 'ok') throw new Error(r);
+    });
+
     await etape('La série va jusqu’au bout', async () => {
       let fin = false;
       for (let i = 0; i < 20 && !fin; i++) {
