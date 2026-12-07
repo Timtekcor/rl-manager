@@ -1,4 +1,4 @@
-/* RL Manager · Sauvegarde de la carrière (copie de secours, chargement, code de sauvegarde). Autres clés du navigateur : rlm_prof et rlm_amis (ecrans/profil-amis.js), rlm_vol, rlm_snd, rlm_voice (spectacle/sons.js), rlm_mus et rlm_mus_s (spectacle/musique.js), rlm_vue (spectacle/vue2d.js), rlm_fictif (carriere/monde.js), rlm_visages (commun/visages.js), rlm-cartes-v1 (cartes/collection.js).
+/* RL Manager · Sauvegarde de la carrière (copie de secours, chargement, code de sauvegarde). Autres clés du navigateur : rlm_prof et rlm_amis (ecrans/profil-amis.js), rlm_vol, rlm_snd, rlm_voice (spectacle/sons.js), rlm_mus et rlm_mus_s (spectacle/musique.js), rlm_vue (spectacle/vue2d.js), rlm_fictif (carriere/monde.js), rlm_visages (commun/visages.js), rlm-cartes-v1 (clé CK de cartes/regles.js, lue dans cartes/collection.js).
    Partie « commun » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
 /* ---------- save ---------- */
 /* Sauvegarde sûre (#210) : une copie de secours garde la semaine précédente, un échec (stockage plein) est signalé
