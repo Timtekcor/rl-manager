@@ -8,9 +8,13 @@
 Un studio professionnel (AAA ou indépendant sérieux) fait un jeu en étapes, et ne passe à l'étape suivante que quand la précédente est validée (une « porte », *gate* en anglais).
 RL Manager a fait l'inverse : en 4 jours, plus de 300 tickets et PR, on est passé directement de l'idée à la production, en ajoutant des fonctionnalités au fil des envies (mode Cartes en ligne, Base Camp, boutique, installations…). Le code est maintenant bien rangé et bien testé, mais **personne n'a écrit ce que doit contenir la version 1.0**, ni **pour qui**, ni **sur quelle plateforme**, ni **si on a le droit de la distribuer** (vrais noms des joueurs et équipes RLCS).
 
-Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et aucune nouvelle fonctionnalité n'est développée tant qu'elle n'est pas validée.** Les étapes suivantes s'ouvrent une par une.
+Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et aucune nouvelle fonctionnalité n'est développée tant qu'elle n'est pas validée.** Les étapes suivantes s'ouvrent une par une. Le même jour, Tim a délégué la validation des portes à Claude, avec une règle : **aucun risque juridique**.
 
-**Étape en cours : 1 · Pré-production (rattrapage).** Porte suivante : Tim valide les 6 livrables de l'étape 1 (tableau plus bas).
+**Étape 1 · Pré-production : VALIDÉE le 7 déc. 2026** (livrables dans `docs/`, tableau plus bas).
+
+**Étape en cours : 2 · Tranche verticale (version 0.2.0).** On met le jeu en règle (`docs/JURIDIQUE.md`), on installe le suivi des bugs et le protocole de test avec des joueurs extérieurs. Le gel des nouvelles fonctionnalités continue jusqu'à la version 0.2.0.
+
+**Ensuite : 3 · Production.** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9). Toute autre idée : ticket `idée`.
 
 ## Les 8 étapes d'un studio, de l'idée à la distribution
 
@@ -73,28 +77,33 @@ Pas encore là : objectif de performance mesuré, traduction (le jeu n'existe qu
 
 Chaque étape a ses tickets, avec l'étiquette de l'étape. Une étape ne s'ouvre que quand Tim a validé la précédente.
 
-### Étape 1 · Pré-production (EN COURS)
+### Étape 1 · Pré-production (VALIDÉE le 7 déc. 2026)
 
-| Livrable | Qui fait | Qui valide | Ticket |
+| Livrable | Document | Statut | Ticket |
 |---|---|---|---|
-| 1. Décisions de concept : public cible, plateforme de sortie, modèle économique, piliers révisés (vrais noms ou monde fictif, 3D, place du mode Cartes) | Tim décide, Claude prépare les options | Tim | #304 |
-| 2. GDD vivant dans le dépôt (`docs/GDD.md`) : règles de chaque système tels qu'ils sont, et ce qu'ils doivent devenir | Claude (Tim) | Tim | #305 |
-| 3. Périmètre de la 1.0 : liste fermée des fonctionnalités, ce qui est gardé, coupé ou reporté après la sortie | Tim, à partir du GDD | Tim | #306 |
-| 4. Juridique : licences, marques, données personnelles, et ce qu'il faut changer avant de distribuer | Claude prépare, Tim décide | Tim | #307 |
-| 5. Bible artistique et sonore (`docs/DIRECTION-ARTISTIQUE.md`) | Claude (Tim) | Tim | #308 |
-| 6. Plan de production : jalons Alpha, Bêta, 1.0 avec dates, numéros de version | Tim et Claude | Tim | #309 |
+| 1. Décisions de concept : public cible, plateforme de sortie, modèle économique, piliers révisés (vrais noms ou monde fictif, 3D, place du mode Cartes) | `docs/CONCEPT.md` | ✓ validé | #304 |
+| 2. GDD vivant dans le dépôt (`docs/GDD.md`) : règles de chaque système tels qu'ils sont, et ce qu'ils doivent devenir | `docs/GDD.md` | ✓ validé | #305 |
+| 3. Périmètre de la 1.0 : liste fermée des fonctionnalités, ce qui est gardé, coupé ou reporté après la sortie | `docs/PERIMETRE-1.0.md` | ✓ validé | #306 |
+| 4. Juridique : licences, marques, données personnelles, et ce qu'il faut changer avant de distribuer | `docs/JURIDIQUE.md`, `docs/CONFIDENTIALITE.md` | ✓ validé | #307 |
+| 5. Bible artistique et sonore (`docs/DIRECTION-ARTISTIQUE.md`) | `docs/DIRECTION-ARTISTIQUE.md` | ✓ validé | #308 |
+| 6. Plan de production : jalons Alpha, Bêta, 1.0 avec dates, numéros de version | `docs/PLAN-PRODUCTION.md` | ✓ validé | #309 |
 
-### Étape 2 · Tranche verticale et tests extérieurs (ouvre après la porte 1)
+### Étape 2 · Tranche verticale (EN COURS, version 0.2.0)
 
-Ticket #310. Protocole de test avec 5 joueurs extérieurs (Charlo), corrections de ce qui bloque la compréhension, mise en place du suivi des bugs (étiquette `bug`, modèle de ticket).
+| Tâche | Ticket |
+|---|---|
+| Conformité juridique (P1) : monde inventé seul, livrées inventées, voitures renommées, mention « non affilié », accord avant le jeu en ligne, licences des polices | #313, #314 |
+| Suivi des bugs : étiquette `bug`, modèles de tickets | #310 |
+| Protocole de test avec des joueurs extérieurs (`docs/TESTS-JOUEURS.md`) ; la première session se fait pendant la production, avant 0.3.0 | #310 |
+| Numéro de version affiché dans le jeu, étiquette `v0.2.0` | #315 |
 
-### Étapes 3 et suivantes
+### Étape 3 · Production (après 0.2.0)
 
-Les tickets seront écrits à partir du périmètre validé : rien n'est développé s'il n'est pas dans le périmètre.
+Seulement les lignes P1 à P9 de `docs/PERIMETRE-1.0.md`, dans l'ordre du `docs/PLAN-PRODUCTION.md`. Les étapes 4 (Alpha, 0.5.0), 5 (Bêta, 0.9.0), 6 (Version finale) et 7 (Sortie, 1.0.0) ont leurs dates et leurs portes dans le plan.
 
 ## Gel des fonctionnalités (règle obligatoire)
 
-Tant que la porte de l'étape 1 n'est pas validée par Tim :
+Jusqu'à la version 0.2.0 (fin de l'étape 2) :
 
 **Autorisé**
 - Corriger un bug (ouvrir un ticket `bug` d'abord).
@@ -107,7 +116,7 @@ Tant que la porte de l'étape 1 n'est pas validée par Tim :
 - Les « finitions » qui ajoutent quelque chose de nouveau.
 - Une PR de nouvelle fonctionnalité déjà ouverte repasse en **brouillon** et attend que le périmètre la garde (par exemple Base Camp, #294).
 
-Si quelqu'un (Tim compris) demande une nouvelle fonctionnalité pendant le gel : l'écrire dans un ticket avec l'étiquette `idée`, sans la développer. Les idées seront triées au moment du périmètre. Seul Tim peut lever le gel, par un commentaire sur la consigne #312 ou dans ce document.
+Si quelqu'un (Tim compris) demande une nouvelle fonctionnalité pendant le gel : l'écrire dans un ticket avec l'étiquette `idée`, sans la développer. Les idées seront triées au moment du périmètre. Après 0.2.0, le gel est levé seulement pour les lignes du périmètre. Seul Tim (ou Claude sur sa délégation écrite du 7 déc.) change l'étape en cours ou le périmètre, par un commentaire sur la consigne #312 ou dans ce document.
 
 ## Rôles
 

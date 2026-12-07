@@ -1,0 +1,74 @@
+# Bible artistique et sonore de RL Manager (livrable 5 de la pré-production, ticket #308)
+
+Validée le 7 décembre 2026 par Claude, sur délégation de Tim. Elle écrit ce qui a été choisi au fil des PR (style « Overtime Grid » du 6 déc., menus façon Carrière, match 3D) pour que tout nouvel écran, son ou image reste dans le même style.
+Captures de référence : `captures/` (menus-*.jpg, match-*.png) et les captures comparées sur chaque PR (`tests/captures.js`).
+
+## 1. L'intention
+
+**Une régie de diffusion e-sport, la nuit.** Fond très sombre, lumières néon qui viennent de l'arène, chiffres nets comme un habillage TV. Le joueur est un manager dans sa salle de contrôle, pas dans un tableur.
+
+Trois mots : **broadcast, lisible, nerveux.**
+
+À éviter : copier l'apparence, les logos, les polices ou les menus d'un jeu ou d'une compétition existants (voir `docs/JURIDIQUE.md`). On s'inspire d'une *structure* (hub central, rubriques, liste + aperçu), jamais d'un *habillage*.
+
+## 2. Couleurs (`css/commun.css`, `:root`)
+
+| Rôle | Variable | Valeur |
+|---|---|---|
+| Fond | `--bg` | `#080b11` |
+| Surfaces, de la plus basse à la plus haute | `--s1` à `--s4` | `#0f141d`, `#151c28`, `#1d2635`, `#263145` |
+| Traits | `--line` | `#243044` |
+| Texte / texte secondaire | `--ink` / `--mute` | `#eef3fa` / `#8e9bb1` |
+| Bleu (équipe bleue, action principale) | `--blue` | `#2f80ff` |
+| Orange (équipe orange, accent du club) | `--org`, `--club` | `#ff8a1f` |
+| Réussite / échec / attention | `--good` / `--bad` / `--warn` | `#2fd17c` / `#ff4d6a` / `#ffc53d` |
+
+Règles :
+- **Jamais de couleur écrite en dur dans un composant** : toujours une variable.
+- Les couleurs du club du joueur remplacent `--club` / `--club2` : l'interface prend les couleurs de son équipe.
+- Un statut = **couleur + icône + mot**, jamais la couleur seule (daltonisme).
+- Contraste du texte au moins 4,5:1 (vérifié par l'audit `AUDIT=1 node tests/captures.js`).
+
+## 3. Typographie (`css/polices/`, licence SIL OFL)
+
+- **Titres, chiffres, onglets : Chakra Petch** (500, 700), variable `--f-titre`. Anguleuse, technique.
+- **Texte : Barlow** (400, 500, 600), variable `--f-texte`. Étroite, très lisible en petit.
+- Polices embarquées : le jeu ne dépend pas d'Internet. Taille de texte au moins 14 px ; chiffres tabulaires dans les tableaux.
+
+## 4. Mise en page et composants
+
+- **5 rubriques en onglets** en haut (Bureau, Équipe, Mercato, Saison, Club), sous-onglets en dessous ; raccourcis 1–5, Q/E, Échap.
+- **Gabarit « liste + aperçu »** (classes `.rx`, `.rx-t`, `.rx-ap`) : liste à gauche, aperçu de l'élément choisi à droite, fiche complète en fenêtre. Trois couches d'information : coup d'œil, aperçu, fiche.
+- **Un seul bouton d'action principal par écran.**
+- Cartes (`.card`), indicateurs (`.kpis`), étiquettes (`.tag`), icônes `ic()` dessinées par le jeu.
+- Écussons des clubs dessinés par le jeu (`js/commun/ecussons.js`), visages dessinés (`js/commun/visages.js`) : jamais de logo ni de photo réels.
+- Responsive : vérifier à 1280×720, 1440×900, 1920×1080 et 390 px de large (téléphone).
+
+## 5. Mouvement
+
+- 4 durées : 120, 200, 300, 400 ms. Entrée décélérée `cubic-bezier(0,0,.2,1)`, sortie accélérée `cubic-bezier(.3,0,1,.3)`.
+- Cascades de 30 à 50 ms, 500 ms au total au maximum. On n'anime que `transform` et `opacity`.
+- `prefers-reduced-motion` coupe les animations à la racine.
+- Chaque clic a un retour visuel et sonore (#295) ; pas de double-clic accidentel.
+
+## 6. Le match en 3D
+
+- **Même réalisme que le sport réel, sans rien copier** : arène, voitures et ballon dessinés pour le jeu (carrosseries originales, noms de voitures inventés), lignes lumineuses, reflets, projecteurs, fumée, ombres de contact.
+- Lisibilité d'abord : équipe bleue / équipe orange, ballon toujours visible, caméra derrière la voiture par défaut, vue TV au choix, fondu au noir pour les coupes (jamais de téléportation).
+- Mécaniques visibles (aériens, wall drive, flicks, démos) seulement quand le moteur les décide : le spectacle ne change jamais un résultat.
+- Qualité adaptative : sous 38 images/s, les effets coûteux se coupent d'eux-mêmes.
+- Panneaux de l'arène : noms inventés (« PRO LEAGUE », sponsors inventés), jamais de vraie compétition ni de vraie marque.
+
+## 7. Son
+
+- **Ambiance** : foule, moteurs, boost, touches de ballon, démos, explosions de but, bips du coup d'envoi.
+- **Commentaire** : répliques écrites par nous, dans le ton d'un commentateur e-sport français (énergique, précis, jamais insultant) ; voix pré-enregistrées avec un modèle libre (`medias/voix/CREDITS.md`). **Jamais la voix ni les phrases d'un vrai commentateur.**
+- **Musique de menu** : 5 styles (électro, hip-hop, lo-fi, rock, synthwave), licence CC0 (`medias/musique/CREDITS.md`), volume harmonisé.
+- Volumes harmonisés (musique −15 LUFS, voix −16 LUFS) ; son, musique et voix réglables séparément dans les Paramètres.
+- Tout nouveau son : une licence qui permet la vente, une ligne dans le `CREDITS.md` de son dossier.
+
+## 8. Ton des textes
+
+- Français clair. Le jeu **vouvoie** le joueur partout (tutoriel, messages du staff, propriétaire) : garder le vouvoiement.
+- Des phrases complètes, pas de jargon de programmeur ; le vocabulaire e-sport (rotation, boost, kickoff, Major) est gardé parce que le public le connaît.
+- Un texte = une ligne dans les fichiers de langue (à partir de P2, `docs/PERIMETRE-1.0.md`).
