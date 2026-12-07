@@ -48,7 +48,7 @@ function renderSetup(){
       <div class="row crea-nav">${sg?'':`<button type="button" class="btn g" data-a="crea" data-v="3">← Retour</button>`}<span class="sp"></span>${sg?`<button class="go" type="submit" style="justify-content:center">Commencer la carrière ${ic('arrow',18)}</button>`:`<button type="button" class="go" data-a="creaSign">${ic('star',18)} Signer le contrat</button>`}</div>
       <input type="hidden" id="sconf" value="${conf}"></form>`}
   $('#app').innerHTML=`<div class="accueil sous crea"><div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div><div class="acc-titre" aria-hidden="true">CARRIÈRE</div>
-  <div class="crea-box setup" data-k="${k}"><div class="row"><span class="acc-logo" style="font-size:15px">RL<b>MANAGER</b></span><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button>${gearBtn(1)}</div>${etapes}<div class="crea-corps">${body}</div></div></div>`;
+  <div class="crea-box setup" data-k="${k}"><div class="row"><span class="acc-logo" style="font-size:15px">${NOM_LOGO}</span><span class="sp"></span><button type="button" class="btn g s" data-a="menu" data-v="main">${ic('home',16)} Menu</button>${gearBtn(1)}</div>${etapes}<div class="crea-corps">${body}</div></div></div>`;
   const lg=$('#cnlog');if(lg)lg.scrollTop=lg.scrollHeight;
   sizeCanvas();startDemo();
 }
@@ -90,7 +90,7 @@ function renderMenu(){
   const nom=esc(PROF.ps||(u&&S.man)||tx('acc.manager')),m=PROF.w+PROF.l;
   $('#app').innerHTML=`<div class="accueil">${fond}
   <div class="acc-titre" aria-hidden="true">${tx('acc.titre.jouer')}</div>
-  <div class="acc-haut"><span class="acc-logo">RL<b>MANAGER</b></span></div>
+  <div class="acc-haut"><span class="acc-logo">${NOM_LOGO}</span></div>
   <nav class="tuiles" aria-label="${tx('acc.menu')}">
     ${tuile('t-car big',TUART.car,u?tx('acc.car.cont'):tx('acc.car'),carSous,'data-a="menu" data-v=""',u?`<span class="tu-badge on">${tx('acc.encours')}</span>`:'')}
     ${tuile('t-multi',TUART.multi,tx('acc.multi'),tx('acc.multi.d'),'data-a="menu" data-v="multi"',`<span class="tu-badge">${tx('acc.apercu')}</span>`)}

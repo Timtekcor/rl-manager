@@ -27,7 +27,7 @@ function credHtml(){
   const lic=k=>k?`<button type="button" class="btn g s" data-a="credLic" data-v="${k}" aria-label="${tx('cred.licence.aria')}">${tx('cred.licence')}</button>`:'';
   const bloc=([titre,L])=>`<div><div class="small mute" style="margin-bottom:6px">${titre}</div><div class="opt-g">${L.map(([n,a,l,k,src])=>`<div class="opt-l"><div><b>${esc(n)}</b><span>${esc(a)} · ${esc(l)}${src?' · '+esc(src):''}</span></div>${lic(k)}</div>`).join('')}</div></div>`;
   return `<div class="cred">
-  <div class="opt-g"><div class="opt-l"><div><b>RL Manager · version ${VERSION}</b><span>${tx('cred.equipe')}</span></div></div>
+  <div class="opt-g"><div class="opt-l"><div><b>${NOM_JEU} · version ${VERSION}</b><span>${tx('cred.equipe')}</span></div></div>
   <div class="opt-l"><div><b>${tx('cred.indep')}</b><span>${tx('cred.indep.d')}</span></div></div></div>
   ${CREDITS().map(bloc).join('')}
   <div><div class="small mute" style="margin-bottom:6px">${tx('cred.vie')}</div><div class="opt-g"><div class="opt-l"><div><b>${tx('cred.rien')}</b><span>${tx('cred.rien.d')}</span></div><button type="button" class="btn g s" data-a="credPriv">${tx('cred.details')}</button></div></div></div>
