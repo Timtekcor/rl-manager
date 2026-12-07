@@ -75,7 +75,7 @@ function weekly(){
     if(mine){
       const foc=S.focus[p.id];
       for(const [k,,g] of ATTR){let rate=0;for(const d of plan)rate+=ACT[d][g];const sf=g==='m'?.7+assist/20*.6:g==='j'?.7+(coach+analyst)/40*.6:.8+psy/20*.4;const ff=foc===k?2.2:foc===g?1.5:1;
-        p.a[k]=clamp(p.a[k]+.02*rate*ageF*gapF*proF*sf*ff*(.6+rnd()*.8),1,20)}
+        p.a[k]=clamp(p.a[k]+.02*rate*ageF*gapF*proF*sf*ff*(1+instNiv('ent')*.08)*(.6+rnd()*.8),1,20)}
       let f=plan.reduce((s,d)=>s+ACT[d].f,0)*(1.25-p.a.end/20*.5)*(1.1-psy/20*.3);if(info.ev)f+=6;
       p.fat=clamp(p.fat+f*.4-6,0,100);
       p.mor=clamp(p.mor+(62-p.mor)*.12+(p.fat>75?-4:0)+(cnt.repos||0)*.6+(cnt.stream||0)*.4+psy/20*1.5+(u.starters.includes(p.id)?0:(p.amb>13?-1.5:0)),5,100);
@@ -86,12 +86,12 @@ function weekly(){
   const sc=cnt.scrim||0;const ids=u.roster;for(const a of ids)for(const b of ids)if(a<b){const add=sc*2.2*(.7+coach/20*.6)*(u.starters.includes(a)&&u.starters.includes(b)?1:.6);const c=clamp((pl(a).chem[b]??15)+add,0,100);pl(a).chem[b]=c;pl(b).chem[a]=c}
   for(const t of Object.values(S.teams))if(t.id!==S.user)for(const a of t.starters)for(const b of t.starters)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+1.2,0,100);
   // finances
-  const wages=u.roster.reduce((s,id)=>s+pl(id).ct.sal,0)/4.33;const sw=staffList().reduce((s,x)=>s+x.sal,0)/4.33;const spons=SPONS(u.rep);const stream=(cnt.stream||0)*u.roster.reduce((s,id)=>s+pl(id).pop*7,0);
-  const fr=FRAIS(u.rep);S.budget+=spons+stream-wages-sw-fr;finLog('Sponsors',spons);finLog('Frais du club',-fr);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
+  const wages=Math.round(u.roster.reduce((s,id)=>s+pl(id).ct.sal,0)/4.33);const sw=Math.round(staffList().reduce((s,x)=>s+x.sal,0)/4.33);/* argent en euros entiers */const spons=SPONS(u.rep);const stream=Math.round((cnt.stream||0)*u.roster.reduce((s,id)=>s+pl(id).pop*7,0)*(1+instNiv('str')*.15)),merch=instNiv('str')*250,entr=instEntretien();
+  const fr=FRAIS(u.rep);S.budget+=spons+stream+merch-wages-sw-fr-entr;if(merch)finLog('Produits dérivés',merch);if(entr)finLog('Entretien des installations',-entr);finLog('Sponsors',spons);finLog('Frais du club',-fr);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
   S.fin.hist.push({s:S.season,w:S.week,b:Math.round(S.budget)});if(S.fin.hist.length>63)S.fin.hist.shift();
   if(S.budget<0){S.board.conf=clamp(S.board.conf-4,0,100);if(S.week%3===0)newsAdd('Trésorerie dans le rouge','Le propriétaire s’inquiète du solde négatif. Réduisez la masse salariale ou vendez un joueur.')}
   // scouting
-  const j=scoutJudge();for(const pid of S.watch){if(!S.players[pid])continue;S.know[pid]=clamp((S.know[pid]||0)+8+j*.9,0,100)}
+  const j=scoutJudge();for(const pid of S.watch){if(!S.players[pid])continue;S.know[pid]=clamp((S.know[pid]||0)+8+j*.9+instNiv('ana')*3,0,100)}
   for(const sid of u.staff.scouts){const s=S.staff[sid];if(!s.reg)continue;const pool=Object.values(S.players).filter(p=>p.region===s.reg&&p.team!==S.user&&(S.know[p.id]||0)<70);for(let i=0;i<5&&pool.length;i++){const p=pool.splice(Math.floor(rnd()*pool.length),1)[0];S.know[p.id]=clamp((S.know[p.id]||0)+12+s.judge,0,100)}}
   if(S.week===14){const ex=u.roster.map(pl).filter(p=>p.ct.end<=S.season);if(ex.length)newsAdd('Contrats en fin de saison',`${ex.map(p=>p.name).join(', ')} ${ex.length>1?'arrivent':'arrive'} en fin de contrat à la fin de la saison. Prolongez depuis la fiche du joueur.`)}
   if(info.merc)aiMarket();
@@ -142,7 +142,7 @@ function newSeason(){
   newsAdd(`Saison ${S.season} : nouvel objectif`,`Le propriétaire attend : « ${S.board.obj.text} ». Le mercato d’intersaison est ouvert pendant deux semaines.`);
 }
 function fillAI(t){while(t.roster.length<3){let b=Object.values(S.players).filter(x=>!x.team&&x.region===t.region).sort((x,y)=>ovr(y)-ovr(x))[0];if(!b){b=genPlayer(t.region,.35+rnd()*.3,ri(17,21));b.pop=popOf(b)}sign(b,t,ask(b),S.season+1)}}
-function ensureRoster(){const u=U();while(u.roster.length<3){const p=genPlayer(u.region,.3+rnd()*.25,ri(16,18));p.pop=popOf(p);sign(p,u,Math.max(600,ask(p)),S.season+1);S.know[p.id]=100;newsAdd(`L’académie promeut ${p.name}`,`Il manquait des joueurs pour aligner un trio : ${p.name} (${p.age} ans) monte de l’académie avec un petit contrat.`)}fixStarters(u)}
+function ensureRoster(){const u=U();while(u.roster.length<3){const p=genPlayer(u.region,.3+rnd()*.25+instNiv('aca')*.04,ri(16,18));p.pop=popOf(p);sign(p,u,Math.max(600,ask(p)),S.season+1);S.know[p.id]=100;newsAdd(`L’académie promeut ${p.name}`,`Il manquait des joueurs pour aligner un trio : ${p.name} (${p.age} ans) monte de l’académie avec un petit contrat.`)}fixStarters(u)}
 /* Objectif de saison (#225) : choisi selon le rang RÉEL du club dans sa région (note du trio), pas sa réputation,
    et selon les places qualificatives (QUOTA). Échelle de 0 à 6 ; mesuré sur 64 saisons simulées, un club qui joue
    à son niveau remplit son objectif environ 2 fois sur 3. */
