@@ -2,6 +2,8 @@
 
 RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Le jeu tient dans `index.html` (squelette), `css/` et `js/` rangé par parties (`commun/`, `moteur/`, `carriere/`, `spectacle/`, `ecrans/`, `cartes/`, puis `demarrage.js`), sans build : des scripts classiques chargés dans l'ordre par `index.html` (pas de modules ES, pour que le jeu s'ouvre aussi en double-cliquant `index.html`). Le moteur de match est dans `js/moteur/`, l'économie dans `js/carriere/economie.js` (et `weekly`, `newSeason`, `aiMarket` dans `js/carriere/semaine.js`). L'ordre des scripts dans `index.html` compte : un nouveau fichier s'ajoute à sa place dans la liste.
 
+Avant une tâche, lire `docs/ORGANISATION.md` : il dit à quelle partie du jeu elle appartient, qui en décide et les règles de dépendance entre parties.
+
 ## Qui décide
 
 - **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`, sauf les pull requests de charlotrp22-ai et de Timtekcor (donc aussi celles que Claude ouvre au nom de Tim) prêtes (pas en brouillon) et sans conflit avec `main`, qui sont validées et fusionnées automatiquement (`.github/workflows/fusion-auto.yml`, hors changements de `.github/`, et seulement si le « Test du jeu » est vert). Une PR qui touche au moteur de match ou à l'économie (zones listées dans `.github/scripts/zones-sensibles.js`) reçoit l'étiquette `majeur` et attend Tim (contrôle fait sur les PR de charlotrp22-ai ; pour retenir une PR de Tim, laisse-la en brouillon ou mets-lui `majeur`).
