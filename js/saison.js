@@ -29,7 +29,7 @@ function startEvent(info){
     if(!S.event.br.rounds[0].some(m=>m.a===S.user||m.b===S.user)){simAll(S.event.br,lan);finishEvent(true)}
   }else{
     const q=qualified(type);const br=makeBracket(q,type);S.event={type,name,lan,br,done:false};
-    if(!q.includes(S.user)){simAll(br,lan);finishEvent(true);newsAdd(`Pas de ${name} cette fois`,`${U().name} n’est pas qualifiée pour le ${name}. Vous pouvez suivre les résultats dans l’onglet Compétition.`)}
+    if(!q.includes(S.user)){simAll(br,lan);finishEvent(true);newsMonde(`Pas de ${name} cette fois`,`${U().name} n’est pas qualifiée pour le ${name}. Vous pouvez suivre les résultats dans l’onglet Compétition.`)}
     else newsAdd(`Qualifiés pour le ${name} !`,`${U().name} fait partie des 16 meilleures équipes du monde pour ce ${name}. La pression d’une LAN pèse sur le sang-froid de vos joueurs.`);
   }
   bilanDebut();
@@ -108,8 +108,8 @@ function aiMarket(){
   for(const t of Object.values(S.teams)){if(t.id===S.user)continue;
     const fa=fas().filter(p=>p.region===t.region&&ask(p)*4.33*20<t.budget);
     if(t.roster.length<3){const best=fa.sort((a,b)=>ovr(b)-ovr(a))[0];if(best)sign(best,t,ask(best),S.season+ri(0,1));continue}
-    if(rnd()<.3){const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const best=fa.sort((a,b)=>ovr(b)-ovr(a))[0];if(best&&ovr(best)>ovr(weak)+4){release(weak);sign(best,t,ask(best),S.season+ri(0,1));if(ovr(best)>=74)newsAdd(`${t.name} recrute ${best.name}`,`${best.name} (${best.age} ans) remplace ${weak.name}.`)}}
-    if(rnd()<.08){const src=Object.values(S.teams).filter(o=>o.id!==t.id&&o.id!==S.user&&o.region===t.region&&o.rep<t.rep);const o=pick(src);if(o){const star=o.roster.map(pl).sort((a,b)=>ovr(b)-ovr(a))[0];const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const fee=value(star);if(star&&ovr(star)>ovr(weak)+5&&t.budget>fee){t.budget-=fee;o.budget+=fee;release(weak);sign(star,t,ask(star),S.season+ri(1,2));newsAdd(`Transfert : ${star.name} rejoint ${t.name}`,`${o.name} cède son joueur pour ${eur(fee)}.`)}}}
+    if(rnd()<.3){const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const best=fa.sort((a,b)=>ovr(b)-ovr(a))[0];if(best&&ovr(best)>ovr(weak)+4){release(weak);sign(best,t,ask(best),S.season+ri(0,1));if(ovr(best)>=74)newsMonde(`${t.name} recrute ${best.name}`,`${best.name} (${best.age} ans) remplace ${weak.name}.`)}}
+    if(rnd()<.08){const src=Object.values(S.teams).filter(o=>o.id!==t.id&&o.id!==S.user&&o.region===t.region&&o.rep<t.rep);const o=pick(src);if(o){const star=o.roster.map(pl).sort((a,b)=>ovr(b)-ovr(a))[0];const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const fee=value(star);if(star&&ovr(star)>ovr(weak)+5&&t.budget>fee){t.budget-=fee;o.budget+=fee;release(weak);sign(star,t,ask(star),S.season+ri(1,2));newsMonde(`Transfert : ${star.name} rejoint ${t.name}`,`${o.name} cède son joueur pour ${eur(fee)}.`)}}}
     fillAI(t);
   }
   const u=U();if(rnd()<.45&&u.roster.length){const p=u.roster.map(pl).sort((a,b)=>value(b)-value(a))[0];const buyers=Object.values(S.teams).filter(t=>t.id!==S.user&&t.rep>u.rep&&t.budget>value(p));if(buyers.length&&ovr(p)>teamOvr(pick(buyers))-6){const b=pick(buyers);const fee=Math.round(value(p)*(.9+rnd()*.5)/1000)*1000;newsAdd(`Offre de ${b.name} pour ${p.name}`,`${b.name} propose ${eur(fee)} pour ${p.name}. Le joueur serait tenté par ce projet.`,{type:'offer',pid:p.id,from:b.id,fee})}}
