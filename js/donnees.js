@@ -133,7 +133,9 @@ function fixStarters(t){t.starters=t.starters.filter(id=>t.roster.includes(id));
 const teamOvr=t=>Math.round(avg(t.starters.map(id=>ovr(pl(id),t.role[id]))));
 function trioSyn(t){const ids=t.starters;if(ids.length<3)return 0;const pr=[[0,1],[0,2],[1,2]].map(([i,j])=>pl(ids[i]).chem[ids[j]]??15);const roles=ids.map(id=>t.role[id]||pl(id).role);const d=new Set(roles).size;let s=avg(pr)*.75+(d===3?12:d===2?4:-10)+avg(ids.map(id=>pl(id).a.com))*1.1;if(!roles.includes('AN')&&!roles.includes('PO'))s-=7;return Math.round(clamp(s,0,100))}
 function defTac(){return {tempo:1,press:1,boost:1,style:pick(['pass','solo','mix','aer','long']),demo:ri(0,2),kick:'std'}}
-function newsAdd(title,body,act){S.inbox.unshift({id:'m'+(S.nid++),s:S.season,w:S.week,title,body,read:false,act:act||null});if(S.inbox.length>80)S.inbox.length=80}
+function newsAdd(title,body,act){S.inbox.unshift({id:'m'+(S.nid++),s:S.season,w:Math.min(S.week,CAL.length-1),title,body,read:false,act:act||null});if(S.inbox.length>80)S.inbox.length=80}
+/* Actu du monde (#231) : mercato des autres clubs, résultats lointains. Rangée à part, déjà lue : elle ne gonfle plus le compteur de messages. */
+function newsMonde(title,body){newsAdd(title,body);const m=S.inbox[0];m.read=true;m.monde=true}
 function staffOf(role){const t=U();const id=t.staff[role];return id?S.staff[id]:null}
 const skillOf=r=>{const s=staffOf(r);return s?s.skill:4};
 function scoutJudge(){const sc=U().staff.scouts.map(id=>S.staff[id]);return sc.length?Math.max(...sc.map(s=>s.judge)):5}
