@@ -47,3 +47,12 @@ function amisAdd(raw){const p=raw.trim(),k=p.toLowerCase();if(!psOk(p)){toast(PS
   if(AMIS.some(f=>f.ps.toLowerCase()===k)){toast(`${p} est déjà dans vos amis.`);return}
   if(AMIS.length>=50){toast('50 amis au maximum.');return}
   AMIS.push({ps:p,t:Date.now()});AMIS.sort((a,b)=>a.ps.localeCompare(b.ps));amisSave();amisW();$('#amisq').focus();toast(`${p} ajouté à vos amis.`)}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  profModal:()=>profModal(),
+  amisTog:()=>{UI.amis=!UI.amis;amisW();if(UI.amis)$('#amisq').focus()},
+  amisDel:({v})=>{const i=AMIS.findIndex(f=>f.ps===v);if(i>=0){AMIS.splice(i,1);amisSave();amisW()}},
+  profCrest:({v})=>{if(!S||!S.user)return;S.ck=v||null;save();if($('#modal').innerHTML){profModal();if(!UI.menu&&UI.tab!=='match')render()}else render()},
+  profLogo:({v})=>{PROF.logo=+v;profSave();if($('#modal').innerHTML){profModal();if(!UI.menu&&S&&S.user&&UI.tab!=='match')render()}else render()}
+});

@@ -37,3 +37,12 @@ function doOffer(id,renew){const p=pl(id),u=U();const sal=+$('#nsal').value||0,d
 function teamModal(id){const t=team(id);modal(`<div class="mhead" style="--mc:${t.col[0]}">${crest(t,72)}<div style="flex:1"><h2 style="font-size:30px">${esc(t.name)}</h2><div class="small" style="opacity:.85">${REG[t.region].n} · réputation ${t.rep} · ${t.pts.ss} points</div></div><button class="btn g s" data-a="close">Fermer</button></div>
   <div class="mbody"><div class="pcards">${t.roster.map(pl).map(p=>`<div class="pcard" data-a="player" data-id="${p.id}"><div class="top" style="background:linear-gradient(135deg,${t.col[0]},#121925 75%)">${pface(p,60)}<div><div class="nm">${esc(p.name)}</div><div class="tiny">${p.age} ans · ${p.nat}${t.starters.includes(p.id)?'':' · remplaçant'}</div><div style="margin-top:4px">${roleTag(p.role)}</div></div>${obHtml(p,true,t.id===S.user)}</div></div>`).join('')}</div>
   <p class="small mute" style="margin-top:12px">Tendance tactique : ${TACO.style.find(x=>x[0]===t.tac.style)[1].toLowerCase()}, démos ${TACO.demo[t.tac.demo][1].toLowerCase()}.</p></div>`)}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  player:({id})=>playerModal(id),
+  teamv:({id})=>teamModal(id),
+  face:({id})=>faceModal(id),
+  faceReset:({id})=>{if(S.look)delete S.look[id];save();render();faceModal(id)},
+  faceImgDel:async({id})=>{await FACES.del(id);render();faceModal(id)}
+});

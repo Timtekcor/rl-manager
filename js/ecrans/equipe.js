@@ -100,3 +100,27 @@ function vStaff(){const u=U();const cur=['coach','assistant','analyst','psy'];
   <div class="row" style="margin:22px 0 10px"><div class="ctag">Marché du staff</div></div>
   <div class="bf">${[['tous','Tous'],...Object.entries(STAFFR)].map(([k,n])=>`<button class="${f===k?'on':''}" data-a="stF" data-v="${k}">${n}<span>${Object.values(S.staff).filter(s=>!s.team&&(k==='tous'||s.role===k)).length}</span></button>`).join('')}</div>
   <div class="rx"><div class="card scroll rx-t"><table><tr><th>Nom</th><th>Rôle</th><th class="num">Compétence</th><th class="num">Jugement</th><th class="num">Salaire</th><th class="num hide-s">Âge</th></tr>${market.map(s=>`<tr class="click ${s.id===UI.stSel?'sel':''}" data-a="stSel" data-id="${s.id}"><td><div class="pc">${face(s.id,null,30)}<span class="pn">${esc(s.name)}</span></div></td><td>${STAFFR[s.role]}</td><td class="num vn ${vc(s.skill)}">${s.skill}</td><td class="num">${s.role==='scout'?s.judge:''}</td><td class="num">${keur(s.sal)}</td><td class="num hide-s">${s.age}</td></tr>`).join('')}</table></div>${ap}</div>`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  stF:({v,el})=>{UI.stF=v;UI.stSel=null;render();const b=document.querySelector(".bf");if(b&&el.closest(".sx-poste"))b.scrollIntoView({block:"start",behavior:"smooth"})},
+  stSel:({id})=>{UI.stSel=id;render()},
+  gSel:({id})=>{UI.gSel=id;render();const el=document.querySelector(`.gx-l[data-id="${id}"]`);if(el)el.focus({preventScroll:true})},
+  trnPick:({id})=>trnModal(id),
+  trnGo:({id,v})=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
+      const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${TRN.fat}).`)},
+  releaseP:({id})=>{const p=pl(id),u=U();if(u.roster.length<=3){toast('Il faut au moins 3 joueurs. Recrutez avant de libérer.');return}const c=p.ct.sal*3;S.budget-=c;finLog(`Indemnité ${p.name}`,-c);release(p);modal('');save();render();toast(`${p.name} est libéré.`)},
+  swapIn:({id,v})=>swapIn(id,v),
+  pickF:({id,el})=>{const n=+el.dataset.n;S.picks=S.picks||{};if(!id){delete S.picks[n];save();render();return}const u=U();let l=(S.picks[n]&&S.picks[n].length===n?S.picks[n]:lineup(u,n,{})).filter(x=>u.roster.includes(x));
+      if(l.includes(id)){toast(n===1?'Choisissez un autre joueur pour le remplacer.':'Cliquez sur un autre joueur : il remplace le plus ancien choix.');return}l.push(id);while(l.length>n)l.shift();S.picks[n]=l;save();render()},
+  starter:({id})=>{const u=U();if(u.starters.includes(id)){u.starters=u.starters.filter(x=>x!==id)}else{if(u.starters.length>=3){toast('Retirez d’abord un titulaire.');return}const imp=u.starters.filter(x=>isImport(pl(x),u)).length;if(isImport(pl(id),u)&&imp>=1){toast('Un seul joueur importé autorisé parmi les titulaires.');return}u.starters.push(id)}save();render()},
+  tac:({v,el})=>{const u=U();const k=el.dataset.k;u.tac[k]=isNaN(+v)?v:+v;save();if(UI.tab==='match'){el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))}else render()},
+  preset:({v})=>{S.plan=PRESET[v].slice();save();render()},
+  upg:({a,id})=>{const p=pl(id),c=upgCost(p);if(!c)return;if(upgAttente(p)){toast(`${p.name} a déjà été amélioré cette saison : prochain palier à la saison ${S.season+1}.`);return}if(S.budget<c){toast(`Budget du club insuffisant : il faut ${keur(c)}.`);return}
+      const o=ovr(p,U().role[p.id]);S.budget-=c;finLog(`Amélioration de ${p.name}`,-c);upgApply(p,U().role[p.id]);p.upg=(p.upg||0)+1;p.upgS=S.season;
+      save();render();toast(`${p.name} passe de ${o} à ${ovr(p,U().role[p.id])} (palier ${p.upg}/${UPG.cost.length}).`)},
+  hire:({id})=>{const s=S.staff[id],u=U();if(s.role==='scout'){if(u.staff.scouts.length>=3){toast('3 recruteurs au maximum.');return}u.staff.scouts.push(id);s.reg=u.region}else{if(u.staff[s.role]){const o=S.staff[u.staff[s.role]];o.team=null}u.staff[s.role]=id}s.team=u.id;save();render();toast(`${s.name} rejoint le staff.`)},
+  fire:({id})=>{const s=S.staff[id],u=U();S.budget-=s.sal;finLog(`Départ de ${s.name}`,-s.sal);if(s.role==='scout')u.staff.scouts=u.staff.scouts.filter(x=>x!==id);else u.staff[s.role]=null;s.team=null;save();render()},
+  sqv:({v})=>{UI.sqv=v;render()},
+  gTab:({v})=>{UI.gTab=v;render()}
+});

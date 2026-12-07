@@ -111,3 +111,13 @@ function startDemo0(){const ts=Object.values(S.teams).filter(t=>t.region==='EU')
     rdFrame(c,now);DEMO.raf=requestAnimationFrame(lp)};
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){drawStatic();return}
   DEMO.raf=requestAnimationFrame(lp)}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  menu:({v})=>{SND.init();UI.menu=v||null;render()},
+  sreg:({v})=>{UI.setup.reg=v;UI.setup.tid=null;render()},
+  stid:({id})=>{UI.setup.tid=id;render()},
+  crea:({v})=>{SND.init();UI.setup.step=+v;render();window.scrollTo(0,0)},
+  creaAsk:({v})=>creaAsk(v),
+  creaSign:()=>{UI.setup.signed=1;try{SND.init();SND.tone(900,1400,.25,.15);setTimeout(()=>SND.tone(140,50,.25,.4),1300)}catch(_){}render()}
+});

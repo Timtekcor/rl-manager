@@ -22,3 +22,13 @@ function vMsg(){const L=msgListe(),nl=nonLus();
   return `${ph('Messages',`${S.inbox.length} messages · ${nl} non lu${nl>1?'s':''}`,nl?`<button class="btn g s" data-a="msgTousLus">Tout marquer comme lu</button>`:'')}
   <div class="bf" role="toolbar" aria-label="Filtrer les messages">${MSGF.map(([k,n])=>{const c=cpt(k);return c||k==='tous'?`<button class="${(UI.msgF||'tous')===k?'on':''}" data-a="msgF" data-v="${k}">${n}<span>${c}</span></button>`:''}).join('')}</div>
   <div class="boite"><div class="bl" role="listbox" aria-label="Messages">${L.map(ligne).join('')||'<p class="mute" style="padding:16px">Aucun message.</p>'}</div>${lect}</div>`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  msgVoir:({id})=>{msgOuvrir(id);allerA('msg')},
+  msgOpen:({id})=>{msgOuvrir(id);render();const el=document.querySelector(`.bl [data-id="${id}"]`);if(el)el.focus({preventScroll:true})},
+  msgF:({v})=>{UI.msgF=v;UI.msgSel=null;render()},
+  msgNonLu:({id})=>{const m=S.inbox.find(x=>x.id===id);if(m){m.read=false;save();render()}},
+  msgTousLus:()=>{S.inbox.forEach(m=>{m.read=true});save();render()},
+  read:({id})=>{const m=S.inbox.find(x=>x.id===id);if(m&&!m.read){m.read=true;save();render()}}
+});

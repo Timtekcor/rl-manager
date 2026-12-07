@@ -51,3 +51,13 @@ function vDealer(){const u=U(),cash=S.budget,ps=u.roster.map(pl),col=u.col||['#2
   ${(()=>{/* Concession façon Carrière (#166) : liste des voitures + aperçu de la voiture sélectionnée. */
     const vs=UI.vhSel!=null&&VEH[UI.vhSel]?UI.vhSel:0;
     return `<div class="rx" style="margin-top:14px"><div class="card scroll rx-t"><table><tr><th>Voiture</th><th class="hide-s">Type</th><th class="num">Prix</th><th class="num">Au volant</th></tr>${VEH.map((v,i)=>`<tr class="click ${i===vs?'sel':''}" data-a="vhSel" data-v="${i}"><td><span class="pn">${esc(v.n)}</span></td><td class="hide-s small mute">${esc(v.t)}</td><td class="num">${keur(v.prix)}</td><td class="num">${ps.filter(p=>p.vh===i).length||''}</td></tr>`).join('')}</table></div><div class="rx-ap card" style="--mc:${col[0]}">${card(VEH[vs],vs).replace(/^<div class="card" style="padding:14px">/,'<div>')}</div></div>`})()}`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  skinBuy:({id,v})=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
+  skSel:({id})=>{UI.skSel=id;render()},
+  vhSel:({v})=>{UI.vhSel=+v;render()},
+  skinEq:({id})=>{SH().eq=id||null;save();render()},
+  vehBuy:({id,v})=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(S.budget<c.prix){toast('Budget du club insuffisant.');return}S.budget-=c.prix;finLog(`Concession : ${c.n} pour ${p.name}`,-c.prix);(p.vg||(p.vg=[])).push(i);p.vh=i;save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
+  vehEq:({id,v})=>{const p=pl(id),i=+v;if(!p||p.team!==S.user||!vehOwn(p,i))return;p.vh=i;save();render()}
+});
