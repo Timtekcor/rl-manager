@@ -78,29 +78,29 @@ function renderMenu(){
   if(!S)newWorld();
   if(UI.menu==='multi'){renderCartes();return}
   document.documentElement.style.setProperty('--club','#ff8a1f');
-  const back=`<button class="btn g" data-a="menu" data-v="main" style="justify-content:center">← Retour</button>`;
+  const back=`<button class="btn g" data-a="menu" data-v="main" style="justify-content:center">${tx('acc.retour')}</button>`;
   const fond=`<div class="acc-fond"><canvas id="cv"></canvas></div><div class="acc-voile"></div>`;
   if(UI.menu==='prof'||UI.menu==='opt'||UI.menu==='load'){
-    const box=UI.menu==='prof'?`<h2>Profil</h2>${profHtml()}${back}`:UI.menu==='opt'?`<h2>Paramètres</h2>${optHtml()}${back}`
-      :`<h2>Charger une partie</h2><p class="small mute" style="margin:0">Reprenez une carrière depuis un fichier de sauvegarde ou un code copié.</p><label class="btn" style="cursor:pointer;justify-content:center;min-height:48px">${ic('swap',18)} Choisir un fichier<input type="file" accept=".json,application/json,text/plain" data-loadfile style="display:none"></label><textarea id="imp" rows="4" style="width:100%;font-size:14px" placeholder="Ou collez ici un code de sauvegarde" aria-label="Code de sauvegarde"></textarea><button class="go" data-a="import" style="justify-content:center">Charger le code</button>${back}`;
-    $('#app').innerHTML=`<div class="accueil sous">${fond}<div class="acc-titre" aria-hidden="true">${UI.menu==='prof'?'PROFIL':UI.menu==='opt'?'RÉGLAGES':'CHARGER'}</div><div class="acc-panneau setup">${box}</div></div>`;
+    const box=UI.menu==='prof'?`<h2>${tx('acc.profil')}</h2>${profHtml()}${back}`:UI.menu==='opt'?`<h2>${tx('acc.parametres')}</h2>${optHtml()}${back}`
+      :`<h2>${tx('acc.charger')}</h2><p class="small mute" style="margin:0">${tx('acc.charger.d')}</p><label class="btn" style="cursor:pointer;justify-content:center;min-height:48px">${ic('swap',18)} ${tx('acc.fichier')}<input type="file" accept=".json,application/json,text/plain" data-loadfile style="display:none"></label><textarea id="imp" rows="4" style="width:100%;font-size:14px" placeholder="${tx('acc.code.ph')}" aria-label="${tx('acc.code.aria')}"></textarea><button class="go" data-a="import" style="justify-content:center">${tx('acc.code.btn')}</button>${back}`;
+    $('#app').innerHTML=`<div class="accueil sous">${fond}<div class="acc-titre" aria-hidden="true">${tx(UI.menu==='prof'?'acc.titre.prof':UI.menu==='opt'?'acc.titre.opt':'acc.titre.load')}</div><div class="acc-panneau setup">${box}</div></div>`;
     sizeCanvas();startDemo();return}
   const u=S&&S.user?U():null;
-  const carSous=u?`Reprendre avec ${esc(u.name)} · saison ${S.season}, semaine ${S.week+1}`:'Prenez un petit club et visez le Mondial';
-  const nom=esc(PROF.ps||(u&&S.man)||'Manager'),m=PROF.w+PROF.l;
+  const carSous=u?tx('acc.car.reprendre',{club:esc(u.name),s:S.season,w:S.week+1}):tx('acc.car.neuf');
+  const nom=esc(PROF.ps||(u&&S.man)||tx('acc.manager')),m=PROF.w+PROF.l;
   $('#app').innerHTML=`<div class="accueil">${fond}
-  <div class="acc-titre" aria-hidden="true">JOUER</div>
+  <div class="acc-titre" aria-hidden="true">${tx('acc.titre.jouer')}</div>
   <div class="acc-haut"><span class="acc-logo">RL<b>MANAGER</b></span></div>
-  <nav class="tuiles" aria-label="Menu principal">
-    ${tuile('t-car big',TUART.car,u?'Continuer la carrière':'Carrière',carSous,'data-a="menu" data-v=""',u?'<span class="tu-badge on">En cours</span>':'')}
-    ${tuile('t-multi',TUART.multi,'Multijoueur','Mode Cartes : packs, collection, divisions','data-a="menu" data-v="multi"',`<span class="tu-badge">Aperçu</span>`)}
-    ${tuile('t-load',TUART.load,'Charger une partie','Fichier ou code de sauvegarde','data-a="menu" data-v="load"')}
-    ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
-    ${tuile('t-opt',TUART.opt,'Paramètres','Son, graphismes, crédits','data-a="menu" data-v="opt"')}
+  <nav class="tuiles" aria-label="${tx('acc.menu')}">
+    ${tuile('t-car big',TUART.car,u?tx('acc.car.cont'):tx('acc.car'),carSous,'data-a="menu" data-v=""',u?`<span class="tu-badge on">${tx('acc.encours')}</span>`:'')}
+    ${tuile('t-multi',TUART.multi,tx('acc.multi'),tx('acc.multi.d'),'data-a="menu" data-v="multi"',`<span class="tu-badge">${tx('acc.apercu')}</span>`)}
+    ${tuile('t-load',TUART.load,tx('acc.charger'),tx('acc.load.d'),'data-a="menu" data-v="load"')}
+    ${tuile('t-prof',TUART.prof(),tx('acc.profil'),tx('acc.prof.d'),'data-a="menu" data-v="prof"')}
+    ${tuile('t-opt',TUART.opt,tx('acc.parametres'),tx('acc.opt.d'),'data-a="menu" data-v="opt"')}
   </nav>
-  <p class="acc-legal">Version ${VERSION} · Jeu indépendant, non affilié à Psyonix ni à Epic Games. Clubs et joueurs inventés.</p>
-  <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?`${PROF.w} V · ${PROF.l} D`:'Aucun match joué'}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
-  ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} Nouvelle saison prête</span>`}</div></div>`;
+  <p class="acc-legal">${tx('acc.legal',{v:VERSION})}</p>
+  <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?tx('acc.bilan',{w:PROF.w,l:PROF.l}):tx('acc.aucun')}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
+  ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} ${tx('acc.saisonprete')}</span>`}</div></div>`;
   sizeCanvas();startDemo();
 }
 /* la démo ne touche pas au tirage « seed » de la partie : l'accueil peut s'afficher pendant une carrière (#142) */
