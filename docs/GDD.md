@@ -52,7 +52,8 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - 6 réglages (`TACO` dans `js/ecrans/equipe.js`) : tempo, pression, boost (économe → voleur), style d'attaque (passing plays, solo, mixte, aérien, tirs de loin), démos, kickoff.
 - Chaque réglage a un coût en face de son gain (exemple : pression haute = récupération haute mais contres).
 - Pendant le match : consignes en direct (plan de jeu), remplacements.
-- État : **À finir** : l'effet de chaque réglage n'est pas mesuré ni montré au joueur après le match (« pourquoi j'ai perdu »).
+- Après chaque manche, « Pourquoi vous avez perdu / gagné » (`js/ecrans/pourquoi.js`, #317) : 3 raisons tirées des événements du moteur (trous de rotation, contre-attaques, démos et supériorité numérique, boost, duels, engagements, arrêts, possession), chacune avec le réglage de tactique concerné. Lecture seule : le match n'est pas changé.
+- État : **Fait** pour l'explication ; à affiner avec les tests joueurs.
 
 ## 6. Entraînement et progression
 
@@ -149,7 +150,6 @@ Presque un second jeu, façon Ultimate Team :
 
 - Clauses de contrat, agents, règle d'effectif régional (2 sur 3).
 - Burn-out et relations entre coéquipiers (le moral existe, pas les relations).
-- Explication claire de la défaite après le match (rotation ratée, boost volé, démo).
 - Méta qui change d'une saison à l'autre.
 
 Ces manques sont des candidats pour le périmètre de la 1.0 : ils servent directement les piliers, contrairement à plusieurs systèmes ajoutés (§13).
