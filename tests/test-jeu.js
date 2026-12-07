@@ -138,6 +138,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
         const sd = M.last.s[0];
         if (sd.sortis.length !== 1 || !sd.pl.some(x => x.p.id === entrant)) return 'le remplaçant n’est pas entré : ' + sd.sortis.length;
         if (!document.querySelector('#side').textContent.includes('entré')) return 'tableau de fin de manche sans le remplaçant';
+        if (document.querySelectorAll('#side .pq li').length !== 3) return 'pas 3 raisons « Pourquoi » après la manche (#317)';
         return 'ok';
       });
       if (r !== 'ok') throw new Error(r);
