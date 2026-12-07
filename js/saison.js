@@ -11,10 +11,10 @@ function places(br){const out={};br.rounds.forEach((r,i)=>{for(const m of r){con
 const plIdx=p=>p===1?0:p===2?1:p<=4?2:p<=8?3:4;
 const plTxt=p=>p===1?'Vainqueur':p===2?'Finaliste':p<=4?'Demi-finaliste':p<=8?'Quart de finaliste':'Top 16';
 function applyResults(br,type,name){const pls=places(br);for(const id in pls){const t=team(id),i=plIdx(pls[id]);t.pts.sp+=PTS[type][i];t.pts.ss+=PTS[type][i];const pr=PRIZE[type][i]*(isOpen(type)&&br.R===3?.6:1);
-    if(id===S.user){S.budget+=pr;finLog(`Gains ${name}`,pr);recordUser(type,name,pls[id])}else t.budget+=pr*.6;
+    if(id===S.user){S.budget+=pr;finLog(`Gains ${name}`,pr);if(S.sb){let g=0;for(const r of br.rounds)for(const m of r)if(m.w&&(m.a===id||m.b===id))g+=m.a===id?m.wa:m.wb;S.sb.gw=(S.sb.gw||0)+g}recordUser(type,name,pls[id],br.R)}else t.budget+=pr*.6;
     if(pls[id]===1){t.rep=clamp(t.rep+(type in EVFMT?1:type==='open'?2:type==='major'?5:8),1,99);for(const pid of t.starters){pl(pid).car.t++}}}
   return pls}
-function recordUser(type,name,place){S.hist.unshift({s:S.season,name,place});const sb=S.sb;if(type==='open')sb.open=Math.min(sb.open,place);if(type==='major'){sb.maj=true;if(place===1)sb.mwin=true}if(type==='worlds'){sb.wq=true;if(place===1)sb.wwin=true}
+function recordUser(type,name,place,R){S.hist.unshift({s:S.season,name,place});const sb=S.sb;if(type==='open')sb.open=Math.min(sb.open,place);if(type==='major'){sb.maj=true;sb.majP=Math.min(sb.majP||99,place);if(place===1)sb.mwin=true}if(type==='worlds'){sb.wq=true;if(place===1)sb.wwin=true}
   objVerifier();
   if(place===1){S.troph.push(`${name} · saison ${S.season}`);S.board.conf=clamp(S.board.conf+(type in EVFMT?3:type==='open'?8:20),0,100)}
   else if(place<=4)S.board.conf=clamp(S.board.conf+3,0,100)}
@@ -23,7 +23,8 @@ function startEvent(info){
   ensureRoster();
   const type=info.ev,name=type in EVFMT?info.l:type==='open'?`Open ${info.n}`:type==='major'?`Major ${info.n}`:'Mondial',lan=!isOpen(type);
   if(isOpen(type)){
-    for(const r in REG){const ids=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.sp-a.pts.sp||b.rep-a.rep).map(t=>t.id);const br=makeBracket(ids.slice(0,ids.length>=16?16:8),type);
+    for(const r in REG){const ids=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.sp-a.pts.sp||b.rep-a.rep).map(t=>t.id);const pris=ids.slice(0,ids.length>=16?16:8);if(r===U().region&&!pris.includes(S.user))pris[pris.length-1]=S.user;  // le club du joueur est toujours invité (régions à 12 équipes)
+      const br=makeBracket(pris,type);
       if(r===U().region){S.event={type,name,lan,br,done:false,n:br.n}}else{simAll(br,lan);applyResults(br,type,name)}}
     if(!S.event.br.rounds[0].some(m=>m.a===S.user||m.b===S.user)){simAll(S.event.br,lan);finishEvent(true)}
   }else{
@@ -115,9 +116,9 @@ function aiMarket(){
 }
 function newSeason(){
   const u=U(),sb=S.sb,o=S.board.obj;
-  const ok=objAtteint(o,sb);
-  S.board.conf=clamp(S.board.conf+(ok?18:-28),0,100);
-  newsAdd(ok?'Objectif de saison atteint':'Objectif de saison manqué',ok?`Le propriétaire est satisfait : « ${o.text} » est rempli.`:`« ${o.text} » n’est pas atteint. La confiance du propriétaire baisse.`);
+  const ok=objAtteint(o,sb),bilan=objBilan(o,sb);
+  S.board.conf=clamp(S.board.conf+bilan.d,0,100);
+  newsAdd(ok?'Objectif de saison atteint':'Objectif de saison manqué',ok?`Le propriétaire est satisfait : « ${o.text} » est rempli${bilan.plus?', et même dépassé':''}. Confiance +${bilan.d}.`:bilan.proche?`« ${o.text} » n’est pas atteint, mais vous n’êtes pas passé loin. Confiance ${bilan.d}.`:`« ${o.text} » n’est pas atteint, et de loin. Confiance ${bilan.d}.`);
   if(S.board.conf<15&&!S.fired){S.fired=true;newsAdd('Vous êtes licencié','Le propriétaire a perdu confiance. Vous pouvez recommencer une carrière ou continuer en mode libre.')}
   contratFinSaison(ok);
   const all=Object.values(S.teams).sort((a,b)=>b.pts.ss-a.pts.ss);all.forEach((t,i)=>{const tgt=15+(1-i/all.length)*85;t.rep=Math.round(clamp(t.rep*.75+tgt*.25,3,99));t.pts={sp:0,ss:0};if(t.id!==S.user)t.budget=budgetFor(t.rep)});
@@ -134,12 +135,24 @@ function newSeason(){
   for(const r in REG)for(let i=0;i<Math.round(REG[r].teams*.9);i++){const p=genPlayer(r,rnd()*.75+.1,ri(15,17));p.pop=popOf(p)}
   for(const t of Object.values(S.teams))if(t.id!==S.user)fillAI(t);
   {const fa=Object.values(S.players).filter(p=>!p.team&&!S.watch.includes(p.id)).sort((a,b)=>(a.age>22)-(b.age>22)||ovr(b)-ovr(a));for(const p of fa.slice(230)){delete S.players[p.id];delete S.know[p.id]}}
-  ensureRoster();fixStarters(u);S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};S.board.obj=objFor(u.rep);S.board.c0=S.board.conf;
+  ensureRoster();fixStarters(u);S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};S.board.obj=objFor(u);S.board.c0=S.board.conf;
   newsAdd(`Saison ${S.season} : nouvel objectif`,`Le propriétaire attend : « ${S.board.obj.text} ». Le mercato d’intersaison est ouvert pendant deux semaines.`);
 }
 function fillAI(t){while(t.roster.length<3){let b=Object.values(S.players).filter(x=>!x.team&&x.region===t.region).sort((x,y)=>ovr(y)-ovr(x))[0];if(!b){b=genPlayer(t.region,.35+rnd()*.3,ri(17,21));b.pop=popOf(b)}sign(b,t,ask(b),S.season+1)}}
 function ensureRoster(){const u=U();while(u.roster.length<3){const p=genPlayer(u.region,.3+rnd()*.25,ri(16,18));p.pop=popOf(p);sign(p,u,Math.max(600,ask(p)),S.season+1);S.know[p.id]=100;newsAdd(`L’académie promeut ${p.name}`,`Il manquait des joueurs pour aligner un trio : ${p.name} (${p.age} ans) monte de l’académie avec un petit contrat.`)}fixStarters(u)}
-function objFor(rep){return rep<35?{code:'open8',text:'Atteindre les quarts de finale d’un Open'}:rep<55?{code:'opensf',text:'Atteindre une demi-finale d’Open'}:rep<70?{code:'major',text:'Se qualifier pour un Major'}:rep<85?{code:'worlds',text:'Se qualifier pour le Mondial'}:{code:'win',text:'Gagner un Major ou le Mondial'}}
+/* Objectif de saison (#225) : choisi selon le rang RÉEL du club dans sa région (note du trio), pas sa réputation,
+   et selon les places qualificatives (QUOTA). Échelle de 0 à 6 ; mesuré sur 64 saisons simulées, un club qui joue
+   à son niveau remplit son objectif environ 2 fois sur 3. */
+const OBJ=[['manches',''],['open8',''],['opensf',''],['major','Se qualifier pour un Major'],['worlds','Se qualifier pour le Mondial'],['majsf','Atteindre le dernier carré d’un Major'],['win','Gagner un Major ou le Mondial']];
+const OBJ_OK=15,OBJ_PROCHE=-10,OBJ_RATE=-25;
+const objR=reg=>REG[reg]&&REG[reg].teams>=16?4:3;  // tours d'un Open de la région : 16 équipes (4 tours) ou 8 (3 tours)
+const objOpenTxt=(w,R)=>{const tour=R-w;return tour<=0?'Gagner un Open':tour===1?'Atteindre la finale d’un Open':tour===2?'Atteindre une demi-finale d’Open':'Atteindre les quarts de finale d’un Open'};
+function objFor(t){if(typeof t!=='object')t=U();const reg=t.region,R=objR(reg),Q=QUOTA[reg]||1,ts=Object.values(S.teams).filter(x=>x.region===reg).sort((a,b)=>teamOvr(b)-teamOvr(a)),rk=ts.indexOf(t)+1,N=ts.length;
+  let i=rk===1&&REG[reg].str>=.97?5:rk<=Math.max(1,Math.floor(Q*.6))?4:rk<=Q?3:rk<=Q+1?2:rk<=Math.floor(Math.min(N,R===4?16:8)*.7)?1:0;
+  if(i===2&&R===3)i=1;  // Open à 8 : une série gagnée = demi-finale, déjà un bel objectif
+  return objDe(i,R,clamp(N-rk,1,4))}  // bas de tableau : gagner des manches (4 pour le 12e sur 16 … 1 pour le dernier)
+function objDe(i,R,n){const [code,txt]=OBJ[i];n=n||1;return {code,i,n,text:code==='manches'?`Gagner au moins ${n} manche${n>1?'s':''} en tournoi`:code==='open8'?objOpenTxt(1,R):code==='opensf'?objOpenTxt(2,R):txt}}
+const objWins=(place,R)=>place>=99?-1:R-Math.ceil(Math.log2(place));
 function advance(){
   if(S.event){UI.tab='comp';render();toast('Terminez d’abord le tournoi en cours.');return}
   weekly();S.week++;
@@ -155,14 +168,20 @@ function advance(){
    Le contrat du manager compte : à son terme, le propriétaire propose une prolongation, ou ne renouvelle pas (confiance < 40). */
 const MI_SAISON=10,CONF_RENOUV=30;
 const salMgr=rep=>Math.round((1.6+rep*.05)*10)/10;
-function objAtteint(o,sb){o=o||S.board.obj;sb=sb||S.sb;return o.code==='open8'?sb.open<=8:o.code==='opensf'?sb.open<=4:o.code==='major'?!!sb.maj:o.code==='worlds'?!!sb.wq:!!(sb.mwin||sb.wwin)}
-function objChances(){const c=S.board.obj.code,typ=c==='open8'||c==='opensf'?['open']:c==='major'?['major']:c==='worlds'?['worlds']:['major','worlds'];let n=0;
+function objAtteint(o,sb){o=o||S.board.obj;sb=sb||S.sb;const R=objR(U().region),w=objWins(sb.open,R);
+  return o.code==='manches'?(sb.gw||0)>=(o.n||1)||w>=1:o.code==='open8'?w>=1:o.code==='opensf'?w>=2:o.code==='major'?!!sb.maj:o.code==='worlds'?!!sb.wq:o.code==='majsf'?(sb.majP||99)<=4||!!sb.wwin:!!(sb.mwin||sb.wwin)}
+const objIdx=o=>o.i??OBJ.findIndex(x=>x[0]===o.code);
+/* fin de saison : +15 si atteint (+22 si dépassé de deux crans), -10 si le cran du dessous est atteint, sinon -25 */
+function objBilan(o,sb){const i=objIdx(o),R=objR(U().region),at=k=>objAtteint(objDe(k,R),sb);
+  if(at(i)){const plus=i+2<OBJ.length&&at(i+2);return {d:plus?OBJ_OK+7:OBJ_OK,plus}}
+  const proche=i>0?at(i-1):(sb.gw||0)>=Math.ceil((o.n||1)/2);return {d:proche?OBJ_PROCHE:OBJ_RATE,proche}}
+function objChances(){const c=S.board.obj.code,typ=c==='manches'?['open','duo','solo']:c==='open8'||c==='opensf'?['open']:c==='major'||c==='majsf'?['major']:c==='worlds'?['worlds']:['major','worlds'];let n=0;
   for(let w=S.event?S.week:S.week+1;w<CAL.length;w++)if(typ.includes(wk(w).ev))n++;return n}
 function objEtat(){const o=S.board.obj,sb=S.sb,ok=objAtteint(o,sb),n=objChances(),c=S.board.conf;
-  const fait=o.code==='open8'||o.code==='opensf'?(sb.open<99?`Meilleur Open : ${plTxt(sb.open).toLowerCase()}`:'Aucun Open terminé'):o.code==='major'?(sb.maj?'Qualifié pour un Major':'Pas encore de Major'):o.code==='worlds'?(sb.wq?'Qualifié pour le Mondial':'Pas encore qualifié'):(sb.mwin||sb.wwin?'Titre majeur remporté':'Pas encore de titre majeur');
-  const ench=o.code==='open8'||o.code==='opensf'?'Open':o.code==='major'?'Major':o.code==='worlds'?'Mondial':'grand rendez-vous';
-  const fin=contratFin()===S.season,lic=c-28<15,risque=!ok&&(lic||(fin&&c-28<CONF_RENOUV));
-  return {ok,n,fait,ench,risque,fin:fin&&!lic,txt:ok?'objectif atteint':n?`encore ${n} ${ench}${n>1&&(ench==='Open'||ench==='Major')?'s':''} pour y arriver`:'plus aucune chance cette saison'}}
+  const fait=o.code==='manches'?`${sb.gw||0} manche${(sb.gw||0)>1?'s':''} gagnée${(sb.gw||0)>1?'s':''} sur ${o.n||1}`:o.code==='open8'||o.code==='opensf'?(sb.open<99?`Meilleur Open : ${plTxt(sb.open).toLowerCase()}`:'Aucun Open terminé'):o.code==='major'?(sb.maj?'Qualifié pour un Major':'Pas encore de Major'):o.code==='majsf'?(sb.majP?`Meilleur Major : ${plTxt(sb.majP).toLowerCase()}`:'Pas encore de Major'):o.code==='worlds'?(sb.wq?'Qualifié pour le Mondial':'Pas encore qualifié'):(sb.mwin||sb.wwin?'Titre majeur remporté':'Pas encore de titre majeur');
+  const ench=o.code==='manches'?'tournoi':o.code==='open8'||o.code==='opensf'?'Open':o.code==='major'||o.code==='majsf'?'Major':o.code==='worlds'?'Mondial':'grand rendez-vous';
+  const pire=c+OBJ_RATE,fin=contratFin()===S.season,lic=pire<15,risque=!ok&&(lic||(fin&&pire<CONF_RENOUV));
+  return {ok,n,fait,ench,risque,fin:fin&&!lic,txt:ok?'objectif atteint':n?`encore ${n} ${ench}${n>1&&(ench==='Open'||ench==='Major'||ench==='tournoi')?'s':''} pour y arriver`:'plus aucune chance cette saison'}}
 function objVerifier(){if(!S.sb||S.sb.objOk||!objAtteint())return;S.sb.objOk=true;S.board.conf=clamp(S.board.conf+6,0,100);
   newsAdd('Objectif de saison atteint !',`Le propriétaire vous félicite : « ${S.board.obj.text} » est rempli. Sa confiance monte, et un bonus vous attend en fin de saison.`)}
 function bilanProprio(){const e=objEtat(),c=Math.round(S.board.conf),u=U(),tr=c-Math.round(S.board.c0??c);
@@ -198,7 +217,7 @@ function licencie(){const u=U(),fc=S.finContrat;delete S.finContrat;
 function prendrePoste(tid){const old=U(),t=S.teams[tid];if(!S.chomage||!S.chomage.offers.includes(tid)||!t)return;
   t.staff=old.staff;delete old.staff;for(const id of [t.staff.coach,t.staff.assistant,t.staff.analyst,t.staff.psy,...t.staff.scouts])if(id&&S.staff[id])S.staff[id].team=t.id;
   t.tac=t.tac||{tempo:1,press:1,boost:1,style:'mix',demo:1,kick:'std'};
-  S.user=tid;S.budget=t.budget;S.board={conf:55,c0:55,obj:objFor(t.rep)};S.chomage=null;S.fired=false;S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};S.contrat={dur:2,sal:salMgr(t.rep),s:S.season};
+  S.user=tid;S.budget=t.budget;S.board={conf:55,c0:55,obj:objFor(t)};S.chomage=null;S.fired=false;S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};S.contrat={dur:2,sal:salMgr(t.rep),s:S.season};
   for(const id of t.roster)S.know[id]=100;fixStarters(t);fillAI(old);
   newsAdd(`Bienvenue chez ${t.name}`,`Nouveau départ ! Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Contrat de 2 saisons à ${keur(S.contrat.sal*1000)} par mois. Votre staff vous a suivi.`);
   UI.tab='home';save();render();toast(`Vous êtes le nouveau manager de ${t.name}.`)}
@@ -213,7 +232,7 @@ function startCareer(tid,opts){
   const sc=genStaff('scout',ri(7,9));sc.team=t.id;sc.reg=t.region;t.staff.scouts=[sc.id];
   t.tac={tempo:1,press:1,boost:1,style:'mix',demo:1,kick:'std'};
   for(const id of t.roster){S.know[id]=100;for(const o of t.roster)if(o!==id)pl(id).chem[o]=clamp((pl(id).chem[o]??40)-5,0,100)}
-  S.budget=t.budget;S.board={conf:clamp(opts.conf??60,15,70),obj:objFor(t.rep)};S.board.c0=S.board.conf;S.contrat=opts.contrat||{dur:t.rep<30?1:2,sal:salMgr(t.rep),s:S.season};S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
+  S.budget=t.budget;S.board={conf:clamp(opts.conf??60,15,70),obj:objFor(t)};S.board.c0=S.board.conf;S.contrat=opts.contrat||{dur:t.rep<30?1:2,sal:salMgr(t.rep),s:S.season};S.sb={open:99,maj:false,wq:false,mwin:false,wwin:false};
   newsAdd(`Bienvenue chez ${t.name}`,`${S.contrat?`Contrat signé : ${S.contrat.dur} saison${S.contrat.dur>1?'s':''}, ${String(S.contrat.sal).replace('.',',')} k€ par mois. `:''}Le propriétaire vous confie l’équipe. Objectif de la saison : « ${S.board.obj.text} ». Le budget est de ${eur(S.budget)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.`);
   newsAdd('Conseil de votre entraîneur',`Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.`);
   S.guide={done:{}};S.tuto={e:0,fini:false,vus:{}};
