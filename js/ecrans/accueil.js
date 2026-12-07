@@ -98,7 +98,7 @@ function renderMenu(){
     ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
     ${tuile('t-opt',TUART.opt,'Paramètres','Son, musique, graphismes','data-a="menu" data-v="opt"')}
   </nav>
-  <p class="acc-legal">Jeu indépendant, non affilié à Psyonix ni à Epic Games. Clubs et joueurs inventés.</p>
+  <p class="acc-legal">Version ${VERSION} · Jeu indépendant, non affilié à Psyonix ni à Epic Games. Clubs et joueurs inventés.</p>
   <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?`${PROF.w} V · ${PROF.l} D`:'Aucun match joué'}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
   ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} Nouvelle saison prête</span>`}</div></div>`;
   sizeCanvas();startDemo();
