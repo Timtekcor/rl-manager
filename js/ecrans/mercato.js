@@ -31,7 +31,7 @@ function vCtr(){const u=U(),ps=u.roster.map(pl).sort((a,b)=>a.ct.end-b.ct.end||b
   const wages=ps.reduce((x,p)=>x+p.ct.sal,0),fin=ps.filter(p=>p.ct.end<=S.season);
   const st=p=>p.ct.end<=S.season?['Se termine cette saison','var(--bad)']:p.ct.end===S.season+1?['Fin la saison prochaine','var(--warn)']:['Sous contrat','var(--good)'];
   return ph('Contrats',`${ps.length} joueurs sous contrat · prolongez avant la fin de saison pour ne pas les perdre`)+`<div class="kpis" style="margin-bottom:16px">${kp('opt',keur(wages),'Masse salariale / mois')}${kp('target',fin.length,'Contrats qui finissent cette saison')}${kp('fin',keur(S.budget),'Budget du club')}</div>
-  <div class="card scroll"><table><tr><th>Joueur</th><th>Rôle</th><th class="num">Âge</th><th class="num">Niveau</th><th class="num">Salaire</th><th class="num">Fin</th><th>Statut</th><th></th></tr>
+  <div class="card scroll"><table><tr><th>Joueur</th><th>Rôle</th><th class="num">Âge</th><th class="num">Niveau</th><th class="num">Salaire</th><th class="num">Fin</th><th>Statut</th><th><span class="sr">Actions</span></th></tr>
   ${ps.map(p=>{const [n,c]=st(p);return `<tr><td><div class="pc" style="cursor:pointer" data-a="player" data-id="${p.id}">${pface(p,32)}<span class="pn">${esc(p.name)}</span></div></td><td>${roleTag(u.role[p.id]||p.role)}</td><td class="num">${p.age}</td><td class="num">${obHtml(p,true,true)}</td><td class="num">${keur(p.ct.sal)}/mois</td><td class="num">S${p.ct.end}</td><td><span class="tag" style="--mc:${c}">${n}</span></td><td class="num"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">${p.ct.end<=S.season+1?`<button class="btn s" data-a="renew1" data-id="${p.id}">Prolonger 2 saisons à ${keur(renewSal(p))}/mois</button>`:''}<button class="btn g s" data-a="neg" data-id="${p.id}" data-r="1">Négocier</button></div></td></tr>`}).join('')}</table></div>`}
 
 /* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
@@ -39,7 +39,7 @@ Object.assign(ACTIONS,{
   rSel:({id})=>{UI.rSel=id;render()},
   rv:({v})=>{UI.rv=v;render()},
   rWatch:({id})=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render()},
-  offerYes:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){S.budget+=m.act.fee;finLog(`Vente de ${p.name}`,m.act.fee);b.budget-=m.act.fee;sign(p,b,ask(p),S.season+2);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
+  offerYes:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){vendreJoueur(p,b,m.act.fee);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
   offerNo:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid);if(p&&p.amb>13){p.mor=clamp(p.mor-10,5,100);toast(`${p.name} est déçu de rester.`)}m.act.done=true;m.read=true;save();render()},
   watch:({id})=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render();playerModal(id)},
   unwatch:({id})=>{S.watch=S.watch.filter(x=>x!==id);save();render()},

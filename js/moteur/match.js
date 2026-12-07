@@ -9,16 +9,18 @@ function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd(
 const DEMO_R=[.04,.09,.17],DEMO_K=.95,DEMO_P=.85,DEMO_DUR=1.5;
 const SAVE_W={AN:2,PO:1.5,PM:1.2,FI:1,EL:1},STAT_CADRE=.42,STAT_AST=[.8,.5];
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
-function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(n<3&&MOTEUR.joueur&&((MOTEUR.joueur(t)||{}).picks||{})[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
-  return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
+function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(n<3&&((dirige(t)||{}).picks||{})[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
+  return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(jr(t,b),t.role[b])-ovr(jr(t,a),t.role[a])).slice(0,n)}
 function synFor(t,ids){if(ids.length>=3)return trioSyn(t);if(ids.length===1)return 50;
-  const [a,b]=ids,ch=pl(a).chem[b]??15,r=[a,b].map(id=>t.role[id]||pl(id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>pl(id).a.com))*1.1,0,100))}
+  const [a,b]=ids,ch=jr(t,a).chem[b]??15,r=[a,b].map(id=>t.role[id]||jr(t,id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>jr(t,id).a.com))*1.1,0,100))}
+/* entree : un joueur tel qu'il joue la manche (forme du jour, moral, fatigue, LAN, entraîneur). Sert aux titulaires et aux remplaçants (#266). */
+function entree(p,role,ctx,coach,jour=1){const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*jour*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}}
 function mkSide(t,ctx){
   fixStarters(t);
   const n=ctx.n||3,ids=lineup(t,n,ctx);
-  const J=MOTEUR.joueur&&MOTEUR.joueur(t),coach=J?J.coach:t.staffQ;
+  const J=dirige(t),coach=J?J.coach:t.staffQ;
   const jour=1+gauss()*FORME_JOUR;
-  return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*jour*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
+  return {t,n,tac:t.tac,ctx,coach,jour,sortis:[],syn:synFor(t,ids),pl:ids.map(id=>{const p=jr(t,id);return entree(p,t.role[id]||p.role,ctx,coach,jour)})};
 }
 /* Équilibre des forces : avant chaque manche, les attributs des deux équipes sont rapprochés de leur moyenne commune
    (RESSERRE = part de l'écart gardée). Le niveau du match ne change pas (même nombre de buts), seul l'écart de force se réduit :
@@ -26,9 +28,19 @@ function mkSide(t,ctx){
    FORME_JOUR : forme collective du jour, tirée par équipe et par manche (écart type de 5 %), pour qu'un exploit reste possible. */
 const FORME_JOUR=.05;
 const RESSERRE=.55;
-function resserrer(a,b){const all=[...a.pl,...b.pl];for(const k of AK){const m=avg(all.map(x=>x.a[k]));for(const x of all)x.a[k]=m+(x.a[k]-m)*RESSERRE}}
+function resserrer(a,b){const all=[...a.pl,...b.pl],moy={};for(const k of AK){const m=moy[k]=avg(all.map(x=>x.a[k]));for(const x of all)x.a[k]=m+(x.a[k]-m)*RESSERRE}return moy}
 class Game{
-  constructor(a,b){resserrer(a,b);this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  constructor(a,b){this.moy=resserrer(a,b);this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  /* Remplaçants (#266) : remplacer(i,k,id) demande de faire entrer le joueur id (de l'effectif de l'équipe i) à la place k.
+     Comme au foot en salle, le changement se fait au prochain arrêt de jeu : l'engagement qui suit un but, ou celui de la prolongation.
+     Sans changement demandé, le match est exactement le même qu'avant (aucun tirage en plus). */
+  remplacer(i,k,id){const sd=this.s[i];if(this.done||!sd||!sd.pl[k]||!sd.t.roster.includes(id)||sd.pl.some(x=>x.p.id===id))return false;
+    this.chg=(this.chg||[]).filter(c=>!(c[0]===i&&(c[1]===k||c[2]===id)));this.chg.push([i,k,id]);return true}
+  annulerRemplacement(i,k){if(this.chg)this.chg=this.chg.filter(c=>!(c[0]===i&&c[1]===k))}
+  faireEntrer(ev){const fait=[];for(const [i,k,id] of this.chg){const sd=this.s[i],x=sd.pl[k];if(!x||sd.pl.some(y=>y.p.id===id))continue;
+      const p=jr(sd.t,id),n=entree(p,sd.t.role[id]||p.role,sd.ctx,sd.coach,sd.jour);for(const k of AK)n.a[k]=this.moy[k]+(n.a[k]-this.moy[k])*RESSERRE;x.sortie=this.t;n.entree=this.t;sd.sortis.push(x);sd.pl[k]=n;fait.push({side:i,out:x,in:n})}
+    this.chg=null;if(!fait.length)return;for(const i of [0,1])if(fait.some(f=>f.side===i)){const sd=this.s[i];sd.syn=synFor(sd.t,sd.pl.map(y=>y.p.id))}
+    ev.chg=fait;this.lp=null;this.lt=[null,null]}
   vr(){return (this.vs=this.vs*48271%2147483647)/2147483647}
   alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
   step(){
@@ -36,6 +48,7 @@ class Game{
     const ev={t:this.t,kind:'',txt:'',goal:-1,side:-1,act:null,vs:Math.floor(this.vr()*2147483646)+1};
     let dur=(3.4+rnd()*2.4)*this.F.dur;
     for(let i=0;i<2;i++){const sd=this.s[i],op=this.s[1-i];for(const x of sd.pl){x.boost=clamp(x.boost-(5+rnd()*7)*(sd.tac.boost===0?.72:1)+(4+rnd()*8)*(.7+x.a.bst/20*.6)-(op.tac.boost===2?2.5:0),0,100)}}
+    if(this.kick&&this.chg)this.faireEntrer(ev);
     if(this.kick){
       const k=[0,1].map(i=>{let al=this.alive(i);if(!al.length){for(const x of this.s[i].pl)x.demo=-1;al=this.s[i].pl}const b=al.reduce((m,x)=>x.a.kic+x.a.vit*.4>m.a.kic+m.a.vit*.4?x:m,al[0]);return b});
       const ks=k.map((x,i)=>x.a.kic+x.a.vit*.4+(this.s[i].tac.kick==='cheat'?.6:this.s[i].tac.kick==='fake'?.3:0));
@@ -89,6 +102,7 @@ class Game{
     else if(!this.ot&&this.t>=300){if(this.sc[0]===this.sc[1]){this.ot=true;this.kick=true;ev.txt+=(ev.txt?' · ':'')+'Égalité au buzzer, prolongation !';ev.ot=true}else{this.done=true;this.t=300}}
     if(this.t>900&&!this.done){this.done=true;this.sc[this.shots[0]>=this.shots[1]?0:1]++}
     ev.wasOT=this.ot&&!ev.ot;ev.buzzer=ev.goal>=0&&!ev.wasOT&&this.t>=300;ev.dur=dur;ev.poss=this.poss;ev.z=this.z;ev.sc=[...this.sc];ev.tEnd=Math.min(this.t,this.ot?this.t:300);
+    if(ev.chg)ev.txt=ev.chg.map(f=>`Changement : ${f.in.p.name} remplace ${f.out.p.name}`).join(' · ')+' · '+ev.txt;
     layout(this,ev);return ev;
   }
   shoot(ev,alA,alD,kind){
@@ -157,13 +171,13 @@ function sideFor(t,ctx){return mkSide(t,ctx)}
 function playGame(ta,tb,ctx){const g=new Game(sideFor(ta,ctx),sideFor(tb,ctx));while(!g.done)g.step();postGame(g,ctx);return g}
 function postGame(g,ctx){
   const win=g.sc[0]>g.sc[1]?0:1;let mvp=null;
-  g.s.forEach((sd,i)=>sd.pl.forEach(x=>{const p=x.p;p.ss.gp++;p.ss.g+=x.st.g;p.ss.as+=x.st.as;p.ss.sv+=x.st.sv;p.ss.sh+=x.st.sh;p.car.gp++;p.car.g+=x.st.g;p.fat=clamp(p.fat+.8*(1.3-p.a.end/20),0,100);
+  g.s.forEach((sd,i)=>sd.pl.concat(sd.sortis||[]).forEach(x=>{const p=x.p;p.ss.gp++;p.ss.g+=x.st.g;p.ss.as+=x.st.as;p.ss.sv+=x.st.sv;p.ss.sh+=x.st.sh;p.car.gp++;p.car.g+=x.st.g;p.fat=clamp(p.fat+.8*(1.3-p.a.end/20),0,100);
     x.rt=clamp(5.6+x.st.g*.8+x.st.as*.5+x.st.sv*.45+x.st.dm*.15+x.st.sh*.08+(i===win?.6:-.3),1,10);if(i===win&&(!mvp||x.st.sc>mvp.st.sc))mvp=x}));
   if(mvp)mvp.p.ss.mvp++;g.mvp=mvp;
-  for(const sd of g.s){const ids=sd.pl.map(x=>x.p.id);for(const a of ids)for(const b of ids)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+.5,0,100)}
+  for(const sd of g.s){const ids=sd.pl.map(x=>x.p.id);for(const a of ids)for(const b of ids)if(a!==b)jr(sd.t,a).chem[b]=clamp((jr(sd.t,a).chem[b]??15)+.5,0,100)}
 }
 function simSeries(ta,tb,bo,ctx){let wa=0,wb=0;const games=[];const need=Math.ceil(bo/2);while(wa<need&&wb<need){const g=playGame(ta,tb,ctx);games.push([...g.sc]);if(g.sc[0]>g.sc[1])wa++;else wb++;aiAdjust(ta,g.sc[0]<g.sc[1]);aiAdjust(tb,g.sc[1]<g.sc[0])}seriesAfter(ta,tb,wa>wb);return {wa,wb,games}}
-function aiAdjust(t,lost){if((MOTEUR.joueur&&MOTEUR.joueur(t))||!lost||rnd()>.4)return;const k=pick(['tempo','press','demo','style']);if(k==='style')t.tac.style=pick(['pass','solo','mix','aer','long']);else t.tac[k]=ri(0,2)}
-function seriesAfter(ta,tb,aWon){for(const [t,w] of [[ta,aWon],[tb,!aWon]]){for(const id of t.starters){const p=pl(id);p.mor=clamp(p.mor+(w?4:-3)-(p.tilt>14&&!w?2:0),5,100)}}
+function aiAdjust(t,lost){if(dirige(t)||!lost||rnd()>.4)return;const k=pick(['tempo','press','demo','style']);if(k==='style')t.tac.style=pick(['pass','solo','mix','aer','long']);else t.tac[k]=ri(0,2)}
+function seriesAfter(ta,tb,aWon){for(const [t,w] of [[ta,aWon],[tb,!aWon]]){for(const id of t.starters){const p=jr(t,id);p.mor=clamp(p.mor+(w?4:-3)-(p.tilt>14&&!w?2:0),5,100)}}
   if(MOTEUR.apresSerie)MOTEUR.apresSerie(ta,tb,aWon)}
 

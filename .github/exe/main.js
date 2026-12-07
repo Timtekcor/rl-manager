@@ -27,6 +27,28 @@ ipcMain.on('rlm-reglages-ecrire', (e, r) => {
   e.returnValue = true;
 });
 
+// Toute la progression (carrière + copie de secours, collection du mode Cartes, profil, amis, réglages : clés « rlm… »)
+// est recopiée dans progression.json du profil de l'appli, pour la même raison que reglages.json : localStorage peut
+// ne pas être écrit sur le disque à la fermeture. preload.js la remet au lancement si localStorage est plus ancien.
+// Écriture atomique (fichier temporaire puis renommage) ; la version précédente reste dans progression-precedente.json.
+const fichierProg = () => path.join(app.getPath('userData'), 'progression.json');
+const fichierProgPrec = () => path.join(app.getPath('userData'), 'progression-precedente.json');
+const progOk = (o) => !!(o && typeof o.t === 'number' && o.cles && typeof o.cles === 'object');
+const lireProg = (f) => { try { const o = JSON.parse(fs.readFileSync(f, 'utf8')); return progOk(o) ? o : null; } catch (_) { return null; } };
+ipcMain.on('rlm-prog-lire', (e) => { e.returnValue = lireProg(fichierProg()) || lireProg(fichierProgPrec()); });
+const ecrireProg = (o) => {
+  if (!progOk(o)) return false;
+  try {
+    const f = fichierProg(), tmp = f + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(o));
+    if (fs.existsSync(f)) { try { fs.copyFileSync(f, fichierProgPrec()); } catch (_) {} }
+    fs.renameSync(tmp, f);
+    return true;
+  } catch (_) { return false; }
+};
+ipcMain.on('rlm-prog-ecrire', (e, o) => { ecrireProg(o); });
+ipcMain.on('rlm-prog-ecrire-sync', (e, o) => { e.returnValue = ecrireProg(o); });
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,

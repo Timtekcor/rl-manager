@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f5f9"/><stop offset="1" stop-color="#aeb6c4"/></linearGradient>
+<linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#aeb6c4"/><stop offset="1" stop-color="#7d8696"/></linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe5ee"/><stop offset="1" stop-color="#8d97a8"/></linearGradient>
+<linearGradient id="rgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff3d6e"/><stop offset=".33" stop-color="#ffc53d"/><stop offset=".66" stop-color="#3df5ff"/><stop offset="1" stop-color="#a45cff"/></linearGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a7a"/><stop offset=".55" stop-color="#0d1a3a"/><stop offset="1" stop-color="#0a2a1c"/></linearGradient>
+<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><ellipse cx="100" cy="148" rx="40" ry="6" fill="url(#sh)"/><path d="M100 14Q140 14 140 70V100Q140 142 100 142Q60 142 60 100V70Q60 14 100 14Z" fill="url(#b)" stroke="#000" stroke-opacity=".5"/>
+<path d="M60 64H140M100 14V64" stroke="#000" stroke-opacity=".45" stroke-width="2"/><rect x="95" y="28" width="10" height="22" rx="5" fill="#111"/><path d="M96 34h8M96 40h8M96 46h8" stroke="#444"/>
+<path d="M62 70Q58 100 72 124" stroke="url(#a)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M138 70Q142 100 128 124" stroke="url(#a)" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M58 80l-6 2v10l6 2zM58 98l-6 2v10l6 2z" fill="#7d8696"/>
+<path d="M92 104h16l-8 14z" fill="#3df5ff" filter="url(#gl)" opacity="0.85"/>
+<path d="M100 14Q76 14 68 40" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/><path d="M66 132Q100 150 134 132" stroke="#3df5ff" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#gl)" opacity="0.85"/>
+<path d="M100 14Q100 6 108 4" stroke="#222" stroke-width="3" fill="none"/></svg>

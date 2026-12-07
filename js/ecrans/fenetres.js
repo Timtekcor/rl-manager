@@ -1,7 +1,9 @@
 /* RL Manager · Fenêtres : fiche joueur, négociation, prolongation, fiche club.
    Partie « ecrans » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
 /* ---------- modals ---------- */
-function modal(h){queueMicrotask(()=>{if(typeof tutoMaj==='function')tutoMaj()});$('#modal').innerHTML=h?`<div class="modal" data-a="closeBg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`:''}
+function modal(h){queueMicrotask(()=>{if(typeof tutoMaj==='function')tutoMaj()});$('#modal').innerHTML=h?`<div class="modal" data-a="closeBg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`:'';a11yModal()}
+/* accessibilité (#276) : la fenêtre porte le nom de son titre, et le clavier y entre (Échap la ferme déjà, js/demarrage.js) */
+function a11yModal(){const b=$('#modal .box');if(!b)return;const t=b.querySelector('h1,h2,h3');if(t){t.id=t.id||'modal-titre';b.setAttribute('aria-labelledby',t.id)}else b.setAttribute('aria-label','Fenêtre');if(!b.contains(document.activeElement)){b.tabIndex=-1;b.focus({preventScroll:true})}}
 function playerModal(id){const p=pl(id);if(!p){modal('');return}const t=p.team?team(p.team):null,mine=p.team===S.user,k=know(id);
   const col=g=>`<div><h3>${GRP[g]}</h3>${ATTR.filter(a=>a[2]===g).map(([kk,n])=>{const i=AK.indexOf(kk);if(k<10)return `<div class="l"><span>${n}</span><span class="vn mute">?</span></div>`;const s=shownA(p,kk,i);return `<div class="l"><span>${n}</span><span class="vn ${vc(s.v)}">${s.lo!=null?`${s.lo}–${s.hi}`:s.v}</span></div>`}).join('')}</div>`;
   const role=mine?(U().role[id]||p.role):p.role;
@@ -29,7 +31,7 @@ function doOffer(id,renew){const p=pl(id),u=U();const sal=+$('#nsal').value||0,d
   if(fee>S.budget)return negModal(id,renew,['bad','Budget insuffisant pour payer la clause.']);
   const repF=(u.rep-(ovr(p)-25+(p.amb-10)*1.5))/25;
   const sc=(sal/a-1)*5+repF+(st?.35:-.45)+(renew?p.loy*.04:0)+(dur===1&&p.age>24?-.15:0);
-  if(sc>=0){if(fee){S.budget-=fee;finLog(`Transfert de ${p.name}`,-fee);const o=team(p.team);o.budget+=fee;release(p);fillAI(o)}
+  if(sc>=0){if(fee)payerTransfert(p,fee);
     if(renew)p.ct={sal,end:p.ct.end+dur};else{sign(p,u,sal,S.season+dur-1);S.know[id]=100;S.watch=S.watch.filter(x=>x!==id)}
     p.mor=clamp(p.mor+6,5,100);S.neg=0;save();modal('');toast(renew?`${p.name} prolonge jusqu’à la saison ${p.ct.end}.`:`${p.name} rejoint ${u.name} !`);render()}
   else if(sc>-.7){S.neg++;negModal(id,renew,['warn','Contre-proposition : le joueur veut un meilleur salaire ou plus de garanties.'])}
