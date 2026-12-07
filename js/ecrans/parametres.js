@@ -13,7 +13,7 @@ function optHtml(){const ot=UI.optT||'son',tabs=seg2('optT',[['son','Son'],['gfx
   return tabs+optSon()}
 function optSon(){const tg=(a,on,yes,no)=>`<button type="button" class="btn g" data-a="${a}">${on?yes:no}</button>`;
   return `<label class="f">Volume du son : <b id="volv">${Math.round(SND.vol*100)} %</b><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(SND.vol*100)}" aria-label="Volume du son"></label>
-  <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}</div>
+  <div class="row">${tg('menuSnd',SND.on,'Son activé','Son coupé')}${tg('menuVoice',SND.voice,'Commentateurs activés','Commentateurs coupés')}${tg('menuMus',MUS.on,'Musique activée','Musique coupée')}${tg('menuUi',SND.uiOn,'Sons d’interface activés','Sons d’interface coupés')}</div>
   <div><div class="small mute" style="margin-bottom:4px">Style de musique</div>${seg2('menuSty',MSTY.map(x=>[x[0],x[1]]),MUS.sty)}</div>`}
 function optModal(){modal(`<div style="padding:20px 22px;position:relative;display:grid;gap:14px"><button class="btn g s" data-a="close" style="position:absolute;top:14px;right:14px">Fermer</button><h2>${ic('gear',22)} Paramètres</h2>${optHtml()}</div>`)}
 const gearBtn=s=>`<button type="button" class="btn g${s?' s':''}" data-a="optModal" title="Paramètres" aria-label="Paramètres">${ic('gear',s?16:18)}</button>`;
@@ -27,6 +27,7 @@ Object.assign(ACTIONS,{
   menuSty:({v})=>{SND.init();MUS.on||MUS.set(true);MUS.setSty(v);optRf()},
   menuMus:()=>{SND.init();MUS.set(!MUS.on);optRf()},
   menuVoice:()=>{SND.setVoice(!SND.voice);optRf()},
+  menuUi:()=>{SND.setUi(!SND.uiOn);optRf()},
   clips:()=>{SND.init();clipsView()},
   clipDel:async({v})=>{await CLIPS.del(+v);clipsView()},
   clipTry:({v})=>{SND.init();CLIPS.stop();CLIPS.play('#'+v,9)}

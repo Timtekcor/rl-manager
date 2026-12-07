@@ -24,6 +24,14 @@ const SND={ctx:null,vol:(()=>{try{const v=parseFloat(localStorage.getItem('rlm_v
   pop(){this.burst(3000,.6,.25,.18,'bandpass');this.tone(500+Math.random()*400,200,.15,.05,'triangle')},
   beep(go){this.tone(go?990:660,go?990:660,go?.45:.18,.12,'square')},
   chime(){this.tone(1400,1800,.12,.04,'triangle')},
+  /* sons d'interface (#295) : très courts et discrets ; coupés avec le son, ou seuls dans Paramètres (rlm_uison) */
+  uiOn:(()=>{try{return localStorage.getItem('rlm_uison')!=='0'}catch(e){return true}})(),
+  setUi(on){this.uiOn=on;try{localStorage.setItem('rlm_uison',on?'1':'0')}catch(e){}},
+  ui(k){if(!this.on||!this.uiOn)return;this.init();if(!this.ok())return;
+    if(k==='valider'){this.tone(880,1320,.07,.035,'triangle');setTimeout(()=>this.tone(1320,1760,.06,.025,'triangle'),55)}
+    else if(k==='onglet')this.tone(1250,1500,.045,.022,'sine');
+    else if(k==='refus')this.tone(320,240,.09,.03,'triangle');
+    else this.tone(1900,1300,.03,.02,'triangle')},
   goal(){this.boom(1);setTimeout(()=>this.boom(.6),120);this.swell(.42,5)},
   whoosh(){this.burst(1200,.4,.5,.15,'bandpass')},
   /* commentary: Tim's own audio clips when he added some for this moment, otherwise the recorded neural voice lines (VOX) */
