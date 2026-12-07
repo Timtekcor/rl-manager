@@ -4,6 +4,15 @@ RL Manager est un jeu de gestion d'équipe esport dans le navigateur. Le jeu tie
 
 Avant une tâche, lire `docs/ORGANISATION.md` : il dit à quelle partie du jeu elle appartient, qui en décide et les règles de dépendance entre parties.
 
+## Étapes de production et gel des fonctionnalités (obligatoire, prioritaire)
+
+Le projet avance par étapes de studio (concept, pré-production, tranche verticale, production, alpha, bêta, version finale, lancement, après-lancement), décrites dans `docs/ETAPES.md`, qui dit aussi l'**étape en cours**. Le lire avant toute tâche.
+
+1. Une tâche doit appartenir à l'étape en cours (ticket avec l'étiquette de l'étape, par exemple `étape 1`). Sinon, ne pas la développer.
+2. **Gel des fonctionnalités** tant que Tim n'a pas validé la pré-production : aucune nouvelle fonctionnalité, aucun nouvel écran, mode, système ou contenu. Autorisé : corriger un bug (ticket `bug` d'abord), tests, outils, performance, sécurité, rangement sans changement de jeu, et les livrables de l'étape en cours.
+3. Si on te demande une nouvelle fonctionnalité pendant le gel, même Tim : ouvre un ticket avec l'étiquette `idée`, ne la code pas, et rappelle l'étape en cours dans ta réponse. Seul Tim lève le gel, par écrit (commentaire sur la consigne des étapes ou dans `docs/ETAPES.md`).
+4. Une PR de nouvelle fonctionnalité déjà ouverte repasse en brouillon jusqu'à ce que le périmètre de la 1.0 la garde.
+
 ## Qui décide
 
 - **Tim (@Timtekcor)** est le dev principal et le directeur du projet. Il valide toute fusion sur `main`, sauf les pull requests de charlotrp22-ai et de Timtekcor (donc aussi celles que Claude ouvre au nom de Tim) prêtes (pas en brouillon) et sans conflit avec `main`, qui sont validées et fusionnées automatiquement (`.github/workflows/fusion-auto.yml`, hors changements de `.github/`, et seulement si le « Test du jeu » est vert). Une PR qui touche au moteur de match ou à l'économie (zones listées dans `.github/scripts/zones-sensibles.js`) reçoit l'étiquette `majeur` et attend Tim (contrôle fait sur les PR de charlotrp22-ai ; pour retenir une PR de Tim, laisse-la en brouillon ou mets-lui `majeur`).

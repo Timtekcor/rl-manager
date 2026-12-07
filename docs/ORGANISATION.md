@@ -3,6 +3,8 @@
 Mis à jour le 7 décembre 2026 après le rangement (PR #274 et suivante). Premier point : ticket #256.
 À lire avant de commencer une tâche : il dit **où** se trouve chaque chose, **qui** y touche et **ce qui reste à faire** pour arriver à 5/5.
 
+**Avant tout : `docs/ETAPES.md`** dit à quelle étape de production est le projet et ce qui est gelé. La feuille de route vers 5/5 ci-dessous ne s'applique que pour ce que l'étape en cours autorise.
+
 ## En une minute
 
 Le jeu est rangé en 6 parties, une par dossier. Le rangement n'a rien changé au jeu : chaque ligne de code a été déplacée telle quelle, les tests et les mesures d'équilibrage sont identiques à avant, et 35 captures d'écran en 3 tailles sont identiques au pixel près.
