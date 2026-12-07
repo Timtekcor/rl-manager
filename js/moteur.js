@@ -5,6 +5,8 @@ const PROG_W={PM:3,PO:2,FI:2,EL:1.6,AN:1},SHOT_W={FI:3.2,PM:2,EL:1.5,PO:1.5,AN:.
 function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd()*tot;for(const x of arr){r-=w[x.role]||1;if(r<=0)return x}return arr[arr.length-1]}
 /* Formats 3c3 / 2c2 / 1c1 (ticket #5) : ctx.n = joueurs par équipe (3 par défaut). En 2c2 et 1c1, les meilleurs titulaires
    jouent, sauf si ctx.picks[t.id] donne la liste. FMT règle ce qui change avec moins de joueurs sur le terrain. */
+/* Démos (ticket #242) : ~2,5 par équipe et par manche en 3c3, comme en RLCS ; le réglage « Démos » de la tactique reste un vrai choix. */
+const DEMO_R=[.04,.09,.17],DEMO_K=.95,DEMO_P=.85,DEMO_DUR=1.5;
 const STAT_CADRE=.42,STAT_AST=[.8,.5];
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
 function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(t.id===S.user&&n<3&&S.picks&&S.picks[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
@@ -37,16 +39,16 @@ class Game{
     }else{
       const A=this.s[this.poss],D=this.s[1-this.poss],ai=this.poss;
       const alA=this.alive(ai),alD=this.alive(1-ai);
-      const dr=[0,.05,.12];const dp=dr[A.tac.demo]+dr[D.tac.demo];
+      const dr=DEMO_R;const dp=dr[A.tac.demo]+dr[D.tac.demo];
       if(!alA.length){this.poss=1-ai;this.z=1;ev.kind='lost';ev.side=1-ai;ev.txt='Plus personne en vie, le ballon change de camp';}
-      else if(rnd()<dp*.55&&alA.length&&alD.length){
+      else if(rnd()<dp*DEMO_K&&alA.length&&alD.length){
         const by=rnd()*dp<dr[D.tac.demo]?1-ai:ai;const atkL=by===ai?alA:alD,tgL=by===ai?alD:alA;
         const at=pickW(atkL,DEMO_W),tg=pick(tgL);
-        const ps=sig((at.a.dem-tg.a.vit*.6-tg.a.lec*.4)/2.5)*.6;
+        const ps=sig((at.a.dem-tg.a.vit*.6-tg.a.lec*.4)/2.5)*DEMO_P;
         ev.side=by;ev.act=at;
         if(rnd()<ps){tg.demo=this.t+4;at.st.dm++;at.st.sc+=25;this.dm[by]++;ev.kind='demo';ev.target=tg;ev.txt=`${at.p.name} démolit ${tg.p.name} !`;if(by!==ai&&rnd()<.5){this.poss=by;this.z=1;ev.txt+=' Ballon récupéré.'}}
-        else{ev.kind='miss';ev.target=tg;ev.txt=`${at.p.name} rate sa tentative de démo sur ${tg.p.name}`;if(by!==ai)this.z=Math.min(2,this.z+(rnd()<.4?1:0))}
-        dur=2;
+        else{ev.kind='miss';ev.target=tg;ev.txt=`${at.p.name} rate sa tentative de démo sur ${tg.p.name}`;if(by!==ai)this.z=Math.min(2,this.z+(rnd()<.4?1:0));else if(rnd()<.35){this.poss=1-ai;this.z=1;this.lp=null;this.lt=[null,null];ev.txt+=', le ballon est perdu'}}
+        dur=DEMO_DUR;
       }else if(this.z<2){
         const st=A.tac.style;
         if(st==='long'&&this.z===1&&rnd()<.33)this.shoot(ev,alA,alD,'long');
