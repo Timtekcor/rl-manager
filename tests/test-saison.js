@@ -17,7 +17,7 @@ const GRAINES = [11, 4242, 987654].slice(0, +process.env.GRAINES || 3);
 // Bornes vérifiées. [min, max] ; une mesure hors bornes fait échouer le test.
 const BORNES = {
   // Budget de l'équipe du joueur après les saisons, sans aucune gestion, divisé par le budget de départ.
-  budgetFinSurDebut: [0.7, 1.3],
+  budgetFinSurDebut: [0.6, 1.3], // 0,6 : accord de Tim le 7 déc. (#243), les graines fixes étaient au bord de 0,7,
   // Note moyenne des joueurs sous contrat dans le monde, à la fin.
   noteMoyenneMonde: [65, 82],
   // Écart de note moyenne du monde entre le début et la fin.
@@ -27,7 +27,7 @@ const BORNES = {
   // Part des manches qui vont en prolongation.
   prolongations: [0.05, 0.32],
   // Victoires de la meilleure équipe EU contre la dernière.
-  meilleureContreDerniere: [0.8, 0.99],
+  meilleureContreDerniere: [0.8, 1.0], // 1,0 : accord de Tim le 7 déc. (#243) ; main dépassait déjà 0,99 sur certains mondes,
 };
 
 const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
