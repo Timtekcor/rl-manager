@@ -1,21 +1,18 @@
-/* RL Manager · Mode Cartes : match (mini-monde branché le temps du match).
+/* RL Manager · Mode Cartes : match (les équipes portent leurs joueurs, t.joueurs).
    Partie « cartes » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
-/* ---------- match : un mini-monde au format de la carrière, branché le temps du match ---------- */
-function cSideW(W,id,sd){const t={id,name:sd.name,short:sd.short,col:sd.col,region:'EU',rep:50,roster:[],starters:[],role:{},tac:{tempo:1,press:1,boost:1,style:sd.sty||'mix',demo:1,kick:'std'},staffQ:sd.sk.coach,staff:{coach:null,assistant:null,analyst:null,psy:null,scouts:[]},pts:{sp:0,ss:0}};
-  for(const r of CRK){const sid=id+r;W.staff[sid]={id:sid,role:r,skill:sd.sk[r],judge:sd.sk[r],team:id};t.staff[r]=sid}
+/* ---------- match : chaque équipe porte ses propres joueurs (t.joueurs), le moteur les lit là sans toucher à la carrière (#265) ---------- */
+function cSideW(id,sd){const t={id,name:sd.name,short:sd.short,col:sd.col,region:'EU',rep:50,roster:[],starters:[],role:{},tac:{tempo:1,press:1,boost:1,style:sd.sty||'mix',demo:1,kick:'std'},staffQ:sd.sk.coach,pts:{sp:0,ss:0},joueurs:{},manager:id==='cA'?{coach:sd.sk.coach}:null};
   const ch=cChimie(sd.ps,sd.cn).map(x=>x.v);t.chim=ch;
   const ids=sd.ps.map((b,i)=>{const pid=id+'_'+i,a={...b.a},an=sd.sk.analyst*.04,ps=sd.sk.psy*.04,cb=ch[i]*.2;a.lec+=an;a.rot+=an;a.def+=an;a.sgf+=ps;a.cst+=ps;for(const k of AK)a[k]=Math.min(20.5,a[k]+cb);
-    W.players[pid]={id:pid,name:b.name,nat:b.nat,region:b.reg,role:b.role,a,pot:10,age:22,team:id,mor:clamp(52+sd.sk.psy*2.2,5,100),fat:8,tilt:8,traits:[],chem:{},nz:AK.map(()=>0),ss:{gp:0,g:0,as:0,sv:0,sh:0,mvp:0},car:{gp:0,g:0,t:0}};return pid});
-  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(20+(ch[i]+ch[j])*10+sd.sk.assistant,0,100);W.players[ids[i]].chem[ids[j]]=c;W.players[ids[j]].chem[ids[i]]=c}
-  t.roster=ids.slice();t.starters=ids.slice();W.teams[id]=t;return t}
-function cWith(W,fn){const S0=S;S=W;try{return fn()}finally{S=S0}}
+    t.joueurs[pid]={id:pid,name:b.name,nat:b.nat,region:b.reg,role:b.role,a,pot:10,age:22,team:id,mor:clamp(52+sd.sk.psy*2.2,5,100),fat:8,tilt:8,traits:[],chem:{},nz:AK.map(()=>0),ss:{gp:0,g:0,as:0,sv:0,sh:0,mvp:0},car:{gp:0,g:0,t:0}};return pid});
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const c=clamp(20+(ch[i]+ch[j])*10+sd.sk.assistant,0,100);t.joueurs[ids[i]].chem[ids[j]]=c;t.joueurs[ids[j]].chem[ids[i]]=c}
+  t.roster=ids.slice();t.starters=ids.slice();return t}
 /* chaque match a sa propre graine (m.seed) : mêmes équipes + même graine = même match, but pour but et action pour action.
    C'est ce qui permettra de jouer en ligne en n'échangeant que les deux équipes et la graine. */
 function cMs(m,fn){const sv=seed;seed=m.seed;try{return fn()}finally{m.seed=seed;seed=sv}}
-function cSimule(a,b,ms){const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
-  const A=cSideW(W,'cA',a),B=cSideW(W,'cB',b),m={seed:ms};
-  return cMs(m,()=>cWith(W,()=>{const g=new Game(mkSide(A,{}),mkSide(B,{}));const ev=[];let e;while(!g.done&&(e=g.step()))ev.push([e.kind,e.side,e.goal,e.sub||'',e.t,e.vs]);postGame(g,{});
-    return {sc:[...g.sc],ev,mvp:g.mvp?g.mvp.p.name:null,notes:g.s.map(sd=>sd.pl.map(x=>x.rt))}}))}
+function cSimule(a,b,ms){const A=cSideW('cA',a),B=cSideW('cB',b),m={seed:ms};
+  return cMs(m,()=>{const g=new Game(mkSide(A,{}),mkSide(B,{}));const ev=[];let e;while(!g.done&&(e=g.step()))ev.push([e.kind,e.side,e.goal,e.sub||'',e.t,e.vs]);postGame(g,{});
+    return {sc:[...g.sc],ev,mvp:g.mvp?g.mvp.p.name:null,notes:g.s.map(sd=>sd.pl.map(x=>x.rt))}})}
 function cMonSide(){const e=cEquipe();return {name:PROF.ps||'Mon équipe',short:(PROF.ps||'MOI').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps:e.pp.filter(Boolean),sk:e.sk,sty:CS.sty,cn:e.cn}}
 /* adversaire de division : 3 cartes autour de la note visée, parfois un trio du même club */
 const CPSEU=['Turbo','Nitro','Kaz','Mika','Zed','Orion','Pixel','Rook','Sly','Vega','Juno','Blitz','Echo','Fawk','Gizmo','Haze','Ivy','Jett','Koda','Lux'];
@@ -35,10 +32,9 @@ function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1
   const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||'',ev:Math.max(0,Math.min(CEVMAX,Math.round(+x[2]||0)))})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',cn:(P.ST[(o.s||[])[0]]||{}).nat||null,ami:1}}catch(e){return null}}
 
 function cMatch(adv,mode,direct,mien){if(!mien&&!cEquipe().ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
-  const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
-  const A=cSideW(W,'cA',mien||cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
-  const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;cTacInit(m);
-  const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
+  const A=cSideW('cA',mien||cMonSide()),B=cSideW('cB',cAdvSide(adv));
+  const m={A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;cTacInit(m);
+  const g=m.g=cMs(m,()=>new Game(mkSide(A,{}),mkSide(B,{})));CX.m=m;
   if(direct){m.direct=1;cMs(m,()=>{while(!g.done)g.step()});cFin();return}
   CX.view='match';render()}
 /* match en direct (étape 8) : L = {hcode, icode, hps, ips, seed, moi} ; les deux joueurs construisent les deux équipes
@@ -46,10 +42,9 @@ function cMatch(adv,mode,direct,mien){if(!mien&&!cEquipe().ok){toast('Il faut 3 
 function cMatchLive(L){const A0=cDecode(L.hcode),B0=cDecode(L.icode);if(!A0||!B0){toast('Équipe de l’adversaire illisible.');return false}
   const nm=(o,n,col)=>Object.assign(o,{name:String(n||'Manager').slice(0,16),short:String(n||'MGR').slice(0,4).toUpperCase(),col});
   nm(A0,L.hps,['#ffb21f','#5a2a00']);nm(B0,L.ips,['#3df5ff','#0b3a4a']);
-  const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
-  const A=cSideW(W,'cA',cAdvSide(A0)),B=cSideW(W,'cB',cAdvSide(B0));
-  const m={W,A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;cTacInit(m);if(typeof lkInit==='function')lkInit(m);
-  m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;modal('');try{SND.init()}catch(e){}UI.menu='multi';CX.view='match';render();return true}
+  const A=cSideW('cA',cAdvSide(A0)),B=cSideW('cB',cAdvSide(B0));
+  const m={A,B,adv:L.moi?A0:B0,mode:'direct',moi:L.moi?1:0,feed:[],ev:null,speed:1,seed:L.seed};m.ms=m.seed;cTacInit(m);if(typeof lkInit==='function')lkInit(m);
+  m.g=cMs(m,()=>new Game(mkSide(A,{}),mkSide(B,{})));CX.m=m;modal('');try{SND.init()}catch(e){}UI.menu='multi';CX.view='match';render();return true}
 /* consignes pendant le match (étape 9) : plan de jeu, style d'attaque, démos. En solo elles s'appliquent tout de suite ;
    en direct elles passent par l'hôte (lkDemande, js/enligne.js) pour tomber à la même action sur les deux écrans. */
 function cTacInit(m){const t=(m.moi?m.B:m.A).tac;m.vis={plan:'equ',style:t.style,demo:t.demo};m.att=0}
@@ -66,7 +61,7 @@ function cTacHtml(m){const v=m.vis,sg=(k,L)=>`<div class="seg">${L.map(([x,n])=>
   <div class="tiny mute">Plan de jeu</div>${sg('plan',CPLAN)}<div class="tiny mute">Style d’attaque</div>${sg('style',CSTY)}<div class="tiny mute">Démos</div>${sg('demo',CDEMO)}`}
 function cTacMaj(m){const el=$('#cxTac');if(el&&!el.hidden)el.innerHTML=cTacHtml(m)}
 function cTacOuvre(o){const el=$('#cxTac'),b=$('[data-x=tacp]');if(!el)return;el.hidden=o==null?!el.hidden:!o;if(b)b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)el.innerHTML=cTacHtml(CX.m)}
-function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)cPas(m);cWith(m.W,()=>postGame(g,{}))});if(m.lk&&typeof lkFin==='function')lkFin(m);try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
+function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);const g=m.g;cMs(m,()=>{while(!g.done)cPas(m);postGame(g,{})});if(m.lk&&typeof lkFin==='function')lkFin(m);try{VOX.stop();if(!m.direct)SND.end(g)}catch(e){}
   const me=m.moi||0,sc=[g.sc[me],g.sc[1-me]],win=sc[0]>sc[1],d=CS.div;let gain=0,msg=[];
   CS.st[win?'w':'l']++;CS.st.bp+=sc[0];CS.st.bc+=sc[1];
   if(m.mode==='div'){cTick();gain=win?300+(10-d)*70:120+(10-d)*20;CS.adv=null;const p0=CS.sem.pts;
