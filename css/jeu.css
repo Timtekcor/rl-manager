@@ -607,3 +607,5 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .fp-k{display:grid;gap:2px;margin-bottom:10px}.fp-k b.d{font:700 34px var(--f-titre)}.fp-k span{font-size:13px;color:var(--mute)}
 .fp-m{margin:10px 0 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--good);background:var(--s2)}.fp-m.warn{border-color:var(--warn)}.fp-m.bad{border-color:var(--bad)}
 @media(max-width:760px){.fs-g{grid-template-columns:1fr}}
+.fat-prev{margin-top:3px;font-variant-numeric:tabular-nums}.fat-prev.warn{color:var(--warn)}.fat-prev.bad{color:var(--bad);font-weight:600}
+.trn-al{margin:10px 0 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--bad);background:var(--s2)}
