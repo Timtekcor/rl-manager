@@ -37,3 +37,15 @@ function vOpt(){const bk=UI.bulk;return ph('Sauvegarde','La partie est enregistr
   <div class="card"><div class="ch">${ic('swap',18)}<h3>Charger une partie</h3></div><textarea id="imp" rows="4" style="width:100%;font-size:14px" placeholder="Ou collez ici un code de sauvegarde" aria-label="Code de sauvegarde"></textarea><div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><label class="btn" style="cursor:pointer">Charger un fichier<input type="file" accept=".json,application/json,text/plain" data-loadfile style="display:none"></label><button class="btn g" data-a="import">Charger le code</button><span class="sp"></span><button class="btn g" data-a="reset">Nouvelle carrière</button></div></div>${secoursCarte()}</div>`}
 /* Copie de secours (#210) : la sauvegarde de la semaine précédente, gardée automatiquement. */
 function secoursCarte(){const b=secoursInfo();return `<div class="card"><div class="ch">${ic('opt',18)}<h3>Copie de secours</h3></div><p class="small mute" style="margin:0 0 10px">Le jeu garde automatiquement la sauvegarde de la semaine précédente. Si un souci survient, revenez-y en un clic.</p>${b?`<div class="row" style="gap:10px;flex-wrap:wrap"><span class="small"><b>${esc(b.club)}</b> · saison ${b.season}, semaine ${b.week}</span><span class="sp"></span><button class="btn g" data-a="secours">Revenir à cette copie</button></div>`:`<span class="small mute">Aucune copie pour l’instant : elle apparaît après votre première semaine de jeu.</span>`}</div>`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  jobTake:({id})=>prendrePoste(id),
+  jobEnd:()=>finCarriere(),
+  save:()=>{if(save())toast('Partie sauvegardée.')},
+  secours:({el})=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : revenir à cette copie';return}restaurerSecours()},
+  export:()=>{save();const txt=JSON.stringify(S);navigator.clipboard?.writeText(txt).then(()=>toast('Code copié. Gardez-le dans un fichier texte.'),()=>{const ta=$('#imp');ta.value=txt;ta.select();toast('Copie bloquée : le code est dans le champ, copiez-le à la main.')})},
+  import:()=>{chargerPartie($('#imp').value)},
+  dlsave:()=>{save();const d=new Date(),j=n=>String(n).padStart(2,'0');const nom=`rl-manager-${(U().name||'partie').replace(/[^a-z0-9]+/gi,'-').toLowerCase()}-${d.getFullYear()}${j(d.getMonth()+1)}${j(d.getDate())}.json`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Fichier de sauvegarde téléchargé : '+nom)},
+  reset:({el})=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : tout effacer';return}try{localStorage.removeItem(KEY)}catch(_){}S=null;UI.setup={reg:'EU',tid:null,man:'',name:''};render()}
+});

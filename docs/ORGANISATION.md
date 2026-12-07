@@ -60,6 +60,7 @@ Règles pratiques :
 
 - Les scripts sont classiques (pas de modules) : tout est global, et **l'ordre dans `index.html` compte**. Un nouveau fichier s'ajoute dans la liste à côté de sa partie, avant `demarrage.js`.
 - Une nouvelle fonction va dans le fichier de sa partie, pas « au plus près ». Un nouvel écran : `js/ecrans/<rubrique>.js` et `css/ecrans/<rubrique>.css`.
+- Un nouveau bouton : `data-a="monAction"` dans le HTML de l'écran, et l'action dans le même fichier : `Object.assign(ACTIONS,{monAction:({id,v})=>{…}})` (bloc en bas de chaque fichier de `js/ecrans/`). `js/demarrage.js` ne contient plus que le clic commun qui les lance.
 - Toutes les clés du navigateur (localStorage) sont listées en tête de `js/commun/sauvegarde.js`.
 
 ### Règle de dépendance (qui a le droit d'appeler qui)
@@ -110,7 +111,7 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (le moteur l
 
 - **Bien** : un fichier par rubrique (JS et CSS), gabarit Carrière sur presque tous les écrans, tutoriel testé.
 - **Pour 5/5** :
-  - #268 : chaque écran déclare ses actions de boutons (fin du grand aiguillage dans `demarrage.js`) et ne calcule plus l'argent lui-même.
+  - #268 : ✓ chaque écran déclare ses actions de boutons (fin du grand aiguillage de `demarrage.js`) ; reste : les achats (livrées, voitures, améliorations, staff) doivent passer par des fonctions de `carriere/economie.js` au lieu de changer le budget dans le bouton.
   - #271 : écran Sauvegarde au gabarit des menus.
   - #275 : comparaison des captures sur chaque PR.
   - #276 : téléphone et accessibilité.

@@ -25,3 +25,10 @@ function vWorld(){const reg=UI.wreg||U().region;const ts=Object.values(S.teams).
     <div class="row"><button class="btn g" data-a="teamv" data-id="${t.id}">Fiche de l’équipe</button></div></div>`;
   return ph('Monde','Toutes les équipes du circuit, région par région',seg2('wreg',Object.keys(REG).map(r=>[r,r]),reg))+`<div class="rx"><div class="card scroll rx-t"><table><tr><th>#</th><th>Équipe</th><th class="num">Réputation</th><th class="num">Niveau estimé</th><th class="num">Points</th><th class="hide-s">Trio</th></tr>
   ${ts.map((x,i)=>`<tr class="click ${x.id===S.user?'me':''} ${x.id===UI.wSel?'sel':''}" data-a="wSel" data-id="${x.id}"><td>${i+1}</td><td><div class="pc">${crest(x,28)}<span class="pn">${esc(x.name)}</span></div></td><td class="num">${x.rep}</td><td class="num vn">${x.id===S.user?teamOvr(x):estTeam(x)}</td><td class="num vn">${x.pts.ss}</td><td class="hide-s"><div class="row" style="gap:4px">${x.starters.map(id=>pface(pl(id),26)).join('')}</div></td></tr>`).join('')}</table></div>${ap}</div>`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  cv:({v})=>{UI.cv=v;render()},
+  wSel:({id})=>{UI.wSel=id;render()},
+  wreg:({v})=>{UI.wreg=v;render()}
+});

@@ -42,3 +42,12 @@ const mgrBtns=(m,sm)=>`<button class="${sm?'btn s':'go'}" data-a="mgrOui" data-i
 function objCarte(){const c=Math.round(S.board.conf),tr=c-Math.round(S.board.c0??c),e=objEtat(),C=S.contrat,fin=contratFin();
   const st=e.ok?['good','✓','Atteint']:e.n?[e.risque?'bad':'warn','◷','En cours']:['bad','✕','Manqué'];
   return `<section class="card b-obj"><div class="ch">${ic('target',18)}<h3>Objectif du propriétaire</h3><span class="sp"></span><span class="tag obj-st ${st[0]}">${st[1]} ${st[2]}</span></div><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ring(c,c>55?'#2fd17c':c>30?'#ffc53d':'#ff4d6a','Confiance')}<div style="display:grid;gap:4px"><div class="small"><b>${esc(S.board.obj.text)}</b></div><div class="tiny mute">${esc(e.fait)}${e.ok?'':` · ${esc(e.txt)}`}</div><div class="tiny">Confiance ${tr?`<span class="${tr>0?'good':'bad'}">${tr>0?'▲ +':'▼ '}${tr} cette saison</span>`:'stable cette saison'}</div>${e.risque?`<div class="tiny bad obj-risk">${ic('target',13)} ${e.fin?'Objectif manqué = contrat non renouvelé':'Objectif manqué = licenciement'}</div>`:''}${C?`<div class="tiny mute">Contrat : ${String(C.sal).replace('.',',')} k€/mois, ${fin<=S.season?'se termine cette saison':`jusqu’à la saison ${fin}`}</div>`:''}${S.troph.length?`<div class="tiny">${ic('star',14)} ${S.troph.length} titre${S.troph.length>1?'s':''}</div>`:''}</div></div></section>`}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  advance:()=>advance(),
+  goEvent:()=>{UI.tab=userMatch()?'match':'comp';if(UI.tab==='comp'&&S.event&&!userMatch()){progressEvent();save()}render()},
+  mgrOui:({id})=>contratRepondre(id,true),
+  mgrNon:({id,el})=>{if(el.dataset.ok!=='1'){el.dataset.ok='1';el.textContent='Confirmer : quitter le club';return}contratRepondre(id,false)},
+  guideOff:()=>{if(S.guide)S.guide.off=true;save();render()}
+});

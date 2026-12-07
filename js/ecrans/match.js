@@ -51,3 +51,18 @@ function simRestSeries(){const need=Math.ceil(M.bo/2);while(M.wa<need&&M.wb<need
 function sizeCanvas(){const c=$('#cv');if(!c)return;const r=c.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.max(10,Math.round(r.width*d));c.height=Math.max(10,Math.round(r.height*d));c._d=d}
 function drawStatic(){const c=$('#cv');if(c){RD.t=0;rdDraw(c);if(G3.ok&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)g3Idle()}}
 function drawFrame(){drawStatic()}
+
+/* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
+Object.assign(ACTIONS,{
+  prematch:()=>{UI.tab='match';M.live=false;render()},
+  simEvent:()=>{progressEvent();save();render()},
+  mWatch:()=>{startLiveGame()},
+  mSimSeries:()=>{cancelAnimationFrame(M.raf);simRestSeries()},
+  mSkip:()=>{cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()},
+  mSnd:({el})=>{SND.init();SND.set(!SND.on);el.textContent=SND.on?'Son activé':'Son coupé'},
+  mVoice:({el})=>{SND.setVoice(!SND.voice);el.textContent=SND.voice?'Commentateurs activés':'Commentateurs coupés'},
+  mCam:({v,el})=>{M.cam=v;G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+  mVue:({v})=>v2Set(v),
+  mSpeed:({v,el})=>{M.speed=+v;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+  mEnd:()=>finishSeries()
+});
