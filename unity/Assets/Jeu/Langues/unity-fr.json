@@ -86,6 +86,7 @@
   "u.bur.simuler": "Simuler la série",
   "u.bur.titulaire": "TITULAIRE",
   "u.bur.bientot": "Les rubriques Équipe, Mercato, Saison et Club arrivent bientôt dans cette version.",
+  "u.bur.bientot.onglet": "La rubrique {o} arrive dans une prochaine version.",
   "u.sauve": "Partie sauvegardée",
   "u.langue": "Langue"
 }

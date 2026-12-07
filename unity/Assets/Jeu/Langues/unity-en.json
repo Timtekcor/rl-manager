@@ -86,6 +86,7 @@
   "u.bur.simuler": "Simulate the series",
   "u.bur.titulaire": "STARTER",
   "u.bur.bientot": "The Team, Transfers, Season and Club sections are coming soon to this version.",
+  "u.bur.bientot.onglet": "The {o} section arrives in an upcoming version.",
   "u.sauve": "Game saved",
   "u.langue": "Language"
 }
