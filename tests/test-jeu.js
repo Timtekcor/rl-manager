@@ -1,6 +1,6 @@
 // Test automatique du jeu (ticket #70) : le jeu se charge, une carrière démarre,
 // un match 3D se joue en direct puis la série se termine, sans aucune erreur console.
-// Il lance ensuite tests/test-dependances.js (règles entre parties), tests/test-saison.js (équilibrage) et tests/test-cartes.js.
+// Il lance ensuite tests/test-dependances.js (règles entre parties), tests/test-saison.js (équilibrage), tests/test-cartes.js et tests/test-perf.js.
 // Lancer : node tests/test-jeu.js   (besoin de : npm i playwright three@0.128.0)
 const {chromium} = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -212,4 +212,9 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   console.log('\n— Mode Cartes —');
   const cartes = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-cartes.js')], {stdio: 'inherit'});
   if (cartes.status !== 0) process.exit(1);
+
+  // Performance (P8, ticket #321) : appels de dessin, triangles et fuites de mémoire 3D sur un match fixe en 1080p.
+  console.log('\n— Performance —');
+  const perf = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-perf.js')], {stdio: 'inherit'});
+  if (perf.status !== 0) process.exit(1);
 })();

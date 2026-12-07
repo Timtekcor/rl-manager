@@ -32,6 +32,10 @@ Responsable proposé : Charlo (assurance qualité). Première session : avant la
 | Semaine suivante | Sait-il quoi faire ensuite (entraînement, recrutement) ? |
 | Partout | Chaque bug, chaque texte pas compris, chaque clic qui ne fait rien |
 
+## Mesure de fluidité (P8)
+
+À chaque session, sur la machine du testeur : ouvrir le jeu avec `?perf=1` à la fin de l'adresse (navigateur) ou, dans le `.exe`, taper `localStorage.setItem('rlm_perf','1')` dans la console puis relancer. Un compteur s'affiche en bas à gauche (images/s, image la plus lente, appels de dessin). Noter pendant le premier match : le modèle de PC (ou Steam Deck), la taille de l'écran et les images/s. **Objectif de la bêta : 60 images/s en 1080p sur un PC modeste, 30 sur Steam Deck.** Le test automatique `tests/test-perf.js` surveille, lui, le budget d'appels de dessin, de triangles et les fuites de mémoire à chaque PR.
+
 ## Les questions (toujours les mêmes)
 
 1. Raconte-moi en une phrase ce qu'est ce jeu.
