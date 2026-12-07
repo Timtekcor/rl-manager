@@ -1,7 +1,7 @@
 // Captures d'écran du jeu, au pixel près d'une fois sur l'autre (ticket #275) : temps, hasard et animations figés, Internet coupé.
 // Sert à comparer main et une branche (rapport visuel des PR, .github/workflows/rapport-visuel.yml) et à vérifier qu'un rangement
 // ne change rien à l'écran. 35 vues : menu, création de carrière, les 15 écrans de la carrière, fenêtres, mode Cartes.
-// Lancer : JEU_DIR=. SORTIE=captures-test LARGEURS=1400,820,390 node tests/captures.js   (besoin de : npm i playwright)
+// Lancer : JEU_DIR=. SORTIE=captures-test LARGEURS=1400,820,390 node tests/captures.js   (besoin de : npm i playwright ; LANGUE=en pour la carrière en anglais)
 // Comparer deux dossiers : node tests/captures.js --comparer dossierA dossierB [dossierA2 dossierB2]  (2e passages : écartent les vues instables, ex. décor 3D)
 const fs = require('fs'), path = require('path');
 
@@ -58,6 +58,8 @@ async function auditer(page, nom) {
       await page.getByRole('button', {name: /Signer le contrat/}).click(); await page.getByRole('button', {name: /Commencer la carrière/}).click();
       await page.evaluate(() => { if (RLM.S.tuto) RLM.S.tuto.fini = true; const t = document.querySelector('#tuto'); if (t) t.remove(); });
     });
+    // LANGUE=en (P2, #316) : la création se fait en français (boutons cherchés par leur texte), puis les écrans de la carrière passent en anglais.
+    if (process.env.LANGUE) await page.evaluate(l => langueChoisir(l), process.env.LANGUE);
     for (const k of ['home', 'msg', 'squad', 'tac', 'train', 'staff', 'rec', 'ctr', 'comp', 'world', 'fin', 'inst', 'shop', 'dealer', 'opt'])
       await essai(k, async () => { await page.evaluate(k => { UI.tab = k; render(); }, k); await shot('10-' + k); });
     for (const cv of ['classement', 'calendrier', 'bilan'])
