@@ -181,7 +181,17 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       const apres = await page.evaluate(() => ({col: CARTES.CS.col.length, sac: CARTES.CS.sac.length, def: CARTES.CS.def.bronze.n}));
       if (apres.col !== avant.col - 3 || apres.sac !== avant.sac + 1 || apres.def !== 1) throw new Error('échange non fait : ' + JSON.stringify(apres));
     });
-    await etape('Jeu en ligne : sans réseau on joue l’ordinateur, avec la base on publie et on trouve un manager', async () => {
+    await etape('Monde inventé : une ancienne carte prend le nom du joueur inventé (#313)', async () => {
+      const r = await page.evaluate(() => {
+        const P = cPool().P, nv = Object.keys(P)[5], ancien = 'Ancien Nom Test';
+        CNOMS[hNom(ancien)] = nv;
+        const o = {col: [{u: 1, t: 'p', k: ancien}, {u: 2, t: 'p', k: nv}], code: [[ancien, ''], [nv, 'feu', 2]], sac: ['depart']};
+        cNomsInventes(o); delete CNOMS[hNom(ancien)];
+        return {a: o.col[0].k === nv, b: o.col[1].k === nv, c: o.code[0][0] === nv && o.code[1][0] === nv, d: o.sac[0] === 'depart'};
+      });
+      if (!r.a || !r.b || !r.c || !r.d) throw new Error('migration des noms fausse : ' + JSON.stringify(r));
+    });
+    await etape('Jeu en ligne : sans accord rien ne part, avec l’accord et la base on publie et on trouve un manager', async () => {
       const r = await page.evaluate(async () => {
         const out = {horsLigne: EL.etat};
         // base simulée (même interface que supabase-js) : vérifie la publication et la recherche d'adversaire
@@ -191,6 +201,10 @@ fs.mkdirSync(CAPTURES, {recursive: true});
           from: () => { const q = {select: () => q, order: () => q, upsert: async row => { lignes.push(row); return {error: null}; },
             limit: async () => ({data: [{user_id: 'autre', pseudo: 'Rival', division: 9, palier: 2, victoires: 5, defaites: 1, note: 70}, {user_id: 'moi', pseudo: 'Moi', division: 10, palier: 0, victoires: 1, defaites: 0, note: 67}], error: null})}; return q; },
           rpc: async (f, a) => ({data: [{user_id: 'autre', pseudo: 'Rival', code: CARTES.code(), division: a.p_div}], error: null})})};
+        // sans l'accord du joueur (#314), rien ne part en ligne
+        localStorage.removeItem('rlm_enligne_ok'); EL.etat = 'off'; EL.p = null; EL.pub = 0;
+        out.sansAccord = (await ENLIGNE.publier(true)) === false && lignes.length === 0;
+        localStorage.setItem('rlm_enligne_ok', '1');
         EL.etat = 'off'; EL.p = null; EL.pub = 0; EL.essai = null;
         out.pub = await ENLIGNE.publier(true); out.ligne = lignes[0];
         const o = await ENLIGNE.adversaire(CARTES.CS.div); out.adv = o && {name: o.name, enligne: o.enligne, n: o.c.length};
@@ -200,7 +214,8 @@ fs.mkdirSync(CAPTURES, {recursive: true});
         CARTES.CS.adv = null; cSave(); delete window.supabase; EL.etat = 'err'; render();
         return out;
       });
-      if (r.horsLigne !== 'err') throw new Error('sans réseau, le jeu en ligne devrait se couper : ' + r.horsLigne);
+      if (r.horsLigne === 'on') throw new Error('sans accord ni réseau, le jeu ne doit pas être en ligne : ' + r.horsLigne);
+      if (!r.sansAccord) throw new Error('sans l’accord du joueur, le jeu a publié en ligne');
       if (!r.pub || !r.ligne || r.ligne.user_id !== 'moi' || !/^RLMC1\./.test(r.ligne.code) || r.ligne.division !== undefined && typeof r.ligne.division !== 'number') throw new Error('publication fausse : ' + JSON.stringify(r.ligne));
       if (!r.adv || r.adv.name !== 'Rival' || r.adv.n !== 3) throw new Error('adversaire en ligne faux : ' + JSON.stringify(r.adv));
       if (!r.affiche) throw new Error('l’adversaire en ligne n’est pas affiché');
@@ -214,7 +229,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
           auth: {getSession: async () => ({data: {session: {user: {id: 'moi'}}}})},
           from: () => { const q = {select: () => q, order: () => q, limit: async () => ({data: [], error: null}), upsert: async () => ({error: null})}; return q; },
           rpc: async () => ({data: [], error: null}), channel: () => chan, removeChannel: () => {}})};
-        EL.etat = 'off'; EL.p = null; LV.delai = 20; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; render();
+        localStorage.setItem('rlm_enligne_ok', '1'); EL.etat = 'off'; EL.p = null; LV.delai = 20; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; render();
         // hôte : crée le salon, reçoit l'équipe de l'invité, répond « go » et lance le match
         await lvCreer(); out.code = LV.code; out.attente = LV.etat; out.ui = !!document.querySelector('.kx-salon');
         ENLIGNE.lvRecu({t: 'salut', code: CARTES.code(), ps: 'Invité'});
@@ -258,7 +273,7 @@ fs.mkdirSync(CAPTURES, {recursive: true});
           auth: {getSession: async () => ({data: {session: {user: {id: 'u' + Math.random()}}}})},
           from: () => { const q = {select: () => q, order: () => q, limit: async () => ({data: [], error: null}), upsert: async () => ({error: null})}; return q; },
           rpc: async () => ({data: [], error: null}), channel: () => chan, removeChannel: () => {}})};
-        EL.etat = 'off'; EL.p = null; LV.delai = 800; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; CX.m = null; render();
+        localStorage.setItem('rlm_enligne_ok', '1'); EL.etat = 'off'; EL.p = null; LV.delai = 800; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; CX.m = null; render();
       };
       await page.evaluate(brancher); await p2.evaluate(brancher);
       await page.evaluate(() => lvCreer());

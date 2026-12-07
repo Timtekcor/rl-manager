@@ -25,8 +25,7 @@ function renderSetup(){
   let body;
   if(k===1)body=`<div class="crea-2c"><div class="grid" style="gap:14px;align-content:start"><h2>Qui êtes-vous ?</h2><p class="mute" style="margin:0">Un manager inconnu, un carnet d’adresses vide et une envie folle de gagner. Tout commence ici.</p>
     <label class="f">Votre nom de manager<input type="text" id="sman" value="${esc(st.man)}" placeholder="Ex. Tim" maxlength="24"></label>
-    <div><div class="small mute" style="margin-bottom:4px">Région où vous voulez percer</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div>
-    <label class="small" style="display:flex;gap:8px;cursor:pointer;align-items:flex-start"><input type="checkbox" data-fictif ${S.fictif?'checked':''} style="margin-top:3px"> <span><b>Monde fictif</b> : noms de joueurs, clubs et écussons inventés, sans aucun vrai joueur ni vrai club</span></label></div>
+    <div><div class="small mute" style="margin-bottom:4px">Région où vous voulez percer</div>${seg2('sreg',[['EU','Europe'],['NA','Amérique du Nord']],st.reg)}</div></div>
     <div class="crea-carte"><div class="cc-top">${plogo(PROF.logo,64)}<span class="tiny">LICENCE DE MANAGER</span></div><b id="cmNom">${st.man?esc(st.man):'Votre nom'}</b><div class="cc-l"><span>Région</span><b>${st.reg==='EU'?'Europe':'Amérique du Nord'}</b></div><div class="cc-l"><span>Expérience</span><b>Débutant</b></div><div class="cc-l"><span>Réputation</span><b>${'★'}<span style="opacity:.3">★★★★</span></b></div></div></div>${nav(0,2,'Choisir un club')}`;
   else if(k===2)body=`<h2>Quel club vous tente ?</h2><p class="mute" style="margin:0 0 4px">Les ${ts.length} clubs les plus modestes de la région cherchent un manager. Plus le club est petit, plus l’exploit sera beau.</p>
     <div class="crea-clubs">${ts.map((c,i)=>`<button type="button" class="cclub ${c.id===st.tid?'on':''}" style="--tc:${c.col[0]};animation-delay:${i*.04}s" data-a="stid" data-id="${c.id}" aria-pressed="${c.id===st.tid}">${crest(c,52)}<span class="cc-n"><b>${esc(c.name)}</b><span class="tiny mute">Réputation ${c.rep}<br>Budget ${keur(c.budget)}</span></span><span class="ob sm ${obc(teamOvr(c))}">${teamOvr(c)}</span><span class="cc-trio">${c.starters.map(id=>face(id,c.col,30)).join('')}</span><span class="cc-obj">${ic('target',14)} ${objFor(c).text}</span></button>`).join('')}</div>
@@ -94,11 +93,12 @@ function renderMenu(){
   <div class="acc-haut"><span class="acc-logo">RL<b>MANAGER</b></span></div>
   <nav class="tuiles" aria-label="Menu principal">
     ${tuile('t-car big',TUART.car,u?'Continuer la carrière':'Carrière',carSous,'data-a="menu" data-v=""',u?'<span class="tu-badge on">En cours</span>':'')}
-    ${tuile('t-multi',TUART.multi,'Multijoueur','Mode Cartes : packs, collection, divisions','data-a="menu" data-v="multi"',`<span class="tu-badge on">Nouveau</span>`)}
+    ${tuile('t-multi',TUART.multi,'Multijoueur','Mode Cartes : packs, collection, divisions','data-a="menu" data-v="multi"',`<span class="tu-badge">Aperçu</span>`)}
     ${tuile('t-load',TUART.load,'Charger une partie','Fichier ou code de sauvegarde','data-a="menu" data-v="load"')}
     ${tuile('t-prof',TUART.prof(),'Profil','Logo, bilan et records','data-a="menu" data-v="prof"')}
     ${tuile('t-opt',TUART.opt,'Paramètres','Son, musique, graphismes','data-a="menu" data-v="opt"')}
   </nav>
+  <p class="acc-legal">Jeu indépendant, non affilié à Psyonix ni à Epic Games. Clubs et joueurs inventés.</p>
   <div class="acc-bas"><button type="button" class="acc-prof" data-a="menu" data-v="prof">${plogo(PROF.logo,40)}<span><b>${nom}</b><small>${m?`${PROF.w} V · ${PROF.l} D`:'Aucun match joué'}</small></span><span class="acc-xp" style="--p:${m?Math.round(PROF.w/m*100):0}%"></span></button>
   ${u?`<span class="acc-chip">${crest(u,22)} ${esc(u.name)} · S${S.season}</span>`:`<span class="acc-chip">${ic('star',16)} Nouvelle saison prête</span>`}</div></div>`;
   sizeCanvas();startDemo();

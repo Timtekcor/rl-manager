@@ -8,7 +8,11 @@ let SAVE_SEM=null,SAVE_ALERTE=0;
 /* Version de la sauvegarde (#270). Quand un changement ajoute ou renomme un champ de S que les anciennes sauvegardes n'ont pas :
    monter SAUV.v et ajouter SAUV.migr[ancienne version] = o => {…} qui met la sauvegarde au format suivant.
    Une sauvegarde plus ancienne passe par toutes les migrations au chargement ; une plus récente (jeu pas à jour) est refusée. */
-const SAUV={v:1,migr:{}};
+const SAUV={v:2,migr:{}};
+/* empreinte d'un nom (FNV-1a, base 36) : permet de reconnaître un ancien nom sans l'écrire dans le code (#313) */
+const hNom=t=>{let x=2166136261;for(const c of String(t)){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(36)};
+/* v1 → v2 (#313) : les livrées de la Boutique portaient les sigles de vrais clubs ; elles deviennent des livrées de clubs inventés (L01…L23) */
+SAUV.migr[1]=o=>{const M={"30lug0":"L01","1yqdgbg":"L02","aiw8rv":"L03","s90jyv":"L04","rpkr7s":"L05","21l3mg":"L06","blupch":"L07","957osx":"L08","s0yn2o":"L09","18n78l1":"L10","1fslc9m":"L11","g4c6jw":"L12","1v2d88g":"L13","ugq968":"L14","1dme6bi":"L15","9z6hvu":"L16","1wqauea":"L17","n5dc7d":"L18","1qfqij9":"L19","19jn3u0":"L20","1anjf72":"L21","h6zbf3":"L22","16pfmkz":"L23"};if(!o.shop)return;const f=k=>M[hNom(k)]||k;o.shop.own=(o.shop.own||[]).map(f);if(o.shop.eq)o.shop.eq=f(o.shop.eq)};
 function migrer(o){while(o.v<SAUV.v){const f=SAUV.migr[o.v];if(f)f(o);o.v++}return o}
 const saveOk=o=>!!(o&&Number.isInteger(o.v)&&o.v>=1&&o.v<=SAUV.v&&o.user&&o.teams&&o.players&&o.teams[o.user]);
 const saveTropRecente=o=>!!(o&&Number.isInteger(o.v)&&o.v>SAUV.v&&o.user);

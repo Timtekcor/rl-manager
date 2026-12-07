@@ -1,22 +1,8 @@
 /* RL Manager · Écussons maison des clubs (dessins originaux) et écusson choisi dans le Profil.
    Partie « commun » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
-/* écussons maison des clubs réels : forme + symbole évocateur dans les couleurs du club (dessins originaux, pas les logos officiels) */
+/* écussons dessinés à la main pour certains clubs : aucun pour l'instant (ceux qui évoquaient de vrais clubs sont retirés, #313) ; sinon écusson généré */
 const starP=(n,R,r,cx=20,cy=20)=>'M'+Array.from({length:n*2},(_,i)=>{const a=Math.PI*i/n-Math.PI/2,k=i%2?r:R;return (cx+k*Math.cos(a)).toFixed(1)+' '+(cy+k*Math.sin(a)).toFixed(1)}).join('L')+'Z';
 const CSHAPE={shield:'M20 2L36 8V20C36 30 28 36 20 39C12 36 4 30 4 20V8Z',hex:'M20 2L36 11V29L20 38L4 29V11Z',round:'M20 2A18 18 0 1 1 19.9 2Z'};
-const CREST={
- 'Gentle Mates':['round',A=>`<rect x="13" y="9" width="14" height="14" rx="1.5" fill="${A}"/><rect x="13" y="18.5" width="14" height="2.6" fill="#fff"/><rect x="8" y="22.5" width="24" height="3.6" rx="1.8" fill="${A}"/><path d="M20 30.5c-1.5-2.2-4.5-2.6-7-.6 2.2.2 4.4 1.8 7 .6 2.6 1.2 4.8-.4 7-.6-2.5-2-5.5-1.6-7 .6z" fill="#fff"/>`],
- 'Team Vitality':['shield',A=>`<path d="M20 8l9.5 5.5v11L20 30l-9.5-5.5v-11z" fill="none" stroke="${A}" stroke-width="2.6"/><path d="M15 14.5l5 9.5 5-9.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`],
- 'Karmine Corp':['shield',A=>`<path d="M12 9h5v8.5L24.5 9H31l-8.5 10L31 30h-6.5L17 21v9h-5z" fill="${A}"/><path d="M17 21l3.2-3.6" stroke="#fff" stroke-width="1.6"/>`],
- 'Ninjas in Pyjamas':['hex',A=>`<path d="${starP(4,12,3.6)}" fill="${A}"/><circle cx="20" cy="20" r="2.6" fill="#202020"/>`],
- 'Manchester City Esports':['round',A=>`<path d="${starP(5,4,1.7,20,11.5)}" fill="#fff"/>${[19,24,29].map(y=>`<path d="M10 ${y}q5-3.2 10 0t10 0" fill="none" stroke="${A}" stroke-width="2.4" stroke-linecap="round"/>`).join('')}`],
- 'Team Heretics':['shield',A=>`<path d="M20 7c4.5 5 9 8.5 9 15a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.4 1.2 5.4 3.4 5.6C18 14.6 18.8 10.5 20 7z" fill="${A}"/><path d="M20.5 20c2 2.3 3.6 3.6 3.6 6.2a4.1 4.1 0 0 1-8.2 0c0-2.3 2.4-3.8 4.6-6.2z" fill="#fff"/>`],
- 'All Gamers Global':['round',A=>`<circle cx="20" cy="20" r="10" fill="none" stroke="${A}" stroke-width="2.4"/><ellipse cx="20" cy="20" rx="4.4" ry="10" fill="none" stroke="${A}" stroke-width="2"/><path d="M10 20h20M12 14.5h16M12 25.5h16" stroke="#fff" stroke-width="1.6"/>`],
- 'Geekay Esports':['shield',A=>`<path d="M10 25l-1.5-12 6.5 5 5-8 5 8 6.5-5L30 25z" fill="${A}"/><rect x="10" y="26.5" width="20" height="3.4" rx="1.2" fill="#fff"/>`],
- 'Shopify Rebellion':['shield',A=>`<rect x="12" y="8" width="2.4" height="24" rx="1" fill="#fff"/><path d="M14.4 9.5q7-3.5 14.6 1.2v11q-7.6-4.7-14.6-1.2z" fill="${A}"/>`],
- 'NRG':['hex',A=>`<path d="M23 6L11.5 22.5h7.5L16.5 34 29 17h-7.6z" fill="#fff"/>`],
- 'Gen.G Mobil1 Racing':['round',A=>`<rect x="11.5" y="8" width="2.2" height="24" rx="1" fill="${A}"/>${[0,1,2].flatMap(r=>[0,1,2,3].map(c=>`<rect x="${13.7+c*3.8}" y="${9+r*3.8}" width="3.8" height="3.8" fill="${(r+c)%2?A:'#fff'}"/>`)).join('')}`],
- 'Spacestation Gaming':['round',A=>`<circle cx="20" cy="20" r="7.5" fill="${A}"/><ellipse cx="20" cy="20" rx="13.5" ry="4" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-22 20 20)"/><circle cx="29" cy="11" r="1.4" fill="#fff"/>`],
- 'FUT Esports':['shield',A=>`<circle cx="20" cy="19.5" r="10" fill="#fff"/><path d="${starP(5,4.4,4.4*.81,20,19.5)}" fill="${A}"/><path d="M20 15.1V9.5M24.2 18.1l5.3-1.7M22.6 23l3.3 4.5M17.4 23l-3.3 4.5M15.8 18.1l-5.3-1.7" stroke="${A}" stroke-width="1.6"/>`],
- 'M80':['hex',A=>`<path d="${starP(12,12,6.2)}" fill="${A}"/><circle cx="20" cy="20" r="3.4" fill="#fff"/>`]};
+const CREST={};
 /* écusson choisi par le joueur dans le Profil (S.ck = id du club dont il reprend l'écusson maison) */
 function crest(t,s=28){const o=S&&S.ck&&t.id===S.user&&S.teams[S.ck];if(o&&o!==t)t=o;const c=CREST[t.name];if(c){const [sh,sym]=c;return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="${esc(t.name)}"><path d="${CSHAPE[sh]}" fill="${t.col[1]}" stroke="${t.col[0]}" stroke-width="2.2"/>${sym(t.col[0])}</svg>`}return `<svg class="crest" width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2L36 8V20C36 30 28 36 20 39C12 36 4 30 4 20V8Z" fill="${t.col[0]}"/><path d="M20 2L36 8V20C36 30 28 36 20 39Z" fill="${t.col[1]}"/><text x="20" y="25" text-anchor="middle" font-size="${t.short.length>3?9:11}" font-family="Chakra Petch,Chakra Petch RLM,sans-serif" font-weight="700" fill="#fff">${esc(t.short)}</text></svg>`}
