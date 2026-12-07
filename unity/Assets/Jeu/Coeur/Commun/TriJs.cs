@@ -14,7 +14,7 @@ namespace Kickdrive.Coeur.Commun
         {
             int n = a.Count;
             if (n < 2) return a;
-            if (n >= 64) throw new NotSupportedException("TriJs : listes de moins de 64 éléments seulement");
+            if (n >= 64) return TriStable(a, cmp);
             // CountAndMakeRun
             int run = 2;
             bool descend = cmp(a[1], a[0]) < 0;
@@ -41,6 +41,31 @@ namespace Kickdrive.Coeur.Commun
                 a[left] = pivot;
             }
             return a;
+        }
+
+        /// <summary>
+        /// Listes longues : V8 fait un TimSort, qui est stable. Avec un comparateur cohérent, tout tri stable donne le même ordre
+        /// (les comparateurs de la carrière le sont : notes, âges, points). Tri fusion stable.
+        /// </summary>
+        static List<T> TriStable<T>(List<T> a, Func<T, T, double> cmp)
+        {
+            var tmp = new T[a.Count];
+            var t = a.ToArray();
+            Fusion(t, tmp, 0, t.Length, cmp);
+            for (int i = 0; i < t.Length; i++) a[i] = t[i];
+            return a;
+        }
+
+        static void Fusion<T>(T[] t, T[] tmp, int lo, int hi, Func<T, T, double> cmp)
+        {
+            if (hi - lo < 2) return;
+            int mid = (lo + hi) >> 1;
+            Fusion(t, tmp, lo, mid, cmp); Fusion(t, tmp, mid, hi, cmp);
+            int i = lo, j = mid, k = lo;
+            while (i < mid && j < hi) tmp[k++] = cmp(t[j], t[i]) < 0 ? t[j++] : t[i++];
+            while (i < mid) tmp[k++] = t[i++];
+            while (j < hi) tmp[k++] = t[j++];
+            for (k = lo; k < hi; k++) t[k] = tmp[k];
         }
     }
 }

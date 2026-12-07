@@ -24,7 +24,12 @@ namespace Kickdrive.Coeur.Commun
         public int Ri(int a, int b) => a + (int)Math.Floor(Rnd() * (b - a + 1));
 
         /// <summary>pick(liste) : un élément au hasard.</summary>
-        public T Pick<T>(IReadOnlyList<T> liste) => liste[(int)Math.Floor(Rnd() * liste.Count)];
+        /// <summary>Sur une liste vide, le tirage a lieu quand même et rend la valeur par défaut (undefined en JavaScript).</summary>
+        public T Pick<T>(IReadOnlyList<T> liste)
+        {
+            int i = (int)Math.Floor(Rnd() * liste.Count);
+            return i < liste.Count ? liste[i] : default;
+        }
 
         /// <summary>gauss() : approximation d'une loi normale, (rnd + rnd + rnd − 1,5) × 2.</summary>
         public double Gauss() => (Rnd() + Rnd() + Rnd() - 1.5) * 2;

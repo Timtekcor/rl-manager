@@ -42,10 +42,11 @@ namespace Kickdrive.Coeur.Moteur
     }
 
     public sealed class StatsSaison { public int Gp, G, As, Sv, Sh, Mvp; }
-    public sealed class StatsCarriere { public int Gp, G; }
+    /// <summary>Stats de carrière (car) : manches, buts, titres (T, compté par la carrière).</summary>
+    public sealed class StatsCarriere { public int Gp, G, T; }
 
     /// <summary>Un joueur (p dans la version navigateur).</summary>
-    public sealed class Joueur
+    public sealed partial class Joueur
     {
         public string Id, Nom, Role, Region;
         public double[] A = new double[Attr.Nombre];
@@ -72,7 +73,7 @@ namespace Kickdrive.Coeur.Moteur
     }
 
     /// <summary>Une équipe (t dans la version navigateur).</summary>
-    public sealed class Equipe
+    public sealed partial class Equipe
     {
         public string Id, Region;
         public List<string> Roster = new List<string>(), Starters = new List<string>();

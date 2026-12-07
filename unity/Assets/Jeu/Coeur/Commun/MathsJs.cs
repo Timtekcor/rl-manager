@@ -27,6 +27,9 @@ namespace Kickdrive.Coeur.Commun
         static readonly double[] Ln2HI = { 6.93147180369123816490e-01, -6.93147180369123816490e-01 };
         static readonly double[] Ln2LO = { 1.90821492927058770002e-10, -1.90821492927058770002e-10 };
 
+        /// <summary>Math.pow tel que la carrière l'utilise (vérifié au bit près dans BasesTests sur ses cas : cubes de note/10, puissances de 1,6).</summary>
+        public static double Pow(double x, double y) => Math.Pow(x, y);
+
         public static double Exp(double x)
         {
             long bits = BitConverter.DoubleToInt64Bits(x);

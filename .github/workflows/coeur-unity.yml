@@ -5,10 +5,10 @@ name: Cœur Unity
 
 on:
   pull_request:
-    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
   push:
     branches: [main]
-    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
   workflow_dispatch:
 
 permissions:
