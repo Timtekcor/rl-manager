@@ -4,12 +4,13 @@
 const G3={ok:false,loading:false,fail:false};window.G3=G3;
 const A3={FX:51.2,FZ:41,RR:6,WH:20,CR:11,GW:8.9,GH:6.6,GD:8.8,BR:1.45,HS:40};
 function loadLibs(){if(G3.loading||G3.ok||G3.fail)return;G3.loading=true;
-  const J='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
-  const list=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',J+'shaders/CopyShader.js',J+'shaders/LuminosityHighPassShader.js',J+'shaders/GammaCorrectionShader.js',J+'shaders/FXAAShader.js',J+'postprocessing/EffectComposer.js',J+'postprocessing/RenderPass.js',J+'postprocessing/ShaderPass.js',J+'postprocessing/UnrealBloomPass.js',J+'environments/RoomEnvironment.js'];
+  /* Three.js r128 embarqué dans lib/three/ (le jeu et le .exe marchent sans Internet, #264) ; les CDN restent en secours */
+  const J='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/',EX=['shaders/CopyShader.js','shaders/LuminosityHighPassShader.js','shaders/GammaCorrectionShader.js','shaders/FXAAShader.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/ShaderPass.js','postprocessing/UnrealBloomPass.js','environments/RoomEnvironment.js'];
+  const list=['lib/three/three.min.js',...EX.map(f=>'lib/three/examples/js/'+f)],cdn=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',...EX.map(f=>J+f)];
   const fail=()=>{G3.loading=false;G3.fail=true;g3Refresh()};
   const next=i=>{if(i>=list.length){G3.loading=false;try{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))throw 0;g3Setup();G3.ok=true}catch(e){console.warn('3D indisponible',e);G3.fail=true}g3Refresh();return}
     if(i===0&&window.THREE){next(1);return}
-    const s=document.createElement('script');s.src=list[i];s.onload=()=>next(i+1);s.onerror=()=>{if(i===0&&!list[0].includes('jsdelivr')){list[0]='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';next(0)}else fail()};document.head.appendChild(s)};
+    const s=document.createElement('script');s.src=list[i];s.onload=()=>next(i+1);s.onerror=()=>{if(list[i].startsWith('lib/')){list[i]=cdn[i];next(i)}else if(i===0&&!list[0].includes('jsdelivr')){list[0]='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';next(0)}else fail()};document.head.appendChild(s)};
   next(0);setTimeout(()=>{if(G3.loading){G3.loading=false;G3.fail=true;g3Refresh()}},20000)}
 function g3Refresh(){const c=$('#cv');if(!c)return;if(UI.tab==='match'&&M.stage==='live')return;if(DEMO.raf)return;drawStatic()}
 function cvs(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}

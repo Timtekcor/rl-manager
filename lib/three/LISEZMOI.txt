@@ -1,0 +1,3 @@
+Three.js r128 (licence MIT, voir LICENSE), copié depuis le paquet npm three@0.128.0 :
+build/three.min.js et quelques fichiers de examples/js/ utilisés par le match 3D.
+Embarqué pour que le jeu et le .exe marchent sans Internet (ticket #264). Les CDN restent en secours.
