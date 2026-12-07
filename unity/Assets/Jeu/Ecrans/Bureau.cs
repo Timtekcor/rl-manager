@@ -49,7 +49,7 @@ namespace Kickdrive.Ecrans
                 var p = S.Players[id]; var l = El(trio, "joueur");
                 Note(l, MoteurMatch.Ovr(p));
                 var c = El(l, "col"); c.style.marginLeft = 12;
-                L(c, p.Nom).style.unityFontStyleAndWeight = FontStyle.Bold;
+                L(c, p.Nom).AddToClassList("gras");
                 L(c, $"{p.Role} · {p.Age} · {Carriere.Eur(p.Ct?.Sal ?? 0)}", "mute", "petit");
                 Sp(l);
                 if (u.Starters.Contains(id)) L(l, T("u.bur.titulaire"), "tag");

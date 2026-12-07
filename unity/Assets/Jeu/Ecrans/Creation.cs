@@ -185,7 +185,7 @@ namespace Kickdrive.Ecrans
             var chat = El(dc, "chat");
             var h = El(chat, "ligne"); h.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 48));
             var hn = El(h, "col"); hn.style.marginLeft = 12;
-            L(hn, T("u.crea.pres.de", ("c", NomC(t)))).style.unityFontStyleAndWeight = FontStyle.Bold;
+            L(hn, T("u.crea.pres.de", ("c", NomC(t)))).AddToClassList("gras");
             var pat = El(hn, "ligne"); L(pat, T("u.crea.patience"), "tiny").style.letterSpacing = 0;
             for (int i = 0; i < 3; i++) { var d = El(pat, "pat"); if (i < n.Pat) d.AddToClassList("on"); }
             var log = new ScrollView(ScrollViewMode.Vertical); log.AddToClassList("chat-log"); chat.Add(log);

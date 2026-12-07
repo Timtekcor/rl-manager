@@ -124,7 +124,7 @@ namespace Kickdrive.Ecrans
             generateVisualContent += Dessiner;
             var l = new Label(sigle ?? "");
             l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * .2f; l.style.bottom = taille * .22f;
-            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.style.unityFontStyleAndWeight = FontStyle.Bold; l.style.color = Color.white;
+            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); l.style.color = Color.white;
             l.style.fontSize = Mathf.Max(8, taille * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
             l.pickingMode = PickingMode.Ignore;
             Add(l);

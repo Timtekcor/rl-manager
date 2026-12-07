@@ -44,7 +44,7 @@ namespace Kickdrive.Ecrans
             var puce = El(bas, "puce");
             puce.Add(new Ecusson("#2f80ff", "#1d2635", "", 34));
             var pn = El(puce, "col"); pn.style.marginLeft = 10;
-            L(pn, j.CarriereEnCours && !string.IsNullOrEmpty(j.C.S.Man) ? j.C.S.Man : T("acc.manager")).style.unityFontStyleAndWeight = FontStyle.Bold;
+            L(pn, j.CarriereEnCours && !string.IsNullOrEmpty(j.C.S.Man) ? j.C.S.Man : T("acc.manager")).AddToClassList("gras");
             L(pn, T("acc.aucun"), "tiny");
             if (u != null)
             {
