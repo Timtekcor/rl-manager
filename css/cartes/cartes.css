@@ -194,7 +194,7 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-cupm i{height:10px;border-radius:2px;background:#ffffff1a}.kx-cupm i.v{background:var(--good)}.kx-cupm i.d{background:var(--bad)}
 .kx-cupr{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
 .kx-cupr li{display:grid;grid-template-columns:2.2em 1fr;gap:8px;align-items:center;padding:4px 8px;border-radius:3px;background:#ffffff08;font-size:14px;color:var(--mute)}
-.kx-cupr li b{font:700 15px/1 'Chakra Petch';color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.kx-cupr li b{font:700 15px/1 var(--f-titre);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
 .kx-cupr li.on{background:#ffd54a1f;color:var(--ink)}.kx-cupr li.on b{color:#ffd54a}
 /* draft (étape 11) */
 .kx-dr{border-top-color:#3df5ff}.kx-drm{grid-template-columns:repeat(4,1fr)}

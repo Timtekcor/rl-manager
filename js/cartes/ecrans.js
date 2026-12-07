@@ -29,13 +29,13 @@ function cVEquipe(){const e=cEquipe(),pc=CS.eq.p.map(u=>u&&cU(u));
 function cVPacks(){const sac=CS.sac.map((id,i)=>`<button class="kx-sac" data-x="ouvrir" data-v="${i}">${cPackArt(cPk(id))}<b>${esc(cPk(id).n)}</b><span class="go s">Ouvrir</span></button>`).join('');
   return `${sac?`<h2 class="kx-h2">Mes packs à ouvrir</h2><div class="kx-sacs">${sac}</div>`:''}<h2 class="kx-h2">Boutique de packs</h2>
   <div class="kx-packs">${CPACK.filter(p=>!p.cache).map(p=>`<div class="kx-pk">${cPackArt(p,1)}<div class="kx-pk-i"><h3>${esc(p.n)}</h3><p class="small">${esc(p.d)}</p><p class="tiny mute">${cChances(p)}</p>
-  <button class="go" data-x="acheter" data-v="${p.id}" ${CS.cr<p.prix?'aria-disabled="true"':''}>${p.prix.toLocaleString('fr-FR')} cr</button></div></div>`).join('')}</div>
+  <button class="go" data-x="acheter" data-v="${p.id}" ${CS.cr<p.prix?`aria-disabled="true" title="Il manque ${(p.prix-CS.cr).toLocaleString('fr-FR')} cr"`:''}>${p.prix.toLocaleString('fr-FR')} cr</button>${CS.cr<p.prix?`<span class="tiny mute kx-manque">Il manque ${(p.prix-CS.cr).toLocaleString('fr-FR')} cr</span>`:''}</div></div>`).join('')}</div>
   <p class="small mute">Gagnez des crédits en match (division ou défi entre amis). Un doublon est revendu tout seul.</p>`}
 function cVCollec(){const f=CX.f,P=CS.col.filter(c=>f==='tous'||(f==='staff'?c.t==='s':c.t==='p'&&(f==='joueurs'||(c.v?'spe':cP(c).tier==='rare'?'or':cP(c).tier)===f)));
   P.sort((a,b)=>(a.t===b.t?0:a.t==='p'?-1:1)||cNote(b)-cNote(a));const eq=new Set([...CS.eq.p,...Object.values(CS.eq.s)]);
   const F=[['tous','Toutes'],['joueurs','Joueurs'],['staff','Staff'],['bronze','Bronze'],['argent','Argent'],['or','Or'],['spe','Spéciales']];
   return `<div class="kx-colh"><div class="seg">${F.map(([v,n])=>`<button class="${f===v?'on':''}" data-x="filtre" data-v="${v}">${n}</button>`).join('')}</div><span class="small mute">${CS.col.length} cartes · ${CS.col.filter(c=>c.t==='p').length} joueurs</span></div>
-  <div class="kx-grid">${P.map(c=>`<div class="kx-gc${eq.has(c.u)?' eq':''}">${carteHtml(c,'m',`data-x="fiche" data-v="${c.u}" role="button" tabindex="0"`)}${eq.has(c.u)?'<span class="kx-tag">Dans l’équipe</span>':''}</div>`).join('')||'<p class="mute">Aucune carte ici. Ouvrez des packs !</p>'}</div>`}
+  <div class="kx-grid">${P.map(c=>`<div class="kx-gc${eq.has(c.u)?' eq':''}">${carteHtml(c,'m',`data-x="fiche" data-v="${c.u}" role="button" tabindex="0"`)}${eq.has(c.u)?'<span class="kx-tag">Dans l’équipe</span>':''}</div>`).join('')||`<div class="kx-vide">${etatVide('star','Aucune carte ici','Ouvrez des packs pour remplir votre collection.')}<button class="go" data-x="tab" data-v="packs">Voir mes packs</button></div>`}</div>`}
 function cVObj(){cObjTick();const P=CS.passe,t=cNow(),nv=P.nv,dans=ms=>{const j=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),mn=Math.floor(ms%36e5/6e4);return j?`${j} j ${h} h`:h?`${h} h ${mn} min`:`${mn} min`};
   const fd=CWK0+(cJour(t)+1)*864e5,fw=CWK0+(cWk(t)+1)*CWKMS,fs=CWK0+(CS.sais+1)*CSAIS*CWKMS;
   const pr=nv>=CPN?100:(P.xp-nv*CXPN)/CXPN*100;
