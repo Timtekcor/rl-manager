@@ -5,7 +5,6 @@ name: Cœur Unity
 
 on:
   pull_request:
-    branches: [main]
     paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
   push:
     branches: [main]
