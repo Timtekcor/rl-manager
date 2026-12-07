@@ -48,6 +48,19 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.getByRole('button', {name: /^Carrière/}).click();
     });
 
+    await etape('Le jeu passe en anglais puis revient en français (#316)', async () => {
+      const r = await page.evaluate(() => {
+        UI.menu = 'main'; langueChoisir('en'); render();
+        const en = document.querySelector('.tuiles').textContent, lang = document.documentElement.lang;
+        langueChoisir('fr'); render();
+        const fr = document.querySelector('.tuiles').textContent;
+        UI.menu = null; render();                                   // retour à la création de carrière, comme après le clic sur « Carrière »
+        return {en, lang, fr};
+      });
+      if (!/Career/.test(r.en) || r.lang !== 'en') throw new Error('accueil pas en anglais : ' + r.en.slice(0, 80));
+      if (!/Carrière/.test(r.fr)) throw new Error('retour au français raté');
+    });
+
     await etape('Une carrière démarre', async () => {
       await page.locator('input').first().fill('Test auto');
       // Création en 4 étapes : manager, club, offre du président, signature du contrat.
@@ -209,6 +222,11 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   console.log('\n— Dépendances —');
   const dep = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-dependances.js')], {stdio: 'inherit'});
   if (dep.status !== 0) process.exit(1);
+
+  // Fichiers de langue (P2, ticket #316) : clés utilisées présentes en français, anglais cohérent.
+  console.log('\n— Langues —');
+  const lng = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-langues.js')], {stdio: 'inherit'});
+  if (lng.status !== 0) process.exit(1);
 
   // Sauvegarde versionnée (ticket #270) : aller-retour, version plus récente et fichier abîmé refusés, migrations.
   console.log('\n— Sauvegarde —');
