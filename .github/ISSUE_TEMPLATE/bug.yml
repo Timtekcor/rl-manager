@@ -1,0 +1,41 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu dans le jeu
+title: "Bug : "
+labels: ["bug", "à faire"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Le numéro affiché sur l'accueil du jeu (par exemple 0.2.0), ou « site » / « .exe de développement »
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire
+      description: Les étapes, une par ligne, depuis l'accueil
+      placeholder: "1. Carrière > Continuer\n2. Mercato > Recrutement\n3. Cliquer sur…"
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce qui devait se passer, et ce qui s'est passé
+    validations:
+      required: true
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: Gravité
+      options:
+        - Bloquant (on ne peut plus jouer, ou la sauvegarde est perdue)
+        - Gênant (on peut contourner)
+        - Mineur (texte, affichage)
+    validations:
+      required: true
+  - type: textarea
+    id: preuve
+    attributes:
+      label: Capture d'écran ou message d'erreur
+      description: Facultatif. Touche F12 > Console pour voir les erreurs dans le navigateur.
