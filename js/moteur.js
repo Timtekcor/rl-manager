@@ -5,6 +5,7 @@ const PROG_W={PM:3,PO:2,FI:2,EL:1.6,AN:1},SHOT_W={FI:3.2,PM:2,EL:1.5,PO:1.5,AN:.
 function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd()*tot;for(const x of arr){r-=w[x.role]||1;if(r<=0)return x}return arr[arr.length-1]}
 /* Formats 3c3 / 2c2 / 1c1 (ticket #5) : ctx.n = joueurs par équipe (3 par défaut). En 2c2 et 1c1, les meilleurs titulaires
    jouent, sauf si ctx.picks[t.id] donne la liste. FMT règle ce qui change avec moins de joueurs sur le terrain. */
+const STAT_CADRE=.42,STAT_AST=[.8,.5];
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
 function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(t.id===S.user&&n<3&&S.picks&&S.picks[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
   return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
@@ -17,7 +18,7 @@ function mkSide(t,ctx){
   return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
 }
 class Game{
-  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
   vr(){return (this.vs=this.vs*48271%2147483647)/2147483647}
   alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
   step(){
@@ -57,7 +58,7 @@ class Game{
           df*=this.z===0?[.88,1,1.12][D.tac.press]:[.97,1,1.03][D.tac.press];
           df*=.93+avg(alD.map(x=>x.a.rot))/20*.12;if(ch&&ch.boost<15)df-=1.2;
           const P=sig((at-df)/this.F.ecart+(this.z===0?.55:.05)+(alA.length-alD.length)*.6);
-          if(rnd()<P){this.z++;const pass=st==='pass'||(st!=='solo'&&rnd()<.45);const mates=alA.filter(x=>x!==car);const to=pass&&mates.length?pick(mates):null;this.lp={pl:to?car:null,to};car.st.sc+=4;
+          if(rnd()<P){this.z++;const pass=st==='pass'||(st!=='solo'&&rnd()<.45);const mates=alA.filter(x=>x!==car);const to=pass&&mates.length?pick(mates):null;this.lp={pl:to?car:null,to};this.lt[ai]=car;car.st.sc+=4;
             ev.kind='prog';ev.side=ai;ev.act=to||car;
             ev.txt=to?pick([`${car.p.name} trouve ${to.p.name} d’une passe`,`Belle remise de ${car.p.name} pour ${to.p.name}`,`${car.p.name} centre vers ${to.p.name}`]):st==='aer'?`${car.p.name} lance une action aérienne`:pick([`${car.p.name} part en dribble`,`${car.p.name} remonte le ballon`,`${car.p.name} élimine ${ch?ch.p.name:'son vis-à-vis'}`]);
             if(this.z===2)ev.txt+=pick([', danger !',' dans la zone de tir','']);
@@ -65,7 +66,7 @@ class Game{
   let sm=0;for(const x in w)sm+=w[x];let r=this.vr()*sm;ev.sub=to?'pass':'dribble';for(const x in w){r-=w[x];if(r<=0){ev.sub=x;break}}}ev.from=car;ev.ch=ch;if(D.tac.boost===2&&alD.length&&rnd()<.14)ev.steal=pick(alD);
           }else{
             const press=(A.tac.press===2||A.tac.tempo===2)&&this.z>=1;
-            this.poss=1-ai;this.z=this.z===0?2:1;this.ctr=press&&rnd()<.5;this.lp=null;if(ch)ch.st.sc+=8;
+            this.poss=1-ai;this.z=this.z===0?2:1;this.ctr=press&&rnd()<.5;this.lp=null;this.lt=[null,null];if(ch)ch.st.sc+=8;
             ev.kind='lost';ev.side=1-ai;ev.act=ch;ev.txt=ch?pick([`${ch.p.name} récupère devant ${car.p.name}`,`Challenge gagné par ${ch.p.name}`,`${ch.p.name} coupe la trajectoire`]):`${car.p.name} perd le ballon`;
             if(this.ctr)ev.txt+=', contre-attaque !';ev.sub=rnd()<.35?'fifty':rnd()<.5?'intercept':'challenge';ev.from=car;ev.ctr=this.ctr;
           }
@@ -92,18 +93,24 @@ class Game{
     const sk=aerial?sh.a.aer*.6+sh.a.fla*.2+sh.a.tir*.2:sh.a.tir*.6+sh.a.dri*.15+sh.a.sgf*.25;
     const kp=alD.length?alD.reduce((m,x)=>x.a.def+x.a.lec*.5>m.a.def+m.a.lec*.5?x:m,alD[0]):null;
     let pg;if(open||!kp)pg=clamp(.55*Math.exp((sk-10)/12),.3,.85);else{const kv=kp.a.def*.5+kp.a.lec*.3+kp.a.rot*.2-(kp.boost<10?1:0);pg=clamp(xg*Math.exp((sk-kv)/14),.02,.85)}
-    sh.st.sh++;sh.st.sc+=15;this.shots[ai]++;ev.side=ai;ev.act=sh;
-    if(rnd()<pg){this.sc[ai]++;sh.st.g++;sh.st.sc+=100;if(assist){assist.st.as++;assist.st.sc+=50}
+    sh.st.sc+=15;ev.side=ai;ev.act=sh;
+    /* Stats façon RL (ticket #240) : un tir n'est compté que s'il est cadré (but ou arrêt), un arrêt seulement si le ballon allait entrer,
+       et la passe décisive revient au dernier coéquipier qui a construit l'action. Ne change pas le score : seulement les stats. */
+    if(rnd()<pg){this.sc[ai]++;sh.st.g++;sh.st.sh++;this.shots[ai]++;sh.st.sc+=100;
+      const lt=this.lt[ai],mates=alA.filter(x=>x!==sh),bon=lt&&lt!==sh&&alA.includes(lt);const ast=assist||(mates.length&&rnd()<(bon?STAT_AST[0]:STAT_AST[1])*(this.np>=3?1:.8)?(bon?lt:pick(mates)):null);if(ast){ast.st.as++;ast.st.sc+=50}
       ev.kind='goal';ev.goal=ai;this.kick=true;this.z=1;
       ev.txt=open?`BUT ! ${sh.p.name} profite d’un trou dans la rotation`:kind==='long'?`BUT ! Frappe lointaine de ${sh.p.name}`:aerial?pick([`BUT ! ${sh.p.name} conclut en aérien`,`BUT ! Double touche de ${sh.p.name}`,`BUT ! ${sh.p.name} reprend de volée en l’air`]):pick([`BUT ! ${sh.p.name} trompe la défense`,`BUT ! Tir puissant de ${sh.p.name}`,`BUT ! ${sh.p.name} place le ballon au fond`]);
-      if(assist)ev.txt+=` (passe de ${assist.p.name})`;
-      ev.sub=open?'open':kind==='long'?'long':aerial?(sh.a.aer>14&&sh.a.fla>13&&rnd()<.3?'airdribble':rnd()<.15?'ceiling':pick(['aerial','double','redirect'])):(()=>{const a=sh.a,P=x=>Math.max(0,x),w={power:.4+a.tir/12,flick:.15+P(a.fla-10)*.25,placed:1,redirect:.3+P(a.aer-10)*.12,pinch:.35};let sm=0;for(const x in w)sm+=w[x];let r=rnd()*sm;for(const x in w){r-=w[x];if(r<=0)return x}return 'placed'})();ev.assist=assist;ev.xg=pg;ev.ctr=this.ctr;
+      if(ast)ev.txt+=` (passe de ${ast.p.name})`;
+      ev.sub=open?'open':kind==='long'?'long':aerial?(sh.a.aer>14&&sh.a.fla>13&&rnd()<.3?'airdribble':rnd()<.15?'ceiling':pick(['aerial','double','redirect'])):(()=>{const a=sh.a,P=x=>Math.max(0,x),w={power:.4+a.tir/12,flick:.15+P(a.fla-10)*.25,placed:1,redirect:.3+P(a.aer-10)*.12,pinch:.35};let sm=0;for(const x in w)sm+=w[x];let r=rnd()*sm;for(const x in w){r-=w[x];if(r<=0)return x}return 'placed'})();ev.assist=ast;ev.xg=pg;ev.ctr=this.ctr;this.lt=[null,null];
     }else{
       ev.kind='save';
-      if(kp&&!open){kp.st.sv++;kp.st.sc+=50;ev.txt=pick([`Arrêt de ${kp.p.name} devant ${sh.p.name}`,`${kp.p.name} sort le tir de ${sh.p.name}`,`Parade de ${kp.p.name}`]);ev.keeper=kp}else ev.txt=`${sh.p.name} manque le cadre`;
-      if(kind==='long')ev.txt=`${sh.p.name} tente sa chance de loin, `+(kp?`${kp.p.name} capte`:'à côté');
-      if(rnd()<.22){this.z=2;ev.txt+=', le rebond reste chaud'}else{this.poss=1-ai;this.z=rnd()<.5?0:1}
-      ev.sub=kp&&!open?(aerial?'airsave':pg>.42?'bigsave':pick(['save','block'])):'miss';ev.shooter=sh;ev.reb=this.z===2&&this.poss===ai;ev.xg=pg;ev.long=kind==='long';ev.aer=aerial;
+      const cadre=kp&&!open&&rnd()<(kind==='long'?STAT_CADRE*.6:STAT_CADRE);ev.cadre=!!cadre;
+      if(cadre){kp.st.sv++;kp.st.sc+=50;sh.st.sh++;this.shots[ai]++;ev.txt=pick([`Arrêt de ${kp.p.name} devant ${sh.p.name}`,`${kp.p.name} sort le tir de ${sh.p.name}`,`Parade de ${kp.p.name}`]);ev.keeper=kp}
+      else if(kp&&!open&&kind!=='long'&&rnd()<.5){kp.st.sc+=15;ev.txt=pick([`${kp.p.name} contre la frappe de ${sh.p.name}`,`Tir de ${sh.p.name} contré par ${kp.p.name}`]);ev.keeper=kp;ev.contre=true}
+      else ev.txt=`${sh.p.name} manque le cadre`;
+      if(kind==='long')ev.txt=`${sh.p.name} tente sa chance de loin, `+(cadre?`${kp.p.name} capte`:'à côté');
+      if(rnd()<.22){this.z=2;ev.txt+=', le rebond reste chaud'}else{this.poss=1-ai;this.z=rnd()<.5?0:1;this.lt=[null,null]}
+      ev.sub=cadre?(aerial?'airsave':pg>.42?'bigsave':pick(['save','block'])):ev.contre?'block':'miss';ev.shooter=sh;ev.reb=this.z===2&&this.poss===ai;ev.xg=pg;ev.long=kind==='long';ev.aer=aerial;
     }
     this.ctr=false;this.lp=null;
   }

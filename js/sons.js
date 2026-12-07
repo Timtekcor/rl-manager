@@ -163,6 +163,7 @@ function castLines(g,ev){const out=[],C=t=>out.push({c:0,txt:t}),A=t=>out.push({
   else if(ev.kind==='miss'){C(PK([`${N(a)} tente la démo sur ${N(ev.target)}… raté !`,`${N(ev.target)} esquive la démo de ${N(a)}.`]));cx.quiet++}
   else if(ev.kind==='save'){cx.quiet=0;const sh=N(ev.shooter),kp=N(ev.keeper);cx.sh[s]++;cx.sh[o]=0;
     if(sub==='miss')C(PK([`${sh} frappe… à côté !`,`Tir de ${sh}, ça passe au-dessus.`,`${sh} manque le cadre, gros soulagement pour ${Ts(o)}.`]));
+    else if(ev.contre)C(PK([`${kp} se jette et contre la frappe de ${sh}.`,`Tir de ${sh}, contré par ${kp} !`]));
     else if(sub==='bigsave')C(PK([`QUELLE PARADE DE ${kp.toUpperCase()} !`,`${kp} sort un arrêt énorme devant ${sh} !`,`Incroyable ! ${kp} dit non à ${sh} !`]));
     else if(sub==='airsave')C(PK([`${kp} s’envole et sort le ballon !`,`Arrêt aérien de ${kp}, il touche du bout du capot !`]));
     else C(PK([`Tir de ${sh}, ${kp} est bien placé.`,`${kp} bloque la frappe de ${sh}.`,`Arrêt de ${kp}.`]));
