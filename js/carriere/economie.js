@@ -33,9 +33,9 @@ function finLog(label,amt){S.fin.log.unshift({s:S.season,w:S.week,label,amt});if
 const finCat=l=>/^Gains /.test(l)?'Gains de tournoi':/^Gain de match/.test(l)?'Gains de match':/^Vente/.test(l)?'Ventes de joueurs':/^Transfert/.test(l)?'Recrutement':/^(Indemnité|Départ)/.test(l)?'Indemnités':/^Amélioration/.test(l)?'Améliorations':/^(Boutique|Concession)/.test(l)?'Boutique et concession':/niveau \d/.test(l)?'Installations (travaux)':l
 /* ---------- argent du club (#268) : les écrans appellent ces fonctions, ils ne touchent jamais S.budget eux-mêmes ---------- */
 const SKEUR=50000;
-/* Gain de fin de série versé au budget du club (plus de crédits) : victoire 3 000 €, défaite 1 000 €, +500 € par manche gagnée.
+/* Gain de fin de série versé au budget du club (plus de crédits) : victoire 3 500 €, défaite 1 500 €, +600 € par manche gagnée (avant : 3 000 €, 1 000 €, +500 €).
    Repère : 1er palier d'amélioration 20 000 €, Open gagné 25 000 €. */
-const MGAIN=(won,gw)=>(won?3000:1000)+gw*500;
+const MGAIN=(won,gw)=>(won?3500:1500)+gw*600;
 /* payer : dépense refusée (false) si le budget ne suffit pas ; debiter : dépense obligatoire, le budget peut passer sous zéro. */
 function payer(c,label){if(S.budget<c)return false;S.budget-=c;finLog(label,-c);return true}
 function debiter(c,label){S.budget-=c;finLog(label,-c)}
