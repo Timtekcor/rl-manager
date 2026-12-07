@@ -14,7 +14,9 @@ Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et 
 
 **Étape 2 · Tranche verticale : VALIDÉE le 7 déc. 2026, version 0.2.0** (jeu mis en règle, suivi des bugs, protocole de test, version affichée).
 
-**Étape en cours : 3 · Production, vers l'Alpha 0.5.0 (28 févr. 2027).** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9, tickets étiquetés `production`). Toute autre idée : ticket `idée`, sans la coder. Première session de tests extérieurs (`docs/TESTS-JOUEURS.md`) avant 0.3.0.
+**Passage sur Unity (décision de Tim, 7 déc. 2026)** : le plan est dans `docs/MIGRATION-UNITY.md` (validé par Claude sur délégation de Tim). La version navigateur devient la référence figée ; les dates des jalons ci-dessous sont remplacées par celles de ce plan.
+
+**Étape en cours : 3 · Production, vers l'Alpha 0.5.0 (30 mai 2027, version Unity).** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9, tickets étiquetés `production`). Toute autre idée : ticket `idée`, sans la coder. Première session de tests extérieurs (`docs/TESTS-JOUEURS.md`) avant 0.3.0.
 
 ## Les 8 étapes d'un studio, de l'idée à la distribution
 
