@@ -14,13 +14,11 @@ const REGLES = {
   cartes: {'save() de carrière': /(^|[^\w$.])save\(\)/g, 'KEY (sauvegarde carrière)': /\bKEY\b/g},
 };
 
-// Dette au 7 déc. 2026 (après le rangement #274) : fichier → règle → nombre toléré. Tickets : #265 (moteur sans S), #268 (écrans), #269.
+// Dette au 7 déc. 2026 (après le rangement #274, puis le moteur débranché de la carrière #265) : fichier → règle → nombre toléré. Tickets : #265 (moteur sans S), #268 (écrans), #269.
 const DETTE = {
-  "moteur/joueurs.js": {"S. (carrière)": 2},
-  "moteur/match.js": {"S. (carrière)": 13, "skillOf()": 2},
-  "carriere/club.js": {"render()": 3, "toast()": 2, "UI.": 2},
-  "carriere/installations.js": {"render()": 1, "toast()": 2},
-  "carriere/semaine.js": {"render()": 3, "toast()": 1, "UI.": 3},
+  "carriere/club.js": {"render()":  3, "toast()":  2, "UI.":  2},
+  "carriere/installations.js": {"render()":  1, "toast()":  2},
+  "carriere/semaine.js": {"render()":  3, "toast()":  1, "UI.":  3},
 };
 
 const sansCommentaires = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');

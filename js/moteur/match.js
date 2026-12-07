@@ -9,14 +9,14 @@ function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd(
 const DEMO_R=[.04,.09,.17],DEMO_K=.95,DEMO_P=.85,DEMO_DUR=1.5;
 const SAVE_W={AN:2,PO:1.5,PM:1.2,FI:1,EL:1},STAT_CADRE=.42,STAT_AST=[.8,.5];
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
-function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(t.id===S.user&&n<3&&S.picks&&S.picks[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
+function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(n<3&&MOTEUR.joueur&&((MOTEUR.joueur(t)||{}).picks||{})[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
   return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
 function synFor(t,ids){if(ids.length>=3)return trioSyn(t);if(ids.length===1)return 50;
   const [a,b]=ids,ch=pl(a).chem[b]??15,r=[a,b].map(id=>t.role[id]||pl(id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>pl(id).a.com))*1.1,0,100))}
 function mkSide(t,ctx){
   fixStarters(t);
   const n=ctx.n||3,ids=lineup(t,n,ctx);
-  const coach=t.id===S.user?skillOf('coach'):t.staffQ;
+  const J=MOTEUR.joueur&&MOTEUR.joueur(t),coach=J?J.coach:t.staffQ;
   return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
 }
 class Game{
@@ -155,7 +155,7 @@ function postGame(g,ctx){
   for(const sd of g.s){const ids=sd.pl.map(x=>x.p.id);for(const a of ids)for(const b of ids)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+.5,0,100)}
 }
 function simSeries(ta,tb,bo,ctx){let wa=0,wb=0;const games=[];const need=Math.ceil(bo/2);while(wa<need&&wb<need){const g=playGame(ta,tb,ctx);games.push([...g.sc]);if(g.sc[0]>g.sc[1])wa++;else wb++;aiAdjust(ta,g.sc[0]<g.sc[1]);aiAdjust(tb,g.sc[1]<g.sc[0])}seriesAfter(ta,tb,wa>wb);return {wa,wb,games}}
-function aiAdjust(t,lost){if(t.id===S.user||!lost||rnd()>.4)return;const k=pick(['tempo','press','demo','style']);if(k==='style')t.tac.style=pick(['pass','solo','mix','aer','long']);else t.tac[k]=ri(0,2)}
+function aiAdjust(t,lost){if((MOTEUR.joueur&&MOTEUR.joueur(t))||!lost||rnd()>.4)return;const k=pick(['tempo','press','demo','style']);if(k==='style')t.tac.style=pick(['pass','solo','mix','aer','long']);else t.tac[k]=ri(0,2)}
 function seriesAfter(ta,tb,aWon){for(const [t,w] of [[ta,aWon],[tb,!aWon]]){for(const id of t.starters){const p=pl(id);p.mor=clamp(p.mor+(w?4:-3)-(p.tilt>14&&!w?2:0),5,100)}}
-  const u=S.user;if(ta.id===u||tb.id===u){const o=ta.id===u?tb:ta;S.form=S.form||[];S.form.unshift((ta.id===u)===aWon?'V':'D');if(S.form.length>10)S.form.length=10;const bonus=22+skillOf('analyst');for(const id of o.roster)S.know[id]=clamp((S.know[id]||0)+bonus,0,100)}}
+  if(MOTEUR.apresSerie)MOTEUR.apresSerie(ta,tb,aWon)}
 

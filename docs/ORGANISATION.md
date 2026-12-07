@@ -78,7 +78,7 @@ cartes  →  moteur (directement, sans passer par la carrière)
 - Les **écrans** lisent tout, mais pour changer la carrière ils appellent une fonction de la carrière.
 - Le **mode Cartes** ne touche jamais la sauvegarde de la carrière.
 
-Aujourd'hui ces règles sont encore enfreintes à quelques endroits (le moteur lit `S.user`, quelques écrans calculent l'argent eux-mêmes, la carrière appelle `render()` après certaines actions) : c'est l'objet des tickets #265, #268 et #269.
+Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques écrans calculent l'argent eux-mêmes, la carrière appelle `render()` ou `toast()` après certaines actions) : `tests/test-dependances.js` les compte (17 au 7 déc.) et refuse toute nouvelle infraction.
 
 ## Le point sur chaque partie et ce qui manque pour 5/5
 
@@ -86,7 +86,7 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (le moteur l
 
 - **Bien** : aucun affichage, stats calées sur le RLCS (≈2,2 buts par équipe et par manche en 3c3, 2c2, 1c1), vérifié par `tests/test-saison.js` et le rapport d'équilibrage des PR `majeur`.
 - **Pour 5/5** :
-  - #265 : le moteur reçoit tout en paramètres (équipe du joueur, compos, staff) au lieu de lire la carrière (`S`).
+  - #265 : ✓ le moteur ne lit plus la partie (`S`) : la carrière le branche par `MOTEUR.joueur` et `MOTEUR.apresSerie` (`js/moteur/joueurs.js`, `js/carriere/donnees.js`), résultats identiques. Reste : il lit encore les joueurs par `pl()` ; une fois les joueurs passés en paramètres, le mode Cartes n'aura plus besoin de son « mini-monde ».
   - #266 : remplaçants pendant un match (banc du mode Cartes, fatigue).
   - #267 : test-saison sur 12 graines (plus de faux échecs) et moyennes suivies.
 - **Décide** : Tim (zone `majeur`).

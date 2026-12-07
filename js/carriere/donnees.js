@@ -34,3 +34,7 @@ function staffOf(role){const t=U();const id=t.staff[role];return id?S.staff[id]:
 const skillOf=r=>{const s=staffOf(r);return s?s.skill:4};
 function scoutJudge(){const sc=U().staff.scouts.map(id=>S.staff[id]);return sc.length?Math.max(...sc.map(s=>s.judge)):5}
 const isImport=(p,t)=>p.region!==t.region;
+/* Branchement du moteur sur la carrière (#265, voir MOTEUR dans js/moteur/joueurs.js) : l'équipe du joueur a son entraîneur et ses compos ;
+   après une série du joueur, sa forme et la connaissance de l'adversaire (analyste) progressent. */
+MOTEUR.joueur=t=>S&&S.user&&t.id===S.user?{get coach(){return skillOf('coach')},picks:S.picks}:null;
+MOTEUR.apresSerie=(ta,tb,aWon)=>{const u=S.user;if(ta.id===u||tb.id===u){const o=ta.id===u?tb:ta;S.form=S.form||[];S.form.unshift((ta.id===u)===aWon?'V':'D');if(S.form.length>10)S.form.length=10;const bonus=22+skillOf('analyst');for(const id of o.roster)S.know[id]=clamp((S.know[id]||0)+bonus,0,100)}};
