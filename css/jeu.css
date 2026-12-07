@@ -598,5 +598,14 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .bs-fin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .bs-pied{padding:0 22px;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){.bs-kpis{grid-template-columns:1fr 1fr;padding:0 14px}.bs-g,.bs-fin{grid-template-columns:minmax(0,1fr)}.bs-g{padding:0 14px}.bs-pied{padding:0 14px}.bs-h{padding:16px}}
+
+/* Finances : saison par catégorie et prévision (#252) */
+.fs-g{display:grid;grid-template-columns:1fr 1fr;gap:18px}.fs-t{margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.fs-l{position:relative;display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0 9px}
+.fs-l b{font-variant-numeric:tabular-nums}.fs-b{position:absolute;left:0;bottom:2px;height:4px;width:var(--w);border-radius:2px;background:var(--good);opacity:.7}.fs-b.bad{background:var(--bad)}
+.fs-ok{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}.fs-ko{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.fp-k{display:grid;gap:2px;margin-bottom:10px}.fp-k b.d{font:700 34px var(--f-titre)}.fp-k span{font-size:13px;color:var(--mute)}
+.fp-m{margin:10px 0 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--good);background:var(--s2)}.fp-m.warn{border-color:var(--warn)}.fp-m.bad{border-color:var(--bad)}
+@media(max-width:760px){.fs-g{grid-template-columns:1fr}}
 .fat-prev{margin-top:3px;font-variant-numeric:tabular-nums}.fat-prev.warn{color:var(--warn)}.fat-prev.bad{color:var(--bad);font-weight:600}
 .trn-al{margin:10px 0 0;padding:8px 10px;border-radius:8px;border-left:3px solid var(--bad);background:var(--s2)}
