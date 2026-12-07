@@ -4,6 +4,8 @@ Validé le 7 décembre 2026 par Claude, sur délégation de Tim. Les dates sont 
 
 ## Jalons
 
+> **Mis à jour le 7 déc. 2026 (passage sur Unity)** : les dates de ce tableau sont remplacées par celles de `docs/MIGRATION-UNITY.md` : 0.3.0 le 14 févr. 2027 (cœur en C#), 0.4.0 le 11 avr. (écrans), Alpha 0.5.0 le 30 mai, Bêta 0.9.0 le 31 juil., 1.0.0-rc le 15 sept., **sortie 1.0.0 en octobre 2027**. Les portes de sortie restent celles du tableau.
+
 | Jalon | Version | Date visée | Porte de sortie |
 |---|---|---|---|
 | Fin de la pré-production | **0.1.0** | 7 déc. 2026 | Les 6 livrables de l'étape 1 sont validés (`docs/ETAPES.md`) |
