@@ -150,7 +150,7 @@ Aujourd'hui ces règles sont encore enfreintes à quelques endroits (quelques é
 | ✓ | #265 | Moteur indépendant de la carrière, Cartes sans mini-monde | moteur, cartes | Claude (Tim), `majeur` |
 | ✓ | #266 | Remplaçants pendant un match | moteur, cartes | Claude (Tim), `majeur` |
 | ✓ | #270 | Sauvegarde versionnée avec migration | carrière | Claude (Tim) |
-| 8 | #271 | Écran Sauvegarde au gabarit | écrans | ouvert |
+| 8 | #271 | Écran Sauvegarde au gabarit | écrans | PR ouverte |
 | 9 | #272 | Packs tirés par le serveur | cartes | **Charlo** + SQL lancé par Tim |
 | ✓ | #276 | Téléphone et accessibilité | écrans | Claude (Tim) |
 
