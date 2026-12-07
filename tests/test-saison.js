@@ -37,20 +37,25 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
 
 (async () => {
   const navigateur = await chromium.launch();
-  const page = await navigateur.newPage();
   const erreurs = [];
-  page.on('pageerror', e => erreurs.push('Erreur JS : ' + e.message));
-  page.on('console', m => {
-    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push('Console : ' + m.text());
-  });
-  // Pas besoin de la 3D ni d'internet : tout est coupé (le jeu se replie sans Three.js).
-  await page.route(/^https?:/, r => r.abort());
-  await page.goto('file://' + path.join(RACINE, 'index.html'));
-  await page.waitForFunction(() => window.RLM && typeof newWorld === 'function', null, {timeout: 15000});
+  const nouvellePage = async () => {
+    const page = await (await navigateur.newContext()).newPage();
+    page.on('pageerror', e => erreurs.push('Erreur JS : ' + e.message));
+    page.on('console', m => {
+      if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erreurs.push('Console : ' + m.text());
+    });
+    // Pas besoin de la 3D ni d'internet : tout est coupé (le jeu se replie sans Three.js).
+    await page.route(/^https?:/, r => r.abort());
+    await page.goto('file://' + path.join(RACINE, 'index.html'));
+    await page.waitForFunction(() => window.RLM && typeof newWorld === 'function', null, {timeout: 15000});
+    return page;
+  };
 
-  const resultats = [];
-  for (const graine of GRAINES) {
-    const r = await page.evaluate(({graine, saisons}) => {
+  // Les mondes sont simulés en parallèle (un onglet par cœur, 4 au plus) pour tenir dans le temps du « Test du jeu ».
+  const resultats = new Array(GRAINES.length), file = GRAINES.map((g, i) => i);
+  const simuler = async page => { for (let i; (i = file.shift()) !== undefined;) resultats[i] = await mesurer(page, GRAINES[i]); };
+  const mesurer = (page, graine) =>
+    page.evaluate(({graine, saisons}) => {
       /* global seed, S, newWorld, teamOvr, U, UPG */
       seed = graine; S = null; newWorld();
       const note = () => {
@@ -114,8 +119,8 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
         open2c2: tournois.filter(n => /2c2/.test(n)).length, open1c1: tournois.filter(n => /1c1/.test(n)).length,
       };
     }, {graine, saisons: SAISONS});
-    resultats.push(r);
-  }
+  const n = Math.max(1, Math.min(4, require('os').cpus().length, GRAINES.length));
+  await Promise.all(Array.from({length: n}, async () => simuler(await nouvellePage())));
   await navigateur.close();
 
   const fautes = [];
