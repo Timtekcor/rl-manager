@@ -14,15 +14,23 @@ function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(n<3&&((dirige(t
 function synFor(t,ids){if(ids.length>=3)return trioSyn(t);if(ids.length===1)return 50;
   const [a,b]=ids,ch=jr(t,a).chem[b]??15,r=[a,b].map(id=>t.role[id]||jr(t,id).role);return Math.round(clamp(ch*.75+(r[0]!==r[1]?8:-4)+avg(ids.map(id=>jr(t,id).a.com))*1.1,0,100))}
 /* entree : un joueur tel qu'il joue la manche (forme du jour, moral, fatigue, LAN, entraîneur). Sert aux titulaires et aux remplaçants (#266). */
-function entree(p,role,ctx,coach){const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}}
+function entree(p,role,ctx,coach,jour=1){const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*jour*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}}
 function mkSide(t,ctx){
   fixStarters(t);
   const n=ctx.n||3,ids=lineup(t,n,ctx);
   const J=dirige(t),coach=J?J.coach:t.staffQ;
-  return {t,n,tac:t.tac,ctx,coach,sortis:[],syn:synFor(t,ids),pl:ids.map(id=>{const p=jr(t,id);return entree(p,t.role[id]||p.role,ctx,coach)})};
+  const jour=1+gauss()*FORME_JOUR;
+  return {t,n,tac:t.tac,ctx,coach,jour,sortis:[],syn:synFor(t,ids),pl:ids.map(id=>{const p=jr(t,id);return entree(p,t.role[id]||p.role,ctx,coach,jour)})};
 }
+/* Équilibre des forces : avant chaque manche, les attributs des deux équipes sont rapprochés de leur moyenne commune
+   (RESSERRE = part de l'écart gardée). Le niveau du match ne change pas (même nombre de buts), seul l'écart de force se réduit :
+   l'équipe la plus forte gagne toujours plus souvent, mais une équipe plus faible garde de vraies chances.
+   FORME_JOUR : forme collective du jour, tirée par équipe et par manche (écart type de 5 %), pour qu'un exploit reste possible. */
+const FORME_JOUR=.05;
+const RESSERRE=.55;
+function resserrer(a,b){const all=[...a.pl,...b.pl],moy={};for(const k of AK){const m=moy[k]=avg(all.map(x=>x.a[k]));for(const x of all)x.a[k]=m+(x.a[k]-m)*RESSERRE}return moy}
 class Game{
-  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  constructor(a,b){this.moy=resserrer(a,b);this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
   /* Remplaçants (#266) : remplacer(i,k,id) demande de faire entrer le joueur id (de l'effectif de l'équipe i) à la place k.
      Comme au foot en salle, le changement se fait au prochain arrêt de jeu : l'engagement qui suit un but, ou celui de la prolongation.
      Sans changement demandé, le match est exactement le même qu'avant (aucun tirage en plus). */
@@ -30,7 +38,7 @@ class Game{
     this.chg=(this.chg||[]).filter(c=>!(c[0]===i&&(c[1]===k||c[2]===id)));this.chg.push([i,k,id]);return true}
   annulerRemplacement(i,k){if(this.chg)this.chg=this.chg.filter(c=>!(c[0]===i&&c[1]===k))}
   faireEntrer(ev){const fait=[];for(const [i,k,id] of this.chg){const sd=this.s[i],x=sd.pl[k];if(!x||sd.pl.some(y=>y.p.id===id))continue;
-      const p=jr(sd.t,id),n=entree(p,sd.t.role[id]||p.role,sd.ctx,sd.coach);x.sortie=this.t;n.entree=this.t;sd.sortis.push(x);sd.pl[k]=n;fait.push({side:i,out:x,in:n})}
+      const p=jr(sd.t,id),n=entree(p,sd.t.role[id]||p.role,sd.ctx,sd.coach,sd.jour);for(const k of AK)n.a[k]=this.moy[k]+(n.a[k]-this.moy[k])*RESSERRE;x.sortie=this.t;n.entree=this.t;sd.sortis.push(x);sd.pl[k]=n;fait.push({side:i,out:x,in:n})}
     this.chg=null;if(!fait.length)return;for(const i of [0,1])if(fait.some(f=>f.side===i)){const sd=this.s[i];sd.syn=synFor(sd.t,sd.pl.map(y=>y.p.id))}
     ev.chg=fait;this.lp=null;this.lt=[null,null]}
   vr(){return (this.vs=this.vs*48271%2147483647)/2147483647}
