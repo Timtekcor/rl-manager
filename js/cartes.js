@@ -99,8 +99,41 @@ function cDefAuto(d){const L=cDefLibres(d).sort((a,b)=>cVal(a)-cVal(b)).slice(0,
 function cDefValider(){const D=CX.def,d=D&&CDEF.find(x=>x.id===D.id);if(!d||!cDefDispo(d))return;const ev=cDefEval(d,D.sel);if(!ev.ok){toast('Les conditions ne sont pas remplies.');return}
   CS.col=CS.col.filter(c=>!D.sel.includes(c.u));CS.sac.push(d.pk);CS.def=CS.def||{};const x=CS.def[d.id]||(CS.def[d.id]={n:0});x.n++;x.wk=cWk(cNow());
   CX.def=null;CX.tab='packs';cSave();render();toast(`Défi « ${d.n} » réussi : ${cPk(d.pk).n} à ouvrir.`)}
+/* ---------- évolutions (étape 12) ----------
+   On choisit une carte de sa collection pour une évolution, puis on remplit ses objectifs en match avec la carte dans
+   l'équipe (pas en draft). À la fin, la carte gagne des points de note pour de bon (c.ev, 15 au plus), et peut changer
+   de rareté (un Bronze devient Argent). Une évolution à la fois ; chaque évolution une seule fois par carte. */
+const CEVMAX=15;
+const CEVO=[
+  {id:'bronze',n:'Premiers pas',d:'Un joueur Bronze',ok:p=>p.o<=64,prix:0,b:6,ob:[{k:'mj',n:3,t:'Jouer 3 matchs'},{k:'g',n:2,t:'Marquer 2 buts'}]},
+  {id:'argent',n:'Cap sur l’Or',d:'Un joueur Argent',ok:p=>p.o>=65&&p.o<=74,prix:500,b:5,ob:[{k:'mv',n:4,t:'Gagner 4 matchs'},{k:'ga',n:4,t:'4 buts ou passes décisives'}]},
+  {id:'mur',n:'Le mur',d:'Un défenseur (AN ou PO) de 79 ou moins',ok:p=>p.o<=79&&(p.role==='AN'||p.role==='PO'),prix:1000,b:4,ob:[{k:'mj',n:5,t:'Jouer 5 matchs'},{k:'sv',n:6,t:'Faire 6 arrêts'}]},
+  {id:'buteur',n:'Instinct de buteur',d:'Un attaquant (FI ou EL) de 79 ou moins',ok:p=>p.o<=79&&(p.role==='FI'||p.role==='EL'),prix:1000,b:4,ob:[{k:'mv',n:3,t:'Gagner 3 matchs'},{k:'g',n:5,t:'Marquer 5 buts'}]}];
+const cEvoDispo=(e,c)=>{const p=c&&c.t==='p'&&cP(c);return !!p&&e.ok(p)&&!(c.evos||[]).includes(e.id)&&(c.ev||0)<CEVMAX};
+function cEvoDebut(id,u){const e=CEVO.find(x=>x.id===id),c=cU(u);if(!e||!c||CS.evo||!cEvoDispo(e,c))return;if(CS.cr<e.prix){toast(`Il faut ${e.prix.toLocaleString('fr-FR')} crédits.`);return}
+  CS.cr-=e.prix;CS.evo={id,u,p:{}};cSave();modal('');render();toast(`Évolution « ${e.n} » lancée : mettez ${cP(c).name} dans votre équipe et jouez.`)}
+/* après un match : la carte doit être dans l'équipe ; sd = côté du joueur dans le moteur */
+function cEvoMatch(sd,win){const E=CS.evo;if(!E)return [];const e=CEVO.find(x=>x.id===E.id),c=cU(E.u);if(!e||!c){CS.evo=null;return []}
+  if(!CS.eq.p.includes(E.u))return [];const p=cP(c),x=sd.pl.find(y=>y.p.name===p.name);if(!x)return [];
+  const add={mj:1,mv:win?1:0,g:x.st.g,ga:x.st.g+x.st.as,sv:x.st.sv};for(const o of e.ob)E.p[o.k]=Math.min(o.n,(E.p[o.k]||0)+(add[o.k]||0));
+  if(!e.ob.every(o=>(E.p[o.k]||0)>=o.n))return [];
+  const o0=p.o;c.ev=Math.min(CEVMAX,(c.ev||0)+e.b);c.evos=[...(c.evos||[]),e.id];CS.evo=null;const p2=cP(c);
+  return [`Évolution terminée : ${p2.name} passe de ${o0} à ${p2.o}${p2.tier!==p.tier&&!c.v?` (carte ${({bronze:'Bronze',argent:'Argent',or:'Or',rare:'Or rare'})[p2.tier]})`:''} !`]}
+function cEvoChoix(id){const e=CEVO.find(x=>x.id===id);if(!e)return;const l=CS.col.filter(c=>cEvoDispo(e,c)).sort((a,b)=>cNote(b)-cNote(a));
+  modal(`<div class="kx-choix"><div class="row" style="justify-content:space-between"><h2>Évolution : ${esc(e.n)} <span class="small mute">${esc(e.d)}</span></h2><button class="btn g s" data-a="close">Fermer</button></div>
+  <p class="small mute">Choisissez la carte qui va évoluer${e.prix?` (coût : ${e.prix.toLocaleString('fr-FR')} cr)`:''}. Elle gagnera +${e.b} de note une fois les objectifs remplis.</p>
+  <div class="kx-grid">${l.map(c=>carteHtml(c,'s',`data-x="evodebut" data-v="${e.id}" data-u="${c.u}" role="button" tabindex="0"`)).join('')||'<p class="mute">Aucune carte de votre collection ne remplit les conditions.</p>'}</div></div>`)}
+function cVEvo(){const E=CS.evo,e=E&&CEVO.find(x=>x.id===E.id),c=E&&cU(E.u);
+  const cours=e&&c?`<div class="kx-evoc">${carteHtml(c,'m')}<div><div class="ctag cy">Évolution en cours</div><h3>${esc(e.n)} <span class="small mute">+${e.b} de note à la fin</span></h3>
+    ${e.ob.map(o=>{const v=E.p[o.k]||0;return `<div class="kx-evol"><span class="small">${esc(o.t)}</span><span class="tiny mute">${v}/${o.n}</span><i><u style="width:${v/o.n*100}%"></u></i></div>`}).join('')}
+    <p class="tiny ${CS.eq.p.includes(E.u)?'mute':'warn'}">${CS.eq.p.includes(E.u)?'La carte est dans votre équipe : chaque match compte (sauf la draft).':'Mettez cette carte dans votre équipe : sinon les matchs ne comptent pas.'}</p>
+    <button class="btn g s" data-x="evostop">Abandonner l’évolution</button></div></div>`:'';
+  return `<h2 class="kx-h2">Évolutions</h2><p class="small mute" style="margin:-4px 0 12px">Faites progresser une carte pour de bon en remplissant des objectifs avec elle en match. Une évolution à la fois.</p>${cours}
+  <div class="kx-defs">${CEVO.map(x=>{const n=CS.col.filter(y=>cEvoDispo(x,y)).length,ok=!E&&n>0;return `<button class="kx-def${ok?'':' fait'}" data-x="evo" data-v="${x.id}" ${ok?'':'aria-disabled="true"'}>
+    <span class="kx-pkm m-or">${ic('arrow',20)}</span><span class="kx-def-i"><b>${esc(x.n)}</b><span class="small">${esc(x.d)} · ${x.ob.map(o=>o.t.toLowerCase()).join(', ')}</span><span class="tiny mute">${n} carte${n>1?'s':''} possible${n>1?'s':''}${E?' · une évolution est déjà en cours':''}</span></span>
+    <span class="kx-def-r"><span class="tiny mute">${x.prix?x.prix.toLocaleString('fr-FR')+' cr':'Gratuit'}</span><b>+${x.b} de note</b></span></button>`}).join('')}</div>`}
 function cVDefis(){if(CX.def){const d=CDEF.find(x=>x.id===CX.def.id);if(d)return cVDefi(d);CX.def=null}
-  return `<h2 class="kx-h2">Défis de composition</h2><p class="small mute" style="margin:-4px 0 12px">Échangez des cartes en trop contre des packs. Les cartes données disparaissent de votre collection ; celles de votre équipe ne peuvent pas servir.</p>
+  return cVEvo()+`<h2 class="kx-h2" style="margin-top:22px">Défis de composition</h2><p class="small mute" style="margin:-4px 0 12px">Échangez des cartes en trop contre des packs. Les cartes données disparaissent de votre collection ; celles de votre équipe ne peuvent pas servir.</p>
   <div class="kx-defs">${CDEF.map(d=>{const ok=cDefDispo(d),x=(CS.def||{})[d.id];return `<button class="kx-def${ok?'':' fait'}" data-x="defi" data-v="${d.id}" ${ok?'':'aria-disabled="true"'}>
     <span class="kx-pkm m-${d.pk}">${ic('shop',20)}</span><span class="kx-def-i"><b>${esc(d.n)}</b><span class="small">${esc(d.d)}</span><span class="tiny mute">${cDefN(d)}${x&&x.n?` · réussi ${x.n} fois`:''}${ok?'':d.lim==='sem'?' · revient jeudi':' · terminé'}</span></span>
     <span class="kx-def-r"><span class="tiny mute">Récompense</span><b>${esc(cPk(d.pk).n)}</b></span></button>`}).join('')}</div>`}
@@ -132,7 +165,7 @@ const tierN=o=>o>=84?'rare':o>=75?'or':o>=65?'argent':'bronze';
 const TIERLO={bronze:40,argent:65,or:75,rare:84},TIERHI={bronze:64,argent:74,or:83,rare:99};
 const CCACHE={};
 /* carte de joueur affichée : attributs de la réserve + bonus de la version spéciale */
-function cP(c){const key=c.k+'|'+(c.v||'');if(CCACHE[key])return CCACHE[key];const b=cPool().P[c.k];if(!b)return null;const a={...b.a},bo=c.v&&CSPE[c.v]?CSPE[c.v].b:0;
+function cP(c){const ev=Math.max(0,Math.min(CEVMAX,+c.ev||0)),key=c.k+'|'+(c.v||'')+'|'+ev;if(CCACHE[key])return CCACHE[key];const b=cPool().P[c.k];if(!b)return null;const a={...b.a},bo=(c.v&&CSPE[c.v]?CSPE[c.v].b:0)+ev;
   if(bo){let o=ovr({a,role:b.role});for(let i=0;i<400&&o<Math.min(99,b.o+bo);i++){for(const k of AK)a[k]=Math.min(20,a[k]+.02);o=ovr({a,role:b.role})}}
   const o=ovr({a,role:b.role}),S6=(x,y,w)=>Math.round(clamp((a[x]*w+a[y]*(1-w))*5.2-2,1,99));
   return CCACHE[key]={...b,a,o,tier:c.v?c.v:tierN(o),st:[['VIT',S6('vit','kic',.7)],['TIR',S6('tir','fla',.7)],['PAS',S6('pas','lec',.7)],['DRI',S6('dri','bst',.7)],['AÉR',S6('aer','fla',.8)],['DÉF',S6('def','rot',.6)]]}}
@@ -238,11 +271,11 @@ function cAdv(d){return cR(()=>{const P=cPool(),tg=56+(10-d)*3.6;let ps;
   return {name:nm,short:nm.slice(0,4).toUpperCase(),col:[`hsl(${h} 70% 50%)`,`hsl(${(h+30)%360} 60% 22%)`],c:ps,sk,cn,sty:pick(['pass','mix','solo','aer'])}})}
 const cAdvSide=a=>{const ps=a.c.map(cP).filter(Boolean);return {name:a.name,short:a.short,col:a.col,ps:a.ami?ps:cPlace(ps,a.cn),sk:a.sk,sty:a.sty,cn:a.cn||null}};
 /* code d'équipe : ce qu'il faut pour rejouer l'équipe d'un ami chez soi (cartes, staff, style), rien d'autre */
-function cCode(){const e=cEquipe();const o={n:PROF.ps||'Ami',c:CS.eq.p.map(u=>cU(u)).filter(Boolean).map(c=>[c.k,c.v||'']),s:CRK.map(r=>{const c=cEqS(r);return c?c.k:''}),y:CS.sty};
+function cCode(){const e=cEquipe();const o={n:PROF.ps||'Ami',c:CS.eq.p.map(u=>cU(u)).filter(Boolean).map(c=>c.ev?[c.k,c.v||'',c.ev]:[c.k,c.v||'']),s:CRK.map(r=>{const c=cEqS(r);return c?c.k:''}),y:CS.sty};
   return 'RLMC1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1.'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(6)))));const P=cPool();
   if(!Array.isArray(o.c)||o.c.length!==3||!o.c.every(x=>P.P[x[0]]&&(!x[1]||CSPE[x[1]])))return null;const sk={};CRK.forEach((r,i)=>{const b=P.ST[(o.s||[])[i]];sk[r]=b&&b.role===r?b.skill:4});
-  const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||''})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',cn:(P.ST[(o.s||[])[0]]||{}).nat||null,ami:1}}catch(e){return null}}
+  const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||'',ev:Math.max(0,Math.min(CEVMAX,Math.round(+x[2]||0)))})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',cn:(P.ST[(o.s||[])[0]]||{}).nat||null,ami:1}}catch(e){return null}}
 
 function cMatch(adv,mode,direct,mien){if(!mien&&!cEquipe().ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
@@ -288,6 +321,7 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
   else if(m.mode==='draft'){const x=CS.draft;if(x&&x.etape==='jeu'){x.adv=null;if(win)x.v++;msg.push(win?(x.v>=CDR.n?'Draft remportée : 4 victoires sur 4 !':`Qualifié pour ${CDR.tours[x.v]}.`):`Éliminé en ${CDR.tours[x.v].toLowerCase()}.`);if(!win||x.v>=CDR.n)msg.push(...cDraftFin())}}
   else if(m.mode==='coupe'){const c=CS.cup;gain=win?250:80;if(c&&!c.fin){c[win?'v':'d']++;c.adv=null;c.essai=0;msg.push(`Coupe du week-end : ${c.v} V – ${c.d} D.`);if(c.v+c.d>=CQ.n)msg.push(...cCupFin())}}
   else gain=win?150:50;
+  if(m.mode!=='draft')msg.push(...cEvoMatch(g.s[me],win));
   cTick();const tiers={};{const e=cEquipe(),tn={};for(const p of e.pp)if(p)tn[p.name]=p.tier==='rare'?'or':p.tier;for(const x of g.s[me].pl){const t=tn[x.p.name];if(t&&x.st.g)tiers[t]=(tiers[t]||0)+x.st.g}}
   const xm=cXp(m.mode==='div'||m.mode==='coupe'||m.mode==='draft'?(win?120:60):(win?60:30),true);
   msg.push(...cObjEv({mode:m.mode,win,sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
@@ -344,7 +378,7 @@ function carteHtml(c,sz,attrs){sz=sz||'m';attrs=attrs||'';
   <div class="kc-col"><b class="kc-o">${p.o}</b><span class="kc-r">${p.role}</span></div>
   <div class="kc-bas"><div class="kc-nm">${esc(p.name)}</div>
   <div class="kc-st">${p.st.map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div>
-  <div class="kc-ico">${cDrapeau(p.nat)}<span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},40)}</span>${c.v?`<span class="kc-tag">${CSPE[c.v].n}</span>`:''}</div></div>${nv}<div class="kc-reflet"></div></div></div>`}
+  <div class="kc-ico">${cDrapeau(p.nat)}<span class="kc-cl">${crest({id:'kc:'+p.sh,name:p.club||'Agent libre',short:p.sh,col:p.col},40)}</span>${c.v?`<span class="kc-tag">${CSPE[c.v].n}</span>`:''}${c.ev?`<span class="kc-tag kc-evo" title="Carte évoluée : +${c.ev}">Évo +${c.ev}</span>`:''}</div></div>${nv}<div class="kc-reflet"></div></div></div>`}
 const cTierChip=t=>`<span class="kchip k-${t}">${cTierLbl(t)}</span>`;
 function cPackArt(pk,big){const col={bronze:'bronze',argent:'argent',or:'or',premium:'rare',staff:'argent',depart:'or',coupe:'mondial',legende:'legende'}[pk.id];
   return `<div class="kpack k-${col}${big?' big':''}"><span class="kpack-l">RL<b>MANAGER</b></span><span class="kpack-n">${esc(pk.n.replace('Pack ',''))}</span><span class="kpack-c">${pk.c.length} cartes</span></div>`}
@@ -567,6 +601,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     finir:()=>cFin(),
     draft:()=>{if(v==='entrer')cDraftEntrer();else{const a=cDraftAdv();if(!a){render();return}SND.init();cMatch(a,'draft',v==='direct',cDraftSide())}},
     dpick:()=>cDraftPrendre(+v),
+    evo:()=>{if(!CS.evo)cEvoChoix(v)},
+    evodebut:()=>cEvoDebut(v,el.dataset.u),
+    evostop:()=>{CS.evo=null;cSave();render();toast('Évolution abandonnée.')},
     coupe:()=>{if(v==='entrer')cCupEntrer();else{cTick();const a=cCupAdv();if(!a){render();return}SND.init();cMatch(a,'coupe',v==='direct')}},
     tacp:()=>cTacOuvre(),
     cons:()=>{const k=el.dataset.k;cConsigne(CX.m,k,k==='demo'?+v:v)},
@@ -589,4 +626,4 @@ document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerH
     if(e.key==='t'||e.key==='T'){e.preventDefault();cTacOuvre();return}
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=CPLAN.findIndex(x=>x[0]===m.vis.plan)+(e.key==='ArrowRight'?1:-1);if(CPLAN[i]){cConsigne(m,'plan',CPLAN[i][0]);toast('Plan de jeu : '+CPLAN[i][1].toLowerCase()+'.')}return}}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-6]$/.test(e.key)){CX.tab=['equipe','packs','defis','collec','jouer','obj'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,consigne:cConsigne,coupe:{CQ,CCUP,rec:cCupRec,ouverte:cCupOuv},draft:{CDR,rec:cDraftRec},plans:CPLAN,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,consigne:cConsigne,coupe:{CQ,CCUP,rec:cCupRec,ouverte:cCupOuv},draft:{CDR,rec:cDraftRec},evo:{CEVO,dispo:cEvoDispo,debut:cEvoDebut,match:cEvoMatch},plans:CPLAN,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};

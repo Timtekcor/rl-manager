@@ -364,6 +364,31 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (r.gain !== r.attendu.cr) throw new Error('récompense de la draft fausse : ' + JSON.stringify(r));
       if (apres.col !== avant.col) throw new Error('les cartes de la draft sont entrées dans la collection');
     });
+    await etape('Évolution : une carte Bronze remplit ses objectifs et gagne +6 pour de bon', async () => {
+      const u = await page.evaluate(() => { const CS = CARTES.CS; CS.evo = null; UI.menu = 'multi'; CX.view = 'hub'; CX.m = null;
+        const c = CS.col.find(x => x.t === 'p' && CARTES.evo.dispo(CARTES.evo.CEVO[0], x)); if (!c) return null;
+        if (!CS.eq.p.includes(c.u)) CS.eq.p[0] = c.u; CX.tab = 'defis'; cSave(); render(); return c.u; });
+      if (!u) throw new Error('aucune carte Bronze pour l’évolution');
+      await page.evaluate(() => document.querySelector('[data-x=evo][data-v=bronze]').click());
+      await page.waitForSelector(`#modal [data-x=evodebut][data-u="${u}"]`);
+      await page.evaluate(u => document.querySelector(`#modal [data-x=evodebut][data-u="${u}"]`).click(), u);
+      const r = await page.evaluate(u => {
+        const CS = CARTES.CS, c = CS.col.find(x => x.u === u), o0 = CARTES.carte(c).o, out = {debut: !!CS.evo && CS.evo.u === u, ui: !!document.querySelector('.kx-evoc')};
+        CARTES.match(CS.adv || (CS.adv = CARTES.adv(CS.div)), 'div', true); CX.view = 'hub'; CX.m = null;
+        out.mj = CS.evo && CS.evo.p.mj;
+        const nom = CARTES.carte(c).name, sd = {pl: [{p: {name: nom}, st: {g: 1, as: 0, sv: 0}}]};
+        CARTES.evo.match(sd, true); const m = CARTES.evo.match(sd, false);
+        out.fin = !CS.evo && c.ev === 6 && c.evos.includes('bronze'); out.msg = m.join(' '); out.o = CARTES.carte(c).o - o0;
+        out.code = (CARTES.decode(CARTES.code()).c.find(x => x.k === c.k) || {}).ev;
+        out.encore = CARTES.evo.dispo(CARTES.evo.CEVO[0], c);
+        out.badge = carteHtml(c, 's').includes('kc-evo');
+        return out; }, u);
+      if (!r.debut || !r.ui) throw new Error('évolution non lancée : ' + JSON.stringify(r));
+      if (r.mj !== 1) throw new Error('un match avec la carte ne compte pas : ' + JSON.stringify(r));
+      if (!r.fin || !/Évolution terminée/.test(r.msg) || r.o < 5) throw new Error('évolution non appliquée : ' + JSON.stringify(r));
+      if (r.code !== 6) throw new Error('le code d’équipe ne garde pas l’évolution : ' + r.code);
+      if (r.encore || !r.badge) throw new Error('la même évolution est encore possible ou la carte n’a pas de pastille');
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
