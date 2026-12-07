@@ -6,11 +6,12 @@ const campEtoiles=r=>`<span class="bc-et" aria-label="${r+1} étoile${r?'s':''} 
 function vCamp(){const f=UI.bcF||'tout',par=matchMedia('(max-width:700px)').matches?6:10;
   let l=CAMP.flatMap(it=>[0,1,2,3].map(r=>({it,r})));
   if(f==='eq')l=l.filter(x=>campNiv(x.it[0])===x.r);else if(f!=='tout')l=l.filter(x=>x.it[0]===f);
-  const nbp=Math.max(1,Math.ceil(l.length/par)),p=Math.min(UI.bcP||0,nbp-1),bon=campBonus(),brut=campBrut(),u=U(),note=teamOvr(u);
-  const det=CAMP.filter(it=>campNiv(it[0])>=0).map(it=>`${campNom(it,campNiv(it[0]))} : +${it[3][campNiv(it[0])]} %`).join('\n')||'Aucun équipement installé';
+  const nbp=Math.max(1,Math.ceil(l.length/par)),p=Math.min(UI.bcP||0,nbp-1),bon=noteBonusTotal(),brut=campBrut(),u=U(),note=teamOvr(u);
+  const det=[`Lieu : ${bootOn()[1]} +${bootNote()} %`,...CAMP.filter(it=>campNiv(it[0])>=0).map(it=>`${campNom(it,campNiv(it[0]))} : +${it[3][campNiv(it[0])]} %`)].join('\n');
   const gain=UI.campGain;UI.campGain=0;
   const pastilles=`<div class="bc-pas"><div class="bc-pa"><span class="bc-pi">${ic('fin',20)}</span><div><span>Budget équipe</span><b>${keur(S.budget)}</b></div></div>
-    <div class="bc-pa${gain?' bc-flash':''}" title="${det}${brut>CAMP_MAX?`\nPlafond : +${CAMP_MAX} %`:''}"><span class="bc-pi bon">${ic('bolt',20)}</span><div><span>Bonus total</span><b class="good">+${bon} %</b></div>${gain?`<i class="bc-gain">+${gain} %</i>`:''}</div></div>`;
+    <div class="bc-pa${gain?' bc-flash':''}" title="${det}${brut>CAMP_MAX?`\nMatériel plafonné à +${CAMP_MAX} %`:''}"><span class="bc-pi bon">${ic('bolt',20)}</span><div><span>Bonus total</span><b class="good">+${bon} %</b></div>${gain?`<i class="bc-gain">+${gain} %</i>`:''}</div>
+    <div class="bc-pa" title="Fraîcheur perdue par entraînement réduite d’autant"><span class="bc-pi bon">${ic('heart',20)}</span><div><span>Récupération</span><b class="good">+${bootRecup()} %</b></div></div></div>`;
   const carte=({it,r})=>{const k=it[0],own=campNiv(k),R=CAMP_RAR[r],prix=it[4][r],ok=S.budget>=prix;
     const etat=own===r?'eq':own>r?'mieux':ok?'dispo':'cher';
     const pied=etat==='eq'?'<span class="bc-badge">Équipé</span>':etat==='mieux'?'<span class="bc-off">Possédé mieux</span>'
@@ -20,8 +21,10 @@ function vCamp(){const f=UI.bcF||'tout',par=matchMedia('(max-width:700px)').matc
       <div class="bc-l"><span>Note équipe</span><b class="good">+${it[3][r]} %</b></div>
       <div class="bc-f"><b class="bc-px">${keur(prix)}</b>${pied}</div></div>`};
   const fil=[['tout','Tout'],...CAMP.map(it=>[it[0],it[2]]),null,['eq','Équipés']];
-  return ph('Le Base Camp','Équipez votre salle d’entraînement : chaque équipement augmente la note de l’équipe.',pastilles)+
-  `<div class="bc-fil" role="tablist">${fil.map(x=>x?`<button role="tab" aria-selected="${f===x[0]}" class="${f===x[0]?'on':''}" data-a="bcF" data-v="${x[0]}">${x[1]}</button>`:'<span class="bc-sep"></span>').join('')}
+  const vue=UI.bcV||'lieux',seg=`<div class="seg bc-seg" role="tablist">${[['lieux','Carte des lieux'],['mat','Matériel']].map(([k,n])=>`<button role="tab" aria-selected="${vue===k}" class="${vue===k?'on':''}" data-a="bcV" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const tete=ph('Le Base Camp','Choisissez où vit l’équipe et équipez sa salle : chaque lieu et chaque équipement augmentent la note de l’équipe.',pastilles)+seg;
+  if(vue==='lieux')return tete+bootCarte();
+  return tete+`<div class="bc-fil" role="tablist">${fil.map(x=>x?`<button role="tab" aria-selected="${f===x[0]}" class="${f===x[0]?'on':''}" data-a="bcF" data-v="${x[0]}">${x[1]}</button>`:'<span class="bc-sep"></span>').join('')}
     <span class="sp hide-s"></span><span class="tiny mute hide-s">Note de l’équipe ${note} · avec le Base Camp <b class="good">${Math.round(note*(1+bon/100))}</b></span></div>
   ${l.length?`<div class="bc-g">${l.slice(p*par,p*par+par).map(carte).join('')}</div>`:`<div class="card mute" style="text-align:center;padding:40px">Aucun équipement installé pour l’instant.</div>`}
   ${nbp>1?`<div class="bc-pag"><button data-a="bcP" data-v="${p-1}" ${p?'':'disabled'} aria-label="Page précédente">‹</button>${Array.from({length:nbp},(_,i)=>`<button class="${i===p?'on':''}" data-a="bcP" data-v="${i}">${i+1}</button>`).join('')}<button data-a="bcP" data-v="${p+1}" ${p<nbp-1?'':'disabled'} aria-label="Page suivante">›</button></div>`:''}
@@ -34,7 +37,7 @@ function campConfirmer(k,r){const it=CAMP.find(x=>x[0]===k);r=+r;if(!it)return;c
     <div class="bc-mol"><span>Prix</span><b>${keur(prix)}</b></div><div class="bc-mol"><span>Budget après achat</span><b>${keur(S.budget-prix)}</b></div>
     <div class="row" style="gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn g" data-a="close">Annuler</button><button class="bc-buy" data-a="bcOk" data-id="${k}" data-v="${r}">Confirmer l’achat</button></div></div>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="bc"]');if(!b||!S)return;const a=b.dataset.a,v=b.dataset.v;
-  if(a==='bcF'){UI.bcF=v;UI.bcP=0;render()}else if(a==='bcP'){UI.bcP=+v;render()}
+  if(a==='bcV'){UI.bcV=v;render()}else if(a==='bcF'){UI.bcF=v;UI.bcP=0;render()}else if(a==='bcP'){UI.bcP=+v;render()}
   else if(a==='bcBuy')campConfirmer(b.dataset.id,v);else if(a==='bcOk'){modal('');campAchat(b.dataset.id,v)}});
 function campAchat(k,r){const it=CAMP.find(x=>x[0]===k),res=campAcheter(k,r);if(!it)return;
   if(!res.ok){if(res.manque)toast(`Il manque ${keur(res.manque)} pour ${campNom(it,+r)}.`);return}

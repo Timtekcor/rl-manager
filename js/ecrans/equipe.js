@@ -66,7 +66,7 @@ function trnCell(p){const e=trnOf(p);if(e){const st=STATS.find(s=>s[0]===e.k);re
   return `<button class="btn g s" data-a="trnPick" data-id="${p.id}" ${p.fat>TRN.max?'disabled title="Trop fatigué : faites-le se reposer"':''} aria-label="Entraîner ${esc(p.name)}">${ic('bolt',14)}Entraîner</button>`}
 function trnModal(id){const p=pl(id);if(!p||p.team!==S.user){modal('');return}const v=stats3(p,U().role[p.id]);
   modal(`<div class="mhead" style="--mc:${U().col[0]}">${pface(p,72,true)}<div style="flex:1"><div class="tiny" style="opacity:.8">Entraînement ciblé</div><h2>${esc(p.name)}</h2></div><button class="btn g s" data-a="close">Fermer</button></div><div class="mbody">
-  <p class="mute">Choisissez la stat à travailler. L’entraînement dure 24 h, coûte ${TRN.fat} de fraîcheur (fraîcheur actuelle : ${Math.round(100-p.fat)}) et donne +${TRN.gain} sur la stat choisie à la fin. Un seul entraînement à la fois par joueur.</p>
+  <p class="mute">Choisissez la stat à travailler. L’entraînement dure 24 h, coûte ${trnFat()} de fraîcheur (fraîcheur actuelle : ${Math.round(100-p.fat)}) et donne +${TRN.gain} sur la stat choisie à la fin. Un seul entraînement à la fois par joueur.</p>
   <div class="trn3">${STATS.map(([k,n],i)=>`<button class="btn g trnb" data-a="trnGo" data-id="${p.id}" data-v="${k}" style="--sc:${STC[k]}"><b>${n}</b><span class="vn">${v[i]} → ${Math.min(99,v[i]+TRN.gain)}</span></button>`).join('')}</div></div>`)}
 /* Les améliorations s'achètent à un seul endroit, l'onglet Entraînement (ticket #127).
    Ailleurs (Régie, Effectif), lien=1 : on montre les paliers et un bouton qui mène à l'Entraînement. */
@@ -108,7 +108,7 @@ Object.assign(ACTIONS,{
   gSel:({id})=>{UI.gSel=id;render();const el=document.querySelector(`.gx-l[data-id="${id}"]`);if(el)el.focus({preventScroll:true})},
   trnPick:({id})=>trnModal(id),
   trnGo:({id,v})=>{const p=pl(id);if(!p||p.team!==S.user)return;if(trnOf(p)){toast(`${p.name} s’entraîne déjà.`);return}if(p.fat>TRN.max){toast(`${p.name} est trop fatigué pour s’entraîner.`);return}
-      const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${TRN.fat}).`)},
+      const n=(STATS.find(s=>s[0]===v)||[])[1];if(!trnStart(p,v))return;modal('');save();render();toast(`${p.name} commence un entraînement ${n} (24 h, fraîcheur −${trnFat()}).`)},
   releaseP:({id})=>{const p=pl(id),u=U();if(u.roster.length<=3){toast('Il faut au moins 3 joueurs. Recrutez avant de libérer.');return}const c=p.ct.sal*3;S.budget-=c;finLog(`Indemnité ${p.name}`,-c);release(p);modal('');save();render();toast(`${p.name} est libéré.`)},
   swapIn:({id,v})=>swapIn(id,v),
   pickF:({id,el})=>{const n=+el.dataset.n;S.picks=S.picks||{};if(!id){delete S.picks[n];save();render();return}const u=U();let l=(S.picks[n]&&S.picks[n].length===n?S.picks[n]:lineup(u,n,{})).filter(x=>u.roster.includes(x));

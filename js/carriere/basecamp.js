@@ -24,3 +24,24 @@ const campBonus=()=>Math.min(CAMP_MAX,campBrut());
 function campAcheter(k,r){const it=CAMP.find(x=>x[0]===k);r=+r;if(!it||!(r>=0&&r<4)||campNiv(k)>=r)return {ok:false,manque:0};const c=it[4][r];
   if(S.budget<c)return {ok:false,manque:c-S.budget};
   const avant=campBonus();campDe()[k]=r;S.budget-=c;finLog(`Base Camp : ${campNom(it,r)}`,-c);save();return {ok:true,gain:campBonus()-avant}}
+/* Lieux de bootcamp : un seul lieu actif. Acheter un lieu le débloque pour toujours, on peut revenir gratuitement
+   dans un lieu déjà acheté. Bonus : note de l'équipe (%) et récupération de fraîcheur à l'entraînement (%).
+   Sauvegarde : S.boot = {own:[clés], on:clé}, absent = garage. */
+// [clé, nom, quartier, bonus note %, récupération %, prix €, description, x, y sur la carte]
+const BOOT=[
+  ['garage','Le Garage','Banlieue',0,0,0,'Là où tout commence : trois PC, un canapé et beaucoup d’ambition.',150,410],
+  ['appart','L’Appartement','Quartier résidentiel',2,10,80000,'Un vrai trois-pièces : une chambre par joueur et la fibre.',300,270],
+  ['loft','Le Loft','Docks',4,20,200000,'Ancien entrepôt rénové, grande salle de jeu et coin repos.',520,400],
+  ['villa','La Villa','Côte',6,30,450000,'Gaming house en bord de mer : piscine, cuisine, salle de sport.',850,350],
+  ['immeuble','L’Immeuble','Quartier d’affaires',8,40,800000,'Un étage entier : salles d’analyse, studio de stream, staff sur place.',600,150],
+  ['stade','Le Stade','Parc olympique',12,60,1500000,'Le complexe du club : arène d’entraînement, centre médical, hôtel des joueurs.',270,110]];
+const bootDe=()=>S.boot||(S.boot={own:['garage'],on:'garage'});
+const bootOn=()=>BOOT.find(b=>b[0]===((S&&S.boot&&S.boot.on)||'garage'))||BOOT[0];
+const bootOwn=k=>k==='garage'||!!(S&&S.boot&&S.boot.own.includes(k));
+const bootNote=()=>bootOn()[3];
+const bootRecup=()=>bootOn()[4];
+const noteBonusTotal=()=>campBonus()+bootNote();
+/* Acheter ou rejoindre un lieu : {ok:true, achat} ou {ok:false, manque}. */
+function bootAller(k){const b=BOOT.find(x=>x[0]===k);if(!b)return {ok:false,manque:0};const B=bootDe();
+  if(!bootOwn(k)){if(S.budget<b[5])return {ok:false,manque:b[5]-S.budget};S.budget-=b[5];B.own.push(k);finLog(`Bootcamp : ${b[1]}`,-b[5]);B.on=k;save();return {ok:true,achat:true}}
+  B.on=k;save();return {ok:true,achat:false}}
