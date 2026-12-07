@@ -1,0 +1,36 @@
+# Fichiers générés par Unity : jamais dans le dépôt
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.tmp
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+crashlytics-buildid.txt
+sysinfo.txt
+.vs/
+.idea/
+.vscode/
+.DS_Store
+# Résultats des tests du cœur (dotnet test)
+/Tests/**/bin/
+/Tests/**/obj/
+/Tests/**/TestResults/
