@@ -577,3 +577,24 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 @media (hover:none),(max-width:700px){.kb-hint{display:none}}
 @media(max-width:700px){#app main{padding-bottom:84px}}
 @media(max-width:600px){.ch{flex-wrap:wrap}.ch>.go{width:100%;justify-content:center;white-space:normal}}
+/* bilan de fin de saison (#238) */
+.bs{display:grid;gap:16px;padding:0 0 18px;max-width:900px}
+.bs-h{display:flex;gap:16px;align-items:center;padding:22px 24px;background:linear-gradient(135deg,color-mix(in srgb,var(--mc) 55%,#000),var(--s2));border-radius:14px 14px 0 0}
+.bs-h h2{font-size:30px;margin:2px 0}
+.bs-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 22px}
+.bs-k{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:3px;align-content:start}
+.bs-k>span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.bs-k b{font-size:17px}.bs-k b.d{font-size:26px}.bs-k small{font-size:14px;color:var(--mute);margin-left:2px}.bs-k em{font-style:normal;font-size:13px;color:var(--mute)}
+.bs-k.good{border-color:color-mix(in srgb,var(--good) 55%,var(--line))}.bs-k.good b{color:var(--good)}
+.bs-k.warn{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}.bs-k.warn b{color:var(--warn)}
+.bs-k.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}.bs-k.bad b{color:var(--bad)}
+.bs-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 22px}
+.bs-g section{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}
+.bs-g section:last-child{grid-column:1/-1}
+.bs-g h3{display:flex;align-items:center;gap:8px;font-size:15px}
+.bs-tr{display:flex;align-items:center;gap:8px;color:var(--warn);font-weight:600}
+.bs-j{display:flex;align-items:center;gap:10px}.bs-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--s3);font:700 12px var(--f-titre)}
+.bs-l{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.bs-fin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bs-pied{padding:0 22px;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){.bs-kpis{grid-template-columns:1fr 1fr;padding:0 14px}.bs-g,.bs-fin{grid-template-columns:minmax(0,1fr)}.bs-g{padding:0 14px}.bs-pied{padding:0 14px}.bs-h{padding:16px}}

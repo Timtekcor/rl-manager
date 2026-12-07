@@ -206,6 +206,7 @@ function renderVue(){
   guideMark();
   {const tf=trnFin();if(tf.length){tf.forEach(([p,n])=>newsAdd(`Entraînement terminé : ${p.name}`,`${p.name} a fini son entraînement ${n} : +${TRN.gain} en ${n}. Vous pouvez lancer le suivant.`));save();toast(tf.length>1?`${tf.length} entraînements terminés.`:`${tf[0][0].name} a fini son entraînement (${tf[0][1]} +${TRN.gain}).`)}}
   if(UI.tab==='match'){renderMatch();return}
+  if(S.bilanS&&typeof bilanSaisonModal==='function')queueMicrotask(bilanSaisonModal);
   if(S.chomage){renderChomage();return}
   const u=U(),info=wk(S.week),unread=S.inbox.filter(m=>!m.read).length;
   const btn=S.event?(userMatch()?'Jouer le match':'Suite du tournoi'):'Continuer';

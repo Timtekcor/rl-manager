@@ -61,7 +61,9 @@ function progressEvent(){const e=S.event;simRound(e.br,e.lan,true);if(userMatch(
   if(!userMatch()){progressEvent()}}
 
 /* ---------- week simulation ---------- */
-function finLog(label,amt){S.fin.log.unshift({s:S.season,w:S.week,label,amt});if(S.fin.log.length>60)S.fin.log.length=60}
+function finLog(label,amt){S.fin.log.unshift({s:S.season,w:S.week,label,amt});if(S.fin.log.length>60)S.fin.log.length=60;const F=S.finS||(S.finS={}),k=finCat(label);F[k]=(F[k]||0)+Math.round(amt)}
+/* catégories des recettes et dépenses de la saison, pour le bilan (#238) */
+const finCat=l=>/^Gains /.test(l)?'Gains de tournoi':/^Gain de match/.test(l)?'Gains de match':/^Vente/.test(l)?'Ventes de joueurs':/^Transfert/.test(l)?'Recrutement':/^(Indemnité|Départ)/.test(l)?'Indemnités':/^Amélioration/.test(l)?'Améliorations':/^(Boutique|Concession)/.test(l)?'Boutique et concession':/niveau \d/.test(l)?'Installations (travaux)':l
 /* Progression (ticket #73) : entraînement des joueurs IA ralenti de moitié (3 → 1,5) et baisse des mécaniques dès 24 ans (avant 25). */
 const IA_ENT=1.5,VIEUX=24;
 function weekly(){
@@ -117,6 +119,7 @@ function aiMarket(){
 function newSeason(){
   const u=U(),sb=S.sb,o=S.board.obj;
   const ok=objAtteint(o,sb),bilan=objBilan(o,sb);
+  const B=bilanSaisonDebut(ok,bilan);  // bilan de fin de saison (#238), relevé avant la remise à zéro
   S.board.conf=clamp(S.board.conf+bilan.d,0,100);
   newsAdd(ok?'Objectif de saison atteint':'Objectif de saison manqué',ok?`Le propriétaire est satisfait : « ${o.text} » est rempli${bilan.plus?', et même dépassé':''}. Confiance +${bilan.d}.`:bilan.proche?`« ${o.text} » n’est pas atteint, mais vous n’êtes pas passé loin. Confiance ${bilan.d}.`:`« ${o.text} » n’est pas atteint, et de loin. Confiance ${bilan.d}.`);
   if(S.board.conf<15&&!S.fired){S.fired=true;newsAdd('Vous êtes licencié','Le propriétaire a perdu confiance. Vous pouvez recommencer une carrière ou continuer en mode libre.')}
@@ -125,6 +128,7 @@ function newSeason(){
      de la région. Avant, le rang mondial des points faisait baisser un club d'Europe qui progressait. */
   for(const r in REG){const ts=Object.values(S.teams).filter(t=>t.region===r).sort((a,b)=>b.pts.ss-a.pts.ss||teamOvr(b)-teamOvr(a));
     ts.forEach((t,i)=>{const tgt=15+85*REG[r].str*(1-i/ts.length);t.rep=Math.round(clamp(t.rep*.75+tgt*.25,3,99));t.pts={sp:0,ss:0};if(t.id!==S.user)t.budget=budgetFor(t.rep)})}
+  bilanSaisonFin(B);
   S.season++;S.year++;S.week=0;
   for(const p of Object.values(S.players)){p.age++;
     if(p.age>=VIEUX)for(const [k,,g] of ATTR){if(g==='m')p.a[k]=clamp(p.a[k]-rnd()*.5*(p.age-VIEUX+1)*.45,1,20);if((k==='lec'||k==='rot')&&p.age<=28)p.a[k]=clamp(p.a[k]+rnd()*.4,1,20)}
