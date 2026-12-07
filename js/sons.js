@@ -58,7 +58,7 @@ const CLIPS={db:null,meta:{},all:[],dec:{},src:null,prio:0,last:{},
     else if(cat==='demo')this.play('demo',1);
     else if(cat==='kick'&&(ev.ot||(ev.tEnd||0)<8))this.play('kick',1);return true}};
 /* ---------- voix des commentateurs : répliques enregistrées à l'avance avec des voix neuronales libres (js/voix/, sources dans js/voix/CREDITS.md).
-   Commentatrice = voix « Siwis » (Kokoro), consultant = voix « Pierre » (Piper). Les répliques ne citent pas de noms : les noms restent dans le commentaire écrit.
+   Commentateur et consultant = deux voix d'homme du modèle neuronal Kokoro (mélanges de voix, voir CREDITS.md). Les répliques ne citent pas de noms : les noms restent dans le commentaire écrit.
    Lecture par <audio> (marche aussi en double-cliquant index.html), volume du jeu, coupée avec le son ou les commentateurs. */
 const VOX={N:{"kick":5,"goal":8,"wow":6,"clutch":3,"egal":3,"save":6,"miss":3,"demo":4,"ctr":3,"danger":4,"min1":2,"s30":2,"ot":2,"end":3,"ana":6},ok:typeof Audio!=='undefined'&&!(typeof navigator!=='undefined'&&navigator.webdriver)&&!/[?&]muet\b/.test(location.search),
   q:[],cur:null,prio:0,lastEnd:0,last:{},
