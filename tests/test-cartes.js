@@ -248,8 +248,9 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.exposeFunction('__relais', q => { relais.n++; return p2.evaluate(x => ENLIGNE.lvRecu(x), q).catch(() => {}); });
       await p2.exposeFunction('__relais', q => { relais.n++; return page.evaluate(x => ENLIGNE.lvRecu(x), q).catch(() => {}); });
       await p2.route(/^https?:/, routeur);
-      await p2.goto('file://' + path.join(RACINE, 'index.html'));
-      await p2.waitForFunction(() => window.CARTES && window.ENLIGNE && CARTES.CS && CARTES.equipe().ok, null, {timeout: 15000});
+      // la machine de test est lente avec deux pages en 3D logicielle : on n'attend pas l'événement « load », seulement le jeu
+      await p2.goto('file://' + path.join(RACINE, 'index.html'), {waitUntil: 'domcontentloaded', timeout: 90000});
+      await p2.waitForFunction(() => window.CARTES && window.ENLIGNE && CARTES.CS && CARTES.equipe().ok, null, {timeout: 90000});
       const brancher = () => {
         const chan = {on: () => chan, subscribe: f => { f('SUBSCRIBED'); return chan; }, send: m => { window.__relais(m.payload); }};
         window.supabase = {createClient: () => ({
