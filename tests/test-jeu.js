@@ -166,6 +166,11 @@ fs.mkdirSync(CAPTURES, {recursive: true});
   const dep = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-dependances.js')], {stdio: 'inherit'});
   if (dep.status !== 0) process.exit(1);
 
+  // Sauvegarde versionnée (ticket #270) : aller-retour, version plus récente et fichier abîmé refusés, migrations.
+  console.log('\n— Sauvegarde —');
+  const sauv = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-sauvegarde.js')], {stdio: 'inherit'});
+  if (sauv.status !== 0) process.exit(1);
+
   // Ensuite, l'équilibrage sur des saisons entières (ticket #116) : économie, progression, formats.
   console.log('\n— Équilibrage —');
   const saison = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'test-saison.js')], {stdio: 'inherit'});
