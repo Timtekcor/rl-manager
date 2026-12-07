@@ -72,7 +72,9 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - Recherche, suivis et réseau (#159) ; valeur d'un joueur (`value`) selon la note, l'âge et le potentiel ; salaire demandé (`ask`).
 - Négociation : salaire et durée ; prolongations ; libération et vente ; transferts entre clubs de l'ordinateur.
 - Fenêtre de mercato en milieu de saison.
-- État : **À finir** : le concept prévoyait clauses (buy-out, part des gains, stream) et agents ; règle d'effectif régional (2 joueurs sur 3 de la région) absente.
+- **Règle d'effectif régional** (P4, #318) : au plus un joueur importé (d'une autre région) parmi les 3 titulaires. L'effectif garde au moins 2 joueurs de la région : libérer ou vendre le dernier est refusé. Les titulaires complétés automatiquement respectent la règle. Les clubs de l'IA ne recrutent que dans leur région.
+- **Clauses** (P4, #318), choisies à la signature ou à la prolongation : indemnité de départ (aucune, 3 ou 6 mois de salaire, versée si on libère le joueur ; 3 mois pour les anciens contrats) et part des gains (0, 5 ou 10 % des gains de tournoi du club, versée au joueur). Une clause généreuse rend le joueur plus facile à convaincre (6 mois d'indemnité ≈ +3,6 % de salaire, 10 % des gains ≈ +10 %).
+- État : **Fait** pour la 1.0 ; agents et clause libératoire négociée restent des idées pour une mise à jour.
 
 ## 9. Compétitions
 
@@ -151,7 +153,7 @@ Presque un second jeu, façon Ultimate Team :
 
 ## 18. Ce que le concept promettait et qui n'existe pas encore
 
-- Clauses de contrat, agents, règle d'effectif régional (2 sur 3).
+- Agents de joueurs.
 - Burn-out et relations entre coéquipiers (le moral existe, pas les relations).
 - Méta qui change d'une saison à l'autre.
 

@@ -11,7 +11,7 @@ function places(br){const out={};br.rounds.forEach((r,i)=>{for(const m of r){con
 const plIdx=p=>p===1?0:p===2?1:p<=4?2:p<=8?3:4;
 const plTxt=p=>p===1?'Vainqueur':p===2?'Finaliste':p<=4?'Demi-finaliste':p<=8?'Quart de finaliste':'Top 16';
 function applyResults(br,type,name){const pls=places(br);for(const id in pls){const t=team(id),i=plIdx(pls[id]);t.pts.sp+=PTS[type][i];t.pts.ss+=PTS[type][i];const pr=PRIZE[type][i]*(isOpen(type)&&br.R===3?.6:1);
-    if(id===S.user){S.budget+=pr;finLog(`Gains ${name}`,pr);if(S.sb){let g=0;for(const r of br.rounds)for(const m of r)if(m.w&&(m.a===id||m.b===id))g+=m.a===id?m.wa:m.wb;S.sb.gw=(S.sb.gw||0)+g}recordUser(type,name,pls[id],br.R)}else t.budget+=pr*.6;
+    if(id===S.user){S.budget+=pr;finLog(`Gains ${name}`,pr);primesGains(pr);if(S.sb){let g=0;for(const r of br.rounds)for(const m of r)if(m.w&&(m.a===id||m.b===id))g+=m.a===id?m.wa:m.wb;S.sb.gw=(S.sb.gw||0)+g}recordUser(type,name,pls[id],br.R)}else t.budget+=pr*.6;
     if(pls[id]===1){t.rep=clamp(t.rep+(type in EVFMT?1:type==='open'?2:type==='major'?5:8),1,99);for(const pid of t.starters){pl(pid).car.t++}}}
   return pls}
 function recordUser(type,name,place,R){S.hist.unshift({s:S.season,name,place});const sb=S.sb;if(type==='open')sb.open=Math.min(sb.open,place);if(type==='major'){sb.maj=true;sb.majP=Math.min(sb.majP||99,place);if(place===1)sb.mwin=true}if(type==='worlds'){sb.wq=true;if(place===1)sb.wwin=true}

@@ -185,6 +185,27 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (r.onglet) throw new Error('l’ancien onglet Base Camp est encore là');
     });
 
+    await etape('Contrats : clauses et règle régionale (#318)', async () => {
+      const r = await page.evaluate(() => {
+        const u = U(), b0 = S.budget, st0 = u.starters.slice();
+        const fa = Object.values(S.players).filter(p => !p.team && p.region !== u.region).slice(0, 2);
+        if (fa.length < 2) return 'pas assez d’agents libres d’une autre région';
+        for (const p of fa) sign(p, u, ask(p), S.season);
+        const [p, q] = fa; p.ct.ind = 6; p.ct.part = 10;
+        const lib = coutLiberation(p) === p.ct.sal * 6, prime = primesGains(10000);
+        const loc = u.roster.find(id => !isImport(pl(id), u));
+        u.starters = [p.id, q.id, loc]; fixStarters(u);
+        const imp = u.starters.filter(id => isImport(pl(id), u)).length;
+        for (const x of fa) release(x);
+        u.starters = st0; fixStarters(u); S.budget = b0; save();
+        if (!lib) return 'indemnité de départ mal calculée';
+        if (prime !== 1000) return 'part des gains mal versée : ' + prime;
+        if (imp > IMPORTS_MAX) return 'deux importés titulaires après fixStarters';
+        return 'ok';
+      });
+      if (r !== 'ok') throw new Error(r);
+    });
+
     await etape('Moteur : 20 matchs simulés', async () => {
       const r = await page.evaluate(() => {
         const t = Object.values(RLM.S.teams);
