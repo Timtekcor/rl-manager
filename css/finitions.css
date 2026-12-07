@@ -10,3 +10,19 @@
 @media(max-width:700px){.accueil{padding-bottom:84px}} /* création de carrière : « Choisir un club » / « Signer le contrat » ne passent plus sous le bouton « Liste d'amis » */
 .seg button.on{background:#1f6fe6} /* texte blanc lisible (contraste 4,7:1 au lieu de 3,3:1) */
 #modal .box:focus{outline:none}
+/* clics professionnels (#295) : chaque bouton répond au survol et s'enfonce au clic, en 120 ms ; rien ne bouge si moins d'animations */
+.go,.btn,.seg button,.sous-o button,.rubs button,.pc[data-a],.gx-l,.rx-t,tr.click td{transition:filter var(--d-rapide) var(--e-std),transform var(--d-rapide) var(--e-std),background-color var(--d-rapide) var(--e-std),color var(--d-rapide) var(--e-std),box-shadow var(--d-normal) var(--e-std)}
+.go:hover{filter:brightness(1.08);box-shadow:0 8px 24px #ff7a0f55,inset 0 1px 0 #fff6}
+.btn.g:hover{background:var(--s4);border-color:#33415a}
+.go:active,.btn:active,.seg button:active,.sous-o button:active{transform:translateY(1px) scale(.98);filter:brightness(.94)}
+.rubs button:active{transform:translateY(1px)}
+.pc[data-a]{cursor:pointer;border-radius:10px}.pc[data-a]:hover{background:#ffffff08}.pc[data-a]:active{background:#ffffff12}
+tr.click:active td{background:#ffffff12}
+[data-a]:not(button):not(input):not(select){cursor:pointer}
+.btn[aria-disabled="true"],.go[aria-disabled="true"]{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
+.btn[aria-disabled="true"]:active,.go[aria-disabled="true"]:active,.btn:disabled:active{transform:none;filter:saturate(.4)}
+@media(prefers-reduced-motion:reduce){.go:active,.btn:active,.seg button:active,.sous-o button:active,.rubs button:active{transform:none}}
+/* bouton « Liste d'amis » compact : une pastille qui ne couvre plus le contenu, le libellé s'ouvre au survol ou quand la liste est ouverte */
+#amis .amb{padding:8px 12px;min-height:40px;gap:6px;background:color-mix(in srgb,var(--s3) 88%,transparent);backdrop-filter:blur(6px)}
+#amis .amb .amb-l{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width var(--d-normal) var(--e-std)}
+#amis .amb:hover .amb-l,#amis .amb:focus-visible .amb-l,#amis .amb[aria-expanded="true"] .amb-l{max-width:140px}

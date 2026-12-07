@@ -13,9 +13,14 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id!=='pfps')return;
 const optRf=()=>$('#modal').innerHTML?optModal():render();
 document.addEventListener('pointerdown',()=>{SND.init();MUS.start()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)modal('');else if(e.key==='Escape'&&UI.amis){UI.amis=false;amisW()}else toucheNav(e)});
+const CLIC={el:null,t:0};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id,v=el.dataset.v;
   if(a==='closeBg'&&e.target!==el)return;
-  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','optT','ecran','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
+  if(a!=='closeBg'&&a!=='close'&&el.closest('.modal')&&!['player','neg','offer','watch','releaseP','clipDel','clipTry','face','faceReset','faceImgDel','menuSnd','menuSty','menuMus','menuVoice','menuUi','optT','ecran','profLogo','profCrest','trnPick','trnGo'].includes(a))return;
+  /* anti double-clic (#295) : un même bouton n'agit qu'une fois en 350 ms (évite un achat ou une signature en double) */
+  if(el===CLIC.el&&e.timeStamp-CLIC.t<350)return;CLIC.el=el;CLIC.t=e.timeStamp;
+  if(el.disabled||el.getAttribute('aria-disabled')==='true'){try{SND.ui('refus')}catch(x){}return}
+  try{SND.ui(el.classList.contains('go')?'valider':el.closest('.rubs,.sous-o,.seg,.tabs')?'onglet':'clic')}catch(x){}
   /* chaque écran déclare ses actions dans ACTIONS (js/ecrans/*.js, #268) */
   (ACTIONS[a]||(()=>{}))({a,id,v,el,e});
 });

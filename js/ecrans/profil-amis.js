@@ -41,7 +41,7 @@ function amisW(){const w=$('#amis');if(!w)return;if(!UI.menu&&UI.tab==='match'){
   <form id="amisf" class="row" style="gap:6px"><input type="text" id="amisq" maxlength="16" placeholder="Pseudo d’un ami" aria-label="Pseudo de l’ami à ajouter" autocomplete="off"><button class="btn s">Ajouter</button></form>
   <div>${AMIS.length?AMIS.map(row).join(''):'<div class="small mute">Aucun ami pour l’instant. Ajoutez-en un avec son pseudo.</div>'}</div>
   <div class="tiny mute">Liste gardée sur cet ordinateur. Les amis en ligne arriveront plus tard.</div></div>`:''}
-  <button type="button" class="btn g amb" data-a="amisTog" aria-expanded="${!!UI.amis}">${ic('squad',18)}<span class="hide-s">Liste d’amis</span> <span class="n">${AMIS.length}</span></button>`}
+  <button type="button" class="btn g amb" data-a="amisTog" aria-expanded="${!!UI.amis}" aria-label="Liste d’amis">${ic('squad',18)}<span class="amb-l">Liste d’amis</span>${AMIS.length?` <span class="n">${AMIS.length}</span>`:''}</button>`}
 function amisAdd(raw){const p=raw.trim(),k=p.toLowerCase();if(!psOk(p)){toast(PSERR);return}
   if(PROF.ps&&PROF.ps.toLowerCase()===k){toast('C’est votre propre pseudo.');return}
   if(AMIS.some(f=>f.ps.toLowerCase()===k)){toast(`${p} est déjà dans vos amis.`);return}
