@@ -192,7 +192,12 @@ const PROFL=['Méca','Aérien','Tir','Défense','Collectif','Mental'];
 
 function setClub(){const u=S&&S.user?U():null;const r=document.documentElement.style;if(u){r.setProperty('--club',u.col[0]);r.setProperty('--club2',u.col[1])}}
 let R_LAST='';
-function render(){
+/* garde la position de défilement des listes (et de la page) quand on re-dessine le même écran, par ex. en cliquant un joueur */
+const vueCle=()=>UI.menu?'m'+UI.menu:!S||!S.user?'setup'+((UI.setup&&UI.setup.step)||0):UI.tab;
+function scrollGarde(){const app=$('#app'),l=[];if(app)app.querySelectorAll('*').forEach(e=>{if(e.scrollTop||e.scrollLeft){const c=e.tagName+'.'+e.className;l.push([c,[...app.getElementsByClassName(e.className)].filter(x=>x.tagName===e.tagName).indexOf(e),e.scrollTop,e.scrollLeft])}});return {k:vueCle(),y:scrollY,l}}
+function scrollRend(g){if(g.k!==vueCle())return;const app=$('#app');if(app)g.l.forEach(([c,i,t,x])=>{const [tag,...cl]=c.split('.'),cn=cl.join('.');const e=cn?[...app.getElementsByClassName(cn)].filter(z=>z.tagName===tag)[i]:null;if(e&&!e.scrollTop&&!e.scrollLeft){e.scrollTop=t;e.scrollLeft=x}});if(scrollY!==g.y)scrollTo(scrollX,g.y)}
+function render(){const g=scrollGarde();renderVue();scrollRend(g)}
+function renderVue(){
   queueMicrotask(()=>{if(typeof tutoMaj==="function")tutoMaj()});
   stopDemo();setClub();amisW();
   if(!UI.menu&&UI.tab==='match')MUS.stop();else MUS.start();

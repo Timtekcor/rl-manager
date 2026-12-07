@@ -35,7 +35,7 @@ function crowdCanvas(W,H){const c=document.createElement('canvas');c.width=Math.
   const rows=26;for(let j=0;j<rows;j++){const t=j/(rows-1);const y=c.height*(.2+t*.78);const sz=(1.1+t*2.6)*(W/1200)*2;x.fillStyle=`rgba(255,255,255,${.02+t*.03})`;if(j%6===0)x.fillRect(0,y+sz*1.2,c.width,Math.max(1,sz*.5));
     for(let i=0;i<c.width;i+=sz*2.3){const side=i/c.width;const rr=r();const col=rr<.32?(side<.5?'#3d8cff':'#ff9233'):rr<.42?(side<.5?'#ff9233':'#3d8cff'):rr<.75?`hsl(${220+r()*30} 15% ${18+t*22}%)`:`hsl(${r()*360} 30% ${25+t*20}%)`;x.globalAlpha=.55+t*.4;x.fillStyle=col;x.fillRect(i,y,sz*1.5,sz*1.4);x.beginPath();x.arc(i+sz*.75,y-sz*.35,sz*.6,0,7);x.fillStyle=`hsl(25 30% ${30+r()*25}%)`;x.fill()}}
   x.globalAlpha=1;return c}
-function rdDraw(cv){if(G3.ok){try{g3Draw(cv);return}catch(e){console.warn(e);G3.ok=false;G3.fail=true;cv.style.visibility='';if(G3.cv)G3.cv.remove();if(G3.tags)G3.tags.remove()}}if(G3.loading){g3Loading(cv);return}const x=cv.getContext('2d');const W=cv.width,H=cv.height,d=cv._d||1;if(W<20)return;
+function rdDraw(cv){if(G3.ok){try{g3Draw(cv);if(G3.v2)v2Draw(cv);return}catch(e){console.warn(e);G3.ok=false;G3.fail=true;cv.style.visibility='';if(G3.cv)G3.cv.remove();if(G3.tags)G3.tags.remove()}}if(v2On(cv)){v2Draw(cv);return}if(G3.loading){g3Loading(cv);return}const x=cv.getContext('2d');const W=cv.width,H=cv.height,d=cv._d||1;if(W<20)return;
   const zf=1.85,zn=1,nearY=.985*H,farY=.36*H,K=(nearY-farY)/(1/zn-1/zf),hz=nearY-K/zn;RD.W=W;RD.H=H;RD.zoom=W/d<560?1.45:1;RD.SC=W*.53*RD.zoom;const EW=RD.SC/.53;
   const sh=RD.shake*W*.006;const ox=(Math.random()-.5)*sh,oy=(Math.random()-.5)*sh;
   const P=(fx,fy,h)=>{const z=zf-(zf-zn)*(fy+1)/2;return [W/2+(fx-RD.cam)*RD.SC/z+ox,hz+K/z-(h||0)*H*1.25/z+oy,1/z]};
@@ -628,7 +628,7 @@ function chActor(a,k,sc){const up=V3(0,1,0);const r=legPos(a,k,sc);const e=.012;
 
 // critically damped follow: starts and stops without the velocity jump of a plain lerp
 function spring(p,v,t,w,dt){const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++)for(const k of 'xyz'){v[k]+=(w*w*(t[k]-p[k])-2*w*v[k])*h;p[k]+=v[k]*h}}
-function g3Draw(cv){g3Attach(cv);const T=THREE,{FX,FZ,BR,HS,GH}=A3,now=performance.now()/1000,dt=Math.min(.05,now-(G3.last||now));G3.last=now;g3Livery();
+function g3Draw(cv){g3Attach(cv);G3.v2=v2On(cv);const T=THREE,{FX,FZ,BR,HS,GH}=A3,now=performance.now()/1000,dt=Math.min(.05,now-(G3.last||now));G3.last=now;g3Livery();
   g3ArenaTick(now,dt);
   if(G3.sched.length){const due=G3.sched.filter(s=>s.t<=now);G3.sched=G3.sched.filter(s=>s.t>now);due.forEach(s=>{try{s.f()}catch(e){}})}G3.tmp=G3.tmp.filter(o=>{if(o.until<=now){G3.scene.remove(o.o);o.o.geometry.dispose();return false}o.o.material.opacity=Math.random()<.5?1:.4;return true});
   const live=(UI.tab==='match'&&M.stage==='live')||!!DEMO.raf;
@@ -717,7 +717,7 @@ function g3Draw(cv){g3Attach(cv);const T=THREE,{FX,FZ,BR,HS,GH}=A3,now=performan
   (()=>{G3.q=G3.q??2;G3.fc=(G3.fc||0)+1;G3.ft=(G3.ft||0)+dt;if(G3.ft>3){const fps=G3.fc/G3.ft;G3.fc=0;G3.ft=0;G3.fps=fps;if(fps<38&&G3.q>0){G3.q--;if(G3.q===1){G3.spots.forEach(l=>l.visible=false);G3.scene.traverse(o=>{if(o.material&&o.material.isMeshStandardMaterial)o.material.needsUpdate=true})}else{G3.r.setPixelRatio(1);G3.w=0}}}
     if(G3.ctex){const hype=Math.max(0,1-(now-(G3.flashT||0))/4);G3.ctex.offset.y=Math.abs(Math.sin(now*(6+hype*6)))*(.002+hype*.012)}
     if(G3.smoke)for(const p of G3.smoke){if(p.life<=0){p.s.visible=false;continue}p.life-=dt;const u=1-p.life/p.max;p.s.position.addScaledVector(p.v,dt);p.v.multiplyScalar(1-dt*.8);p.v.y+=dt*1.2;const sz=p.sz*(1+u*2.2);p.s.scale.set(sz,sz,1);p.s.material.opacity=.42*Math.sin(Math.min(1,u*1.2)*Math.PI)*(1-u*.4)*(p.o||1);p.s.visible=true}
-    if(G3.fin)G3.fin.uniforms.ca.value=.0012+Math.max(0,.006-(now-(G3.flashT||0))*.006)})();G3.comp.render(dt);
+    if(G3.fin)G3.fin.uniforms.ca.value=.0012+Math.max(0,.006-(now-(G3.flashT||0))*.006)})();if(!G3.v2)G3.comp.render(dt);
   // name tags
   if(G3.tags){if(!live||rp){G3.tags.innerHTML='';G3.tagEls=[]}else{if(G3.tagEls.length!==RD.cars.length){G3.tags.innerHTML=RD.cars.map(c=>`<span class="tg ${c.team?'o':'b'}">${esc(c.name.split(' ')[0])}</span>`).join('');G3.tagEls=[...G3.tags.children]}
     const v=G3.v;RD.cars.forEach((c,i)=>{const el=G3.tagEls[i];if(!el)return;if(!c.vis||i===G3.hideTag){el.style.opacity=0;return}v.set(c.x*FX,(c.h||0)+3.4,c.y*FZ).project(cam);el.style.opacity=v.z<1?1:0;el.style.transform=`translate(${(v.x+1)/2*G3.w}px,${(1-v.y)/2*G3.h}px) translate(-50%,-100%)`})}}
