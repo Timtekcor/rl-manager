@@ -21,7 +21,7 @@ function vMsg(){const L=msgListe(),nl=nonLus();
     <div class="row bl-act">${msgLiens(w[2]).map(([k,n])=>`<button class="btn g s" data-a="tab" data-v="${k}">Ouvrir ${n} ${ic('arrow',14)}</button>`).join('')}<span class="sp"></span><button class="btn g s" data-a="msgNonLu" data-id="${m.id}">Marquer comme non lu</button></div></article>`})():`<div class="bl-lect vide">${ic('mail',36)}<p>Aucun message ${UI.msgF&&UI.msgF!=='tous'?'dans ce filtre':''}.</p></div>`;
   return `${ph('Messages',`${S.inbox.length} messages · ${nl} non lu${nl>1?'s':''}`,nl?`<button class="btn g s" data-a="msgTousLus">Tout marquer comme lu</button>`:'')}
   <div class="bf" role="toolbar" aria-label="Filtrer les messages">${MSGF.map(([k,n])=>{const c=cpt(k);return c||k==='tous'?`<button class="${(UI.msgF||'tous')===k?'on':''}" data-a="msgF" data-v="${k}">${n}<span>${c}</span></button>`:''}).join('')}</div>
-  <div class="boite"><div class="bl" role="listbox" aria-label="Messages">${L.map(ligne).join('')||'<p class="mute" style="padding:16px">Aucun message.</p>'}</div>${lect}</div>`}
+  <div class="boite"><div class="bl" role="group" aria-label="Messages">${L.map(ligne).join('')||'<p class="mute" style="padding:16px">Aucun message.</p>'}</div>${lect}</div>`}
 
 /* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
 Object.assign(ACTIONS,{

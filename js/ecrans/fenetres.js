@@ -1,7 +1,9 @@
 /* RL Manager · Fenêtres : fiche joueur, négociation, prolongation, fiche club.
    Partie « ecrans » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
 /* ---------- modals ---------- */
-function modal(h){queueMicrotask(()=>{if(typeof tutoMaj==='function')tutoMaj()});$('#modal').innerHTML=h?`<div class="modal" data-a="closeBg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`:''}
+function modal(h){queueMicrotask(()=>{if(typeof tutoMaj==='function')tutoMaj()});$('#modal').innerHTML=h?`<div class="modal" data-a="closeBg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`:'';a11yModal()}
+/* accessibilité (#276) : la fenêtre porte le nom de son titre, et le clavier y entre (Échap la ferme déjà, js/demarrage.js) */
+function a11yModal(){const b=$('#modal .box');if(!b)return;const t=b.querySelector('h1,h2,h3');if(t){t.id=t.id||'modal-titre';b.setAttribute('aria-labelledby',t.id)}else b.setAttribute('aria-label','Fenêtre');if(!b.contains(document.activeElement)){b.tabIndex=-1;b.focus({preventScroll:true})}}
 function playerModal(id){const p=pl(id);if(!p){modal('');return}const t=p.team?team(p.team):null,mine=p.team===S.user,k=know(id);
   const col=g=>`<div><h3>${GRP[g]}</h3>${ATTR.filter(a=>a[2]===g).map(([kk,n])=>{const i=AK.indexOf(kk);if(k<10)return `<div class="l"><span>${n}</span><span class="vn mute">?</span></div>`;const s=shownA(p,kk,i);return `<div class="l"><span>${n}</span><span class="vn ${vc(s.v)}">${s.lo!=null?`${s.lo}–${s.hi}`:s.v}</span></div>`}).join('')}</div>`;
   const role=mine?(U().role[id]||p.role):p.role;
