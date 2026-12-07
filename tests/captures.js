@@ -18,6 +18,20 @@ if (process.argv[2] === '--comparer') {
 const {chromium} = require('playwright');
 const JEU = path.resolve(process.env.JEU_DIR || path.join(__dirname, '..')), OUT = path.resolve(process.env.SORTIE || 'captures-test');
 const LARGEURS = (process.env.LARGEURS || '1400').split(',').map(Number);
+// AUDIT=1 (ticket #276) : pour chaque vue, largeur qui déborde (défilement horizontal au téléphone) et règles d'accessibilité (axe-core si installé).
+const AUDIT = process.env.AUDIT === '1', AUDIT_RES = {};
+let AXE = null; try { AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) {}
+async function auditer(page, nom) {
+  const r = await page.evaluate(() => {
+    const W = document.documentElement.clientWidth, trop = [];
+    for (const el of document.querySelectorAll('body *')) { const b = el.getBoundingClientRect(); if (b.width && b.right > W + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.scroll,[style*="overflow"]')) trop.push((el.id ? '#' + el.id : el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : el.tagName) + ' ' + Math.round(b.right - W) + 'px'); }
+    const coupe = [];
+    for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 40 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && !/canvas|svg/i.test(el.tagName)) coupe.push((el.id ? '#' + el.id : typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : el.tagName) + ' ' + (el.scrollWidth - el.clientWidth) + 'px'); }
+    return {deborde: document.documentElement.scrollWidth - W, trop: [...new Set(trop)].slice(0, 8), coupe: [...new Set(coupe)].slice(0, 8)};
+  });
+  if (AXE) { if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE); r.axe = await page.evaluate(async () => (await axe.run(document, {resultTypes: ['violations']})).violations.map(v => ({id: v.id, n: v.nodes.length, ex: v.nodes.slice(0, 3).map(x => x.target.join(' '))}))); }
+  AUDIT_RES[nom] = r;
+}
 
 (async () => {
   fs.mkdirSync(OUT, {recursive: true});
@@ -33,7 +47,7 @@ const LARGEURS = (process.env.LARGEURS || '1400').split(',').map(Number);
     });
     await page.route(/^https?:/, r => r.abort());
     const essai = async (nom, fn) => { try { await fn(); } catch (e) { erreurs.push(`${W} ${nom} : ${e.message.split('\n')[0]}`); } };
-    const shot = async n => { await page.waitForTimeout(250); await page.screenshot({path: path.join(OUT, `${W}-${n}.png`), fullPage: true}); };
+    const shot = async n => { await page.waitForTimeout(250); await page.screenshot({path: path.join(OUT, `${W}-${n}.png`), fullPage: true}); if (AUDIT) await auditer(page, `${W}-${n}`); };
     await page.goto('file://' + path.join(JEU, 'index.html')); await page.waitForTimeout(800);
     await shot('00-menu');
     await essai('création', async () => {
@@ -62,6 +76,7 @@ const LARGEURS = (process.env.LARGEURS || '1400').split(',').map(Number);
     await ctx.close();
   }
   await nav.close();
+  if (AUDIT) fs.writeFileSync(path.join(OUT, 'audit.json'), JSON.stringify(AUDIT_RES, null, 1));
   fs.writeFileSync(path.join(OUT, 'erreurs.txt'), erreurs.join('\n'));
   console.log(`${fs.readdirSync(OUT).filter(f => f.endsWith('.png')).length} captures dans ${OUT}${erreurs.length ? ', erreurs :\n- ' + erreurs.join('\n- ') : ', aucune erreur'}`);
 })();
