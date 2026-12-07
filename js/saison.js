@@ -89,7 +89,7 @@ function weekly(){
   for(const t of Object.values(S.teams))if(t.id!==S.user)for(const a of t.starters)for(const b of t.starters)if(a!==b)pl(a).chem[b]=clamp((pl(a).chem[b]??15)+1.2,0,100);
   // finances
   const wages=Math.round(u.roster.reduce((s,id)=>s+pl(id).ct.sal,0)/4.33);const sw=Math.round(staffList().reduce((s,x)=>s+x.sal,0)/4.33);/* argent en euros entiers */const spons=SPONS(u.rep);const stream=Math.round((cnt.stream||0)*u.roster.reduce((s,id)=>s+pl(id).pop*7,0)*(1+instNiv('str')*.15)),merch=instNiv('str')*250,entr=instEntretien();
-  const fr=FRAIS(u.rep);S.budget+=spons+stream+merch-wages-sw-fr-entr;if(merch)finLog('Produits dérivés',merch);if(entr)finLog('Entretien des installations',-entr);finLog('Sponsors',spons);finLog('Frais du club',-fr);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
+  const fr=FRAIS(u.rep),aide=AIDE(u.rep);S.budget+=spons+aide+stream+merch-wages-sw-fr-entr;if(aide)finLog('Aide de la ligue',aide);if(merch)finLog('Produits dérivés',merch);if(entr)finLog('Entretien des installations',-entr);finLog('Sponsors',spons);finLog('Frais du club',-fr);if(stream)finLog('Streams des joueurs',stream);finLog('Salaires joueurs',-wages);finLog('Salaires staff',-sw);
   S.fin.hist.push({s:S.season,w:S.week,b:Math.round(S.budget)});if(S.fin.hist.length>63)S.fin.hist.shift();
   if(S.budget<0){S.board.conf=clamp(S.board.conf-4,0,100);if(S.week%3===0)newsAdd('Trésorerie dans le rouge','Le propriétaire s’inquiète du solde négatif. Réduisez la masse salariale ou vendez un joueur.')}
   // scouting
