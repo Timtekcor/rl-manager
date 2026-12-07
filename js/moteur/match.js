@@ -17,10 +17,18 @@ function mkSide(t,ctx){
   fixStarters(t);
   const n=ctx.n||3,ids=lineup(t,n,ctx);
   const J=MOTEUR.joueur&&MOTEUR.joueur(t),coach=J?J.coach:t.staffQ;
-  return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
+  const jour=1+gauss()*FORME_JOUR;
+  return {t,n,tac:t.tac,syn:synFor(t,ids),pl:ids.map(id=>{const p=pl(id);const c=.88+.12*clamp(p.mor/100*.5+(1-p.fat/100)*.5,0,1);const form=1+gauss()*.05*(1.4-p.a.cst/20);const lan=ctx.lan?(.965+p.a.sgf/20*.05):1;const m=c*form*lan*jour*(1+(coach-10)/220);const a={};for(const k of AK)a[k]=(p.a[k]+vehBonus(p,k))*m;return {p,a,role:t.role[id]||p.role,boost:33,demo:-1,st:{g:0,as:0,sv:0,sh:0,dm:0,sc:0}}})};
 }
+/* Équilibre des forces : avant chaque manche, les attributs des deux équipes sont rapprochés de leur moyenne commune
+   (RESSERRE = part de l'écart gardée). Le niveau du match ne change pas (même nombre de buts), seul l'écart de force se réduit :
+   l'équipe la plus forte gagne toujours plus souvent, mais une équipe plus faible garde de vraies chances.
+   FORME_JOUR : forme collective du jour, tirée par équipe et par manche (écart type de 5 %), pour qu'un exploit reste possible. */
+const FORME_JOUR=.05;
+const RESSERRE=.55;
+function resserrer(a,b){const all=[...a.pl,...b.pl];for(const k of AK){const m=avg(all.map(x=>x.a[k]));for(const x of all)x.a[k]=m+(x.a[k]-m)*RESSERRE}}
 class Game{
-  constructor(a,b){this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
+  constructor(a,b){resserrer(a,b);this.s=[a,b];this.np=a.pl.length;this.F=FMT[this.np]||FMT[3];this.t=0;this.sc=[0,0];this.kick=true;this.poss=0;this.z=1;this.ot=false;this.done=false;this.ctr=false;this.lp=null;this.lt=[null,null];this.pt=[0,0];this.shots=[0,0];this.dm=[0,0];this.n=0;this.vs=seed%2147483646+1}
   vr(){return (this.vs=this.vs*48271%2147483647)/2147483647}
   alive(i){return this.s[i].pl.filter(x=>x.demo<=this.t)}
   step(){
