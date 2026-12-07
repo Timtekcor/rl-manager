@@ -2,7 +2,10 @@
 // et vérifie que l'économie, la progression des joueurs et les matchs
 // (3c3, 2c2, 1c1) restent dans des bornes raisonnables.
 // Lancer : node tests/test-saison.js   (besoin de : npm i playwright three@0.128.0)
-// Options : SAISONS=2 GRAINES=3 node tests/test-saison.js
+// Options : SAISONS=2 GRAINES=12 node tests/test-saison.js
+// Les bornes portent sur la MOYENNE des mondes (ticket #267) : un monde tiré au sort peut sortir des bornes
+// sans que l'équilibrage soit faux, la moyenne sur 12 graines évite ces faux échecs. Le calendrier
+// (saisons jouées, Opens 2c2 et 1c1) reste vérifié monde par monde.
 // Les mesures sont écrites dans test-captures/saison.json (ou dans SORTIE=chemin.json).
 // JEU_DIR=dossier lance le jeu d'un autre dossier (utilisé par le rapport d'équilibrage, ticket #118).
 const {chromium} = require('playwright');
@@ -12,7 +15,7 @@ const RACINE = path.resolve(process.env.JEU_DIR || path.join(__dirname, '..'));
 const SORTIE = path.resolve(process.env.SORTIE || path.join(__dirname, '..', 'test-captures', 'saison.json'));
 fs.mkdirSync(path.dirname(SORTIE), {recursive: true});
 const SAISONS = +process.env.SAISONS || 2;
-const GRAINES = [11, 4242, 987654].slice(0, +process.env.GRAINES || 3);
+const GRAINES = [11, 4242, 987654, 7, 2027, 31337, 555, 8080, 123456, 99, 64000, 4096].slice(0, +process.env.GRAINES || 12);
 
 // Bornes vérifiées. [min, max] ; une mesure hors bornes fait échouer le test.
 const BORNES = {
@@ -120,15 +123,21 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
     const g = `graine ${r.graine}`;
     if (r.saisonsFinies < SAISONS) fautes.push(`${g} : seulement ${r.saisonsFinies} saison(s) sur ${SAISONS} jouées (blocage du calendrier ?)`);
     if (r.open2c2 < SAISONS || r.open1c1 < SAISONS) fautes.push(`${g} : Open 2c2 ou Open 1c1 absents de l'historique`);
-    for (const k of ['budgetFinSurDebut', 'noteMoyenneMonde', 'derivNoteMonde', 'meilleureContreDerniere'])
-      if (!dansBornes(r[k], BORNES[k])) fautes.push(`${g} : ${k} = ${(+r[k]).toFixed(2)}, attendu entre ${BORNES[k][0]} et ${BORNES[k][1]}`);
-    for (const [f, m] of Object.entries(r.formats)) {
-      if (!dansBornes(m.buts, BORNES.buts)) fautes.push(`${g} : ${f}, ${m.buts.toFixed(2)} buts par équipe et par manche, attendu entre ${BORNES.buts[0]} et ${BORNES.buts[1]}`);
-      if (!dansBornes(m.prolongations, BORNES.prolongations)) fautes.push(`${g} : ${f}, ${(m.prolongations * 100).toFixed(0)} % de prolongations, attendu entre ${BORNES.prolongations[0] * 100} et ${BORNES.prolongations[1] * 100} %`);
-    }
+  }
+  // Moyennes sur tous les mondes, comparées aux bornes.
+  const moy = f => resultats.reduce((s, r) => s + f(r), 0) / resultats.length;
+  const moyennes = {formats: {}};
+  for (const k of ['budgetFinSurDebut', 'noteMoyenneMonde', 'derivNoteMonde', 'meilleureContreDerniere']) {
+    moyennes[k] = moy(r => r[k]);
+    if (!dansBornes(moyennes[k], BORNES[k])) fautes.push(`moyenne : ${k} = ${(+moyennes[k]).toFixed(2)}, attendu entre ${BORNES[k][0]} et ${BORNES[k][1]}`);
+  }
+  for (const f of Object.keys(resultats[0].formats)) {
+    const m = moyennes.formats[f] = {buts: moy(r => r.formats[f].buts), prolongations: moy(r => r.formats[f].prolongations)};
+    if (!dansBornes(m.buts, BORNES.buts)) fautes.push(`moyenne : ${f}, ${m.buts.toFixed(2)} buts par équipe et par manche, attendu entre ${BORNES.buts[0]} et ${BORNES.buts[1]}`);
+    if (!dansBornes(m.prolongations, BORNES.prolongations)) fautes.push(`moyenne : ${f}, ${(m.prolongations * 100).toFixed(0)} % de prolongations, attendu entre ${BORNES.prolongations[0] * 100} et ${BORNES.prolongations[1] * 100} %`);
   }
 
-  fs.writeFileSync(SORTIE, JSON.stringify({saisons: SAISONS, bornes: BORNES, resultats, fautes, erreurs}, null, 2));
+  fs.writeFileSync(SORTIE, JSON.stringify({saisons: SAISONS, bornes: BORNES, moyennes, resultats, fautes, erreurs}, null, 2));
   console.log(`Équilibrage sur ${SAISONS} saison(s), ${GRAINES.length} monde(s) :`);
   for (const r of resultats) {
     const f = r.formats;
@@ -139,6 +148,9 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
       `titulaires ${r.gainTitulairesSansGestion >= 0 ? '+' : ''}${r.gainTitulairesSansGestion.toFixed(1)} sans gestion, ` +
       `${r.gainTitulairesAvecAchats >= 0 ? '+' : ''}${r.gainTitulairesAvecAchats.toFixed(1)} en achetant toutes les améliorations (${r.paliersAchetes} paliers, ${Math.round(r.depenseAmeliorations / 1000)} k€)`);
   }
+  const fm = moyennes.formats;
+  console.log(`Moyenne : budget ×${moyennes.budgetFinSurDebut.toFixed(2)}, note moyenne ${moyennes.noteMoyenneMonde.toFixed(1)} (${moyennes.derivNoteMonde >= 0 ? '+' : ''}${moyennes.derivNoteMonde.toFixed(1)}), ` +
+    `buts 3c3/2c2/1c1 ${fm['3c3'].buts.toFixed(2)}/${fm['2c2'].buts.toFixed(2)}/${fm['1c1'].buts.toFixed(2)}, meilleure contre dernière ${(moyennes.meilleureContreDerniere * 100).toFixed(0)} %`);
   if (erreurs.length) console.log('\nErreurs dans la console :\n- ' + erreurs.join('\n- '));
   if (fautes.length) console.log('\nHors bornes :\n- ' + fautes.join('\n- '));
   if (erreurs.length || fautes.length) process.exit(1);

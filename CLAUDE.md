@@ -31,7 +31,7 @@ Le projet avance par étapes de studio (concept, pré-production, tranche vertic
 ## Avant d'ouvrir une pull request
 
 - Ouvrir `index.html` dans un navigateur, lancer un match, et vérifier qu'il n'y a aucune erreur dans la console.
-- Le test automatique « Test du jeu » (`tests/test-jeu.js`, lancé sur chaque pull request) doit être vert. En local : `npm i --no-save playwright three@0.128.0 && npx playwright install chromium && node tests/test-jeu.js`. Il enchaîne avec `tests/test-saison.js`, qui simule 2 saisons dans 3 mondes et vérifie des bornes (budget, note moyenne des joueurs, buts par manche en 3c3, 2c2 et 1c1) : si une PR d'économie ou de moteur le fait échouer, ajuster le code ou, avec l'accord de Tim, les bornes `BORNES` en haut du fichier.
+- Le test automatique « Test du jeu » (`tests/test-jeu.js`, lancé sur chaque pull request) doit être vert. En local : `npm i --no-save playwright three@0.128.0 && npx playwright install chromium && node tests/test-jeu.js`. Il enchaîne avec `tests/test-carriere.js` (objectifs, installations, contrat, licenciement) et `tests/test-saison.js`, qui simule 2 saisons dans 12 mondes et vérifie des bornes sur leur moyenne (budget, note moyenne des joueurs, buts par manche en 3c3, 2c2 et 1c1) : si une PR d'économie ou de moteur le fait échouer, ajuster le code ou, avec l'accord de Tim, les bornes `BORNES` en haut du fichier.
 - Joindre une capture d'écran si l'apparence change.
 - Expliquer en français : ce qui change, pourquoi, et comment le tester.
 
