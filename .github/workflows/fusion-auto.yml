@@ -123,7 +123,7 @@ jobs:
               echo "::endgroup::"; continue
             fi
 
-            # Moteur de match ou économie modifiés ? On compare le code du jeu (index.html + js/*.js)
+            # Moteur de match ou économie modifiés ? On compare le code du jeu (index.html + js/**/*.js)
             # au point de départ de la PR. Les fichiers sont lus comme du texte par le script de main.
             # PR de Tim : c'est lui qui décide, pas de contrôle des zones (l'étiquette « majeur » suffit à retenir une PR).
             if [ "$auteur" != "$moi" ] && gh api "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -qE '^(index\.html|js/.*\.js)$'; then
@@ -131,8 +131,9 @@ jobs:
               code() {  # code du jeu à un commit donné, tous fichiers bout à bout
                 local ref="$1" f
                 GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/index.html?ref=$ref" || return 1
-                for f in $(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/contents/js?ref=$ref" --jq '.[] | select(.name | endswith(".js")) | .name' 2>/dev/null); do
-                  echo; GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/js/$f?ref=$ref" || return 1
+                # tous les .js sous js/, sous-dossiers compris (js/moteur/, js/carriere/… depuis le rangement #256)
+                for f in $(GH_TOKEN="$LECTURE_TOKEN" gh api "repos/$REPO/git/trees/$ref?recursive=1" --jq '.tree[] | select(.type == "blob" and (.path | startswith("js/")) and (.path | endswith(".js"))) | .path' 2>/dev/null); do
+                  echo; GH_TOKEN="$LECTURE_TOKEN" gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$f?ref=$ref" || return 1
                 done
               }
               code "$base" >/tmp/avant.html && code "$sha" >/tmp/apres.html \
