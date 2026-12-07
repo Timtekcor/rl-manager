@@ -105,10 +105,14 @@ function randomEvent(){const u=U();const p=pl(pick(u.roster));const r=rnd();
   else if(r<.55){const q=pl(pick(u.roster.filter(x=>x!==p.id)));if(q){p.chem[q.id]=clamp((p.chem[q.id]??15)-8,0,100);q.chem[p.id]=p.chem[q.id];newsAdd(`Tensions entre ${p.name} et ${q.name}`,`Un désaccord sur les rotations a dégénéré en vocal. Leur entente baisse un peu ; des scrims et un bon psychologue aideront.`)}}
   else if(r<.75){p.pop=clamp(p.pop+6,0,100);newsAdd(`Le stream de ${p.name} explose`,`Un clip de ${p.name} tourne sur les réseaux. Sa popularité monte, et les revenus de stream avec.`)}
   else{newsAdd('Rumeurs du marché',`Des organisations suivent de près ${p.name}. Attendez-vous à des offres pendant le prochain mercato.`)}}
+/* Mercato des clubs IA (ticket #250) : un club peut signer un agent libre si un an de son salaire tient dans 60 % de son budget.
+   Avant (20 mois de salaire < budget), les petits clubs (budget ~50 k€) ne pouvaient signer personne : ils gardaient un 57
+   pendant que des 70 restaient sans club, et l'écart avec le haut du classement se creusait chaque saison. */
+const aiPeut=(t,p)=>ask(p)*12<t.budget*.6;
 function aiMarket(){
   const fas=()=>Object.values(S.players).filter(p=>!p.team);
   for(const t of Object.values(S.teams)){if(t.id===S.user)continue;
-    const fa=fas().filter(p=>p.region===t.region&&ask(p)*4.33*20<t.budget);
+    const fa=fas().filter(p=>p.region===t.region&&aiPeut(t,p));
     if(t.roster.length<3){const best=fa.sort((a,b)=>ovr(b)-ovr(a))[0];if(best)sign(best,t,ask(best),S.season+ri(0,1));continue}
     if(rnd()<.3){const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const best=fa.sort((a,b)=>ovr(b)-ovr(a))[0];if(best&&ovr(best)>ovr(weak)+4){release(weak);sign(best,t,ask(best),S.season+ri(0,1));if(ovr(best)>=74)newsMonde(`${t.name} recrute ${best.name}`,`${best.name} (${best.age} ans) remplace ${weak.name}.`)}}
     if(rnd()<.08){const src=Object.values(S.teams).filter(o=>o.id!==t.id&&o.id!==S.user&&o.region===t.region&&o.rep<t.rep);const o=pick(src);if(o){const star=o.roster.map(pl).sort((a,b)=>ovr(b)-ovr(a))[0];const weak=t.roster.map(pl).sort((a,b)=>ovr(a)-ovr(b))[0];const fee=value(star);if(star&&ovr(star)>ovr(weak)+5&&t.budget>fee){t.budget-=fee;o.budget+=fee;release(weak);sign(star,t,ask(star),S.season+ri(1,2));newsMonde(`Transfert : ${star.name} rejoint ${t.name}`,`${o.name} cède son joueur pour ${eur(fee)}.`)}}}
