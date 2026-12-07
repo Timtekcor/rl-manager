@@ -26,13 +26,13 @@ const CLIPS={db:null,meta:{},all:[],dec:{},src:null,prio:0,last:{},
     if(cat==='save'&&(ev.sub==='bigsave'||Math.random()<.3))this.play('save',1);
     else if(cat==='demo')this.play('demo',1);
     else if(cat==='kick'&&(ev.ot||(ev.tEnd||0)<8))this.play('kick',1);return true}};
-/* ---------- voix des commentateurs : répliques enregistrées à l'avance avec des voix neuronales libres (js/voix/, sources dans js/voix/CREDITS.md).
+/* ---------- voix des commentateurs : répliques enregistrées à l'avance avec des voix neuronales libres (medias/voix/, sources dans medias/voix/CREDITS.md).
    Commentateur et consultant = deux voix d'homme du modèle neuronal Kokoro (mélanges de voix, voir CREDITS.md). Les répliques ne citent pas de noms : les noms restent dans le commentaire écrit.
    Lecture par <audio> (marche aussi en double-cliquant index.html), volume du jeu, coupée avec le son ou les commentateurs. */
 const VOX={N:{"kick":5,"goal":8,"wow":6,"clutch":3,"egal":3,"save":6,"miss":3,"demo":4,"ctr":3,"danger":4,"min1":2,"s30":2,"ot":2,"end":3,"ana":6},ok:typeof Audio!=='undefined'&&!(typeof navigator!=='undefined'&&navigator.webdriver)&&!/[?&]muet\b/.test(location.search),
   q:[],cur:null,prio:0,lastEnd:0,last:{},
   muted(){return !this.ok||!SND.on||!SND.voice||SND.vol<=0||(typeof CLIPS!=='undefined'&&CLIPS.src)||(typeof window!=='undefined'&&window.RLM_MUTE)},
-  file(c){const n=this.N[c]||0;if(!n)return null;let k=1+Math.floor(Math.random()*n);if(n>1&&k===this.last[c])k=k%n+1;this.last[c]=k;return `js/voix/${c}-${k}.mp3`},
+  file(c){const n=this.N[c]||0;if(!n)return null;let k=1+Math.floor(Math.random()*n);if(n>1&&k===this.last[c])k=k%n+1;this.last[c]=k;return `medias/voix/${c}-${k}.mp3`},
   stop(){const a=this.cur;this.cur=null;this.q=[];this.prio=0;if(a){try{a.pause()}catch(e){}}},
   play(cats,prio){if(this.muted())return;if(this.cur&&prio<=this.prio)return;this.stop();this.prio=prio;this.q=cats.slice();this.next()},
   next(){const c=this.q.shift(),f=c&&this.file(c);if(!f){this.cur=null;this.prio=0;this.lastEnd=performance.now();if(c&&this.q.length)this.next();return}

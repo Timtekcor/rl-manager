@@ -1,0 +1,115 @@
+# Rapport visuel (ticket #275).
+# Sur chaque pull request qui touche l'apparence (css/, js/ecrans/, js/commun/, js/cartes/, index.html) :
+# prend les mêmes captures d'écran sur main et sur la branche avec tests/captures.js (temps et hasard figés),
+# puis poste (ou met à jour) un commentaire qui liste les écrans qui changent. Les images sont dans l'artefact de l'action.
+name: Rapport visuel
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+    paths: ['css/**', 'js/ecrans/**', 'js/commun/**', 'js/cartes/**', 'js/demarrage.js', 'index.html']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Numéro de la pull request
+        required: true
+
+concurrency:
+  group: rapport-visuel-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. Captures : exécute le code de la PR, donc aucun droit d'écriture.
+  capturer:
+    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      pr: ${{ steps.pr.outputs.numero }}
+    steps:
+      - id: pr
+        env:
+          NUMERO: ${{ github.event.pull_request.number || inputs.pr }}
+        run: echo "numero=$NUMERO" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: avant
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ steps.pr.outputs.numero }}/head
+          path: apres
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      # Le script de la PR s'il existe, sinon celui de main (PR partie d'un main plus ancien).
+      - name: Choisir le script
+        run: |
+          if [ -f apres/tests/captures.js ]; then echo "CAPT=apres/tests/captures.js" >> "$GITHUB_ENV"; else echo "CAPT=avant/tests/captures.js" >> "$GITHUB_ENV"; fi
+      - name: Captures de main (deux passages, pour écarter les vues instables)
+        run: |
+          JEU_DIR=avant SORTIE=captures/main LARGEURS=1400,390 node "$CAPT"
+          JEU_DIR=avant SORTIE=captures/main-2 LARGEURS=1400,390 node "$CAPT"
+      - name: Captures de la pull request (deux passages aussi)
+        run: |
+          JEU_DIR=apres SORTIE=captures/pr LARGEURS=1400,390 node "$CAPT"
+          JEU_DIR=apres SORTIE=captures/pr-2 LARGEURS=1400,390 node "$CAPT"
+      - name: Comparer
+        env:
+          NUMERO: ${{ steps.pr.outputs.numero }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node "$CAPT" --comparer captures/main captures/pr captures/main-2 captures/pr-2 > captures/resultat.json
+          node -e '
+            const r = require("./captures/resultat.json"), fs = require("fs"), err = fs.readFileSync("captures/pr/erreurs.txt", "utf8").trim();
+            const nom = f => f.replace(/\.png$/, "").replace(/^(\d+)-\d+-/, "$1 px · ");
+            let t = "<!-- rapport-visuel -->\n## Rapport visuel\n\n";
+            t += r.changes.length || r.nouvelles.length ? `**${r.changes.length} écran(s) sur ${r.total} change(nt)** par rapport à main :\n\n` + r.changes.map(f => "- " + nom(f)).join("\n") + "\n"
+                                                         : `Aucun des ${r.total} écrans ne change par rapport à main (au pixel près).\n`;
+            if (r.nouvelles.length) t += "\nNouvelles vues : " + r.nouvelles.map(nom).join(", ") + "\n";
+            if (r.instables.length) t += "\nIgnorées (instables d’une capture à l’autre, souvent le décor 3D) : " + r.instables.map(nom).join(", ") + "\n";
+            if (err) t += "\n⚠️ Erreurs pendant les captures de la PR :\n```\n" + err + "\n```\n";
+            t += `\nImages avant / après : artefact « captures » de [l’action](${process.env.RUN}). Vues : menu, création de carrière, les 15 écrans de la carrière, fenêtres, mode Cartes, en 1400 et 390 px de large (tests/captures.js).\n`;
+            fs.writeFileSync("captures/rapport.md", t);'
+          cat captures/rapport.md >> "$GITHUB_STEP_SUMMARY"
+          # artefact léger : seulement les vues qui changent, avant et après
+          mkdir -p artefact/avant artefact/apres
+          for f in $(node -e 'const r=require("./captures/resultat.json");console.log([...r.changes,...r.nouvelles].join(" "))'); do
+            [ -f "captures/main/$f" ] && cp "captures/main/$f" artefact/avant/; cp "captures/pr/$f" artefact/apres/
+          done
+          cp captures/rapport.md artefact/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: artefact/
+
+  # 2. Commentaire : n'exécute aucun code de la PR, seulement l'API GitHub.
+  commenter:
+    needs: capturer
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: captures
+          path: artefact
+      - name: Poster ou mettre à jour le commentaire
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMERO: ${{ needs.capturer.outputs.pr }}
+        run: |
+          id=$(gh api "repos/$REPO/issues/$NUMERO/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- rapport-visuel -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@artefact/rapport.md >/dev/null && echo "Commentaire $id mis à jour"
+          else
+            gh api "repos/$REPO/issues/$NUMERO/comments" -F body=@artefact/rapport.md >/dev/null && echo "Commentaire posté"
+          fi || echo "::warning::Commentaire impossible (PR venant d'un fork ?) : le rapport est dans le résumé de l'action."

@@ -1,12 +1,12 @@
-// Prépare .github/exe/app : le jeu de main (index.html, css/, js/, img/) avec les polices Google embarquées,
-// pour que le .exe s'ouvre sans internet (seul le match en 3D charge Three.js en ligne).
+// Prépare .github/exe/app : le jeu de main (index.html, css/, js/, img/, medias/, lib/) avec les polices Google embarquées,
+// pour que le .exe s'ouvre sans internet (Three.js est embarqué dans lib/three/ depuis #264).
 const fs = require('fs'), path = require('path');
 const RACINE = path.resolve(__dirname, '..', '..'), APP = path.join(__dirname, 'app');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
 (async () => {
   fs.rmSync(APP, { recursive: true, force: true });
-  for (const f of ['index.html', 'css', 'js', 'img']) fs.cpSync(path.join(RACINE, f), path.join(APP, f), { recursive: true });
+  for (const f of ['index.html', 'css', 'js', 'img', 'medias', 'lib']) fs.cpSync(path.join(RACINE, f), path.join(APP, f), { recursive: true });
   const idx = path.join(APP, 'index.html');
   let html = fs.readFileSync(idx, 'utf8');
   const m = html.match(/<link href="(https:\/\/fonts\.googleapis\.com\/css2[^"]*)" rel="stylesheet">/);
