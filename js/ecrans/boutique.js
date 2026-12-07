@@ -2,16 +2,13 @@
    Partie « ecrans » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
 /* ---------- boutique : livrées maison aux couleurs des clubs réels (dessins originaux + écussons du jeu, pas de logos officiels) ---------- */
 const SKTIER=[['Élite','Chrome',{m:.92,r:.16}],['Pro','Perle',{m:.62,r:.26}],['Club','Satin',{m:.5,r:.36}]];
-const SKCR=1500,SKEUR=50000;
+const SKCR=1500;
 /* Achat de crédits en argent réel : GELÉ (décision de Tim, ticket #69). Ne pas rouvrir sans son accord :
    vrais clubs sans licence, TVA, droit de rétractation, joueurs mineurs, sauvegarde modifiable dans le navigateur. */
 const ACHAT_REEL=false;
 const SKINS=Object.entries(REAL).flatMap(([r,l])=>{const big=r==='EU'||r==='NA';return l.map(([n,tag,col],i)=>({id:tag,n,col,t:i<(big?2:r==='MENA'||r==='SAM'?1:0)?0:i<(big?5:2)?1:2}))});
 const SH=()=>S.shop||(S.shop={cr:0,own:[],eq:null});
 const skinEq=()=>{const k=S&&S.shop&&S.shop.eq;return k?SKINS.find(x=>x.id===k):null};
-/* Gain de fin de série versé au budget du club (plus de crédits) : victoire 3 000 €, défaite 1 000 €, +500 € par manche gagnée.
-   Repère : 1er palier d'amélioration 20 000 €, Open gagné 25 000 €. */
-const MGAIN=(won,gw)=>(won?3000:1000)+gw*500;
 const crTxt=n=>n.toLocaleString('fr-FR')+' crédits';
 function skinCar(k,w=200){const [a,b]=k.col;return `<svg viewBox="0 0 200 84" width="${w}" style="max-width:100%;display:block" aria-hidden="true"><ellipse cx="100" cy="76" rx="86" ry="5" fill="#0006"/><path d="M14 58L18 44Q30 38 60 36L82 22Q96 18 124 20L150 34Q178 37 186 46L188 58Z" fill="${a}" stroke="#0008" stroke-width="1.2"/><path d="M86 25Q98 22 122 23L142 35H74Z" fill="#0b111b"/><path d="M18 50H186" stroke="${b}" stroke-width="5"/><path d="M20 48L80 47" stroke="#fff" stroke-width="1.6" opacity=".55"/><path d="M10 31H42L40 37H14Z" fill="${b}"/><path d="M28 37V42" stroke="${b}" stroke-width="3"/>${[50,154].map(x=>`<circle cx="${x}" cy="62" r="13" fill="#15181d"/><circle cx="${x}" cy="62" r="7" fill="#cfd5dd" stroke="${a}" stroke-width="2"/>`).join('')}<path d="M182 42h5v5h-5z" fill="#fff6c8"/></svg>`}
 function vShop(){const sh=SH(),cash=S.budget;
@@ -54,10 +51,10 @@ function vDealer(){const u=U(),cash=S.budget,ps=u.roster.map(pl),col=u.col||['#2
 
 /* Actions des boutons de cet écran (attribut data-a), lancées par le clic commun de js/demarrage.js (#268). */
 Object.assign(ACTIONS,{
-  skinBuy:({id,v})=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(S.budget<SKEUR){toast('Budget du club insuffisant.');return}S.budget-=SKEUR;finLog(`Boutique : livrée ${k.n}`,-SKEUR)}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
+  skinBuy:({id,v})=>{const k=SKINS.find(x=>x.id===id),sh=SH();if(!k||sh.own.includes(id))return;if(v==='cr'){if(sh.cr<SKCR){toast('Pas assez de crédits.');return}sh.cr-=SKCR}else{if(!acheterLivree(k)){toast('Budget du club insuffisant.');return}}sh.own.push(id);sh.eq=id;save();render();toast(`Livrée ${k.n} débloquée et équipée !`)},
   skSel:({id})=>{UI.skSel=id;render()},
   vhSel:({v})=>{UI.vhSel=+v;render()},
   skinEq:({id})=>{SH().eq=id||null;save();render()},
-  vehBuy:({id,v})=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(S.budget<c.prix){toast('Budget du club insuffisant.');return}S.budget-=c.prix;finLog(`Concession : ${c.n} pour ${p.name}`,-c.prix);(p.vg||(p.vg=[])).push(i);p.vh=i;save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
+  vehBuy:({id,v})=>{const p=pl(id),i=+v,c=VEH[i];if(!p||!c||p.team!==S.user||vehOwn(p,i))return;if(!acheterVehicule(p,i)){toast('Budget du club insuffisant.');return}save();render();toast(`${p.name} prend le volant de sa ${c.n} !`)},
   vehEq:({id,v})=>{const p=pl(id),i=+v;if(!p||p.team!==S.user||!vehOwn(p,i))return;p.vh=i;save();render()}
 });

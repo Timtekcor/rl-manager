@@ -31,3 +31,22 @@ function release(p){const t=S.teams[p.team];if(t){t.roster=t.roster.filter(x=>x!
 function finLog(label,amt){S.fin.log.unshift({s:S.season,w:S.week,label,amt});if(S.fin.log.length>60)S.fin.log.length=60;const F=S.finS||(S.finS={}),k=finCat(label);F[k]=(F[k]||0)+Math.round(amt)}
 /* catégories des recettes et dépenses de la saison, pour le bilan (#238) */
 const finCat=l=>/^Gains /.test(l)?'Gains de tournoi':/^Gain de match/.test(l)?'Gains de match':/^Vente/.test(l)?'Ventes de joueurs':/^Transfert/.test(l)?'Recrutement':/^(Indemnité|Départ)/.test(l)?'Indemnités':/^Amélioration/.test(l)?'Améliorations':/^(Boutique|Concession)/.test(l)?'Boutique et concession':/niveau \d/.test(l)?'Installations (travaux)':l
+/* ---------- argent du club (#268) : les écrans appellent ces fonctions, ils ne touchent jamais S.budget eux-mêmes ---------- */
+const SKEUR=50000;
+/* Gain de fin de série versé au budget du club (plus de crédits) : victoire 3 000 €, défaite 1 000 €, +500 € par manche gagnée.
+   Repère : 1er palier d'amélioration 20 000 €, Open gagné 25 000 €. */
+const MGAIN=(won,gw)=>(won?3000:1000)+gw*500;
+/* payer : dépense refusée (false) si le budget ne suffit pas ; debiter : dépense obligatoire, le budget peut passer sous zéro. */
+function payer(c,label){if(S.budget<c)return false;S.budget-=c;finLog(label,-c);return true}
+function debiter(c,label){S.budget-=c;finLog(label,-c)}
+function crediter(c,label){S.budget+=c;finLog(label,c)}
+const acheterLivree=k=>payer(SKEUR,`Boutique : livrée ${k.n}`);
+function acheterVehicule(p,i){const c=VEH[i];if(!payer(c.prix,`Concession : ${c.n} pour ${p.name}`))return false;(p.vg||(p.vg=[])).push(i);p.vh=i;return true}
+function acheterAmelioration(p,role){if(!payer(upgCost(p),`Amélioration de ${p.name}`))return false;upgApply(p,role);p.upg=(p.upg||0)+1;p.upgS=S.season;return true}
+/* clause payée au club vendeur, qui se renforce avec un agent libre */
+function payerTransfert(p,fee){debiter(fee,`Transfert de ${p.name}`);const o=team(p.team);o.budget+=fee;release(p);fillAI(o)}
+const coutLiberation=p=>p.ct.sal*3;
+function libererJoueur(p){debiter(coutLiberation(p),`Indemnité ${p.name}`);release(p)}
+const licencierStaff=s=>debiter(s.sal,`Départ de ${s.name}`);
+function vendreJoueur(p,b,fee){crediter(fee,`Vente de ${p.name}`);b.budget-=fee;sign(p,b,ask(p),S.season+2)}
+function gainSerie(won,gw,o){const gp=MGAIN(won,gw);crediter(gp,`Gain de match contre ${o.name}`);return gp}

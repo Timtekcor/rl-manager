@@ -39,7 +39,7 @@ Object.assign(ACTIONS,{
   rSel:({id})=>{UI.rSel=id;render()},
   rv:({v})=>{UI.rv=v;render()},
   rWatch:({id})=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render()},
-  offerYes:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){S.budget+=m.act.fee;finLog(`Vente de ${p.name}`,m.act.fee);b.budget-=m.act.fee;sign(p,b,ask(p),S.season+2);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
+  offerYes:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid),b=team(m.act.from);if(p&&p.team===S.user){vendreJoueur(p,b,m.act.fee);ensureRoster();toast(`${p.name} part chez ${b.name}.`)}m.act.done=true;m.read=true;save();render()},
   offerNo:({id})=>{const m=S.inbox.find(x=>x.id===id);const p=pl(m.act.pid);if(p&&p.amb>13){p.mor=clamp(p.mor-10,5,100);toast(`${p.name} est déçu de rester.`)}m.act.done=true;m.read=true;save();render()},
   watch:({id})=>{if(S.watch.includes(id))S.watch=S.watch.filter(x=>x!==id);else if(S.watch.length>=8){toast('8 joueurs suivis au maximum.');return}else S.watch.push(id);save();render();playerModal(id)},
   unwatch:({id})=>{S.watch=S.watch.filter(x=>x!==id);save();render()},
