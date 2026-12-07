@@ -53,3 +53,8 @@ tr.click:active td{background:#ffffff12}
 .feed .cl{display:inline}.feed .cl+.cl::before{content:' '}
 .mctl-fin{margin-left:auto}
 @media(max-width:600px){.mctl .seg{flex-wrap:wrap}.mctl-fin{margin-left:0}}
+/* mode Cartes (#301) : onglet Jouer en colonnes sans grand vide, collection vide soignée, montant manquant sous un pack trop cher */
+div.kx-jouer{display:block;columns:3 340px;column-gap:16px}div.kx-jouer>*{break-inside:avoid;margin:0 0 16px;display:block}
+.kx-grid>.kx-vide{grid-column:1/-1}
+.kx-vide{display:grid;justify-items:center;gap:4px;padding:24px 0;background:#0f141dcc;border:1px solid var(--line);border-radius:14px}.kx-vide .etat-vide{min-height:0;padding:12px}
+.kx-manque{display:block;text-align:center;margin-top:6px}
