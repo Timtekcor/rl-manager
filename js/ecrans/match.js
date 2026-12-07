@@ -25,7 +25,10 @@ function tacQuick(){const u=U();return ['tempo','press','boost','style','demo'].
 function startPos(){const u=U();return kickPos({s:[{pl:u.starters.map(id=>({p:pl(id)}))},{pl:M.o.starters.map(id=>({p:pl(id)}))}]})}
 function preMatch(){RD.teams=[U(),M.o];rdSet(startPos());drawStatic();$('#side').innerHTML=analystReport(M.o)+`<div class="ch" style="margin:16px -16px 12px;border-top:1px solid var(--line)">${ic('target',18)}<h3>Vos consignes</h3></div>${tacQuick()}`;
   $('#ctl').innerHTML=`<button class="go" data-a="mWatch">${ic('play',18)} Regarder la manche ${M.wa+M.wb+1}</button><button class="btn g" data-a="mSimSeries">Simuler la série</button><button class="btn g" data-a="tab" data-v="tac">Changer le trio</button>`}
-function liveView(){if(M.cam===undefined)M.cam='auto';G3.cam3=M.cam;const u3=U();$('#ctl').innerHTML=`<span class="camseg"><span class="small mute">Caméra</span>${seg2('mCam',[['auto','Derrière la voiture'],['tv','Vue TV']].concat((M.g?M.g.s[0].pl.map(x=>x.p.id):u3.starters).map((id,i)=>[String(i),pl(id).name])),String(M.cam))}</span><span class="small mute">Vitesse</span>${seg2('mSpeed',[['1','×1'],['2','×2'],['4','×4']],String(M.speed))}<button class="btn g s" data-a="mSnd">${SND.on?'Son activé':'Son coupé'}</button><button class="btn g s" data-a="mVoice">${SND.voice?'Commentateurs activés':'Commentateurs coupés'}</button><button class="btn g s" data-a="clips">Mes extraits (${CLIPS.count()})</button><button class="btn g s" data-a="mSkip" id="mSkipB">Finir la manche</button>`;skipTick();
+function liveView(){if(M.cam===undefined)M.cam='auto';G3.cam3=M.cam;const u3=U();$('#ctl').innerHTML=`<div class="mctl"><div class="mctl-g"><span class="camseg"><span class="mctl-l">Caméra</span>${seg2('mCam',[['auto','Derrière la voiture'],['tv','Vue TV']].concat((M.g?M.g.s[0].pl.map(x=>x.p.id):u3.starters).map((id,i)=>[String(i),pl(id).name])),String(M.cam))}</span></div>
+  <div class="mctl-g"><span class="mctl-l">Vitesse</span>${seg2('mSpeed',[['1','×1'],['2','×2'],['4','×4']],String(M.speed))}</div>
+  <div class="mctl-g">${ibtn('mSnd',SND.on,'vol','Son du match')}${ibtn('mVoice',SND.voice,'mic','Commentateurs')}</div>
+  <div class="mctl-g mctl-fin"><button class="btn g s" data-a="clips">Mes extraits (${CLIPS.count()})</button><button class="btn g s" data-a="mSkip" id="mSkipB">Finir la manche</button></div></div>`;skipTick();
   $('#side').innerHTML=`<div class="ch">${ic('mail',18)}<h3>Commentaire en direct</h3></div><div class="feed" id="feed"></div><div class="ch" style="margin:16px -16px 12px;border-top:1px solid var(--line)">${ic('target',18)}<h3>Consignes en direct</h3></div>${tacQuick()}<div id="subs"></div>`;subMaj();for(const f of M.feed.slice(-40))feedAdd(f)}
 /* Remplacements en direct (#266) : chaque joueur du banc peut entrer à la place d'un joueur sur le terrain, au prochain engagement. */
 function subMaj(){const el=$('#subs'),g=M.g;if(!el||!g)return;const u=U(),sd=g.s[0],on=sd.pl.map(x=>x.p.id),banc=u.roster.filter(id=>!on.includes(id));
@@ -36,7 +39,10 @@ function subMaj(){const el=$('#subs'),g=M.g;if(!el||!g)return;const u=U(),sd=g.s
 /* « Finir la manche » bloqué pendant les 30 premières secondes (temps réel) de chaque manche, décompte sur le bouton. */
 const SKIP_LOCK=30000;
 function skipTick(){clearTimeout(M.skipT);const b=$('#mSkipB');if(!b)return;const r=Math.ceil(((M.skipAt||0)-Date.now())/1000);b.disabled=r>0;b.textContent=r>0?`Finir la manche (${r} s)`:'Finir la manche';b.title=r>0?'Disponible 30 secondes après le début de la manche':'';if(r>0)M.skipT=setTimeout(skipTick,250)}
-function feedAdd(ev){const f=$('#feed');if(!f)return;const d=document.createElement('div');if(ev.goal>=0)d.className=ev.goal===0?'gb':'go2';const t=ev.tEnd>300?`+${fmtT(ev.tEnd-300)}`:fmtT(300-ev.tEnd);d.innerHTML=`<span class="tm">${t}</span>`+(ev.cast&&ev.cast.length?ev.cast.map(l=>`<span class="cl ${l.c?'an':''}"><b>${l.c?'Consultant':'Commentateur'}</b> ${esc(l.txt)}</span>`).join(''):esc(ev.txt));f.prepend(d);while(f.children.length>60)f.lastChild.remove()}
+function feedAdd(ev){const f=$('#feed');if(!f)return;const d=document.createElement('div');if(ev.goal>=0)d.className=ev.goal===0?'gb':'go2';const t=ev.tEnd>300?`+${fmtT(ev.tEnd-300)}`:fmtT(300-ev.tEnd);d.innerHTML=`<span class="tm">${t}</span>`+(ev.cast&&ev.cast.length?ev.cast.map(l=>`<span class="cl ${l.c?'an':''}">${l.c?'<b>Consultant</b> ':''}${esc(l.txt)}</span>`).join(''):esc(ev.txt));f.prepend(d);while(f.children.length>60)f.lastChild.remove()}
+/* bouton icône à bascule (#299) : son, commentateurs ; état lu par les lecteurs d'écran (aria-pressed) */
+const ibtn=(a,on,i,t)=>`<button type="button" class="ib${on?' on':''}" data-a="${a}" aria-pressed="${on}" title="${t}" aria-label="${t}">${ic(i,18)}</button>`;
+function ibtnMaj(el,on){el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)}
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function hud(ev){const a=$('#sA'),b=$('#sB'),c=$('#clk'),cs=$('#clks');if(a){a.textContent=ev.sc[0];b.textContent=ev.sc[1]}if(c){c.textContent=ev.tEnd>300?'+'+fmtT(ev.tEnd-300):fmtT(300-ev.tEnd);cs.textContent=M.g.ot?'PROLONGATION':''}
   const bl=$('#bl'),br=$('#br');if(bl){const row=i=>{const q=ev.pos[i];return `<div class="bb">${esc(q.name)}${bar(q.vis?q.boost:0,i<3?'#3d8cff':'#ff9233')}</div>`};const on=i=>!ev.pos[i].absent;bl.innerHTML=[0,1,2].filter(on).map(row).join('');br.innerHTML=[3,4,5].filter(on).map(row).join('')}
@@ -68,8 +74,8 @@ Object.assign(ACTIONS,{
   mWatch:()=>{startLiveGame()},
   mSimSeries:()=>{cancelAnimationFrame(M.raf);simRestSeries()},
   mSkip:()=>{if(Date.now()<(M.skipAt||0))return;cancelAnimationFrame(M.raf);const g=M.g;while(!g.done){M.feed.push(g.step())}endLiveGame()},
-  mSnd:({el})=>{SND.init();SND.set(!SND.on);el.textContent=SND.on?'Son activé':'Son coupé'},
-  mVoice:({el})=>{SND.setVoice(!SND.voice);el.textContent=SND.voice?'Commentateurs activés':'Commentateurs coupés'},
+  mSnd:({el})=>{SND.init();SND.set(!SND.on);ibtnMaj(el,SND.on)},
+  mVoice:({el})=>{SND.setVoice(!SND.voice);ibtnMaj(el,SND.voice)},
   mCam:({v,el})=>{M.cam=v;G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
   mVue:({v})=>v2Set(v),
   mSpeed:({v,el})=>{M.speed=+v;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
