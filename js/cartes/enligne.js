@@ -5,8 +5,10 @@
    La clé ci-dessous est la clé « publishable » : elle est faite pour être publique (les droits sont dans supabase/schema.sql). */
 const SUPA={url:'https://acdaniyoqzgcaltowjuw.supabase.co',cle:'sb_publishable_Pd6isVK_4M9h2nwmAZMnMQ_JQBZ9fVt',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'};
 const EL={etat:'off',cli:null,uid:null,p:null,pub:0,essai:null,n:0};
-const elDispo=()=>!!(SUPA.url&&SUPA.cle)&&EL.etat!=='err';
-function elCharger(){if(EL.p)return EL.p;EL.etat='attente';
+/* accord du joueur (#314, docs/JURIDIQUE.md J7) : sans « oui » explicite, aucune connexion au serveur ; la note est docs/CONFIDENTIALITE.md */
+const elOk=()=>{try{return localStorage.getItem('rlm_enligne_ok')==='1'}catch(e){return false}};
+const elDispo=()=>!!(SUPA.url&&SUPA.cle)&&EL.etat!=='err'&&elOk();
+function elCharger(){if(!elOk())return Promise.reject(new Error('jeu en ligne non accepté'));if(EL.p)return EL.p;EL.etat='attente';
   EL.p=new Promise((ok,ko)=>{if(window.supabase&&window.supabase.createClient)return ok();const s=document.createElement('script');s.src=SUPA.lib;s.onload=ok;s.onerror=()=>ko(new Error('bibliothèque Supabase introuvable'));document.head.appendChild(s)})
     .then(async()=>{EL.cli=window.supabase.createClient(SUPA.url,SUPA.cle,{auth:{persistSession:true,storageKey:'rlm-enligne'}});
       let s=(await EL.cli.auth.getSession()).data.session;
@@ -40,7 +42,7 @@ async function elClassement(force){if(!elDispo())return null;if(!force&&EL.cls&&
 function elJouer(){if(!elDispo())return;elPublier(false);
   if(!EL.cls||Date.now()-EL.cls.t>=6e4){const t0=EL.cls&&EL.cls.t;elClassement(false).then(c=>{if(c&&c.t!==t0&&UI.menu==='multi'&&CX.tab==='jouer'&&CX.view==='hub')render()})}const a=CS.adv;if(!a||a.enligne||EL.essai===a)return;EL.essai=a;
   elAdversaire(CS.div).then(o=>{if(!o||CS.adv!==a)return;CS.adv=o;cSave();if(UI.menu==='multi'&&CX.tab==='jouer'&&CX.view==='hub')render()})}
-const elEtatTxt=()=>EL.etat==='on'?'En ligne : vos adversaires de division sont les équipes d’autres managers quand il y en a.':EL.etat==='attente'?'Connexion au jeu en ligne…':EL.etat==='err'?'Hors ligne : adversaires de l’ordinateur.':'Jeu en ligne prêt : il se connecte à l’ouverture de l’onglet.';
+const elEtatTxt=()=>!elOk()?'Jeu en ligne désactivé : vos adversaires sont joués par l’ordinateur.':EL.etat==='on'?'En ligne : vos adversaires de division sont les équipes d’autres managers quand il y en a.':EL.etat==='attente'?'Connexion au jeu en ligne…':EL.etat==='err'?'Hors ligne : adversaires de l’ordinateur.':'Jeu en ligne prêt : il se connecte à l’ouverture de l’onglet.';
 /* encadré « Classement en ligne » de l'onglet Jouer */
 function elClsHtml(){const c=EL.cls;if(!c)return EL.etat==='err'?'':'<p class="tiny mute">Chargement du classement…</p>';if(!c.rows.length)return '<p class="tiny mute">Personne n’est encore classé : soyez le premier !</p>';
   const L=c.rows.slice(0,10).map((r,i)=>`<li class="${r.user_id===EL.uid?'moi':''}"><span class="kx-rk">${i+1}</span><b>${esc(r.pseudo)}</b><span>${r.division>0?'Div. '+r.division:'Élite'}${r.palier!=null?' · pal. '+(r.division>0?r.palier+1:r.palier):''}</span><span class="tiny mute">${r.victoires} V · ${r.defaites} D</span></li>`).join('');
@@ -111,4 +113,16 @@ function lkRattrape(m){const k=m.lk;if(k.hote||k.seul)return 1;const r=k.hn-k.i;
 function lkPing(m){const k=m.lk;if(k.dern&&Date.now()-k.env>LK_PING)lkEnv(m,k.dern)}
 /* fin du match : on libère l'autre (l'hôte donne son nombre total d'actions, l'invité dit de ne plus l'attendre) */
 function lkFin(m){const k=m.lk;lkEnv(m,k.hote?{t:'pas',n:k.i,c:k.log,fin:1}:{t:'ici',n:1e9,d:[]})}
+/* bouton et fenêtre de l'accord */
+const elAccordHtml=()=>elOk()?`<button class="btn g s" data-a="elRetirer">Désactiver le jeu en ligne</button>`:`<button class="btn s" data-a="elAccord">Activer le jeu en ligne</button>`;
+const EL_NOTE=`<p class="small">Hors ligne, rien ne quitte votre appareil. En ligne (divisions, classement, match avec un ami), le jeu envoie :</p>
+<ul class="small"><li>un identifiant anonyme créé pour votre appareil, le pseudo que vous choisissez, le code de votre équipe de cartes, sa note, votre division et vos résultats ;</li>
+<li>à Supabase, le service qui héberge la base du jeu (il voit l’adresse IP de connexion) ;</li>
+<li>pour que d’autres joueurs affrontent votre équipe et voient votre pseudo, votre note, votre division et vos résultats, tant que votre équipe est publiée.</li></ul>
+<p class="small">Vous pouvez retirer votre accord à tout moment avec « Désactiver le jeu en ligne ». Pour faire effacer vos données, ouvrez un ticket sur la page GitHub du jeu. Ne mettez pas votre vrai nom dans votre pseudo ; si vous avez moins de 15 ans, demandez à un parent avant de jouer en ligne.</p>`;
+Object.assign(ACTIONS,{
+  elAccord:()=>modal(`<div style="padding:20px 22px;display:grid;gap:12px;max-width:560px"><h2>Jouer en ligne ?</h2>${EL_NOTE}<div class="row" style="gap:8px;justify-content:flex-end"><button class="btn g" data-a="close">Non merci</button><button class="btn b" data-a="elAccepter">J’accepte</button></div></div>`),
+  elAccepter:()=>{try{localStorage.setItem('rlm_enligne_ok','1')}catch(e){}EL.etat='off';EL.p=null;modal('');render()},
+  elRetirer:()=>{try{localStorage.setItem('rlm_enligne_ok','0')}catch(e){}try{lvFermer()}catch(e){}try{if(EL.cli)EL.cli.auth.signOut()}catch(e){}
+    Object.assign(EL,{etat:'off',p:null,cli:null,uid:null,cls:null,essai:null});if(CS&&CS.adv&&CS.adv.enligne){CS.adv=null;cSave()}render()}});
 window.ENLIGNE={SUPA,EL,LV,lvRecu,lk:{AV:LK_AV,TO:LK_TO},charger:elCharger,publier:elPublier,adversaire:elAdversaire,classement:elClassement};

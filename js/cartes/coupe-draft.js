@@ -97,7 +97,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <div class="kx-vs"><div><div class="tiny mute">Vous</div><b class="d">${e.note||'–'}</b><span class="tiny mute">chimie ${e.ok?e.chT+'/9':'–'}</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}${a.enligne?' <span class="kx-enl">manager en ligne</span>':''}</div><b class="d">${an}</b><span class="tiny mute">chimie ${cChTot(cChimie(as.ps,as.cn))}/9 · ${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
   <div class="kx-adv">${as.ps.map(p=>carteHtml(a.c.find(c=>c.k===p.k),'s')).join('')}</div>
   <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
-  ${typeof elEtatTxt==='function'?`<p class="tiny kx-elst ${EL.etat}">${elEtatTxt()}</p>`:''}
+  ${typeof elEtatTxt==='function'?`<p class="tiny kx-elst ${elOk()?EL.etat:'off'}">${elEtatTxt()}</p>${elAccordHtml()}`:''}
   <p class="tiny mute">Chaque match : victoire ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée de division : un pack offert.</p></section>
   ${cVCoupe()}${cVDraft()}
   <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
@@ -105,9 +105,9 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <div class="row"><button class="btn" data-x="code">${ic('link',16)} Copier mon code d’équipe</button></div>
   <textarea id="kxCode" rows="3" placeholder="Collez ici le code d’équipe de votre ami (RLMC1.…)" aria-label="Code d’équipe d’un ami"></textarea>
   <button class="go" data-x="ami">${ic('play',18)} Défier cette équipe</button>
-  ${typeof lvHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:16px">Match en direct</h3>${lvHtml()}`:''}
+  ${typeof lvHtml==='function'&&EL.etat!=='err'&&elOk()?`<h3 style="margin-top:16px">Match en direct</h3>${lvHtml()}`:''}
   <h3 style="margin-top:14px">Derniers matchs</h3><ul class="kx-li">${hist||'<li class="mute">Aucun match pour l’instant.</li>'}</ul>
-  <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. </p>${typeof elClsHtml==='function'&&EL.etat!=='err'?`<h3 style="margin-top:14px">Classement en ligne</h3>${elClsHtml()}`:''}</section></div>`}
+  <p class="tiny mute">Bilan : ${CS.st.w} V · ${CS.st.l} D · ${CS.st.packs} packs ouverts. </p>${typeof elClsHtml==='function'&&EL.etat!=='err'&&elOk()?`<h3 style="margin-top:14px">Classement en ligne</h3>${elClsHtml()}`:''}</section></div>`}
 function cOpenHtml(){const o=CX.open,pk=cPk(o.id),b=o.best;
   if(o.step==='fx')return '';
   if(o.step<3){const p=b.t==='p'?cP(b):null,tier=b.t==='p'?p.tier:cS(b).tier;

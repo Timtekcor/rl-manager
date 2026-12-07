@@ -21,7 +21,7 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 
 - **7 régions** (`REG`) : Europe (16 clubs), Amérique du Nord (16), Amérique du Sud (12), MENA, Océanie, Asie-Pacifique, Afrique subsaharienne (8 chacune), avec une force relative (Europe 1,00 → Afrique subsaharienne 0,72) et des nationalités.
 - **Clubs** : nom, sigle, couleurs, écusson dessiné par le jeu, réputation, budget, effectif, staff.
-- **Deux mondes possibles** : vrais clubs et joueurs RLCS (`REAL`, `realify()` dans `js/carriere/monde.js`, effectifs du Kick-Off RLCS 2027) ou **monde fictif** (case à la création, #80). Voir `docs/JURIDIQUE.md` : seul le monde fictif est distribuable.
+- **Monde inventé seul** (#313) : clubs, joueurs, écussons et livrées sont créés par le jeu (`newWorld`, `formerMonde` dans `js/carriere/monde.js`). Chaque club commence avec 3 joueurs et chaque région avec un nombre fixe de joueurs libres (`MONDE_LIBRES`), comme le monde mesuré par l'équilibrage. Voir `docs/JURIDIQUE.md`.
 - Le monde vit seul : clubs de l'ordinateur qui recrutent (`aiMarket`), progression et déclin des joueurs, retraites, jeunes générés.
 - État : **Solide**.
 
@@ -108,8 +108,8 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 |---|---|---|
 | **Base Camp** (Équipe › Base Camp, `js/carriere/basecamp.js`) | 8 catégories de matériel × 4 raretés, bonus affiché jusqu'à +40 % | **Le bonus n'est pas appliqué au match** (écrit dans le code : « maquette ») ; doublon des installations ; la PR #294 lui ajoute une carte des lieux |
 | **Améliorations payées** (`UPG`) | +2 de note contre 20 000 à 131 000 € | Raccourci de l'entraînement par l'argent |
-| **Concession** (Club › Concession) | 4 voitures originales (Octavo, Fennix, Dart, Spectre), +1 sur 2 attributs | Petit effet, utile surtout comme cosmétique |
-| **Boutique** (Club › Boutique) | Livrées aux couleurs des clubs | Cosmétique pur dans un jeu de gestion ; doublon de nom avec la boutique de packs du mode Cartes |
+| **Concession** (Club › Concession) | 4 voitures originales (Aster, Bastion, Dart, Spectre), +1 sur 2 attributs | Petit effet, utile surtout comme cosmétique |
+| **Boutique** (Club › Boutique) | 23 livrées de clubs inventés | Cosmétique pur dans un jeu de gestion ; doublon de nom avec la boutique de packs du mode Cartes |
 
 Proposition (au périmètre) : fusionner Base Camp dans les installations, garder une seule progression par l'entraînement, garder Concession et Boutique comme cosmétiques sous un seul écran « Garage du club ».
 
@@ -140,7 +140,7 @@ Proposition (au périmètre) : fusionner Base Camp dans les installations, garde
 Presque un second jeu, façon Ultimate Team :
 - Packs de cartes joueurs et staff (Bronze, Argent, Or, Or rare ; spéciales En feu, Mondial, Légende), animation d'ouverture, collection, chimie et postes.
 - Divisions avec saisons de 4 semaines, objectifs du jour et de la semaine, passe de 30 niveaux, défis de composition, coupe du week-end, draft, évolutions.
-- En ligne (Supabase) : équipes publiées comme adversaires, classement, salon à code pour un match en direct à deux.
+- En ligne (Supabase), **seulement après l'accord du joueur** (#314) : équipes publiées comme adversaires, classement, salon à code pour un match en direct à deux.
 - Sauvegarde et tirage à part : ne touche jamais la carrière.
 - Problèmes ouverts : packs tirés sur l'ordinateur du joueur (triche facile, #272), données personnelles en ligne (`docs/JURIDIQUE.md`), pas de banc de remplaçants.
 - Recommandation : `docs/CONCEPT.md`, décision G.

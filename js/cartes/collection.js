@@ -25,6 +25,7 @@ function cVal(c){const o=cNote(c);let v=o<65?30+o:o<75?150+(o-65)*15:400+(o-75)*
 function cLoad(){if(CS)return CS;try{const o=JSON.parse(localStorage.getItem(CK));if(o&&o.v===1)CS=o}catch(e){}
   if(!CS)CS={v:1,cr:2500,col:[],eq:{p:[null,null,null],s:{coach:null,assistant:null,analyst:null,psy:null}},sty:'mix',div:10,dv:{w:0,l:0,r:[]},sac:['depart'],hist:[],nid:1,seed:(Date.now()%2147480000)+97,st:{w:0,l:0,bp:0,bc:0,packs:0},adv:null};
   if(CS.pal==null){CS.pal=0;CS.serie=0;CS.recs=[];delete CS.dv}
+  if(!CS.mi){cNomsInventes(CS);CS.mi=1;cSave()}
   return CS}
 function cSave(){try{localStorage.setItem(CK,JSON.stringify(CS))}catch(e){}}
 /* le mode a son propre tirage : la carrière garde exactement le sien */

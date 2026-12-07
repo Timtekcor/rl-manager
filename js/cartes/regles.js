@@ -1,5 +1,5 @@
 /* RL Manager · Multijoueur « mode Cartes » (ticket #170).
-   Le joueur ouvre des packs, collectionne des cartes de joueurs (vrais joueurs du jeu) et de staff, compose son équipe
+   Le joueur ouvre des packs, collectionne des cartes de joueurs (joueurs inventés du jeu) et de staff, compose son équipe
    (3 titulaires + entraîneur, assistant, analyste, psychologue) et l'aligne en match 3D contre les équipes d'autres managers
    (divisions 10 → 1) ou contre l'équipe d'un ami (code d'équipe à partager).
    Sauvegarde à part (localStorage « rlm-cartes-v1 ») : le mode ne touche jamais à la carrière, ni à son tirage « seed ».

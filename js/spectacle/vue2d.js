@@ -46,7 +46,7 @@ function v2Pitch(W,H,s,ox,oy,d){const k=W+'x'+H;if(V2.bg&&V2.bg._k===k)return V2
     v2Rr(x,fx0,fy0,fw,fh,CR*s);x.lineWidth=2.4*d;const bd=x.createLinearGradient(fx0,0,fx0+fw,0);bd.addColorStop(0,'#3d8cff');bd.addColorStop(.5,'#c9d6ea');bd.addColorStop(1,'#ff9233');x.strokeStyle=bd;x.stroke();
     // petits pads de boost
     x.fillStyle='rgba(255,200,90,.55)';for(let i=-3;i<=3;i++)for(const j of [-.6,-.25,.25,.6]){if(i===0&&Math.abs(j)<.3)continue;const [px,py]=P(i*FX*.27,j*FZ*.9);x.beginPath();x.arc(px,py,Math.max(1.4*d,.55*s),0,7);x.fill()}
-    x.globalAlpha=.07;x.fillStyle='#fff';x.font=`700 ${Math.round(FZ*.32*s)}px 'Chakra Petch','Chakra Petch RLM',sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('RL',ox,oy+FZ*.02*s);x.globalAlpha=1});
+    x.globalAlpha=.07;x.fillStyle='#fff';x.font=`700 ${Math.round(FZ*.32*s)}px 'Chakra Petch','Chakra Petch RLM',sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('PL',ox,oy+FZ*.02*s);x.globalAlpha=1});
   c._k=k;V2.bg=c;return c}
 function v2Draw(cv){const st=cv.closest('.stage');let c2=st&&st.querySelector('canvas.v2');if(!c2){v2Sync();c2=st&&st.querySelector('canvas.v2');if(!c2)return}
   if(!st.classList.contains('is2d'))v2Sync();
