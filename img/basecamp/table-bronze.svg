@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33363e"/><stop offset="1" stop-color="#1a1c21"/></linearGradient>
+<linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1c21"/><stop offset="1" stop-color="#111316"/></linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a062"/><stop offset="1" stop-color="#8f531c"/></linearGradient>
+<linearGradient id="rgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff3d6e"/><stop offset=".33" stop-color="#ffc53d"/><stop offset=".66" stop-color="#3df5ff"/><stop offset="1" stop-color="#a45cff"/></linearGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a7a"/><stop offset=".55" stop-color="#0d1a3a"/><stop offset="1" stop-color="#0a2a1c"/></linearGradient>
+<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><ellipse cx="100" cy="150" rx="84" ry="8" fill="url(#sh)"/><path d="M26 78V140" stroke="#1a1c21" stroke-width="6" stroke-linecap="round"/><path d="M174 78V140" stroke="#1a1c21" stroke-width="6" stroke-linecap="round"/><path d="M48 62V124" stroke="#1a1c21" stroke-width="6" stroke-linecap="round"/><path d="M152 62V124" stroke="#1a1c21" stroke-width="6" stroke-linecap="round"/>
+<path d="M40 56L160 56 188 82 12 82Z" fill="url(#b)" stroke="#000" stroke-opacity=".5"/><path d="M12 82H188V90H12Z" fill="#111316"/>
+<path d="M58 60L142 60 160 78 40 78Z" fill="#1f7a43" opacity="0.9"/><path d="M100 60V78M50 69H150" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
+<circle cx="80" cy="66" r="2.5" fill="#2f80ff"/><circle cx="72" cy="72" r="2.5" fill="#2f80ff"/><circle cx="120" cy="70" r="2.5" fill="#ff8a1f"/><path d="M80 66Q96 62 108 70" stroke="#ffc53d" stroke-width="1.2" fill="none" stroke-dasharray="2 2"/>
+<path d="M40 56L160 56" stroke="url(#a)" stroke-width="2"/><path d="M14 90H186" stroke="#ff8a3d" stroke-width="2.5" fill="none" stroke-linecap="round" filter="url(#gl)" opacity="0.7"/></svg>

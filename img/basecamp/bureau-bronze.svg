@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33363e"/><stop offset="1" stop-color="#1a1c21"/></linearGradient>
+<linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1c21"/><stop offset="1" stop-color="#111316"/></linearGradient>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a062"/><stop offset="1" stop-color="#8f531c"/></linearGradient>
+<linearGradient id="rgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff3d6e"/><stop offset=".33" stop-color="#ffc53d"/><stop offset=".66" stop-color="#3df5ff"/><stop offset="1" stop-color="#a45cff"/></linearGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a7a"/><stop offset=".55" stop-color="#0d1a3a"/><stop offset="1" stop-color="#0a2a1c"/></linearGradient>
+<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><ellipse cx="100" cy="150" rx="86" ry="7" fill="url(#sh)"/><path d="M30 62L58 146M170 62L142 146" stroke="url(#bs)" stroke-width="8" stroke-linecap="round"/>
+<path d="M44 104L156 104" stroke="#111316" stroke-width="5"/><path d="M36 146h40M124 146h40" stroke="url(#a)" stroke-width="6" stroke-linecap="round"/>
+<path d="M10 48L190 48 196 64 4 64Z" fill="url(#b)" stroke="#000" stroke-opacity=".5"/><path d="M4 64H196V72H4Z" fill="#111316"/>
+<path d="M64 50h72l4 12H60z" fill="#0b0d12" opacity=".7"/>
+<path d="M10 48L190 48" stroke="url(#a)" stroke-width="2"/><rect x="150" y="36" width="26" height="12" rx="2" fill="#111"/><path d="M156 40h14" stroke="#ff8a3d" stroke-width="2" filter="url(#gl)"/><path d="M6 72H194" stroke="#ff8a3d" stroke-width="2.5" fill="none" stroke-linecap="round" filter="url(#gl)" opacity="0.7"/>
+</svg>
