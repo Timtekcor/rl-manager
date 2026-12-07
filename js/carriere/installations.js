@@ -4,7 +4,7 @@
    Effets lus par weekly() et ensureRoster() (js/saison.js) via instNiv(). Scripts classiques : rien n'est importé. */
 const INST_MAX=5,INST_ENTR=300;
 const INST=[
-  {k:'ent',n:'Centre d’entraînement',i:'train',base:40000,d:'Les joueurs progressent plus vite à l’entraînement de la semaine.',eff:l=>l?`Progression +${l*8} %`:'Aucun bonus'},
+  {k:'ent',n:'Centre d’entraînement',i:'train',base:40000,d:'Les joueurs progressent plus vite à l’entraînement de la semaine. Équipez-le aussi en matériel (onglet Matériel).',eff:l=>l?`Progression +${l*8} %`:'Aucun bonus'},
   {k:'ana',n:'Salle d’analyse',i:'eye',base:30000,d:'Vos joueurs suivis et vos adversaires sont mieux connus, plus vite.',eff:l=>l?`Connaissance +${l*3} par semaine`:'Aucun bonus'},
   {k:'str',n:'Studio de création',i:'play',base:35000,d:'Des streams plus rentables et des produits dérivés vendus chaque semaine.',eff:l=>l?`Streams +${l*15} %, ventes ${keur(l*250)} / semaine`:'Aucun bonus'},
   {k:'aca',n:'Académie',i:'star',base:45000,d:'Les jeunes promus de l’académie arrivent avec plus de talent.',eff:l=>l?`Talent des jeunes +${l*4} %`:'Aucun bonus'}];

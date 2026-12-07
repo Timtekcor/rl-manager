@@ -51,7 +51,7 @@ function bootCarte(){const on=bootOn()[0],sel=BOOT.find(b=>b[0]===UI.bootSel)||b
     <div class="bk-chips">${BOOT.map(b=>`<button class="${b[0]===sel[0]?'on':''}" data-a="bootSel" data-id="${b[0]}">${b[1]}</button>`).join('')}</div></div>
   <div class="card bk-p"><div class="ctag">${sel[2]}</div><h3 style="font-size:22px;margin:2px 0 8px">${sel[1]}</h3>
     <div class="bk-ill">${bootDessin(sel[0],220)}</div><p class="small mute">${sel[6]}</p>
-    <div class="bk-st"><div><span>Note équipe</span><b class="good">+${sel[3]} %</b>${d(sel[3],cur[3])}</div><div><span>Récupération à l’entraînement</span><b class="good">+${sel[4]} %</b>${d(sel[4],cur[4])}</div></div>
+    <div class="bk-st"><div><span>Récupération à l’entraînement</span><b class="good">+${sel[4]} %</b>${d(sel[4],cur[4])}</div></div>
     <div class="bk-fr"><span class="tiny mute">Fraîcheur perdue par entraînement</span><div class="bk-bar"><i style="width:${Math.round(TRN.fat*(1-sel[4]/100))/TRN.fat*100}%"></i></div><b>−${Math.round(TRN.fat*(1-sel[4]/100))}</b><span class="tiny mute">au lieu de −${TRN.fat}</span></div>
     <div class="row" style="margin-top:14px">${btn}</div>
     <p class="tiny mute" style="margin:10px 0 0">Un lieu acheté reste à vous : vous pouvez y revenir gratuitement.</p></div></div>`}
@@ -60,10 +60,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="boot"]
   else if(a==='bootGo'){const L=BOOT.find(x=>x[0]===k);if(!L)return;
     if(!bootOwn(k)){if(S.budget<L[5]){toast(`Il manque ${keur(L[5]-S.budget)} pour ${L[1]}.`);return}
       modal(`<div class="bc-box"><div class="bc-mo"><div class="bc-v" style="--rc:#3df5ff">${bootDessin(k,120)}</div><div><h3>Déménager : ${L[1]}</h3><div class="tiny mute">${L[2]}</div>
-        <p class="small mute" style="margin:8px 0 0">Note équipe <b class="good">+${L[3]} %</b> · récupération <b class="good">+${L[4]} %</b></p></div></div>
+        <p class="small mute" style="margin:8px 0 0">Récupération à l’entraînement <b class="good">+${L[4]} %</b></p></div></div>
         <div class="bc-mol"><span>Prix</span><b>${keur(L[5])}</b></div><div class="bc-mol"><span>Budget après achat</span><b>${keur(S.budget-L[5])}</b></div>
         <div class="row" style="gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn g" data-a="close">Annuler</button><button class="bc-buy" data-a="bootOk" data-id="${k}">Confirmer le déménagement</button></div></div>`);return}
     bootFait(k)}
   else if(a==='bootOk'){modal('');bootFait(k)}});
 function bootFait(k){const r=bootAller(k),L=BOOT.find(x=>x[0]===k);if(!r.ok){if(r.manque)toast(`Il manque ${keur(r.manque)} pour ${L[1]}.`);return}
-  UI.campGain=r.achat?L[3]:0;render();toast(r.achat?`${L[1]} : bienvenue dans votre nouveau bootcamp !`:`${L[1]} : l’équipe s’y réinstalle.`)}
+  render();toast(r.achat?`${L[1]} : bienvenue dans votre nouveau bootcamp !`:`${L[1]} : l’équipe s’y réinstalle.`)}

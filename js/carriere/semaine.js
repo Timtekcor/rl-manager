@@ -14,7 +14,7 @@ function weekly(){
     if(mine){
       const foc=S.focus[p.id];
       for(const [k,,g] of ATTR){let rate=0;for(const d of plan)rate+=ACT[d][g];const sf=g==='m'?.7+assist/20*.6:g==='j'?.7+(coach+analyst)/40*.6:.8+psy/20*.4;const ff=foc===k?2.2:foc===g?1.5:1;
-        p.a[k]=clamp(p.a[k]+.02*rate*ageF*gapF*proF*sf*ff*(1+instNiv('ent')*.08)*(.6+rnd()*.8),1,20)}
+        p.a[k]=clamp(p.a[k]+.02*rate*ageF*gapF*proF*sf*ff*(1+instNiv('ent')*.08+(typeof campProg==='function'?campProg():0)/100)*(.6+rnd()*.8),1,20)}
       let f=plan.reduce((s,d)=>s+ACT[d].f,0)*(1.25-p.a.end/20*.5)*(1.1-psy/20*.3);if(info.ev)f+=6;
       p.fat=clamp(p.fat+f*.4-6,0,100);
       p.mor=clamp(p.mor+(62-p.mor)*.12+(p.fat>75?-4:0)+(cnt.repos||0)*.6+(cnt.stream||0)*.4+psy/20*1.5+(u.starters.includes(p.id)?0:(p.amb>13?-1.5:0)),5,100);
