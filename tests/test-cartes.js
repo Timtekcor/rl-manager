@@ -279,7 +279,8 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       // une fois les 4 consignes jouées chez l'invité, on finit d'un coup : l'hôte d'abord (il envoie son nombre total
       // d'actions), puis l'invité, qui doit retomber exactement sur le même match
       await p2.waitForFunction(() => { const k = CX.m.lk; return k.log.length === 4 && k.i > Math.max(...k.log.map(x => x[0])) && !CX.m.att; }, null, {timeout: 60000});
-      await page.evaluate(() => cFin()); await p2.waitForFunction(() => CX.m.lk.fin, null, {timeout: 5000});
+      // 15 s : le message de fin passe par le relais vers la 2e page, qui rend aussi la 3D en logiciel (échecs à 5 s en CI sur #247 et #253)
+      await page.evaluate(() => cFin()); await p2.waitForFunction(() => CX.m.lk.fin, null, {timeout: 15000});
       await p2.evaluate(() => cFin());
       const fini = () => CX.view === 'fin' && CX.m && CX.m.res;
       await page.waitForFunction(fini, null, {timeout: 10000}); await p2.waitForFunction(fini, null, {timeout: 10000});
