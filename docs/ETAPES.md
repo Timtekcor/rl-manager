@@ -12,9 +12,9 @@ Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et 
 
 **Étape 1 · Pré-production : VALIDÉE le 7 déc. 2026** (livrables dans `docs/`, tableau plus bas).
 
-**Étape en cours : 2 · Tranche verticale (version 0.2.0).** On met le jeu en règle (`docs/JURIDIQUE.md`), on installe le suivi des bugs et le protocole de test avec des joueurs extérieurs. Le gel des nouvelles fonctionnalités continue jusqu'à la version 0.2.0.
+**Étape 2 · Tranche verticale : VALIDÉE le 7 déc. 2026, version 0.2.0** (jeu mis en règle, suivi des bugs, protocole de test, version affichée).
 
-**Ensuite : 3 · Production.** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9). Toute autre idée : ticket `idée`.
+**Étape en cours : 3 · Production, vers l'Alpha 0.5.0 (28 févr. 2027).** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9, tickets étiquetés `production`). Toute autre idée : ticket `idée`, sans la coder. Première session de tests extérieurs (`docs/TESTS-JOUEURS.md`) avant 0.3.0.
 
 ## Les 8 étapes d'un studio, de l'idée à la distribution
 
@@ -88,22 +88,22 @@ Chaque étape a ses tickets, avec l'étiquette de l'étape. Une étape ne s'ouvr
 | 5. Bible artistique et sonore (`docs/DIRECTION-ARTISTIQUE.md`) | `docs/DIRECTION-ARTISTIQUE.md` | ✓ validé | #308 |
 | 6. Plan de production : jalons Alpha, Bêta, 1.0 avec dates, numéros de version | `docs/PLAN-PRODUCTION.md` | ✓ validé | #309 |
 
-### Étape 2 · Tranche verticale (EN COURS, version 0.2.0)
+### Étape 2 · Tranche verticale (VALIDÉE le 7 déc. 2026, version 0.2.0)
 
 | Tâche | Ticket |
 |---|---|
-| Conformité juridique (P1) : monde inventé seul, livrées inventées, voitures renommées, mention « non affilié », accord avant le jeu en ligne, licences des polices | #313, #314 |
-| Suivi des bugs : étiquette `bug`, modèles de tickets | #310 |
-| Protocole de test avec des joueurs extérieurs (`docs/TESTS-JOUEURS.md`) ; la première session se fait pendant la production, avant 0.3.0 | #310 |
-| Numéro de version affiché dans le jeu, étiquette `v0.2.0` | #315 |
+| ✓ Conformité juridique (P1) : monde inventé seul, livrées inventées, voitures renommées, mention « non affilié », accord avant le jeu en ligne, licences des polices | #313, #314 (PR #323) |
+| ✓ Suivi des bugs : étiquettes `bug` et `idée` ; modèles de tickets « Bug » et « Idée » dans une PR à part (elle touche `.github/`, fusion par Tim) | #310 |
+| ✓ Protocole de test avec des joueurs extérieurs (`docs/TESTS-JOUEURS.md`) ; la première session se fait pendant la production, avant 0.3.0 | #310 |
+| ✓ Numéro de version affiché dans le jeu (`js/commun/version.js`), étiquette `v0.2.0` | #315 |
 
-### Étape 3 · Production (après 0.2.0)
+### Étape 3 · Production (EN COURS depuis le 7 déc. 2026)
 
 Seulement les lignes P1 à P9 de `docs/PERIMETRE-1.0.md`, dans l'ordre du `docs/PLAN-PRODUCTION.md`. Les étapes 4 (Alpha, 0.5.0), 5 (Bêta, 0.9.0), 6 (Version finale) et 7 (Sortie, 1.0.0) ont leurs dates et leurs portes dans le plan.
 
 ## Gel des fonctionnalités (règle obligatoire)
 
-Jusqu'à la version 0.2.0 (fin de l'étape 2) :
+Jusqu'à la version 0.2.0 (fin de l'étape 2, atteinte le 7 déc. 2026) :
 
 **Autorisé**
 - Corriger un bug (ouvrir un ticket `bug` d'abord).
