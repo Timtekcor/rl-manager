@@ -8,6 +8,7 @@ Jeu de gestion d'équipe esport dans le navigateur. Ouvre `index.html` dans un n
 - `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes. Une copie de secours des nouveautés est dans `site/nouveautes.json` (rafraîchir avec `bash site/maj-nouveautes.sh`).
 - `captures/`, `apercu-*.png` : captures d'écran
 - `docs/ETAPES.md` : les étapes de production (de l'idée à la sortie), l'étape en cours et le gel des fonctionnalités (à lire en premier)
+- `docs/CONCEPT.md`, `docs/GDD.md`, `docs/PERIMETRE-1.0.md`, `docs/JURIDIQUE.md`, `docs/DIRECTION-ARTISTIQUE.md`, `docs/PLAN-PRODUCTION.md` : les documents de pré-production (concept, règles du jeu, contenu de la 1.0, règles juridiques, style, jalons)
 - `docs/ORGANISATION.md` : les parties du jeu, leur état, leur maturité et le plan de rangement (à lire avant de commencer une tâche)
 
 ## Travailler à deux
