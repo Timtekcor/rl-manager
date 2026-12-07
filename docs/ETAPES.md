@@ -93,7 +93,7 @@ Chaque étape a ses tickets, avec l'étiquette de l'étape. Une étape ne s'ouvr
 | Tâche | Ticket |
 |---|---|
 | ✓ Conformité juridique (P1) : monde inventé seul, livrées inventées, voitures renommées, mention « non affilié », accord avant le jeu en ligne, licences des polices | #313, #314 (PR #323) |
-| ✓ Suivi des bugs : étiquette `bug`, modèles de tickets « Bug » et « Idée » (`.github/ISSUE_TEMPLATE/`) | #310 |
+| ✓ Suivi des bugs : étiquettes `bug` et `idée` ; modèles de tickets « Bug » et « Idée » dans une PR à part (elle touche `.github/`, fusion par Tim) | #310 |
 | ✓ Protocole de test avec des joueurs extérieurs (`docs/TESTS-JOUEURS.md`) ; la première session se fait pendant la production, avant 0.3.0 | #310 |
 | ✓ Numéro de version affiché dans le jeu (`js/commun/version.js`), étiquette `v0.2.0` | #315 |
 
