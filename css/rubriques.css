@@ -1,0 +1,35 @@
+/* RL Manager · Rubriques en haut (Bureau, Équipe, Mercato, Saison, Club), sous-onglets, raccourcis clavier. Chargé après ecrans/accueil.css (ordre de la cascade). Voir docs/ORGANISATION.md. */
+/* === MENUS FAÇON CARRIÈRE (#149) : 5 rubriques en haut, sous-onglets, raccourcis clavier ===
+   Jetons de mouvement : entrée décélérée, sortie accélérée, 120 / 200 / 300 ms, coupés si moins d'animations. */
+:root{--d-rapide:120ms;--d-normal:200ms;--d-panneau:300ms;--e-entree:cubic-bezier(0,0,.2,1);--e-sortie:cubic-bezier(.3,0,1,.3);--e-std:cubic-bezier(.2,0,0,1);--accent:var(--org);--surface:var(--s1);--ligne:var(--line)}
+@media(prefers-reduced-motion:reduce){:root{--d-rapide:0ms;--d-normal:0ms;--d-panneau:0ms}}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.app>main{align-self:center}
+.rubs{position:sticky;top:var(--hdr-h,0px);z-index:7;display:flex;gap:2px;padding:0 max(16px,2vw);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--club) 10%,#0a0e16f0);backdrop-filter:blur(8px);border-bottom:1px solid var(--ligne);box-shadow:0 8px 20px #0006}
+.rubs::-webkit-scrollbar{display:none}
+.rubs button{position:relative;flex:none;display:flex;align-items:center;gap:9px;background:none;border:0;color:#c9d3e2;padding:12px 20px 13px;min-height:48px;font:700 15px/1 var(--f-titre);letter-spacing:.09em;text-transform:uppercase;transition:color var(--d-rapide) var(--e-std),background var(--d-rapide) var(--e-std)}
+.rubs button::after{content:'';position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent);transform:scaleX(0);transition:transform var(--d-normal) var(--e-entree)}
+.rubs button:hover{color:#fff;background:#ffffff0c}
+.rubs button.on{color:#fff;background:linear-gradient(#ffffff00,#ffffff14)}
+.rubs button.on::after{transform:none;box-shadow:0 0 12px var(--accent)}
+.rubs button.on svg{color:var(--accent)}
+.rubs .n{background:var(--org);color:#111;border-radius:10px;font:700 12px/1.5 var(--f-texte);letter-spacing:0;padding:0 7px}
+kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;border:1px solid #ffffff2e;border-bottom-width:2px;background:#0008;color:#aab6c8;font:600 11px/1 var(--f-texte);letter-spacing:0;text-transform:none}
+.rubs kbd{opacity:.65}
+.sous{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-6px 0 22px;padding-bottom:12px;border-bottom:1px solid var(--ligne)}
+.ariane{font:600 12.5px var(--f-titre);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ariane b{color:var(--ink)}
+.sous-o{display:flex;align-items:center;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.sous-o button{flex:none;background:none;border:1px solid transparent;border-radius:999px;color:var(--mute);padding:7px 16px;min-height:40px;font-weight:600;transition:color var(--d-rapide),background var(--d-rapide),border-color var(--d-rapide)}
+.sous-o button:hover{color:var(--ink);background:var(--s2)}
+.sous-o button.on{color:#111;background:var(--ink);border-color:var(--ink)}
+.sous-o kbd{margin:0 4px}
+main.enter>.sous,main.enter>.touches{animation:none}
+.hdr{box-shadow:none}
+main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-panneau) var(--e-entree) both}
+@keyframes glisse{from{opacity:0;transform:translate(calc(var(--dx,0)*16px),calc((1 - var(--dx,0)*var(--dx,0))*8px))}to{opacity:1;transform:none}}
+.touches{display:flex;flex-wrap:wrap;gap:18px;margin-top:32px;padding-top:14px;border-top:1px solid var(--ligne);color:var(--mute);font-size:12.5px}
+.touches span{display:flex;align-items:center;gap:4px}
+@media(max-width:1100px){.touches{display:none}}
+@media(max-width:700px){.rubs button{padding:10px 14px;font-size:13.5px;letter-spacing:.05em}.sous-o{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){main.enter>:not(.sous),main.enter .rg>*{animation:none!important}}

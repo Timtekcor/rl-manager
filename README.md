@@ -3,7 +3,7 @@
 Jeu de gestion d'équipe esport dans le navigateur. Ouvre `index.html` dans un navigateur pour jouer (pas de build).
 
 - `index.html` : la page du jeu, qui charge les fichiers ci-dessous
-- `css/jeu.css` : l'apparence
+- `css/` : l'apparence, découpée comme le code : `commun.css`, `rubriques.css`, `finitions.css`, un fichier par écran dans `css/ecrans/`, `css/cartes/`, `css/spectacle/`. L'ordre des feuilles dans `index.html` compte (cascade).
 - `js/` rangé en parties (détail dans `docs/ORGANISATION.md`) : `commun/` (outils, écussons, visages, sauvegarde) · `moteur/` (joueurs, moteur de match) · `carriere/` (monde, compétitions, semaine, économie, club, entraînement) · `spectacle/` (2D, 3D, stades, chorégraphie, sons, voix, commentaire, musique) · `ecrans/` (une rubrique par fichier, accueil, match, tutoriel) · `cartes/` (mode Cartes multijoueur) · `demarrage.js` (actions et lancement, chargé en dernier)
 - `site/` : le site du jeu (https://timtekcor.github.io/rl-manager/site/) avec le lien de téléchargement. Il lit tout seul la dernière version et les PR fusionnées : rien à mettre à jour à la main, sauf pour changer les captures ou les textes. Une copie de secours des nouveautés est dans `site/nouveautes.json` (rafraîchir avec `bash site/maj-nouveautes.sh`).
 - `captures/`, `apercu-*.png` : captures d'écran

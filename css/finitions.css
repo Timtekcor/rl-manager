@@ -1,0 +1,7 @@
+/* RL Manager · Finitions communes chargées en dernier : filet d’erreurs, indications clavier, marge du bouton « Liste d’amis ». Voir docs/ORGANISATION.md. */
+/* filet d'erreurs (#210) */
+.toast.err{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:max-content;max-width:min(92vw,640px);border:1px solid var(--warn);border-left-width:4px;z-index:60}
+/* finition interface : indications clavier cachées sur écran tactile, bouton « Liste d'amis » qui ne cache plus le bas des écrans */
+@media (hover:none),(max-width:700px){.kb-hint{display:none}}
+#app main{padding-bottom:84px} /* le bouton « Liste d’amis » flotte en bas à droite : la fin de chaque écran reste lisible au-dessus */
+@media(max-width:600px){.ch{flex-wrap:wrap}.ch>.go{width:100%;justify-content:center;white-space:normal}}
