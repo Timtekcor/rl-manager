@@ -107,7 +107,7 @@ Tant que la porte de l'étape 1 n'est pas validée par Tim :
 - Les « finitions » qui ajoutent quelque chose de nouveau.
 - Une PR de nouvelle fonctionnalité déjà ouverte repasse en **brouillon** et attend que le périmètre la garde (par exemple Base Camp, #294).
 
-Si quelqu'un (Tim compris) demande une nouvelle fonctionnalité pendant le gel : l'écrire dans un ticket avec l'étiquette `idée`, sans la développer. Les idées seront triées au moment du périmètre. Seul Tim peut lever le gel, par un commentaire sur la consigne ou dans ce document.
+Si quelqu'un (Tim compris) demande une nouvelle fonctionnalité pendant le gel : l'écrire dans un ticket avec l'étiquette `idée`, sans la développer. Les idées seront triées au moment du périmètre. Seul Tim peut lever le gel, par un commentaire sur la consigne #312 ou dans ce document.
 
 ## Rôles
 
@@ -122,5 +122,5 @@ Si quelqu'un (Tim compris) demande une nouvelle fonctionnalité pendant le gel :
 
 ## Comment ce document est tenu à jour
 
-- Quand une porte est validée, Tim (ou Claude à sa demande) change « Étape en cours » en haut de ce document, et le dit dans la consigne `consigne` sur les étapes.
+- Quand une porte est validée, Tim (ou Claude à sa demande) change « Étape en cours » en haut de ce document, et le dit en commentaire de la consigne #312.
 - Chaque ticket porte l'étiquette de son étape (`étape 1`, `étape 2`…). Un ticket sans étape ne se développe pas.

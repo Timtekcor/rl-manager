@@ -10,7 +10,7 @@ Le projet avance par étapes de studio (concept, pré-production, tranche vertic
 
 1. Une tâche doit appartenir à l'étape en cours (ticket avec l'étiquette de l'étape, par exemple `étape 1`). Sinon, ne pas la développer.
 2. **Gel des fonctionnalités** tant que Tim n'a pas validé la pré-production : aucune nouvelle fonctionnalité, aucun nouvel écran, mode, système ou contenu. Autorisé : corriger un bug (ticket `bug` d'abord), tests, outils, performance, sécurité, rangement sans changement de jeu, et les livrables de l'étape en cours.
-3. Si on te demande une nouvelle fonctionnalité pendant le gel, même Tim : ouvre un ticket avec l'étiquette `idée`, ne la code pas, et rappelle l'étape en cours dans ta réponse. Seul Tim lève le gel, par écrit (commentaire sur la consigne des étapes ou dans `docs/ETAPES.md`).
+3. Si on te demande une nouvelle fonctionnalité pendant le gel, même Tim : ouvre un ticket avec l'étiquette `idée`, ne la code pas, et rappelle l'étape en cours dans ta réponse. Seul Tim lève le gel, par écrit (commentaire sur la consigne #312 ou dans `docs/ETAPES.md`).
 4. Une PR de nouvelle fonctionnalité déjà ouverte repasse en brouillon jusqu'à ce que le périmètre de la 1.0 la garde.
 
 ## Qui décide
