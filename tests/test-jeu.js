@@ -97,6 +97,22 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.screenshot({path: path.join(CAPTURES, 'match.png')});
     });
 
+    await etape('La vue 2D tactique se bascule pendant le match', async () => {
+      await page.evaluate(() => document.querySelector('.vtog [data-v="2d"]').click()); // une bulle du tutoriel peut couvrir le terrain
+      await page.waitForTimeout(2500);
+      const r = await page.evaluate(() => {
+        const c = document.querySelector('.stage canvas.v2'), st = document.querySelector('.stage');
+        if (!c || !st.classList.contains('is2d') || getComputedStyle(c).display === 'none') return 'canvas 2D absent';
+        const px = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data;
+        return px[3] ? (localStorage.getItem('rlm_vue') === '2d' ? 'ok' : 'choix non retenu') : 'canvas 2D vide';
+      });
+      if (r !== 'ok') throw new Error(r);
+      await page.screenshot({path: path.join(CAPTURES, 'match-2d.png')});
+      await page.evaluate(() => document.querySelector('.vtog [data-v="3d"]').click());
+      await page.waitForTimeout(800);
+      if (await page.evaluate(() => document.querySelector('.stage').classList.contains('is2d'))) throw new Error('retour en 3D raté');
+    });
+
     await etape('La série va jusqu’au bout', async () => {
       let fin = false;
       for (let i = 0; i < 20 && !fin; i++) {
