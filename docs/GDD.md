@@ -133,6 +133,7 @@ Proposition (au périmètre) : fusionner Base Camp dans les installations, garde
 - 5 rubriques en onglets : **Bureau** (Régie, messages, objectifs), **Équipe** (Garage, tactique, entraînement, staff), **Mercato**, **Saison** (compétition, monde), **Club** (finances, installations, boutique, concession, sauvegarde).
 - Tutoriel guidé par l'entraîneur du club (#168), premiers pas cochés (#76), clavier complet, version téléphone, audit d'accessibilité (#276).
 - Paramètres : son, musique, graphismes, plein écran, crédits et licences.
+- Langues (P2, #316) : français (référence) et anglais, choix dans Paramètres › Affichage. Textes dans `js/langues/fr.js` et `en.js`, lus par `tx('clé')` (`js/commun/langue.js`). Migration écran par écran : accueil, rubriques, paramètres et crédits d'abord ; le reste du jeu reste en français tant qu'il n'est pas migré. Anglais complet visé à la bêta 0.9.0.
 - Profil du joueur (logo, records) et liste d'amis.
 - État : **À finir** : écran Sauvegarde (#271), traduction anglaise (`docs/CONCEPT.md`, décision D).
 

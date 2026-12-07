@@ -11,10 +11,11 @@ const TABS=[['home','Régie','home'],['msg','Messages','mail'],['squad','Garage'
 /* Rubriques en haut (#149) : 5 rubriques, chacune avec ses sous-onglets (clés de TABS). Touches 1-5, Q / E, Échap. */
 const RUBS=[['bureau','Bureau','home',['home','msg']],['equipe','Équipe','squad',['squad','tac','train','staff']],['mercato','Mercato','rec',['rec','ctr']],['saison','Saison','comp',['comp','world']],['club','Club','fin',['fin','inst','shop','dealer','opt']]];
 const rubDe=k=>RUBS.find(r=>r[3].includes(k))||RUBS[0];
-const tabNom=k=>(TABS.find(t=>t[0]===k)||[,k])[1];
+const tabNom=k=>tx('onglet.'+k);   // noms dans js/langues/*.js (P2)
+const rubNom=k=>tx('rub.'+k);
 function navHtml(unread){const r=rubDe(UI.tab);
-  return `<nav class="rubs" aria-label="Rubriques">${RUBS.map(([k,n,i,ss],j)=>`<button class="${r[0]===k?'on':''}" data-a="tab" data-v="${ss.includes(UI.tab)?UI.tab:(UI.last&&UI.last[k])||ss[0]}" ${r[0]===k?'aria-current="page"':''}><kbd class="hide-s">${j+1}</kbd>${ic(i,18)}<span>${n}</span>${k==='bureau'&&unread?`<span class="n" aria-label="${unread} non lus">${unread}</span>`:''}</button>`).join('')}</nav>`}
-function sousHtml(){const r=rubDe(UI.tab);return `<div class="sous"><div class="ariane"><b>${r[1]}</b> · ${tabNom(UI.tab)}</div>${r[3].length>1?`<div class="sous-o" role="tablist"><kbd class="hide-s" aria-hidden="true">Q</kbd>${r[3].map(k=>`<button role="tab" aria-selected="${UI.tab===k}" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${tabNom(k)}${k==='msg'&&nonLus()?` <span class="n">${nonLus()}</span>`:''}</button>`).join('')}<kbd class="hide-s" aria-hidden="true">E</kbd></div>`:''}</div>`}
+  return `<nav class="rubs" aria-label="Rubriques">${RUBS.map(([k,n,i,ss],j)=>`<button class="${r[0]===k?'on':''}" data-a="tab" data-v="${ss.includes(UI.tab)?UI.tab:(UI.last&&UI.last[k])||ss[0]}" ${r[0]===k?'aria-current="page"':''}><kbd class="hide-s">${j+1}</kbd>${ic(i,18)}<span>${rubNom(k)}</span>${k==='bureau'&&unread?`<span class="n" aria-label="${unread} non lus">${unread}</span>`:''}</button>`).join('')}</nav>`}
+function sousHtml(){const r=rubDe(UI.tab);return `<div class="sous"><div class="ariane"><b>${rubNom(r[0])}</b> · ${tabNom(UI.tab)}</div>${r[3].length>1?`<div class="sous-o" role="tablist"><kbd class="hide-s" aria-hidden="true">Q</kbd>${r[3].map(k=>`<button role="tab" aria-selected="${UI.tab===k}" class="${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${tabNom(k)}${k==='msg'&&nonLus()?` <span class="n">${nonLus()}</span>`:''}</button>`).join('')}<kbd class="hide-s" aria-hidden="true">E</kbd></div>`:''}</div>`}
 const ORDRE=RUBS.flatMap(r=>r[3]);
 const nonLus=()=>S&&S.inbox?S.inbox.filter(m=>!m.read).length:0;
 window.addEventListener('resize',()=>{const h=$('.hdr');if(h)document.documentElement.style.setProperty('--hdr-h',getComputedStyle(h).position==='sticky'?h.offsetHeight+'px':'0px')});
