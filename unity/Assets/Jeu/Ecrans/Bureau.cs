@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Bureau (js/ecrans/bureau.js, vHome) : la régie de la carrière. Bandeau du prochain rendez-vous, À traiter,
+    /// pouls de l'équipe, classement de la région, objectif du propriétaire et actu. Les autres rubriques arrivent dans les PR suivantes de U3.
+    /// </summary>
+    public sealed class Bureau : Ecran
+    {
+        /* classement de la semaine d'avant, pour les flèches de mouvement (S.rkPrev du navigateur, gardé ici le temps de la session) */
+        static Dictionary<string, int> rkPrev = new Dictionary<string, int>(), rkCur;
+        static int rkW = -1, rkS = -1;
+        /// <summary>Bouton « Refuser et partir » armé : un second clic confirme.</summary>
+        string refusArme;
+
+        static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
+        static readonly (string cle, string onglet)[] ONGLETS = { ("home", "home"), ("squad", "squad"), ("tac", "tac"), ("train", "train"), ("rec", "rec"), ("comp", "comp"), ("fin", "fin"), ("msg", "msg") };
+        static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
+            var racine = El("col", "bureau");
+
+            Entete(racine, C, u);
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
+
+            Bandeau(ec, C, u);
+            var grille = El(ec, "b-grille");
+            ATraiter(El(grille, "b-c1"), C, u);
+            Pouls(El(grille, "b-c2"), C, u);
+            var c3 = El(grille, "b-c3");
+            Classement(c3, C, u);
+            Objectif(c3, C);
+            Actu(ec, C);
+
+            // entrée en cascade des cartes
+            if (!FondArene.Reduit)
+            {
+                int k = 0;
+                foreach (var carte in racine.Query(className: "carte").ToList())
+                {
+                    carte.AddToClassList("cascade"); int d = 60 + 45 * k++;
+                    carte.schedule.Execute(() => carte.AddToClassList("vu")).StartingIn(d);
+                }
+            }
+            return racine;
+        }
+
+        /* ---------- en-tête : club, semaine, onglets, budget ---------- */
+        void Entete(VisualElement racine, Carriere C, Equipe u)
+        {
+            var j = Jeu.I; var S = C.S;
+            var ent = El(racine, "entete");
+            ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
+            var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
+            L(en, u.Name, "titre-2").style.marginBottom = 0;
+            var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
+            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + info.L, "tiny");
+
+            var nav = El(ent, "onglets");
+            int nl = S.Inbox.Count(m => !m.Read);
+            foreach (var (cle, _) in ONGLETS)
+            {
+                var b = B(nav, T("onglet." + cle), () => { if (cle != "home") j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle)))); }, "onglet");
+                if (cle == "home") b.AddToClassList("on");
+                if (cle == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
+            }
+            Sp(ent);
+            var bud = El(ent, "puce-kpi");
+            L(bud, T("u.bur.budget"), "tiny");
+            var bv = new Compteur("budget", S.Budget ?? 0, x => Carriere.Keur(Math.Round(x))); bv.AddToClassList("puce-v"); bud.Add(bv);
+            if ((S.Budget ?? 0) < 0) bv.AddToClassList("bad");
+            var rep = El(ent, "puce-kpi");
+            L(rep, T("u.bur.rep"), "tiny");
+            var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
+            B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 16;
+        }
+
+        /* ---------- bandeau : prochain match, tournoi en cours ou semaine ---------- */
+        void Bandeau(VisualElement ec, Carriere C, Equipe u)
+        {
+            var j = Jeu.I; var S = C.S;
+            var h = El(ec, "carte", "b-bandeau");
+            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
+            var m = C.UserMatch();
+            if (m != null)
+            {
+                var o = C.Team(m.A == S.User ? m.B : m.A);
+                var haut = El(h, "ligne");
+                var tg = El(haut, "col");
+                L(tg, (T("bur.prochain") + " · " + S.Event.Name + (S.Event.Lan ? " · LAN" : "")).ToUpperInvariant(), "b-surtitre");
+                L(tg, $"BO{BoActuel(S)} · {T("bur.cettesem")}", "mute", "petit");
+                Sp(haut);
+                L(haut, T("bur.maintenant"), "b-decompte", "chaud");
+
+                var vs = El(h, "b-vs");
+                Camp(vs, u, T("bur.niveausyn", ("n", C.M.TeamOvr(u)), ("s", C.M.TrioSyn(u))), Forme(S));
+                var mil = El(vs, "b-cote");
+                var od = WinOdds(C, u, o);
+                L(mil, T("bur.chances"), "tiny");
+                var ov = new Compteur("cote", od ?? 50, x => od == null ? "?" : Math.Round(x) + " %"); ov.AddToClassList("b-pct"); mil.Add(ov);
+                var bar = new Barre(od ?? 50, od == null ? new Color(1, 1, 1, .18f) : Dessin.Club); bar.AddToClassList("large"); mil.Add(bar);
+                L(mil, od == null ? T("bur.malconnu") : T("bur.estimation"), "tiny").style.marginTop = 8;
+                var e = EstTeam(C, o);
+                Camp(vs, o, T("bur.niveau", ("n", e == null ? "?" : e.ToString())), null);
+
+                var bas = El(h, "ligne"); bas.style.justifyContent = Justify.Center; bas.style.marginTop = 8;
+                B(bas, T("onglet.tac"), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet.tac")))), "btn", "g").style.marginRight = 12;
+                Go(bas, T("u.bur.simuler"));
+            }
+            else if (S.Event != null)
+            {
+                L(h, T("bur.compencours").ToUpperInvariant(), "b-surtitre");
+                L(h, S.Event.Name, "titre");
+                L(h, T("bur.elimine"), "mute");
+                var bas = El(h, "ligne"); bas.style.marginTop = 12; Go(bas, T("bur.suite"));
+            }
+            else
+            {
+                var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)); var n = NextInfo(S);
+                var haut = El(h, "ligne-haut");
+                var tg = El(haut, "col");
+                L(tg, (info.L + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
+                L(tg, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
+                L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
+                Sp(haut);
+                if (n != null)
+                {
+                    int wks = n.Value.w - S.Week;
+                    var cd = El(haut, "col"); cd.style.alignItems = Align.FlexEnd;
+                    L(cd, T("bur.coupenvoi"), "tiny");
+                    L(cd, wks == 0 ? T("bur.cettesemmaj") : T("bur.jmoins", ("n", wks * 7)), "b-decompte", wks == 0 ? "chaud" : "froid");
+                }
+                var bas = El(h, "ligne"); bas.style.marginTop = 18;
+                bas.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 64));
+                var f = El(bas, "col"); f.style.marginLeft = 16;
+                L(f, T("bur.forme"), "tiny"); f.Add(Forme(S));
+                Sp(bas);
+                Go(bas, T("bur.continuer"));
+            }
+        }
+
+        static int BoActuel(Partie S) => Coeur.Carriere.Carriere.BoFor(S.Event.Br, S.Event.Br.Rounds.Count - 1);
+
+        void Go(VisualElement p, string texte)
+        {
+            var j = Jeu.I;
+            var b = B(p, texte + "  →", () => { j.Avancer(); j.Afficher(new Bureau(), false); }, "go", "b-go");
+            b.schedule.Execute(() => b.Focus()).StartingIn(50);
+        }
+
+        static void Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
+        {
+            var c = El(vs, "b-camp");
+            c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 110));
+            L(c, t.Name, "b-equipe");
+            L(c, niveau, "tiny");
+            if (forme != null) { forme.style.marginTop = 8; c.Add(forme); }
+        }
+
+        static VisualElement Forme(Partie S)
+        {
+            var f = El("forme");
+            var l = (S.Form ?? new List<string>()).Take(5).ToList();
+            if (l.Count == 0) L(f, T("bur.aucunmatch"), "tiny");
+            foreach (var r in l) L(f, r, "fm", r == "V" ? "v" : "d");
+            return f;
+        }
+
+        /* ---------- À traiter (briefing de js/ecrans/base.js) ---------- */
+        void ATraiter(VisualElement col, Carriere C, Equipe u)
+        {
+            var S = C.S; var j = Jeu.I;
+            var c = El(col, "carte", "b-traiter");
+            var lst = Briefing(C, u);
+            var t = Titre(c, T("bur.atraiter")); L(t, lst.Count.ToString(), "b-cpt");
+            if (lst.Count == 0)
+            {
+                var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
+                return;
+            }
+            foreach (var x in lst)
+            {
+                var e = El(c, "b-tache");
+                e.style.borderLeftColor = x.couleur;
+                var w = El(e, "ligne");
+                var cat = L(w, MsgCatNom(x.cat), "b-cat"); cat.style.color = x.couleur;
+                L(w, MsgDeNom(x.de), "tiny").style.marginLeft = 8;
+                L(e, x.titre, "b-tt");
+                if (!string.IsNullOrEmpty(x.texte)) L(e, x.texte, "mute", "petit");
+                if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
+            }
+        }
+
+        struct Tache { public string de, cat, titre, texte; public Color couleur; public Action<VisualElement> boutons; }
+
+        List<Tache> Briefing(Carriere C, Equipe u)
+        {
+            var S = C.S; var j = Jeu.I; var o = new List<Tache>();
+            Action<VisualElement> bientot(string onglet) => bs => B(bs, T("bur.ouvrir") + " " + T("onglet." + onglet), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + onglet)))), "btn", "s");
+            if (u.Starters.Count < 3) o.Add(new Tache { de = "Coach", cat = "Urgent", couleur = Mauvais, titre = T("base.b.titulaire"), texte = T("base.b.titulaire.d"), boutons = bientot("tac") });
+            foreach (var id in u.Starters)
+            {
+                var p = C.Pl(id);
+                if (p.Fat > 70) o.Add(new Tache { de = "Préparateur", cat = "Fatigue", couleur = Moyen, titre = T("base.b.fatigue", ("j", p.Nom), ("n", Math.Round(p.Fat))), texte = T("base.b.fatigue.d"), boutons = bientot("train") });
+            }
+            var exp = u.Roster.Select(C.Pl).Where(p => p.Ct != null && p.Ct.End <= S.Season).ToList();
+            if (exp.Count == 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrat", couleur = Dessin.Club, titre = T("base.b.contrat", ("j", exp[0].Nom)), texte = T("base.b.contrat.d", ("s", Carriere.Keur(exp[0].Ct.Sal))), boutons = bientot("ctr") });
+            else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
+            foreach (var m in S.Inbox.Where(x => !x.Read || (x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr") && x.Act.Done != true)).Take(3))
+            {
+                var w = MsgWho(m); var mm = m;
+                Action<VisualElement> bt;
+                if (m.Act != null && m.Act.Type == "mgrCtr" && m.Act.Done != true) bt = bs =>
+                {
+                    B(bs, T("bur.prolonger", ("n", mm.Act.Dur)), () => { C.ContratRepondre(mm.Id, true); j.Sauver(); j.Afficher(new Bureau(), false); }, "btn", "s");
+                    var non = B(bs, refusArme == mm.Id ? T("bur.confirmer") : T("bur.refuser"), null, "btn", "g", "s", "rouge"); non.style.marginLeft = 8;
+                    non.clicked += () =>
+                    {
+                        if (refusArme != mm.Id) { refusArme = mm.Id; non.text = T("bur.confirmer"); return; }
+                        C.ContratRepondre(mm.Id, false); j.Sauver(); j.Afficher(new Bureau(), false);
+                    };
+                };
+                else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bientot("rec");
+                else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
+                o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = m.Title, texte = m.Body, boutons = bt });
+            }
+            return o.Take(5).ToList();
+        }
+
+        /* ---------- pouls de l'équipe ---------- */
+        static void Pouls(VisualElement col, Carriere C, Equipe u)
+        {
+            var c = El(col, "carte");
+            var t = Titre(c, T("bur.pouls"));
+            var k = El(c, "b-kpis");
+            var ro = u.Roster.Select(C.Pl).ToList();
+            Kp(k, "niveau", C.M.TeamOvr(u), T("bur.k.niveau"));
+            Kp(k, "syn", C.M.TrioSyn(u), T("bur.k.synergie"));
+            Kp(k, "moral", ro.Count > 0 ? ro.Average(p => p.Mor) : 0, T("bur.k.moral"));
+            Kp(k, "fatigue", ro.Count > 0 ? ro.Average(p => p.Fat) : 0, T("bur.k.fatigue"));
+            foreach (var id in u.Starters)
+            {
+                var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
+                var e = El(c, "b-joueur");
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 44));
+                var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
+                L(n, p.Nom, "gras");
+                L(n, ROLES.TryGetValue(r, out var rn) ? rn : r, "tiny");
+                var jb = El(e, "col"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
+                Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
+                Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
+                Note(e, MoteurMatch.Ovr(p, u.RoleDe(id)));
+            }
+        }
+
+        static void Kp(VisualElement k, string cle, double v, string l)
+        {
+            var e = El(k, "b-kp");
+            var c = new Compteur("k" + cle, v); c.AddToClassList("b-kp-v"); e.Add(c);
+            L(e, l, "tiny");
+        }
+
+        static void Jauge(VisualElement p, string l, string cle, double v, Color? c)
+        {
+            var e = El(p, "kv");
+            L(e, l, "kv-l");
+            e.Add(new Barre(v, c));
+            var n = new Compteur(cle, v); n.AddToClassList("kv-n"); e.Add(n);
+        }
+
+        /* ---------- classement de la région ---------- */
+        static void Classement(VisualElement col, Carriere C, Equipe u)
+        {
+            var S = C.S;
+            var rows = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
+            var rk = new Dictionary<string, int>(); for (int i = 0; i < rows.Count; i++) rk[rows[i].Id] = i + 1;
+            if (rkW != S.Week || rkS != S.Season) { rkPrev = rkCur ?? new Dictionary<string, int>(); rkCur = rk; rkW = S.Week; rkS = S.Season; }
+            var c = El(col, "carte");
+            Titre(c, T("bur.classement", ("r", Coeur.Carriere.Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+            int moi = rows.FindIndex(t => t.Id == S.User);
+            for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u);
+            if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u); }
+        }
+
+        static void Ligne(VisualElement c, Equipe t, int i, Equipe u)
+        {
+            var l = El(c, "b-rang"); if (t.Id == u.Id) l.AddToClassList("moi");
+            L(l, (i + 1).ToString(), "b-rn");
+            l.Add(new Ecusson(t.Col[0], t.Col[1], "", 22));
+            L(l, t.Name, "b-rnom");
+            int d = rkPrev.TryGetValue(t.Id, out var av) ? av - (i + 1) : 0;
+            L(l, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "", "b-mv", d > 0 ? "good" : "bad");
+            L(l, Coeur.Carriere.Carriere.NombreJs(t.Pts.Ss), "b-pts");
+        }
+
+        /* ---------- objectif du propriétaire (objCarte) ---------- */
+        static void Objectif(VisualElement col, Carriere C)
+        {
+            var S = C.S; var e = C.ObjEtat();
+            double conf = Math.Round(S.Board.Conf); double tr = conf - Math.Round(S.Board.C0 ?? conf);
+            var c = El(col, "carte"); c.style.marginTop = 16;
+            var t = Titre(c, T("bur.obj"));
+            var (cls, sym, txt) = e.Ok ? ("good", "✓", T("bur.obj.atteint")) : e.N > 0 ? (e.Risque ? "bad" : "warn", "◷", T("bur.obj.encours")) : ("bad", "✕", T("bur.obj.manque"));
+            L(t, sym + " " + txt, "tag", "etat-" + cls);
+            var r = El(c, "ligne-haut");
+            r.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais));
+            var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1;
+            L(d, S.Board.Obj.Text, "gras", "para");
+            L(d, e.Fait + (e.Ok ? "" : " · " + e.Txt), "tiny", "mute");
+            var tl = L(d, T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable")), "petit");
+            if (tr != 0) tl.AddToClassList(tr > 0 ? "good" : "bad");
+            tl.style.marginTop = 6;
+            if (e.Risque) L(d, e.Fin ? T("bur.risque.fin") : T("bur.risque.licencie"), "petit", "bad", "gras").style.marginTop = 4;
+            var fin = C.ContratFin();
+            if (S.Contrat != null) L(d, T("bur.contrat", ("s", Coeur.Carriere.Carriere.NombreJs(S.Contrat.Sal).Replace('.', ','))) + ", " + (fin <= S.Season ? T("bur.contrat.fin") : T("bur.contrat.jusqua", ("n", fin))), "tiny", "mute").style.marginTop = 4;
+            if (S.Troph.Count > 0) L(d, "★ " + T(S.Troph.Count > 1 ? "bur.titres" : "bur.titre", ("n", S.Troph.Count)), "petit").style.marginTop = 4;
+        }
+
+        /* ---------- actu et messages ---------- */
+        static void Actu(VisualElement ec, Carriere C)
+        {
+            var S = C.S; var j = Jeu.I;
+            var st = El(ec, "ligne"); st.style.marginTop = 24; st.style.marginBottom = 10;
+            L(st, T("bur.actu").ToUpperInvariant(), "b-surtitre");
+            Sp(st);
+            int nl = S.Inbox.Count(m => !m.Read);
+            B(st, T("bur.boite") + (nl > 0 ? " " + T("bur.nonlus", ("n", nl)) : ""), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet.msg")))), "lien");
+            var g = El(ec, "b-actus");
+            var lst = S.Inbox.Take(4).ToList();
+            if (lst.Count == 0) L(g, T("bur.aucunmsg"), "mute");
+            foreach (var m in lst)
+            {
+                var w = MsgWho(m); var mm = m;
+                var e = El(g, "carte", "b-actu");
+                if (!m.Read) e.AddToClassList("nl");
+                e.style.borderTopColor = w.couleur;
+                var h = El(e, "ligne");
+                var tg = L(h, MsgCatNom(w.cat), "b-cat"); tg.style.color = w.couleur;
+                Sp(h); L(h, T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
+                L(e, m.Title, "b-tt");
+                L(e, m.Body, "mute", "petit", "b-ab");
+                if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) L(e, T("bur.reponse"), "tag", "on").style.alignSelf = Align.FlexStart;
+                e.RegisterCallback<ClickEvent>(_ => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } });
+            }
+        }
+
+        static VisualElement Titre(VisualElement c, string texte)
+        {
+            var t = El(c, "ch");
+            L(t, texte, "ch-t");
+            Sp(t);
+            return t;
+        }
+
+        /* ---------- aides d'affichage de js/ecrans/base.js et messages.js ---------- */
+        static (int w, Semaine i)? NextInfo(Partie S)
+        {
+            for (int w = S.Week; w < Coeur.Carriere.Carriere.CAL.Length; w++) { var i = Coeur.Carriere.Carriere.Wk(w); if (i.Ev != null) return (w, i); }
+            return null;
+        }
+
+        static int Unc(Carriere C, string pid) => (int)Outils.RoundJs((100 - C.Know(pid)) / 100 * 9);
+
+        static int? EstTeam(Carriere C, Equipe t)
+        {
+            if (t.Starters.Count == 0 || t.Starters.Average(id => C.Know(id)) < 25) return null;
+            return (int)Outils.RoundJs(t.Starters.Average(id => { var p = C.Pl(id); return MoteurMatch.Ovr(p) + p.Nz[0] * Unc(C, id) * 1.5; }));
+        }
+
+        static int? WinOdds(Carriere C, Equipe u, Equipe o)
+        {
+            var e = EstTeam(C, o); if (e == null) return null;
+            double d = C.M.TeamOvr(u) + (C.M.TrioSyn(u) - 50) / 10.0 - e.Value;
+            return (int)Outils.RoundJs(Outils.Clamp(100 / (1 + MathsJs.Exp(-d / 4)), 3, 97));
+        }
+
+        static readonly Regex RX_COMP = new Regex("BUT|Open|Major|Mondial|s’impose|Qualif|tournoi|match", RegexOptions.IgnoreCase),
+            RX_MERC = new Regex("recrute|Transfert|quitte|académie|contrat", RegexOptions.IgnoreCase),
+            RX_FIN = new Regex("sponsor|budget|€", RegexOptions.IgnoreCase),
+            RX_EQ = new Regex("moral|fatigue|blessure|forme", RegexOptions.IgnoreCase);
+        static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff);
+
+        /// <summary>msgWho : qui écrit et dans quelle rubrique (valeurs internes en français, textes par msgCatNom / msgDeNom).</summary>
+        static (string de, Color couleur, string cat) MsgWho(Message m)
+        {
+            string t = m.Title + " " + m.Body;
+            if (m.Monde == true) return ("Rédaction", Mute, "Actu");
+            if (m.Act != null && m.Act.Type == "mgrCtr") return ("Propriétaire", Moyen, "Offre");
+            if (m.Act != null && m.Act.Type == "offer") return ("Directeur sportif", Dessin.Club, "Offre");
+            if (RX_COMP.IsMatch(m.Title)) return ("Analyste", Cyan, "Compétition");
+            if (RX_MERC.IsMatch(t)) return ("Directeur sportif", Dessin.Club, "Mercato");
+            if (RX_FIN.IsMatch(t)) return ("Manager commercial", Bon, "Finances");
+            if (RX_EQ.IsMatch(t)) return ("Préparateur", Moyen, "Équipe");
+            return ("Direction", Mute, "Info");
+        }
+
+        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info" };
+        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction" };
+        static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T("msg.cat." + k) : c).ToUpperInvariant();
+        static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T("msg.de." + k) : w;
+    }
+}
