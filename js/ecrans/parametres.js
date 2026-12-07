@@ -1,4 +1,4 @@
-/* RL Manager · Paramètres : son, musique, graphismes.
+/* RL Manager · Paramètres : son, musique, graphismes, crédits (js/ecrans/credits.js).
    Partie « ecrans » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
 /* paramètres : mêmes réglages dans le menu et dans la fenêtre ouverte par la roue dentée */
 /* Paramètres > Graphismes : dans le .exe, preload.js donne window.rlmExe (mode gardé au relancement) ; sinon plein écran du navigateur */
@@ -7,7 +7,8 @@ function setPlein(b){try{if(window.rlmExe)rlmExe.plein(b);else if(b)document.doc
 /* l'onglet suit le vrai mode (aussi après F11) : redessiné quand la taille de la fenêtre change */
 let optRz=0;const optSuit=()=>{clearTimeout(optRz);optRz=setTimeout(()=>{const o=$('[data-a="ecran"].on');if(o&&o.dataset.v!==(estPlein()?'plein':'fen'))optRf()},150)};
 window.addEventListener('resize',optSuit);document.addEventListener('fullscreenchange',optSuit);
-function optHtml(){const ot=UI.optT||'son',tabs=seg2('optT',[['son','Son'],['gfx','Graphismes']],ot);
+function optHtml(){const ot=UI.optT||'son',tabs=seg2('optT',[['son','Son'],['gfx','Graphismes'],['cred','Crédits']],ot);
+  if(ot==='cred')return tabs+credHtml();
   if(ot==='gfx')return `${tabs}<div><div class="small mute" style="margin-bottom:4px">Affichage</div>${seg2('ecran',[['fen','Fenêtré'],['plein','Plein écran']],estPlein()?'plein':'fen')}</div>
   <div class="tiny mute">${window.rlmExe?'Le jeu se relance dans le mode choisi. Raccourci : F11.':'Dans le navigateur, le plein écran n’est pas gardé au relancement : il l’est dans la version .exe.'}</div>`;
   return tabs+optSon()}

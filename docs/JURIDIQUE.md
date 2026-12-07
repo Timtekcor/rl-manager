@@ -23,7 +23,7 @@ Le dépôt GitHub est public, le jeu est en ligne sur GitHub Pages et le `.exe` 
 | J9 | **Polices Barlow et Chakra Petch** (`css/polices/`) | Licence SIL OFL 1.1 : le texte de la licence doit accompagner les fichiers | ✓ Fait : `css/polices/OFL-Barlow.txt`, `css/polices/OFL-ChakraPetch.txt` | ✓ Fait (#313, #314) |
 | J10 | **Three.js** (`lib/three/`) | Licence MIT : garder le texte | Déjà fait (`lib/three/LICENSE`) | Rien à faire |
 | J11 | **Musiques et voix** (`medias/`) | Licences | En règle : musiques CC0, voix générées avec un modèle sous licence Apache 2.0 (`medias/*/CREDITS.md`) | Rien à faire |
-| J12 | **Écran des crédits** | Bonne pratique et obligation de certaines licences | Écran « Crédits et licences » dans Paramètres | Production (P7) |
+| J12 | **Écran des crédits** | Bonne pratique et obligation de certaines licences | Écran « Crédits et licences » dans Paramètres › Crédits (`js/ecrans/credits.js`), textes des licences lisibles hors ligne. Le jeu ne charge plus les polices chez Google (aucune adresse IP envoyée à un tiers) | ✓ Fait (#320) |
 | J13 | **Commentaires et voix des vrais casters** | Droit d'auteur et voix de personnes réelles | Déjà refusé le 6 déc. : on écrit nos propres répliques ; l'import d'extraits audio par le joueur reste local | Règle permanente |
 | J14 | **Classification d'âge** | Steam génère les classifications régionales à partir de son questionnaire de contenu ; l'Allemagne exige une classification | À remplir à l'étape 6 (aucun contenu sensible prévu) | Étape 6 |
 | J15 | **Anciennes sauvegardes** | Une carrière créée avant la mise en conformité garde les vrais noms dans le navigateur du joueur | Ce sont ses données, jamais redistribuées par nous. Le jeu ne les recrée plus | Rien à faire |
