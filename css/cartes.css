@@ -196,6 +196,11 @@ body:has(.kx-live) #amis,body:has(.kx-open) #amis{display:none}
 .kx-cupr li{display:grid;grid-template-columns:2.2em 1fr;gap:8px;align-items:center;padding:4px 8px;border-radius:3px;background:#ffffff08;font-size:14px;color:var(--mute)}
 .kx-cupr li b{font:700 15px/1 'Chakra Petch';color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
 .kx-cupr li.on{background:#ffd54a1f;color:var(--ink)}.kx-cupr li.on b{color:#ffd54a}
+/* draft (étape 11) */
+.kx-dr{border-top-color:#3df5ff}.kx-drm{grid-template-columns:repeat(4,1fr)}
+.kx-draft .kx-grid{justify-content:center}
+.kx-dteam{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff1a}.kx-dteam .row{gap:8px;flex-wrap:wrap;margin-top:6px}
+.kx-dvide{width:104px;aspect-ratio:5/7;display:grid;place-items:center;border:1px dashed #ffffff33;border-radius:6px;color:var(--mute);font-size:13px;text-align:center}
 /* consignes pendant le match (étape 9) */
 .kx-tac{position:absolute;right:16px;bottom:68px;width:min(480px,calc(100vw - 32px));display:grid;gap:6px;padding:12px 14px;background:#0b0f18ee;border:1px solid #ffffff1f;border-left:3px solid #ffd54a;border-radius:4px;z-index:3;box-shadow:0 12px 32px #000a;animation:kxmonte .2s var(--e-entree,ease-out) both}
 @keyframes kxmonte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

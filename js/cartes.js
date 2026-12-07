@@ -244,9 +244,9 @@ function cDecode(txt){try{const s=String(txt||'').trim();if(!s.startsWith('RLMC1
   if(!Array.isArray(o.c)||o.c.length!==3||!o.c.every(x=>P.P[x[0]]&&(!x[1]||CSPE[x[1]])))return null;const sk={};CRK.forEach((r,i)=>{const b=P.ST[(o.s||[])[i]];sk[r]=b&&b.role===r?b.skill:4});
   const n=String(o.n||'Ami').slice(0,16);return {name:n,short:n.slice(0,4).toUpperCase(),col:['#3df5ff','#0b3a4a'],c:o.c.map(x=>({k:x[0],v:x[1]||''})),sk,sty:CSTY.some(y=>y[0]===o.y)?o.y:'mix',cn:(P.ST[(o.s||[])[0]]||{}).nat||null,ami:1}}catch(e){return null}}
 
-function cMatch(adv,mode,direct){const e=cEquipe();if(!e.ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
+function cMatch(adv,mode,direct,mien){if(!mien&&!cEquipe().ok){toast('Il faut 3 joueurs dans votre équipe.');CX.tab='equipe';render();return}
   const W={v:1,season:1,week:0,teams:{},players:{},staff:{},know:{},names:{},watch:[],inbox:[],nid:1,user:'cA'};
-  const A=cSideW(W,'cA',cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
+  const A=cSideW(W,'cA',mien||cMonSide()),B=cSideW(W,'cB',cAdvSide(adv));
   const m={W,A,B,adv,mode,feed:[],ev:null,speed:CX.speed||1,seed:cR(()=>Math.floor(rnd()*2147483646)+1)};m.ms=m.seed;cTacInit(m);
   const g=m.g=cMs(m,()=>cWith(W,()=>new Game(mkSide(A,{}),mkSide(B,{}))));CX.m=m;
   if(direct){m.direct=1;cMs(m,()=>{while(!g.done)g.step()});cFin();return}
@@ -285,12 +285,13 @@ function cFin(){const m=CX.m;if(!m||m.res)return;cancelAnimationFrame(m.raf);con
     else{CS.serie=0;if(CS.pal>0)CS.pal--;else if(d>0)msg.push('Point de contrôle : vous restez en '+cDivN(d).toLowerCase()+'.')}
     for(const x of CSEM)if(p0<x&&CS.sem.pts>=x)msg.push(`${x} points cette semaine : récompense ${x===CSEM[0]?'de base':'améliorée'} débloquée (donnée jeudi).`);
     if(win){const q0=CS.qual||0;CS.qual=Math.min(CQ.max,q0+CQ.gain);if(CS.qual>q0)msg.push(`+${CS.qual-q0} points de qualification pour la coupe du week-end (${CS.qual}/${CQ.prix}).`)}}
+  else if(m.mode==='draft'){const x=CS.draft;if(x&&x.etape==='jeu'){x.adv=null;if(win)x.v++;msg.push(win?(x.v>=CDR.n?'Draft remportée : 4 victoires sur 4 !':`Qualifié pour ${CDR.tours[x.v]}.`):`Éliminé en ${CDR.tours[x.v].toLowerCase()}.`);if(!win||x.v>=CDR.n)msg.push(...cDraftFin())}}
   else if(m.mode==='coupe'){const c=CS.cup;gain=win?250:80;if(c&&!c.fin){c[win?'v':'d']++;c.adv=null;c.essai=0;msg.push(`Coupe du week-end : ${c.v} V – ${c.d} D.`);if(c.v+c.d>=CQ.n)msg.push(...cCupFin())}}
   else gain=win?150:50;
   cTick();const tiers={};{const e=cEquipe(),tn={};for(const p of e.pp)if(p)tn[p.name]=p.tier==='rare'?'or':p.tier;for(const x of g.s[me].pl){const t=tn[x.p.name];if(t&&x.st.g)tiers[t]=(tiers[t]||0)+x.st.g}}
-  const xm=cXp(m.mode==='div'||m.mode==='coupe'?(win?120:60):(win?60:30),true);
+  const xm=cXp(m.mode==='div'||m.mode==='coupe'||m.mode==='draft'?(win?120:60):(win?60:30),true);
   msg.push(...cObjEv({mode:m.mode,win,sc,chT:cEquipe().chT,bt:tiers,serie:CS.serie,promo:CS.div<d}),...xm.msg);
-  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc,ami:m.mode!=='div'&&m.mode!=='coupe',direct:m.mode==='direct'?1:0,coupe:m.mode==='coupe'?1:0,d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
+  CS.cr+=gain;CS.hist.unshift({a:m.adv.name,sc,ami:m.mode==='ami'||m.mode==='direct',direct:m.mode==='direct'?1:0,coupe:m.mode==='coupe'?1:0,draft:m.mode==='draft'?1:0,d,ms:m.ms});if(CS.hist.length>12)CS.hist.length=12;
   m.res={win,sc,gain,msg,xp:xm.n,mvp:g.mvp?g.mvp.p.name:null,stats:g.s[me].pl.map(x=>({n:x.p.name,g:x.st.g,as:x.st.as,sv:x.st.sv,rt:x.rt}))};
   cSave();if(typeof elPublier==='function')elPublier(true);if(m.mode==='direct'&&typeof lvFermer==='function')lvFermer(true);CX.view='fin';render()}
 function cLoop(ts){const m=CX.m;if(UI.menu!=='multi'||CX.view!=='match'||!m){try{VOX.stop()}catch(e){}return}const cv=$('#cv');if(!cv)return;
@@ -437,12 +438,54 @@ function cVCoupe(){const t=cNow(),wk=cWk(t),c=CS.cup&&CS.cup.wk===wk?CS.cup:null
   return `<section class="kx-box kx-cup"><div class="ctag cy">Coupe du week-end</div>${corps}
   <p class="tiny mute" style="margin-top:12px">Du vendredi au lundi, ${CQ.n} matchs au plus, une coupe par week-end. Plus vous gagnez, plus les adversaires sont forts.</p>
   <ol class="kx-cupr" aria-label="Récompenses selon les victoires">${ech}</ol></section>`}
+/* ---------- draft (étape 11) ----------
+   On paie l'entrée, on choisit un joueur parmi 5 pour chaque poste (Attaque, Soutien, Défense) puis un entraîneur parmi 4,
+   et on joue jusqu'à 4 matchs à élimination contre des équipes de plus en plus fortes. L'équipe de draft disparaît à la fin :
+   ses cartes ne vont pas dans la collection. Récompense selon le nombre de victoires. */
+const CDR={prix:1500,n:4,tours:['Huitième de finale','Quart de finale','Demi-finale','Finale'],ordre:[1,0,2,'co'],ecart:[-5,-2,1,4],
+  rec:[[0,300,[]],[1,800,[]],[2,1500,['argent']],[3,2500,['or']],[4,4000,['premium']]]};
+const cDraftRec=v=>{const r=CDR.rec[Math.min(v,CDR.n)];return {v,cr:r[1],pk:r[2].slice()}};
+/* 5 joueurs du poste i (ou 4 entraîneurs), surtout Or, parfois une spéciale ; jamais deux fois le même joueur */
+function cDraftCh(x){const d=CS.draft,P=cPool(),pris=new Set(d.c.filter(Boolean).map(c=>c.k));return cR(()=>{const out=[];
+  if(x==='co'){const l=P.st.filter(s=>s.role==='coach'),fort=l.filter(s=>s.o>=70);for(let i=0;i<20&&out.length<4;i++){const s=pick(rnd()<.6&&fort.length?fort:l);if(!out.some(c=>c.k===s.k))out.push({t:'s',k:s.k,v:''})}return out}
+  const l=P.pl.filter(p=>CPOS[x].r.includes(p.role)&&!pris.has(p.k));
+  for(let i=0;i<40&&out.length<5;i++){const tr=cTire({argent:15,or:55,rare:30}),lo=TIERLO[tr],hi=TIERHI[tr],m=l.filter(p=>p.o>=lo&&p.o<=hi&&!out.some(c=>c.k===p.k));if(!m.length)continue;
+    const b=pick(m);let v='';if(rnd()<.1){const y=rnd();v=y<.7?'feu':y<.95||b.o<82?'mondial':'legende'}out.push({t:'p',k:b.k,v})}return out})}
+function cDraftSide(){const d=CS.draft,ps=d.c.map(cP),co=d.co&&cS(d.co),cn=co?co.nat:null;
+  return {name:(PROF.ps||'Draft').slice(0,16),short:(PROF.ps||'DRFT').slice(0,4).toUpperCase(),col:['#ffb21f','#5a2a00'],ps,sk:{coach:co?co.skill:8,assistant:12,analyst:12,psy:12},sty:CS.sty,cn}}
+function cDraftEntrer(){if(CS.draft&&CS.draft.etape!=='fin'){cDraftModal();return}if(CS.cr<CDR.prix){toast(`Il faut ${CDR.prix.toLocaleString('fr-FR')} crédits pour entrer dans la draft.`);return}
+  CS.cr-=CDR.prix;CS.draft={etape:'choix',n:0,c:[null,null,null],co:null,v:0,adv:null};CS.draft.ch=cDraftCh(CDR.ordre[0]);cSave();cDraftModal()}
+function cDraftPrendre(j){const d=CS.draft;if(!d||d.etape!=='choix'||!d.ch[j])return;const x=CDR.ordre[d.n];if(x==='co')d.co=d.ch[j];else d.c[x]=d.ch[j];d.n++;
+  if(d.n>=CDR.ordre.length){d.etape='jeu';d.ch=[];cSave();modal('');render();toast('Équipe de draft prête : place au huitième de finale !');return}
+  d.ch=cDraftCh(CDR.ordre[d.n]);cSave();cDraftModal()}
+function cDraftModal(){const d=CS.draft;if(!d||d.etape!=='choix')return;const x=CDR.ordre[d.n],co=x==='co',cn=co?null:(d.co?cS(d.co).nat:null);
+  const prev=c=>{if(co)return '';const q=d.c.map(y=>y?cP(y):null);q[x]=cP(c);const v=cChimie(q,cn)[x].v;return `<div class="kx-pos">${cDia(v)}</div>`};
+  const deja=[1,0,2].map(i=>d.c[i]?carteHtml(d.c[i],'s'):`<div class="kx-dvide">${CPOS[i].n}</div>`).join('')+(d.co?carteHtml(d.co,'s'):'<div class="kx-dvide">Entraîneur</div>');
+  modal(`<div class="kx-choix kx-draft"><div class="row" style="justify-content:space-between"><h2>Draft · ${co?'Entraîneur':CPOS[x].n} <span class="small mute">choix ${d.n+1}/${CDR.ordre.length}${co?'':' ('+CPOS[x].r.join(', ')+')'}</span></h2><button class="btn g s" data-a="close">Plus tard</button></div>
+  <p class="small mute">${co?'L’entraîneur donne +1 de chimie aux joueurs de son pays et renforce toute l’équipe.':'Choisissez un joueur : il joue à ce poste. Les losanges montrent sa chimie avec votre équipe actuelle.'}</p>
+  <div class="kx-grid">${d.ch.map((c,j)=>`<div class="kx-gc">${carteHtml(c,'m',`data-x="dpick" data-v="${j}" role="button" tabindex="0"`)}${prev(c)}</div>`).join('')}</div>
+  <div class="kx-dteam"><span class="tiny mute">Votre équipe</span><div class="row">${deja}</div></div></div>`)}
+function cDraftAdv(){const d=CS.draft;if(!d||d.etape!=='jeu')return null;if(!d.adv){const no=Math.round(avg(d.c.map(c=>cP(c).o))),tg=no+CDR.ecart[d.v];d.adv=cAdv(clamp(Math.round(10-(tg-56)/3.6),0,10));cSave()}return d.adv}
+function cDraftFin(){const d=CS.draft;if(!d||d.etape==='fin')return [];const r=cDraftRec(d.v);d.etape='fin';d.rec=r;CS.cr+=r.cr;CS.sac.push(...r.pk);
+  return [`Draft terminée : ${d.v} victoire${d.v>1?'s':''}, ${cCupTxt(r)}${r.pk.length?' (packs dans l’onglet Packs)':''}.`]}
+function cVDraft(){const d=CS.draft,ech=CDR.rec.map(([v,cr,pk])=>`<li class="${d&&d.etape!=='choix'&&d.v>=v&&(d.etape==='fin'||v<=d.v)?'on':''}"><b>${v}</b><span>${cCupTxt({cr,pk})}</span></li>`).join('');let corps;
+  if(d&&d.etape==='jeu'){const a=cDraftAdv(),as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o))),me=cDraftSide(),ch=cChimie(me.ps,me.cn);
+    corps=`<h2>${CDR.tours[d.v]} <span class="small mute">${d.v} victoire${d.v>1?'s':''}</span></h2>
+    <div class="kx-cupm kx-drm">${CDR.tours.map((t,i)=>`<i class="${i<d.v?'v':''}" title="${t}"></i>`).join('')}</div>
+    <div class="kx-adv">${[1,0,2].map(i=>carteHtml(d.c[i],'s')).join('')}</div>
+    <div class="kx-vs"><div><div class="tiny mute">Draft</div><b class="d">${Math.round(avg(me.ps.map(p=>p.o)))}</b><span class="tiny mute">chimie ${cChTot(ch)}/9</span></div><span class="kx-vsx">VS</span><div><div class="tiny mute">${esc(a.name)}</div><b class="d">${an}</b><span class="tiny mute">${esc(CSTY.find(x=>x[0]===a.sty)[1])}</span></div></div>
+    <div class="row"><button class="go" data-x="draft" data-v="jouer">${ic('play',18)} Jouer ${CDR.tours[d.v].toLowerCase()}</button><button class="btn g" data-x="draft" data-v="direct">Résultat direct</button></div>`}
+  else if(d&&d.etape==='choix')corps=`<h2>Draft en cours <span class="small mute">choix ${d.n+1}/${CDR.ordre.length}</span></h2><button class="go" data-x="draft" data-v="entrer">${ic('swap',18)} Reprendre la draft</button>`;
+  else corps=`${d&&d.etape==='fin'?`<h2>Draft terminée : ${d.v} victoire${d.v>1?'s':''}</h2><p class="small">${ic('star',16)} Récompense reçue : <b>${cCupTxt(d.rec)}</b>.</p>`:'<h2>Une équipe d’un soir</h2>'}
+    <p class="small mute">Choisissez un joueur parmi 5 pour chaque poste et un entraîneur parmi 4, puis jouez jusqu’à 4 matchs à élimination. L’équipe de draft disparaît à la fin : vos cartes ne bougent pas.</p>
+    <button class="go" data-x="draft" data-v="entrer">${ic('swap',18)} ${d?'Nouvelle draft':'Entrer dans la draft'} (${CDR.prix.toLocaleString('fr-FR')} cr)</button>`;
+  return `<section class="kx-box kx-cup kx-dr"><div class="ctag cy">Draft</div>${corps}<ol class="kx-cupr" aria-label="Récompenses selon les victoires" style="margin-top:12px">${ech}</ol></section>`}
 function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(typeof elJouer==='function')elJouer();const a=CS.adv,as=cAdvSide(a),an=Math.round(avg(as.ps.map(p=>p.o)));
   const d=CS.div,pal=d>0?[...Array(CPAL)].map((_,i)=>`<span class="kx-pal${i<=CS.pal?' on':''}${i===0?' cp':''}" title="${i===0?'Point de contrôle':'Palier '+(i+1)}">${i===0?ic('lock',13):''}</span>`).join('')+`<span class="kx-pal up" title="Montée">${ic('arrow',14)}</span>`:'';
   const wk=cWk(cNow()),nx=CWK0+(wk+1)*CWKMS,rest=nx-cNow(),rj=Math.floor(rest/864e5),rh=Math.floor(rest%864e5/36e5),sw=wk-CS.sais*CSAIS+1;
   const rb=cRecDe(d,false),rt=cRecDe(d,true),rtxt=r=>`${r.cr.toLocaleString('fr-FR')} cr + ${r.pk.map(x=>cPk(x).n).join(' + ')}`,pts=CS.sem.pts;
   const recs=CS.recs.length?`<div class="kx-recs">${ic('star',18)} <div><b>Récompenses de la semaine prêtes</b><span class="small">${CS.recs.map(r=>`${cDivN(r.d)} · ${r.top?'améliorée':'de base'}`).join(' ; ')}</span></div><button class="go s" data-x="recup">Récupérer</button></div>`:'';
-  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?` <span class="mute">(${h.direct?'en direct':'ami'})</span>`:h.coupe?' <span class="mute">(coupe)</span>':` <span class="mute">(${h.d>0?'div. '+h.d:'Élite'})</span>`}</li>`).join('');
+  const hist=CS.hist.map(h=>`<li><span class="${h.sc[0]>h.sc[1]?'good':'bad'}">${h.sc[0]>h.sc[1]?'V':'D'} ${h.sc[0]}–${h.sc[1]}</span> contre ${esc(h.a)}${h.ami?` <span class="mute">(${h.direct?'en direct':'ami'})</span>`:h.coupe?' <span class="mute">(coupe)</span>':h.draft?' <span class="mute">(draft)</span>':` <span class="mute">(${h.d>0?'div. '+h.d:'Élite'})</span>`}</li>`).join('');
   return `<div class="kx-jouer"><section class="kx-box">${recs}<div class="ctag cy">Divisions · saison ${CS.sais-(CS.sais0||CS.sais)+1}, semaine ${sw}/${CSAIS}</div><h2>${cDivN(d)}${d>0?` <span class="small mute">palier ${CS.pal+1}/${CPAL}</span>`:` <span class="small mute">${CS.pal} points</span>`}</h2>
   ${d>0?`<div class="kx-pals" aria-label="Palier ${CS.pal+1} sur ${CPAL}">${pal}</div>`:''}
   <p class="small mute">Victoire : +1 palier, +2 à partir de la 3e victoire de suite${CS.serie>=2?` <b class="good">(série en cours : ${CS.serie})</b>`:''}. Défaite : −1 palier. Le début de chaque division est un point de contrôle : pas de descente pendant la saison.</p>
@@ -454,7 +497,7 @@ function cVJouer(){const e=cEquipe();if(!CS.adv)CS.adv=cAdv(CS.div),cSave();if(t
   <div class="row"><button class="go" data-x="jouer" data-v="div">${ic('play',18)} Jouer le match en 3D</button><button class="btn g" data-x="jouer" data-v="divd">Résultat direct</button></div>
   ${typeof elEtatTxt==='function'?`<p class="tiny kx-elst ${EL.etat}">${elEtatTxt()}</p>`:''}
   <p class="tiny mute">Chaque match : victoire ${(300+(10-CS.div)*70).toLocaleString('fr-FR')} cr · défaite ${(120+(10-CS.div)*20).toLocaleString('fr-FR')} cr · montée de division : un pack offert.</p></section>
-  ${cVCoupe()}
+  ${cVCoupe()}${cVDraft()}
   <section class="kx-box"><div class="ctag cy">Défi entre amis</div><h2>Affrontez l’équipe d’un ami</h2>
   <p class="small mute">Envoyez votre code d’équipe à un ami ; collez le sien pour jouer contre son équipe (elle est dirigée par l’ordinateur).</p>
   <div class="row"><button class="btn" data-x="code">${ic('link',16)} Copier mon code d’équipe</button></div>
@@ -522,6 +565,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-x]');if(!
     cam:()=>{G3.cam3=v;G3.camHold=0;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     vitesse:()=>{if(CX.m){CX.m.speed=CX.speed=+v}el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
     finir:()=>cFin(),
+    draft:()=>{if(v==='entrer')cDraftEntrer();else{const a=cDraftAdv();if(!a){render();return}SND.init();cMatch(a,'draft',v==='direct',cDraftSide())}},
+    dpick:()=>cDraftPrendre(+v),
     coupe:()=>{if(v==='entrer')cCupEntrer();else{cTick();const a=cCupAdv();if(!a){render();return}SND.init();cMatch(a,'coupe',v==='direct')}},
     tacp:()=>cTacOuvre(),
     cons:()=>{const k=el.dataset.k;cConsigne(CX.m,k,k==='demo'?+v:v)},
@@ -544,4 +589,4 @@ document.addEventListener('keydown',e=>{if(UI.menu!=='multi'||$('#modal').innerH
     if(e.key==='t'||e.key==='T'){e.preventDefault();cTacOuvre();return}
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=CPLAN.findIndex(x=>x[0]===m.vis.plan)+(e.key==='ArrowRight'?1:-1);if(CPLAN[i]){cConsigne(m,'plan',CPLAN[i][0]);toast('Plan de jeu : '+CPLAN[i][1].toLowerCase()+'.')}return}}
   if(CX.view==='hub'&&!CX.open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^[1-6]$/.test(e.key)){CX.tab=['equipe','packs','defis','collec','jouer','obj'][+e.key-1];render()}},true);
-window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,consigne:cConsigne,coupe:{CQ,CCUP,rec:cCupRec,ouverte:cCupOuv},plans:CPLAN,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};
+window.CARTES={get CS(){return cLoad()},pool:cPool,ouvrir:cOpen,equipe:cEquipe,auto:cAuto,adv:cAdv,code:cCode,decode:cDecode,match:cMatch,carte:cP,simule:cSimule,live:cMatchLive,consigne:cConsigne,coupe:{CQ,CCUP,rec:cCupRec,ouverte:cCupOuv},draft:{CDR,rec:cDraftRec},plans:CPLAN,tick:cTick,objEv:cObjEv,xp:cXp,defis:CDEF,defAuto:cDefAuto,recup:cRecup,monSide:cMonSide,advSide:cAdvSide};

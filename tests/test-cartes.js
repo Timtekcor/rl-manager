@@ -335,6 +335,35 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       if (!r.ferm.fin || r.ferm.cr !== r.ferm.attendu) throw new Error('fermeture de la coupe : récompense non donnée ' + JSON.stringify(r.ferm));
       if (!r.leg) throw new Error('le pack Légende ne donne pas de Légende');
     });
+    await etape('Draft : 4 choix, matchs à élimination, récompense, la collection ne bouge pas', async () => {
+      await page.evaluate(() => { const CS = CARTES.CS; CS.draft = null; CS.cr += 1500; UI.menu = 'multi'; CX.tab = 'jouer'; CX.view = 'hub'; CX.m = null; render(); });
+      const avant = await page.evaluate(() => ({col: CARTES.CS.col.length, cr: CARTES.CS.cr, sac: CARTES.CS.sac.length, nv: CARTES.CS.passe.nv}));
+      await page.evaluate(() => { CARTES.CS.passe.nv = 30; });
+      await page.click('[data-x=draft][data-v=entrer]');
+      const choix = [];
+      for (let i = 0; i < 4; i++) {
+        await page.waitForSelector('#modal [data-x=dpick]');
+        choix.push(await page.evaluate(() => ({n: document.querySelectorAll('#modal [data-x=dpick]').length, ks: CARTES.CS.draft.ch.map(c => c.t + c.k)})));
+        await page.evaluate(() => document.querySelector('#modal [data-x=dpick][data-v="0"]').click());
+      }
+      const r = await page.evaluate(() => {
+        const CS = CARTES.CS, d = CS.draft, out = {etape: d.etape, modal: !!document.querySelector('#modal').innerHTML, c: d.c.map(c => c && c.k), co: !!d.co};
+        const btn = v => document.querySelector(`[data-x=draft][data-v=${v}]`); let gains = 0, tours = 0;
+        out.cr0 = CS.cr;
+        while (CS.draft.etape === 'jeu' && tours < 6) { btn('direct').click(); gains += CX.m.res.gain; tours++; CX.view = 'hub'; CX.m = null; render(); }
+        out.tours = tours; out.v = CS.draft.v; out.fin = CS.draft.etape; out.gain = CS.cr - out.cr0 - gains; out.attendu = CARTES.draft.rec(CS.draft.v);
+        out.hist = CS.hist[0].draft === 1; out.texte = /Draft terminée/.test(document.querySelector('.kx-dr').textContent);
+        return out;
+      });
+      const apres = await page.evaluate(nv => { const CS = CARTES.CS; const o = {col: CS.col.length, sac: CS.sac.slice(-3)}; CS.passe.nv = nv; CS.draft = null; cSave(); render(); return o; }, avant.nv);
+      if (choix.map(x => x.n).join() !== '5,5,5,4') throw new Error('nombre de choix de la draft faux : ' + JSON.stringify(choix.map(x => x.n)));
+      if (choix.slice(0, 3).some(x => new Set(x.ks).size !== x.ks.length)) throw new Error('un même joueur proposé deux fois');
+      if (r.etape !== 'jeu' || r.modal || r.c.some(k => !k) || !r.co) throw new Error('équipe de draft incomplète : ' + JSON.stringify(r));
+      if (r.cr0 !== avant.cr - 1500) throw new Error('entrée de la draft non payée');
+      if (r.fin !== 'fin' || r.tours !== Math.min(4, r.v + 1) || !r.hist || !r.texte) throw new Error('élimination fausse : ' + JSON.stringify(r));
+      if (r.gain !== r.attendu.cr) throw new Error('récompense de la draft fausse : ' + JSON.stringify(r));
+      if (apres.col !== avant.col) throw new Error('les cartes de la draft sont entrées dans la collection');
+    });
     await etape('Mêmes équipes + même graine = même match', async () => {
       const r = await page.evaluate(() => {
         const a = CARTES.monSide(), b = CARTES.advSide(CARTES.adv(5)), s0 = seed;
