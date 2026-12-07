@@ -567,3 +567,9 @@ main.enter>:not(.sous):not(.touches),main.enter .rg>*{animation:glisse var(--d-p
 .obj-risk{display:flex;align-items:center;gap:5px;font-weight:600}
 /* filet d'erreurs (#210) */
 .toast.err{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:max-content;max-width:min(92vw,640px);border:1px solid var(--warn);border-left-width:4px;z-index:60}
+/* installations (#236) */
+.inst-pips i{width:14px;height:6px}
+.inst-eff{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.inst-eff>div{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.inst-eff b{font-size:15px}
+.inst [aria-disabled="true"]{opacity:.6;cursor:not-allowed}
