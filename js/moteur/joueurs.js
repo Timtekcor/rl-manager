@@ -1,5 +1,10 @@
 /* RL Manager · Attributs, rôles et notes des joueurs ; titulaires, note d’équipe et synergie du trio. Zone « majeur ».
    Partie « moteur » : voir docs/ORGANISATION.md. Scripts classiques chargés dans l'ordre par index.html. */
+/* Branchement du moteur (#265) : le moteur ne lit jamais la partie en cours (S). Celui qui l'utilise le branche :
+   MOTEUR.joueur(t) → null pour une équipe de l'ordinateur, sinon {coach, picks} pour l'équipe du joueur (niveau de son entraîneur,
+   ses compos 2c2 / 1c1) ; MOTEUR.apresSerie(ta, tb, aWon) → effets d'une série sur la partie (forme, connaissance de l'adversaire).
+   La carrière les branche dans js/carriere/donnees.js ; sans branchement, toutes les équipes sont jouées par l'ordinateur. */
+const MOTEUR={joueur:null,apresSerie:null};
 /* ---------- data ---------- */
 const ATTR=[['aer','Contrôle aérien','m'],['dri','Dribble','m'],['tir','Frappe','m'],['kic','Kickoff','m'],['vit','Vitesse d’exécution','m'],['fla','Mécaniques avancées','m'],
 ['rot','Rotation','j'],['bst','Gestion du boost','j'],['lec','Lecture du jeu','j'],['pas','Passes','j'],['def','Défense','j'],['dem','Démos','j'],
@@ -16,6 +21,6 @@ function ovr(p,role){const rw=ROLES[role||p.role].w;let s=0,w=0;for(const k of A
    Un palier d'amélioration monte tous les attributs ensemble, donc les 3 stats montent d'autant (+2 chacune). */
 const STATS=[['off','Offensif',{tir:3,pas:2,sgf:2,dem:1,com:1}],['def','Défensif',{def:3,rot:3,lec:2,bst:1,cst:1,ada:1}],['mec','Mécanique',{aer:3,dri:2,vit:2,fla:1,kic:1}]];
 function stats3(p,role){const raw=STATS.map(([,,w])=>{let s=0,t=0;for(const k in w){s+=p.a[k]*w[k];t+=w[k]}return s/t*5.2-2});const d=ovr(p,role)-avg(raw);return raw.map(v=>Math.round(clamp(v+d,1,99)))}
-function fixStarters(t){t.starters=t.starters.filter(id=>t.roster.includes(id));if(t.id!==S.user||t.starters.length<3){const rest=t.roster.filter(id=>!t.starters.includes(id)).sort((a,b)=>ovr(pl(b))-ovr(pl(a)));if(t.id!==S.user)t.starters=t.roster.slice().sort((a,b)=>ovr(pl(b))-ovr(pl(a))).slice(0,3);else while(t.starters.length<3&&rest.length)t.starters.push(rest.shift())}}
+function fixStarters(t){t.starters=t.starters.filter(id=>t.roster.includes(id));const J=MOTEUR.joueur&&MOTEUR.joueur(t);if(!J||t.starters.length<3){const rest=t.roster.filter(id=>!t.starters.includes(id)).sort((a,b)=>ovr(pl(b))-ovr(pl(a)));if(!J)t.starters=t.roster.slice().sort((a,b)=>ovr(pl(b))-ovr(pl(a))).slice(0,3);else while(t.starters.length<3&&rest.length)t.starters.push(rest.shift())}}
 const teamOvr=t=>Math.round(avg(t.starters.map(id=>ovr(pl(id),t.role[id]))));
 function trioSyn(t){const ids=t.starters;if(ids.length<3)return 0;const pr=[[0,1],[0,2],[1,2]].map(([i,j])=>pl(ids[i]).chem[ids[j]]??15);const roles=ids.map(id=>t.role[id]||pl(id).role);const d=new Set(roles).size;let s=avg(pr)*.75+(d===3?12:d===2?4:-10)+avg(ids.map(id=>pl(id).a.com))*1.1;if(!roles.includes('AN')&&!roles.includes('PO'))s-=7;return Math.round(clamp(s,0,100))}
