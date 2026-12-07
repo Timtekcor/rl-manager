@@ -11,7 +11,7 @@ Le jeu porté sur Unity selon `docs/MIGRATION-UNITY.md`. La version navigateur (
 ## Tests du cœur (sans Unity)
 
 - `Assets/Jeu/Coeur/` : assembly `Kickdrive.Coeur`, sans `UnityEngine`. Déjà là : le hasard du jeu (`Commun/Hasard.cs`) et `MathsJs.Exp`, qui donne les mêmes bits que `Math.exp` de JavaScript (un seul bit d'écart change un tirage, donc tout un match).
-- `Tests/Reference/` : résultats de la version navigateur, écrits par `node outils/exporter-reference.js` (graines 11, 4242 et 987654 : 3 × 334 manches avec leurs équipes, scores et empreintes des événements ; plus le hasard et `Math.exp`). Porte de U1 : le moteur C# retrouve ces manches. Les références de saison viendront avec U2.
+- `Tests/Reference/` : résultats de la version navigateur, écrits par `node outils/exporter-reference.js` (graines 11, 4242 et 987654 : 3 × 334 manches avec leurs équipes, scores et empreintes des événements ; plus le hasard et `Math.exp`). Porte de U1 : le moteur C# (`Coeur/Moteur/`) retrouve ces manches, testé par `MoteurTests`. Les références de saison viendront avec U2.
 - Lancer depuis `unity/` : `dotnet test Tests/Coeur.Tests` (SDK .NET 8). La CI « Cœur Unity » le lance sur chaque PR qui touche `unity/`, `js/moteur/`, `js/commun/` ou `outils/`, et vérifie que textes et références sont à jour.
 
 ## Créer le projet (Tim, une seule fois)

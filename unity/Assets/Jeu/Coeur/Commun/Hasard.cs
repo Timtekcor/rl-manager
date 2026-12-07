@@ -37,6 +37,13 @@ namespace Kickdrive.Coeur.Commun
 
         public static double Sig(double x) => 1 / (1 + MathsJs.Exp(-x));
 
+        /// <summary>Math.round de JavaScript : arrondi vers le haut à 0,5 (Math.Round de C# arrondit au pair).</summary>
+        public static double RoundJs(double x)
+        {
+            double f = Math.Floor(x);
+            return x - f >= 0.5 ? f + 1 : f;
+        }
+
         /// <summary>avg(a) : somme de gauche à droite puis division, 0 pour une liste vide.</summary>
         public static double Avg(IEnumerable<double> valeurs)
         {
