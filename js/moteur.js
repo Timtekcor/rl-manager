@@ -7,7 +7,7 @@ function pickW(arr,w){const tot=arr.reduce((s,x)=>s+(w[x.role]||1),0);let r=rnd(
    jouent, sauf si ctx.picks[t.id] donne la liste. FMT règle ce qui change avec moins de joueurs sur le terrain. */
 /* Démos (ticket #242) : ~2,5 par équipe et par manche en 3c3, comme en RLCS ; le réglage « Démos » de la tactique reste un vrai choix. */
 const DEMO_R=[.04,.09,.17],DEMO_K=.95,DEMO_P=.85,DEMO_DUR=1.5;
-const STAT_CADRE=.42,STAT_AST=[.8,.5];
+const SAVE_W={AN:2,PO:1.5,PM:1.2,FI:1,EL:1},STAT_CADRE=.42,STAT_AST=[.8,.5];
 const FMT={3:{trou:.07,dur:1,ecart:8},2:{trou:.07,dur:1.05,ecart:7},1:{trou:.07,dur:1.12,ecart:6}};
 function lineup(t,n,ctx){const pk=(ctx.picks&&ctx.picks[t.id])||(t.id===S.user&&n<3&&S.picks&&S.picks[n]);if(pk&&pk.length===n&&pk.every(id=>t.roster.includes(id)))return pk.slice();
   return n>=3?t.starters.slice(0,3):t.starters.slice().sort((a,b)=>ovr(pl(b),t.role[b])-ovr(pl(a),t.role[a])).slice(0,n)}
@@ -94,6 +94,8 @@ class Game{
     const open=kind!=='long'&&(!alD.length||rnd()<pDC);
     const sk=aerial?sh.a.aer*.6+sh.a.fla*.2+sh.a.tir*.2:sh.a.tir*.6+sh.a.dri*.15+sh.a.sgf*.25;
     const kp=alD.length?alD.reduce((m,x)=>x.a.def+x.a.lec*.5>m.a.def+m.a.lec*.5?x:m,alD[0]):null;
+    /* kp = la qualité de la défense (meilleur défenseur) ; l'arrêt revient au joueur placé, tiré selon le rôle et la défense (ticket #246). */
+    const gard=()=>{if(alD.length<2)return kp;const w=alD.map(x=>(SAVE_W[x.role]||1)*x.a.def*(x===kp?1.2:1));let r=this.vr()*w.reduce((s,v)=>s+v,0);for(let i=0;i<alD.length;i++){r-=w[i];if(r<=0)return alD[i]}return kp};
     let pg;if(open||!kp)pg=clamp(.55*Math.exp((sk-10)/12),.3,.85);else{const kv=kp.a.def*.5+kp.a.lec*.3+kp.a.rot*.2-(kp.boost<10?1:0);pg=clamp(xg*Math.exp((sk-kv)/14),.02,.85)}
     sh.st.sc+=15;ev.side=ai;ev.act=sh;
     /* Stats façon RL (ticket #240) : un tir n'est compté que s'il est cadré (but ou arrêt), un arrêt seulement si le ballon allait entrer,
@@ -107,10 +109,10 @@ class Game{
     }else{
       ev.kind='save';
       const cadre=kp&&!open&&rnd()<(kind==='long'?STAT_CADRE*.6:STAT_CADRE);ev.cadre=!!cadre;
-      if(cadre){kp.st.sv++;kp.st.sc+=50;sh.st.sh++;this.shots[ai]++;ev.txt=pick([`Arrêt de ${kp.p.name} devant ${sh.p.name}`,`${kp.p.name} sort le tir de ${sh.p.name}`,`Parade de ${kp.p.name}`]);ev.keeper=kp}
-      else if(kp&&!open&&kind!=='long'&&rnd()<.5){kp.st.sc+=15;ev.txt=pick([`${kp.p.name} contre la frappe de ${sh.p.name}`,`Tir de ${sh.p.name} contré par ${kp.p.name}`]);ev.keeper=kp;ev.contre=true}
+      if(cadre){const g=gard();g.st.sv++;g.st.sc+=50;sh.st.sh++;this.shots[ai]++;ev.txt=pick([`Arrêt de ${g.p.name} devant ${sh.p.name}`,`${g.p.name} sort le tir de ${sh.p.name}`,`Parade de ${g.p.name}`]);ev.keeper=g}
+      else if(kp&&!open&&kind!=='long'&&rnd()<.5){const g=gard();g.st.sc+=15;ev.txt=pick([`${g.p.name} contre la frappe de ${sh.p.name}`,`Tir de ${sh.p.name} contré par ${g.p.name}`]);ev.keeper=g;ev.contre=true}
       else ev.txt=`${sh.p.name} manque le cadre`;
-      if(kind==='long')ev.txt=`${sh.p.name} tente sa chance de loin, `+(cadre?`${kp.p.name} capte`:'à côté');
+      if(kind==='long')ev.txt=`${sh.p.name} tente sa chance de loin, `+(cadre?`${ev.keeper.p.name} capte`:'à côté');
       if(rnd()<.22){this.z=2;ev.txt+=', le rebond reste chaud'}else{this.poss=1-ai;this.z=rnd()<.5?0:1;this.lt=[null,null]}
       ev.sub=cadre?(aerial?'airsave':pg>.42?'bigsave':pick(['save','block'])):ev.contre?'block':'miss';ev.shooter=sh;ev.reb=this.z===2&&this.poss===ai;ev.xg=pg;ev.long=kind==='long';ev.aer=aerial;
     }

@@ -49,6 +49,9 @@ const VEH=[{n:'Octavo',t:'Polyvalente',d:'Équilibrée, nez plongeant : frappe e
   {n:'Spectre',t:'Aérienne',d:'Roues avant à nu, gros aileron : jeu aérien et mécaniques.',prix:14000,b:{aer:1,fla:1}}];
 const vehBonus=(p,k)=>p.vh!=null&&VEH[p.vh]?VEH[p.vh].b[k]||0:0;
 const SPONS=rep=>Math.round((500+rep*rep*.9)*.7),FRAIS=rep=>Math.round(400+rep*22);
+/* Aide de la ligue (ticket #244) : part fixe des droits de diffusion versée chaque semaine aux petits clubs, nulle à partir de 75 de réputation.
+   Sans elle, sous ~30 de réputation les frais dépassent les sponsors et un petit club coule même bien géré. rep 20 : 660 €/sem., rep 50 : 300 €/sem. */
+const AIDE=rep=>Math.round(Math.max(0,900-rep*12));
 function upgApply(p,role){const t=ovr(p,role)+UPG.note,m=meanA(p);while(ovr(p,role)<t&&AK.some(k=>p.a[k]<20))for(const k of AK)p.a[k]=Math.min(20,p.a[k]+.05);p.pot=clamp(p.pot+meanA(p)-m,1,20)}
 const STAFFR={coach:'Entraîneur principal',assistant:'Entraîneur assistant',analyst:'Analyste',psy:'Psychologue',scout:'Recruteur'};
 const SYL1=['Zen','Vat','Kai','Rix','Mon','Atow','Joy','Fly','Nyx','Sky','Volt','Drak','Lum','Kro','Tyr','Ax','Jui','Rapt','Seb','Ost','Nov','Bram','Ech','Vex','Kur','Fiz','Hex','Lyn','Puls','Zyph','Mar','Ret','Sol','Daw','Kin','Gal','Oxy','Tox','Ryz','Vel','Arc','Bly','Cyr','Dex','Fen','Gho','Ivo','Jax','Kev','Lio'];

@@ -58,7 +58,8 @@ fs.mkdirSync(CAPTURES, {recursive: true});
       await page.evaluate(() => { CARTES.CS.sac.push('bronze'); render(); });
       await page.click('[data-x=ouvrir]');
       await page.waitForSelector('.pkx');
-      await page.waitForFunction(() => PACKFX.etat && PACKFX.etat.pret, null, {timeout: 15000});
+      // 45 s : le contenu du pack dépend de l’heure (CS.seed) ; avec une grosse carte, l’animation dure plus longtemps, et la 3D logicielle de la CI est lente (échecs à 15 s sur #229 et #247)
+      await page.waitForFunction(() => PACKFX.etat && PACKFX.etat.pret, null, {timeout: 45000});
       const dos = await page.evaluate(() => document.querySelectorAll('.pkx-c:not(.vu)').length);
       if (dos) throw new Error(dos + ' carte(s) encore face cachée');
       await page.click('.pkx [data-x=fermer]');

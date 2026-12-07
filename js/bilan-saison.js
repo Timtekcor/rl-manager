@@ -17,10 +17,10 @@ function bilanSaisonModal(){const B=S&&S.bilanS;if(!B||UI.menu||UI.tab==='match'
   const res=B.ok?['good','Objectif atteint'+(B.plus?' et dépassé':'')]:B.proche?['warn','Objectif manqué de peu']:['bad','Objectif manqué'];
   modal(`<div class="bs" role="document"><div class="bs-h" style="--mc:${u.col[0]}">${crest(u,64)}<div><div class="tiny" style="opacity:.85;letter-spacing:.08em">BILAN DE LA SAISON ${B.s}</div><h2>${esc(u.name)}</h2><div class="small" style="opacity:.85">${REG[u.region].n} · ${B.nT} tournoi${B.nT>1?'s':''} joué${B.nT>1?'s':''}</div></div></div>
   <div class="bs-kpis">
-    <div class="bs-k"><span>Classement final</span><b class="d">${B.rang}<small>e / ${B.n}</small></b><em>${B.pts} points</em></div>
+    <div class="bs-k"><span>Classement final</span><b class="d">${B.rang}<sup>${B.rang===1?'er':'e'}</sup><small> / ${B.n}</small></b><em>${B.pts} points</em></div>
     <div class="bs-k ${res[0]}"><span>Objectif</span><b>${res[1]}</b><em>« ${esc(B.obj)} »</em></div>
     <div class="bs-k"><span>Confiance du propriétaire</span><b class="d">${B.c0} → ${B.c1}</b><em class="${B.d>=0?'good':'bad'}">${sg(B.d)} sur l’objectif</em></div>
-    <div class="bs-k"><span>Réputation</span><b class="d">${B.rep0} → ${B.rep1}</b><em class="${B.rep1>=B.rep0?'good':'bad'}">${sg(B.rep1-B.rep0)}</em></div>
+    <div class="bs-k"><span>Réputation</span><b class="d">${B.rep0} → ${B.rep1}</b><em class="${B.rep1>B.rep0?'good':B.rep1<B.rep0?'bad':''}">${B.rep1===B.rep0?'Stable':sg(B.rep1-B.rep0)}</em></div>
   </div>
   <div class="bs-g">
     <section><h3>${ic('comp',16)} Palmarès</h3>${B.troph.length?B.troph.map(t=>`<div class="bs-tr">${ic('star',16)} ${esc(t.replace(/ · saison \d+$/,''))}</div>`).join(''):`<p class="small mute" style="margin:0">Aucun titre cette saison.${B.best?` Meilleur résultat : ${esc(plTxt(B.best.place).toLowerCase())} (${esc(B.best.name)}).`:''}</p>`}</section>
