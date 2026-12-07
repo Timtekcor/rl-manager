@@ -32,7 +32,7 @@ function load(){if(lireSauvegarde(KEY)){SAVE_SEM=S.season+'-'+S.week;return true
   return false}
 function secoursInfo(){try{const s=localStorage.getItem(KEY_SECOURS);if(!s)return null;const o=JSON.parse(s);return saveOk(o)?{season:o.season,week:o.week,club:(o.teams[o.user]||{}).name||''}:null}catch(e){return null}}
 function restaurerSecours(){const cur=S,sd=seed;if(!lireSauvegarde(KEY_SECOURS)){S=cur;seed=sd;toast('Pas de copie de secours utilisable.');return}
-  SAVE_SEM=S.season+'-'+S.week;saveEcrire(KEY,JSON.stringify(S));UI.tab='home';UI.menu=null;render();toast(`Copie de secours chargée : saison ${S.season}, semaine ${S.week}.`)}
+  SAVE_SEM=S.season+'-'+S.week;saveEcrire(KEY,JSON.stringify(S));UI.tab='home';UI.menu=null;render();toast(`Copie de secours chargée : saison ${S.season}, semaine ${S.week+1}.`)}
 /* charge une partie depuis un code ou un fichier de sauvegarde (#77) */
 function chargerPartie(txt){const S0=S,s0=seed;try{const o=JSON.parse(txt);if(saveTropRecente(o)){toast('Cette sauvegarde vient d’une version plus récente de RL Manager : mettez le jeu à jour pour la charger.');return false}if(!saveOk(o))throw 0;migrer(o);S=o;seed=o.seed||seed;realify();SAVE_SEM=null;save();UI.tab='home';UI.menu=null;render();toast('Partie chargée.');return true}catch(_){S=S0;seed=s0;toast('Sauvegarde invalide : ce fichier ou ce code ne vient pas de RL Manager.');return false}}
 window.claude?.hot?.snapshot?.(()=>S?(S.seed=seed,S):null);
