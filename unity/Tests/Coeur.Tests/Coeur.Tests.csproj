@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\Assets\Jeu\Coeur\**\*.cs" Link="Coeur\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\..\Assets\Jeu\Langues\*.json" Link="Langues\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Reference\*.json" Link="Reference\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

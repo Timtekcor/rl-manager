@@ -188,7 +188,7 @@ namespace Kickdrive.Ecrans
                 L(l, nom, "gras").style.width = 80;
                 L(l, h.Count.ToString(), "petit").style.width = 80;
                 var lt = L(l, tit.ToString(), "petit"); lt.style.width = 70; if (tit > 0) lt.AddToClassList("good");
-                L(l, h.Count > 0 ? Carriere.PlTxt(h.Min(x => x.Place)) : "–", "petit").style.width = 170;
+                L(l, h.Count > 0 ? Langue.Coeur(Carriere.PlTxt(h.Min(x => x.Place))) : "–", "petit").style.width = 170;
                 L(l, bf != null ? $"{bf.W}–{bf.L}" : "–", "petit").style.width = 80;
                 L(l, bf != null ? $"{bf.Gw}–{bf.Gl}" : "–", "petit").style.width = 80;
                 var lj = L(l, top != null ? top.Nm + " · " + T("sai.butspasses", ("b", top.G), ("p", top.As)) : "–", "petit"); lj.style.flexGrow = 1;
@@ -201,7 +201,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(r, "tr-ligne");
                 var n = L(l, "S" + x.S + " · " + x.Name, "petit"); n.style.flexGrow = 1;
-                var p = L(l, Carriere.PlTxt(x.Place), "gras"); if (x.Place == 1) p.AddToClassList("good");
+                var p = L(l, Langue.Coeur(Carriere.PlTxt(x.Place)), "gras"); if (x.Place == 1) p.AddToClassList("good");
             }
             if (S.Hist.Count == 0) L(r, T("sai.aucunres"), "petit", "mute");
         }

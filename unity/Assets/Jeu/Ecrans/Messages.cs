@@ -71,7 +71,7 @@ namespace Kickdrive.Ecrans
                 Pastille(b, w.couleur, w.cat, 34);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
                 var h = El(t, "ligne");
-                var ti = L(h, x.Title, "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
+                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
                 L(h, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
@@ -113,8 +113,8 @@ namespace Kickdrive.Ecrans
             Pastille(de, w.couleur, w.cat, 44);
             var dn = El(de, "col"); dn.style.marginLeft = 12;
             L(dn, T("msg.de"), "tiny"); L(dn, Bureau.MsgDeNom(w.de), "gras");
-            L(c, m.Title, "titre-2", "ms-titre");
-            L(c, m.Body ?? "", "ms-corps");
+            L(c, Langue.Coeur(m.Title), "titre-2", "ms-titre");
+            L(c, Langue.Coeur(m.Body ?? ""), "ms-corps");
 
             if (m.Act != null && m.Act.Type == "mgrCtr")
             {

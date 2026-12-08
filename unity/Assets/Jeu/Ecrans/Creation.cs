@@ -172,7 +172,7 @@ namespace Kickdrive.Ecrans
                 L(cin, c.Name, "club-n");
                 L(cin, T("u.crea.rep", ("r", c.Rep)) + " · " + T("u.crea.budget", ("b", Carriere.Keur(c.Budget))), "tiny").style.letterSpacing = 0;
                 L(cin, string.Join(" · ", c.Starters.Select(x => C.S.Players[x].Nom)), "petit").style.marginTop = 6;
-                L(cin, C.ObjFor(c).Text, "club-obj");
+                L(cin, Langue.Coeur(C.ObjFor(c).Text), "club-obj");
                 // cascade d'entrée (30 ms)
                 if (!FondArene.Reduit) { b.style.opacity = 0; int d = 30 * i; b.schedule.Execute(() => b.style.opacity = 1).StartingIn(20 + d); b.style.transitionProperty = new List<StylePropertyName> { "opacity" }; b.style.transitionDuration = new List<TimeValue> { new TimeValue(200, TimeUnit.Millisecond) }; }
                 i++;
@@ -213,7 +213,7 @@ namespace Kickdrive.Ecrans
             Ligne(of, T("u.crea.l.duree"), Saisons(n.Dur));
             Ligne(of, T("u.crea.l.salaire"), T("u.crea.kmois", ("s", Virg(n.Sal))));
             Ligne(of, T("u.crea.l.budget"), Carriere.Keur(t.Budget));
-            Ligne(of, T("u.crea.l.objectif"), C.ObjFor(t).Text);
+            Ligne(of, T("u.crea.l.objectif"), Langue.Coeur(C.ObjFor(t).Text));
             double conf = ConfDepart(n);
             var cr = El(of, "ligne"); cr.style.marginTop = 14; L(cr, T("u.crea.confiance"), "petit"); Sp(cr); L(cr, Carriere.NombreJs(conf), "chiffre");
             var barre = El(of, "barre"); var bi = El(barre, "barre-in"); bi.style.width = Length.Percent((float)conf);
@@ -233,7 +233,7 @@ namespace Kickdrive.Ecrans
             L(ct, "1. " + T("u.crea.art1", ("d", G(Saisons(n.Dur)))), "ct-p");
             L(ct, "2. " + T("u.crea.art2", ("s", G(Virg(n.Sal)))), "ct-p");
             L(ct, "3. " + T("u.crea.art3", ("b", G(Carriere.Keur(t.Budget)))), "ct-p");
-            L(ct, "4. " + T("u.crea.art4", ("o", G(C.ObjFor(t).Text))), "ct-p");
+            L(ct, "4. " + T("u.crea.art4", ("o", G(Langue.Coeur(C.ObjFor(t).Text)))), "ct-p");
             var sig = El(ct, "ct-sig");
             var s1 = El(sig, "col"); var z1 = El(s1, "sig-z"); var sigM = L(z1, NomM, "sig"); L(s1, T("u.crea.le.manager"), "ct-t").style.marginTop = 4;
             var s2 = El(sig, "col"); var z2 = El(s2, "sig-z"); var sigP = L(z2, T("u.crea.le.president"), "sig"); L(s2, T("u.crea.pour.club"), "ct-t").style.marginTop = 4;

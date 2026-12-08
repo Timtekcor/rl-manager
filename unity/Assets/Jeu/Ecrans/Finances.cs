@@ -52,7 +52,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(ops, "tr-ligne");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.width = 110;
-                var n = L(l, x.Label, "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
+                var n = L(l, Langue.Coeur(x.Label), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
                 L(l, Signe(x.Amt), "gras", x.Amt < 0 ? "bad" : "good");
             }
             Regie.Cascade(racine);
@@ -103,7 +103,7 @@ namespace Kickdrive.Ecrans
                 {
                     var l = El(col, "fn-l");
                     var h = El(l, "ligne");
-                    var n = L(h, k, "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    var n = L(h, Langue.Coeur(k), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
                     L(h, Signe(v), "gras", v < 0 ? "bad" : "good");
                     l.Add(new Barre(Math.Max(2, Math.Abs(v) / max * 100), v < 0 ? Regie.Mauvais : Regie.Bon));
                 }

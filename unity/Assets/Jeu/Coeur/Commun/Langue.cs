@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Kickdrive.Coeur.Commun
 {
@@ -22,6 +24,7 @@ namespace Kickdrive.Coeur.Commun
             if (!textes.TryGetValue(code, out var d)) textes[code] = d = new Dictionary<string, string>();
             var o = JsonNoeud.Lire(json).Objet;
             foreach (var k in o.Cles) if (o.Get(k) is JsonTexte t) d[k] = t.V;
+            modeles = null;
         }
 
         public static void Choisir(string code) { if (textes.ContainsKey(code)) Code = code; }
@@ -48,6 +51,89 @@ namespace Kickdrive.Coeur.Commun
                 }
                 sb.Append(s[i]);
             }
+            return sb.ToString();
+        }
+
+        /* ---------- textes écrits par le cœur (P2, #413) ----------
+           Le cœur écrit ses messages, objectifs, lignes de finances et actions du match en français, comme le navigateur, et la sauvegarde
+           les garde tels quels (identique à la référence). Les écrans les traduisent à l'affichage : chaque clé « coeur.* » de unity-fr.json
+           est un modèle (« {a} quitte le club ») reconnu dans le texte français, puis rendu avec le même modèle de la langue choisie.
+           Les valeurs reconnues sont traduites à leur tour (objectif entre « », nom d'un tournoi…). Sinon on découpe le texte en morceaux
+           (« · ») ou en phrases. Ce qui n'est reconnu nulle part reste tel quel. */
+        const string PREFIXE = "coeur.";
+        sealed class Modele { public string Cle; public Regex Rx; public string[] Noms; public int Lettres; }
+        static List<Modele> modeles;
+        static Dictionary<string, string> exacts;
+        static readonly Regex PLACE = new Regex(@"\{(\w+)\}"), PHRASES = new Regex(@"(?<=[.!?])\s+");
+
+        static void Compiler()
+        {
+            modeles = new List<Modele>(); exacts = new Dictionary<string, string>();
+            if (!textes.TryGetValue("fr", out var fr)) return;
+            foreach (var kv in fr)
+            {
+                if (!kv.Key.StartsWith(PREFIXE, System.StringComparison.Ordinal)) continue;
+                string f = kv.Value;
+                if (f.IndexOf('{') < 0) { exacts[f] = kv.Key; continue; }
+                var rx = new StringBuilder("^"); var noms = new List<string>(); int lettres = 0, i = 0;
+                foreach (System.Text.RegularExpressions.Match m in PLACE.Matches(f))
+                {
+                    string lit = f.Substring(i, m.Index - i); rx.Append(Regex.Escape(lit)); lettres += lit.Length;
+                    string n = m.Groups[1].Value;
+                    // une valeur ne traverse ni « · » ni une fin de phrase
+                    if (noms.Contains(n)) rx.Append(@"\k<" + n + ">"); else { rx.Append("(?<" + n + @">(?:(?!\. )[^·])*?)"); noms.Add(n); }
+                    i = m.Index + m.Length;
+                }
+                string fin = f.Substring(i); rx.Append(Regex.Escape(fin)).Append('$'); lettres += fin.Length;
+                modeles.Add(new Modele { Cle = kv.Key, Rx = new Regex(rx.ToString(), RegexOptions.CultureInvariant), Noms = noms.ToArray(), Lettres = lettres });
+            }
+            // le modèle le plus précis d'abord ; à égalité, l'ordre du fichier
+            modeles = modeles.OrderByDescending(m => m.Lettres).ToList();
+        }
+
+        /// <summary>Texte écrit en français par le cœur (message, objectif, ligne de finances, action du match), dans la langue choisie.</summary>
+        public static string Coeur(string texte) => Code == "fr" || string.IsNullOrEmpty(texte) ? texte : Coeur(texte, 0, out _);
+
+        /// <summary>Comme Coeur(texte), et dit si tout le texte a été reconnu (tests).</summary>
+        public static string Coeur(string texte, out bool reconnu)
+        {
+            if (Code == "fr" || string.IsNullOrEmpty(texte)) { reconnu = true; return texte; }
+            return Coeur(texte, 0, out reconnu);
+        }
+
+        static string Coeur(string t, int prof, out bool ok)
+        {
+            ok = true;
+            if (string.IsNullOrEmpty(t) || prof > 4) return t;
+            int a = 0; while (a < t.Length && char.IsWhiteSpace(t[a])) a++;
+            int b = t.Length; while (b > a && char.IsWhiteSpace(t[b - 1])) b--;
+            if (a == b) return t;
+            return t.Substring(0, a) + Noyau(t.Substring(a, b - a), prof, out ok) + t.Substring(b);
+        }
+
+        static string Noyau(string t, int prof, out bool ok)
+        {
+            if (modeles == null) Compiler();
+            ok = true;
+            if (exacts.TryGetValue(t, out var cle)) return Tx(cle);
+            if (Existe("u.cal." + t)) return Tx("u.cal." + t);
+            foreach (var m in modeles)
+            {
+                var r = m.Rx.Match(t); if (!r.Success) continue;
+                var v = new (string k, object v)[m.Noms.Length];
+                for (int i = 0; i < v.Length; i++) v[i] = (m.Noms[i], Coeur(r.Groups[m.Noms[i]].Value, prof + 1, out _));
+                return Tx(m.Cle, v);
+            }
+            if (t.Contains(" · ")) return Morceaux(t.Split(new[] { " · " }, System.StringSplitOptions.None), " · ", prof, out ok);
+            var ph = PHRASES.Split(t);
+            if (ph.Length > 1) return Morceaux(ph, " ", prof, out ok);
+            ok = false; return t;
+        }
+
+        static string Morceaux(string[] parts, string sep, int prof, out bool ok)
+        {
+            ok = true; var sb = new StringBuilder();
+            for (int i = 0; i < parts.Length; i++) { if (i > 0) sb.Append(sep); sb.Append(Coeur(parts[i], prof + 1, out bool o)); ok &= o; }
             return sb.ToString();
         }
     }
