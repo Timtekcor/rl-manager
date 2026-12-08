@@ -44,13 +44,13 @@ Validé le 7 décembre 2026 par Claude, sur délégation de Tim (« valide toi-m
 | P7 | #320 · **Écran « Crédits et licences »** et mentions légales | `docs/JURIDIQUE.md` J12 | écrans |
 | P8 | #321 · **Performance mesurée** : objectif 60 images/s en 1080p sur un PC modeste, 30 sur Steam Deck ; mesure automatique dans les tests | Étape Bêta | spectacle, outils |
 | P9 | #267, #310 · **Tests de carrière** (#267) et suivi des bugs | Qualité | tests |
+| P10 | #358 · **Onglet Social de la carrière** : liste d'amis, bulles de discussion, défis en direct entre amis (PR #393). Ajouté par Tim le 8 déc. 2026. Avant la sortie : comptes Steam seulement, le serveur fait foi (#358), accord du joueur avant toute connexion (`docs/JURIDIQUE.md` J7), démo hors ligne sans faux amis présentés comme réels | Demande de Charlo, décision de Tim | écrans, en ligne |
 
 ## Hors de la 1.0
 
 | Sujet | Devient | Raison |
 |---|---|---|
 | Mode Cartes complet, en ligne (packs, divisions, coupe, draft, évolutions, salon à deux) | Mise à jour gratuite après la sortie ; packs tirés par le serveur (#272) d'abord | Second jeu ; serveur, anti-triche, données personnelles |
-| Liste d'amis et défis entre amis | Avec le mode Cartes | Dépend du jeu en ligne |
 | Carte des lieux du Base Camp (PR #294) | Fermée ou reprise dans P5 | Fonctionnalité nouvelle d'un système fusionné |
 | Import d'un fichier d'effectifs réels | `idée`, avis juridique d'abord | Risque juridique |
 | Voix anglaises, consoles, mobile, Unity | Après la sortie, ou jamais | Hors plateforme et budget |
