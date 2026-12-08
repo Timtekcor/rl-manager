@@ -52,6 +52,7 @@ namespace Kickdrive.Ecrans
         {
             Actif = actif;
             var j = Jeu.I; var S = C.S;
+            NavManette.Segments(racine);
             var ent = El(racine, "entete");
             ent.Add(Profil.EcussonDe(C, u, 46));
             var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;

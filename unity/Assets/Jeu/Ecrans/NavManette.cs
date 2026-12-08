@@ -36,6 +36,34 @@ namespace Kickdrive.Ecrans
             }, TrickleDown.TrickleDown);
         }
 
+        /// <summary>
+        /// Sous-onglets (.seg) : gauche/droite passent au bouton voisin du même sélecteur, sans laisser la navigation spatiale
+        /// partir ailleurs dans l'écran (Garage › Liste, Recrutement › Suivis, Compétition › Classement étaient inatteignables, #385).
+        /// Appelé une fois par écran de la Régie (Regie.Entete).
+        /// </summary>
+        public static void Segments(VisualElement racine)
+        {
+            racine.RegisterCallback<NavigationMoveEvent>(e =>
+            {
+                if (!(e.target is Button b) || !b.ClassListContains("seg-b") || b.parent == null || !b.parent.ClassListContains("seg")) return;
+                bool gauche = e.direction == NavigationMoveEvent.Direction.Left;
+                if (!gauche && e.direction != NavigationMoveEvent.Direction.Right) return;
+                var voisins = b.parent.Query<Button>().ToList().Where(x => x.parent == b.parent && x.enabledInHierarchy && x.canGrabFocus).ToList();
+                int i = voisins.IndexOf(b) + (gauche ? -1 : 1);
+                if (i < 0 || i >= voisins.Count) return; // au bout du sélecteur : navigation normale
+                e.StopPropagation(); racine.focusController?.IgnoreEvent(e);
+                voisins[i].Focus();
+            }, TrickleDown.TrickleDown);
+        }
+
+        /// <summary>Le sous-onglet actif du premier sélecteur de la page (là où un joueur sans souris commence), ou null.</summary>
+        public static Button SousOngletActif(VisualElement racine)
+        {
+            var page = racine.Query<ScrollView>().First() ?? racine;
+            var seg = page.Query(className: "seg").First();
+            return seg?.Query<Button>().ToList().FirstOrDefault(b => b.ClassListContains("on")) ?? seg?.Query<Button>().First();
+        }
+
         /// <summary>Champ de texte : bas (flèche ou croix) en sort vers le bouton donné, au lieu de rester bloqué dans le champ.</summary>
         public static void SortieChamp(TextField champ, VisualElement bas)
         {
@@ -52,6 +80,9 @@ namespace Kickdrive.Ecrans
 
         static Button PremierBouton(VisualElement racine)
         {
+            // d'abord le sous-onglet actif : gauche/droite y changent de vue (Segments)
+            var so = SousOngletActif(racine);
+            if (so != null && so.enabledInHierarchy && so.canGrabFocus) return so;
             var page = racine.Query<ScrollView>().First() ?? racine;
             return page.Query<Button>().ToList().FirstOrDefault(b => b.enabledInHierarchy && b.canGrabFocus && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 0);
         }

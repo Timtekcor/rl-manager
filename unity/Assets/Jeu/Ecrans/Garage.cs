@@ -54,7 +54,13 @@ namespace Kickdrive.Ecrans
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
-            if (Vue == "list") { Liste(ec, C, u, ps); Regie.Cascade(racine); return racine; }
+            if (Vue == "list")
+            {
+                Liste(ec, C, u, ps);
+                // sans souris : on commence sur le sous-onglet actif (Liste), les lignes du tableau sont en dessous (#385)
+                racine.schedule.Execute(() => NavManette.SousOngletActif(racine)?.Focus()).StartingIn(50);
+                Regie.Cascade(racine); return racine;
+            }
 
             var gx = El(ec, "gx");
             // liste
