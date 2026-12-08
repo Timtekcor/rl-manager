@@ -78,6 +78,7 @@ namespace Kickdrive.Ecrans
             var ps = GetComponent<UIDocument>().panelSettings;
             if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille]; }
             racine?.EnableInClassList("daltonien", Regie.Daltonien);
+            racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
         }
 
         void OnDestroy() { var ps = GetComponent<UIDocument>()?.panelSettings; if (ps != null && echelleBase > 0) ps.scale = echelleBase; }

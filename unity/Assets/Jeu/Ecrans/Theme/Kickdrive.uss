@@ -342,6 +342,19 @@
 .daltonien .tag.etat-good { background-color: rgba(86, 180, 233, 0.16); }
 .daltonien .tag.etat-bad { background-color: rgba(230, 126, 34, 0.16); }
 .daltonien .rx-msg.bad { background-color: rgba(230, 126, 34, 0.14); }
+/* texte grand ou très grand : l'en-tête se resserre pour que rien ne se coupe (touches 1-5 et mot « Profil » cachés, boutons sur une ligne) */
+.texte-grand .rub-kbd { display: none; }
+.texte-grand .onglet.rub { padding: 8px 8px; }
+.texte-grand .onglet.rub .onglet-t { letter-spacing: 0; }
+.texte-grand .onglet.rub > .icone { margin-right: 5px; }
+.texte-grand .pf-entete > Label { display: none; }
+.texte-grand .entete .btn { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
+.texte-grand .entete > .col { flex-shrink: 1; min-width: 0; margin-right: 12px; }
+.texte-grand .entete > .col > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texte-grand .puce-kpi { flex-shrink: 0; margin-left: 14px; }
+.texte-grand .puce-kpi > Label, .texte-grand .puce-v { white-space: nowrap; }
+.fn-prev > .b-geant { flex-shrink: 0; white-space: nowrap; }
+.fn-prev > .petit { flex-shrink: 1; white-space: normal; }
 .anneau-v { font-size: 28px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
 .b-actus { flex-direction: row; align-items: stretch; }
