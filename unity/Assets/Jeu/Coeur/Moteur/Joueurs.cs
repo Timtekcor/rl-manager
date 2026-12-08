@@ -21,6 +21,9 @@ namespace Kickdrive.Coeur.Moteur
         public Func<Equipe, Direction> JoueurHumain;
         /// <summary>MOTEUR.apresSerie : effets d'une série sur la partie.</summary>
         public Action<Equipe, Equipe, bool> ApresSerie;
+        /// <summary>Point d'observation : appelé à la fin de PostGame pour chaque manche jouée (tests d'équilibrage, SaisonBornesTests).
+        /// Ne doit rien changer à la partie ni tirer de hasard ; null par défaut.</summary>
+        public Action<Manche, ContexteMatch> ApresManche;
         /// <summary>isImport (carriere/donnees.js) ; null = aucun importé.</summary>
         public Func<Joueur, Equipe, bool> EstImport;
         /// <summary>IMPORTS_MAX ; 3 quand la carrière ne le donne pas.</summary>

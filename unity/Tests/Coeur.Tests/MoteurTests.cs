@@ -14,7 +14,10 @@ namespace Kickdrive.Coeur.Tests
     /// Porte de U1 (docs/MIGRATION-UNITY.md) : le moteur C# rejoue les 3 × 334 manches de référence de la version navigateur
     /// (unity/Tests/Reference/matchs-*.json) et doit retrouver les mêmes scores, les mêmes événements et le même état final des joueurs.
     /// La boucle reprend celle de outils/exporter-reference.js.
+    /// Test d'identité avec la référence navigateur : une PR de Production 2 qui change volontairement le moteur peut le retirer
+    /// en le disant dans sa description (le garde-fou d'équilibrage est SaisonBornesTests).
     /// </summary>
+    [Category("ReferenceNavigateur")]
     public class MoteurTests
     {
         static JsonElement Lire(string nom) =>

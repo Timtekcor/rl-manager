@@ -54,7 +54,10 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(ecarts, Is.Empty, string.Join("\n", ecarts));
         }
 
+        /// <summary>Test d'identité avec la référence navigateur : une PR de Production 2 qui change volontairement la simulation
+        /// peut le retirer en le disant dans sa description (le garde-fou d'équilibrage est SaisonBornesTests).</summary>
         [TestCase(11), TestCase(4242), TestCase(987654)]
+        [Category("ReferenceNavigateur")]
         public void DeuxSaisonsIdentiques(long graine)
         {
             var R = Lire($"carriere-{graine}.json");
