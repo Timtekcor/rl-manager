@@ -545,7 +545,8 @@ namespace Kickdrive.Ecrans
                 if (r.width <= 0) continue;
                 // les grands titres décoratifs (acc-geant) sortent exprès de l'écran
                 if (r.xMax > arbre.width + 2 && !te.ClassListContains("acc-geant")) Ecart($"texte hors de l'écran à droite sur {Ecran} : {Court(t)}");
-                if (te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && te.contentRect.width > 0)
+                // texte coupé exprès par des points de suspension (text-overflow: ellipsis, comme dans le navigateur) : pas un écart
+                if (te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && te.contentRect.width > 0 && te.resolvedStyle.textOverflow != TextOverflow.Ellipsis)
                 {
                     var m = te.MeasureTextSize(te.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                     // sigles des petits écussons : un seul écart par écran
