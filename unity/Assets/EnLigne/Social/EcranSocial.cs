@@ -23,7 +23,7 @@ namespace Kickdrive.EnLigne.Social
 
         public override VisualElement Construire()
         {
-            var j = Jeu.I; var C = j.C;
+            var j = Kickdrive.Ecrans.Jeu.I; var C = j.C;   // « Jeu » seul désigne ici l'espace de noms Kickdrive.EnLigne.Jeu
             var racine = El("col", "bureau");
             Regie.Entete(racine, C, C.U(), "social");
             var ec = El(racine, "ecran", "col"); ec.style.overflow = Overflow.Hidden; ec.style.flexGrow = 1;
