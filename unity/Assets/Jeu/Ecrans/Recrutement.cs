@@ -23,6 +23,12 @@ namespace Kickdrive.Ecrans
         /// <summary>Négociation ouverte (negModal) : joueur, prolongation, dernier message.</summary>
         /// <summary>Ouvre la négociation avec le premier joueur de la liste (captures d'écran).</summary>
         public static void NegocierPremier() { negId = "*"; negMsg = null; }
+        /// <summary>Ouvre la négociation (ou la prolongation) d'un joueur, depuis la fiche complète.</summary>
+        public static void Negocier(string id, bool renew)
+        {
+            negId = id; negRenew = renew; negMsg = null; Jeu.I.C.S.Neg = 0;
+            if (renew) Vue = "contrats"; else { if (Vue == "contrats" || Vue == "reseau") Vue = "recherche"; Sel = id; }
+        }
         static string negId; static bool negRenew; static (string c, string t)? negMsg;
 
         VisualElement zoneTable, zoneApercu;
@@ -209,6 +215,7 @@ namespace Kickdrive.Ecrans
                 else S.Watch.Add(p.Id);
                 Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
             }, "btn", "g").style.marginLeft = 8;
+            B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
         }
 
         /* ---------- négociation (negModal / doOffer) ---------- */

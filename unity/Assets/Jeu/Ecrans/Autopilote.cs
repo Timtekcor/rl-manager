@@ -174,6 +174,7 @@ namespace Kickdrive.Ecrans
                 if (cle == "squad" || cle == "rec" || cle == "comp") yield return SousOnglets(nom);
             }
             yield return Club();
+            yield return Fiches();
             // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
@@ -233,6 +234,34 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.bat")), "Installations · " + T("ins.v.bat"), Voie.Clavier);
             yield return Cliquer(SousClub("fin"), "Club · " + T("onglet.fin"), Voie.Souris);
             if (!(J.Courant is Finances)) Erreur("le sous-onglet Finances ne ramène pas aux finances");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>
+        /// Fiche joueur complète (#371) : ouverte depuis le Garage (un de nos joueurs, fermée par Échap) puis depuis le Recrutement
+        /// (un joueur d'un autre club : Observer l'ajoute aux suivis et la fiche reste ouverte, un second clic le retire, B la ferme).
+        /// </summary>
+        IEnumerator Fiches()
+        {
+            Button Fiche() => Boutons().FirstOrDefault(b => b.text == T("gar.fiche") && !DansFenetre(b));
+            yield return Cliquer(Onglet("squad"), "onglet " + T("onglet.squad"), Voie.Souris);
+            yield return Cliquer(Fiche(), "Garage · " + T("gar.fiche"), Voie.Souris);
+            if (!Fenetre.Ouverte || FicheJoueur.Id != Garage.Sel) Erreur("la fiche complète du Garage ne s'ouvre pas sur le joueur choisi");
+            yield return Capturer("fiche-mien");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte || !(J.Courant is Garage)) Erreur("Échap ne ferme pas la fiche"); else Ecrire("Échap : fiche fermée");
+            yield return Cliquer(Onglet("rec"), "onglet " + T("onglet.rec"), Voie.Clavier);
+            yield return Cliquer(Fiche(), "Recrutement · " + T("gar.fiche"), Voie.Manette);
+            string id = FicheJoueur.Id;
+            if (!Fenetre.Ouverte || id == null || J.C.Pl(id)?.Team == J.C.S.User) { Erreur("la fiche complète du Recrutement ne s'ouvre pas"); yield break; }
+            yield return Capturer("fiche-autre");
+            bool suivi = J.C.S.Watch.Contains(id);
+            yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.text == T(suivi ? "fen.observer.non" : "fen.observer")), "Fiche · " + T("fen.observer"), Voie.Clavier);
+            if (J.C.S.Watch.Contains(id) == suivi || !Fenetre.Ouverte) Erreur("Observer ne change pas le suivi, ou ferme la fiche"); else Ecrire("Observer : suivi changé, fiche toujours ouverte");
+            yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.text == T(suivi ? "fen.observer" : "fen.observer.non")), "Fiche · " + T("fen.observer.non"), Voie.Souris);
+            if (J.C.S.Watch.Contains(id) != suivi) Erreur("le second clic sur Observer ne remet pas le suivi");
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.4f); parVoie[Voie.Manette]++;
+            if (Fenetre.Ouverte || !(J.Courant is Recrutement)) Erreur("B ne ferme pas la fiche"); else Ecrire("B : fiche fermée");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
         }
 
