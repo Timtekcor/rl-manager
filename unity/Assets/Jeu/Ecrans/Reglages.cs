@@ -180,6 +180,19 @@ namespace Kickdrive.Ecrans
                 }
             });
             Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Afficher(this, false); }));
+            // accessibilité (#413)
+            Ligne(c, T("u.opt.taille"), T("u.opt.taille.d"), g =>
+            {
+                var seg = El(g, "seg"); seg.style.width = 300;
+                for (int n = 0; n < Regie.ECHELLES.Length; n++)
+                {
+                    var q = n;
+                    var b = B(seg, T("u.opt.taille." + n), () => { Regie.Taille = q; PlayerPrefs.SetInt("taille-texte", q); j.Accessibilite(); j.Afficher(this, false); }, "seg-b");
+                    if (Regie.Taille == q) b.AddToClassList("on");
+                }
+            });
+            Ligne(c, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
+            Ligne(c, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
             // son (U4c) : tout couper, volume, sons d'interface
             var cs = El(ec, "carte", "opt-c"); cs.style.marginTop = 14;

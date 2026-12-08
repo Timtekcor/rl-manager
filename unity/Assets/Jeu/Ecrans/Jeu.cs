@@ -63,7 +63,25 @@ namespace Kickdrive.Ecrans
                 if (Arg("-langue") is string la) Langue.Choisir(la);
             }
             FondArene.Reduit = PlayerPrefs.GetInt("anim-reduites", 0) == 1;
+            Regie.Daltonien = PlayerPrefs.GetInt("daltonien", 0) == 1;
+            Regie.Taille = Mathf.Clamp(PlayerPrefs.GetInt("taille-texte", 0), 0, Regie.ECHELLES.Length - 1);
+            Spectacle.Stade3D.SansSecousse = PlayerPrefs.GetInt("sans-secousse", 0) == 1;
+            // -daltonien et -taille n : pour vérifier ces réglages avec le pilote automatique, sans toucher aux préférences
+            if (Environment.GetCommandLineArgs().Contains("-daltonien")) Regie.Daltonien = true;
+            if (int.TryParse(Arg("-taille"), out var ta)) Regie.Taille = Mathf.Clamp(ta, 0, Regie.ECHELLES.Length - 1);
         }
+
+        float echelleBase = -1;
+        /// <summary>Applique la taille du texte et les couleurs pour daltoniens à toute l'interface.</summary>
+        public void Accessibilite()
+        {
+            var ps = GetComponent<UIDocument>().panelSettings;
+            if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille]; }
+            racine?.EnableInClassList("daltonien", Regie.Daltonien);
+            racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
+        }
+
+        void OnDestroy() { var ps = GetComponent<UIDocument>()?.panelSettings; if (ps != null && echelleBase > 0) ps.scale = echelleBase; }
 
         /// <summary>Plein écran ou fenêtre (Unity garde le mode choisi au relancement).</summary>
         public static void PleinEcran(bool plein)
@@ -131,6 +149,7 @@ namespace Kickdrive.Ecrans
             racine.Clear(); racine.style.flexGrow = 1;
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);
             toast = new Label(); toast.AddToClassList("toast"); toast.pickingMode = PickingMode.Ignore; racine.Add(toast);
+            Accessibilite();
 
             if (Autopilote.Dossier != null)
             {
