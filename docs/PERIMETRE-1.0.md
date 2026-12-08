@@ -52,23 +52,23 @@ Chaque ligne sert un des 5 piliers : 1 des joueurs qui ont une vie, 2 la scène 
 
 | # | Lot | Sujet | Ce que le joueur vit | Pilier |
 |---|---|---|---|---|
-| P11 | A | **Personnalités et discussions** | Caractère (ambition, ego, loyauté, sang-froid) ; convoquer, féliciter, recadrer, promettre du temps de jeu ; le joueur s'en souvient | 1 |
-| P12 | A | **Presse et fil social inventé** | Conférences avant/après les grands matchs, réactions des fans, rumeurs, articles sur mes résultats | 2 |
-| P13 | A | **Mercato d'intersaison** | Rumeurs, agents, contre-offres, clauses libératoires, joueur qui demande à partir, annonce officielle en image | 2 |
-| P14 | A | **Saison e-sport complète** | Splits, qualifs régionales, Majors en LAN avec public, Mondial, trophées de fin de saison (MVP, révélation, top 10 mondial) | 2 |
-| P15 | B | **Direct interactif** | Temps morts, « moment clé » qui demande une décision quand l'élan bascule, consigne à un joueur ; vitesse « moments clés » et simulation instantanée | 3 |
-| P16 | B | **Diffusion de niveau pro** | Entrée des équipes, duo de casters, ralenti de chaque but sous 3 angles, homme du match, stats façon télé | 3 |
-| P17 | B | **Analyse d'avant et d'après match** | Rapport sur le style adverse, cartes de chaleur, boost, rotations (prolonge P3) | 3 |
-| P18 | C | **Formation et détection** | Équipe académie, détection dans un classement amateur inventé, pépites à potentiel caché | 4 |
-| P19 | C | **Carrière du manager** | Réputation, offres d'autres clubs, démission, sélection nationale (Coupe des nations), palmarès | 4 |
-| P20 | C | **Le club qui grandit** | Sponsors inventés à négocier, créateurs de contenu et streaming, base de fans, maison d'équipe (zone `majeur` pour l'économie) | 4 |
-| P21 | C | **Histoire et légendes** | Records, Hall of Fame, retraites, anciens joueurs devenus staff, archives des saisons | 4 |
-| P22 | D | **Défis et scénarios** | 8 scénarios écrits, graine partageable, défi de la semaine calculé hors ligne | 5 |
-| P23 | D | **Images et clips à partager** | Carte de fin de saison, clip GIF/MP4 d'un but, capture en un bouton ; fichiers locaux, rien n'est envoyé en ligne | 5 |
-| P24 | D | **Éditeur de monde et Steam Workshop** | Créer/modifier clubs, joueurs, livrées et les partager ; aucun vrai nom livré par le jeu ; avis juridique avant d'ouvrir le Workshop (décision de Tim) | 5 |
-| P25 | B→D | **Graphismes du match** | 6 voitures inventées finies, 3 arènes (Major, studio, Mondial), public animé, effets de but et de boost ; 60 images/s en qualité Moyen | 3 |
-| P26 | A→D | **Interface** | Visages et logos partout, un écran = une question, animations 150–250 ms, sons d'interface, mises en scène (signature, trophée, fin de saison) | tous |
-| P27 | A→D | **Jouabilité** | Une semaine en moins de 2 min, « continuer » jusqu'à la prochaine vraie décision, tutoriel en jouant, difficulté au départ, manette complète, anglais, accessibilité | tous |
+| P11 · #417 | A | **Personnalités et discussions** | Caractère (ambition, ego, loyauté, sang-froid) ; convoquer, féliciter, recadrer, promettre du temps de jeu ; le joueur s'en souvient | 1 |
+| P12 · #418 | A | **Presse et fil social inventé** | Conférences avant/après les grands matchs, réactions des fans, rumeurs, articles sur mes résultats | 2 |
+| P13 · #419 | A | **Mercato d'intersaison** | Rumeurs, agents, contre-offres, clauses libératoires, joueur qui demande à partir, annonce officielle en image | 2 |
+| P14 · #420 | A | **Saison e-sport complète** | Splits, qualifs régionales, Majors en LAN avec public, Mondial, trophées de fin de saison (MVP, révélation, top 10 mondial) | 2 |
+| P15 · #421 | B | **Direct interactif** | Temps morts, « moment clé » qui demande une décision quand l'élan bascule, consigne à un joueur ; vitesse « moments clés » et simulation instantanée | 3 |
+| P16 · #422 | B | **Diffusion de niveau pro** | Entrée des équipes, duo de casters, ralenti de chaque but sous 3 angles, homme du match, stats façon télé | 3 |
+| P17 · #423 | B | **Analyse d'avant et d'après match** | Rapport sur le style adverse, cartes de chaleur, boost, rotations (prolonge P3) | 3 |
+| P18 · #424 | C | **Formation et détection** | Équipe académie, détection dans un classement amateur inventé, pépites à potentiel caché | 4 |
+| P19 · #425 | C | **Carrière du manager** | Réputation, offres d'autres clubs, démission, sélection nationale (Coupe des nations), palmarès | 4 |
+| P20 · #426 | C | **Le club qui grandit** | Sponsors inventés à négocier, créateurs de contenu et streaming, base de fans, maison d'équipe (zone `majeur` pour l'économie) | 4 |
+| P21 · #427 | C | **Histoire et légendes** | Records, Hall of Fame, retraites, anciens joueurs devenus staff, archives des saisons | 4 |
+| P22 · #428 | D | **Défis et scénarios** | 8 scénarios écrits, graine partageable, défi de la semaine calculé hors ligne | 5 |
+| P23 · #429 | D | **Images et clips à partager** | Carte de fin de saison, clip GIF/MP4 d'un but, capture en un bouton ; fichiers locaux, rien n'est envoyé en ligne | 5 |
+| P24 · #430 | D | **Éditeur de monde et Steam Workshop** | Créer/modifier clubs, joueurs, livrées et les partager ; aucun vrai nom livré par le jeu ; avis juridique avant d'ouvrir le Workshop (décision de Tim) | 5 |
+| P25 · #431 | B→D | **Graphismes du match** | 6 voitures inventées finies, 3 arènes (Major, studio, Mondial), public animé, effets de but et de boost ; 60 images/s en qualité Moyen | 3 |
+| P26 · #432 | A→D | **Interface** | Visages et logos partout, un écran = une question, animations 150–250 ms, sons d'interface, mises en scène (signature, trophée, fin de saison) | tous |
+| P27 · #433 | A→D | **Jouabilité** | Une semaine en moins de 2 min, « continuer » jusqu'à la prochaine vraie décision, tutoriel en jouant, difficulté au départ, manette complète, anglais, accessibilité | tous |
 
 ## Hors de la 1.0
 
