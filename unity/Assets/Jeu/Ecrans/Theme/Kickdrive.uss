@@ -464,3 +464,28 @@
 .rx-res { flex-grow: 1; flex-basis: 0; }
 .rx-ac > .btn { flex-shrink: 0; white-space: nowrap; }
 .rx-txt { white-space: normal; }
+
+/* ---------- Compétition ---------- */
+.cx-br { flex-direction: row; align-items: stretch; margin-top: 8px; }
+.cx-bcol { flex-grow: 1; flex-basis: 0; margin-right: 14px; }
+.cx-bcorps { flex-grow: 1; justify-content: space-around; }
+.cx-m { background-color: var(--s1); border-radius: 10px; border-width: 1px; border-color: var(--line); padding: 4px 0; margin: 5px 0; }
+.cx-m.me { border-color: var(--club); }
+.cx-m.live { border-color: var(--club); background-color: rgba(255, 138, 31, 0.10); }
+.cx-m.vide { padding: 6px 12px; opacity: 0.6; }
+.cx-cote { padding: 5px 10px; }
+.cx-cote.lo { opacity: 0.45; }
+.cx-cote.w .cx-s { color: var(--good); }
+.cx-s { width: 24px; -unity-text-align: middle-right; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.cx-next { overflow: hidden; padding: 28px; }
+.cx-cl.me { background-color: rgba(255, 138, 31, 0.10); border-radius: 8px; }
+.cx-cl.coupe { border-bottom-width: 2px; border-color: var(--good); }
+.cx-cal { flex-direction: row; flex-wrap: wrap; }
+.cx-sem { width: 172px; height: 108px; margin: 0 10px 10px 0; padding: 10px 12px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: var(--line); }
+.cx-sem.passe { opacity: 0.45; }
+.cx-sem.ev { border-left-width: 3px; border-left-color: var(--blue); }
+.cx-sem.on { border-color: var(--club); background-color: rgba(255, 138, 31, 0.10); }
+.cx-sem-l { font-size: 16px; margin: 4px 0; white-space: normal; }
+.cx-pt { color: var(--blue); font-size: 12px; }
+.cx-ml { padding: 6px 10px; }
+.club { color: var(--club); }

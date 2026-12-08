@@ -317,15 +317,17 @@ namespace Kickdrive.Ecrans
         }
 
         /* ---------- aides d'affichage de js/ecrans/base.js et messages.js ---------- */
-        static (int w, Semaine i)? NextInfo(Partie S)
+        internal static (int w, Semaine i)? NextInfo(Partie S)
         {
-            for (int w = S.Week; w < Coeur.Carriere.Carriere.CAL.Length; w++) { var i = Coeur.Carriere.Carriere.Wk(w); if (i.Ev != null) return (w, i); }
+            // Un tournoi démarre en entrant dans sa semaine : sans tournoi en cours, celui de la semaine est déjà joué.
+            int w0 = S.Event == null && S.Week < Coeur.Carriere.Carriere.CAL.Length && Coeur.Carriere.Carriere.Wk(S.Week).Ev != null ? S.Week + 1 : S.Week;
+            for (int w = w0; w < Coeur.Carriere.Carriere.CAL.Length; w++) { var i = Coeur.Carriere.Carriere.Wk(w); if (i.Ev != null) return (w, i); }
             return null;
         }
 
         static int Unc(Carriere C, string pid) => (int)Outils.RoundJs((100 - C.Know(pid)) / 100 * 9);
 
-        static int? EstTeam(Carriere C, Equipe t)
+        internal static int? EstTeam(Carriere C, Equipe t)
         {
             if (t.Starters.Count == 0 || t.Starters.Average(id => C.Know(id)) < 25) return null;
             return (int)Outils.RoundJs(t.Starters.Average(id => { var p = C.Pl(id); return MoteurMatch.Ovr(p) + p.Nz[0] * Unc(C, id) * 1.5; }));
