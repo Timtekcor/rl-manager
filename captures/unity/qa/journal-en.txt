@@ -1,0 +1,152 @@
+[    0,0s] Autopilote · Kickdrive Manager 0.2.0 · Unity 6000.3.30f1 · langue en · 1600x900 · AMD Radeon RX 9070 XT
+[    2,1s] capture accueil (Accueil)
+[    2,3s] flèche droite : le focus passe à une autre tuile
+[    2,4s] Accueil · Souris · tuile Carrière → Creation
+[    3,3s] capture creation-1 (Creation)
+[    3,5s] Creation · saisie « Autopilote » (valeur fixée : le texte tapé vient du système, pas de l'Input System)
+[    3,6s] Creation · Souris · région NA
+[    4,1s] Creation · Manette · région EU
+[    4,5s] Creation · Clavier · Choisir un club
+[    5,4s] capture creation-2 (Creation)
+[    5,5s] Creation · Souris · 3e club
+[    5,9s] Creation · Manette · Rencontrer le président
+[    6,8s] capture creation-3 (Creation)
+[    6,9s] Creation · Souris · demander une saison de plus
+[    8,1s] Creation · Clavier · Accepter l'offre
+[    9,0s] capture creation-4 (Creation)
+[    9,1s] Creation · Souris · Signer
+[   11,5s] capture signature (Creation)
+[   11,7s] Creation · Manette · Commencer la carrière → Bureau
+[   12,8s] carrière : Pixel, saison 1, semaine 1
+[   13,4s] capture bureau (Bureau)
+[   13,5s] Bureau · Souris · onglet Garage → Garage
+[   14,3s] écart · texte coupé (137 px pour 131) sur Garage : Ancre défensive · age 21
+[   14,3s] capture garage (Garage)
+[   14,4s] Garage · Clavier · garage · Season
+[   15,3s] capture garage-season (Garage)
+[   15,4s] Garage · Manette · garage · Contract
+[   16,3s] capture garage-contract (Garage)
+[   16,4s] Garage · Souris · garage · Attributes
+[   16,8s] Garage · Souris · onglet Tactics → Tactique
+[   17,7s] capture tactique (Tactique)
+[   17,7s] Tactique · Clavier · onglet Training → Entrainement
+[   18,6s] capture entrainement (Entrainement)
+[   18,7s] Entrainement · Manette · onglet Staff → Encadrement
+[   19,6s] capture staff (Encadrement)
+[   19,7s] Encadrement · Souris · onglet Scouting → Recrutement
+[   20,6s] écart · sigles d'écusson plus larges que l'écusson (ex. QUA, 18 px pour 12) sur Recrutement
+[   20,6s] capture recrutement (Recrutement)
+[   20,7s] Recrutement · Clavier · recrutement · Followed (0)
+[   21,6s] capture recrutement-followed-0 (Recrutement)
+[   21,7s] Recrutement · Manette · recrutement · Network
+[   22,6s] capture recrutement-network (Recrutement)
+[   22,7s] Recrutement · Souris · recrutement · Contracts
+[   23,6s] capture recrutement-contracts (Recrutement)
+[   23,7s] Recrutement · Souris · recrutement · Search
+[   24,1s] Recrutement · Clavier · onglet Competition → Competition
+[   25,0s] capture competition (Competition)
+[   25,1s] Competition · Manette · competition · Standings
+[   26,0s] capture competition-standings (Competition)
+[   26,1s] Competition · Souris · competition · Calendar
+[   27,0s] capture competition-calendar (Competition)
+[   27,0s] Competition · Clavier · competition · Results
+[   27,9s] capture competition-results (Competition)
+[   28,0s] Competition · Manette · competition · World
+[   28,9s] capture competition-world (Competition)
+[   29,0s] Competition · Souris · competition · Tournament
+[   29,5s] Competition · Souris · onglet Finances → Finances
+[   30,3s] capture finances (Finances)
+[   30,4s] Finances · Clavier · onglet Messages → Messages
+[   31,3s] capture messages (Messages)
+[   31,4s] Messages · Manette · onglet Control room → Bureau
+[   32,3s] capture bureau-retour (Bureau)
+[   32,7s] E : onglet suivant (Équipe)
+[   33,2s] Q : onglet précédent (Bureau)
+[   33,6s] RB : onglet suivant
+[   34,7s] Start : réglages ouverts
+[   35,2s] capture reglages-sauvegarde (Reglages)
+[   35,3s] Reglages · Souris · réglages · Display
+[   36,2s] capture reglages-affichage (Reglages)
+[   36,3s] Reglages · Clavier · réglages · Credits
+[   37,2s] capture reglages-credits (Reglages)
+[   37,3s] Reglages · Manette · réglages · Save
+[   38,2s] B : réglages fermés
+[   38,3s] Bureau · Souris · Continuer (semaine suivante)
+[   38,9s] Bureau · Clavier · Continuer (semaine suivante)
+[   39,6s] Bureau · Manette · Jouer le match → MatchDirect
+[   41,1s] capture match-avant (MatchDirect)
+[   41,1s] MatchDirect · Souris · Regarder la manche
+[   45,0s] capture match-direct-3d (MatchDirect)
+[   45,1s] MatchDirect · Clavier · vue de haut
+[   47,5s] capture match-direct-2d (MatchDirect)
+[   47,5s] MatchDirect · Manette · vue 3D
+[   48,0s] MatchDirect · Souris · caméra flyus
+[   50,9s] capture match-camera-joueur (MatchDirect)
+[   51,0s] MatchDirect · Souris · vitesse ×4
+[   79,1s] capture match-apres-manche (MatchDirect)
+[   79,2s] MatchDirect · Souris · Regarder la manche 2
+[  107,9s] MatchDirect · Clavier · Regarder la manche 3
+[  137,2s] capture match-fin-serie (MatchDirect)
+[  137,3s] MatchDirect · Manette · Suite (fin de série) → BilanSerie
+[  137,7s] match regardé en 3D jusqu'au bout : 3 manche(s)
+[  138,2s] capture bilan-serie (BilanSerie)
+[  138,3s] BilanSerie · Souris · Continuer (bilan de série) → Competition
+[  138,7s] Competition · Clavier · onglet Bureau → Bureau
+[  139,2s] Bureau · Manette · Continuer (semaine suivante)
+[  139,8s] Bureau · Souris · Continuer (semaine suivante)
+[  140,2s] Bureau · Clavier · Jouer le match → MatchDirect
+[  140,7s] MatchDirect · Manette · Simuler la série → BilanSerie
+[  141,1s] saison 1, semaine 5, budget 66628, erreurs 0
+[  141,6s] Échap : continuer après le bilan
+[  142,1s] Competition · Souris · onglet Bureau → Bureau
+[  142,6s] Bureau · Clavier · Continuer (semaine suivante)
+[  143,2s] Bureau · Manette · Continuer (semaine suivante)
+[  143,6s] Bureau · Souris · Jouer le match → MatchDirect
+[  144,1s] MatchDirect · Clavier · Simuler la série → BilanSerie
+[  145,1s] BilanSerie · Manette · Continuer (bilan de série) → Competition
+[  145,5s] Competition · Souris · onglet Bureau → Bureau
+[  146,1s] Bureau · Clavier · Continuer (semaine suivante)
+[  146,6s] Bureau · Manette · Simuler la série → BilanSerie
+[  146,9s] saison 1, semaine 8, budget 69949, erreurs 0
+[  147,5s] Échap : continuer après le bilan
+[  148,1s] Bureau · Souris · Continuer (semaine suivante)
+[  148,5s] Bureau · Clavier · Continuer (semaine suivante)
+[  149,1s] Bureau · Manette · Continuer (semaine suivante)
+[  149,5s] sauvegarde en semaine 11 (364074 caractères), retour au menu puis Charger
+[  149,6s] Bureau · Souris · Menu → Accueil
+[  150,0s] Accueil · Clavier · tuile Charger
+[  150,9s] capture charger (Accueil)
+[  151,0s] Accueil · Manette · Reprendre la partie sauvegardée → Bureau
+[  152,0s] partie rechargée identique au caractère près
+[  152,5s] capture bureau-apres-chargement (Bureau)
+[  152,6s] Bureau · Souris · Simuler la série → BilanSerie
+[  153,6s] BilanSerie · Clavier · Continuer (bilan de série) → Bureau
+[  154,1s] Bureau · Manette · Continuer (semaine suivante)
+[  154,7s] Bureau · Souris · Continuer (semaine suivante)
+[  155,1s] Bureau · Clavier · Jouer le match → MatchDirect
+[  155,5s] saison 1, semaine 13, budget 70484, erreurs 0
+[  155,6s] MatchDirect · Manette · Simuler la série → BilanSerie
+[  156,5s] Échap : continuer après le bilan
+[  157,0s] Competition · Souris · onglet Bureau → Bureau
+[  157,5s] Bureau · Clavier · Continuer (semaine suivante)
+[  158,0s] Bureau · Manette · Simuler la série → BilanSerie
+[  159,0s] BilanSerie · Souris · Continuer (bilan de série) → Bureau
+[  159,6s] Bureau · Clavier · Continuer (semaine suivante)
+[  160,1s] Bureau · Manette · Simuler la série → BilanSerie
+[  161,0s] Échap : continuer après le bilan
+[  161,5s] Bureau · Souris · Continuer (semaine suivante)
+[  161,9s] saison 1, semaine 16, budget 74205, erreurs 0
+[  162,0s] Bureau · Clavier · Continuer (semaine suivante)
+[  162,5s] Bureau · Manette · Continuer (semaine suivante)
+[  163,0s] Bureau · Souris · Continuer (semaine suivante)
+[  163,5s] Bureau · Clavier · Continuer (semaine suivante)
+[  164,0s] Bureau · Manette · Continuer (semaine suivante)
+[  164,5s] Bureau · Souris · Continuer (semaine suivante)
+[  164,9s] saison 1 terminée : on est en saison 2, semaine 1
+[  165,4s] capture bureau-saison-2 (Bureau)
+[  165,5s] Bureau · Souris · onglet Messages → Messages
+[  166,4s] capture fin-saison-messages (Messages)
+[  166,4s] Messages · Clavier · onglet Compétition → Competition
+[  167,3s] écart · sigles d'écusson plus larges que l'écusson (ex. ORB, 18 px pour 12) sur Competition
+[  167,3s] capture fin-saison-competition (Competition)
+[  167,3s] FIN · erreurs 0 · captures 40 · souris 35 · clavier 32 · manette 28 · replis 0 · écarts 3

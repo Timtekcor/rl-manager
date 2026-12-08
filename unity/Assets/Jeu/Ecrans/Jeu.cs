@@ -34,9 +34,12 @@ namespace Kickdrive.Ecrans
         public Ecran Courant => courant;
         bool modeCapture;
 
-        public static string Fichier => Path.Combine(Application.persistentDataPath, "carriere.json");
+        static string dossierSauvegarde;
+        /// <summary>Dossier des sauvegardes : celui de l'utilisateur, ou celui de l'autopilote (-autopilote) pour ne jamais toucher à la vraie partie.</summary>
+        public static string DossierSauvegarde => dossierSauvegarde ?? Application.persistentDataPath;
+        public static string Fichier => Path.Combine(DossierSauvegarde, "carriere.json");
         /// <summary>Copie de la carrière remplacée par « Nouvelle carrière » (rien n'est effacé sans trace).</summary>
-        public static string Ancienne => Path.Combine(Application.persistentDataPath, "carriere-ancienne.json");
+        public static string Ancienne => Path.Combine(DossierSauvegarde, "carriere-ancienne.json");
 
         void Awake()
         {
@@ -45,6 +48,15 @@ namespace Kickdrive.Ecrans
             if (unityFr) Langue.Charger("fr", unityFr.text); if (unityEn) Langue.Charger("en", unityEn.text);
             Langue.Choisir(PlayerPrefs.GetString("langue", "fr"));
             Application.targetFrameRate = 60;
+            // -autopilote dossier (QA, ticket #367) : partie neuve dans un dossier à part, langue de -langue sans toucher aux préférences
+            if (Arg("-autopilote") is string ap)
+            {
+                Autopilote.Dossier = Path.GetFullPath(ap);
+                dossierSauvegarde = Path.Combine(Autopilote.Dossier, "sauvegarde-" + (Arg("-langue") ?? "fr"));
+                if (Directory.Exists(dossierSauvegarde)) Directory.Delete(dossierSauvegarde, true);
+                Directory.CreateDirectory(dossierSauvegarde);
+                if (Arg("-langue") is string la) Langue.Choisir(la);
+            }
             FondArene.Reduit = PlayerPrefs.GetInt("anim-reduites", 0) == 1;
         }
 
@@ -91,6 +103,13 @@ namespace Kickdrive.Ecrans
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);
             toast = new Label(); toast.AddToClassList("toast"); toast.pickingMode = PickingMode.Ignore; racine.Add(toast);
 
+            if (Autopilote.Dossier != null)
+            {
+                NouveauMonde(long.TryParse(Arg("-graine"), out var ga) ? ga : 11);
+                Afficher(new Accueil());
+                gameObject.AddComponent<Autopilote>();
+                return;
+            }
             string capture = Arg("-capture");
             if (capture == null && !ChargerPartie()) NouveauMonde(Graine(DateTime.UtcNow.Ticks));
             if (capture != null) { DemarrerCapture(capture); return; }
@@ -167,6 +186,8 @@ namespace Kickdrive.Ecrans
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
             int etape = int.TryParse(Arg("-etape"), out var k) ? k : 1;
             if (Arg("-langue") is string l) Langue.Choisir(l);
+            // -qualite n (mesure P8) : niveau de qualité d’Unity, parmi ceux de la plateforme (Windows : un seul pour l’instant, « PC »)
+            if (int.TryParse(Arg("-qualite"), out var q)) QualitySettings.SetQualityLevel(q, true);
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
             if (ecran == "creation") Afficher(new Creation { Etape = etape, Demo = true });
@@ -290,8 +311,8 @@ namespace Kickdrive.Ecrans
                 float p99 = d.Count > 0 ? d[Math.Min(d.Count - 1, (int)(d.Count * .99f))] : 0, pire = d.Count > 0 ? d[d.Count - 1] : 0;
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
                 System.IO.File.WriteAllText(fichier + ".fps.txt", string.Format(inv,
-                    "images {0}|resolution {1}x{2}|ips_moyen {3:0.0}|ms_moyen {4:0.00}|ms_p99 {5:0.00}|ips_1pc_bas {6:0.0}|ms_pire {7:0.00}|son_crete {8:0.000}|".Replace('|', '\n'),
-                    d.Count, Screen.width, Screen.height, 1 / Math.Max(1e-6f, moy), moy * 1000, p99 * 1000, 1 / Math.Max(1e-6f, p99), pire * 1000, Spectacle.Sons.Crete));
+                    "images {0}|resolution {1}x{2}|gpu {9}|qualite {10}|ips_moyen {3:0.0}|ms_moyen {4:0.00}|ms_p99 {5:0.00}|ips_1pc_bas {6:0.0}|ms_pire {7:0.00}|son_crete {8:0.000}|".Replace('|', '\n'),
+                    d.Count, Screen.width, Screen.height, 1 / Math.Max(1e-6f, moy), moy * 1000, p99 * 1000, 1 / Math.Max(1e-6f, p99), pire * 1000, Spectacle.Sons.Crete, SystemInfo.graphicsDeviceName, QualitySettings.names[QualitySettings.GetQualityLevel()]));
             }
             else yield return new WaitForSecondsRealtime(attente);
             yield return new WaitForEndOfFrame();

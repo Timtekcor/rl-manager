@@ -1,0 +1,106 @@
+# QA des portes U0, U3 et U4 de la version Unity (8 déc. 2026, ticket #367)
+
+Campagne faite par Claude sur le PC de Tim, à la place de Charlo (consigne #312, commentaire du 8 déc. 14 h 34). Elle donne les **preuves** ; c'est Tim qui coche les cases de #367. Aucune règle de jeu n'a changé et `unity/Assets/Jeu/Coeur/` n'a pas été touché.
+
+## Machine de test
+
+| | |
+|---|---|
+| Processeur | AMD Ryzen 7 9800X3D, 8 cœurs / 16 fils |
+| Cartes graphiques | AMD Radeon RX 9070 XT (pilote 32.0.32029.2010) et **AMD Radeon Graphics intégrée** au processeur (2 unités de calcul, pilote 32.0.21045.29003) |
+| Mémoire | 31,1 Go |
+| Système | Windows 11 Famille 10.0.26300 |
+| Outils | Unity 6000.3.30f1 (6.3 LTS), .NET SDK 8.0.428, Git 2.56.1 + Git LFS 3.8.1, Node 26.14.0 |
+
+## Porte U0 · le projet s'ouvre dans un clone neuf : **validée**
+
+Clone neuf de `main` (49c3ce3) dans `Desktop\Timclaude\verif-portes\rl-manager`, à côté du dépôt de travail de Tim, qui n'a pas été touché.
+
+| Étape | Résultat | Durée |
+|---|---|---|
+| `git clone` + `git lfs pull` | OK | 11,5 s |
+| Première ouverture (`-batchmode -quit`, import et compilation) | code 0 ; **0 erreur, 0 avertissement** de compilation dans les assemblies du jeu (`Kickdrive.Coeur`, `Kickdrive.Spectacle`, `Kickdrive.Ecrans`, `Kickdrive.Ecrans.Editeur`) | 1 min 04 s |
+| Tests EditMode (`-runTests -testPlatform EditMode`) | code 0, **0 test** : il n'existe pas encore de dossier `unity/Assets/Tests/` | 9 s |
+| Construction Windows (`-executeMethod Kickdrive.Ecrans.Editeur.Construire.Windows`) | « Build Finished, Result: Success », 0 erreur | 53 s (19 s ensuite) |
+| Taille | `KickdriveManager.exe` 667 136 octets ; dossier du jeu 99,7 Mo (37,2 Mo zippé, sans le dossier `…_DoNotShip`) | |
+| `dotnet test unity/Tests/Coeur.Tests` | **17 réussis sur 17** | 4 s (7 s avec la compilation) |
+
+Remarque (ticket #372) : chaque construction réécrit `Assets/Scenes/Jeu.unity` avec de nouveaux identifiants (≈ 226 lignes), et la première ouverture fait passer `PC_RPAsset.asset` en version 13 : la copie de travail est « modifiée » après une construction. Ces fichiers ne sont pas dans cette PR.
+
+## Porte U3 · une saison complète à la souris, au clavier et à la manette : **validée pour le parcours, avec des écarts d'écrans ouverts**
+
+### L'outil
+
+`KickdriveManager.exe -autopilote <dossier> -langue fr|en` (fichier `unity/Assets/Jeu/Ecrans/Autopilote.cs`, mode d'emploi dans `unity/README.md`). Il passe par les **mêmes chemins qu'un joueur** : souris, clavier et manette virtuels de l'Input System (le jeu est en « Input System seulement »), donc clic du pointeur sur l'élément à l'écran, Entrée et bouton A (validation de navigation d'UI Toolkit), flèches, Échap, Q/E, LB/RB, Start et B (`Jeu.Update`). Chaque action est vérifiée (le bouton visé doit recevoir le clic) ; une action sans effet compte comme une erreur. Il écoute `Application.logMessageReceived` et contrôle chaque écran : clés de traduction brutes, `{valeurs}` non remplacées, textes coupés ou hors de l'écran. Il joue dans un dossier de sauvegarde à part (la vraie partie n'est jamais touchée) et quitte avec le code 0 seulement sans erreur.
+
+### Le parcours (identique en français et en anglais)
+
+Accueil (flèche droite entre les tuiles) › création de carrière en 4 étapes (région, 3e club, négociation, signature) › Bureau › **chaque rubrique** : Garage (Attributs, Saison, Contrat), Tactique, Entraînement, Staff, Recrutement (Recherche, Suivis, Réseau, Contrats), Compétition (Tournoi, Classement, Calendrier, Résultats, Monde), Finances, Messages › raccourcis E/Q et RB/LB › Réglages par Start (Sauvegarde, Affichage, Crédits) et retour par B › **match en direct en 3D** jusqu'au bout de la série (vue de haut puis 3D, caméra derrière un joueur, ×4, 3 manches) › bilan de série (par Entrée, clic, bouton A ou Échap) › en semaine 11 : Menu › Charger › Reprendre, **partie rechargée identique au caractère près** › le reste de la saison (semaines, séries simulées, matchs) › **saison 2 semaine 1** › Messages (objectif de saison) et Compétition (bilan).
+
+| Passage final (build de cette PR) | Français | Anglais |
+|---|---|---|
+| Code de sortie | **0** | **0** |
+| Erreurs ou exceptions du jeu | **0** | **0** |
+| Actions souris / clavier / manette | 35 / 32 / 28 | 35 / 32 / 28 |
+| Actions sans effet (repli) | 0 | 0 |
+| Captures | 40 | 40 |
+| Durée | 2 min 53 s | 2 min 53 s |
+
+Journaux et captures : `captures/unity/qa/` (`journal-fr.txt`, `journal-en.txt`, `fr-*.jpg`, `en-*.jpg`, 1120 × 630, jpg compressé).
+
+Limite de l'outil : les champs de texte d'UI Toolkit reçoivent les caractères du système (événements IMGUI), pas de l'Input System ; l'outil fixe donc la valeur du nom de manager au lieu de la taper. La saisie au vrai clavier n'est pas couverte, ni une vraie manette branchée (les deux passent par les mêmes actions d'Input System que les appareils virtuels).
+
+### Bugs trouvés et corrigés dans cette PR
+
+1. **Stade 3D vide après une manche** (`Spectacle/Stade3D.cs`) : avec la caméra derrière un joueur, l'écran d'après-manche n'affichait qu'un fond bleu et les noms des joueurs. Cause : à l'engagement, la voiture du fond est collée à son mur et la caméra, placée 14 m derrière elle, passait derrière le mur de l'arène. Correctif : la caméra suiveuse reste dans l'arène (2 lignes). Vérifié : `fr-33-match-apres-manche.jpg` montre le stade (avant le correctif : fond bleu vide).
+2. **« Indemnité de départ » débordait de sa tuile** (Garage › Contrat) : le libellé passe à la ligne (`Kickdrive.uss`, `.gx-stat > .tiny`).
+3. **« Rating » coupé** dans le tableau des joueurs après une manche (anglais) : colonnes de 36 à 44 px (`.md-num`).
+
+### Écarts restants avec la référence du navigateur (35 captures `node tests/captures.js`, 1600 px, FR et EN)
+
+- #369 : petits débordements (sigles des écussons de 12 px, « Ancre défensive · 21 ans » au Garage, étiquettes sur le rond central de la Tactique).
+- #370 : en anglais, rôles, attributs, semaines du calendrier (« Intersaison »…) et messages écrits par le cœur restent en français, **comme dans le navigateur** (pas un écart du portage, suite de P2 #316).
+- #371 : écrans de la référence absents dans Unity : carte « Premiers pas » du Bureau, Installations, Boutique et concession, Profil (tuile « bientôt »), fiche joueur complète, vue Liste et glisser-déposer du Garage.
+- Différences voulues, non comptées : l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques et sous-onglets ; l'accueil a une autre mise en page des tuiles ; le mode Cartes est après la 1.0.
+- Aucune clé de traduction brute ni `{valeur}` non remplacée trouvée dans les 80 écrans contrôlés.
+
+## Porte U4 · match complet et mesure : **match validé ; 60 images/s sur un PC modeste non prouvé**
+
+### Match complet en 3D
+
+Pendant chaque passage de l'autopilote, la première série du joueur est regardée en 3D **jusqu'à la fin** (3 manches, vue de haut puis 3D, caméra diffusion et caméra joueur, ×4) : **0 erreur, 0 exception** dans le journal, en français et en anglais. Les 9 lancements de mesure (`-ecran match -onglet live`, 30 s chacun) n'ont journalisé aucune exception non plus. Seul message d'erreur du pilote graphique, dans 4 lancements sur 9 : « D3D12PipelineLibrary must be recreated due to invalid disk cache » (cache de shaders de Direct3D 12 reconstruit au lancement, sans effet visible).
+
+### Images par seconde, match en direct en 3D, 1920 × 1080 plein écran
+
+Mesure `-mesure 20` (20 s mesurées sur 30, synchro verticale coupée, sans limite d'images). « 1 % bas » = images/s de l'image au 99e centile de durée.
+
+| Configuration | Moyenne | 1 % le plus lent | Image la plus lente |
+|---|---|---|---|
+| RX 9070 XT, 16 fils | **999** | **699** | 3,8 ms |
+| RX 9070 XT, **2 cœurs** (affinité 0x3) | **537** | **220** | 15,4 ms |
+| **GPU intégré** (Radeon Graphics, 2 unités de calcul), 16 fils | **46,5** | **44,6** | 41,5 ms |
+| GPU intégré, 2 cœurs | **46,4** | **44,2** | 23,2 ms |
+| GPU intégré, 1280 × 720 | **92,6** | **88,4** | 20,5 ms |
+
+- Niveau de qualité : le `.exe` Windows n'a **qu'un seul niveau** (« PC ») ; le niveau « Mobile » est exclu de la plateforme Windows dans `QualitySettings.asset`. La mesure « qualité la plus basse » n'est donc pas possible sans ajouter un niveau (l'option `-qualite n` ajoutée pour la mesure le confirme : elle reste sur « PC »).
+- Lecture : sur le GPU intégré, le jeu est **limité par le GPU** (2 fois plus d'images en 720p, aucun changement avec 2 cœurs). Ce GPU de 2 unités de calcul est nettement plus faible qu'un « PC modeste » de jeu (une carte d'entrée de gamme a 5 à 10 fois plus de puissance) : 46 images/s y est un plancher, pas la mesure de la porte. Le processeur limité à 2 cœurs garde plus de 200 images/s : le processeur n'est pas le problème.
+- **La case « 60 images/s en 1080p sur un PC modeste » reste à prouver** sur une vraie machine modeste ou un Steam Deck : c'est ce que mesure le kit des testeurs (#324, ci-dessous). Si la cible doit tenir sur un GPU intégré, il faudra un niveau de qualité plus léger (ticket à ouvrir par Tim si besoin).
+
+## Kit des testeurs (#324, préparation seulement)
+
+Dossier `C:\Users\timot\Desktop\Timclaude\tests-joueurs\` (hors du dépôt) :
+- `KickdriveManager-windows.zip` (37,2 Mo) : la build de cette PR, avec la fiche et le script de mesure dedans ;
+- `FICHE-TESTEUR.md` : installer, lancer, 30 minutes sans aide, les 6 questions de `docs/TESTS-JOUEURS.md`, les notes, et comment relever les images/s ;
+- `mesurer-images-par-seconde.bat` : 30 s de match en 3D en 1080p plein écran puis `mesure.png.fps.txt` (moyenne et 1 % bas). Vérifié depuis le zip extrait.
+
+Reste à Charlo : trouver les 5 testeurs.
+
+## Refaire cette QA
+
+```
+dotnet test unity/Tests/Coeur.Tests
+Unity.exe -batchmode -quit -projectPath unity -executeMethod Kickdrive.Ecrans.Editeur.Construire.Windows -logFile build.log
+unity\Builds\Windows\KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autopilote qa -langue fr
+unity\Builds\Windows\KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autopilote qa -langue en
+unity\Builds\Windows\KickdriveManager.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 1 -capture m.png -ecran match -onglet live -attente 30 -mesure 20 [-force-device-index 1]
+```

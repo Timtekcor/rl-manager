@@ -378,6 +378,7 @@
 .kv.attr.cle > .attr-n { color: var(--club); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
 .gx-stats { flex-direction: row; flex-wrap: wrap; }
 .gx-stat { width: 31%; margin: 0 2% 8px 0; padding: 10px; border-radius: 10px; background-color: var(--s2); }
+.gx-stat > .tiny { white-space: normal; } /* « Indemnité de départ » débordait de sa tuile (QA #367) */
 .gx-masse { margin-top: 14px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
 .gx-syn { flex-grow: 2; flex-basis: 0; margin-right: 16px; }
 .gx-staff { flex-grow: 1; flex-basis: 0; }
@@ -619,7 +620,7 @@
 .md-pq { margin-top: 6px; }
 .md-sl { padding: 4px 0; border-bottom-width: 1px; border-color: var(--line); align-items: center; }
 .md-se { border-bottom-width: 0; }
-.md-num { width: 36px; flex-shrink: 0; -unity-text-align: middle-right; }
+.md-num { width: 44px; flex-shrink: 0; -unity-text-align: middle-right; } /* « Rating » (EN) était coupé à 36 px (QA #367) */
 .md-cb { color: #7fb8ff; }
 .md-co { color: #ffb15c; }
 .md-mvp { background-color: var(--warn); color: #111111; }

@@ -33,3 +33,17 @@ Le jeu porté sur Unity selon `docs/MIGRATION-UNITY.md`. La version navigateur (
 | `Assets/Jeu/Langues/` | Textes FR et EN |
 | `Assets/Tests/` | Tests Unity (EditMode, PlayMode) |
 | `Tests/` | Tests du cœur hors Unity (`dotnet test`) |
+
+## QA automatique : `-autopilote` (ticket #367)
+
+Le `.exe` joue tout seul une saison entière par les vrais écrans, comme un joueur : souris, clavier et manette **virtuels** de l'Input System (clic du pointeur, Entrée / bouton A, flèches, Échap, Q/E, LB/RB, Start, B). Il visite chaque rubrique et ses sous-onglets, les réglages, regarde un match en 3D jusqu'au bout (vue de haut, caméra joueur, ×4), sauvegarde puis recharge la partie en semaine 11 (elle doit être identique au caractère près), et finit sur le bilan de saison (messages, compétition).
+
+```
+KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autopilote C:\chemin\sortie -langue fr
+```
+
+- Sortie : `journal-fr.txt` (écran, action, voie d'entrée, erreurs et exceptions du jeu, écarts de texte : clés brutes, `{valeurs}` non remplacées, textes coupés ou hors de l'écran) et une capture `.jpg` par écran.
+- Code de sortie **0** si aucune erreur, **1** sinon. La partie est jouée dans `sortie\sauvegarde-<langue>` : la vraie sauvegarde du joueur n'est jamais touchée. Graine fixe 11 (`-graine n` pour une autre).
+- Limite : les champs de texte reçoivent les caractères du système, pas de l'Input System ; l'outil fixe donc la valeur du nom au lieu de la taper.
+
+Mesure des images/s (P8) : `-capture f.png -ecran match -onglet live -attente 30 -mesure 20`, plus `-force-device-index 1` pour un autre GPU et `-qualite n` pour un niveau de qualité (le `.exe` Windows n'a qu'un niveau, « PC »). Résultat dans `f.png.fps.txt` (moyenne, 1 % le plus lent, GPU).
