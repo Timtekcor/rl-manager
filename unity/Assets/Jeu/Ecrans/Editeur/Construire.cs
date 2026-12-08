@@ -65,7 +65,7 @@ namespace Kickdrive.Ecrans.Editeur
 
             PlayerSettings.companyName = "Kickdrive Manager";
             PlayerSettings.productName = "Kickdrive Manager";
-            PlayerSettings.bundleVersion = "0.4.0"; // monte quand Tim valide une porte (docs/MIGRATION-UNITY.md) ; la référence navigateur reste en 0.2.0
+            PlayerSettings.bundleVersion = "0.5.0"; // monte quand Tim valide une porte (docs/MIGRATION-UNITY.md) ; la référence navigateur reste en 0.2.0
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.resizableWindow = true;

@@ -56,7 +56,7 @@ Pendant U0 à U2, les testeurs extérieurs (#324) continuent sur la version navi
 
 ## État au 8 décembre 2026 et plan d'action
 
-Le code des étapes U0 à U4 est arrivé sur `main` beaucoup plus tôt que prévu (PR #348 à #366, 7 et 8 déc.). Mais **du code fusionné n'est pas une porte franchie**. Règle de Tim (8 déc.) : **pas de passage de jalon sans validation du précédent**. Les portes se valident dans l'ordre, avec une preuve, dans le ticket #367. Depuis le 8 déc. au soir, U0 à U3 sont validées (U2 et U3 par dérogation de Tim) : la version Unity passe en **0.4.0** ; la référence navigateur reste en 0.2.0. Avant cela, le jeu restait en **0.2.0** (`unity/Assets/Jeu/Ecrans/Editeur/Construire.cs`) et l'étape U5 (Steam) ne s'ouvre pas.
+Le code des étapes U0 à U4 est arrivé sur `main` beaucoup plus tôt que prévu (PR #348 à #366, 7 et 8 déc.). Mais **du code fusionné n'est pas une porte franchie**. Règle de Tim (8 déc.) : **pas de passage de jalon sans validation du précédent**. Les portes se valident dans l'ordre, avec une preuve, dans le ticket #367. Depuis le 8 déc. au soir, U0 à U3 sont validées (U2 et U3 par dérogation de Tim) : la version Unity passe en **0.4.0**, puis en **0.5.0 (Alpha)** le 9 déc. après la validation de U4 par dérogation de Tim ; la référence navigateur reste en 0.2.0. Avant cela, le jeu restait en **0.2.0** (`unity/Assets/Jeu/Ecrans/Editeur/Construire.cs`) et l'étape U5 (Steam) ne s'ouvre pas.
 
 | Étape | Code | Preuve déjà faite | Ce qui manque pour la porte | Pilote |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Le code des étapes U0 à U4 est arrivé sur `main` beaucoup plus tôt que prév
 | U1 · Moteur | ✓ | 1 002 manches identiques au navigateur (`MoteurTests`) | Rien d'autre que la porte U0 | Claude |
 | U2 · Carrière, 0.3.0 | ✓ | **Validée le 8 déc. par dérogation de Tim** (sans la session des 5 testeurs, reportée à la QA de l'Alpha). 3 carrières identiques sur 2 saisons, sauvegarde au caractère près (`CarriereTests`) | Session de 5 testeurs extérieurs (#324), problèmes en tickets | Charlo |
 | U3 · Écrans, 0.4.0 | ✓ | **Validée le 8 déc. par dérogation de Tim** (sans vraie manette ; manette simulée, `docs/QA-PORTES-U0-U4.md`). Avant : captures dans les PR #355 à #362 | Une saison complète à la souris, au clavier et à la manette ; écrans FR et EN comparés à la référence | Charlo (QA), Claude (correctifs) |
-| U4 · Match 3D, Alpha 0.5.0 | ✓ | Match complet en 3D, 1 195 images/s sur le PC de Tim | 60 images/s en 1080p sur un **PC modeste**. TMview fait par Tim le 8 déc. Page Steam **reportée par Tim** (8 déc. : le jeu n'est pas encore sortable) : elle n'est plus une condition de l'Alpha | Charlo (mesure), Tim (nom, Steam) |
+| U4 · Match 3D, Alpha 0.5.0 | ✓ | **Validée le 9 déc. par dérogation de Tim** (sans vraie machine modeste ni Steam Deck : GPU intégré 167 images/s au 1 % en Bas, PR #400 ; à confirmer pendant l'Alpha). Avant : Match complet en 3D, 1 195 images/s sur le PC de Tim | 60 images/s en 1080p sur un **PC modeste**. TMview fait par Tim le 8 déc. Page Steam **reportée par Tim** (8 déc. : le jeu n'est pas encore sortable) : elle n'est plus une condition de l'Alpha | Charlo (mesure), Tim (nom, Steam) |
 | U5 · Steam, Bêta 0.9.0 | — | — | Ne commence pas avant la porte U4 | — |
 
 **Pilotes**
