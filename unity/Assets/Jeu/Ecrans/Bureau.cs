@@ -132,8 +132,8 @@ namespace Kickdrive.Ecrans
                 var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)); var n = NextInfo(S);
                 var haut = El(h, "ligne-haut");
                 var tg = El(haut, "col");
-                L(tg, (info.L + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
-                L(tg, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
+                L(tg, (Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
+                L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
                 L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
                 Sp(haut);
                 if (n != null)
