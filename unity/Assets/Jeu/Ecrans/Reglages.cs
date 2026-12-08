@@ -168,6 +168,17 @@ namespace Kickdrive.Ecrans
                     if (plein == p) b.AddToClassList("on");
                 }
             });
+            // qualité graphique (P8) : Bas, Moyen, Haut ; le niveau conseillé dépend de la carte graphique
+            Ligne(c, T("u.opt.qualite"), T("u.opt.qualite.d", ("n", T("u.opt.qualite." + Spectacle.Qualite.Cles[Spectacle.Qualite.ParDefaut()]))), g =>
+            {
+                var seg = El(g, "seg"); seg.style.width = 300;
+                for (int n = Spectacle.Qualite.Bas; n <= Spectacle.Qualite.Haut; n++)
+                {
+                    var q = n;
+                    var b = B(seg, T("u.opt.qualite." + Spectacle.Qualite.Cles[q]), () => { Spectacle.Qualite.Appliquer(q); j.Afficher(this, false); }, "seg-b");
+                    if (Spectacle.Qualite.Niveau == q) b.AddToClassList("on");
+                }
+            });
             Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
             // son (U4c) : tout couper, volume, sons d'interface
