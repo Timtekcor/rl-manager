@@ -615,5 +615,11 @@
   "u.visage.nz": "Nez",
   "u.visage.nz.0": "Fin",
   "u.visage.nz.1": "Rond",
-  "u.visage.nz.2": "Fort"
+  "u.visage.nz.2": "Fort",
+  "u.kb.titre": "Clavier",
+  "u.kb.maj": "Maj",
+  "u.kb.espace": "Espace",
+  "u.kb.effacer": "Effacer",
+  "u.kb.ok": "OK",
+  "u.kb.aide": "A : taper · X : espace · Y : effacer · B ou Start : fermer"
 }

@@ -615,5 +615,11 @@
   "u.visage.nz": "Nose",
   "u.visage.nz.0": "Thin",
   "u.visage.nz.1": "Round",
-  "u.visage.nz.2": "Strong"
+  "u.visage.nz.2": "Strong",
+  "u.kb.titre": "Keyboard",
+  "u.kb.maj": "Shift",
+  "u.kb.espace": "Space",
+  "u.kb.effacer": "Delete",
+  "u.kb.ok": "OK",
+  "u.kb.aide": "A: type · X: space · Y: delete · B or Start: close"
 }
