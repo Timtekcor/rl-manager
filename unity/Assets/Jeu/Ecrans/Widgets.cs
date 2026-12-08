@@ -80,17 +80,28 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Portrait d'un joueur : médaillon aux couleurs du club et initiales (les visages dessinés arrivent avec l'écran Équipe).</summary>
+    /// <summary>Portrait d'un joueur ou d'un membre du staff : son visage (Visages, si un id est donné et qu'il en reste un libre), sinon les initiales, dans un médaillon aux couleurs du club.</summary>
     public sealed class Portrait : VisualElement
     {
         readonly Color c0, c1;
+        readonly bool photo;
 
-        public Portrait(string nom, string col0, string col1, float taille)
+        public Portrait(string nom, string col0, string col1, float taille, string id = null)
         {
             c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Dessin.Couleur(col1, Dessin.Bleu);
             style.width = taille; style.height = taille; style.flexShrink = 0;
             style.justifyContent = Justify.Center; style.alignItems = Align.Center;
             generateVisualContent += Dessiner;
+            var tex = Visages.Image(Visages.De(id));
+            if (tex != null)
+            {
+                photo = true;
+                style.backgroundImage = tex;
+                float r = taille / 2;
+                style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
+                style.overflow = Overflow.Hidden;
+                return;
+            }
             var l = new Label(Initiales(nom)); l.AddToClassList("portrait-i"); l.style.fontSize = taille * .36f; l.pickingMode = PickingMode.Ignore; Add(l);
         }
 
@@ -103,8 +114,11 @@ namespace Kickdrive.Ecrans
         void Dessiner(MeshGenerationContext mgc)
         {
             var r = contentRect; float ray = Mathf.Min(r.width, r.height) / 2; var p = mgc.painter2D;
-            p.fillColor = Color.Lerp(c1, Dessin.Fond0, .45f);
-            p.BeginPath(); p.Arc(r.center, ray - 1, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            if (!photo)
+            {
+                p.fillColor = Color.Lerp(c1, Dessin.Fond0, .45f);
+                p.BeginPath(); p.Arc(r.center, ray - 1, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            }
             p.strokeColor = c0; p.lineWidth = 2.5f;
             p.BeginPath(); p.Arc(r.center, ray - 2, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke();
         }

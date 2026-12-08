@@ -110,7 +110,7 @@ namespace Kickdrive.Ecrans
             b.userData = p.Id;
             if (u.Starters.Contains(p.Id)) { b.AddToClassList("gx-drop"); L(b, "", "gx-dd").pickingMode = PickingMode.Ignore; }
             else { b.AddToClassList("gx-drag"); Glisser(b, C, u, p); }
-            b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38));
+            b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38, p.Id));
             var n = El(b, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
             L(n, p.Nom, "gras");
             L(n, Regie.Role(r) + " · " + T("gar.ans", ("n", p.Age)), "tiny").style.whiteSpace = WhiteSpace.Normal; // #369 : un long rôle passe à la ligne
@@ -247,7 +247,7 @@ namespace Kickdrive.Ecrans
                 var id = p.Id; var r = u.RoleDe(p.Id) ?? p.Role;
                 var b = B(c, "", () => FicheJoueur.Ouvrir(id), "tr-ligne", "gx-tr", "gx-trb");
                 var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.flexBasis = 0; n.style.overflow = Overflow.Hidden;
-                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32));
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id));
                 L(n, p.Nom, "gras").style.marginLeft = 10;
                 L(n, p.Nat + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "tiny", "mute").style.marginLeft = 6;
                 Cell(b, 150).Add(L(Regie.Role(r), "tag", "r-" + r));
