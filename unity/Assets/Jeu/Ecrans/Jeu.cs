@@ -292,6 +292,14 @@ namespace Kickdrive.Ecrans
                     Recrutement.Vue = "recherche"; var r = new Recrutement(); Afficher(r, false);
                     FicheJoueur.Ouvrir(Recrutement.Sel);
                 }
+                else if (Arg("-visage") is string fv)
+                {
+                    // faceModal du meilleur titulaire, avec des réglages « cle=n,cle=n » (ou « auto »)
+                    Afficher(new Garage(), false);
+                    foreach (var kv in fv.Split(','))
+                    { var a = kv.Split('='); if (a.Length == 2 && int.TryParse(a[1], out var nv)) VisageDessine.Look(Garage.Sel, true)[a[0]] = Kickdrive.Coeur.Commun.JsonNoeud.De(nv); }
+                    Afficher(new Garage(), false); FenetreVisage.Ouvrir(Garage.Sel);
+                }
                 else { Afficher(new Garage(), false); FicheJoueur.Ouvrir(Garage.Sel); }
             }
             else if (ecran == "messages")
