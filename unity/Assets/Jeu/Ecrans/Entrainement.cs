@@ -23,8 +23,9 @@ namespace Kickdrive.Ecrans
             ["meca"] = new Color32(0x2f, 0x80, 0xff, 0xff), ["scrim"] = new Color32(0xff, 0x8a, 0x1f, 0xff), ["vod"] = new Color32(0xb0, 0x7c, 0xff, 0xff),
             ["ranked"] = new Color32(0x2f, 0xd1, 0xc5, 0xff), ["repos"] = new Color32(0x2f, 0xd1, 0x7c, 0xff), ["stream"] = new Color32(0xff, 0x4d, 0x9a, 0xff),
         };
-        static readonly string[] NOMS_ATTR = { "Contrôle aérien", "Dribble", "Frappe", "Kickoff", "Vitesse d’exécution", "Mécaniques avancées", "Rotation", "Gestion du boost", "Lecture du jeu", "Passes", "Défense", "Démos", "Sang-froid", "Communication", "Adaptabilité", "Constance", "Professionnalisme", "Endurance" };
-        static readonly (string k, string n)[] GRP = { ("m", "Mécanique"), ("j", "Jeu"), ("x", "Mental") };
+        /// <summary>Noms des attributs (ATTR), traduits (u.attr.*).</summary>
+        static string[] NOMS_ATTR => Attr.Cles.Select(k => T("u.attr." + k)).ToArray();
+        static (string k, string n)[] GRP => new[] { "m", "j", "x" }.Select(g => (g, T("u.grp." + g))).ToArray();
 
         public override VisualElement Construire()
         {
@@ -199,7 +200,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(c, "kv");
                 var n = El(l, "col"); n.style.width = 190;
-                L(n, Carriere.STAFFR[r], "petit"); L(n, T("stf.imp." + r), "tiny");
+                L(n, Regie.Staff(r), "petit"); L(n, T("stf.imp." + r), "tiny");
                 l.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
                 L(l, C.SkillOf(r).ToString(), "kv-n");
             }

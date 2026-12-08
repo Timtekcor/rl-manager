@@ -26,8 +26,8 @@ namespace Kickdrive.Ecrans
         static string drag; static Label fantome; static VisualElement survol; static Vector2 depart; static bool glisse;
         string liberationArmee;
 
-        static readonly string[] NOMS_ATTR = { "Contrôle aérien", "Dribble", "Frappe", "Kickoff", "Vitesse d’exécution", "Mécaniques avancées", "Rotation", "Gestion du boost", "Lecture du jeu", "Passes", "Défense", "Démos", "Sang-froid", "Communication", "Adaptabilité", "Constance", "Professionnalisme", "Endurance" };
-        static readonly Dictionary<string, string> GRP = new Dictionary<string, string> { ["m"] = "Mécanique", ["j"] = "Jeu", ["x"] = "Mental" };
+        /// <summary>Noms des attributs (ATTR), traduits (u.attr.*).</summary>
+        static string[] NOMS_ATTR => Attr.Cles.Select(k => T("u.attr." + k)).ToArray();
 
         public override VisualElement Construire()
         {
@@ -291,7 +291,7 @@ namespace Kickdrive.Ecrans
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
             foreach (var g in new[] { "m", "j", "x" })
             {
-                L(corps, GRP[g].ToUpperInvariant(), "b-surtitre").style.marginTop = g == "m" ? 4 : 12;
+                L(corps, T("u.grp." + g).ToUpperInvariant(), "b-surtitre").style.marginTop = g == "m" ? 4 : 12;
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
@@ -364,7 +364,7 @@ namespace Kickdrive.Ecrans
             {
                 var x = C.StaffOf(r);
                 var l = El(c, "ligne", "gx-sl");
-                L(l, Carriere.STAFFR[r], "mute", "petit").style.flexGrow = 1;
+                L(l, Regie.Staff(r), "mute", "petit").style.flexGrow = 1;
                 if (x == null) { L(l, T("gar.vacant"), "mute", "petit"); continue; }
                 L(l, x.Name, "petit");
                 var n = L(l, x.Skill.ToString(), "ovr", "mini", x.Skill >= 15 ? "o1" : x.Skill >= 10 ? "o2" : "o3"); n.style.marginLeft = 8;

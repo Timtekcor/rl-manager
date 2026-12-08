@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,7 +14,11 @@ namespace Kickdrive.Ecrans
     public static class Regie
     {
         public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
-        public static string Role(string r) => r != null && ROLES.TryGetValue(r, out var n) ? n : r;
+        public static string Role(string r) => r != null && ROLES.ContainsKey(r) ? T("u.role." + r) : r;
+        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
+        public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
+        /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
+        public static string Staff(string r) => Langue.Existe("u.staffr." + r) ? T("u.staffr." + r) : Carriere.STAFFR.TryGetValue(r, out var n) ? n : r;
         public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
         static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" };
 
@@ -52,7 +57,7 @@ namespace Kickdrive.Ecrans
             var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
             L(en, u.Name, "titre-2").style.marginBottom = 0;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + info.L, "tiny");
+            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + Semaine(info.L), "tiny");
 
             var nav = El(ent, "onglets");
             int nl = S.Inbox.Count(m => !m.Read);
