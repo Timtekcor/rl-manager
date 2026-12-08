@@ -842,5 +842,14 @@
   "coeur.e.dribble": "{a} part en dribble",
   "coeur.e.remonte": "{a} remonte le ballon",
   "coeur.e.elimine": "{a} élimine {b}",
-  "coeur.e.visavis": "son vis-à-vis"
+  "coeur.e.visavis": "son vis-à-vis",
+  "u.opt.taille": "Taille du texte",
+  "u.opt.taille.d": "Agrandit toute l'interface pour lire plus confortablement.",
+  "u.opt.taille.0": "Normale",
+  "u.opt.taille.1": "Grande",
+  "u.opt.taille.2": "Très grande",
+  "u.opt.daltonien": "Couleurs pour daltoniens",
+  "u.opt.daltonien.d": "Bleu et orange à la place du vert et du rouge pour les bons et les mauvais chiffres.",
+  "u.opt.secousse": "Sans secousses de caméra",
+  "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs."
 }
