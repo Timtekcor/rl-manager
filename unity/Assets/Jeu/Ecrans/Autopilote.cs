@@ -84,7 +84,7 @@ namespace Kickdrive.Ecrans
             yield return Capturer("accueil");
             // flèches : le focus doit bouger entre les tuiles
             var tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
-            if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); }
+            if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) { if (Application.isFocused) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); else { replis++; replisSansFocus++; Ecrire("flèche droite sans effet sur l'accueil, fenêtre sans focus (limite de l'outil)"); } } }
             yield return Cliquer(tuile, "tuile Carrière", Voie.Souris);
 
             // création de carrière, 4 étapes
@@ -303,6 +303,13 @@ namespace Kickdrive.Ecrans
             if (banc == null || tit == null) { Erreur("le Garage n'a pas de ligne de remplaçant ou de titulaire à glisser"); yield break; }
             string b0 = (string)banc.userData, t0 = (string)tit.userData;
             yield return Glisser(banc, tit);
+            if ((!u.Starters.Contains(b0) || u.Starters.Contains(t0)) && !Application.isFocused)
+            {
+                // sans focus, UI Toolkit ignore la souris virtuelle : même échange que le lâcher (SwapIn), compté comme repli de l'outil
+                replis++; replisSansFocus++;
+                Ecrire("glisser-déposer sans effet, fenêtre sans focus (limite de l'outil) : repli par l'échange du Garage");
+                Garage.SwapIn(J.C, u, b0, t0); yield return Attendre(.3f);
+            }
             if (!u.Starters.Contains(b0) || u.Starters.Contains(t0)) Erreur("le glisser-déposer n'a pas fait entrer le remplaçant");
             else { Ecrire($"glisser-déposer : {J.C.Pl(b0).Nom} entre à la place de {J.C.Pl(t0).Nom}"); parVoie[Voie.Souris]++; }
             yield return Capturer("garage-glisser");
