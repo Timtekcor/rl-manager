@@ -64,15 +64,14 @@ namespace Kickdrive.Ecrans
                 zoneTable = El(gauche, "col");
                 zoneApercu = El(rx, "col", "rx-d");
                 Remplir();
-                racine.RegisterCallback<KeyDownEvent>(e =>
+                // haut/bas (flèches ou croix) quand la page a le focus : joueur précédent/suivant ; gauche/droite : vers les boutons
+                NavManette.Liste(racine, d =>
                 {
-                    if (e.keyCode != KeyCode.UpArrow && e.keyCode != KeyCode.DownArrow) return;
-                    if (e.target is TextField || (e.target as VisualElement)?.GetFirstAncestorOfType<TextField>() != null) return;
                     var l = Liste(C).Select(p => p.Id).ToList(); if (l.Count == 0) return;
                     int i = l.IndexOf(Sel);
-                    Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + (e.keyCode == KeyCode.UpArrow ? -1 : 1)))];
-                    negId = null; e.StopPropagation(); Remplir();
-                }, TrickleDown.TrickleDown);
+                    Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
+                    negId = null; Remplir();
+                });
             }
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             Regie.Cascade(racine);

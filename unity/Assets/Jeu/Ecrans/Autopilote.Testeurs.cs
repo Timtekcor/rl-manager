@@ -195,7 +195,9 @@ namespace Kickdrive.Ecrans
                 var f0 = Focus();
                 yield return Direction(VoieProfil, 1);
                 var f1 = Focus();
-                if (f1 == null || (f1 == f0 && !(f1 is Button)))
+                // écrans à liste (Garage, Recrutement, Messages) : bas change la ligne choisie ; droite doit alors mener aux boutons
+                if (f1 != null && !(f1 is Button)) { yield return Direction(VoieProfil, 3); f1 = Focus(); }
+                if (f1 == null || !(f1 is Button))
                     Constat(Genre.Blocage, $"rubrique {T("onglet." + cle)} : la {(VoieProfil == Voie.Manette ? "croix" : "flèche bas")} ne sélectionne rien, on ne peut rien faire sans souris", "rien-" + cle);
                 else
                 {
@@ -310,7 +312,7 @@ namespace Kickdrive.Ecrans
                 {
                     if (Regie.Actif != cle) yield return AllerOnglet(cle);
                     var liste = Boutons().Where(b => b.enabledInHierarchy && b.GetFirstAncestorOfType<ScrollView>() != null && !b.ClassListContains("onglet") && !Dangereux.IsMatch(b.text ?? "")).ToList();
-                    var b = liste.FirstOrDefault(x => !faits.Contains(Cle(x)));
+                    var b = liste.FirstOrDefault(x => !faits.Contains(Cle(x)) && !x.ClassListContains("on")); // un onglet ou un choix déjà actif ne change rien : pas un constat
                     if (b == null) break;
                     faits.Add(Cle(b)); essais++;
                     string nom = string.IsNullOrWhiteSpace(b.text) ? "(bouton sans texte " + string.Join(".", b.GetClasses()) + ")" : Court(b.text);
