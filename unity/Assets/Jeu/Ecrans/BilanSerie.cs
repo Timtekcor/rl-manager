@@ -55,14 +55,7 @@ namespace Kickdrive.Ecrans
                 if (g.Ot) L(ch, "OT", "tag").style.marginRight = 8;
                 L(ch, $"{g.Sc[0]} – {g.Sc[1]}", "pq-sc", gagne ? "g" : "p");
                 if (g.Mvp != null) L(c, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "tiny").style.marginTop = 2;
-                foreach (var ra in Pourquoi.Raisons(g, x.Evs))
-                {
-                    var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
-                    l.Add(new IconePq(ra.F.Icone, ra.Bon));
-                    var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
-                    if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
-                    L(tx, Texte(ra, r.Tac), "petit", "rx-txt");
-                }
+                Raisons(c, g, x.Evs, r.Tac);
             }
 
             var bas = El(ec, "ligne", "pq-bas");
@@ -74,6 +67,20 @@ namespace Kickdrive.Ecrans
             if (r.Gagne) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
             Regie.Cascade(racine);
             return racine;
+        }
+
+        /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
+        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac)
+        {
+            bool gagne = g.Sc[0] > g.Sc[1];
+            foreach (var ra in Pourquoi.Raisons(g, evs))
+            {
+                var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
+                l.Add(new IconePq(ra.F.Icone, ra.Bon));
+                var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
+                if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
+                L(tx, Texte(ra, tac), "petit", "rx-txt");
+            }
         }
 
         static void Camp(VisualElement p, Equipe t, string niveau)

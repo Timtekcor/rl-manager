@@ -43,3 +43,40 @@ namespace Kickdrive.Coeur.Tests
         }
     }
 }
+
+namespace Kickdrive.Coeur.Tests
+{
+    /// <summary>U4 : la série regardée en direct, pas à pas, se termine et inscrit son résultat dans le tableau.</summary>
+    public class DirectTests
+    {
+        [TestCase(11), TestCase(4242)]
+        public void SerieEnDirect(long graine)
+        {
+            var c = new Carriere.Carriere(graine);
+            c.NewWorld();
+            var eq = TriJs.Trier(c.S.Teams.Valeurs().Where(t => t.Region == "EU").ToList(), (a, b) => b.Rep - a.Rep)[7];
+            c.StartCareer(eq.Id, new OptionsCarriere { Man = "Test" });
+            int series = 0, g = 0;
+            while (c.S.Season == 1 && g++ < 2000)
+            {
+                if (c.UserMatch() == null) { c.Advance(); continue; }
+                var d = new SerieDirecte(c);
+                var m = d.M;
+                // première manche regardée pas à pas, la suite simulée
+                d.Commencer();
+                int pas = 0; while (d.Pas() != null) pas++;
+                Assert.That(pas, Is.GreaterThan(20));
+                d.FinirManche();
+                d.SimulerFin();
+                Assert.That(d.Finie);
+                var r = d.Terminer();
+                Assert.That(r.Manches.Count, Is.EqualTo(d.Wa + d.Wb));
+                Assert.That(m.W, Is.EqualTo(r.Gagne ? eq.Id : r.Adv.Id));
+                Assert.That(m.Games.Count, Is.EqualTo(r.Manches.Count));
+                Assert.That(c.UserMatch(), Is.Not.SameAs(m));
+                series++;
+            }
+            Assert.That(series, Is.GreaterThan(3));
+        }
+    }
+}

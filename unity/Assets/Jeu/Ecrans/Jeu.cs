@@ -75,6 +75,7 @@ namespace Kickdrive.Ecrans
             {
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
+                else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
             }
@@ -248,6 +249,18 @@ namespace Kickdrive.Ecrans
                 }
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
             }
+            else if (ecran == "match")
+            {
+                // -onglet pre|live|post : avant le match, en direct (après -attente secondes), ou après la première manche
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                var o = Arg("-onglet") ?? "pre";
+                var dd = MatchDirect.Serie(C);
+                if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
+                Afficher(new MatchDirect());
+                if (o == "live") MatchDirect.Regarder();
+            }
             else if (ecran == "reglages")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
@@ -273,7 +286,9 @@ namespace Kickdrive.Ecrans
         public SerieJouee Avancer()
         {
             SerieJouee r = null;
-            if (C.UserMatch() != null) r = C.SimRest();
+            var d = MatchDirect.D;
+            if (d != null && d.M == C.UserMatch() && !d.Terminee && (d.G != null || d.Games.Count > 0)) { d.SimulerFin(); r = d.Terminer(); MatchDirect.D = null; }
+            else if (C.UserMatch() != null) r = C.SimRest();
             else if (!C.Advance()) r = C.SimRest();
             Sauver();
             return r;

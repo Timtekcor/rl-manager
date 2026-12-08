@@ -17,7 +17,7 @@ namespace Kickdrive.Ecrans
     public sealed class Tactique : Ecran
     {
         static readonly string[] RK = { "PM", "FI", "AN", "EL", "PO" };
-        static readonly (string k, string[] v)[] TACK =
+        internal static readonly (string k, string[] v)[] TACK =
         {
             ("tempo", new[] { "0", "1", "2" }), ("press", new[] { "0", "1", "2" }), ("boost", new[] { "0", "1", "2" }),
             ("style", new[] { "pass", "solo", "mix", "aer", "long" }), ("demo", new[] { "0", "1", "2" }), ("kick", new[] { "std", "cheat", "fake" }),
@@ -196,10 +196,10 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static string Valeur(Coeur.Moteur.Tactique t, string k) =>
+        internal static string Valeur(Coeur.Moteur.Tactique t, string k) =>
             k == "tempo" ? t.Tempo.ToString() : k == "press" ? t.Press.ToString() : k == "boost" ? t.Boost.ToString() : k == "demo" ? t.Demo.ToString() : k == "style" ? t.Style : t.Kick;
 
-        static void Fixer(Coeur.Moteur.Tactique t, string k, string v)
+        internal static void Fixer(Coeur.Moteur.Tactique t, string k, string v)
         {
             switch (k)
             {
