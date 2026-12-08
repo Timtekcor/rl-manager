@@ -622,6 +622,8 @@ namespace Kickdrive.Spectacle
                 var vb = bw - v; vb.y = 0; if (vb.sqrMagnitude < .01f) vb = voitures[suivie].forward;
                 vb.Normalize();
                 pos = v - vb * 14 + Vector3.up * 5.5f;
+                // reste dans l'arène : derrière une voiture collée à son mur (engagement, gardien), la caméra passait derrière le mur et l'image restait vide (QA #367)
+                pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2);
                 voulu = Vector3.Lerp(v + Vector3.up * 2, bw, .65f);
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 62, dt * 3);
             }

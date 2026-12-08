@@ -1,0 +1,416 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Kickdrive.Coeur.Commun;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Outil de QA (porte U3, ticket #367) : lancé avec <c>-autopilote dossier [-langue en] [-graine n]</c>, il joue une saison entière
+    /// par les vrais écrans, comme un joueur : souris, clavier et manette virtuels de l'Input System (mêmes chemins que les vrais appareils :
+    /// clic du pointeur, Entrée / bouton A = NavigationSubmitEvent, flèches = NavigationMoveEvent, Échap, Q/E, Start).
+    /// Il visite chaque rubrique, regarde un match en 3D, sauvegarde et recharge en cours de saison, écrit un journal et une capture par écran,
+    /// puis quitte avec le code 0 s'il n'a vu aucune erreur (1 sinon). Il ne change aucune règle du jeu : il ne fait que cliquer.
+    /// </summary>
+    public sealed class Autopilote : MonoBehaviour
+    {
+        public static string Dossier;
+        enum Voie { Souris, Clavier, Manette }
+
+        StreamWriter journal;
+        int erreurs, nCap, tour, replis;
+        readonly Dictionary<Voie, int> parVoie = new Dictionary<Voie, int> { [Voie.Souris] = 0, [Voie.Clavier] = 0, [Voie.Manette] = 0 };
+        readonly HashSet<string> captures = new HashSet<string>(), ecarts = new HashSet<string>();
+        Mouse souris; Keyboard clavier; Gamepad manette;
+        float debut;
+
+        Jeu J => Jeu.I;
+        VisualElement Racine => J.GetComponent<UIDocument>().rootVisualElement;
+        string Ecran => J.Courant?.GetType().Name ?? "?";
+
+        void Start()
+        {
+            debut = Time.realtimeSinceStartup;
+            Directory.CreateDirectory(Dossier);
+            journal = new StreamWriter(Path.Combine(Dossier, "journal-" + Langue.Code + ".txt"), false) { AutoFlush = true };
+            Application.logMessageReceived += Message;
+            // l'outil doit marcher même si la fenêtre n'a pas le focus (lancé depuis un terminal)
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            souris = InputSystem.AddDevice<Mouse>("AutopiloteSouris");
+            clavier = InputSystem.AddDevice<Keyboard>("AutopiloteClavier");
+            manette = InputSystem.AddDevice<Gamepad>("AutopiloteManette");
+            Ecrire($"Autopilote · Kickdrive Manager {Application.version} · Unity {Application.unityVersion} · langue {Langue.Code} · {Screen.width}x{Screen.height} · {SystemInfo.graphicsDeviceName}");
+            StartCoroutine(Saison());
+        }
+
+        void OnDestroy() => Application.logMessageReceived -= Message;
+
+        void Message(string texte, string pile, LogType type)
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            {
+                erreurs++;
+                Ecrire($"ERREUR ({type}) sur {Ecran} : {texte}\n    {pile?.Replace("\n", "\n    ")}");
+            }
+            else if (type == LogType.Warning) Ecrire($"avertissement sur {Ecran} : {texte}");
+        }
+
+        void Ecrire(string s) => journal?.WriteLine($"[{Time.realtimeSinceStartup - debut,7:0.0}s] {s}");
+        void Erreur(string s) { erreurs++; Ecrire("ERREUR " + s); }
+
+        /* ---------- le parcours ---------- */
+        IEnumerator Saison()
+        {
+            yield return Attendre(1.5f);
+            yield return Capturer("accueil");
+            // flèches : le focus doit bouger entre les tuiles
+            var tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
+            if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); }
+            yield return Cliquer(tuile, "tuile Carrière", Voie.Souris);
+
+            // création de carrière, 4 étapes
+            yield return Capturer("creation-1");
+            var champ = Racine.Query<TextField>().First();
+            if (champ != null) yield return Saisir(champ, "Autopilote");
+            var na = Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && !b.ClassListContains("on"));
+            yield return Cliquer(na, "région NA", Voie.Souris);
+            var eu = Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && !b.ClassListContains("on"));
+            yield return Cliquer(eu, "région EU", Voie.Manette);
+            yield return Cliquer(Go(), "Choisir un club", Voie.Clavier);
+            yield return Capturer("creation-2");
+            yield return Cliquer(Boutons().Where(b => b.ClassListContains("club")).Skip(2).FirstOrDefault(), "3e club", Voie.Souris);
+            yield return Cliquer(Go(), "Rencontrer le président", Voie.Manette);
+            yield return Capturer("creation-3");
+            yield return Cliquer(Bouton(T("u.crea.btn.dur")), "demander une saison de plus", Voie.Souris);
+            yield return Attendre(.8f);
+            yield return Cliquer(Go(), "Accepter l'offre", Voie.Clavier);
+            yield return Capturer("creation-4");
+            yield return Cliquer(Go(), "Signer", Voie.Souris);
+            yield return Attendre(1.6f);
+            yield return Capturer("signature");
+            yield return Cliquer(Go(), "Commencer la carrière", Voie.Manette);
+            yield return Attendre(.8f);
+            if (!J.CarriereEnCours) { Erreur("la carrière n'a pas commencé"); yield return Finir(); yield break; }
+            int saison0 = J.C.S.Season;
+            Ecrire($"carrière : {J.C.U().Name}, saison {saison0}, semaine {J.C.S.Week + 1}");
+            yield return Capturer("bureau");
+
+            // chaque rubrique de la Régie, avec ses sous-onglets
+            yield return Rubriques();
+
+            // la saison entière
+            bool matchVu = false, sauvegardeTestee = false; int garde = 0, bilans = 0;
+            while (J.CarriereEnCours && J.C.S.Season == saison0 && garde++ < 600)
+            {
+                if (!sauvegardeTestee && J.C.S.Week >= 10 && J.Courant is Bureau) { sauvegardeTestee = true; yield return SauvegardeChargement(); continue; }
+                var e = J.Courant;
+                if (e is SansClub)
+                {
+                    yield return Capturer("sans-club");
+                    var signer = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith(T("u.ch.signer", ("c", "")).Trim().Split(' ')[0]));
+                    if (signer == null) { Ecrire("sans club et sans offre : fin du parcours"); break; }
+                    yield return Cliquer(signer, "signer une offre", Voie.Souris);
+                }
+                else if (e is BilanSerie)
+                {
+                    bilans++;
+                    yield return Capturer(bilans == 1 ? "bilan-serie" : null);
+                    if (bilans % 2 == 0) { yield return Touche(Key.Escape); Ecrire("Échap : continuer après le bilan"); parVoie[Voie.Clavier]++; yield return Attendre(.4f); }
+                    else yield return Cliquer(Go(), "Continuer (bilan de série)", Prochaine());
+                }
+                else if (e is MatchDirect)
+                {
+                    if (!matchVu) { matchVu = true; yield return MatchEnDirect(); }
+                    else
+                    {
+                        var sim = Bouton(T("u.md.simserie")) ?? Bouton(T("u.md.simfin"));
+                        if (sim != null) yield return Cliquer(sim, "Simuler la série", Prochaine());
+                        else yield return Cliquer(Go(), "suite du match", Prochaine());
+                    }
+                }
+                else if (e is Bureau)
+                {
+                    if (J.C.UserMatch() != null)
+                    {
+                        if (!matchVu || garde % 3 == 0) yield return Cliquer(Bouton(T("u.md.jouer")), "Jouer le match", Prochaine());
+                        else yield return Cliquer(Bouton(T("u.bur.simuler")), "Simuler la série", Prochaine());
+                    }
+                    else yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-go")), "Continuer (semaine suivante)", Prochaine());
+                }
+                else yield return Cliquer(Onglet("home"), "onglet Bureau", Prochaine());
+                if (garde % 10 == 0) Ecrire($"saison {J.C.S.Season}, semaine {J.C.S.Week + 1}, budget {J.C.S.Budget:0}, erreurs {erreurs}");
+            }
+            if (!matchVu) Erreur("aucun match regardé en direct pendant la saison");
+            if (!sauvegardeTestee) Erreur("sauvegarde/chargement pas testé (semaine 10 jamais atteinte sur le Bureau)");
+            if (J.CarriereEnCours && J.C.S.Season == saison0) Erreur($"la saison n'est pas finie après {garde} actions");
+            else Ecrire($"saison {saison0} terminée : on est en saison {J.C.S.Season}, semaine {J.C.S.Week + 1}");
+
+            // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
+            if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+            yield return Capturer("bureau-saison-2");
+            yield return Cliquer(Onglet("msg"), "onglet Messages", Voie.Souris);
+            yield return Capturer("fin-saison-messages");
+            yield return Cliquer(Onglet("comp"), "onglet Compétition", Voie.Clavier);
+            yield return Capturer("fin-saison-competition");
+            yield return Finir();
+        }
+
+        IEnumerator Rubriques()
+        {
+            var noms = new[] { ("squad", "garage"), ("tac", "tactique"), ("train", "entrainement"), ("staff", "staff"), ("rec", "recrutement"), ("comp", "competition"), ("fin", "finances"), ("msg", "messages"), ("home", "bureau-retour") };
+            foreach (var (cle, nom) in noms)
+            {
+                yield return Cliquer(Onglet(cle), "onglet " + T("onglet." + cle), Prochaine());
+                if (Regie.Actif != cle) Erreur($"l'onglet {cle} n'est pas ouvert (Régie : {Regie.Actif})");
+                yield return Capturer(nom);
+                if (cle == "squad" || cle == "rec" || cle == "comp") yield return SousOnglets(nom);
+            }
+            // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
+            yield return Touche(Key.E); yield return Attendre(.4f);
+            if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
+            yield return Touche(Key.Q); yield return Attendre(.4f);
+            if (Regie.Actif != "home") Erreur($"Q n'ouvre pas l'onglet précédent (Régie : {Regie.Actif})"); else Ecrire("Q : onglet précédent (Bureau)");
+            yield return BoutonManette(GamepadButton.RightShoulder); yield return Attendre(.4f);
+            if (Regie.Actif != "squad") Erreur($"RB n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("RB : onglet suivant");
+            yield return BoutonManette(GamepadButton.LeftShoulder); yield return Attendre(.4f);
+            parVoie[Voie.Clavier] += 2; parVoie[Voie.Manette] += 2;
+            // Réglages par Start (manette), ses trois onglets, puis retour par B
+            yield return BoutonManette(GamepadButton.Start); yield return Attendre(.5f);
+            if (!(J.Courant is Reglages)) Erreur("Start n'ouvre pas les réglages");
+            else
+            {
+                Ecrire("Start : réglages ouverts");
+                yield return Capturer("reglages-sauvegarde");
+                foreach (var (o, n) in new[] { (T("opt.affichage"), "reglages-affichage"), (T("opt.credits"), "reglages-credits"), (T("u.sv.titre"), null) })
+                {
+                    yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == o), "réglages · " + o, Prochaine());
+                    if (n != null) yield return Capturer(n);
+                }
+                yield return BoutonManette(GamepadButton.East); yield return Attendre(.5f);
+                if (J.Courant is Reglages) Erreur("B ne ferme pas les réglages"); else Ecrire("B : réglages fermés");
+            }
+            if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Les boutons du premier sélecteur (.seg) de l'écran : sous-onglets d'Équipe, de Recrutement et de Compétition.</summary>
+        IEnumerator SousOnglets(string nom)
+        {
+            var seg = Racine.Query(className: "seg").First();
+            if (seg == null) yield break;
+            int n = seg.Query<Button>().ToList().Count;
+            for (int i = 0; i < n; i++)
+            {
+                var segs = Racine.Query(className: "seg").First();
+                var b = segs?.Query<Button>().ToList().ElementAtOrDefault(i);
+                if (b == null || b.ClassListContains("on")) continue;
+                string t = b.text;
+                yield return Cliquer(b, nom + " · " + t, Prochaine());
+                yield return Capturer(nom + "-" + Nettoyer(t));
+            }
+            // revient au premier sous-onglet
+            var p = Racine.Query(className: "seg").First()?.Query<Button>().First();
+            if (p != null && !p.ClassListContains("on")) yield return Cliquer(p, nom + " · " + p.text, Voie.Souris);
+        }
+
+        IEnumerator MatchEnDirect()
+        {
+            yield return Attendre(.6f);
+            yield return Capturer("match-avant");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶")), "Regarder la manche", Voie.Souris);
+            yield return Attendre(3f);
+            yield return Capturer("match-direct-3d");
+            // vue de haut puis retour en 3D, caméra derrière un joueur, vitesse ×4
+            yield return Cliquer(Bouton(T("u.md.haut")), "vue de haut", Voie.Clavier);
+            yield return Attendre(1.5f);
+            yield return Capturer("match-direct-2d");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == "3D"), "vue 3D", Voie.Manette);
+            var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true).ToList();
+            var camJoueur = cams.LastOrDefault();
+            if (camJoueur != null && camJoueur.text != "3D") { yield return Cliquer(camJoueur, "caméra " + camJoueur.text, Voie.Souris); yield return Attendre(2f); yield return Capturer("match-camera-joueur"); }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == "×4"), "vitesse ×4", Voie.Souris);
+            float fin = Time.realtimeSinceStartup + 20 * 60; int manches = 1;
+            while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect)
+            {
+                var suite = Bouton(T("u.md.suite"));
+                var encore = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶"));
+                if (suite != null) { yield return Capturer("match-fin-serie"); yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break; }
+                if (encore != null)
+                {
+                    if (manches == 1) yield return Capturer("match-apres-manche");
+                    manches++;
+                    yield return Cliquer(encore, $"Regarder la manche {manches}", Prochaine());
+                    var x4 = Boutons().FirstOrDefault(b => b.text == "×4");
+                    if (x4 != null && !x4.ClassListContains("on")) yield return Cliquer(x4, "vitesse ×4", Voie.Souris);
+                }
+                yield return Attendre(1f);
+            }
+            if (J.Courant is MatchDirect) Erreur("le match en direct n'est pas fini après 20 minutes");
+            else Ecrire($"match regardé en 3D jusqu'au bout : {manches} manche(s)");
+        }
+
+        IEnumerator SauvegardeChargement()
+        {
+            J.Sauver();
+            string avant = File.ReadAllText(Jeu.Fichier);
+            Ecrire($"sauvegarde en semaine {J.C.S.Week + 1} ({avant.Length} caractères), retour au menu puis Charger");
+            yield return Cliquer(Bouton(T("u.crea.menu")), "Menu", Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("tuile") && b.Query<Label>().ToList().Any(l => l.text == T("acc.charger"))), "tuile Charger", Voie.Clavier);
+            yield return Capturer("charger");
+            J.Installer(new Kickdrive.Coeur.Carriere.Partie()); // on oublie la partie en mémoire : seul le fichier compte
+            yield return Cliquer(Bouton(T("u.acc.reprendre")), "Reprendre la partie sauvegardée", Voie.Manette);
+            yield return Attendre(.6f);
+            if (!(J.Courant is Bureau) || !J.CarriereEnCours) { Erreur("le chargement ne ramène pas au Bureau"); yield break; }
+            J.Sauver();
+            string apres = File.ReadAllText(Jeu.Fichier);
+            if (apres != avant) Erreur($"la partie rechargée diffère de la sauvegarde ({avant.Length} → {apres.Length} caractères)");
+            else Ecrire("partie rechargée identique au caractère près");
+            yield return Capturer("bureau-apres-chargement");
+        }
+
+        IEnumerator Finir()
+        {
+            Ecrire($"FIN · erreurs {erreurs} · captures {nCap} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · replis {replis} · écarts {ecarts.Count}");
+            yield return Attendre(.3f);
+            journal.Flush();
+            Application.Quit(erreurs == 0 ? 0 : 1);
+        }
+
+        /* ---------- entrées ---------- */
+        Voie Prochaine() => (Voie)(tour++ % 3);
+
+        IEnumerator Cliquer(Button b, string quoi, Voie v)
+        {
+            if (b == null) { Erreur($"bouton introuvable : « {quoi} » sur {Ecran}"); yield break; }
+            if (!b.enabledInHierarchy) { Erreur($"bouton désactivé : « {quoi} » sur {Ecran}"); yield break; }
+            string ecran = Ecran;
+            bool recu = false; Action marque = () => recu = true;
+            b.clicked += marque;
+            var sv = b.GetFirstAncestorOfType<ScrollView>();
+            if (sv != null) { sv.ScrollTo(b); yield return null; yield return null; }
+            if (v == Voie.Souris)
+            {
+                var p = VersEcran(b.worldBound.center);
+                InputSystem.QueueStateEvent(souris, new MouseState { position = p });
+                yield return null;
+                InputSystem.QueueStateEvent(souris, new MouseState { position = p }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, true));
+                yield return null; yield return null;
+                InputSystem.QueueStateEvent(souris, new MouseState { position = p }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, false));
+                yield return null;
+            }
+            else
+            {
+                b.Focus(); yield return null;
+                if (v == Voie.Clavier) yield return Touche(Key.Enter);
+                else yield return BoutonManette(GamepadButton.South);
+            }
+            for (int i = 0; i < 15 && !recu; i++) yield return null;
+            b.clicked -= marque;
+            if (!recu)
+            {
+                // repli : on valide l'élément comme le ferait la navigation, pour que la saison continue ; c'est compté comme une erreur
+                replis++;
+                Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent");
+                using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+                yield return null;
+            }
+            parVoie[v]++;
+            Ecrire($"{ecran} · {v} · {quoi}{(J.Courant?.GetType().Name != ecran ? " → " + Ecran : "")}");
+            yield return Attendre(.35f);
+        }
+
+        IEnumerator Touche(Key k)
+        {
+            InputSystem.QueueStateEvent(clavier, new KeyboardState(k)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(clavier, new KeyboardState()); yield return null;
+        }
+
+        IEnumerator BoutonManette(GamepadButton k)
+        {
+            InputSystem.QueueStateEvent(manette, new GamepadState().WithButton(k)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(manette, new GamepadState()); yield return null;
+        }
+
+        /// <summary>
+        /// Saisie du nom. Les champs de texte d'UI Toolkit reçoivent les caractères du système (événements IMGUI), pas de l'Input System :
+        /// un clavier virtuel ne peut donc pas taper dedans. On donne le focus au champ puis on fixe sa valeur (limite de l'outil, notée au journal).
+        /// </summary>
+        IEnumerator Saisir(TextField champ, string texte)
+        {
+            champ.Focus(); yield return null;
+            champ.value = texte; yield return Attendre(.2f);
+            if (champ.value != texte) Erreur($"le champ refuse la valeur « {texte} »");
+            else Ecrire($"{Ecran} · saisie « {texte} » (valeur fixée : le texte tapé vient du système, pas de l'Input System)");
+        }
+
+        Vector2 VersEcran(Vector2 p)
+        {
+            var arbre = Racine.panel.visualTree.layout;
+            float kx = Screen.width / Mathf.Max(1, arbre.width), ky = Screen.height / Mathf.Max(1, arbre.height);
+            return new Vector2(p.x * kx, Screen.height - p.y * ky);
+        }
+
+        VisualElement Focus() => Racine.panel?.focusController?.focusedElement as VisualElement;
+
+        /* ---------- recherche des boutons ---------- */
+        List<Button> Boutons() => Racine.Query<Button>().Where(b => b.visible && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 0).ToList();
+        Button Bouton(string debutTexte) => Boutons().FirstOrDefault(b => b.enabledInHierarchy && b.text != null && b.text.StartsWith(debutTexte));
+        Button Go() => Boutons().LastOrDefault(b => b.ClassListContains("go") && b.enabledInHierarchy);
+        Button Onglet(string cle) => Boutons().FirstOrDefault(b => b.ClassListContains("onglet") && b.text == T("onglet." + cle));
+
+        static IEnumerator Attendre(float s) { yield return new WaitForSecondsRealtime(s); }
+
+        static string Nettoyer(string s) => Regex.Replace((s ?? "").ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+
+        /* ---------- captures et contrôles de texte ---------- */
+        static readonly Regex CleBrute = new Regex(@"^[a-z]{1,8}(\.[a-z0-9]+){1,4}$"), Trou = new Regex(@"\{[a-z0-9]+\}");
+
+        IEnumerator Capturer(string nom)
+        {
+            yield return Attendre(.5f);
+            Controler();
+            if (string.IsNullOrEmpty(nom) || !captures.Add(nom)) yield break;
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            nCap++;
+            File.WriteAllBytes(Path.Combine(Dossier, $"{Langue.Code}-{nCap:00}-{nom}.jpg"), tex.EncodeToJPG(82));
+            Destroy(tex);
+            Ecrire($"capture {nom} ({Ecran})");
+        }
+
+        /// <summary>Clés de traduction brutes, {valeurs} non remplacées, textes qui débordent de leur boîte ou de l'écran.</summary>
+        void Controler()
+        {
+            var arbre = Racine.panel.visualTree.layout;
+            foreach (var te in Racine.Query<TextElement>().ToList())
+            {
+                if (te.resolvedStyle.display == DisplayStyle.None || !te.visible || string.IsNullOrEmpty(te.text)) continue;
+                string t = te.text.Trim();
+                foreach (var mot in t.Split(' ', '\n'))
+                    if (CleBrute.IsMatch(mot) && Langue.Existe(mot)) Ecart($"clé brute « {mot} » sur {Ecran}");
+                if (Trou.IsMatch(t)) Ecart($"valeur non remplacée « {Trou.Match(t).Value} » sur {Ecran} : {Court(t)}");
+                var r = te.worldBound;
+                if (r.width <= 0) continue;
+                // les grands titres décoratifs (acc-geant) sortent exprès de l'écran
+                if (r.xMax > arbre.width + 2 && !te.ClassListContains("acc-geant")) Ecart($"texte hors de l'écran à droite sur {Ecran} : {Court(t)}");
+                if (te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && te.contentRect.width > 0)
+                {
+                    var m = te.MeasureTextSize(te.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    // sigles des petits écussons : un seul écart par écran
+                    if (m.x > te.contentRect.width + 3 && te.ClassListContains("ecu")) Ecart($"sigles d'écusson plus larges que l'écusson (ex. {t}, {m.x:0} px pour {te.contentRect.width:0}) sur {Ecran}", Ecran + "ecu");
+                    else if (m.x > te.contentRect.width + 3) Ecart($"texte coupé ({m.x:0} px pour {te.contentRect.width:0}) sur {Ecran} : {Court(t)}");
+                }
+            }
+        }
+
+        void Ecart(string s, string cle = null) { if (ecarts.Add(cle ?? s)) Ecrire("écart · " + s); }
+        static string Court(string s) { s = s.Replace("\n", " "); return s.Length > 70 ? s.Substring(0, 70) + "…" : s; }
+    }
+}
