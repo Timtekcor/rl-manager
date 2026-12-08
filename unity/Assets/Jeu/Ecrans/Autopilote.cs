@@ -40,7 +40,7 @@ namespace Kickdrive.Ecrans
         {
             debut = Time.realtimeSinceStartup;
             Directory.CreateDirectory(Dossier);
-            journal = new StreamWriter(Path.Combine(Dossier, "journal-" + (Profil ?? Langue.Code) + ".txt"), false) { AutoFlush = true };
+            journal = new StreamWriter(Path.Combine(Dossier, "journal-" + (ProfilTesteur ?? Langue.Code) + ".txt"), false) { AutoFlush = true };
             Application.logMessageReceived += Message;
             // l'outil doit marcher même si la fenêtre n'a pas le focus (lancé depuis un terminal)
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -52,7 +52,7 @@ namespace Kickdrive.Ecrans
             foreach (var d in InputSystem.devices.ToList())
                 if ((d is Pointer || d is Keyboard || d is Gamepad) && d != souris && d != clavier && d != manette && d.enabled) { InputSystem.DisableDevice(d); coupes.Add(d); }
             Ecrire($"Autopilote · Kickdrive Manager {Application.version} · Unity {Application.unityVersion} · langue {Langue.Code} · {Screen.width}x{Screen.height} · {SystemInfo.graphicsDeviceName}");
-            StartCoroutine(Profil != null ? Testeur() : Saison());
+            StartCoroutine(ProfilTesteur != null ? Testeur() : Saison());
         }
 
         readonly List<InputDevice> coupes = new List<InputDevice>();
@@ -69,7 +69,7 @@ namespace Kickdrive.Ecrans
             {
                 erreurs++;
                 Ecrire($"ERREUR ({type}) sur {Ecran} : {texte}\n    {pile?.Replace("\n", "\n    ")}");
-                if (Profil != null) Constat(Genre.Bug, $"erreur du jeu ({type}) : {Court(texte)}");
+                if (ProfilTesteur != null) Constat(Genre.Bug, $"erreur du jeu ({type}) : {Court(texte)}");
             }
             else if (type == LogType.Warning) Ecrire($"avertissement sur {Ecran} : {texte}");
         }
@@ -600,7 +600,7 @@ namespace Kickdrive.Ecrans
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             nCap++;
-            File.WriteAllBytes(Path.Combine(Dossier, $"{Profil ?? Langue.Code}-{nCap:00}-{nom}.jpg"), tex.EncodeToJPG(82));
+            File.WriteAllBytes(Path.Combine(Dossier, $"{ProfilTesteur ?? Langue.Code}-{nCap:00}-{nom}.jpg"), tex.EncodeToJPG(82));
             Destroy(tex);
             Ecrire($"capture {nom} ({Ecran})");
         }
@@ -608,7 +608,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Clés de traduction brutes, {valeurs} non remplacées, textes qui débordent de leur boîte ou de l'écran.</summary>
         void Controler()
         {
-            if (Profil == "anglophone") TextesFrancais();
+            if (ProfilTesteur == "anglophone") TextesFrancais();
             var arbre = Racine.panel.visualTree.layout;
             foreach (var te in Racine.Query<TextElement>().ToList())
             {
@@ -632,7 +632,7 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        void Ecart(string s, string cle = null) { if (ecarts.Add(cle ?? s)) { Ecrire("écart · " + s); if (Profil != null) Constat(Genre.Bug, "affichage : " + s, cle ?? s); } }
+        void Ecart(string s, string cle = null) { if (ecarts.Add(cle ?? s)) { Ecrire("écart · " + s); if (ProfilTesteur != null) Constat(Genre.Bug, "affichage : " + s, cle ?? s); } }
         static string Court(string s) { s = s.Replace("\n", " "); return s.Length > 70 ? s.Substring(0, 70) + "…" : s; }
     }
 }

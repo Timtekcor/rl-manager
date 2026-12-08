@@ -28,7 +28,7 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed partial class Autopilote
     {
-        public static string Profil;
+        public static string ProfilTesteur;
         enum Genre { Bug, Confus, Blocage }
 
         readonly List<(Genre g, string ecran, string texte)> constats = new List<(Genre, string, string)>();
@@ -37,7 +37,7 @@ namespace Kickdrive.Ecrans
         int deplacements, actionsAvantMatch = -1, actionsTotal;
         float tempsAvantMatch = -1;
 
-        Voie VoieProfil => Profil == "manette" ? Voie.Manette : Profil == "anglophone" ? Voie.Clavier : Voie.Souris;
+        Voie VoieProfil => ProfilTesteur == "manette" ? Voie.Manette : ProfilTesteur == "anglophone" ? Voie.Clavier : Voie.Souris;
 
         void Constat(Genre g, string texte, string cle = null)
         {
@@ -53,7 +53,7 @@ namespace Kickdrive.Ecrans
         /* ---------- le parcours d'un testeur ---------- */
         IEnumerator Testeur()
         {
-            Ecrire($"testeur simulé : {Profil} · voie {VoieProfil}");
+            Ecrire($"testeur simulé : {ProfilTesteur} · voie {VoieProfil}");
             yield return Attendre(1.5f);
             yield return Capturer("accueil");
 
@@ -65,16 +65,16 @@ namespace Kickdrive.Ecrans
             yield return Capturer("bureau");
             float t0 = Time.realtimeSinceStartup; int a0 = actionsTotal;
 
-            if (Profil == "gestion") yield return ExplorerTout();
-            if (Profil == "manette" || Profil == "anglophone") yield return RubriquesSansSouris();
-            if (Profil == "fanrl") yield return TactiqueAvantMatch();
+            if (ProfilTesteur == "gestion") yield return ExplorerTout();
+            if (ProfilTesteur == "manette" || ProfilTesteur == "anglophone") yield return RubriquesSansSouris();
+            if (ProfilTesteur == "fanrl") yield return TactiqueAvantMatch();
 
             int saison0 = J.C.S.Season, garde = 0, seriesVues = 0, bilans = 0, matchsJoues = 0;
             bool exploreMi = false;
-            int maxVues = Profil == "fanrl" ? 3 : Profil == "debutant" ? 2 : 1;
+            int maxVues = ProfilTesteur == "fanrl" ? 3 : ProfilTesteur == "debutant" ? 2 : 1;
             while (J.CarriereEnCours && J.C.S.Season == saison0 && garde++ < 700)
             {
-                if (Profil == "gestion" && !exploreMi && J.C.S.Week >= 10 && J.Courant is Bureau) { exploreMi = true; yield return ExplorerTout(); continue; }
+                if (ProfilTesteur == "gestion" && !exploreMi && J.C.S.Week >= 10 && J.Courant is Bureau) { exploreMi = true; yield return ExplorerTout(); continue; }
                 var e = J.Courant;
                 if (e is SansClub)
                 {
@@ -109,7 +109,7 @@ namespace Kickdrive.Ecrans
                     {
                         matchsJoues++;
                         // le débutant suit le gros bouton ; les autres simulent une fois qu'ils ont assez regardé
-                        if (Profil == "debutant" || seriesVues < maxVues) yield return Agir(Boutons().FirstOrDefault(b => b.ClassListContains("b-go")), "bouton principal (Jouer le match)");
+                        if (ProfilTesteur == "debutant" || seriesVues < maxVues) yield return Agir(Boutons().FirstOrDefault(b => b.ClassListContains("b-go")), "bouton principal (Jouer le match)");
                         else yield return Agir(Bouton(T("u.bur.simuler")), "Simuler la série");
                     }
                     else yield return Agir(Boutons().FirstOrDefault(b => b.ClassListContains("b-go")), "Continuer (semaine suivante)");
@@ -132,7 +132,7 @@ namespace Kickdrive.Ecrans
                 yield return Capturer("bureau-saison-2");
                 int nonLus = J.C.S.Inbox.Count(m => !m.Read);
                 Mesure($"messages non lus en fin de saison : {nonLus} sur {J.C.S.Inbox.Count}");
-                if (Profil == "debutant" && nonLus >= 10) Constat(Genre.Confus, $"{nonLus} messages jamais ouverts sur la saison : rien sur le Bureau n'a poussé à les lire (seule la pastille de l'onglet)");
+                if (ProfilTesteur == "debutant" && nonLus >= 10) Constat(Genre.Confus, $"{nonLus} messages jamais ouverts sur la saison : rien sur le Bureau n'a poussé à les lire (seule la pastille de l'onglet)");
                 yield return AllerOnglet("msg");
                 yield return Capturer("fin-saison-messages");
                 yield return AllerOnglet("comp");
@@ -154,17 +154,17 @@ namespace Kickdrive.Ecrans
                 if (et == 1 && champ != null && string.IsNullOrWhiteSpace(champ.value))
                 {
                     if (VoieProfil == Voie.Manette) Constat(Genre.Blocage, "le nom du manager est vide et la manette ne peut pas le taper (pas de clavier à l'écran)", "nommanette");
-                    yield return Saisir(champ, Profil == "anglophone" ? "Tester" : "Testeur");
+                    yield return Saisir(champ, ProfilTesteur == "anglophone" ? "Tester" : "Testeur");
                 }
                 if (et == 2)
                 {
                     // le débutant garde le club proposé ; les autres choisissent
-                    int rang = Profil == "debutant" ? -1 : Profil == "gestion" ? 2 : 0;
+                    int rang = ProfilTesteur == "debutant" ? -1 : ProfilTesteur == "gestion" ? 2 : 0;
                     var clubs = Boutons().Where(b => b.ClassListContains("club")).ToList();
                     if (clubs.Count == 0) Constat(Genre.Confus, "aucun club à choisir à l'étape 2");
                     else if (rang >= 0) yield return Agir(clubs.ElementAtOrDefault(rang) ?? clubs[0], "club n° " + (rang + 1));
                 }
-                if (et == 3 && Profil == "gestion")
+                if (et == 3 && ProfilTesteur == "gestion")
                 {
                     var dur = Bouton(T("u.crea.btn.dur"));
                     if (dur != null) { yield return Agir(dur, "négocier une saison de plus"); yield return Attendre(.8f); }
@@ -263,7 +263,7 @@ namespace Kickdrive.Ecrans
             yield return Agir(regarder, "Regarder la manche");
             yield return Attendre(3f);
             yield return Capturer("match-direct-" + n);
-            if (Profil == "fanrl" && n == 1)
+            if (ProfilTesteur == "fanrl" && n == 1)
             {
                 // ×1 quelques secondes : le joueur lit-il le score et le temps ?
                 yield return Attendre(6f);
@@ -473,7 +473,7 @@ namespace Kickdrive.Ecrans
         {
             Mesure($"actions : {actionsTotal} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · appuis de navigation {deplacements} · replis {replis} (dont {replisSansFocus} fenêtre sans focus, limite de l'outil)");
             var sb = new StringBuilder();
-            sb.AppendLine($"# Testeur simulé « {Profil} » · Kickdrive Manager {Application.version} · langue {Langue.Code} · {Screen.width}x{Screen.height}");
+            sb.AppendLine($"# Testeur simulé « {ProfilTesteur} » · Kickdrive Manager {Application.version} · langue {Langue.Code} · {Screen.width}x{Screen.height}");
             sb.AppendLine($"Erreurs du jeu : {erreurs} · constats : {constats.Count(c => c.g == Genre.Bug)} bug(s), {constats.Count(c => c.g == Genre.Confus)} écran(s) confus, {constats.Count(c => c.g == Genre.Blocage)} blocage(s)");
             sb.AppendLine();
             sb.AppendLine("## Mesures");
@@ -483,7 +483,7 @@ namespace Kickdrive.Ecrans
                 sb.AppendLine(); sb.AppendLine("## " + (g == Genre.Blocage ? "Blocages" : g == Genre.Bug ? "Bugs" : "Écrans confus"));
                 foreach (var c in constats.Where(c => c.g == g)) sb.AppendLine($"- [{c.ecran}] {c.texte}");
             }
-            File.WriteAllText(Path.Combine(Dossier, $"constats-{Profil}.txt"), sb.ToString());
+            File.WriteAllText(Path.Combine(Dossier, $"constats-{ProfilTesteur}.txt"), sb.ToString());
             yield return Finir();
         }
     }
