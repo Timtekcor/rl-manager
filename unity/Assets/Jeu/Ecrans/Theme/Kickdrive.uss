@@ -392,3 +392,26 @@
 .buste-i { color: rgba(255, 255, 255, 0.85); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .gx-profil { align-items: center; margin-top: 8px; }
 .radar-l { font-size: 12px; color: var(--mute); }
+
+/* ---------- Tactique ---------- */
+.tx-g { width: 460px; flex-shrink: 0; margin-right: 16px; }
+.tx-m { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.tx-d { width: 420px; flex-shrink: 0; }
+.tx-ligne { padding: 10px; margin-top: 8px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.tx-ligne.on { border-color: rgba(255, 138, 31, 0.5); background-color: rgba(255, 138, 31, 0.07); }
+.tx-roles { flex-direction: row; margin: 8px 0 4px 0; }
+.tx-role { flex-grow: 1; margin-right: 4px; padding: 4px 0; border-radius: 6px; border-width: 1px; border-color: var(--line); background-color: rgba(0, 0, 0, 0); color: var(--mute); font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; transition-property: background-color, color; transition-duration: 150ms; }
+.tx-role:hover { color: var(--ink); background-color: var(--s3); }
+.tx-role.on { color: #10131a; border-color: rgba(0, 0, 0, 0); }
+.tx-role.on.r-PM { background-color: #5b9bff; }
+.tx-role.on.r-FI { background-color: #ff9a3d; }
+.tx-role.on.r-AN { background-color: #2fd17c; }
+.tx-role.on.r-EL { background-color: #b07cff; }
+.tx-role.on.r-PO { background-color: #ffc53d; }
+.tx-nat { position: absolute; top: -3px; right: 4px; font-size: 14px; color: var(--club); }
+.btn.x { background-color: var(--club); color: #10131a; border-color: rgba(0, 0, 0, 0); }
+.btn.choisi { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.tx-terrain { height: 420px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
+.tx-tok { position: absolute; width: 120px; margin-left: -60px; margin-top: -48px; align-items: center; }
+.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 8px 0 2px 0; color: #ffffff; }
+.tx-plan { margin-bottom: 14px; }

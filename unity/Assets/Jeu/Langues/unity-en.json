@@ -93,6 +93,7 @@
   "u.gar.upg.budget": "Not enough club budget: {c} needed.",
   "u.gar.upg.ok": "{j} goes from {a} to {b} (tier {n}/{m}).",
   "u.gar.liberer.ok": "Confirm: release ({c})",
+  "u.tac.retirer": "Bench a starter first.",
   "u.sauve": "Game saved",
   "u.langue": "Language"
 }

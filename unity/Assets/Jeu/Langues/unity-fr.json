@@ -93,6 +93,7 @@
   "u.gar.upg.budget": "Budget du club insuffisant : il faut {c}.",
   "u.gar.upg.ok": "{j} passe de {a} à {b} (palier {n}/{m}).",
   "u.gar.liberer.ok": "Confirmer : libérer ({c})",
+  "u.tac.retirer": "Retirez d’abord un titulaire.",
   "u.sauve": "Partie sauvegardée",
   "u.langue": "Langue"
 }
