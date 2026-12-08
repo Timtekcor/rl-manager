@@ -489,3 +489,12 @@
 .cx-pt { color: var(--blue); font-size: 12px; }
 .cx-ml { padding: 6px 10px; }
 .club { color: var(--club); }
+
+/* ---------- Finances ---------- */
+.fn-demi { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.fn-vide { padding: 24px 0; align-items: center; }
+.fn-col { flex-grow: 1; flex-basis: 0; margin-right: 18px; }
+.fn-l { margin-bottom: 10px; }
+.fn-l > .jauge { margin-top: 4px; }
+.fn-prev { align-items: flex-end; margin: 4px 0 10px 0; }
+.kpis .kpi > .tiny { margin-top: 4px; }
