@@ -68,13 +68,34 @@ Correctifs :
 Comparaison avec la référence du navigateur (`node tests/captures.js`, 1600 px, FR et EN) : tous les écrans de la référence hors mode Cartes existent dans Unity.
 
 Différences qui restent, sans ticket bloquant :
-- l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques avec sous-onglets, et pas d'icônes ;
-- l'entraînement individuel (« Entraîner », 24 h) et la modification du visage ne sont pas portés ;
-- la livrée équipée n'apparaît pas encore sur les voitures du match 3D ;
+- ~~l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques avec sous-onglets, et pas d'icônes~~ : icônes (#401), puis 5 rubriques avec sous-onglets (#410) ;
+- ~~l'entraînement individuel (« Entraîner », 24 h) et la modification du visage ne sont pas portés~~ : portés (#402, #403) ;
+- ~~la livrée équipée n'apparaît pas encore sur les voitures du match 3D~~ : visible sur les voitures (#404) ;
 - l'écusson choisi dans le Profil n'est repris que dans l'en-tête, le Bureau et l'accueil ;
 - en anglais, les messages écrits par le cœur (propriétaire, actualité) restent en français, comme dans le navigateur : il faudrait des messages par clé dans le cœur.
 
 Reste à faire par une personne : vérifier une partie avec une **vraie manette** branchée.
+
+### Clavier à l'écran et en-tête en 5 rubriques (8 déc., nuit) : sur `main` (4e918fa)
+
+- **#408, clavier à l'écran** : A sur un champ de texte (nom du manager, nom du club) ouvre un clavier à la croix, AZERTY avec accents en français, QWERTY en anglais. X tape un espace, Y efface, Start ou « OK » valide, B ferme en gardant le texte. Le dernier blocage du testeur manette (#391 : saisie du nom sans clavier) est levé.
+- **#410, en-tête en 5 rubriques** comme le navigateur : Bureau, Équipe, Mercato, Saison, Club, chacune avec ses sous-onglets et un fil d'Ariane « Rubrique · Onglet ». Raccourcis : 1 à 5 (rubrique), Q/E (sous-onglet), LB/RB (rubrique), LT/RT (sous-onglet). Une rubrique revient sur son dernier sous-onglet vu.
+
+Testeurs simulés relancés sur `main` (4e918fa), 1600 × 900 en fenêtre :
+
+| | Testeur manette (FR) | Testeur clavier, anglophone (EN) |
+|---|---|---|
+| Erreurs du jeu | **0** | **0** |
+| Blocages | **0** (le nom « Testeur » est tapé au clavier à l'écran) | **0** |
+| Bugs | 0 | 0 |
+| Écrans confus | 0 | 30, tous des textes écrits par le cœur restés en français (voir plus haut, comme dans le navigateur) |
+| Premier match atteint | 19 actions, 48 s | 19 actions, 47 s |
+| Saison 1 finie | 75 actions, 190 s | 66 actions, 180 s |
+| Actions | 79, toutes à la manette | 68, dont 59 au clavier, 0 à la souris |
+
+Un premier passage, pendant qu'un autre jeu avait le premier plan, a relevé 1 et 17 « blocages », tous marqués « fenêtre sans focus » : sans le focus, UI Toolkit ignore les touches simulées (limite de l'outil). Relancés fenêtre au premier plan : 0 et 0.
+
+L'autopilote (validation de #410 sur `main` à jour, avec #408) : 0 erreur en français et en anglais ; raccourcis E, Q, 2, 1, RB, RT et LB vérifiés.
 
 ### Premier passage (8 déc., matin)
 
@@ -110,10 +131,12 @@ Limite de l'outil : les champs de texte d'UI Toolkit reçoivent les caractères 
 - #369 : petits débordements (sigles des écussons de 12 px, « Ancre défensive · 21 ans » au Garage, étiquettes sur le rond central de la Tactique).
 - #370 : en anglais, rôles, attributs, semaines du calendrier (« Intersaison »…) et messages écrits par le cœur restent en français, **comme dans le navigateur** (pas un écart du portage, suite de P2 #316).
 - #371 : écrans de la référence absents dans Unity : carte « Premiers pas » du Bureau, Installations, Boutique et concession, Profil (tuile « bientôt »), fiche joueur complète, vue Liste et glisser-déposer du Garage.
-- Différences voulues, non comptées : l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques et sous-onglets ; l'accueil a une autre mise en page des tuiles ; le mode Cartes est après la 1.0.
+- Différences voulues, non comptées : l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques et sous-onglets (porté depuis, #410) ; l'accueil a une autre mise en page des tuiles ; le mode Cartes est après la 1.0.
 - Aucune clé de traduction brute ni `{valeur}` non remplacée trouvée dans les 80 écrans contrôlés.
 
 ## Porte U4 · match complet et mesure : **match validé ; 60 images/s en 1080p sur le GPU intégré en qualité Bas (8 déc. soir)**
+
+> Mise à jour du 8 déc. (nuit) : rien n'a changé pour la mesure depuis #400. La livrée équipée sur les voitures du match 3D (#404, finitions Chrome, Perle, Satin) ne change que les réglages de métal et de brillance du matériau déjà en place (pas de nouvelle mesure). Le match complet reste regardé jusqu'au bout par l'autopilote (validation de #410 sur `main` à jour) : 0 erreur, 0 exception, en français et en anglais. Restent pour U4 : la mesure sur un **vrai PC modeste** ou un Steam Deck, par les testeurs (#324).
 
 ### Niveaux de qualité Bas, Moyen, Haut (8 déc. soir, ticket #367)
 
