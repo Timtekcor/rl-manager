@@ -387,7 +387,7 @@ namespace Kickdrive.Ecrans
             return apres - avant;
         }
 
-        static void SwapIn(Carriere C, Equipe u, string bid, string sid)
+        internal static void SwapIn(Carriere C, Equipe u, string bid, string sid)
         {
             var j = Jeu.I; int i = u.Starters.IndexOf(sid);
             if (i < 0 || u.Starters.Contains(bid)) return;
