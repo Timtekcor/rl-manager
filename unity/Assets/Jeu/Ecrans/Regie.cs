@@ -37,6 +37,9 @@ namespace Kickdrive.Ecrans
             else Jeu.I.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle))));
         }
 
+        /// <summary>Onglet « Social » (amis, messages, défis en ligne), fourni par Assets/EnLigne s'il est présent ; null = pas d'onglet.</summary>
+        public static Func<Ecran> Social;
+
         /// <summary>Onglet de la Régie à l'écran (null hors de la carrière) : sert aux raccourcis Q/E et LB/RB.</summary>
         public static string Actif;
 
@@ -68,6 +71,11 @@ namespace Kickdrive.Ecrans
                 if (k == actif) b.AddToClassList("on");
                 if (Ecran(k) == null) b.AddToClassList("plus-tard");
                 if (k == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
+            }
+            if (Social != null)
+            {
+                var bs = B(nav, T("u.onglet.social"), () => { if (actif != "social") j.Afficher(Social()); }, "onglet");
+                if (actif == "social") bs.AddToClassList("on");
             }
             Sp(ent);
             var bud = El(ent, "puce-kpi");

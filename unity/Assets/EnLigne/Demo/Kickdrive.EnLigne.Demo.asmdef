@@ -1,0 +1,14 @@
+{
+    "name": "Kickdrive.EnLigne.Demo",
+    "rootNamespace": "Kickdrive.EnLigne.Jeu",
+    "references": [ "Kickdrive.EnLigne.Partage", "Kickdrive.EnLigne.Spectacle" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

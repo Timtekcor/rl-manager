@@ -555,5 +555,6 @@
   "u.act.stream": "Stream",
   "u.preset.0": "Balanced",
   "u.preset.1": "Intense",
-  "u.preset.2": "Recovery"
+  "u.preset.2": "Recovery",
+  "u.onglet.social": "Social"
 }

@@ -1,0 +1,79 @@
+/* Couleurs de docs/DIRECTION-ARTISTIQUE.md (fond, surfaces, bleu action, orange club). */
+.amis { flex-direction: row; flex-grow: 1; background-color: rgb(8, 11, 17); color: rgb(238, 243, 250); }
+.amis-liste { width: 320px; min-width: 260px; background-color: rgb(15, 20, 29); border-right-width: 1px; border-color: rgb(36, 48, 68); padding: 12px; }
+.amis-conv { flex-grow: 1; padding: 0 12px 12px 12px; }
+.cache { display: none; }
+
+.amis-entete { margin-bottom: 8px; }
+.amis-moi { font-size: 18px; -unity-font-style: bold; }
+.amis-etat { font-size: 12px; color: rgb(142, 155, 177); }
+.amis-onglets { flex-direction: row; margin-bottom: 8px; }
+.amis-onglet { flex-grow: 1; background-color: rgb(21, 28, 40); border-width: 0; border-radius: 8px; margin: 0 2px; color: rgb(142, 155, 177); }
+.amis-onglet.on { background-color: rgb(38, 49, 69); color: rgb(238, 243, 250); }
+.amis-ajout { flex-direction: row; margin-bottom: 8px; }
+.amis-champ { flex-grow: 1; margin-right: 6px; }
+.amis-lignes { flex-grow: 1; }
+.amis-note { font-size: 11px; color: rgb(142, 155, 177); white-space: normal; margin-top: 6px; }
+
+.ligne-ami { flex-direction: row; align-items: center; padding: 8px 6px; border-radius: 10px; }
+.ligne-ami:hover { background-color: rgb(21, 28, 40); }
+.ligne-ami.on { background-color: rgb(29, 38, 53); }
+.ligne-nom { flex-grow: 1; -unity-font-style: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-sous { font-size: 11px; color: rgb(142, 155, 177); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-texte { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; margin-left: 8px; }
+.non-lus { background-color: rgb(255, 138, 31); color: rgb(17, 17, 17); border-radius: 10px; padding: 0 7px; font-size: 12px; -unity-font-style: bold; }
+
+.amis-pastille { width: 10px; height: 10px; border-radius: 5px; background-color: rgb(90, 100, 118); }
+.amis-pastille.en-ligne { background-color: rgb(47, 209, 124); }
+.amis-pastille.en-match { background-color: rgb(255, 138, 31); }
+.amis-pastille.absent { background-color: rgb(255, 197, 61); }
+
+.conv-entete { flex-direction: row; align-items: center; padding: 10px 0; border-bottom-width: 1px; border-color: rgb(36, 48, 68); }
+.conv-titre { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; margin-left: 8px; }
+.conv-nom { font-size: 16px; -unity-font-style: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-activite { font-size: 11px; color: rgb(142, 155, 177); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amis-conv { min-width: 0; }
+.conv-menu { position: absolute; right: 12px; top: 52px; background-color: rgb(29, 38, 53); border-radius: 10px; padding: 6px; }
+.conv-statut { font-size: 12px; color: rgb(255, 197, 61); white-space: normal; }
+.conv-rapides { flex-direction: row; flex-wrap: wrap; margin: 4px 0; }
+.rapide { background-color: rgb(29, 38, 53); border-radius: 14px; border-width: 0; font-size: 12px; margin: 2px; padding: 4px 10px; }
+.conv-saisie { flex-direction: row; }
+.conv-champ { flex-grow: 1; margin-right: 6px; }
+
+/* bulles : les miennes à droite (bleu), celles de l'ami à gauche (surface).
+   Le texte revient à la ligne : la colonne est limitée à 75 % et peut rétrécir (min-width: 0).
+   Les mots très longs sont coupés par TexteBulle (espace sans largeur), overflow: hidden en dernier recours. */
+.conv-bulles { flex-grow: 1; padding: 8px 4px; }
+.rangee { flex-direction: row; margin-top: 2px; width: 100%; }
+.rangee.moi { justify-content: flex-end; }
+.rangee.debut { margin-top: 10px; }
+.colonne-bulle { max-width: 75%; min-width: 0; flex-shrink: 1; align-items: flex-start; }
+.rangee.moi .colonne-bulle { align-items: flex-end; }
+.msg-bulle { padding: 7px 11px; border-radius: 16px; background-color: rgb(29, 38, 53); white-space: normal; flex-shrink: 1; min-width: 0; max-width: 100%; overflow: hidden; -unity-text-align: upper-left; font-size: 14px; }
+.rangee.moi .msg-bulle { background-color: rgb(47, 128, 255); }
+.rangee.lui .msg-bulle.fin { border-bottom-left-radius: 4px; }
+.rangee.moi .msg-bulle.fin { border-bottom-right-radius: 4px; }
+.msg-bulle.rapide-bulle { -unity-font-style: italic; }
+.bulle-heure { font-size: 10px; color: rgb(142, 155, 177); margin: 0 6px 2px 6px; }
+.bulle-etat { font-size: 10px; color: rgb(142, 155, 177); margin: 2px 6px 0 6px; }
+.separateur-jour { -unity-text-align: middle-center; font-size: 11px; color: rgb(142, 155, 177); margin: 14px 0 4px 0; }
+.msg-bulle.ecrit { color: rgb(142, 155, 177); -unity-font-style: italic; }
+
+.bulle-defi { max-width: 100%; white-space: normal; flex-shrink: 1; overflow: hidden; padding: 10px 12px; border-radius: 14px; border-width: 1px; border-color: rgb(255, 138, 31); background-color: rgb(42, 20, 6); }
+.bulle-defi Label { white-space: normal; }
+.bulle-defi .defi-titre { -unity-font-style: bold; color: rgb(255, 138, 31); }
+.bulle-defi .boutons { flex-direction: row; margin-top: 6px; }
+.bulle-defi .etat { font-size: 11px; color: rgb(142, 155, 177); }
+
+.btn { border-radius: 8px; border-width: 0; padding: 6px 12px; background-color: rgb(38, 49, 69); color: rgb(238, 243, 250); }
+.btn.b { background-color: rgb(47, 128, 255); }
+.btn.g { background-color: rgba(0, 0, 0, 0); }
+.btn.amis-petit { padding: 4px 8px; }
+.score { font-size: 22px; -unity-font-style: bold; -unity-text-align: middle-center; }
+
+/* champs de saisie aux couleurs du jeu (le style par défaut de Unity est blanc : le texte clair ne se voyait pas) */
+.amis TextField { margin: 0 6px 0 0; }
+.amis .unity-base-text-field__input { background-color: rgb(21, 28, 40); color: rgb(238, 243, 250); border-width: 1px; border-color: rgb(36, 48, 68); border-radius: 9px; padding: 6px 10px; font-size: 14px; --unity-cursor-color: rgb(238, 243, 250); --unity-selection-color: rgba(47, 128, 255, 0.45); }
+.amis .unity-base-text-field__input:focus, .amis TextField:focus .unity-base-text-field__input { border-color: rgb(47, 128, 255); }
+.amis .unity-base-text-field__input > TextElement { color: rgb(238, 243, 250); }
+.amis .unity-text-element--inner-input-field-component { color: rgb(238, 243, 250); }
