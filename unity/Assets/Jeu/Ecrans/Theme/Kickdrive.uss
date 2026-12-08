@@ -355,6 +355,9 @@
 .texte-grand .puce-kpi > Label, .texte-grand .puce-v { white-space: nowrap; }
 .fn-prev > .b-geant { flex-shrink: 0; white-space: nowrap; }
 .fn-prev > .petit { flex-shrink: 1; white-space: normal; }
+.texte-grand .fn-prev { flex-wrap: wrap; }
+.texte-grand .fn-prev > .b-geant { font-size: 42px; margin-right: 4px; }
+.texte-grand .b-kp > .tiny { white-space: normal; }
 .anneau-v { font-size: 28px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
 .b-actus { flex-direction: row; align-items: stretch; }
