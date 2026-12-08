@@ -29,7 +29,11 @@ Demande de Tim : faire jouer la carrière par 5 profils de testeurs simulés ava
 
 - **Création de carrière** : à la manette ou aux flèches, le focus finissait dans le champ du nom et n'en sortait plus. Le bouton suivant prend maintenant le focus à l'arrivée, et « bas » dans un champ mène au bouton suivant.
 - **Recrutement et Messages** : la page prenait le focus pour que haut/bas changent la ligne, mais rien ne menait aux boutons. Maintenant haut/bas (flèches **ou croix**) changent la ligne, gauche/droite entrent dans les boutons (`NavManette.cs`).
-- **Garage** : même correctif, après la fusion de #379 et #383 qui changent les mêmes lignes.
+- **Garage** : même correctif (après la fusion de #379 et #383).
+
+### Deuxième passe (à jour de main, 8 déc. 18 h, arrêtée avant la fin pour libérer le PC de Tim)
+
+Compilation sans erreur. **manette, anglophone et débutant : saison complète, code de sortie 0, 0 erreur du jeu** ; la saison se joue entièrement à la manette (73 actions, 0 souris). La création de carrière, le Garage (vue fiches), le Recrutement et les Messages sont maintenant utilisables sans souris. Restent 3 sous-onglets où le focus ne va pas (ticket #385, toujours ouvert) : **Garage › Liste** (nouvelle vue de #383), **Recrutement › Suivis** et **Compétition › Classement**. Le nom du manager ne peut pas se taper à la manette (pas de clavier à l'écran) : pas bloquant, « Manager » par défaut. Les profils gestion et fan de RL et l'autopilote d'origine n'ont pas été relancés jusqu'au bout.
 
 ### Déjà en tickets, portés par un autre fil
 
