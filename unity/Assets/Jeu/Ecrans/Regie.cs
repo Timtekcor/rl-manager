@@ -15,10 +15,10 @@ namespace Kickdrive.Ecrans
         public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
         public static string Role(string r) => r != null && ROLES.TryGetValue(r, out var n) ? n : r;
         public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
-        static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "rec", "comp", "fin", "msg" };
+        static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" };
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
-        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement()
+        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
             : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "msg" ? new Messages() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
@@ -32,8 +32,20 @@ namespace Kickdrive.Ecrans
             else Jeu.I.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle))));
         }
 
+        /// <summary>Onglet de la Régie à l'écran (null hors de la carrière) : sert aux raccourcis Q/E et LB/RB.</summary>
+        public static string Actif;
+
+        /// <summary>Onglet précédent ou suivant (Q/E, LB/RB).</summary>
+        public static void Voisin(int d)
+        {
+            int i = Array.IndexOf(ONGLETS, Actif == "ctr" ? "rec" : Actif == "world" ? "comp" : Actif);
+            if (i < 0) return;
+            Ouvrir(ONGLETS[(i + d + ONGLETS.Length) % ONGLETS.Length]);
+        }
+
         public static void Entete(VisualElement racine, Carriere C, Equipe u, string actif)
         {
+            Actif = actif;
             var j = Jeu.I; var S = C.S;
             var ent = El(racine, "entete");
             ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
@@ -60,7 +72,9 @@ namespace Kickdrive.Ecrans
             var rep = El(ent, "puce-kpi");
             L(rep, T("u.bur.rep"), "tiny");
             var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
-            B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 16;
+            var ec = j.Courant;
+            B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 16;
+            B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 8;
         }
 
         /// <summary>Entrée en cascade des cartes d'un écran.</summary>
