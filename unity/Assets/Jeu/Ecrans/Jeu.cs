@@ -55,7 +55,9 @@ namespace Kickdrive.Ecrans
             if (Arg("-autopilote") is string ap)
             {
                 Autopilote.Dossier = Path.GetFullPath(ap);
-                dossierSauvegarde = Path.Combine(Autopilote.Dossier, "sauvegarde-" + (Arg("-langue") ?? "fr"));
+                // -testeur profil : un des 5 testeurs simulés (debutant, fanrl, manette, gestion, anglophone), voir Autopilote.ProfilTesteurs.cs
+                Autopilote.ProfilTesteur = Arg("-testeur");
+                dossierSauvegarde = Path.Combine(Autopilote.Dossier, "sauvegarde-" + (Autopilote.ProfilTesteur ?? Arg("-langue") ?? "fr"));
                 if (Directory.Exists(dossierSauvegarde)) Directory.Delete(dossierSauvegarde, true);
                 Directory.CreateDirectory(dossierSauvegarde);
                 if (Arg("-langue") is string la) Langue.Choisir(la);

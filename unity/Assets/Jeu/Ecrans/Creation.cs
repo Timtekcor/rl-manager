@@ -112,7 +112,12 @@ namespace Kickdrive.Ecrans
             var n = El(p, "crea-nav");
             if (prec > 0) B(n, T("u.crea.retour"), () => Aller(prec), "btn", "g");
             Sp(n);
-            if (suiv > 0) { var go = B(n, lbl + "  →", () => Aller(suiv), "go"); go.Focus(); }
+            if (suiv > 0)
+            {
+                var go = B(n, lbl + "  →", () => Aller(suiv), "go"); NavManette.FocusDiffere(go);
+                // sans souris : bas dans un champ de texte (nom du manager, du club) mène au bouton suivant
+                foreach (var tf in p.Query<TextField>().ToList()) NavManette.SortieChamp(tf, go);
+            }
             return n;
         }
 
@@ -235,7 +240,7 @@ namespace Kickdrive.Ecrans
             if (!signe)
             {
                 B(nav, T("u.crea.retour"), () => Aller(3), "btn", "g"); Sp(nav);
-                B(nav, T("u.crea.signer"), Signer, "go").Focus();
+                NavManette.FocusDiffere(B(nav, T("u.crea.signer"), Signer, "go"));
                 return;
             }
             Sp(nav);
@@ -247,7 +252,7 @@ namespace Kickdrive.Ecrans
             Plus(flash, "vu", 1400);
             flash.schedule.Execute(() => flash.RemoveFromClassList("vu")).StartingIn(r ? 2500 : 3800);
             if (!r) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(t.Col[0], Dessin.Club), Dessin.Couleur(t.Col[1], Dessin.Bleu)))).StartingIn(1400);
-            go.Focus();
+            NavManette.FocusDiffere(go);
         }
 
         /// <summary>Signature : animation du stylo, du tampon et des confettis, puis « Commencer la carrière ».</summary>

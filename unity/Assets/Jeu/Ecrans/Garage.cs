@@ -90,13 +90,13 @@ namespace Kickdrive.Ecrans
             Synergie(El(bas, "carte", "gx-syn"), C, u, st);
             Staff(El(bas, "carte", "gx-staff"), C);
 
-            racine.RegisterCallback<KeyDownEvent>(e =>
+            // haut/bas (flèches ou croix) quand la page a le focus : joueur précédent/suivant ; gauche/droite : vers les boutons (#385)
+            NavManette.Liste(racine, d =>
             {
-                if (e.keyCode != KeyCode.UpArrow && e.keyCode != KeyCode.DownArrow) return;
                 var l = st.Concat(banc).Select(p => p.Id).ToList(); int i = l.IndexOf(Sel);
-                Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + (e.keyCode == KeyCode.UpArrow ? -1 : 1)))];
-                e.StopPropagation(); j.Afficher(new Garage(), false);
-            }, TrickleDown.TrickleDown);
+                Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
+                j.Afficher(new Garage(), false);
+            });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             Regie.Cascade(racine);
             return racine;

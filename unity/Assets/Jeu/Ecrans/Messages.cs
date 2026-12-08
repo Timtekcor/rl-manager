@@ -88,14 +88,14 @@ namespace Kickdrive.Ecrans
             }
             else Lecture(lect, C, m0);
 
-            racine.RegisterCallback<KeyDownEvent>(e =>
+            // haut/bas (flèches ou croix) quand la page a le focus : message précédent/suivant ; gauche/droite : vers les boutons
+            NavManette.Liste(racine, d =>
             {
-                if (e.keyCode != KeyCode.UpArrow && e.keyCode != KeyCode.DownArrow) return;
                 var l = Liste(S); if (l.Count == 0) return;
                 int i = l.FindIndex(x => x.Id == Sel);
-                Ouvrir(S, l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + (e.keyCode == KeyCode.UpArrow ? -1 : 1)))].Id);
-                e.StopPropagation(); j.Afficher(new Messages(), false);
-            }, TrickleDown.TrickleDown);
+                Ouvrir(S, l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))].Id);
+                j.Afficher(new Messages(), false);
+            });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             return racine;
         }
