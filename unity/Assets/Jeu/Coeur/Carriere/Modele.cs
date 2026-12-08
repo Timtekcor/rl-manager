@@ -184,6 +184,8 @@ namespace Kickdrive.Coeur.Carriere
         public Dictionary<int, List<string>> Picks;
         /// <summary>Circuit Kickdrive (P14) : villes des LAN, épreuves de la saison, palmarès ; null dans une sauvegarde d'avant P14.</summary>
         public EtatCircuit Circuit;
+        /// <summary>Vestiaire (P11) : relations avec le manager, promesses, événements ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public Vestiaire Vest;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>

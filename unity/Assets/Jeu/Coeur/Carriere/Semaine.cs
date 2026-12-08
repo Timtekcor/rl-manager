@@ -120,6 +120,7 @@ namespace Kickdrive.Coeur.Carriere
             }
             if (info.Merc) AiMarket();
             if (S.Week % 2 == 0 && H.Rnd() < .35) RandomEvent();
+            VestiaireSemaine();
         }
 
         static double Chem(Joueur p, string autre) => p.Chem.TryGetValue(autre, out var v) ? v : 15;
@@ -250,6 +251,7 @@ namespace Kickdrive.Coeur.Carriere
                 p.Pop = PopOf(p);
             }
             S.Watch = S.Watch.Where(id => S.Players.Contient(id)).ToList();
+            VestiaireNettoyer();
             foreach (var reg in REG) { int n = (int)RoundJs(reg.Teams * .9); for (int i = 0; i < n; i++) { var p = GenPlayer(reg.Cle, H.Rnd() * .75 + .1, H.Ri(15, 17)); p.Pop = PopOf(p); } }
             foreach (var t in S.Teams.Valeurs()) if (t.Id != S.User) FillAI(t);
             {

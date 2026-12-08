@@ -588,7 +588,9 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>Ajoute du trauma à la caméra (touche 0,15 ; démo 0,4 ; but 0,7 ; plafond 1).</summary>
-        public void Secouer(float t) { secousse = Mathf.Min(1, secousse + t); }
+        public void Secouer(float t) { if (!SansSecousse) secousse = Mathf.Min(1, secousse + t); }
+        /// <summary>Réglage d'accessibilité (#413) : pas de secousse de la caméra.</summary>
+        public static bool SansSecousse;
 
         void Eclater(Vector3 p, int n, Color[] cols, float force)
         {

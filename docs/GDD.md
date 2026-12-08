@@ -171,7 +171,86 @@ Presque un second jeu, façon Ultimate Team :
 ## 18. Ce que le concept promettait et qui n'existe pas encore
 
 - Agents de joueurs.
-- Burn-out et relations entre coéquipiers (le moral existe, pas les relations).
+- Burn-out et relations entre coéquipiers (le moral existe ; la relation manager-joueur et le vestiaire existent depuis P11, voir § 19).
 - Méta qui change d'une saison à l'autre.
 
 Ces manques sont des candidats pour le périmètre de la 1.0 : ils servent directement les piliers, contrairement à plusieurs systèmes ajoutés (§13).
+
+## 19. Personnalités et discussions (P11, #417, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Vestiaire.cs` ; tests : `unity/Tests/Coeur.Tests/VestiaireTests.cs` ; textes : clés `p11.*` et `coeur.p11.*` de `Langues/unity-fr.json` et `unity-en.json`.
+
+### Caractère (tous les joueurs du monde)
+
+Six facettes de 1 à 20, **jamais montrées en chiffres** : un portrait (« Leader calme », « Star capricieuse »…), jusqu'à 3 mots-clés et un niveau en mots par facette (très faible à très élevé). Le caractère n'est ni tiré au hasard ni sauvegardé : il se déduit du joueur, donc une ancienne sauvegarde donne le même caractère.
+
+| Facette | Calcul |
+|---|---|
+| Ambition | `amb` (tiré à la création, 4–19) |
+| Loyauté | `loy` (3–19) |
+| Maîtrise de soi | 21 − `tilt`, +2 « Joueur de grands matchs », −2 « Sujet au tilt » (distincte de l'attribut de match « sang-froid ») |
+| Professionnalisme | attribut `pro` |
+| Ego | 4 + (empreinte FNV-1a de l'id + « #ego ») mod 11 + (ambition − 11) × 0,3 ; +3 « Créatif imprévisible », +2 « Joueur de grands matchs », +1 « Leader vocal », −2 « Bourreau de travail » |
+| Leadership | 3 + (empreinte de l'id + « #lead ») mod 9 + 7 si « Leader vocal » + 0,6 par an au-delà de 19 ans + (communication − 10) × 0,25 |
+
+Portrait : le premier qui colle dans l'ordre Star capricieuse (ego ≥ 15, pro ≤ 9), Leader calme (leadership ≥ 14, maîtrise ≥ 12), Meneur au sang chaud (leadership ≥ 14), Compétiteur exigeant (ego ≥ 15, ambition ≥ 14), Fidèle (loyauté ≥ 16, ego ≤ 10), Mercenaire (loyauté ≤ 6, ambition ≥ 13), Tête brûlée (maîtrise ≤ 5), Pro exemplaire (pro ≥ 15), Ambitieux (ambition ≥ 16), Discret (ego ≤ 6, leadership ≤ 8), Imperturbable (maîtrise ≥ 15), sinon Équilibré. Mots-clés (3 au plus) : Leader (≥ 14), Ego fort (≥ 15), Ambitieux (≥ 15), Fidèle (≥ 15), Calme (≥ 15), Nerveux (maîtrise ≤ 5), Pro (≥ 15), Volage (loyauté ≤ 5), Modeste (ego ≤ 5). Niveaux en mots : ≤ 5 très faible, 6–8 faible, 9–12 moyen, 13–15 élevé, ≥ 16 très élevé.
+
+### Relation avec le manager (club du joueur seulement)
+
+- **Confiance** 0–100, de départ 50 + (loyauté − 10) × 1,5 (entre 30 et 70), revient vers cette base de 3 % par semaine. En mots : en froid (< 20), méfiant, neutre, bonne entente, confiance totale (≥ 80).
+- **Rancune** et **gratitude** 0–5, chacune −1 toutes les 5 semaines. Elles comptent dans chaque discussion (+2 par point de gratitude, −3 par point de rancune).
+- **Souvenirs** : les 8 derniers (sujet, semaine, ton), montrés sur la fiche.
+- **Demande de départ** : saison de la demande (ou de la porte ouverte par le manager), lue par le mercato P13.
+
+### Convoquer un joueur
+
+Une convocation par joueur toutes les **2 semaines**. Sujets : féliciter, encourager, recadrer, promettre une place de titulaire, promettre du temps de jeu (rotation), parler de son rôle, le rassurer sur son avenir, lui ouvrir la porte. Chaque sujet donne un score : base du sujet + caractère + contexte + relation ((confiance − 50) × 0,2 + gratitude × 2 − rancune × 3) + un tirage de ±6 (générateur dérivé, pas le hasard du monde). Score ≥ 22 très bien, ≥ 8 bien, ≥ −8 neutre, ≥ −22 mal, sinon très mal ; la réponse du joueur (3 formulations par sujet et par ton) et les effets suivent.
+
+| Sujet | Score (f = forme récente de −1 à 1, r = fois le même sujet en 4 semaines) | Moral / confiance (très bien → très mal) |
+|---|---|---|
+| Féliciter | 8 + 14 f + 0,8 (ego − 10) − 10 si pro ≥ 14 et f < −0,2 − 12 r | +9/+6, +6/+4, +2/+1, −1/−3, −3/−6 |
+| Encourager | 4 + 0,35 (55 − moral) + 0,4 (10 − maîtrise) − 4 si ego ≥ 15 et moral > 60 − 8 r | +10/+5, +7/+3, +2/+1, −2/−3, −4/−6 |
+| Recadrer | −4 − 10 f + 1,6 (pro − 10) + 0,8 (maîtrise − 10) − 2 (ego − 10) − 6 si moral < 35 − 10 r | +3/+5, +1/+3, −3/−1, −8/−8 (rancune +1), −12/−14 (rancune +2) |
+| Titulaire | titulaire : 6 + 0,4 (amb − 10) ; remplaçant : 10 + (amb − 10) | +10/+6, +7/+4, +3/+2, 0/−1, −2/−3 ; crée une promesse |
+| Rotation | 4 − 0,9 (amb − 10) − 0,6 (ego − 10) − 8 s'il est titulaire, +4 sinon | +6/+4, +4/+3, +1/0, −5/−4, −9/−8 ; crée une promesse |
+| Rôle | 10 s'il joue à son poste, sinon (pro − 10) − 1,2 (ego − 10) ; − 8 r | +6/+4, +4/+3, +1/+1, −4/−4, −8/−7 |
+| Rassurer | 4 + 1,2 (loy − 10) − 0,5 (amb − 10) si réputation < 50 − 6 s'il a demandé à partir | +7/+6, +5/+4, +1/0, −4/−4, −8/−8 ; bien pris : il retire sa demande de départ |
+| Ouvrir la porte | s'il veut partir : 10 + 0,6 (amb − 10), sinon −6 − 1,5 (loy − 10) ; relation comptée à moitié | +6/+3, +4/+2, 0/−2, −8/−10, −12/−15 ; sauf « mal », il est sur le départ |
+
+Très bien : gratitude +1. Le joueur « veut partir » si : demande déjà faite, ambition ≥ 14 dans un club de réputation < 45, moral < 35 ou confiance < 30. Forme récente : 60 % le bilan des 5 dernières séries du club, 40 % l'apport du joueur (buts + passes + arrêts / 2 + 2 × homme du match, par manche) comparé à ses coéquipiers.
+
+### Promesses
+
+- **Titulaire** : titulaire au moins 3 semaines sur 4 ; **rotation** : au moins 3 sur 6. Une seule promesse en cours par joueur. Comptée à chaque semaine (titulaires au moment de la semaine).
+- **Tenue** : moral +6, confiance +10, gratitude +1, message de remerciement.
+- **Rompue** (dès qu'elle ne peut plus être tenue) : moral −(8 + 0,8 × (ego − 10) si ego > 10), confiance −18, rancune +2. Si confiance < 30, ambition ≥ 15 ou loyauté ≤ 6, il **demande à partir** (message avec réponse), sinon simple message.
+- Annulée si le joueur quitte le club.
+
+### Le vestiaire chaque semaine (sans message)
+
+- **Leader** (leadership ≥ 14, le plus haut de l'effectif) : moral ≥ 60 → +0,6 de moral par semaine aux autres ; moral < 40 → −0,6.
+- **Contagion** : chaque joueur à moins de 32 de moral avec ego ≥ 12 ou leadership ≥ 10 retire 0,4 de moral par semaine aux autres (0,8 au plus).
+- **Conflit d'ego** : deux titulaires d'ego ≥ 15 perdent 0,8 d'entente par semaine.
+
+### Événements de vestiaire (1 à 3 par mois de jeu)
+
+Jamais deux semaines de suite ; ensuite 45 % de chances par semaine, et un événement est forcé après 4 semaines calmes (≈ 1,5 par mois, mesuré entre 1,3 et 1,7 sur 2 saisons). Un événement parmi ceux possibles, au poids :
+
+| Événement | Condition | Poids | Effet / réponse |
+|---|---|---|---|
+| Réclame du temps de jeu | 3 semaines de suite remplaçant, ambition ≥ 12 ou ego ≥ 13, pas de promesse, pas déjà réclamé en 6 semaines | 3 + 0,5 × semaines de banc | Répondre : titulaire, rotation, « il devra gagner sa place » |
+| Demande une augmentation | salaire < 80 % de son prix, ambition ≥ 11 ou ego ≥ 13, moral ≥ 40, forme ≥ 0, pas en 10 semaines | 2 | Accepter (salaire = 95 % du prix, au moins +100 €) ou refuser |
+| Veut partir | confiance < 25, ou moral < 30 et ambition ≥ 13 | 4 | Le rassurer ou lui ouvrir la porte |
+| Remercie | moral ≥ 78, confiance ≥ 65, pas en 10 semaines | 1,5 | Confiance +2 |
+| Le leader remobilise | leader au moral ≥ 60, moral moyen < 52, pas en 8 semaines | 2 | +4 de moral aux autres |
+| Clash d'ego | deux titulaires d'ego ≥ 15 et entente < 60, pas en 8 semaines | 2 | Entente −6 |
+| Un mécontent plombe l'ambiance | un joueur à moins de 32 de moral, pas en 6 semaines | 2 | −3 de moral aux autres |
+| Vie de groupe | toujours | 1 | +2 d'entente entre deux joueurs, +1 de moral chacun |
+
+Les promesses tenues ou rompues ajoutent leur message en dehors de ce rythme. Un message de vestiaire sans réponse est classé au bout de 2 semaines : confiance −6, moral −4, rancune +1, souvenir « message resté sans réponse ».
+
+Les réponses à un message suivent le même calcul que les convocations (sujets en plus : « il devra gagner sa place » −8 + (pro − 10) + 0,6 (loy − 10) − 0,8 (amb − 10) − 0,6 (ego − 10), effets +2/+4 … −11/−12, très mal et ambition ≥ 14 → demande de départ ; accepter l'augmentation 18 + relation / 2, +9/+8 … 0/−2 ; refuser −6 + (loy − 10) − 0,6 (amb − 10) − 0,5 (ego − 10), +1/+3 … −12/−12, très mal et loyauté < 10 → demande de départ).
+
+L'ordinateur ne convoque personne : ses joueurs ont un caractère (mercato P13, presse P12) mais pas de relation. Sans aucune gestion, l'effet sur la saison reste dans les bornes de `SaisonBornesTests`.
+
+- État : **Nouveau** (cœur et tests ; écrans à brancher).

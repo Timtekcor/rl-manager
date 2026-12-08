@@ -54,9 +54,21 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(ecarts, Is.Empty, string.Join("\n", ecarts));
         }
 
-        // DeuxSaisonsIdentiques (catégorie ReferenceNavigateur) retiré par P14 (#420) : le Circuit Kickdrive change la carrière sans
-        // gestion (noms des Majors, villes des LAN, trophées de fin de saison et leurs effets, clé « circuit » de la sauvegarde).
-        // Le garde-fou d'équilibrage est SaisonBornesTests ; la relecture des sauvegardes du navigateur reste vérifiée ci-dessous.
+        /// <summary>Le monde de départ reste identique à la référence navigateur. (DeuxSaisonsIdentiques, qui rejouait les 2 saisons pas à pas,
+        /// a été retiré par P11 #417 : le vestiaire change le moral et l'entente de l'équipe du joueur même sans gestion ; le garde-fou
+        /// d'équilibrage est SaisonBornesTests.)</summary>
+        [TestCase(11), TestCase(4242), TestCase(987654)]
+        [Category("ReferenceNavigateur")]
+        public void MondeDeDepartIdentique(long graine)
+        {
+            var R = Lire($"carriere-{graine}.json");
+            Assert.That((long)R.Get("graine").Nombre, Is.EqualTo(graine));
+            var c = new Carriere.Carriere(graine);
+            c.NewWorld(); c.S.Seed = c.H.Graine;
+            Pareil(Sauvegarde.EnJson(c.S), R.Get("monde"), "monde");
+            var eq = TriJs.Trier(c.S.Teams.Valeurs().Where(t => t.Region == "EU").ToList(), (a, b) => b.Rep - a.Rep)[7];
+            Assert.That(eq.Id, Is.EqualTo(R.Get("equipe").Texte));
+        }
 
         [TestCase(11), TestCase(4242), TestCase(987654)]
         public void SauvegardeDuNavigateurRelue(long graine)

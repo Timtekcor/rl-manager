@@ -73,6 +73,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Camp != null) o["camp"] = Carte(S.Camp, x => N(x));
             if (S.Picks != null) { var p = new JsonObjet(); foreach (var kv in S.Picks) p[kv.Key.ToString()] = Textes(kv.Value); o["picks"] = p; }
             if (S.Circuit != null) o["circuit"] = EtatCircuit.EnJson(S.Circuit);
+            if (S.Vest != null) o["vest"] = VestJson(S.Vest);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
         }
@@ -155,12 +156,59 @@ namespace Kickdrive.Coeur.Carriere
             {
                 var a = new JsonObjet(); a["type"] = T(m.Act.Type);
                 if (m.Act.Type == "offer") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["fee"] = N(m.Act.Fee); }
+                else if (m.Act.Type == "vest") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["sal"] = N(m.Act.Sal); }
                 else { a["dur"] = N(m.Act.Dur); a["sal"] = N(m.Act.Sal); }
                 if (m.Act.Done.HasValue) a["done"] = B(m.Act.Done.Value);
                 o["act"] = a;
             }
             if (m.Monde.HasValue) o["monde"] = B(m.Monde.Value);
             return o;
+        }
+
+        /// <summary>Vestiaire (P11) : clé « vest », absente des parties qui n'en ont pas (navigateur, vieilles sauvegardes).</summary>
+        static JsonObjet VestJson(Vestiaire v)
+        {
+            var o = new JsonObjet(); o["g"] = N(v.Graine); o["der"] = N(v.DerEv); o["evs"] = Nombres(v.Evs.Select(x => (double)x));
+            o["dt"] = Carte(v.DerType, x => N(x));
+            o["rel"] = Carte(v.Rel, r =>
+            {
+                var j = new JsonObjet(); j["c"] = N(r.Conf); j["r"] = N(r.Rancune); j["gr"] = N(r.Gratitude); j["dd"] = N(r.DerDisc); j["b"] = N(r.Banc);
+                if (r.Depart.HasValue) j["dep"] = N(r.Depart.Value);
+                var sv = new JsonTableau();
+                foreach (var s in r.Souv) { var x = new JsonObjet(); x["s"] = N(s.S); x["w"] = N(s.W); x["k"] = T(s.Sujet); x["t"] = T(s.Ton); sv.Add(x); }
+                j["sv"] = sv; return j;
+            });
+            var pr = new JsonTableau();
+            foreach (var p in v.Prom)
+            {
+                var j = new JsonObjet(); j["pid"] = T(p.Pid); j["type"] = T(p.Type); j["etat"] = T(p.Etat); j["d"] = N(p.Debut); j["n"] = N(p.Duree); j["seuil"] = N(p.Seuil); j["vues"] = N(p.Vues); j["ten"] = N(p.Tenues);
+                pr.Add(j);
+            }
+            o["prom"] = pr;
+            return o;
+        }
+
+        static Vestiaire LireVest(JsonObjet o)
+        {
+            var v = new Vestiaire { Graine = (long)Nb(o, "g", 1), DerEv = Ent(o, "der", -99) };
+            if (v.Graine < 1) v.Graine = 1;
+            if (Present(o, "evs")) v.Evs = o.Get("evs").Tableau.Elements.Select(x => x.Entier).ToList();
+            if (Obj(o, "dt") is JsonObjet dt) foreach (var k in dt.Cles) v.DerType[k] = Ent(dt, k);
+            if (Obj(o, "rel") is JsonObjet rel)
+                foreach (var k in rel.Cles)
+                {
+                    var j = rel.Get(k).Objet;
+                    var r = new Relation { Conf = Nb(j, "c", 50), Rancune = Ent(j, "r"), Gratitude = Ent(j, "gr"), DerDisc = Ent(j, "dd", -99), Banc = Ent(j, "b"), Depart = EntOu(j, "dep") };
+                    if (Present(j, "sv")) foreach (var x in j.Get("sv").Tableau.Elements) { var s = x.Objet; r.Souv.Add(new Souvenir { S = Ent(s, "s"), W = Ent(s, "w"), Sujet = Txt(s, "k"), Ton = Txt(s, "t") }); }
+                    v.Rel[k] = r;
+                }
+            if (Present(o, "prom"))
+                foreach (var x in o.Get("prom").Tableau.Elements)
+                {
+                    var j = x.Objet;
+                    v.Prom.Add(new Promesse { Pid = Txt(j, "pid"), Type = Txt(j, "type"), Etat = Txt(j, "etat") ?? "cours", Debut = Ent(j, "d"), Duree = Ent(j, "n"), Seuil = Ent(j, "seuil", 3), Vues = Ent(j, "vues"), Tenues = Ent(j, "ten") });
+                }
+            return v;
         }
 
         static JsonObjet ConseilJson(Conseil c)
@@ -228,7 +276,7 @@ namespace Kickdrive.Coeur.Carriere
         static readonly HashSet<string> CONNUS = new HashSet<string>
         {
             "v", "season", "year", "week", "teams", "players", "staff", "know", "watch", "inbox", "fin", "board", "event", "hist", "troph", "nid", "names", "user", "man",
-            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit",
+            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -341,6 +389,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "camp") is JsonObjet cp) { S.Camp = new Ordre<int>(); foreach (var k in cp.Cles) S.Camp[k] = Ent(cp, k); }
             if (Obj(o, "picks") is JsonObjet pk) { S.Picks = new Dictionary<int, List<string>>(); foreach (var k in pk.Cles) S.Picks[int.Parse(k)] = Liste(pk, k); }
             if (Obj(o, "circuit") is JsonObjet ci) S.Circuit = EtatCircuit.DepuisJson(ci);
+            if (Obj(o, "vest") is JsonObjet ve) S.Vest = LireVest(ve);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
             return S;
