@@ -191,7 +191,7 @@ namespace Kickdrive.Ecrans
                         C.ContratRepondre(mm.Id, false); j.Sauver(); j.Afficher(new Bureau(), false);
                     };
                 };
-                else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bientot("rec");
+                else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("bur.ouvrir") + " " + T("onglet.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
                 o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = m.Title, texte = m.Body, boutons = bt });
             }
@@ -317,15 +317,17 @@ namespace Kickdrive.Ecrans
         }
 
         /* ---------- aides d'affichage de js/ecrans/base.js et messages.js ---------- */
-        static (int w, Semaine i)? NextInfo(Partie S)
+        internal static (int w, Semaine i)? NextInfo(Partie S)
         {
-            for (int w = S.Week; w < Coeur.Carriere.Carriere.CAL.Length; w++) { var i = Coeur.Carriere.Carriere.Wk(w); if (i.Ev != null) return (w, i); }
+            // Un tournoi démarre en entrant dans sa semaine : sans tournoi en cours, celui de la semaine est déjà joué.
+            int w0 = S.Event == null && S.Week < Coeur.Carriere.Carriere.CAL.Length && Coeur.Carriere.Carriere.Wk(S.Week).Ev != null ? S.Week + 1 : S.Week;
+            for (int w = w0; w < Coeur.Carriere.Carriere.CAL.Length; w++) { var i = Coeur.Carriere.Carriere.Wk(w); if (i.Ev != null) return (w, i); }
             return null;
         }
 
         static int Unc(Carriere C, string pid) => (int)Outils.RoundJs((100 - C.Know(pid)) / 100 * 9);
 
-        static int? EstTeam(Carriere C, Equipe t)
+        internal static int? EstTeam(Carriere C, Equipe t)
         {
             if (t.Starters.Count == 0 || t.Starters.Average(id => C.Know(id)) < 25) return null;
             return (int)Outils.RoundJs(t.Starters.Average(id => { var p = C.Pl(id); return MoteurMatch.Ovr(p) + p.Nz[0] * Unc(C, id) * 1.5; }));
@@ -345,7 +347,7 @@ namespace Kickdrive.Ecrans
         static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff);
 
         /// <summary>msgWho : qui écrit et dans quelle rubrique (valeurs internes en français, textes par msgCatNom / msgDeNom).</summary>
-        static (string de, Color couleur, string cat) MsgWho(Message m)
+        internal static (string de, Color couleur, string cat) MsgWho(Message m)
         {
             string t = m.Title + " " + m.Body;
             if (m.Monde == true) return ("Rédaction", Mute, "Actu");
@@ -360,7 +362,7 @@ namespace Kickdrive.Ecrans
 
         static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info" };
         static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction" };
-        static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T("msg.cat." + k) : c).ToUpperInvariant();
-        static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T("msg.de." + k) : w;
+        internal static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T("msg.cat." + k) : c).ToUpperInvariant();
+        internal static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T("msg.de." + k) : w;
     }
 }

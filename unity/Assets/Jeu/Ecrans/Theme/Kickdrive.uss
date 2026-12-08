@@ -433,3 +433,92 @@
 .tr-focus { margin: 0; }
 .tr-focus .unity-base-popup-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; }
 .tr-focus .unity-base-popup-field__text { color: var(--ink); font-size: 14px; }
+
+/* ---------- Recrutement (mercato) ---------- */
+.rx-g { flex-grow: 1; flex-shrink: 1; margin-right: 16px; min-width: 0; }
+.rx-d { width: 420px; flex-shrink: 0; }
+.rx-f { flex-wrap: wrap; margin-bottom: 10px; }
+.rx-q { width: 220px; margin: 0 8px 0 0; }
+.rx-q .unity-base-text-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; font-size: 14px; min-height: 34px; }
+.rx-b { margin-right: 8px; }
+.rx-b.on { border-color: var(--club); color: var(--club); }
+.rx-en { padding: 4px 10px; margin-top: 4px; background-color: rgba(0, 0, 0, 0); }
+.rx-t { height: 560px; }
+.rx-l { flex-direction: row; align-items: center; }
+.rx-l > .ligne { overflow: hidden; }
+.rx-et { color: var(--warn); font-size: 15px; letter-spacing: 1px; }
+.rx-fourchette { padding: 0 8px; }
+.rx-ap { overflow: hidden; padding: 20px; }
+.rx-ap.vide { min-height: 220px; align-items: center; justify-content: center; }
+.rx-h { align-items: center; margin-bottom: 8px; }
+.rx-stats { margin-top: 10px; padding: 12px 0; border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); }
+.rx-s { flex-grow: 1; flex-basis: 0; align-items: center; }
+.rx-msg { padding: 8px 12px; border-radius: 8px; background-color: var(--s3); white-space: normal; }
+.rx-msg.bad { background-color: rgba(255, 77, 106, 0.14); }
+.rx-msg.warn { background-color: rgba(255, 197, 61, 0.14); }
+.rx-form { margin-top: 12px; }
+.rx-champ { flex-direction: row; align-items: center; margin: 6px 0; }
+.rx-champ > .unity-label { min-width: 170px; color: var(--mute); font-size: 14px; }
+.rx-champ .unity-base-text-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; font-size: 14px; }
+.rx-champ .unity-base-popup-field__input { flex-grow: 1; }
+.rx-res { flex-grow: 1; flex-basis: 0; }
+.rx-ac > .btn { flex-shrink: 0; white-space: nowrap; }
+.rx-txt { white-space: normal; }
+
+/* ---------- Compétition ---------- */
+.cx-br { flex-direction: row; align-items: stretch; margin-top: 8px; }
+.cx-bcol { flex-grow: 1; flex-basis: 0; margin-right: 14px; }
+.cx-bcorps { flex-grow: 1; justify-content: space-around; }
+.cx-m { background-color: var(--s1); border-radius: 10px; border-width: 1px; border-color: var(--line); padding: 4px 0; margin: 5px 0; }
+.cx-m.me { border-color: var(--club); }
+.cx-m.live { border-color: var(--club); background-color: rgba(255, 138, 31, 0.10); }
+.cx-m.vide { padding: 6px 12px; opacity: 0.6; }
+.cx-cote { padding: 5px 10px; }
+.cx-cote.lo { opacity: 0.45; }
+.cx-cote.w .cx-s { color: var(--good); }
+.cx-s { width: 24px; -unity-text-align: middle-right; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.cx-next { overflow: hidden; padding: 28px; }
+.cx-cl.me { background-color: rgba(255, 138, 31, 0.10); border-radius: 8px; }
+.cx-cl.coupe { border-bottom-width: 2px; border-color: var(--good); }
+.cx-cal { flex-direction: row; flex-wrap: wrap; }
+.cx-sem { width: 172px; height: 108px; margin: 0 10px 10px 0; padding: 10px 12px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: var(--line); }
+.cx-sem.passe { opacity: 0.45; }
+.cx-sem.ev { border-left-width: 3px; border-left-color: var(--blue); }
+.cx-sem.on { border-color: var(--club); background-color: rgba(255, 138, 31, 0.10); }
+.cx-sem-l { font-size: 16px; margin: 4px 0; white-space: normal; }
+.cx-pt { color: var(--blue); font-size: 12px; }
+.cx-ml { padding: 6px 10px; }
+.club { color: var(--club); }
+
+/* ---------- Finances ---------- */
+.fn-demi { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.fn-vide { padding: 24px 0; align-items: center; }
+.fn-col { flex-grow: 1; flex-basis: 0; margin-right: 18px; }
+.fn-l { margin-bottom: 10px; }
+.fn-l > .jauge { margin-top: 4px; }
+.fn-prev { align-items: flex-end; margin: 4px 0 10px 0; }
+.kpis .kpi > .tiny { margin-top: 4px; }
+
+/* ---------- Messages ---------- */
+.ms-f { margin-bottom: 12px; flex-wrap: wrap; }
+.ms-fb { flex-direction: row; align-items: center; margin: 0 8px 6px 0; padding: 6px 12px; border-radius: 18px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--mute); font-size: 14px; transition-property: border-color, color; transition-duration: 150ms; }
+.ms-fb:hover { color: var(--ink); }
+.ms-fb.on { border-color: var(--club); color: var(--ink); background-color: rgba(255, 138, 31, 0.12); }
+.ms-n { margin-left: 8px; padding: 0 7px; border-radius: 9px; background-color: var(--s4); font-size: 12px; color: var(--ink); }
+.ms-boite { flex-grow: 1; min-height: 0; }
+.ms-liste { width: 520px; flex-shrink: 0; margin-right: 16px; padding: 8px; height: 100%; }
+.ms-l { flex-direction: row; align-items: center; padding: 10px; margin-bottom: 4px; border-radius: 12px; background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(0, 0, 0, 0); -unity-text-align: middle-left; transition-property: background-color, border-color; transition-duration: 150ms; }
+.ms-l:hover { background-color: var(--s3); }
+.ms-l.on { background-color: rgba(255, 138, 31, 0.10); border-color: var(--club); }
+.ms-l .ms-t { color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-l.nl .ms-t { color: var(--ink); }
+.ms-l.nl { border-left-width: 3px; border-left-color: var(--club); }
+.ms-pi { border-radius: 10px; border-width: 1px; align-items: center; justify-content: center; flex-shrink: 0; }
+.ms-pl { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; }
+.ms-lect { flex-grow: 1; height: 100%; overflow: hidden; padding: 24px; }
+.ms-lect.vide { align-items: center; justify-content: center; }
+.ms-de { margin: 18px 0 14px 0; }
+.ms-titre { font-size: 26px; }
+.ms-corps { white-space: normal; font-size: 17px; color: var(--ink); margin-top: 8px; }
+.ms-offre { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
+.ms-act { padding-top: 14px; border-top-width: 1px; border-color: var(--line); }

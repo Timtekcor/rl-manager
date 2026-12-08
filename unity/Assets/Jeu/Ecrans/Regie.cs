@@ -18,11 +18,15 @@ namespace Kickdrive.Ecrans
         static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "rec", "comp", "fin", "msg" };
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
-        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : (Ecran)null;
+        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement()
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "msg" ? new Messages() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
         {
+            // sous-onglets du navigateur : Contrats dans Recrutement, Monde dans Compétition
+            if (cle == "ctr") Recrutement.Vue = "contrats"; else if (cle == "rec" && Recrutement.Vue == "contrats") Recrutement.Vue = "recherche";
+            if (cle == "world") Competition.Vue = "monde"; else if (cle == "comp" && Competition.Vue == "monde") Competition.Vue = "tournoi";
             var e = Ecran(cle);
             if (e != null) Jeu.I.Afficher(e);
             else Jeu.I.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle))));

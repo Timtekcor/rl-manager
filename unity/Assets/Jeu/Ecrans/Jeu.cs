@@ -151,6 +151,32 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Entrainement());
             }
+            else if (ecran == "recrutement")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string o) { Recrutement.Vue = o == "neg" ? "recherche" : o; if (o == "neg") Recrutement.NegocierPremier(); }
+                Afficher(new Recrutement());
+            }
+            else if (ecran == "competition")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string o) Competition.Vue = o;
+                Afficher(new Competition());
+            }
+            else if (ecran == "finances")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Finances());
+            }
+            else if (ecran == "messages")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Messages());
+            }
             else Afficher(new Accueil());
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
             StartCoroutine(Capturer(fichier, attente));
