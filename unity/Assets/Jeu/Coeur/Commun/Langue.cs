@@ -87,8 +87,8 @@ namespace Kickdrive.Coeur.Commun
                 string fin = f.Substring(i); rx.Append(Regex.Escape(fin)).Append('$'); lettres += fin.Length;
                 modeles.Add(new Modele { Cle = kv.Key, Rx = new Regex(rx.ToString(), RegexOptions.CultureInvariant), Noms = noms.ToArray(), Lettres = lettres });
             }
-            // le modèle le plus précis d'abord ; à égalité, l'ordre du fichier
-            modeles = modeles.OrderByDescending(m => m.Lettres).ToList();
+            // les ajouts en fin de texte (« coeur.suf.* » : « {a}, danger ! », « {a} (passe de {b}) »…) d'abord, puis le modèle le plus précis
+            modeles = modeles.OrderByDescending(m => m.Cle.StartsWith(PREFIXE + "suf.", System.StringComparison.Ordinal)).ThenByDescending(m => m.Lettres).ToList();
         }
 
         /// <summary>Texte écrit en français par le cœur (message, objectif, ligne de finances, action du match), dans la langue choisie.</summary>
