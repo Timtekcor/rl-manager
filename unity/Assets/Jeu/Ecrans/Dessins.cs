@@ -127,6 +127,8 @@ namespace Kickdrive.Ecrans
             l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); l.style.color = Color.white;
             l.style.fontSize = Mathf.Max(8, taille * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
             l.pickingMode = PickingMode.Ignore;
+            // #369 : sous 24 px, le sigle (police de 8 px au moins) ne tient pas dans le bouclier ; le navigateur l'y écrit illisible, ici on ne garde que les couleurs
+            if (taille < 24) l.style.display = DisplayStyle.None;
             Add(l);
         }
 

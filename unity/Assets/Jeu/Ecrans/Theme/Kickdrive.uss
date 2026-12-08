@@ -414,7 +414,7 @@
 .btn.choisi { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
 .tx-terrain { height: 420px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
 .tx-tok { position: absolute; width: 120px; margin-left: -60px; margin-top: -48px; align-items: center; }
-.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 8px 0 2px 0; color: #ffffff; }
+.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 6px 0 2px 0; padding: 0 6px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.72); color: #ffffff; }
 .tx-plan { margin-bottom: 14px; }
 
 /* ---------- Entraînement ---------- */
