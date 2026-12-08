@@ -99,7 +99,7 @@ namespace Kickdrive.Ecrans
             b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38));
             var n = El(b, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
             L(n, p.Nom, "gras");
-            L(n, Regie.Role(r) + " · " + T("gar.ans", ("n", p.Age)), "tiny");
+            L(n, Regie.Role(r) + " · " + T("gar.ans", ("n", p.Age)), "tiny").style.whiteSpace = WhiteSpace.Normal; // #369 : un long rôle passe à la ligne
             var m = El(b, "gx-m");
             m.Add(new Barre(p.Mor, Dessin.Bleu)); m.Add(new Barre(100 - p.Fat, Regie.Bon));
             Note(b, MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
