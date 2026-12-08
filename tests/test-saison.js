@@ -47,7 +47,8 @@ const dansBornes = (v, [a, b]) => typeof v === 'number' && isFinite(v) && v >= a
     // Pas besoin de la 3D ni d'internet : tout est coupé (le jeu se replie sans Three.js).
     await page.route(/^https?:/, r => r.abort());
     await page.goto('file://' + path.join(RACINE, 'index.html'));
-    await page.waitForFunction(() => window.RLM && typeof newWorld === 'function', null, {timeout: 15000});
+    // 60 s : sur les machines de GitHub à 2 cœurs, 4 onglets qui chargent le jeu en même temps dépassaient parfois 15 s (échecs au hasard du 8 déc.)
+    await page.waitForFunction(() => window.RLM && typeof newWorld === 'function', null, {timeout: 60000});
     return page;
   };
 
