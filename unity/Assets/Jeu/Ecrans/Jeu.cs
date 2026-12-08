@@ -32,6 +32,8 @@ namespace Kickdrive.Ecrans
         VisualElement racine, scene, toast;
         Ecran courant;
         public Ecran Courant => courant;
+        /// <summary>Calque du dessus (fenêtres de Fenetre.cs), au-dessus de l'écran et sous la bulle d'info.</summary>
+        public VisualElement Calque => racine;
         bool modeCapture;
 
         static string dossierSauvegarde;
@@ -84,7 +86,8 @@ namespace Kickdrive.Ecrans
             bool prec = (!saisie && kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
             bool suiv = (!saisie && kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame);
             bool menu = pad != null && pad.startButton.wasPressedThisFrame;
-            if (retour)
+            if (retour && Fenetre.Ouverte) Fenetre.Fermer();
+            else if (retour)
             {
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
@@ -156,6 +159,7 @@ namespace Kickdrive.Ecrans
             // carrière sans club (licencié, contrat fini, départ) : les écrans du club laissent la place aux offres
             if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation)) e = new SansClub();
             courant = e;
+            Fenetre.Fermer();
             Regie.Actif = null;
             scene.Clear();
             VisualElement v;
@@ -236,6 +240,15 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Finances());
+            }
+            else if (ecran == "installations")
+            {
+                // -onglet bat|mat|lieux, -lieu clé (lieu choisi sur la carte)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Installations.Vue = Arg("-onglet") ?? "bat";
+                if (Arg("-lieu") is string li) Installations.LieuSel = li;
+                Afficher(new Installations());
             }
             else if (ecran == "messages")
             {

@@ -75,5 +75,66 @@ namespace Kickdrive.Coeur.Carriere
         public double CampBonus() => Math.Min(CAMP_MAX, CampBrut());
         /// <summary>campProg : % de progression en plus à l'entraînement.</summary>
         public double CampProg() => CampBonus() / 2;
+
+        /// <summary>campAcheter(k, r) : achète la rareté r de la catégorie k (remplace l'ancienne) ; ok, gain de points ou argent manquant.</summary>
+        public (bool ok, double gain, double manque) CampAcheter(string k, int r)
+        {
+            int i = Array.FindIndex(CAMP, x => x.k == k);
+            if (i < 0 || r < 0 || r >= 4 || CampNiv(k) >= r) return (false, 0, 0);
+            var it = CAMP[i]; double c = it.prix[r];
+            if (S.Budget < c) return (false, 0, c - S.Budget.Value);
+            double avant = CampBonus();
+            S.Camp = S.Camp ?? new Ordre<int>(); S.Camp[k] = r; S.Budget -= c; FinLog($"Base Camp : {it.noms[r]}", -c);
+            return (true, CampBonus() - avant, 0);
+        }
+
+        /* ---------- lieu de vie (P5) : S.boot = {own:[clés], on:clé}, gardé dans Partie.Autres ---------- */
+        /// <summary>BOOT : clé, nom, quartier, récupération en %, prix, description, position sur la carte (repère 1000 × 520).</summary>
+        public static readonly (string k, string n, string q, int recup, double prix, string d, int x, int y)[] BOOT =
+        {
+            ("garage", "Le Garage", "Banlieue", 0, 0, "Là où tout commence : trois PC, un canapé et beaucoup d’ambition.", 150, 410),
+            ("appart", "L’Appartement", "Quartier résidentiel", 10, 80000, "Un vrai trois-pièces : une chambre par joueur et la fibre.", 300, 270),
+            ("loft", "Le Loft", "Docks", 20, 200000, "Ancien entrepôt rénové, grande salle de jeu et coin repos.", 520, 400),
+            ("villa", "La Villa", "Côte", 30, 450000, "Gaming house en bord de mer : piscine, cuisine, salle de sport.", 850, 350),
+            ("immeuble", "L’Immeuble", "Quartier d’affaires", 40, 800000, "Un étage entier : salles d’analyse, studio de stream, staff sur place.", 600, 150),
+            ("stade", "Le Stade", "Parc olympique", 60, 1500000, "Le complexe du club : arène d’entraînement, centre médical, hôtel des joueurs.", 270, 110),
+        };
+        /// <summary>TRN.fat : fraîcheur perdue par un entraînement individuel, avant la récupération du lieu de vie.</summary>
+        public const int TRN_FAT = 15;
+
+        JsonObjet BootObj => S?.Autres.Get("boot") as JsonObjet;
+        public string BootOnCle() { var on = BootObj?.Get("on")?.Texte ?? "garage"; return Array.Exists(BOOT, b => b.k == on) ? on : "garage"; }
+        public bool BootOwn(string k)
+        {
+            if (k == "garage") return true;
+            if (!(BootObj?.Get("own") is JsonTableau own)) return false;
+            foreach (var x in own.Elements) if (x is JsonTexte t && t.V == k) return true;
+            return false;
+        }
+        public int BootRecup() => Array.Find(BOOT, b => b.k == BootOnCle()).recup;
+        /// <summary>trnFat : fraîcheur perdue par entraînement individuel, réduite par le lieu de vie.</summary>
+        public int TrnFat() => (int)RoundJs(TRN_FAT * (1 - BootRecup() / 100.0));
+
+        /// <summary>bootAller(k) : achète puis rejoint un lieu, ou y revient gratuitement s'il est déjà acheté ; ok, achat ou argent manquant.</summary>
+        public (bool ok, bool achat, double manque) BootAller(string k)
+        {
+            int i = Array.FindIndex(BOOT, x => x.k == k);
+            if (i < 0) return (false, false, 0);
+            var b = BOOT[i];
+            var B = BootObj;
+            if (B == null)
+            {
+                B = new JsonObjet(); var o = new JsonTableau(); o.Add(JsonNoeud.De("garage")); B["own"] = o; B["on"] = JsonNoeud.De("garage");
+                S.Autres["boot"] = B;
+            }
+            if (!BootOwn(k))
+            {
+                if (S.Budget < b.prix) return (false, false, b.prix - S.Budget.Value);
+                S.Budget -= b.prix; ((JsonTableau)B["own"]).Add(JsonNoeud.De(k)); FinLog($"Bootcamp : {b.n}", -b.prix); B["on"] = JsonNoeud.De(k);
+                return (true, true, 0);
+            }
+            B["on"] = JsonNoeud.De(k);
+            return (true, false, 0);
+        }
     }
 }
