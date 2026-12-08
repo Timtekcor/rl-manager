@@ -21,6 +21,9 @@ namespace Kickdrive.Ecrans
         public static string Etape { get => etape; set => etape = value; }
         static int vitesse = 1;
         static Evenement ev;
+        /// <summary>Commentateur et consultant (u.cast.*), et leurs répliques pour chaque événement regardé.</summary>
+        static readonly Commentaire com = new Commentaire();
+        static readonly Dictionary<Evenement, List<Commentaire.Replique>> repl = new Dictionary<Evenement, List<Commentaire.Replique>>();
         static float t0, dur, debloque;
         const float SKIP_LOCK = 30;
 
@@ -94,6 +97,18 @@ namespace Kickdrive.Ecrans
             boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
             banniere = L(scene, "", "md-ban"); banniere.style.display = DisplayStyle.None;
             castB = El(scene, "col", "md-cast"); castL = L(castB, "", "petit", "rx-txt"); castB.style.display = DisplayStyle.None;
+            // ralenti des buts (U4c) : bandeau et souffle au début et à la fin
+            var ral = El(scene, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
+            var voile = El(scene, "md-voile"); voile.pickingMode = PickingMode.Ignore;
+            lec.RalentiChange += on =>
+            {
+                ral.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                voile.RemoveFromClassList("on"); voile.AddToClassList("on");
+                voile.schedule.Execute(() => voile.RemoveFromClassList("on")).StartingIn(60);
+                Sons.I?.Vent();
+            };
+            lec.But += (_, __) => Sons.I?.But();
+            lec.Demo += (_, __) => Sons.I?.Boum(.7f);
             ctl = El(gauche, "ligne", "md-ctl");
             var cs = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; cs.AddToClassList("carte"); cs.AddToClassList("md-cote"); corps.Add(cs);
             cote = cs;
@@ -103,6 +118,7 @@ namespace Kickdrive.Ecrans
             else Avant(d);
 
             racine.schedule.Execute(Boucle).Every(16);
+            racine.RegisterCallback<DetachFromPanelEvent>(_ => Sons.I?.Ambiance(false, 0, 0, 0));
             Regie.Cascade(racine);
             return racine;
         }
@@ -185,7 +201,7 @@ namespace Kickdrive.Ecrans
 
         static void Lancer(SerieDirecte d)
         {
-            d.Commencer();
+            d.Commencer(); com.Nouvelle(); repl.Clear();
             etape = "live"; ev = null; debloque = Time.unscaledTime + SKIP_LOCK;
             Jeu.I.Afficher(new MatchDirect(), false);
         }
@@ -221,7 +237,7 @@ namespace Kickdrive.Ecrans
             var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
             int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
             if (w < 64 || h < 64) return;
-            if (st.L != lec) st.Activer(lec, w, h); else st.Taille(w, h);
+            if (st.L != lec) st.Activer(lec, w, h, Club(D?.U), Club(D?.O)); else st.Taille(w, h);
             image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);
         }
 
@@ -254,7 +270,9 @@ namespace Kickdrive.Ecrans
             var d = D; if (d == null) return;
             float now = Time.unscaledTime;
             float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
+            lec.AvecRalenti = vitesse < 4;
             lec.Tick(dtl, now);
+            Ambiance();
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
@@ -281,14 +299,41 @@ namespace Kickdrive.Ecrans
             }
             if (etape != "live" || d.G == null) return;
             if (ev != null && now - t0 < dur) return;
+            if (lec.RalentiPrevu(now)) return;
             var e = d.Pas();
             if (e == null) { FinManche(d); return; }
             ev = e; t0 = now;
             dur = (float)e.Dur / (3f * vitesse) * (e.Kind == "goal" ? 2.4f : 1f);
             if (e.Kind == "kick") dur = Mathf.Max(dur, 1.2f / vitesse);
+            repl[e] = com.Lignes(d.G, e);
             lec.Evenement(e, dur * 1000, now);
             Ligne(e);
             Hud(e);
+            Bruit(e);
+        }
+
+        /// <summary>frame() du navigateur : foule plus forte quand le ballon approche d'un but, moteurs selon la vitesse, souffle des boosts.</summary>
+        void Ambiance()
+        {
+            var so = Sons.I; if (so == null) return;
+            if (etape != "live" || D?.G == null) { so.Ambiance(false, 0, 0, 0); return; }
+            int nb = 0; float sp = 0;
+            foreach (var c in lec.V) { if (!c.vis) continue; sp += c.s; if (lec.Rapide(c)) nb++; }
+            so.Ambiance(true, nb, sp / 6f * 60f, Mathf.Max(0, (Mathf.Abs(lec.Balle.x) - .5f) / .5f));
+        }
+
+        /// <summary>Sons d'un événement : bip de l'engagement, touches de balle, arrêts.</summary>
+        static void Bruit(Evenement e)
+        {
+            var so = Sons.I; if (so == null) return;
+            switch (e.Kind)
+            {
+                case "kick": so.Bip(true); break;
+                case "save": so.Touche(1); so.Clameur(e.Sub == "bigsave" ? .3f : .16f, 2.2f); break;
+                case "prog": so.Touche(e.Sub == "flick" || e.Aer ? 1 : .6f); break;
+                case "lost": so.Touche(.8f); break;
+                case "miss": so.Vent(); break;
+            }
         }
 
         void Hud(Evenement e)
@@ -318,23 +363,37 @@ namespace Kickdrive.Ecrans
                 banniere.style.display = DisplayStyle.Flex;
                 banFin = Time.unscaledTime + (e.Kind == "goal" ? 2.4f : 1.3f) / Math.Max(1, vitesse * .7f);
             }
-            if (!string.IsNullOrEmpty(e.Txt) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
+            string cap = repl.TryGetValue(e, out var rp) && rp.Count > 0 ? rp[0].Txt : e.Txt;
+            if (!string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
             {
-                castL.text = e.Txt; castB.style.display = DisplayStyle.Flex;
+                castL.text = cap; castB.style.display = DisplayStyle.Flex;
                 castFin = Time.unscaledTime + (e.Kind == "goal" ? 5f : 2.6f) / vitesse;
             }
         }
 
         void Ligne(Evenement e)
         {
-            if (feed == null || string.IsNullOrEmpty(e.Txt)) return;
+            if (feed == null) return;
+            if (!repl.TryGetValue(e, out var rp) || rp.Count == 0)
+            {
+                if (string.IsNullOrEmpty(e.Txt)) return;
+                rp = new List<Commentaire.Replique> { new Commentaire.Replique { Txt = e.Txt } };
+            }
             var l = El("ligne-haut", "md-fl");
             if (e.Goal >= 0) l.AddToClassList(e.Goal == 0 ? "gb" : "go2");
             L(l, e.TEnd > 300 ? "+" + Temps(e.TEnd - 300) : Temps(300 - e.TEnd), "md-tm");
-            var t = L(l, e.Txt, "petit", "rx-txt"); t.style.flexShrink = 1;
+            var col = El(l, "col"); col.style.flexShrink = 1; col.style.flexGrow = 1;
+            foreach (var x in rp)
+            {
+                var t = L(col, x.Txt, "petit", "rx-txt");
+                if (x.Consultant) { t.AddToClassList("md-an"); t.text = T("u.md.consultant").ToUpperInvariant() + " · " + x.Txt; }
+            }
             feed.Insert(0, l);
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);
         }
+
+        /// <summary>Couleur principale d'un club (livrée des voitures).</summary>
+        static Color? Club(Coeur.Moteur.Equipe e) => e?.Col != null && e.Col.Length > 0 && !string.IsNullOrEmpty(e.Col[0]) ? Dessin.Couleur(e.Col[0]) : (Color?)null;
 
         static string Temps(double s) { int x = (int)Math.Max(0, Math.Round(s)); return $"{x / 60}:{x % 60:00}"; }
 

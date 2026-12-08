@@ -38,6 +38,21 @@ namespace Kickdrive.Spectacle
         Vector2 b0, b1; float bt0, bdur = 1, bh;
         bool reset, premier = true;
 
+        /* ---------- ralenti (G3.rec et G3.rp de js/spectacle/choregraphie.js) ---------- */
+        sealed class Image { public float t, bx, by, bz; public readonly float[] c = new float[24]; }
+        const int NB = 512;
+        readonly Image[] rec = new Image[NB];
+        int recDebut, recN;
+        float rpA = -1, rpDe, rpLen, rpV;
+        /// <summary>Vrai pendant le ralenti d'un but (rejoué depuis les 3 dernières secondes, à 0,55 de la vitesse).</summary>
+        public bool Ralenti { get; private set; }
+        /// <summary>Le ralenti suit les buts (coupé à la vitesse ×4, comme dans le navigateur).</summary>
+        public bool AvecRalenti = true;
+        /// <summary>Début et fin du ralenti, pour un fondu à l'écran.</summary>
+        public event Action<bool> RalentiChange;
+        /// <summary>Vrai tant qu'un ralenti est prévu ou en cours : le match attend avant le pas suivant.</summary>
+        public bool RalentiPrevu(float now) => rpA >= 0 && now < rpA + rpLen;
+
         public Lecture()
         {
             for (int i = 0; i < 6; i++) V[i] = new Voiture { absent = true, vis = false, team = i < 3 ? 0 : 1 };
@@ -69,6 +84,7 @@ namespace Kickdrive.Spectacle
                 c.a = Mathf.Atan2(-c.y, -c.x);
             }
             Balle = b0 = b1 = Vector2.zero; Z = 0; bh = 0; ButA = -1; CacheBalle = false; reset = false; premier = true; Kind = "";
+            recN = 0; rpA = -1; if (Ralenti) { Ralenti = false; RalentiChange?.Invoke(false); }
         }
 
         /// <summary>rdEvent : nouvelles cibles des voitures et nouveau trajet du ballon, pour un pas qui dure ms millisecondes.</summary>
@@ -99,6 +115,45 @@ namespace Kickdrive.Spectacle
         /// <summary>Avance d'un instant : conduite des voitures, trajet du ballon, but quand le ballon arrive au fond.</summary>
         public void Tick(float dt, float now)
         {
+            if (rpA >= 0 && now >= rpA)
+            {
+                if (now < rpA + rpLen) { if (!Ralenti) { Ralenti = true; CacheBalle = false; RalentiChange?.Invoke(true); } Rejouer(rpDe + (now - rpA) * rpV); return; }
+                rpA = -1; Ralenti = false; CacheBalle = true; RalentiChange?.Invoke(false);
+            }
+            Avancer(dt, now);
+            Enregistrer(now);
+        }
+
+        void Enregistrer(float now)
+        {
+            if (rpA >= 0) return;
+            int i = (recDebut + recN) % NB;
+            if (recN == NB) recDebut = (recDebut + 1) % NB; else recN++;
+            var f = rec[i] ?? (rec[i] = new Image());
+            f.t = now; f.bx = Balle.x; f.by = Balle.y; f.bz = Z;
+            for (int k = 0; k < 6; k++) { var c = V[k]; f.c[k * 4] = c.x; f.c[k * 4 + 1] = c.y; f.c[k * 4 + 2] = c.a; f.c[k * 4 + 3] = c.vis ? c.s + 1 : 0; }
+            while (recN > 2 && rec[recDebut].t < now - 5) { recDebut = (recDebut + 1) % NB; recN--; }
+        }
+
+        void Rejouer(float tt)
+        {
+            if (recN < 2) return;
+            int j = 1;
+            while (j < recN - 1 && rec[(recDebut + j) % NB].t < tt) j++;
+            var a = rec[(recDebut + j - 1) % NB]; var b = rec[(recDebut + j) % NB];
+            float u = b.t > a.t ? Mathf.Clamp01((tt - a.t) / (b.t - a.t)) : 1;
+            Balle = new Vector2(Mathf.Lerp(a.bx, b.bx, u), Mathf.Lerp(a.by, b.by, u)); Z = Mathf.Lerp(a.bz, b.bz, u);
+            for (int k = 0; k < 6; k++)
+            {
+                var c = V[k];
+                c.x = Mathf.Lerp(a.c[k * 4], b.c[k * 4], u); c.y = Mathf.Lerp(a.c[k * 4 + 1], b.c[k * 4 + 1], u);
+                c.a = a.c[k * 4 + 2] + Mathf.DeltaAngle(a.c[k * 4 + 2] * Mathf.Rad2Deg, b.c[k * 4 + 2] * Mathf.Rad2Deg) * Mathf.Deg2Rad * u;
+                float v = b.c[k * 4 + 3]; c.vis = v > 0; c.s = Mathf.Max(0, v - 1) * rpV;
+            }
+        }
+
+        void Avancer(float dt, float now)
+        {
             float maxV = 1.6f * Vitesse;
             foreach (var c in V)
             {
@@ -117,7 +172,9 @@ namespace Kickdrive.Spectacle
             if (ButA >= 0 && now >= ButA)
             {
                 ButA = -1; CacheBalle = true;
+                Enregistrer(now);
                 But?.Invoke(ButCote, new Vector2(ButCote == 0 ? 1.02f : -1.02f, Balle.y));
+                if (AvecRalenti && Vitesse < 4 && recN > 20) { rpA = now + 1.3f; rpDe = now - 3.1f; rpV = .55f; rpLen = 3.1f / rpV; }
             }
         }
 

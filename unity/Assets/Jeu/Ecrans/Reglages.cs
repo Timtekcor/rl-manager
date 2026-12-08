@@ -170,6 +170,20 @@ namespace Kickdrive.Ecrans
             });
             Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
+            // son (U4c) : tout couper, volume, sons d'interface
+            var cs = El(ec, "carte", "opt-c"); cs.style.marginTop = 14;
+            Ligne(cs, T("opt.son"), T("opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
+            Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
+            {
+                var seg = El(g, "seg"); seg.style.width = 300;
+                foreach (var pc in new[] { 25, 50, 75, 100 })
+                {
+                    var p = pc;
+                    var b = B(seg, p + " %", () => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, p / 100f, Spectacle.Sons.Interface); Spectacle.Sons.I?.Note(660, 660, .12f, .2f); j.Afficher(this, false); }, "seg-b");
+                    if (Mathf.RoundToInt(Spectacle.Sons.Volume * 100) == p) b.AddToClassList("on");
+                }
+            });
+            Ligne(cs, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); j.Afficher(this, false); }));
         }
 
         static void Ligne(VisualElement c, string t, string d, Action<VisualElement> droite)
