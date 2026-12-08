@@ -36,6 +36,8 @@ namespace Kickdrive.Spectacle
         readonly Transform[] flammes = new Transform[6];
         readonly TrailRenderer[] trainees = new TrailRenderer[6];
         readonly Transform[][] roues = new Transform[6][];
+        /// <summary>Livrée de chaque équipe (U4) : toit, bandes et aileron aux couleurs du club ; la carrosserie garde la couleur du côté pour la lisibilité.</summary>
+        readonly Material[] livree = new Material[2], livreeLueur = new Material[2];
         readonly float[] hauteur = new float[6];
         ParticleSystem eclats;
         Material ledMat, butLueur0, butLueur1;
@@ -47,14 +49,26 @@ namespace Kickdrive.Spectacle
         void Awake() { I = this; }
 
         /// <summary>Le stade est prêt à montrer cette Lecture, rendu en w × h pixels.</summary>
-        public void Activer(Lecture l, int w, int h)
+        public void Activer(Lecture l, int w, int h, Color? clubA = null, Color? clubB = null)
         {
             if (!Pret) Construire();
+            Livree(0, clubA); Livree(1, clubB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
             Taille(w, h);
             racine.SetActive(true); cam.enabled = true;
             cible = Vector3.zero; camPos = new Vector3(0, 44, -FZ - 64); camVit = Vector3.zero;
+        }
+
+        /// <summary>Couleurs du club sur les voitures d'un côté (sans couleur : un gris carbone neutre).</summary>
+        void Livree(int team, Color? c)
+        {
+            var k = c ?? new Color(.16f, .17f, .2f);
+            // une couleur trop proche de la carrosserie se voit mal : on l'éclaircit ou on l'assombrit
+            Color.RGBToHSV(k, out var h, out var sa, out var v); Color.RGBToHSV(EQ[team], out var he, out _, out _);
+            if (Mathf.Abs(Mathf.DeltaAngle(h * 360, he * 360)) < 25 && sa > .3f) k = Color.HSVToRGB(h, sa * .5f, v > .5f ? v * .45f : Mathf.Min(1, v + .45f));
+            livree[team]?.SetColor("_BaseColor", k);
+            livreeLueur[team]?.SetColor("_EmissionColor", k * 2.2f);
         }
 
         public void Desactiver()
@@ -69,7 +83,7 @@ namespace Kickdrive.Spectacle
             w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
             if (Rt != null && Rt.width == w && Rt.height == h) return;
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
-            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = 1 };
+            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = 4 };
             Rt.Create();
             cam.targetTexture = Rt;
         }
@@ -309,12 +323,21 @@ namespace Kickdrive.Spectacle
             var noir = Mat(new Color32(0x12, 0x14, 0x18, 0xff), .55f, .2f);
             var vitre = Mat(new Color32(0x0a, 0x10, 0x1c, 0xff), .95f, .1f, new Color(.02f, .04f, .08f));
             var neon = Mat(c, .5f, 0, c * 5f);
+            if (livree[team] == null) { livree[team] = Mat(new Color(.16f, .17f, .2f), .72f, .5f); livreeLueur[team] = Mat(Color.white, .5f, 0, Color.white); }
+            var club = livree[team]; var clubL = livreeLueur[team];
             // carrosserie basse et large, capot plongeant, cabine reculée, aileron
             Boite("Châssis", v.transform, new Vector3(0, .72f, -.1f), new Vector3(2.3f, .62f, 4.4f), corps);
             Boite("Capot", v.transform, new Vector3(0, .82f, 1.55f), new Vector3(2.1f, .32f, 1.5f), corps, new Vector3(9, 0, 0));
             Boite("Cabine", v.transform, new Vector3(0, 1.32f, -.55f), new Vector3(1.8f, .62f, 2f), vitre, new Vector3(-4, 0, 0));
-            Boite("Toit", v.transform, new Vector3(0, 1.66f, -.75f), new Vector3(1.7f, .1f, 1.4f), corps);
-            Boite("Aileron", v.transform, new Vector3(0, 1.55f, -2.2f), new Vector3(2.2f, .1f, .55f), noir, new Vector3(-8, 0, 0));
+            Boite("Toit", v.transform, new Vector3(0, 1.66f, -.75f), new Vector3(1.7f, .1f, 1.4f), club);
+            Boite("Aileron", v.transform, new Vector3(0, 1.55f, -2.2f), new Vector3(2.2f, .1f, .55f), club, new Vector3(-8, 0, 0));
+            // deux bandes de course sur le capot et l'arrière, et un liseré lumineux sous la vitre
+            foreach (var x in new[] { -.32f, .32f })
+            {
+                Boite("Bande", v.transform, new Vector3(x, .99f, 1.577f), new Vector3(.22f, .02f, 1.46f), club, new Vector3(9, 0, 0));
+                Boite("Bande", v.transform, new Vector3(x, 1.04f, -1.9f), new Vector3(.22f, .02f, .58f), club);
+            }
+            Boite("Liseré", v.transform, new Vector3(0, 1.05f, .47f), new Vector3(1.84f, .05f, .05f), clubL);
             Boite("Pied", v.transform, new Vector3(-.7f, 1.25f, -2.15f), new Vector3(.12f, .5f, .3f), noir);
             Boite("Pied", v.transform, new Vector3(.7f, 1.25f, -2.15f), new Vector3(.12f, .5f, .3f), noir);
             Boite("Néon", v.transform, new Vector3(-1.16f, .75f, -.1f), new Vector3(.06f, .12f, 3.8f), neon);

@@ -237,7 +237,7 @@ namespace Kickdrive.Ecrans
             var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
             int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
             if (w < 64 || h < 64) return;
-            if (st.L != lec) st.Activer(lec, w, h); else st.Taille(w, h);
+            if (st.L != lec) st.Activer(lec, w, h, Club(D?.U), Club(D?.O)); else st.Taille(w, h);
             image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);
         }
 
@@ -391,6 +391,9 @@ namespace Kickdrive.Ecrans
             feed.Insert(0, l);
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);
         }
+
+        /// <summary>Couleur principale d'un club (livrée des voitures).</summary>
+        static Color? Club(Coeur.Moteur.Equipe e) => e?.Col != null && e.Col.Length > 0 && !string.IsNullOrEmpty(e.Col[0]) ? Dessin.Couleur(e.Col[0]) : (Color?)null;
 
         static string Temps(double s) { int x = (int)Math.Max(0, Math.Round(s)); return $"{x / 60}:{x % 60:00}"; }
 
