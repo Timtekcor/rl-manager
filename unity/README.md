@@ -46,4 +46,4 @@ KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 
 - Code de sortie **0** si aucune erreur, **1** sinon. La partie est jouée dans `sortie\sauvegarde-<langue>` : la vraie sauvegarde du joueur n'est jamais touchée. Graine fixe 11 (`-graine n` pour une autre).
 - Limite : les champs de texte reçoivent les caractères du système, pas de l'Input System ; l'outil fixe donc la valeur du nom au lieu de la taper.
 
-Mesure des images/s (P8) : `-capture f.png -ecran match -onglet live -attente 30 -mesure 20`, plus `-force-device-index 1` pour un autre GPU et `-qualite n` pour un niveau de qualité (le `.exe` Windows n'a qu'un niveau, « PC »). Résultat dans `f.png.fps.txt` (moyenne, 1 % le plus lent, GPU).
+Mesure des images/s (P8) : `-capture f.png -ecran match -onglet live -attente 30 -mesure 20`, plus `-force-device-index 1` pour un autre GPU et `-qualite bas|moyen|haut` pour un niveau de qualité (sans l'option : le choix des Réglages, sinon Bas sur un GPU faible et Haut ailleurs). Résultat dans `f.png.fps.txt` (moyenne, 1 % le plus lent, GPU).
