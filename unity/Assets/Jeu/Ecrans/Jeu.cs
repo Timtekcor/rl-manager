@@ -167,6 +167,8 @@ namespace Kickdrive.Ecrans
             catch (Exception ex) { Debug.LogException(ex); v = new Label("Erreur d'affichage : " + ex.Message); }
             v.style.flexGrow = 1;
             scene.Add(v);
+            // Premiers pas du Bureau : l'étape de cet écran est faite
+            Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
             if (animer && !FondArene.Reduit) { v.AddToClassList("entree"); v.schedule.Execute(() => v.AddToClassList("vu")).StartingIn(20); }
         }
 

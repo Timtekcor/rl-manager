@@ -744,3 +744,13 @@
 .fi-texte { white-space: normal; }
 .fi-actions { margin-top: 18px; }
 .fi-actions > .btn { margin-right: 8px; }
+
+/* ---------- Premiers pas du Bureau (guideCard, js/ecrans/bureau.js) ---------- */
+.b-guide { margin: 16px 0; }
+.b-guide-l { margin-top: 6px; align-items: stretch; }
+.b-etape { flex-grow: 1; flex-basis: 0; margin-right: 10px; padding: 14px; border-radius: 12px; border-width: 1px; border-color: var(--line); background-color: var(--s1); }
+.b-etape.fait { opacity: 0.55; }
+.b-etape-i { width: 36px; height: 36px; border-radius: 10px; margin-right: 12px; flex-shrink: 0; background-color: rgba(47, 209, 124, 0.14); color: var(--good); -unity-text-align: middle-center; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.b-etape-n { font-size: 15px; white-space: normal; }
+.b-etape-d { white-space: normal; margin: 4px 0 8px 0; color: var(--mute); }
+.go.s.b-etape-b { min-height: 34px; padding: 4px 14px; font-size: 15px; align-self: flex-start; }

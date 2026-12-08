@@ -34,6 +34,7 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
             Bandeau(ec, C, u);
+            Guide(ec, C);
             var grille = El(ec, "b-grille");
             ATraiter(El(grille, "b-c1"), C, u);
             Pouls(El(grille, "b-c2"), C, u);
@@ -44,6 +45,45 @@ namespace Kickdrive.Ecrans
 
             Regie.Cascade(racine);
             return racine;
+        }
+
+        /* ---------- Premiers pas (guideCard / guideMark de js/ecrans/bureau.js) : S.guide = {done:{clé:1}, off:true}, gardé dans Partie.Autres ---------- */
+        public static readonly string[] GUIDE = { "squad", "tac", "train", "match", "fin" };
+
+        static JsonObjet GuideObj(Carriere C) => C?.S?.Autres.Get("guide") as JsonObjet;
+        static bool Vrai(JsonNoeud n) => n != null && !n.EstNul && (n is JsonBool ? n.Booleen : !(n is JsonNombre) || n.Nombre != 0);
+        public static bool GuideFait(Carriere C, string k) => GuideObj(C)?.Get("done") is JsonObjet d && Vrai(d.Get(k));
+        public static bool GuideVisible(Carriere C) { var g = GuideObj(C); return g != null && !Vrai(g.Get("off")); }
+
+        /// <summary>guideMark : coche l'étape de l'écran qu'on vient d'ouvrir (le premier match : l'écran du match en direct).</summary>
+        public static void GuideMarquer(Carriere C, string k)
+        {
+            var g = GuideObj(C); if (k == null || g == null || Vrai(g.Get("off")) || Array.IndexOf(GUIDE, k) < 0 || GuideFait(C, k)) return;
+            if (!(g.Get("done") is JsonObjet d)) { d = new JsonObjet(); g["done"] = d; }
+            d[k] = JsonNoeud.De(1); Jeu.I.Sauver();
+        }
+
+        void Guide(VisualElement ec, Carriere C)
+        {
+            if (!GuideVisible(C)) return;
+            int n = GUIDE.Count(k => GuideFait(C, k)); bool fini = n == GUIDE.Length;
+            var c = El(ec, "carte", "b-guide");
+            var t = Regie.Titre(c, T("bur.premiers"));
+            L(t, n + "/" + GUIDE.Length, "tiny", "mute");
+            B(t, fini ? T("bur.fermer") : T("bur.masquer"), () => { GuideObj(C)["off"] = JsonNoeud.De(true); Jeu.I.Sauver(); Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s", "b-guide-off").style.marginLeft = 10;
+            if (fini) { L(c, T("bur.bravo"), "petit").style.marginTop = 10; return; }
+            var g = El(c, "ligne-haut", "b-guide-l");
+            for (int i = 0; i < GUIDE.Length; i++)
+            {
+                string k = GUIDE[i]; bool ok = GuideFait(C, k);
+                var e = El(g, "ligne-haut", "b-etape"); if (ok) e.AddToClassList("fait"); if (i == GUIDE.Length - 1) e.style.marginRight = 0;
+                L(e, ok ? "✓" : (i + 1).ToString(), "b-etape-i");
+                var x = El(e, "col"); x.style.flexGrow = 1; x.style.flexShrink = 1;
+                L(x, (i + 1) + ". " + T("bur.guide." + k), "gras", "b-etape-n");
+                L(x, T("bur.guide." + k + ".d"), "tiny", "b-etape-d");
+                if (ok) L(x, T("bur.fait"), "tiny", "good");
+                else if (k != "match") B(x, T("bur.ouvrir"), () => Regie.Ouvrir(k), "go", "s", "b-etape-b");
+            }
         }
 
         /* ---------- bandeau : prochain match, tournoi en cours ou semaine ---------- */

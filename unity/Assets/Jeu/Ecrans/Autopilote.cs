@@ -102,6 +102,7 @@ namespace Kickdrive.Ecrans
             int saison0 = J.C.S.Season;
             Ecrire($"carrière : {J.C.U().Name}, saison {saison0}, semaine {J.C.S.Week + 1}");
             yield return Capturer("bureau");
+            yield return PremiersPas();
 
             // chaque rubrique de la Régie, avec ses sous-onglets
             yield return Rubriques();
@@ -155,6 +156,7 @@ namespace Kickdrive.Ecrans
 
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+            yield return PremiersPasFin();
             yield return Capturer("bureau-saison-2");
             yield return Cliquer(Onglet("msg"), "onglet Messages", Voie.Souris);
             yield return Capturer("fin-saison-messages");
@@ -235,6 +237,28 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(SousClub("fin"), "Club · " + T("onglet.fin"), Voie.Souris);
             if (!(J.Courant is Finances)) Erreur("le sous-onglet Finances ne ramène pas aux finances");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Premiers pas du Bureau (#371) : « Ouvrir » de l'étape 1 mène au Garage et la coche ; la carte compte 1/5.</summary>
+        IEnumerator PremiersPas()
+        {
+            if (!Bureau.GuideVisible(J.C)) { Erreur("la carte Premiers pas n'est pas sur le Bureau d'une nouvelle carrière"); yield break; }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-etape-b")), "Premiers pas · " + T("bur.ouvrir") + " (" + T("bur.guide.squad") + ")", Voie.Manette);
+            if (!(J.Courant is Garage)) Erreur("« Ouvrir » de l'étape Effectif n'ouvre pas le Garage");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+            if (!Bureau.GuideFait(J.C, "squad") || Bureau.GuideFait(J.C, "tac")) Erreur("l'étape Effectif n'est pas cochée (ou une autre l'est à tort)");
+            else Ecrire("Premiers pas : Effectif coché, 1/5");
+            yield return Capturer("bureau-premiers-pas");
+        }
+
+        /// <summary>Fin de saison : les cinq étapes sont cochées (dont le premier match), « Fermer » retire la carte.</summary>
+        IEnumerator PremiersPasFin()
+        {
+            var manque = Bureau.GUIDE.Where(k => !Bureau.GuideFait(J.C, k)).ToList();
+            if (manque.Count > 0) { Erreur("Premiers pas : étapes pas cochées après une saison : " + string.Join(", ", manque)); yield break; }
+            yield return Capturer("bureau-premiers-pas-fini");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-guide-off")), "Premiers pas · " + T("bur.fermer"), Voie.Clavier);
+            if (Bureau.GuideVisible(J.C) || Racine.Q(className: "b-guide") != null) Erreur("« Fermer » ne retire pas la carte Premiers pas"); else Ecrire("Premiers pas : 5/5, carte fermée");
         }
 
         /// <summary>
