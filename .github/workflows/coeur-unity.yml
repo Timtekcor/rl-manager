@@ -1,0 +1,41 @@
+# Tests du cœur de la version Unity (docs/MIGRATION-UNITY.md, étape U0).
+# Sans licence Unity : le cœur (unity/Assets/Jeu/Coeur, sans UnityEngine) est compilé et testé avec dotnet test.
+# Vérifie aussi que les textes et les résultats de référence exportés de la version navigateur sont à jour.
+name: Cœur Unity
+
+on:
+  pull_request:
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+  push:
+    branches: [main]
+    paths: ['unity/**', 'js/commun/**', 'js/moteur/**', 'js/carriere/**', 'js/langues/**', 'outils/**', '.github/workflows/coeur-unity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coeur-unity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Cœur Unity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # Node 26 : le même V8 que Chrome pour Math.exp et Math.pow (bases.json change d'un Node à l'autre).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Textes et références à jour
+        run: |
+          node outils/exporter-langues.js --verifier
+          node outils/exporter-reference.js --verifier
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: dotnet test
+        working-directory: unity
+        run: dotnet test Tests/Coeur.Tests

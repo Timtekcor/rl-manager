@@ -9,6 +9,8 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 *.csproj
+# sauf le projet de tests du cœur (dotnet test)
+!/Tests/**/*.csproj
 *.sln
 *.slnx
 *.suo

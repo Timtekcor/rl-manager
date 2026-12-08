@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests du cœur sans Unity (docs/MIGRATION-UNITY.md) : compile les sources de Assets/Jeu/Coeur telles quelles.
+       Lancer depuis unity/ : dotnet test Tests/Coeur.Tests -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- C# 9 : la version qu'Unity 6 compile, pour qu'un code accepté ici le soit aussi dans Unity. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Kickdrive.Coeur.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Jeu\Coeur\**\*.cs" Link="Coeur\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\Reference\*.json" Link="Reference\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
