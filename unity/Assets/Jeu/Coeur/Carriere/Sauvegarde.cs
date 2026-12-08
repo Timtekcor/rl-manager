@@ -72,6 +72,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Inst != null) o["inst"] = Carte(S.Inst, x => N(x));
             if (S.Camp != null) o["camp"] = Carte(S.Camp, x => N(x));
             if (S.Picks != null) { var p = new JsonObjet(); foreach (var kv in S.Picks) p[kv.Key.ToString()] = Textes(kv.Value); o["picks"] = p; }
+            if (S.Circuit != null) o["circuit"] = EtatCircuit.EnJson(S.Circuit);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
         }
@@ -227,7 +228,7 @@ namespace Kickdrive.Coeur.Carriere
         static readonly HashSet<string> CONNUS = new HashSet<string>
         {
             "v", "season", "year", "week", "teams", "players", "staff", "know", "watch", "inbox", "fin", "board", "event", "hist", "troph", "nid", "names", "user", "man",
-            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks",
+            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -339,6 +340,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "inst") is JsonObjet ins) { S.Inst = new Ordre<int>(); foreach (var k in ins.Cles) S.Inst[k] = Ent(ins, k); }
             if (Obj(o, "camp") is JsonObjet cp) { S.Camp = new Ordre<int>(); foreach (var k in cp.Cles) S.Camp[k] = Ent(cp, k); }
             if (Obj(o, "picks") is JsonObjet pk) { S.Picks = new Dictionary<int, List<string>>(); foreach (var k in pk.Cles) S.Picks[int.Parse(k)] = Liste(pk, k); }
+            if (Obj(o, "circuit") is JsonObjet ci) S.Circuit = EtatCircuit.DepuisJson(ci);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
             return S;

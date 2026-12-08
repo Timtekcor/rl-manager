@@ -182,6 +182,8 @@ namespace Kickdrive.Coeur.Carriere
         public Ordre<int> Camp;
         /// <summary>Compos du joueur en 2c2 / 1c1 (S.picks).</summary>
         public Dictionary<int, List<string>> Picks;
+        /// <summary>Circuit Kickdrive (P14) : villes des LAN, épreuves de la saison, palmarès ; null dans une sauvegarde d'avant P14.</summary>
+        public EtatCircuit Circuit;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>
