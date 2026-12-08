@@ -1,7 +1,7 @@
 {
     "name": "Kickdrive.Ecrans.Editeur",
     "rootNamespace": "Kickdrive.Ecrans.Editeur",
-    "references": ["Kickdrive.Coeur", "Kickdrive.Ecrans"],
+    "references": ["Kickdrive.Coeur", "Kickdrive.Ecrans", "Kickdrive.Spectacle"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

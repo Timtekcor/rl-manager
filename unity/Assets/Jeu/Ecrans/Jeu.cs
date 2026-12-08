@@ -257,6 +257,7 @@ namespace Kickdrive.Ecrans
                 for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
                 var o = Arg("-onglet") ?? "pre";
                 var dd = MatchDirect.Serie(C);
+                MatchDirect.Choisir(Arg("-vue") != "2d", Arg("-camera") ?? "tv", Arg("-camera") == "voiture" ? 0 : -1);
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
                 if (o == "live") MatchDirect.Regarder();

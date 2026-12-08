@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Kickdrive.Coeur.Moteur;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Kickdrive.Spectacle;
 
 namespace Kickdrive.Ecrans
 {
@@ -11,7 +12,6 @@ namespace Kickdrive.Ecrans
     /// Rien ici ne tire au hasard du moteur : un System.Random à part sert seulement aux étincelles.</summary>
     public sealed class Terrain2D : VisualElement
     {
-        sealed class Voiture { public float x, y, a, s, tx, ty, boost = 33; public bool vis = true, absent; public int team; public string nom = ""; }
         struct Part { public Vector2 p, v; public float vie, max, taille; public Color c; }
         struct Anneau { public Vector2 p; public float r, max, vie; public Color c; }
 
@@ -19,86 +19,41 @@ namespace Kickdrive.Ecrans
         static readonly Color[] Clair = { new Color32(0x9c, 0xc6, 0xff, 0xff), new Color32(0xff, 0xcf, 0x9a, 0xff) };
         static readonly Color Gazon0 = new Color32(0x17, 0x63, 0x3a, 0xff), Gazon1 = new Color32(0x1b, 0x73, 0x43, 0xff), Bord = new Color32(0x0e, 0x2a, 0x1c, 0xff);
 
-        readonly Voiture[] v = new Voiture[6];
+        readonly Lecture L;
         readonly Label[] noms = new Label[6];
         readonly List<Part> parts = new List<Part>();
         readonly List<Anneau> anneaux = new List<Anneau>();
         readonly List<Vector2> trace = new List<Vector2>();
         readonly System.Random rnd = new System.Random(4242);
-        Vector2 balle, b0, b1; float bt0, bdur = 1, bh, z;
-        float butA = -1, flash; int butCote; bool reset, cacheBalle, premier = true;
-        float avant = -1;
-        /// <summary>Vitesse de lecture (×1, ×2, ×4).</summary>
-        public float Vitesse = 1;
+        float flash, avant = -1; int flashCote;
 
-        public Terrain2D()
+        /// <summary>La vue de haut lit la Lecture du match (que l'écran fait avancer) et ajoute ses propres effets.</summary>
+        public Terrain2D(Lecture lecture)
         {
+            L = lecture;
             AddToClassList("t2d");
             for (int i = 0; i < 6; i++)
             {
-                v[i] = new Voiture { absent = true, vis = false, team = i < 3 ? 0 : 1 };
                 var l = new Label(); l.AddToClassList("t2d-nom"); l.pickingMode = PickingMode.Ignore; l.style.position = Position.Absolute; noms[i] = l; Add(l);
             }
+            L.Demo += SurDemo; L.But += SurBut;
+            RegisterCallback<DetachFromPanelEvent>(_ => { L.Demo -= SurDemo; L.But -= SurBut; });
             generateVisualContent += Dessiner;
             schedule.Execute(Tick).Every(16);
         }
 
-        /// <summary>Places de l'engagement pour deux équipes, avant que la manche existe (kickPos du navigateur).</summary>
-        public static Place[] Engagement(IList<string> a, IList<string> b)
+        void SurDemo(Vector2 p, int i)
         {
-            var pos = new Place[6];
-            var eq = new[] { a, b };
-            for (int i = 0; i < 2; i++)
-            {
-                int si = i == 0 ? 1 : -1;
-                for (int k = 0; k < Math.Min(3, eq[i].Count); k++)
-                    pos[i * 3 + k] = new Place { X = -si * new[] { .5, .75, .92 }[k], Y = new[] { .5 * si, -.07 * si, 0 }[k], Vis = true, Team = i, Name = eq[i][k], Boost = 33 };
-            }
-            for (int i = 0; i < 6; i++)
-                if (pos[i] == null) { int t = i < 3 ? 0 : 1, si = t == 0 ? 1 : -1; pos[i] = new Place { X = -si * .97, Y = .9 * si, Vis = false, Absent = true, Team = t }; }
-            return pos;
+            Eclats(p, 40, .9f, new Color[] { new Color32(0xff, 0x8a, 0x1f, 0xff), new Color32(0xff, 0xd2, 0x5c, 0xff), new Color32(0x3a, 0x3f, 0x48, 0xff), Color.white });
+            anneaux.Add(new Anneau { p = p, r = 0, max = .12f, vie = .6f, c = new Color32(0xff, 0x8a, 0x1f, 0xff) });
         }
 
-        /// <summary>rdSet : tout le monde en place, sans mouvement.</summary>
-        public void Placer(Place[] pos)
+        void SurBut(int cote, Vector2 p)
         {
-            for (int i = 0; i < 6; i++)
-            {
-                var q = pos[i]; var c = v[i];
-                c.x = c.tx = (float)q.X; c.y = c.ty = (float)q.Y; c.s = 0; c.vis = !q.Absent && q.Vis; c.absent = q.Absent; c.team = q.Team; c.nom = q.Name ?? ""; c.boost = 33;
-                c.a = Mathf.Atan2(-c.y, -c.x);
-            }
-            balle = b0 = b1 = Vector2.zero; z = 0; parts.Clear(); anneaux.Clear(); trace.Clear(); butA = -1; flash = 0; cacheBalle = false; reset = false; premier = true;
-            MarkDirtyRepaint();
-        }
-
-        /// <summary>rdEvent : nouvelles cibles des voitures et nouveau trajet du ballon, pour un pas qui dure ms millisecondes.</summary>
-        public void Evenement(Evenement ev, float ms)
-        {
-            float now = Time.unscaledTime;
-            if (ev.Kind == "kick" && ev.Pos != null && (reset || premier))
-            {
-                for (int i = 0; i < 6; i++) { var q = ev.Pos[i]; var c = v[i]; c.x = (float)q.X; c.y = (float)q.Y; c.s = 0; c.a = Mathf.Atan2(-c.y, -c.x); c.vis = !q.Absent; }
-                balle = Vector2.zero; parts.Clear(); trace.Clear(); cacheBalle = false; reset = false;
-            }
-            premier = false;
-            if (ev.Pos != null)
-                for (int i = 0; i < 6; i++)
-                {
-                    var q = ev.Pos[i]; var c = v[i];
-                    c.tx = (float)q.X; c.ty = (float)q.Y; c.boost = (float)q.Boost; c.absent = q.Absent; c.nom = q.Name ?? c.nom; c.team = q.Team;
-                    if (!q.Vis && c.vis)
-                    {
-                        Eclats(new Vector2(c.x, c.y), 40, .9f, new Color[] { new Color32(0xff, 0x8a, 0x1f, 0xff), new Color32(0xff, 0xd2, 0x5c, 0xff), new Color32(0x3a, 0x3f, 0x48, 0xff), Color.white });
-                        anneaux.Add(new Anneau { p = new Vector2(c.x, c.y), r = 0, max = .12f, vie = .6f, c = new Color32(0xff, 0x8a, 0x1f, 0xff) });
-                    }
-                    if (q.Vis && !c.vis) { c.x = c.tx; c.y = c.ty; }
-                    c.vis = q.Vis;
-                }
-            b0 = balle; b1 = new Vector2((float)ev.Ball.X, (float)ev.Ball.Y); bt0 = now;
-            bdur = ms / 1000f * (ev.Kind == "goal" ? .42f : .72f);
-            bh = ev.Kind == "goal" ? (ev.Aer ? .22f : .07f) : ev.Kind == "save" ? .16f : ev.Kind == "prog" ? (ev.Aer ? .3f : .1f) : .05f;
-            if (ev.Kind == "goal") { butA = now + bdur; butCote = ev.Goal; reset = true; }
+            if (cote < 0) return;
+            flash = 1; flashCote = cote;
+            Eclats(p, 170, 1.4f, new[] { Equipe[cote], Clair[cote], Color.white, (Color)new Color32(0xff, 0xe0, 0x7a, 0xff) });
+            anneaux.Add(new Anneau { p = p, r = 0, max = .5f, vie = .9f, c = Equipe[cote] });
         }
 
         void Eclats(Vector2 p, int n, float pw, Color[] cols)
@@ -115,34 +70,13 @@ namespace Kickdrive.Ecrans
         {
             float now = Time.unscaledTime;
             float dt = avant < 0 ? 0 : Mathf.Min(.05f, now - avant); avant = now;
-            float maxV = 1.6f * Vitesse;
-            foreach (var c in v)
-            {
-                float dx = c.tx - c.x, dy = c.ty - c.y, d = Mathf.Sqrt(dx * dx + dy * dy);
-                float ta = d > .03f ? Mathf.Atan2(dy, dx) : Mathf.Atan2(balle.y - c.y, balle.x - c.x);
-                float da = Mathf.DeltaAngle(c.a * Mathf.Rad2Deg, ta * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                float tr = (Mathf.Abs(da) > 1.1f ? 5.2f : 3f) * Mathf.Max(1, Vitesse * .7f);
-                c.a += Mathf.Clamp(da, -tr * dt, tr * dt);
-                float want = d > .03f ? Mathf.Min(maxV, d * 3.4f) * (Mathf.Abs(da) > 1.4f ? .35f : .55f + .45f * Mathf.Cos(da)) : 0;
-                c.s += (want - c.s) * Mathf.Min(1, dt * (want > c.s ? 2.4f : 3.6f));
-                c.x = Mathf.Clamp(c.x + Mathf.Cos(c.a) * c.s * dt, -.97f, .97f);
-                c.y = Mathf.Clamp(c.y + Mathf.Sin(c.a) * c.s * dt, -.95f, .95f);
-                if (c.vis && !c.absent && c.s > maxV * .5f && parts.Count < 700)
+            foreach (var c in L.V)
+                if (c.vis && !c.absent && L.Rapide(c) && parts.Count < 700)
                 {
                     float ca = Mathf.Cos(c.a), sa = Mathf.Sin(c.a);
                     parts.Add(new Part { p = new Vector2(c.x - ca * .04f, c.y - sa * .04f), v = new Vector2(-ca * .25f + ((float)rnd.NextDouble() - .5f) * .15f, -sa * .25f + ((float)rnd.NextDouble() - .5f) * .15f), vie = .28f, max = .28f, taille = .006f, c = Clair[c.team] });
                 }
-            }
-            float k = Mathf.Clamp01((now - bt0) / Mathf.Max(.01f, bdur)), e = 1 - Mathf.Pow(1 - k, 2.2f);
-            balle = Vector2.Lerp(b0, b1, e); z = Mathf.Sin(k * Mathf.PI) * bh;
-            if (k < 1 && !cacheBalle) { trace.Add(balle); if (trace.Count > 14) trace.RemoveAt(0); } else if (trace.Count > 0) trace.RemoveAt(0);
-            if (butA >= 0 && now >= butA)
-            {
-                butA = -1; flash = 1; cacheBalle = true;
-                float gx = butCote == 0 ? 1.02f : -1.02f;
-                Eclats(new Vector2(gx, balle.y), 170, 1.4f, new[] { Equipe[butCote], Clair[butCote], Color.white, (Color)new Color32(0xff, 0xe0, 0x7a, 0xff) });
-                anneaux.Add(new Anneau { p = new Vector2(gx, balle.y), r = 0, max = .5f, vie = .9f, c = Equipe[butCote] });
-            }
+            if (L.Avance(now) < 1 && !L.CacheBalle) { trace.Add(L.Balle); if (trace.Count > 14) trace.RemoveAt(0); } else if (trace.Count > 0) trace.RemoveAt(0);
             for (int i = parts.Count - 1; i >= 0; i--)
             {
                 var p = parts[i]; p.p += p.v * dt; p.v *= Mathf.Max(0, 1 - dt * 1.5f); p.vie -= dt;
@@ -176,7 +110,7 @@ namespace Kickdrive.Ecrans
             var zr = Zone(); if (zr.width < 20) return;
             for (int i = 0; i < 6; i++)
             {
-                var c = v[i]; var l = noms[i];
+                var c = L.V[i]; var l = noms[i];
                 bool on = c.vis && !c.absent && !string.IsNullOrEmpty(c.nom);
                 l.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!on) continue;
@@ -239,22 +173,23 @@ namespace Kickdrive.Ecrans
             // voitures
             for (int i = 0; i < 6; i++)
             {
-                var c = v[i]; if (!c.vis || c.absent) continue;
-                var o = Q(c.x, c.y); float L = S * .075f, W = S * .045f;
+                var c = L.V[i]; if (!c.vis || c.absent) continue;
+                var o = Q(c.x, c.y); float Lg = S * .075f, W = S * .045f;
                 Vector2 dir = new Vector2(Mathf.Cos(c.a), Mathf.Sin(c.a)), nor = new Vector2(-dir.y, dir.x);
-                Vector2 R(float f, float l) => o + dir * (f * L) + nor * (l * W);
-                Rond(o + new Vector2(2, 3), L * .62f, new Color(0, 0, 0, .28f));
-                Rond(o, L * .95f, Dessin.A(Equipe[c.team], .16f));
+                Vector2 R(float f, float l) => o + dir * (f * Lg) + nor * (l * W);
+                Rond(o + new Vector2(2, 3), Lg * .62f, new Color(0, 0, 0, .28f));
+                Rond(o, Lg * .95f, Dessin.A(Equipe[c.team], .16f));
                 Poly(Equipe[c.team], R(.62f, 0), R(.35f, .5f), R(-.5f, .5f), R(-.55f, 0), R(-.5f, -.5f), R(.35f, -.5f));
                 Poly(Dessin.A(Color.black, .35f), R(.18f, .32f), R(-.2f, .3f), R(-.2f, -.3f), R(.18f, -.32f));
                 pt.strokeColor = new Color(1, 1, 1, .85f); pt.lineWidth = 1.5f;
                 pt.BeginPath(); pt.MoveTo(R(.62f, 0)); pt.LineTo(R(.35f, .5f)); pt.LineTo(R(-.5f, .5f)); pt.LineTo(R(-.55f, 0)); pt.LineTo(R(-.5f, -.5f)); pt.LineTo(R(.35f, -.5f)); pt.ClosePath(); pt.Stroke();
-                if (c.s > 1.6f * Vitesse * .5f) Poly(new Color(1, .85f, .45f, .9f), R(-.55f, .2f), R(-.95f, 0), R(-.55f, -.2f));
+                if (L.Rapide(c)) Poly(new Color(1, .85f, .45f, .9f), R(-.55f, .2f), R(-.95f, 0), R(-.55f, -.2f));
             }
 
             // ballon : ombre, trace, ballon (plus gros quand il est en l'air)
-            if (!cacheBalle)
+            if (!L.CacheBalle)
             {
+                var balle = L.Balle; float z = L.Z;
                 var bp = Q(balle.x, balle.y);
                 for (int i = 0; i < trace.Count; i++) Rond(Q(trace[i].x, trace[i].y), S * .018f * (i + 1) / trace.Count, new Color(1, 1, 1, .25f * (i + 1) / trace.Count));
                 Rond(bp + new Vector2(z * S * .6f, z * S * .9f), S * .03f, new Color(0, 0, 0, .35f));
@@ -264,7 +199,7 @@ namespace Kickdrive.Ecrans
                 Rond(bz + new Vector2(-S * .006f, -S * .006f), S * .008f, new Color(.75f, .8f, .9f, 1));
             }
 
-            if (flash > 0) Poly(Dessin.A(Equipe[butCote], flash * .22f), contentRect.min, new Vector2(contentRect.xMax, contentRect.yMin), contentRect.max, new Vector2(contentRect.xMin, contentRect.yMax));
+            if (flash > 0) Poly(Dessin.A(Equipe[flashCote], flash * .22f), contentRect.min, new Vector2(contentRect.xMax, contentRect.yMin), contentRect.max, new Vector2(contentRect.xMin, contentRect.yMax));
         }
     }
 }
