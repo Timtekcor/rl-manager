@@ -433,3 +433,34 @@
 .tr-focus { margin: 0; }
 .tr-focus .unity-base-popup-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; }
 .tr-focus .unity-base-popup-field__text { color: var(--ink); font-size: 14px; }
+
+/* ---------- Recrutement (mercato) ---------- */
+.rx-g { flex-grow: 1; flex-shrink: 1; margin-right: 16px; min-width: 0; }
+.rx-d { width: 420px; flex-shrink: 0; }
+.rx-f { flex-wrap: wrap; margin-bottom: 10px; }
+.rx-q { width: 220px; margin: 0 8px 0 0; }
+.rx-q .unity-base-text-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; font-size: 14px; min-height: 34px; }
+.rx-b { margin-right: 8px; }
+.rx-b.on { border-color: var(--club); color: var(--club); }
+.rx-en { padding: 4px 10px; margin-top: 4px; background-color: rgba(0, 0, 0, 0); }
+.rx-t { height: 560px; }
+.rx-l { flex-direction: row; align-items: center; }
+.rx-l > .ligne { overflow: hidden; }
+.rx-et { color: var(--warn); font-size: 15px; letter-spacing: 1px; }
+.rx-fourchette { padding: 0 8px; }
+.rx-ap { overflow: hidden; padding: 20px; }
+.rx-ap.vide { min-height: 220px; align-items: center; justify-content: center; }
+.rx-h { align-items: center; margin-bottom: 8px; }
+.rx-stats { margin-top: 10px; padding: 12px 0; border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); }
+.rx-s { flex-grow: 1; flex-basis: 0; align-items: center; }
+.rx-msg { padding: 8px 12px; border-radius: 8px; background-color: var(--s3); white-space: normal; }
+.rx-msg.bad { background-color: rgba(255, 77, 106, 0.14); }
+.rx-msg.warn { background-color: rgba(255, 197, 61, 0.14); }
+.rx-form { margin-top: 12px; }
+.rx-champ { flex-direction: row; align-items: center; margin: 6px 0; }
+.rx-champ > .unity-label { min-width: 170px; color: var(--mute); font-size: 14px; }
+.rx-champ .unity-base-text-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; font-size: 14px; }
+.rx-champ .unity-base-popup-field__input { flex-grow: 1; }
+.rx-res { flex-grow: 1; flex-basis: 0; }
+.rx-ac > .btn { flex-shrink: 0; white-space: nowrap; }
+.rx-txt { white-space: normal; }

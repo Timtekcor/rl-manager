@@ -18,7 +18,7 @@ namespace Kickdrive.Ecrans
         static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "rec", "comp", "fin", "msg" };
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
-        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : (Ecran)null;
+        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "rec" ? new Recrutement() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
