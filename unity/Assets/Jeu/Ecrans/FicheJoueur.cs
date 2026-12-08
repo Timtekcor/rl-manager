@@ -21,7 +21,7 @@ namespace Kickdrive.Ecrans
         public static string Id { get; private set; }
 
         /// <summary>STATS de js/moteur/joueurs.js : clé, couleur (STC) et poids des attributs.</summary>
-        static readonly (string k, Color c, (int a, double w)[] poids)[] STATS =
+        internal static readonly (string k, Color c, (int a, double w)[] poids)[] STATS =
         {
             ("off", new Color32(0xff, 0x8a, 0x1f, 0xff), new[] { (Attr.Tir, 3.0), (Attr.Pas, 2.0), (Attr.Sgf, 2.0), (Attr.Dem, 1.0), (Attr.Com, 1.0) }),
             ("def", new Color32(0x2f, 0x80, 0xff, 0xff), new[] { (Attr.Def, 3.0), (Attr.Rot, 3.0), (Attr.Lec, 2.0), (Attr.Bst, 1.0), (Attr.Cst, 1.0), (Attr.Ada, 1.0) }),
@@ -79,7 +79,10 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < STATS.Length; i++)
             {
                 var l = El(st, "ligne", "fi-st3");
-                L(l, T("u.st3." + STATS[i].k), "fi-st3-n");
+                var sn = L(l, T("u.st3." + STATS[i].k), "fi-st3-n");
+                // entraînement individuel en cours sur cette stat : temps restant (statsHtml du navigateur)
+                var e = mine ? C.TrnOf(p) : null;
+                if (e != null && e.Value.k == STATS[i].k) { var tg = L(l, Entrainement.Reste(C, e.Value), "tag"); tg.tooltip = T("trn.encours"); tg.style.marginRight = 8; }
                 var b = new Barre(v3 != null ? v3[i] : 0, STATS[i].c); b.AddToClassList("fi-st3-b"); l.Add(b);
                 L(l, v3 != null ? v3[i].ToString() : "?", "fi-st3-v");
             }
@@ -169,12 +172,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>stats3 (js/moteur/joueurs.js) : Offensif, Défensif, Mécanique sur 99, recalés sur la note du joueur. Affichage seulement.</summary>
-        internal static int[] Stats3(Joueur p, string role)
-        {
-            var raw = STATS.Select(s => { double x = 0, w = 0; foreach (var (a, pw) in s.poids) { x += p.A[a] * pw; w += pw; } return x / w * 5.2 - 2; }).ToArray();
-            double d = MoteurMatch.Ovr(p, role) - raw.Average();
-            return raw.Select(v => (int)Outils.RoundJs(Outils.Clamp(v + d, 1, 99))).ToArray();
-        }
+        internal static int[] Stats3(Joueur p, string role) => Carriere.Stats3(p, role);
 
         /* ---------- actions (neg, releaseP, watch) ---------- */
         static void Negocier(string id, bool renew)

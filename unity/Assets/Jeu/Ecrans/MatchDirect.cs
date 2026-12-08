@@ -237,7 +237,14 @@ namespace Kickdrive.Ecrans
             var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
             int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
             if (w < 64 || h < 64) return;
-            if (st.L != lec) st.Activer(lec, w, h, Club(D?.U), Club(D?.O)); else st.Taille(w, h);
+            if (st.L != lec)
+            {
+                // livrée achetée et équipée en Boutique sur les voitures du club (g3Livery) ; inversée si l'adversaire est le club de la livrée
+                var sk = Boutique.Equipee(Jeu.I.C); Color? ca = Club(D?.U); Vector2? fa = null;
+                if (sk != null && D?.U != null) { ca = Dessin.Couleur(D.O?.Name == sk.N ? sk.C1 : sk.C0); fa = Boutique.Finition(sk.Tier); }
+                st.Activer(lec, w, h, ca, Club(D?.O), fa);
+            }
+            else st.Taille(w, h);
             image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);
         }
 
