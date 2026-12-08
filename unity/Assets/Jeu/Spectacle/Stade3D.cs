@@ -45,11 +45,34 @@ namespace Kickdrive.Spectacle
         ParticleSystem eclats;
         Material ledMat, butLueur0, butLueur1;
         ColorAdjustments reglage;
+        Bloom bloom;
+        Light soleil;
+        UniversalAdditionalCameraData camDonnees;
+        int demW = 1280, demH = 720;
         Vector3 cible, camPos, camVit;
         float secousse, eclair;
         readonly System.Random rnd = new System.Random(77);
 
-        void Awake() { I = this; }
+        void Awake() { I = this; Qualite.Change += AppliquerQualite; }
+
+        /// <summary>
+        /// Réglages du stade selon le niveau de qualité (P8) : résolution de rendu et MSAA de l'image (Taille), anticrénelage d'après-rendu,
+        /// ombres douces ou nettes, bloom plein ou allégé. Haut garde le rendu d'origine.
+        /// </summary>
+        void AppliquerQualite()
+        {
+            if (!Pret) return;
+            int n = Qualite.Niveau;
+            camDonnees.antialiasing = n == Qualite.Bas ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            camDonnees.antialiasingQuality = n == Qualite.Haut ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+            soleil.shadows = n == Qualite.Bas ? LightShadows.Hard : LightShadows.Soft;
+            // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin) ; l'URP change avec le niveau
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+            bloom.highQualityFiltering.Override(n == Qualite.Haut);
+            bloom.downscale.Override(n == Qualite.Haut ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter);
+            bloom.maxIterations.Override(n == Qualite.Haut ? 6 : 4);
+            int w = demW, h = demH; demW = 0; Taille(w, h);
+        }
 
         /// <summary>Le stade est prêt à montrer cette Lecture, rendu en w × h pixels.</summary>
         public void Activer(Lecture l, int w, int h, Color? clubA = null, Color? clubB = null)
@@ -83,10 +106,13 @@ namespace Kickdrive.Spectacle
 
         public void Taille(int w, int h)
         {
-            w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
-            if (Rt != null && Rt.width == w && Rt.height == h) return;
+            bool force = demW == 0;
+            demW = w; demH = h;
+            // résolution de rendu selon la qualité (l'écran du match agrandit l'image)
+            w = Mathf.Clamp(Mathf.RoundToInt(w * Qualite.Echelle), 64, 3840); h = Mathf.Clamp(Mathf.RoundToInt(h * Qualite.Echelle), 64, 2160);
+            if (!force && Rt != null && Rt.width == w && Rt.height == h) return;
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
-            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = 4 };
+            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = Qualite.Msaa };
             Rt.Create();
             cam.targetTexture = Rt;
         }
@@ -151,14 +177,13 @@ namespace Kickdrive.Spectacle
             cam = cgo.AddComponent<Camera>();
             cam.cullingMask = 1 << COUCHE; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x04, 0x06, 0x0b, 0xff);
             cam.fieldOfView = 36; cam.nearClipPlane = .5f; cam.farClipPlane = 900; cam.depth = -5; cam.allowHDR = true;
-            var cd = cam.GetUniversalAdditionalCameraData();
+            var cd = camDonnees = cam.GetUniversalAdditionalCameraData();
             cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; cd.volumeLayerMask = 1 << COUCHE; cd.renderShadows = true;
 
             var lgo = new GameObject("Rampe"); lgo.layer = COUCHE; lgo.transform.SetParent(R, false);
-            var soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
+            soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
             soleil.cullingMask = 1 << COUCHE; soleil.shadows = LightShadows.Soft; soleil.shadowStrength = .72f; soleil.shadowNormalBias = .6f;
-            // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin)
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = 260; lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
+            lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
             var l2 = new GameObject("Contre-jour"); l2.layer = COUCHE; l2.transform.SetParent(R, false);
             var cj = l2.AddComponent<Light>(); cj.type = LightType.Directional; cj.intensity = .45f; cj.color = new Color(.55f, .65f, 1f); cj.cullingMask = 1 << COUCHE; cj.shadows = LightShadows.None;
             l2.transform.rotation = Quaternion.Euler(35, 150, 0);
@@ -167,7 +192,7 @@ namespace Kickdrive.Spectacle
             var vgo = new GameObject("Effets"); vgo.layer = COUCHE; vgo.transform.SetParent(R, false);
             var vol = vgo.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(1.05f); bloom.scatter.Override(.72f);
+            bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(1.05f); bloom.scatter.Override(.72f);
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(.3f); vg.smoothness.Override(.45f);
             reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
@@ -252,6 +277,7 @@ namespace Kickdrive.Spectacle
             SetCouche(racine);
             racine.SetActive(false);
             Pret = true;
+            AppliquerQualite();
         }
 
         static void SetCouche(GameObject g) { g.layer = COUCHE; foreach (Transform t in g.transform) SetCouche(t.gameObject); }
@@ -646,6 +672,6 @@ namespace Kickdrive.Spectacle
             reglage.postExposure.value = .35f + eclair * 1.1f;
         }
 
-        void OnDestroy() { if (Rt != null) Rt.Release(); }
+        void OnDestroy() { Qualite.Change -= AppliquerQualite; if (Rt != null) Rt.Release(); }
     }
 }

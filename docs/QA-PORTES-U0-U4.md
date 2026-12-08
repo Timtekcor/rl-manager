@@ -107,7 +107,41 @@ Limite de l'outil : les champs de texte d'UI Toolkit reçoivent les caractères 
 - Différences voulues, non comptées : l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques et sous-onglets ; l'accueil a une autre mise en page des tuiles ; le mode Cartes est après la 1.0.
 - Aucune clé de traduction brute ni `{valeur}` non remplacée trouvée dans les 80 écrans contrôlés.
 
-## Porte U4 · match complet et mesure : **match validé ; 60 images/s sur un PC modeste non prouvé**
+## Porte U4 · match complet et mesure : **match validé ; 60 images/s en 1080p sur le GPU intégré en qualité Bas (8 déc. soir)**
+
+### Niveaux de qualité Bas, Moyen, Haut (8 déc. soir, ticket #367)
+
+Trois niveaux de qualité d'Unity, chacun avec son URP (`Assets/Settings/Bas_RPAsset`, `Moyen_RPAsset`, `PC_RPAsset` pour Haut), choisis dans **Réglages › Affichage › Qualité graphique** (`Spectacle/Qualite.cs`). Au premier lancement : **Bas** si la carte graphique est faible (GPU intégré Radeon Graphics/Vega, Intel UHD/Iris, ou moins de 3 Go), **Haut** sinon ; ensuite le choix du joueur est gardé.
+
+| | Bas | Moyen | Haut (rendu d'origine) |
+|---|---|---|---|
+| Résolution de rendu du stade | 67 % | 85 % | 100 % |
+| MSAA de l'image du stade | aucun | ×2 | ×4 |
+| Anticrénelage d'après-rendu | FXAA | SMAA moyen | SMAA haut |
+| Occlusion ambiante (SSAO) | non | non | oui |
+| Copies de profondeur et de couleur | non | non | oui |
+| Ombres du soleil | nettes, 1 cascade, 1024 px, 200 m | douces, 2 cascades, 2048 px, 260 m | douces hautes, 4 cascades, 2048 px, 260 m |
+| Bloom | ¼ de résolution, 4 passes | ¼, 4 passes | ½, 6 passes, filtrage haute qualité |
+| Filtrage anisotrope | non | par texture | forcé |
+
+Dans les trois niveaux, la **caméra des menus est éteinte** : elle ne voyait rien (l'interface efface l'écran elle-même) mais coûtait à chaque image une passe d'URP plein écran (SSAO, copies de profondeur et de couleur). Le rendu ne change pas (captures `captures/unity/u4-perf-*.jpg`).
+
+Mesure `-mesure 20`, match en direct en 3D, **1920 × 1080 en fenêtre** (pour ne pas prendre l'écran de Tim ; mêmes chiffres qu'en plein écran avant le changement : 46,3 / 44,3 contre 46,5 / 44,6), `-qualite bas|moyen|haut` :
+
+| GPU | Niveau | Moyenne avant | 1 % bas avant | Moyenne après | **1 % bas après** |
+|---|---|---|---|---|---|
+| Radeon Graphics intégré (2 unités de calcul) | Bas | 46,3 | 44,3 | 185,1 | **167,0** |
+| | Moyen | | | 106,6 | **96,4** |
+| | Haut | | | 53,1 | 50,7 |
+| | (sans `-qualite` : Bas choisi seul) | | | 184,7 | 169,0 |
+| RX 9070 XT | Haut | 1 152,9 | 643,3 | 1 296,6 | **638,4** |
+| | Moyen | | | 1 476,1 | 653,3 |
+| | Bas | | | 1 752,0 | 697,7 |
+| | (sans `-qualite` : Haut choisi seul) | | | 1 306,8 | 662,0 |
+
+Sur le GPU intégré, Bas tient **167 images/s au 1 % le plus lent** en 1080p (objectif 60) et Moyen 96 : la marge couvre un PC plus faible et le Steam Deck (30 visés). Haut garde le rendu d'origine sur la RX 9070 XT (même image, 1 % bas inchangé à la mesure près). Le jeu sur un **vrai PC modeste** reste à mesurer par les testeurs (#324, kit `mesurer-images-par-seconde.bat`).
+
+### Premier passage (8 déc., avant les niveaux de qualité)
 
 ### Match complet en 3D
 
@@ -145,5 +179,5 @@ dotnet test unity/Tests/Coeur.Tests
 Unity.exe -batchmode -quit -projectPath unity -executeMethod Kickdrive.Ecrans.Editeur.Construire.Windows -logFile build.log
 unity\Builds\Windows\KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autopilote qa -langue fr
 unity\Builds\Windows\KickdriveManager.exe -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -autopilote qa -langue en
-unity\Builds\Windows\KickdriveManager.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 1 -capture m.png -ecran match -onglet live -attente 30 -mesure 20 [-force-device-index 1]
+unity\Builds\Windows\KickdriveManager.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 1 -capture m.png -ecran match -onglet live -attente 30 -mesure 20 [-force-device-index 1] [-qualite bas|moyen|haut]
 ```
