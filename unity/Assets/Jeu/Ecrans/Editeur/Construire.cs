@@ -49,6 +49,7 @@ namespace Kickdrive.Ecrans.Editeur
             cam.gameObject.AddComponent<AudioListener>();
             // sons du match synthétisés (U4c)
             new GameObject("Sons").AddComponent<Spectacle.Sons>();
+            stade.Modele = Modele("Assets/Jeu/Spectacle/Modeles/Voiture.fbx");
             var go = new GameObject("Jeu");
             var doc = go.AddComponent<UIDocument>(); doc.panelSettings = ps;
             var jeu = go.AddComponent<Jeu>();
@@ -71,6 +72,19 @@ namespace Kickdrive.Ecrans.Editeur
         }
 
         const string MAT = "Assets/Jeu/Spectacle/Materiaux";
+
+        /// <summary>Un modèle FBX fait par script (outils/blender) : normales du fichier, sans animation ni caméra.</summary>
+        static GameObject Modele(string chemin)
+        {
+            if (AssetImporter.GetAtPath(chemin) is ModelImporter mi)
+            {
+                bool change = mi.importNormals != ModelImporterNormals.Import || mi.importAnimation || mi.animationType != ModelImporterAnimationType.None || mi.importCameras || mi.importLights;
+                mi.importNormals = ModelImporterNormals.Import; mi.importAnimation = false; mi.animationType = ModelImporterAnimationType.None;
+                mi.importCameras = false; mi.importLights = false; mi.globalScale = 1; mi.useFileScale = true;
+                if (change) mi.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+        }
 
         static Material Materiau(string nom, string shader, System.Action<Material> regler)
         {
