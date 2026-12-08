@@ -60,7 +60,7 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id); bool on = u.Starters.Contains(id); var r = u.RoleDe(id) ?? p.Role;
                 var l = El(c, "tx-ligne"); if (on) l.AddToClassList("on");
                 var h = El(l, "ligne");
-                h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36));
+                h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id));
                 L(h, p.Nom, "gras").style.marginLeft = 10;
                 Sp(h);
                 Note(h, MoteurMatch.Ovr(p, u.RoleDe(id)));
@@ -154,7 +154,7 @@ namespace Kickdrive.Ecrans
                 float x = pos.x + cc * 8, y = Mathf.Clamp(pos.y + cc * 36, 12, 88);
                 var tok = El(terrain, "tx-tok");
                 tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
-                tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54));
+                tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54, p.Id));
                 L(tok, p.Nom, "tx-tok-n");
                 L(tok, Regie.Role(r), "tag", "r-" + r);
             }
