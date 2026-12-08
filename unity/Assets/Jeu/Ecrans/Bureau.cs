@@ -144,7 +144,7 @@ namespace Kickdrive.Ecrans
                     L(cd, wks == 0 ? T("bur.cettesemmaj") : T("bur.jmoins", ("n", wks * 7)), "b-decompte", wks == 0 ? "chaud" : "froid");
                 }
                 var bas = El(h, "ligne"); bas.style.marginTop = 18;
-                bas.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 64));
+                bas.Add(Profil.EcussonDe(C, u, 64));
                 var f = El(bas, "col"); f.style.marginLeft = 16;
                 L(f, T("bur.forme"), "tiny"); f.Add(Forme(S));
                 Sp(bas);

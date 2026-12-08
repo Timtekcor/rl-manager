@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
             Actif = actif;
             var j = Jeu.I; var S = C.S;
             var ent = El(racine, "entete");
-            ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
+            ent.Add(Profil.EcussonDe(C, u, 46));
             var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
             L(en, u.Name, "titre-2").style.marginBottom = 0;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
@@ -73,7 +73,10 @@ namespace Kickdrive.Ecrans
             L(rep, T("u.bur.rep"), "tiny");
             var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
             var ec = j.Courant;
-            B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 16;
+            Profil.Charger();
+            var pf = B(ent, "", Profil.Ouvrir, "btn", "g", "s", "pf-entete"); pf.style.marginLeft = 16;
+            pf.Add(Profil.LogoImage(Profil.Logo, 22)); L(pf, T("acc.profil")).style.marginLeft = 6;
+            B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 8;
             B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 8;
         }
 
