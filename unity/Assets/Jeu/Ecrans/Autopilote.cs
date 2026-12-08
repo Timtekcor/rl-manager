@@ -173,6 +173,7 @@ namespace Kickdrive.Ecrans
                 yield return Capturer(nom);
                 if (cle == "squad" || cle == "rec" || cle == "comp") yield return SousOnglets(nom);
             }
+            yield return Club();
             // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
@@ -199,6 +200,45 @@ namespace Kickdrive.Ecrans
             }
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
         }
+
+        /// <summary>
+        /// Rubrique Club (#371) : sous-onglet Installations et ses trois vues. Achat d'un matériel par la fenêtre de confirmation
+        /// (Échap la ferme sans acheter, puis on confirme), choix d'un lieu sur la carte.
+        /// </summary>
+        IEnumerator Club()
+        {
+            yield return Cliquer(Onglet("fin"), "onglet " + T("onglet.fin"), Voie.Souris);
+            yield return Cliquer(SousClub("inst"), "Club · " + T("onglet.inst"), Voie.Manette);
+            if (!(J.Courant is Installations)) { Erreur("Installations ne s'ouvre pas"); yield break; }
+            yield return Capturer("installations");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.mat")), "Installations · " + T("ins.v.mat"), Voie.Clavier);
+            yield return Capturer("installations-materiel");
+            double avant = J.C.S.Budget ?? 0;
+            var achat = Boutons().FirstOrDefault(b => b.ClassListContains("in-buy") && !b.ClassListContains("off"));
+            yield return Cliquer(achat, "Acheter (matériel)", Voie.Manette);
+            if (!Fenetre.Ouverte) Erreur("la fenêtre de confirmation d'achat ne s'ouvre pas");
+            yield return Capturer("installations-confirmer");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte || !(J.Courant is Installations)) Erreur("Échap ne ferme pas la fenêtre de confirmation"); else Ecrire("Échap : fenêtre fermée, rien acheté");
+            if ((J.C.S.Budget ?? 0) != avant) Erreur("Échap a quand même acheté le matériel");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("in-buy") && !b.ClassListContains("off")), "Acheter (matériel)", Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("in-buy") && DansFenetre(b)), "Confirmer l'achat", Voie.Clavier);
+            if ((J.C.S.Budget ?? 0) >= avant || J.C.CampBonus() <= 0) Erreur("l'achat du matériel n'a rien changé"); else Ecrire($"matériel acheté : budget {avant:0} → {J.C.S.Budget:0}, progression +{J.C.CampProg()} %");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("in-f") && b.text == T("u.mat.equipes")), "filtre Équipés", Voie.Souris);
+            yield return Capturer("installations-equipes");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.lieux")), "Installations · " + T("ins.v.lieux"), Voie.Souris);
+            yield return Capturer("installations-lieux");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("bk-l") && !b.ClassListContains("sel")), "un autre lieu sur la carte", Voie.Manette);
+            yield return Capturer("installations-lieu");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.bat")), "Installations · " + T("ins.v.bat"), Voie.Clavier);
+            yield return Cliquer(SousClub("fin"), "Club · " + T("onglet.fin"), Voie.Souris);
+            if (!(J.Courant is Finances)) Erreur("le sous-onglet Finances ne ramène pas aux finances");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
+
+        Button SousClub(string cle) => Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("club-nav") && b.text == T("onglet." + cle));
 
         /// <summary>Les boutons du premier sélecteur (.seg) de l'écran : sous-onglets d'Équipe, de Recrutement et de Compétition.</summary>
         IEnumerator SousOnglets(string nom)

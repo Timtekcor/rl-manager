@@ -19,7 +19,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
-            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "msg" ? new Messages() : (Ecran)null;
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "msg" ? new Messages() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
@@ -75,6 +75,20 @@ namespace Kickdrive.Ecrans
             var ec = j.Courant;
             B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 16;
             B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 8;
+        }
+
+        /// <summary>Sous-onglets de la rubrique Club (Finances, Installations, Boutique, Concession), comme la barre .sub du navigateur.</summary>
+        public static readonly string[] CLUB = { "fin", "inst" };
+
+        public static void SousClub(VisualElement ec, string actif)
+        {
+            var seg = El(ec, "seg", "club-nav");
+            foreach (var k in CLUB)
+            {
+                var cle = k;
+                var b = B(seg, T("onglet." + cle), () => { if (cle != actif) { var e = Ecran(cle); if (e != null) Jeu.I.Afficher(e, false); } }, "seg-b");
+                if (cle == actif) b.AddToClassList("on");
+            }
         }
 
         /// <summary>Entrée en cascade des cartes d'un écran.</summary>
