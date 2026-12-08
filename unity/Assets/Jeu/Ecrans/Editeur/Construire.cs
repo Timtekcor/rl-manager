@@ -40,6 +40,12 @@ namespace Kickdrive.Ecrans.Editeur
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = new GameObject("Caméra").AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x08, 0x0b, 0x11, 0xff);
+            cam.cullingMask = ~(1 << Spectacle.Stade3D.COUCHE);
+            // stade du match (U4b) : il se construit au premier match ; ses matériaux de base sont des fichiers pour que leurs shaders soient dans le jeu
+            var stade = new GameObject("Stade 3D").AddComponent<Spectacle.Stade3D>();
+            stade.Lit = Materiau("Lit", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
+            stade.Transparent = Materiau("Transparent", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 0, UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            stade.Additif = Materiau("Additif", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 2, UnityEngine.Rendering.BlendMode.One));
             var go = new GameObject("Jeu");
             var doc = go.AddComponent<UIDocument>(); doc.panelSettings = ps;
             var jeu = go.AddComponent<Jeu>();
@@ -61,10 +67,34 @@ namespace Kickdrive.Ecrans.Editeur
             Debug.Log("Kickdrive : scène du jeu créée (" + SCENE + ").");
         }
 
+        const string MAT = "Assets/Jeu/Spectacle/Materiaux";
+
+        static Material Materiau(string nom, string shader, System.Action<Material> regler)
+        {
+            string chemin = MAT + "/" + nom + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(chemin);
+            if (m == null) { Directory.CreateDirectory(MAT); m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, chemin); }
+            regler(m); EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Particules URP en transparence (mode 0, mélange alpha) ou additives (mode 2).</summary>
+        static void Melange(Material m, int mode, UnityEngine.Rendering.BlendMode dst)
+        {
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", mode);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)dst);
+            m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)dst);
+            m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", 0);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetColor("_BaseColor", Color.white);
+        }
+
         [MenuItem("Kickdrive/Construire le jeu Windows")]
         public static void Windows()
         {
-            if (!File.Exists(SCENE)) Scene();
+            Scene();
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SCENE }, locationPathName = EXE, target = BuildTarget.StandaloneWindows64, options = BuildOptions.None });
             Debug.Log("Kickdrive : construction " + r.summary.result + " (" + EXE + ", " + r.summary.totalErrors + " erreur(s)).");
             if (Application.isBatchMode && r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);

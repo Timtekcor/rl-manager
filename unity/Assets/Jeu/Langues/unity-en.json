@@ -256,5 +256,9 @@
   "u.md.entre": "on",
   "u.md.serieg": "Series won",
   "u.md.seriep": "Series lost",
-  "u.md.suite": "Series report"
+  "u.md.suite": "Series report",
+  "u.md.vue": "View",
+  "u.md.haut": "Top-down",
+  "u.md.camera": "Camera",
+  "u.md.tv": "Broadcast"
 }

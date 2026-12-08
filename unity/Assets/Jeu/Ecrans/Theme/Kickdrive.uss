@@ -619,3 +619,4 @@
 .md-mvp { background-color: var(--warn); color: #111111; }
 .md-res { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-g2 > .seg > .seg-b { min-width: 48px; min-height: 32px; font-size: 14px; }
+.md-3d { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; }

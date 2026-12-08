@@ -256,5 +256,9 @@
   "u.md.entre": "entré",
   "u.md.serieg": "Série gagnée",
   "u.md.seriep": "Série perdue",
-  "u.md.suite": "Bilan de la série"
+  "u.md.suite": "Bilan de la série",
+  "u.md.vue": "Vue",
+  "u.md.haut": "De haut",
+  "u.md.camera": "Caméra",
+  "u.md.tv": "Diffusion"
 }

@@ -1,0 +1,584 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Kickdrive.Spectacle
+{
+    /// <summary>Le stade du match en 3D (U4b, rendu3d.js et stades.js de la version navigateur), construit par le code au premier match :
+    /// terrain octogonal, murs vitrés, buts lumineux, pastilles de boost, tribunes et public, bandeaux lumineux, rampe d'éclairage,
+    /// voitures et ballon dessinés pour le jeu (aucun modèle d'un jeu existant). Il lit la même Lecture que la vue 2D et se rend
+    /// dans une texture que l'écran du match affiche. Tout est sur la couche 8, que la caméra des menus ne voit pas.</summary>
+    public sealed class Stade3D : MonoBehaviour
+    {
+        /// <summary>Matériaux de base (URP Lit avec émission, Particules transparentes et additives), donnés par le script de construction
+        /// pour que leurs shaders soient dans le jeu.</summary>
+        public Material Lit, Transparent, Additif;
+        public static Stade3D I;
+
+        public const int COUCHE = 8;
+        const float FX = 51.2f, FZ = 41f, WH = 20f, GW = 8.9f, GH = 6.6f, GD = 8.8f, BR = 1.45f;
+        static readonly Color[] EQ = { new Color32(0x3d, 0x8c, 0xff, 0xff), new Color32(0xff, 0x92, 0x33, 0xff) };
+
+        public Lecture L;
+        public RenderTexture Rt;
+        /// <summary>« tv » (caméra de diffusion le long du terrain) ou « voiture » (derrière une voiture de votre équipe, vers le ballon).</summary>
+        public string Vue = "tv";
+        public int CamVoiture = -1;
+        public bool Pret { get; private set; }
+
+        GameObject racine;
+        Camera cam;
+        Transform balle;
+        TrailRenderer traineeBalle;
+        readonly Transform[] voitures = new Transform[6];
+        readonly Transform[] flammes = new Transform[6];
+        readonly TrailRenderer[] trainees = new TrailRenderer[6];
+        readonly Transform[][] roues = new Transform[6][];
+        readonly float[] hauteur = new float[6];
+        ParticleSystem eclats;
+        Material ledMat, butLueur0, butLueur1;
+        ColorAdjustments reglage;
+        Vector3 cible, camPos, camVit;
+        float secousse, eclair;
+        readonly System.Random rnd = new System.Random(77);
+
+        void Awake() { I = this; }
+
+        /// <summary>Le stade est prêt à montrer cette Lecture, rendu en w × h pixels.</summary>
+        public void Activer(Lecture l, int w, int h)
+        {
+            if (!Pret) Construire();
+            if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
+            L = l; L.Demo += SurDemo; L.But += SurBut;
+            Taille(w, h);
+            racine.SetActive(true); cam.enabled = true;
+            cible = Vector3.zero; camPos = new Vector3(0, 44, -FZ - 64); camVit = Vector3.zero;
+        }
+
+        public void Desactiver()
+        {
+            if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; L = null; }
+            if (racine != null) racine.SetActive(false);
+            if (cam != null) cam.enabled = false;
+        }
+
+        public void Taille(int w, int h)
+        {
+            w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
+            if (Rt != null && Rt.width == w && Rt.height == h) return;
+            if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
+            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = 1 };
+            Rt.Create();
+            cam.targetTexture = Rt;
+        }
+
+        /// <summary>Position d'une voiture dans l'image (0 à 1, origine en haut à gauche), pour placer son nom ; faux si elle n'est pas visible.</summary>
+        public bool Ecran(int i, out Vector2 p)
+        {
+            p = default;
+            if (L == null || cam == null || !L.V[i].vis || L.V[i].absent) return false;
+            var v = cam.WorldToViewportPoint(voitures[i].position + Vector3.up * 3.2f);
+            if (v.z <= 0 || v.x < -.05f || v.x > 1.05f || v.y < -.05f || v.y > 1.05f) return false;
+            p = new Vector2(v.x, 1 - v.y); return true;
+        }
+
+        /* ---------- construction ---------- */
+
+        Material Mat(Color c, float lisse = .3f, float metal = 0, Color? emis = null, Texture tex = null)
+        {
+            var m = new Material(Lit);
+            m.SetColor("_BaseColor", c);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetFloat("_Smoothness", lisse); m.SetFloat("_Metallic", metal);
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", emis ?? Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            return m;
+        }
+
+        Material Lum(Material b, Color c) { var m = new Material(b); m.SetColor("_BaseColor", c); return m; }
+
+        GameObject Boite(string nom, Transform p, Vector3 pos, Vector3 taille, Material m, Vector3? rot = null)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(g.GetComponent<Collider>());
+            g.name = nom; g.layer = COUCHE; g.transform.SetParent(p, false);
+            g.transform.localPosition = pos; g.transform.localScale = taille; if (rot != null) g.transform.localEulerAngles = rot.Value;
+            var r = g.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+            return g;
+        }
+
+        GameObject Forme(string nom, Transform p, Mesh mesh, Material m)
+        {
+            var g = new GameObject(nom); g.layer = COUCHE; g.transform.SetParent(p, false);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off;
+            return g;
+        }
+
+        static Vector2[] Octogone(float sx, float sz) => new[]
+        {
+            new Vector2(-sx, -.72f * sz), new Vector2(-.9f * sx, -sz), new Vector2(.9f * sx, -sz), new Vector2(sx, -.72f * sz),
+            new Vector2(sx, .72f * sz), new Vector2(.9f * sx, sz), new Vector2(-.9f * sx, sz), new Vector2(-sx, .72f * sz),
+        };
+
+        void Construire()
+        {
+            racine = new GameObject("Stade"); racine.layer = COUCHE; racine.transform.SetParent(transform, false);
+            var R = racine.transform;
+
+            // caméra, lumière, effets
+            var cgo = new GameObject("Caméra du match"); cgo.layer = COUCHE; cgo.transform.SetParent(R, false);
+            cam = cgo.AddComponent<Camera>();
+            cam.cullingMask = 1 << COUCHE; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x04, 0x06, 0x0b, 0xff);
+            cam.fieldOfView = 36; cam.nearClipPlane = .5f; cam.farClipPlane = 900; cam.depth = -5; cam.allowHDR = true;
+            var cd = cam.GetUniversalAdditionalCameraData();
+            cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; cd.volumeLayerMask = 1 << COUCHE; cd.renderShadows = false;
+
+            var lgo = new GameObject("Rampe"); lgo.layer = COUCHE; lgo.transform.SetParent(R, false);
+            var soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
+            soleil.cullingMask = 1 << COUCHE; soleil.shadows = LightShadows.None; lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
+            var l2 = new GameObject("Contre-jour"); l2.layer = COUCHE; l2.transform.SetParent(R, false);
+            var cj = l2.AddComponent<Light>(); cj.type = LightType.Directional; cj.intensity = .45f; cj.color = new Color(.55f, .65f, 1f); cj.cullingMask = 1 << COUCHE; cj.shadows = LightShadows.None;
+            l2.transform.rotation = Quaternion.Euler(35, 150, 0);
+            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.2f, .23f, .3f);
+
+            var vgo = new GameObject("Effets"); vgo.layer = COUCHE; vgo.transform.SetParent(R, false);
+            var vol = vgo.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;
+            var prof = ScriptableObject.CreateInstance<VolumeProfile>();
+            var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(.9f); bloom.scatter.Override(.72f);
+            var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
+            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.3f); vg.smoothness.Override(.45f);
+            reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
+            vol.sharedProfile = prof;
+
+            // sol autour et terrain
+            Boite("Parvis", R, new Vector3(0, -.06f, 0), new Vector3(420, .1f, 420), Mat(new Color32(0x0a, 0x0d, 0x14, 0xff), .15f));
+            var oct = Octogone(FX, FZ);
+            Forme("Terrain", R, Polygone(oct, 0, true), Mat(Color.white, .32f, 0, null, TextureGazon()));
+            var abords = Octogone(FX + 4, FZ + 4);
+            Forme("Abords", R, Polygone(abords, -.02f, false), Mat(new Color32(0x10, 0x16, 0x20, 0xff), .4f));
+
+            // murs vitrés, liserés lumineux bleu / orange de chaque côté
+            var verre = Lum(Transparent, new Color(.45f, .65f, 1f, .028f));
+            var liseres = new[] { Lum(Additif, EQ[0] * .9f), Lum(Additif, EQ[1] * .9f) };
+            for (int i = 0; i < 8; i++)
+            {
+                var a = oct[i]; var b = oct[(i + 1) % 8];
+                bool fondBut = Mathf.Abs(a.x - b.x) < .01f && Mathf.Abs(a.x) > FX * .99f;
+                if (fondBut)
+                {
+                    // le mur du fond s'ouvre sur le but
+                    float sx = a.x;
+                    Mur(R, new Vector2(sx, a.y), new Vector2(sx, Mathf.Sign(a.y) * GW), 0, WH, verre);
+                    Mur(R, new Vector2(sx, Mathf.Sign(b.y) * GW), new Vector2(sx, b.y), 0, WH, verre);
+                    Mur(R, new Vector2(sx, -GW), new Vector2(sx, GW), GH, WH, verre);
+                }
+                else Mur(R, a, b, 0, WH, verre);
+                int cote = (a.x + b.x) < 0 ? 0 : 1;
+                Ligne(R, a, b, .12f, liseres[cote]);
+                Ligne(R, a, b, WH, liseres[cote]);
+            }
+
+            // buts
+            for (int i = 0; i < 2; i++) But(R, i);
+
+            // pastilles de boost
+            var pastille = Mat(new Color32(0x33, 0x2a, 0x10, 0xff), .5f, 0, new Color(3.2f, 2.1f, .4f));
+            var halo = Lum(Additif, new Color(1, .7f, .2f, .35f));
+            foreach (var (x, z) in new[] { (-.75f, -.82f), (-.75f, .82f), (.75f, -.82f), (.75f, .82f), (0f, -.9f), (0f, .9f), (-.95f, 0f), (.95f, 0f) })
+            {
+                var pg = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pg.GetComponent<Collider>());
+                pg.layer = COUCHE; pg.transform.SetParent(R, false); pg.transform.localPosition = new Vector3(x * FX, .1f, z * FZ); pg.transform.localScale = new Vector3(2.4f, .1f, 2.4f);
+                pg.GetComponent<MeshRenderer>().sharedMaterial = pastille;
+                var hq = Forme("Halo", R, Disque(3.6f, 24), halo); hq.transform.localPosition = new Vector3(x * FX, .05f, z * FZ);
+            }
+
+            // tribunes, public et bandeaux lumineux
+            Tribunes(R);
+            // rampe d'éclairage au-dessus du terrain
+            var barre = Lum(Additif, new Color(1, 1, 1, .9f));
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -FX * .75f + i * FX * .3f;
+                Boite("Projecteurs", R, new Vector3(x, WH + 34, -FZ - 18), new Vector3(9, .6f, .6f), barre);
+                Boite("Projecteurs", R, new Vector3(x, WH + 34, FZ + 18), new Vector3(9, .6f, .6f), barre);
+            }
+
+            // voitures et ballon
+            for (int i = 0; i < 6; i++) Voiture(R, i);
+            var bgo = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bgo.GetComponent<Collider>());
+            bgo.name = "Ballon"; bgo.layer = COUCHE; bgo.transform.SetParent(R, false); bgo.transform.localScale = Vector3.one * BR * 2;
+            bgo.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(.82f, .85f, .9f), .62f, .1f, new Color(.25f, .28f, .35f), TextureBallon());
+            balle = bgo.transform;
+            traineeBalle = bgo.AddComponent<TrailRenderer>();
+            traineeBalle.sharedMaterial = Lum(Additif, Color.white); traineeBalle.time = .35f; traineeBalle.startWidth = 1.6f; traineeBalle.endWidth = 0;
+            traineeBalle.startColor = new Color(1, 1, 1, .45f); traineeBalle.endColor = new Color(1, 1, 1, 0); traineeBalle.shadowCastingMode = ShadowCastingMode.Off;
+
+            // étincelles (démos et buts)
+            var pgo = new GameObject("Étincelles"); pgo.layer = COUCHE; pgo.transform.SetParent(R, false);
+            eclats = pgo.AddComponent<ParticleSystem>();
+            eclats.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = eclats.main; main.loop = false; main.playOnAwake = false; main.maxParticles = 2000; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.7f, 1.8f); main.startSpeed = new ParticleSystem.MinMaxCurve(8, 30); main.startSize = new ParticleSystem.MinMaxCurve(.25f, .8f); main.gravityModifier = .9f;
+            var em = eclats.emission; em.enabled = false;
+            var sh = eclats.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = .6f;
+            var col = eclats.colorOverLifetime; col.enabled = true;
+            var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, .6f), new GradientAlphaKey(0, 1) });
+            col.color = gr;
+            var pr = pgo.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = Lum(Additif, Color.white); pr.shadowCastingMode = ShadowCastingMode.Off;
+
+            SetCouche(racine);
+            racine.SetActive(false);
+            Pret = true;
+        }
+
+        static void SetCouche(GameObject g) { g.layer = COUCHE; foreach (Transform t in g.transform) SetCouche(t.gameObject); }
+
+        void Mur(Transform R, Vector2 a, Vector2 b, float y0, float y1, Material m)
+        {
+            var mesh = new Mesh();
+            mesh.vertices = new[] { new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y) };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3 };
+            mesh.uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            Forme("Mur", R, mesh, m);
+        }
+
+        void Ligne(Transform R, Vector2 a, Vector2 b, float y, Material m)
+        {
+            var mid = (a + b) / 2; var d = b - a;
+            var g = Boite("Liseré", R, new Vector3(mid.x, y, mid.y), new Vector3(d.magnitude, .22f, .22f), m);
+            g.transform.localRotation = Quaternion.Euler(0, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, 0);
+        }
+
+        void But(Transform R, int i)
+        {
+            float sx = i == 0 ? -1 : 1; var c = EQ[i];
+            var cadre = Mat(c * .6f, .6f, .3f, c * 4.5f);
+            var fond = Mat(new Color32(0x06, 0x08, 0x0d, 0xff), .1f, 0, c * .12f);
+            float x0 = sx * FX, x1 = sx * (FX + GD);
+            Boite("Poteau", R, new Vector3(x0, GH / 2, -GW), new Vector3(.5f, GH, .5f), cadre);
+            Boite("Poteau", R, new Vector3(x0, GH / 2, GW), new Vector3(.5f, GH, .5f), cadre);
+            Boite("Barre", R, new Vector3(x0, GH, 0), new Vector3(.5f, .5f, GW * 2 + .5f), cadre);
+            Boite("Fond", R, new Vector3(x1, GH / 2, 0), new Vector3(.3f, GH, GW * 2), fond);
+            Boite("Toit", R, new Vector3((x0 + x1) / 2, GH + .1f, 0), new Vector3(GD, .2f, GW * 2), fond);
+            Boite("Côté", R, new Vector3((x0 + x1) / 2, GH / 2, -GW - .1f), new Vector3(GD, GH, .2f), fond);
+            Boite("Côté", R, new Vector3((x0 + x1) / 2, GH / 2, GW + .1f), new Vector3(GD, GH, .2f), fond);
+            Boite("Sol du but", R, new Vector3((x0 + x1) / 2, .02f, 0), new Vector3(GD, .04f, GW * 2), fond);
+            var lueur = Lum(Additif, new Color(c.r, c.g, c.b, .16f));
+            if (i == 0) butLueur0 = lueur; else butLueur1 = lueur;
+            var q = Boite("Lueur", R, new Vector3(x0 + sx * .3f, GH / 2, 0), new Vector3(.05f, GH, GW * 2), lueur);
+            var grille = Lum(Transparent, new Color(1, 1, 1, .025f));
+            Boite("Filet", R, new Vector3(x1 - sx * .2f, GH / 2, 0), new Vector3(.05f, GH * .96f, GW * 1.96f), grille);
+        }
+
+        void Tribunes(Transform R)
+        {
+            var foule = TextureFoule();
+            var mat = Mat(Color.white, .1f, 0, new Color(.42f, .42f, .46f), foule);
+            mat.SetTexture("_EmissionMap", foule);
+            var sombre = Mat(new Color32(0x0b, 0x0f, 0x18, 0xff), .2f);
+            ledMat = Mat(Color.black, .5f, 0, Color.white, TextureLed());
+            ledMat.SetTexture("_EmissionMap", ledMat.GetTexture("_BaseMap"));
+            // quatre tribunes en pente au-dessus des murs, et leurs bandeaux lumineux
+            foreach (var (cx, cz, lg, rot) in new[] { (0f, -1f, FX * 2.1f, 0f), (0f, 1f, FX * 2.1f, 180f), (-1f, 0f, FZ * 2.2f, 90f), (1f, 0f, FZ * 2.2f, -90f) })
+            {
+                var t = new GameObject("Tribune"); t.layer = COUCHE; t.transform.SetParent(R, false);
+                float d = cx != 0 ? FX + GD + 10 : FZ + 8;
+                t.transform.localPosition = new Vector3(cx * d, 0, cz * d); t.transform.localRotation = Quaternion.Euler(0, rot, 0);
+                // pente : de y = 6 à 3 m du mur jusqu'à y = 46 à 42 m
+                // la tribune côté caméra de diffusion n'a que son socle : la caméra est dedans
+                bool cameraIci = cz < 0;
+                if (!cameraIci) Boite("Gradins", t.transform, new Vector3(0, 26, -22), new Vector3(lg, .3f, 58), mat, new Vector3(-43, 0, 0));
+                Boite("Socle", t.transform, new Vector3(0, 3, 2), new Vector3(lg, 6, 4), sombre);
+                var led = Boite("Bandeau", t.transform, new Vector3(0, 4.6f, -.2f), new Vector3(lg, 2.4f, .2f), ledMat);
+                // UV du bandeau étirées pour que le motif défile sur toute la longueur
+                var mf = led.GetComponent<MeshFilter>(); var m = Instantiate(mf.sharedMesh); var uv = m.uv; for (int k = 0; k < uv.Length; k++) uv[k] = new Vector2(uv[k].x * lg / 24f, uv[k].y); m.uv = uv; mf.sharedMesh = m;
+                if (!cameraIci) Boite("Toit", t.transform, new Vector3(0, 52, -40), new Vector3(lg, 1, 30), sombre);
+            }
+        }
+
+        void Voiture(Transform R, int i)
+        {
+            int team = i < 3 ? 0 : 1; var c = EQ[team];
+            var v = new GameObject("Voiture " + i); v.layer = COUCHE; v.transform.SetParent(R, false);
+            var corps = Mat(c * .85f, .78f, .45f, c * .08f);
+            var noir = Mat(new Color32(0x12, 0x14, 0x18, 0xff), .55f, .2f);
+            var vitre = Mat(new Color32(0x0a, 0x10, 0x1c, 0xff), .95f, .1f, new Color(.02f, .04f, .08f));
+            var neon = Mat(c, .5f, 0, c * 5f);
+            // carrosserie basse et large, capot plongeant, cabine reculée, aileron
+            Boite("Châssis", v.transform, new Vector3(0, .72f, -.1f), new Vector3(2.3f, .62f, 4.4f), corps);
+            Boite("Capot", v.transform, new Vector3(0, .82f, 1.55f), new Vector3(2.1f, .32f, 1.5f), corps, new Vector3(9, 0, 0));
+            Boite("Cabine", v.transform, new Vector3(0, 1.32f, -.55f), new Vector3(1.8f, .62f, 2f), vitre, new Vector3(-4, 0, 0));
+            Boite("Toit", v.transform, new Vector3(0, 1.66f, -.75f), new Vector3(1.7f, .1f, 1.4f), corps);
+            Boite("Aileron", v.transform, new Vector3(0, 1.55f, -2.2f), new Vector3(2.2f, .1f, .55f), noir, new Vector3(-8, 0, 0));
+            Boite("Pied", v.transform, new Vector3(-.7f, 1.25f, -2.15f), new Vector3(.12f, .5f, .3f), noir);
+            Boite("Pied", v.transform, new Vector3(.7f, 1.25f, -2.15f), new Vector3(.12f, .5f, .3f), noir);
+            Boite("Néon", v.transform, new Vector3(-1.16f, .75f, -.1f), new Vector3(.06f, .12f, 3.8f), neon);
+            Boite("Néon", v.transform, new Vector3(1.16f, .75f, -.1f), new Vector3(.06f, .12f, 3.8f), neon);
+            Boite("Phares", v.transform, new Vector3(0, .82f, 2.3f), new Vector3(1.8f, .14f, .06f), Mat(Color.white, .5f, 0, new Color(4, 4, 3.6f)));
+            Boite("Feux", v.transform, new Vector3(0, .82f, -2.32f), new Vector3(1.9f, .12f, .06f), Mat(Color.red, .5f, 0, new Color(3, .2f, .2f)));
+            roues[i] = new Transform[4];
+            int k = 0;
+            foreach (var (x, z) in new[] { (-1.12f, 1.35f), (1.12f, 1.35f), (-1.12f, -1.45f), (1.12f, -1.45f) })
+            {
+                var w = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(w.GetComponent<Collider>());
+                w.name = "Roue"; w.layer = COUCHE; w.transform.SetParent(v.transform, false);
+                w.transform.localPosition = new Vector3(x, .52f, z); w.transform.localRotation = Quaternion.Euler(0, 0, 90); w.transform.localScale = new Vector3(1.04f, .2f, 1.04f);
+                w.GetComponent<MeshRenderer>().sharedMaterial = noir;
+                roues[i][k++] = w.transform;
+            }
+            var lueur = Forme("Lueur", v.transform, Disque(2.8f, 20), Lum(Additif, new Color(c.r, c.g, c.b, .4f)));
+            lueur.transform.localPosition = new Vector3(0, .06f, 0); lueur.transform.localScale = new Vector3(1, 1, 1.6f);
+            var fl = Boite("Flamme", v.transform, new Vector3(0, .8f, -2.9f), new Vector3(.5f, .4f, 1.4f), Lum(Additif, new Color(1, .75f, .35f, .9f)));
+            flammes[i] = fl.transform;
+            var tr = v.AddComponent<TrailRenderer>();
+            tr.sharedMaterial = Lum(Additif, Color.white); tr.time = .45f; tr.startWidth = 1.1f; tr.endWidth = 0; tr.minVertexDistance = .4f;
+            tr.startColor = new Color(c.r, c.g, c.b, .55f); tr.endColor = new Color(c.r, c.g, c.b, 0); tr.shadowCastingMode = ShadowCastingMode.Off; tr.emitting = false;
+            trainees[i] = tr;
+            voitures[i] = v.transform;
+        }
+
+        /* ---------- maillages et textures faits par le code ---------- */
+
+        static Mesh Polygone(Vector2[] pts, float y, bool uvTerrain)
+        {
+            var m = new Mesh();
+            var v = new Vector3[pts.Length + 1]; var uv = new Vector2[pts.Length + 1];
+            v[0] = new Vector3(0, y, 0); uv[0] = new Vector2(.5f, .5f);
+            for (int i = 0; i < pts.Length; i++)
+            {
+                v[i + 1] = new Vector3(pts[i].x, y, pts[i].y);
+                uv[i + 1] = uvTerrain ? new Vector2(pts[i].x / (2 * FX) + .5f, pts[i].y / (2 * FZ) + .5f) : new Vector2(pts[i].x / 120, pts[i].y / 120);
+            }
+            var t = new List<int>();
+            for (int i = 0; i < pts.Length; i++) { t.Add(0); t.Add(1 + (i + 1) % pts.Length); t.Add(1 + i); }
+            m.vertices = v; m.uv = uv; m.triangles = t.ToArray(); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        static Mesh Disque(float r, int n)
+        {
+            var pts = new Vector2[n];
+            for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2 / n; pts[i] = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); }
+            var m = Polygone(pts, 0, false);
+            // dégradé : centre opaque, bord transparent
+            var c = new Color[n + 1]; c[0] = Color.white; for (int i = 1; i <= n; i++) c[i] = new Color(1, 1, 1, 0);
+            m.colors = c;
+            return m;
+        }
+
+        /// <summary>Gazon à bandes, lignes blanches, moitiés légèrement teintées : 1024 × 820, même dessin que la vue de haut.</summary>
+        Texture2D TextureGazon()
+        {
+            int W = 1024, H = 820;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 8, name = "Gazon" };
+            var px = new Color32[W * H];
+            Color g0 = new Color32(0x16, 0x5d, 0x37, 0xff), g1 = new Color32(0x1a, 0x6c, 0x40, 0xff);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float fx = x / (float)W * 2 - 1;
+                    int band = Mathf.FloorToInt((fx + 1) * 7);
+                    var c = band % 2 == 0 ? g0 : g1;
+                    c = Color.Lerp(c, fx < 0 ? EQ[0] : EQ[1], .045f);
+                    float n = (float)rnd.NextDouble() * .035f - .017f;
+                    px[y * W + x] = new Color(c.r + n, c.g + n, c.b + n, 1);
+                }
+            void Point(float fx, float fy, float r, Color c)
+            {
+                int cx = Mathf.RoundToInt((fx + 1) / 2 * (W - 1)), cy = Mathf.RoundToInt((fy + 1) / 2 * (H - 1)); int ri = Mathf.CeilToInt(r);
+                for (int dy = -ri; dy <= ri; dy++) for (int dx = -ri; dx <= ri; dx++)
+                    {
+                        int xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy); if (d > r) continue;
+                        float a = Mathf.Clamp01(r - d) * c.a; var o = (Color)px[yy * W + xx]; px[yy * W + xx] = Color.Lerp(o, c, a);
+                    }
+            }
+            void Trait(Vector2 a, Vector2 b, float e, Color c) { int n = Mathf.CeilToInt(Vector2.Distance(a, b) * 700); for (int i = 0; i <= n; i++) { var p = Vector2.Lerp(a, b, i / (float)n); Point(p.x, p.y, e, c); } }
+            var blanc = new Color(1, 1, 1, .85f); var doux = new Color(1, 1, 1, .5f);
+            var oct = Octogone(1, 1);
+            for (int i = 0; i < 8; i++) Trait(oct[i] * .985f, oct[(i + 1) % 8] * .985f, 2.2f, blanc);
+            Trait(new Vector2(0, -1), new Vector2(0, 1), 1.8f, doux);
+            for (int i = 0; i < 160; i++) { float a = i * Mathf.PI * 2 / 160; Point(Mathf.Cos(a) * .2f * FZ / FX, Mathf.Sin(a) * .2f, 1.8f, doux); }
+            Point(0, 0, 4, blanc);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Trait(new Vector2(s, -.42f), new Vector2(s * .8f, -.42f), 1.6f, doux);
+                Trait(new Vector2(s * .8f, -.42f), new Vector2(s * .8f, .42f), 1.6f, doux);
+                Trait(new Vector2(s * .8f, .42f), new Vector2(s, .42f), 1.6f, doux);
+            }
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
+
+        /// <summary>Public des tribunes : rangées de supporters bleus, orange et neutres sur fond sombre.</summary>
+        Texture2D TextureFoule()
+        {
+            int W = 1024, H = 512;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Public" };
+            var px = new Color32[W * H];
+            for (int i = 0; i < px.Length; i++) { int y = i / W; float k = y / (float)H; px[i] = Color.Lerp(new Color32(0x16, 0x1d, 0x2b, 0xff), new Color32(0x05, 0x07, 0x0c, 0xff), k); }
+            for (int row = 0; row < 26; row++)
+            {
+                float k = row / 25f; int y0 = Mathf.RoundToInt((1 - k) * (H - 20)) + 4; int sz = Mathf.RoundToInt(6 + (1 - k) * 4);
+                for (int x0 = rnd.Next(4); x0 < W - sz; x0 += sz + 2 + rnd.Next(3))
+                {
+                    double r = rnd.NextDouble(); float side = x0 / (float)W;
+                    Color c = r < .32 ? EQ[side < .5f ? 0 : 1] : r < .42 ? EQ[side < .5f ? 1 : 0] : r < .75 ? Color.HSVToRGB(.6f + (float)rnd.NextDouble() * .08f, .15f, .2f + (1 - k) * .25f) : Color.HSVToRGB((float)rnd.NextDouble(), .3f, .3f + (1 - k) * .2f);
+                    c *= .55f + (1 - k) * .45f; c.a = 1;
+                    for (int dy = 0; dy < sz; dy++) for (int dx = 0; dx < sz - 1; dx++) { int yy = y0 + dy, xx = x0 + dx; if (yy < H && xx < W) px[yy * W + xx] = c; }
+                    var tete = Color.HSVToRGB(.07f, .35f, .35f + (float)rnd.NextDouble() * .25f);
+                    for (int dy = 0; dy < sz / 2; dy++) for (int dx = 1; dx < sz - 2; dx++) { int yy = y0 + sz + dy, xx = x0 + dx; if (yy < H && xx < W) px[yy * W + xx] = tete; }
+                }
+            }
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
+
+        /// <summary>Bandeau lumineux : chevrons et dégradés bleu et orange (aucune marque), qui défilent.</summary>
+        Texture2D TextureLed()
+        {
+            int W = 256, H = 32;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, name = "Bandeau" };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = x / (float)W; var c = u < .5f ? EQ[0] : EQ[1];
+                    float chev = Mathf.Repeat((x + Mathf.Abs(y - H / 2f)) / 16f, 1);
+                    float k = chev < .5f ? .9f : .25f;
+                    if (y < 3 || y > H - 4) k = .1f;
+                    px[y * W + x] = c * k * 1.2f;
+                }
+            t.SetPixels32(px); t.Apply(false);
+            return t;
+        }
+
+        Texture2D TextureBallon()
+        {
+            int W = 256, H = 128;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Ballon" };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = x / (float)W * 8, v = y / (float)H * 4;
+                    bool hex = (Mathf.FloorToInt(u) + Mathf.FloorToInt(v)) % 2 == 0;
+                    float bord = Mathf.Min(Mathf.Abs(u - Mathf.Round(u)), Mathf.Abs(v - Mathf.Round(v)));
+                    var c = hex ? new Color(.92f, .94f, .97f) : new Color(.7f, .74f, .8f);
+                    if (bord < .04f) c = new Color(.25f, .28f, .33f);
+                    px[y * W + x] = c;
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
+
+        /* ---------- chaque image ---------- */
+
+        static Vector3 Monde(float x, float y, float h = 0) => new Vector3(x * FX, h, -y * FZ);
+
+        void SurDemo(Vector2 p, int i)
+        {
+            var w = Monde(p.x, p.y, 1);
+            Eclater(w, 70, new[] { new Color(1, .55f, .12f), new Color(1, .85f, .35f), new Color(.3f, .32f, .36f), Color.white }, 1);
+            secousse = Mathf.Max(secousse, .5f);
+        }
+
+        void SurBut(int cote, Vector2 p)
+        {
+            if (cote < 0) return;
+            var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
+            Eclater(w, 320, new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
+            secousse = 1; eclair = 1;
+        }
+
+        void Eclater(Vector3 p, int n, Color[] cols, float force)
+        {
+            var ep = new ParticleSystem.EmitParams();
+            for (int i = 0; i < n; i++)
+            {
+                ep.position = p + UnityEngine.Random.insideUnitSphere * .8f;
+                var d = UnityEngine.Random.onUnitSphere; d.y = Mathf.Abs(d.y) * 1.2f + .2f;
+                ep.velocity = d * UnityEngine.Random.Range(8f, 28f) * force;
+                ep.startColor = cols[i % cols.Length];
+                ep.startSize = UnityEngine.Random.Range(.25f, .75f);
+                ep.startLifetime = UnityEngine.Random.Range(.7f, 1.8f);
+                eclats.Emit(ep, 1);
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (!Pret || L == null || !racine.activeSelf) return;
+            float now = Time.unscaledTime, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+            var bw = Monde(L.Balle.x, L.Balle.y, BR + L.Z * 46);
+            balle.gameObject.SetActive(!L.CacheBalle);
+            if (!L.CacheBalle)
+            {
+                var avant = balle.localPosition;
+                balle.localPosition = bw;
+                var dep = bw - avant;
+                if (dep.sqrMagnitude > .0001f) balle.Rotate(Vector3.Cross(Vector3.up, dep).normalized, dep.magnitude / BR * Mathf.Rad2Deg, Space.World);
+            }
+            traineeBalle.emitting = !L.CacheBalle && L.Avance(now) < 1;
+
+            for (int i = 0; i < 6; i++)
+            {
+                var c = L.V[i]; var t = voitures[i];
+                bool on = c.vis && !c.absent;
+                if (t.gameObject.activeSelf != on) { t.gameObject.SetActive(on); trainees[i].Clear(); }
+                if (!on) continue;
+                // saut vers le ballon quand il est en l'air et tout près
+                float dbx = c.x - L.Balle.x, dby = c.y - L.Balle.y;
+                bool saute = !L.CacheBalle && L.Z > .07f && dbx * dbx + dby * dby < .012f;
+                hauteur[i] = Mathf.Lerp(hauteur[i], saute ? (BR + L.Z * 46) * .8f : 0, dt * (saute ? 4 : 6));
+                t.localPosition = Monde(c.x, c.y, hauteur[i]);
+                var dir = new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a));
+                var tangage = saute ? -18f : Mathf.Clamp(-c.s * 4, -6, 0);
+                t.localRotation = Quaternion.LookRotation(dir) * Quaternion.Euler(tangage, 0, 0);
+                bool vite = L.Rapide(c);
+                flammes[i].gameObject.SetActive(vite);
+                if (vite) flammes[i].localScale = new Vector3(.5f, .4f, 1.1f + Mathf.PingPong(now * 9, .6f));
+                trainees[i].emitting = vite;
+                foreach (var w in roues[i]) w.Rotate(Vector3.up, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
+            }
+
+            // bandeaux lumineux qui défilent, lueur des buts qui respire
+            ledMat.SetTextureOffset("_BaseMap", new Vector2(now * .18f, 0));
+            ledMat.SetTextureOffset("_EmissionMap", new Vector2(now * .18f, 0));
+
+            // caméra
+            Vector3 voulu, pos;
+            int suivie = CamVoiture >= 0 && CamVoiture < 6 && L.V[CamVoiture].vis && !L.V[CamVoiture].absent ? CamVoiture : -1;
+            if (Vue == "voiture" && suivie >= 0)
+            {
+                var v = voitures[suivie].localPosition;
+                var vb = bw - v; vb.y = 0; if (vb.sqrMagnitude < .01f) vb = voitures[suivie].forward;
+                vb.Normalize();
+                pos = v - vb * 14 + Vector3.up * 5.5f;
+                voulu = Vector3.Lerp(v + Vector3.up * 2, bw, .65f);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 62, dt * 3);
+            }
+            else
+            {
+                voulu = new Vector3(bw.x * .82f, 2 + bw.y * .35f, bw.z * .55f);
+                pos = new Vector3(voulu.x * .85f, 44, -FZ - 64);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 36, dt * 3);
+            }
+            cible = Vector3.Lerp(cible, voulu, 1 - Mathf.Exp(-dt * 3.2f));
+            camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, .35f, Mathf.Infinity, dt);
+            var sh = secousse > 0 ? UnityEngine.Random.insideUnitSphere * secousse * .6f : Vector3.zero;
+            cam.transform.localPosition = camPos + sh;
+            cam.transform.LookAt(transform.TransformPoint(cible));
+            secousse = Mathf.Max(0, secousse - dt * 1.6f);
+            eclair = Mathf.Max(0, eclair - dt * 1.8f);
+            reglage.postExposure.value = .35f + eclair * 1.1f;
+        }
+
+        void OnDestroy() { if (Rt != null) Rt.Release(); }
+    }
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Moteur;
+using Kickdrive.Spectacle;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Kickdrive.Ecrans.Ui;
@@ -23,7 +24,16 @@ namespace Kickdrive.Ecrans
         static float t0, dur, debloque;
         const float SKIP_LOCK = 30;
 
+        /// <summary>Vue du match : le stade 3D, ou le terrain vu de haut (repli, ou choix du joueur) ; caméra du stade.</summary>
+        static bool vue3D = true;
+        static string camVue = "tv"; static int camVoiture = -1;
+        readonly Lecture lec = new Lecture();
+        /// <summary>Pour les captures : vue 3D ou de haut, caméra de diffusion ou derrière la voiture k.</summary>
+        public static void Choisir(bool en3D, string vue, int k) { vue3D = en3D; camVue = vue; camVoiture = k; }
         Terrain2D terrain;
+        VisualElement image3D;
+        readonly Label[] noms3D = new Label[6];
+        float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
         VisualElement boostG, boostD, feed, ctl, cote, castB;
         Button finir;
@@ -61,7 +71,17 @@ namespace Kickdrive.Ecrans
             var corps = El(racine, "ligne-haut", "md-corps");
             var gauche = El(corps, "col", "md-g");
             var scene = El(gauche, "md-scene");
-            terrain = new Terrain2D { Vitesse = vitesse }; scene.Add(terrain);
+            lec.Vitesse = vitesse;
+            var st = Stade3D.I;
+            if (vue3D && st != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                image3D = El(scene, "md-3d");
+                for (int i = 0; i < 6; i++) { var l = L(image3D, "", "t2d-nom"); l.style.position = Position.Absolute; l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; noms3D[i] = l; }
+                st.Vue = camVue; st.CamVoiture = camVoiture;
+                image3D.RegisterCallback<GeometryChangedEvent>(_ => Dimensionner(st));
+                image3D.RegisterCallback<DetachFromPanelEvent>(_ => { if (Stade3D.I != null && Stade3D.I.L == lec) Stade3D.I.Desactiver(); });
+            }
+            else { terrain = new Terrain2D(lec); scene.Add(terrain); }
             var bug = El(scene, "ligne", "md-bug");
             L(bug, u.Short, "md-bt", "b");
             var sc = etape == "live" && d.G != null ? d.G.Sc : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
@@ -98,13 +118,14 @@ namespace Kickdrive.Ecrans
         void Avant(SerieDirecte d)
         {
             etape = "pre";
-            terrain.Placer(Terrain2D.Engagement(d.U.Starters.Select(id => Jeu.I.C.Pl(id).Nom).ToList(), d.O.Starters.Select(id => Jeu.I.C.Pl(id).Nom).ToList()));
+            lec.Placer(Lecture.Engagement(d.U.Starters.Select(id => Jeu.I.C.Pl(id).Nom).ToList(), d.O.Starters.Select(id => Jeu.I.C.Pl(id).Nom).ToList()));
             Analyste(cote, d);
             Regie.Titre(cote, T("u.md.consignes")).style.marginTop = 18;
             Consignes(cote, d.U);
             B(ctl, "▶  " + T("u.md.regarder", ("n", d.Wa + d.Wb + 1)), () => Lancer(d), "go").style.marginRight = 10;
             B(ctl, T("u.md.simserie"), () => { d.SimulerFin(); Fin(d); }, "btn", "g").style.marginRight = 10;
             B(ctl, T("u.md.trio"), () => Regie.Ouvrir("tac"), "btn", "g");
+            Sp(ctl); Vues(d);
         }
 
         /// <summary>analystReport : les titulaires adverses, leur plan de jeu et leur point faible si on les connaît assez.</summary>
@@ -173,16 +194,17 @@ namespace Kickdrive.Ecrans
         {
             var C = Jeu.I.C;
             var s0 = d.G.S[0].Pl.Select(x => x.P.Nom).ToList(); var s1 = d.G.S[1].Pl.Select(x => x.P.Nom).ToList();
-            terrain.Placer(ev?.Pos ?? Terrain2D.Engagement(s0, s1));
+            lec.Placer(ev?.Pos ?? Lecture.Engagement(s0, s1));
             var vit = El(ctl, "ligne", "md-g2");
             L(vit, T("u.md.vitesse").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var seg = El(vit, "seg"); var bs = new List<Button>();
             foreach (var v in new[] { 1, 2, 4 })
             {
                 var vv = v; Button b = null;
-                b = B(seg, "×" + v, () => { vitesse = vv; terrain.Vitesse = vv; foreach (var x in bs) x.EnableInClassList("on", x == b); }, "seg-b");
+                b = B(seg, "×" + v, () => { vitesse = vv; lec.Vitesse = vv; foreach (var x in bs) x.EnableInClassList("on", x == b); }, "seg-b");
                 if (vitesse == v) b.AddToClassList("on"); bs.Add(b);
             }
+            Vues(d);
             Sp(ctl);
             finir = B(ctl, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             Regie.Titre(cote, T("u.md.direct"));
@@ -193,10 +215,62 @@ namespace Kickdrive.Ecrans
             if (ev != null) Hud(ev);
         }
 
+        void Dimensionner(Stade3D st)
+        {
+            if (image3D?.panel == null) return;
+            var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
+            int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
+            if (w < 64 || h < 64) return;
+            if (st.L != lec) st.Activer(lec, w, h); else st.Taille(w, h);
+            image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);
+        }
+
+        /// <summary>Choix de la vue (3D ou de haut) et de la caméra du stade (diffusion, ou derrière un de vos joueurs).</summary>
+        void Vues(SerieDirecte d)
+        {
+            var g = El(ctl, "ligne", "md-g2"); g.style.marginLeft = 16;
+            L(g, T("u.md.vue").ToUpperInvariant(), "tiny").style.marginRight = 8;
+            var seg = El(g, "seg");
+            var b3 = B(seg, "3D", () => { vue3D = true; Jeu.I.Afficher(new MatchDirect(), false); }, "seg-b");
+            var b2 = B(seg, T("u.md.haut"), () => { vue3D = false; Jeu.I.Afficher(new MatchDirect(), false); }, "seg-b");
+            (vue3D && image3D != null ? b3 : b2).AddToClassList("on");
+            if (image3D == null || d.G == null) return;
+            var gc = El(ctl, "ligne", "md-g2"); gc.style.marginLeft = 16;
+            L(gc, T("u.md.camera").ToUpperInvariant(), "tiny").style.marginRight = 8;
+            var sc = El(gc, "seg"); var bs = new List<Button>();
+            void Choix(string txt, string vue, int k)
+            {
+                Button b = null;
+                b = B(sc, txt, () => { camVue = vue; camVoiture = k; var st = Stade3D.I; if (st != null) { st.Vue = vue; st.CamVoiture = k; } foreach (var x in bs) x.EnableInClassList("on", x == b); }, "seg-b");
+                if (camVue == vue && (vue == "tv" || camVoiture == k)) b.AddToClassList("on");
+                bs.Add(b);
+            }
+            Choix(T("u.md.tv"), "tv", -1);
+            for (int i = 0; i < d.G.S[0].Pl.Count; i++) Choix(d.G.S[0].Pl[i].P.Nom, "voiture", i);
+        }
+
         void Boucle()
         {
             var d = D; if (d == null) return;
             float now = Time.unscaledTime;
+            float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
+            lec.Tick(dtl, now);
+            if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
+            {
+                var r = image3D.contentRect;
+                for (int i = 0; i < 6; i++)
+                {
+                    var l = noms3D[i]; var c = lec.V[i];
+                    if (Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
+                    {
+                        if (l.text != c.nom) l.text = c.nom;
+                        l.style.left = p.x * r.width - 60; l.style.top = p.y * r.height - 18;
+                        l.style.color = i < 3 ? (Color)new Color32(0x9c, 0xc6, 0xff, 0xff) : (Color)new Color32(0xff, 0xcf, 0x9a, 0xff);
+                        l.style.display = DisplayStyle.Flex;
+                    }
+                    else l.style.display = DisplayStyle.None;
+                }
+            }
             if (banniere != null && banFin > 0 && now > banFin) { banniere.style.display = DisplayStyle.None; banFin = 0; }
             if (castB != null && castFin > 0 && now > castFin) { castB.style.display = DisplayStyle.None; castFin = 0; }
             if (finir != null)
@@ -212,7 +286,7 @@ namespace Kickdrive.Ecrans
             ev = e; t0 = now;
             dur = (float)e.Dur / (3f * vitesse) * (e.Kind == "goal" ? 2.4f : 1f);
             if (e.Kind == "kick") dur = Mathf.Max(dur, 1.2f / vitesse);
-            terrain.Evenement(e, dur * 1000);
+            lec.Evenement(e, dur * 1000, now);
             Ligne(e);
             Hud(e);
         }
@@ -277,7 +351,7 @@ namespace Kickdrive.Ecrans
         {
             var g = d.Last; var x0 = d.Manches.Last();
             bool fini = d.Finie;
-            terrain.Placer(Terrain2D.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
+            lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
             banniere.text = fini ? (d.Wa > d.Wb ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant() + $"   {d.Wa} – {d.Wb}" : T("u.md.finmanche", ("n", d.Games.Count)) + $"   {g.Sc[0]} – {g.Sc[1]}";
             banniere.AddToClassList(fini ? (d.Wa > d.Wb ? "b" : "o") : "n");
             banniere.style.display = DisplayStyle.Flex;
