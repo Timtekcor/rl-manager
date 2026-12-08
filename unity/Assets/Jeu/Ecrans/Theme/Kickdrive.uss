@@ -846,3 +846,12 @@
 .sous-o > .kbd { font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 1px 6px; margin: 0 6px; }
 .onglet.sous-b { border-radius: 999px; border-width: 1px; border-color: rgba(0, 0, 0, 0); padding: 7px 16px; margin: 0 2px; font-size: 14px; }
 .onglet.sous-b.on { color: var(--ink); background-color: var(--s3); border-color: var(--line); border-bottom-width: 1px; border-radius: 999px; }
+/* clavier à l'écran (manette) */
+.kb-box { width: 760px; align-items: stretch; }
+.kb-apercu { font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); color: var(--ink); background-color: var(--s2); border-radius: 10px; border-width: 1px; border-color: var(--line); padding: 10px 14px; margin: 8px 0 14px 0; min-height: 52px; }
+.kb-rang { justify-content: center; margin-bottom: 6px; }
+.kb-t { width: 58px; height: 48px; margin: 0 3px; padding: 0; font-size: 20px; -unity-text-align: middle-center; }
+.kb-l { width: 120px; font-size: 15px; }
+.kb-esp { width: 260px; font-size: 15px; }
+.kb-ok { background-color: var(--club); color: #fff; }
+.kb-aide { margin-top: 8px; -unity-text-align: middle-center; color: var(--mute); }
