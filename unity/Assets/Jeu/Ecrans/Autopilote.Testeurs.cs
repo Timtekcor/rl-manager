@@ -42,6 +42,8 @@ namespace Kickdrive.Ecrans
         void Constat(Genre g, string texte, string cle = null)
         {
             if (!constatsVus.Add(cle ?? (g + texte))) return;
+            // sans focus, UI Toolkit ignore les entrées virtuelles : un blocage noté à ce moment peut venir de l'outil
+            if (!Application.isFocused && g != Genre.Bug) texte += " (fenêtre sans focus à ce moment : à vérifier, peut venir de l'outil)";
             constats.Add((g, Ecran, texte));
             Ecrire($"CONSTAT {g} · {Ecran} · {texte}");
         }
@@ -264,11 +266,11 @@ namespace Kickdrive.Ecrans
                 // ×1 quelques secondes : le joueur lit-il le score et le temps ?
                 yield return Attendre(6f);
                 yield return Capturer("match-x1");
-                var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut")).ToList();
+                var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×")).ToList();
                 Mesure($"caméras proposées : {string.Join(", ", cams.Select(c => c.text))}");
                 for (int i = 0; i < cams.Count; i++)
                 {
-                    var c = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut")).ElementAtOrDefault(i);
+                    var c = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×")).ElementAtOrDefault(i);
                     if (c == null) break;
                     string t = c.text;
                     yield return Agir(c, "caméra " + t); yield return Attendre(2f);
@@ -366,9 +368,9 @@ namespace Kickdrive.Ecrans
             {
                 f = Focus();
                 if (f == cible) { deplacements += pas; if (pas > 12) Constat(Genre.Confus, $"« {quoi} » demande {pas} appuis de {(v == Voie.Manette ? "croix" : "flèche")}", "loin-" + quoi); yield break; }
-                if (f == null) break;
+                if (f == null || cible.panel == null) break;
                 var sv = cible.GetFirstAncestorOfType<ScrollView>();
-                if (sv != null && f.GetFirstAncestorOfType<ScrollView>() == sv) sv.ScrollTo(f);
+                if (sv != null && sv.panel != null && f.GetFirstAncestorOfType<ScrollView>() == sv) sv.ScrollTo(f);
                 var d = cible.worldBound.center - f.worldBound.center; // y vers le bas
                 bool bouge = false;
                 foreach (var dir in Ordre(d))
@@ -467,7 +469,7 @@ namespace Kickdrive.Ecrans
 
         IEnumerator FinTesteur()
         {
-            Mesure($"actions : {actionsTotal} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · appuis de navigation {deplacements} · replis {replis}");
+            Mesure($"actions : {actionsTotal} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · appuis de navigation {deplacements} · replis {replis} (dont {replisSansFocus} fenêtre sans focus, limite de l'outil)");
             var sb = new StringBuilder();
             sb.AppendLine($"# Testeur simulé « {Profil} » · Kickdrive Manager {Application.version} · langue {Langue.Code} · {Screen.width}x{Screen.height}");
             sb.AppendLine($"Erreurs du jeu : {erreurs} · constats : {constats.Count(c => c.g == Genre.Bug)} bug(s), {constats.Count(c => c.g == Genre.Confus)} écran(s) confus, {constats.Count(c => c.g == Genre.Blocage)} blocage(s)");
