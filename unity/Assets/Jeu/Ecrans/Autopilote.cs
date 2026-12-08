@@ -26,7 +26,7 @@ namespace Kickdrive.Ecrans
         enum Voie { Souris, Clavier, Manette }
 
         StreamWriter journal;
-        int erreurs, nCap, tour, replis;
+        int erreurs, nCap, tour, replis, replisSansFocus;
         readonly Dictionary<Voie, int> parVoie = new Dictionary<Voie, int> { [Voie.Souris] = 0, [Voie.Clavier] = 0, [Voie.Manette] = 0 };
         readonly HashSet<string> captures = new HashSet<string>(), ecarts = new HashSet<string>();
         Mouse souris; Keyboard clavier; Gamepad manette;
@@ -47,11 +47,21 @@ namespace Kickdrive.Ecrans
             souris = InputSystem.AddDevice<Mouse>("AutopiloteSouris");
             clavier = InputSystem.AddDevice<Keyboard>("AutopiloteClavier");
             manette = InputSystem.AddDevice<Gamepad>("AutopiloteManette");
+            // la vraie souris (et le vrai clavier, la vraie manette) du PC ne doivent pas se mêler aux appareils virtuels :
+            // une souris réelle qui bouge déplace le pointeur d'UI Toolkit et le clic virtuel tombe à côté
+            foreach (var d in InputSystem.devices.ToList())
+                if ((d is Pointer || d is Keyboard || d is Gamepad) && d != souris && d != clavier && d != manette && d.enabled) { InputSystem.DisableDevice(d); coupes.Add(d); }
             Ecrire($"Autopilote · Kickdrive Manager {Application.version} · Unity {Application.unityVersion} · langue {Langue.Code} · {Screen.width}x{Screen.height} · {SystemInfo.graphicsDeviceName}");
             StartCoroutine(Profil != null ? Testeur() : Saison());
         }
 
-        void OnDestroy() => Application.logMessageReceived -= Message;
+        readonly List<InputDevice> coupes = new List<InputDevice>();
+
+        void OnDestroy()
+        {
+            Application.logMessageReceived -= Message;
+            foreach (var d in coupes) if (d.added) InputSystem.EnableDevice(d);
+        }
 
         void Message(string texte, string pile, LogType type)
         {
@@ -347,7 +357,7 @@ namespace Kickdrive.Ecrans
 
         IEnumerator Finir()
         {
-            Ecrire($"FIN · erreurs {erreurs} · captures {nCap} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · replis {replis} · écarts {ecarts.Count}");
+            Ecrire($"FIN · erreurs {erreurs} · captures {nCap} · souris {parVoie[Voie.Souris]} · clavier {parVoie[Voie.Clavier]} · manette {parVoie[Voie.Manette]} · replis {replis} (dont {replisSansFocus} fenêtre sans focus) · écarts {ecarts.Count}");
             yield return Attendre(.3f);
             journal.Flush();
             Application.Quit(erreurs == 0 ? 0 : 1);
@@ -360,11 +370,13 @@ namespace Kickdrive.Ecrans
         {
             if (b == null) { Erreur($"bouton introuvable : « {quoi} » sur {Ecran}"); yield break; }
             if (!b.enabledInHierarchy) { Erreur($"bouton désactivé : « {quoi} » sur {Ecran}"); yield break; }
+            // l'écran a pu se reconstruire pendant qu'on cherchait le bouton (navigation à la croix) : ce bouton-là n'existe plus
+            if (b.panel == null) { Ecrire($"bouton retiré de l'écran avant le clic : « {quoi} » sur {Ecran} (l'outil réessaiera)"); yield break; }
             string ecran = Ecran;
             bool recu = false; Action marque = () => recu = true;
             b.clicked += marque;
             var sv = b.GetFirstAncestorOfType<ScrollView>();
-            if (sv != null) { sv.ScrollTo(b); yield return null; yield return null; }
+            if (sv != null && sv.panel != null) { sv.ScrollTo(b); yield return null; yield return null; }
             if (v == Voie.Souris)
             {
                 var p = VersEcran(b.worldBound.center);
@@ -387,7 +399,10 @@ namespace Kickdrive.Ecrans
             {
                 // repli : on valide l'élément comme le ferait la navigation, pour que la saison continue ; c'est compté comme une erreur
                 replis++;
-                Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent");
+                // fenêtre sans focus (un autre programme au premier plan) : UI Toolkit ignore alors les clics et les touches,
+                // même virtuels ; c'est une limite de l'outil, pas un défaut du jeu, donc pas compté comme erreur
+                if (!Application.isFocused) { replisSansFocus++; Ecrire($"{v} sans effet sur « {quoi} » ({ecran}), fenêtre sans focus (limite de l'outil) : repli par NavigationSubmitEvent"); }
+                else Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent");
                 using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
                 yield return null;
             }
@@ -398,14 +413,22 @@ namespace Kickdrive.Ecrans
 
         IEnumerator Touche(Key k)
         {
-            InputSystem.QueueStateEvent(clavier, new KeyboardState(k)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(clavier, new KeyboardState(k)); yield return Appui();
             InputSystem.QueueStateEvent(clavier, new KeyboardState()); yield return null;
         }
 
         IEnumerator BoutonManette(GamepadButton k)
         {
-            InputSystem.QueueStateEvent(manette, new GamepadState().WithButton(k)); yield return null; yield return null;
+            InputSystem.QueueStateEvent(manette, new GamepadState().WithButton(k)); yield return Appui();
             InputSystem.QueueStateEvent(manette, new GamepadState()); yield return null;
+        }
+
+        /// <summary>Durée d'un appui humain (~80 ms, au moins 2 images) : à 300 images/s, 2 images ne font que 7 ms et l'appui peut passer inaperçu.</summary>
+        static IEnumerator Appui()
+        {
+            float fin = Time.realtimeSinceStartup + .08f;
+            yield return null; yield return null;
+            while (Time.realtimeSinceStartup < fin) yield return null;
         }
 
         /// <summary>
