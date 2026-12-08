@@ -415,3 +415,21 @@
 .tx-tok { position: absolute; width: 120px; margin-left: -60px; margin-top: -48px; align-items: center; }
 .tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 8px 0 2px 0; color: #ffffff; }
 .tx-plan { margin-bottom: 14px; }
+
+/* ---------- Entraînement ---------- */
+.tr-jours { flex-direction: row; }
+.tr-jour { flex-grow: 1; flex-basis: 0; margin-right: 10px; border-top-width: 4px; padding: 14px; }
+.tr-act { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; }
+.tr-fl { width: 28px; height: 28px; border-radius: 14px; border-width: 1px; border-color: var(--line); background-color: var(--s2); color: var(--ink); font-size: 18px; -unity-text-align: middle-center; padding: 0; }
+.tr-fl:hover { background-color: var(--s4); }
+.tr-apports { margin-top: 10px; }
+.tr-ap { flex-direction: row; align-items: center; margin: 2px 0; }
+.tr-ap > .tiny { width: 16px; }
+.tr-ap > .jauge { height: 5px; }
+.tr-g { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.tr-d { width: 420px; flex-shrink: 0; }
+.tr-ligne { flex-direction: row; align-items: center; padding: 10px 8px; border-bottom-width: 1px; border-color: var(--line); }
+.tr-tete { padding-top: 0; }
+.tr-focus { margin: 0; }
+.tr-focus .unity-base-popup-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; }
+.tr-focus .unity-base-popup-field__text { color: var(--ink); font-size: 14px; }
