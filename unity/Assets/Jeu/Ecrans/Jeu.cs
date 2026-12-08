@@ -334,6 +334,8 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                // -livree L01 : livrée de la Boutique équipée (S.shop.eq)
+                if (Arg("-livree") is string lv) { var sh = new Kickdrive.Coeur.Commun.JsonObjet(); sh["cr"] = Kickdrive.Coeur.Commun.JsonNoeud.De(0); sh["own"] = new Kickdrive.Coeur.Commun.JsonTableau(); sh["eq"] = Kickdrive.Coeur.Commun.JsonNoeud.De(lv); C.S.Autres["shop"] = sh; }
                 var o = Arg("-onglet") ?? "pre";
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", Arg("-camera") ?? "tv", Arg("-camera") == "voiture" ? 0 : -1);

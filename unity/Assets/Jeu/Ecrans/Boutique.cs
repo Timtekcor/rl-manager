@@ -46,6 +46,16 @@ namespace Kickdrive.Ecrans
         static List<string> Own(JsonObjet sh) => sh.Get("own") is JsonTableau t ? t.Elements.OfType<JsonTexte>().Select(x => x.V).ToList() : new List<string>();
         static string Eq(JsonObjet sh) => sh.Get("eq") is JsonTexte t ? t.V : null;
 
+        /// <summary>skinEq : la livrée équipée (null si aucune).</summary>
+        public static Livree Equipee(Carriere C)
+        {
+            var eq = C?.S?.Autres.Get("shop") is JsonObjet sh ? Eq(sh) : null;
+            return eq == null ? null : SKINS.FirstOrDefault(x => x.Id == eq);
+        }
+
+        /// <summary>Finition de SKTIER[t][2] (Chrome, Perle, Satin) : x = métal, y = lissé (1 − rugosité).</summary>
+        public static Vector2 Finition(int t) => t == 0 ? new Vector2(.92f, .84f) : t == 1 ? new Vector2(.62f, .74f) : new Vector2(.5f, .64f);
+
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
