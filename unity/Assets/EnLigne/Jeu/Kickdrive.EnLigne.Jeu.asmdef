@@ -1,0 +1,39 @@
+{
+    "name": "Kickdrive.EnLigne.Jeu",
+    "rootNamespace": "Kickdrive.EnLigne.Jeu",
+    "references": [
+        "Kickdrive.EnLigne.Partage",
+        "Kickdrive.EnLigne.Spectacle",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
+        "Unity.Services.Authentication",
+        "Unity.Services.Friends",
+        "Unity.Services.Vivox",
+        "Unity.Services.Multiplayer",
+        "Unity.Services.CloudCode",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "KD_UGS",
+        "KD_STEAM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.services.multiplayer",
+            "expression": "",
+            "define": "KD_UGS"
+        },
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "KD_STEAM"
+        }
+    ],
+    "noEngineReferences": false
+}

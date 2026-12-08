@@ -1,0 +1,42 @@
+/* Fenêtre du défi en direct : mêmes couleurs que l'écran du match du jeu (docs/DIRECTION-ARTISTIQUE.md). */
+.fm { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 11, 0.82); padding: 24px; }
+.fm-cadre { flex-grow: 1; background-color: rgb(8, 11, 17); border-radius: 16px; border-width: 1px; border-color: rgb(36, 48, 68); padding: 14px; color: rgb(238, 243, 250); }
+.fm-haut { flex-direction: row; align-items: center; margin-bottom: 12px; }
+.fm-titre { font-size: 12px; letter-spacing: 2px; color: rgb(142, 155, 177); width: 180px; -unity-font-style: bold; }
+.fm-bug { flex-grow: 1; flex-direction: row; justify-content: center; align-items: stretch; }
+.fm-eq { padding: 6px 14px; font-size: 18px; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; }
+.fm-eq.b { background-color: rgb(61, 140, 255); border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.fm-eq.o { background-color: rgb(255, 146, 51); border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.fm-score { padding: 6px 14px; font-size: 22px; background-color: rgb(15, 20, 29); -unity-font-style: bold; -unity-text-align: middle-center; min-width: 44px; }
+.fm-centre { background-color: rgb(21, 28, 40); padding: 2px 14px; justify-content: center; align-items: center; min-width: 90px; }
+.fm-chrono { font-size: 20px; -unity-font-style: bold; }
+.fm-chrono-sous { font-size: 9px; letter-spacing: 1px; color: rgb(255, 207, 154); }
+.fm-fermer { width: 180px; padding: 8px; border-width: 0; border-radius: 9px; background-color: rgb(47, 128, 255); color: rgb(255, 255, 255); -unity-font-style: bold; }
+
+.fm-finir { padding: 8px 14px; border-width: 1px; border-color: rgb(36, 48, 68); border-radius: 9px; background-color: rgb(21, 28, 40); color: rgb(238, 243, 250); }
+.fm-finir:hover { background-color: rgb(38, 49, 69); }
+.fm-corps { flex-direction: row; flex-grow: 1; }
+.fm-scene { flex-grow: 1; border-radius: 14px; background-color: rgb(7, 11, 18); border-width: 1px; border-color: rgb(36, 48, 68); overflow: hidden; min-height: 300px; }
+.fm-3d { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; }
+.t2d { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.t2d-nom { width: 120px; -unity-text-align: middle-center; font-size: 12px; -unity-font-style: bold; letter-spacing: 0.5px; }
+.fm-ban { position: absolute; left: 0; right: 0; top: 40%; padding: 14px; -unity-text-align: middle-center; font-size: 44px; letter-spacing: 4px; -unity-font-style: bold; background-color: rgba(8, 11, 17, 0.78); }
+.fm-ban.b { color: rgb(127, 184, 255); border-top-width: 2px; border-bottom-width: 2px; border-color: rgb(61, 140, 255); }
+.fm-ban.o { color: rgb(255, 177, 92); border-top-width: 2px; border-bottom-width: 2px; border-color: rgb(255, 146, 51); }
+
+.fm-cote { width: 320px; margin-left: 12px; background-color: rgb(15, 20, 29); border-radius: 14px; padding: 12px; }
+.fm-groupe { margin-top: 4px; }
+.fm-sous-titre { font-size: 11px; letter-spacing: 1.5px; color: rgb(142, 155, 177); margin: 12px 0 6px 0; -unity-font-style: bold; }
+.fm-seg { flex-direction: row; flex-wrap: wrap; background-color: rgb(21, 28, 40); border-radius: 9px; padding: 3px; }
+.fm-seg-col { flex-direction: column; }
+.fm-seg-b { flex-grow: 1; margin: 1px; padding: 5px 8px; border-width: 0; border-radius: 7px; background-color: rgba(0, 0, 0, 0); color: rgb(142, 155, 177); font-size: 12px; white-space: normal; }
+.fm-seg-b:hover { color: rgb(238, 243, 250); }
+.fm-seg-b.on { background-color: rgb(47, 128, 255); color: rgb(255, 255, 255); }
+.fm-seg-petit .fm-seg-b { font-size: 11px; padding: 4px 6px; }
+.fm-reglage { margin-bottom: 6px; }
+.fm-reglage-nom { font-size: 12px; margin-bottom: 3px; }
+.fm-feed { }
+.fm-ligne { font-size: 12px; white-space: normal; padding: 5px 8px; margin-bottom: 3px; border-left-width: 3px; border-color: rgb(36, 48, 68); background-color: rgb(21, 28, 40); border-radius: 4px; }
+.fm-ligne.b { border-color: rgb(61, 140, 255); }
+.fm-ligne.o { border-color: rgb(255, 146, 51); }
+.fm-ligne.but { -unity-font-style: bold; font-size: 13px; }

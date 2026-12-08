@@ -1,0 +1,48 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Onglet Liste d'amis : liste à gauche, conversation en bulles à droite (une seule colonne sur petit écran). -->
+    <Style src="ListeAmis.uss" />
+    <ui:VisualElement name="amis-racine" class="amis">
+        <ui:VisualElement name="colonne-liste" class="amis-liste">
+            <ui:VisualElement class="amis-entete">
+                <ui:Label name="mon-pseudo" class="amis-moi" text="—" />
+                <ui:Label name="etat-enligne" class="amis-etat" text="Hors ligne" />
+            </ui:VisualElement>
+            <ui:VisualElement class="amis-onglets">
+                <ui:Button name="onglet-amis" class="amis-onglet on" text="Amis" />
+                <ui:Button name="onglet-demandes" class="amis-onglet" text="Demandes" />
+                <ui:Button name="onglet-bloques" class="amis-onglet" text="Bloqués" />
+            </ui:VisualElement>
+            <ui:VisualElement class="amis-ajout">
+                <ui:TextField name="champ-ajout" class="amis-champ" max-length="24" tooltip="Pseudo en ligne de l'ami, ex. Turbo_77#4821" />
+                <ui:Button name="bouton-ajout" class="btn" text="Ajouter" />
+            </ui:VisualElement>
+            <ui:ScrollView name="liste" class="amis-lignes" />
+            <ui:Label name="note-liste" class="amis-note" text="" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="colonne-conversation" class="amis-conv cache">
+            <ui:VisualElement class="conv-entete">
+                <ui:Button name="bouton-retour" class="btn g petit" text="‹" tooltip="Retour à la liste" />
+                <ui:VisualElement name="conv-pastille" class="pastille" />
+                <ui:VisualElement class="conv-titre">
+                    <ui:Label name="conv-nom" class="conv-nom" text="" />
+                    <ui:Label name="conv-activite" class="conv-activite" text="" />
+                </ui:VisualElement>
+                <ui:Button name="bouton-defi" class="btn b" text="Défier" tooltip="Lancer un match en direct" />
+                <ui:Button name="bouton-menu" class="btn g petit" text="⋯" tooltip="Signaler, bloquer, retirer" />
+            </ui:VisualElement>
+            <ui:VisualElement name="menu-ami" class="conv-menu cache">
+                <ui:Button name="menu-signaler" class="btn g" text="Signaler la conversation" />
+                <ui:Button name="menu-bloquer" class="btn g" text="Bloquer" />
+                <ui:Button name="menu-retirer" class="btn g" text="Retirer des amis" />
+            </ui:VisualElement>
+            <ui:ScrollView name="bulles" class="conv-bulles" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+            <ui:Label name="conv-statut" class="conv-statut" text="" />
+            <ui:VisualElement name="rapides" class="conv-rapides" />
+            <ui:VisualElement name="saisie" class="conv-saisie">
+                <ui:TextField name="champ-message" class="conv-champ" max-length="280" />
+                <ui:Button name="bouton-envoyer" class="btn b" text="Envoyer" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
