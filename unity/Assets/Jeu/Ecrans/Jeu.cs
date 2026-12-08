@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using UnityEngine;
@@ -251,6 +252,16 @@ namespace Kickdrive.Ecrans
                 Installations.Vue = Arg("-onglet") ?? "bat";
                 if (Arg("-lieu") is string li) Installations.LieuSel = li;
                 Afficher(new Installations());
+            }
+            else if (ecran == "boutique" || ecran == "concession")
+            {
+                // -onglet : livrée choisie (L01…L23) dans la Boutique, voiture choisie (0…3) dans la Concession ; -achat : on l'achète d'abord
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (ecran == "boutique") { if (Arg("-onglet") is string o) Boutique.Sel = o; Afficher(new Boutique(), false); }
+                else { if (int.TryParse(Arg("-onglet"), out var vi)) Concession.Sel = vi; Afficher(new Concession(), false); }
+                var achat = Arg("-achat") != null ? scene.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf && (b.ClassListContains("sk-eur") || b.ClassListContains("vh-b"))) : null;
+                if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; achat.SendEvent(ev); }
             }
             else if (ecran == "fiche")
             {

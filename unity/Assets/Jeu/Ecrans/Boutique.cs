@@ -1,0 +1,332 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>Une livrée de club inventé (SKINS de js/ecrans/boutique.js, #313) : noms, sigles et couleurs créés pour le jeu.</summary>
+    public sealed class Livree { public string Id, N, Sigle, C0, C1; public int Tier; }
+
+    /// <summary>
+    /// Rubrique Club › Boutique (vShop de js/ecrans/boutique.js) : les 23 livrées par finition, la vitrine de la livrée choisie,
+    /// achat en crédits ou sur le budget du club (50 k€, Payer du cœur), équiper ou retirer. S.shop = {cr, own, eq} reste dans Partie.Autres.
+    /// </summary>
+    public sealed class Boutique : Ecran
+    {
+        public static readonly Livree[] SKINS = new (string, string, string, string, string, int)[]
+        {
+            ("L01", "Cobalt Aurora", "CBA", "#3d7bff", "#0d1a3a", 0), ("L02", "Pulsar Royal", "PLR", "#c04dff", "#220b33", 0), ("L03", "Ember Vanguard", "EMB", "#ff6a3d", "#2e0f06", 1),
+            ("L04", "Nordlys Drift", "NDD", "#47e0c8", "#08251f", 1), ("L05", "Atlas Circuit", "ATC", "#e8e2d0", "#3a3a46", 1), ("L06", "Verdant Kite", "VKT", "#63d15a", "#0f2a0c", 2),
+            ("L07", "Orbite Sept", "OR7", "#ff4fa3", "#2e0a1d", 2), ("L08", "Halcyon Forge", "HLF", "#7fb6ff", "#3a1d0a", 2), ("L09", "Lakeshore Comets", "LSC", "#29b6f6", "#0a2230", 0),
+            ("L10", "Mesa Thunder", "MST", "#ffb02e", "#2c1a04", 0), ("L11", "Granite Pilots", "GRP", "#a9b4c2", "#1b2027", 1), ("L12", "Harbor Volts", "HBV", "#f5e663", "#1a2a44", 1),
+            ("L13", "Prairie Sparks", "PRS", "#ff7b54", "#1e2b14", 1), ("L14", "Summit Arcs", "SMA", "#b8a1ff", "#14102c", 2), ("L15", "Dune Mirage", "DNM", "#e0b25a", "#2b1d08", 0),
+            ("L16", "Oasis Pulse", "OAP", "#2ed1a6", "#3a240c", 1), ("L17", "Selva Turbo", "SLV", "#3ddc84", "#0a2418", 0), ("L18", "Andes Raio", "ADR", "#ffd43b", "#1c2b4a", 1),
+            ("L19", "Costa Brisa", "CSB", "#4fc3f7", "#2b1430", 2), ("L20", "Kumo Strike", "KMS", "#ff5c5c", "#1d1d2b", 1), ("L21", "Reef Runners", "RFR", "#00c2d1", "#08262a", 1),
+            ("L22", "Southern Lantern", "STL", "#ffa94d", "#1a1530", 1), ("L23", "Savanna Bolt", "SVB", "#f2c94c", "#2d1b0b", 1),
+        }.Select(x => new Livree { Id = x.Item1, N = x.Item2, Sigle = x.Item3, C0 = x.Item4, C1 = x.Item5, Tier = x.Item6 }).ToArray();
+        /// <summary>SKCR : prix d'une livrée en crédits (SKEUR, le prix en euros, est dans le cœur).</summary>
+        public const int SKCR = 1500;
+        /// <summary>Livrée choisie dans la liste (UI.skSel).</summary>
+        public static string Sel;
+
+        /* ---------- S.shop ---------- */
+        static JsonObjet SH(Carriere C)
+        {
+            if (C.S.Autres.Get("shop") is JsonObjet o) return o;
+            o = new JsonObjet(); o["cr"] = JsonNoeud.De(0); o["own"] = new JsonTableau(); o["eq"] = JsonNoeud.De((string)null);
+            C.S.Autres["shop"] = o; return o;
+        }
+        static double Credits(JsonObjet sh) => sh.Get("cr") is JsonNombre n ? n.Nombre : 0;
+        static List<string> Own(JsonObjet sh) => sh.Get("own") is JsonTableau t ? t.Elements.OfType<JsonTexte>().Select(x => x.V).ToList() : new List<string>();
+        static string Eq(JsonObjet sh) => sh.Get("eq") is JsonTexte t ? t.V : null;
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "fin");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+            Regie.SousClub(ec, "shop");
+            var sh = SH(C); double cash = C.S.Budget ?? 0; var own = Own(sh); string eq = Eq(sh);
+
+            L(ec, T("onglet.shop"), "titre");
+            L(ec, T("u.shop.d"), "mute", "petit");
+            var kp = El(ec, "kpis");
+            Kpi(kp, CrTxt(Credits(sh)), T("u.shop.kcredits"));
+            Kpi(kp, Carriere.Keur(cash), T("u.shop.budget"));
+            Kpi(kp, own.Count + " / " + SKINS.Length, T("u.shop.possedees"));
+
+            var info = El(ec, "carte", "ligne", "sk-info");
+            var it = El(info, "col"); it.style.flexGrow = 1; it.style.flexShrink = 1;
+            L(it, T("u.shop.info.t"), "gras");
+            L(it, T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR))), "tiny", "mute", "sk-txt");
+            var fb = B(info, T("u.shop.ferme"), null, "btn", "sk-ferme"); fb.SetEnabled(false);
+            L(ec, T("u.shop.originales"), "tiny", "mute").style.marginTop = 10;
+
+            if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
+            var k = SKINS.First(x => x.Id == Sel);
+            var rx = El(ec, "ligne-haut", "sk-rx");
+            var liste = El(rx, "carte", "rx-g", "sk-liste");
+            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("sk-t"); liste.Add(sv);
+            for (int ti = 0; ti < 3; ti++)
+            {
+                var th = El(sv, "ligne", "sk-th");
+                L(th, T("u.shop.tier." + ti), "gras");
+                L(th, " · " + T("u.shop.finition", ("f", T("u.shop.fin." + ti).ToLowerInvariant())), "tiny", "mute");
+                foreach (var x in SKINS.Where(s => s.Tier == ti))
+                {
+                    var id = x.Id;
+                    var b = B(sv, "", () => { Sel = id; j.Afficher(this, false); }, "rx-l", "gx-l", "sk-l");
+                    if (x.Id == Sel) b.AddToClassList("on");
+                    b.Add(new Ecusson(x.C0, x.C1, x.Sigle, 28));
+                    L(b, x.N, "gras", "sk-n");
+                    var pal = El(b, "ligne", "sk-pal");
+                    El(pal, "sk-pal-a").style.backgroundColor = Dessin.Couleur(x.C0, Dessin.Club);
+                    El(pal, "sk-pal-b").style.backgroundColor = Dessin.Couleur(x.C1, Dessin.Bleu);
+                    var et = El(b, "ligne", "sk-et"); Etat(et, x, own, eq);
+                }
+            }
+
+            // vitrine
+            var ap = El(rx, "carte", "rx-d", "rx-ap", "sk-ap"); if (eq == k.Id) ap.AddToClassList("on");
+            var h = El(ap, "ligne", "rx-h");
+            h.Add(new Ecusson(k.C0, k.C1, k.Sigle, 64));
+            var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
+            L(hn, T("u.shop.livree", ("f", T("u.shop.fin." + k.Tier)), ("t", T("u.shop.tier." + k.Tier))).ToUpperInvariant(), "b-surtitre");
+            L(hn, k.N.ToUpperInvariant(), "titre-2");
+            var vit = El(ap, "sk-v"); vit.Add(new Voiture(-1, k.C0, k.C1, 360)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
+            var ac = El(ap, "ligne", "sk-ac"); ac.style.flexWrap = Wrap.Wrap;
+            Etat(ac, k, own, eq); Sp(ac);
+            if (own.Contains(k.Id))
+            {
+                bool on = eq == k.Id;
+                B(ac, on ? T("u.shop.retirer") : T("u.shop.equiper"), () => { SH(C)["eq"] = JsonNoeud.De(on ? null : k.Id); j.Sauver(); j.Afficher(this, false); }, on ? new[] { "btn", "g", "sk-b" } : new[] { "go", "s", "sk-b" });
+            }
+            else
+            {
+                var bc = B(ac, CrTxt(SKCR), () => Acheter(C, k, true), "btn", "sk-b", "sk-cr"); bc.SetEnabled(Credits(sh) >= SKCR);
+                var be = B(ac, Carriere.Keur(Carriere.SKEUR), () => Acheter(C, k, false), "go", "s", "sk-b", "sk-eur"); be.SetEnabled(cash >= Carriere.SKEUR);
+            }
+            L(ap, T("u.shop.portee"), "tiny", "mute").style.marginTop = 10;
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        static void Etat(VisualElement p, Livree x, List<string> own, string eq)
+        {
+            if (eq == x.Id) L(p, T("u.shop.equipee"), "tag", "etat-good");
+            else if (own.Contains(x.Id)) L(p, T("u.shop.possedee"), "tag");
+        }
+
+        /// <summary>skinBuy : en crédits ou sur le budget du club (acheterLivree = payer(SKEUR, « Boutique : livrée … »)), puis équipée.</summary>
+        void Acheter(Carriere C, Livree k, bool credits)
+        {
+            var j = Jeu.I; var sh = SH(C); var own = Own(sh);
+            if (own.Contains(k.Id)) return;
+            if (credits) { if (Credits(sh) < SKCR) { j.Toast(T("u.shop.pascredits")); return; } sh["cr"] = JsonNoeud.De(Credits(sh) - SKCR); }
+            else if (!C.Payer(Carriere.SKEUR, $"Boutique : livrée {k.N}")) { j.Toast(T("u.shop.pasbudget")); return; }
+            if (!(sh.Get("own") is JsonTableau t)) { t = new JsonTableau(); sh["own"] = t; }
+            t.Add(JsonNoeud.De(k.Id)); sh["eq"] = JsonNoeud.De(k.Id);
+            j.Sauver(); j.Afficher(this, false); j.Toast(T("u.shop.ok", ("n", k.N)));
+        }
+
+        static string CrTxt(double n) { var t = n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); return T("u.shop.credits", ("n", Langue.Code == "en" ? t : t.Replace(",", " "))); }
+
+        internal static void Kpi(VisualElement kp, string v, string n) { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
+    }
+
+    /// <summary>
+    /// Rubrique Club › Concession (vDealer de js/ecrans/boutique.js, #131) : les 4 voitures et l'aperçu de la voiture choisie,
+    /// achat pour un joueur (AcheterVehicule du cœur) ou retour au volant d'une voiture déjà achetée.
+    /// </summary>
+    public sealed class Concession : Ecran
+    {
+        /// <summary>Voiture choisie dans la liste (UI.vhSel).</summary>
+        public static int Sel;
+
+        /// <summary>vehOf : voiture conduite, celle achetée et choisie (p.vh), sinon la voiture d'origine tirée du pseudo (hs de rendu3d.js).</summary>
+        public static int VehOf(Joueur p) => p.Vh != null && p.Vh >= 0 && p.Vh < Carriere.VEH.Length ? p.Vh.Value : (int)(Hs(p.Nom) % (uint)Carriere.VEH.Length);
+        static uint Hs(string s) { uint h = 7; unchecked { for (int n = 0; n < s.Length; n++) { int c = char.IsSurrogatePair(s, n) ? char.ConvertToUtf32(s[n], s[++n]) : s[n]; h = h * 31 + (uint)c; } } return h; }
+        static bool Own(Joueur p, int i) => p.Vg != null && p.Vg.Contains(i);
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "fin");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+            Regie.SousClub(ec, "dealer");
+            double cash = C.S.Budget ?? 0; var ps = u.Roster.Select(C.Pl).ToList();
+            string c0 = u.Col?[0] ?? "#2f80ff", c1 = u.Col?[1] ?? "#ff8a1f";
+
+            L(ec, T("onglet.dealer"), "titre");
+            L(ec, T("u.dealer.d"), "mute", "petit");
+            var kp = El(ec, "kpis");
+            Boutique.Kpi(kp, Carriere.Keur(cash), T("u.shop.budget"));
+            Boutique.Kpi(kp, ps.Sum(p => p.Vg?.Count ?? 0).ToString(), T("u.dealer.achetees"));
+            Boutique.Kpi(kp, ps.Count(p => p.Vh != null) + " / " + ps.Count, T("u.dealer.equipes"));
+            L(ec, T("u.dealer.note"), "tiny", "mute", "sk-txt").style.marginTop = 0;
+
+            if (Sel < 0 || Sel >= Carriere.VEH.Length) Sel = 0;
+            var rx = El(ec, "ligne-haut", "sk-rx");
+            var liste = El(rx, "carte", "rx-g", "sk-liste");
+            var en = El(liste, "rx-l", "rx-en");
+            Col(en, T("u.dealer.voiture"), 0, true); Col(en, T("u.dealer.type"), 220); Col(en, T("u.dealer.prix"), 120); Col(en, T("u.dealer.volant"), 110);
+            for (int i = 0; i < Carriere.VEH.Length; i++)
+            {
+                var v = Carriere.VEH[i]; int k = i;
+                var b = B(liste, "", () => { Sel = k; j.Afficher(this, false); }, "rx-l", "gx-l", "vh-l");
+                if (i == Sel) b.AddToClassList("on");
+                L(b, v.N, "gras").style.flexGrow = 1;
+                var t = L(b, T("u.veh." + i + ".t"), "petit", "mute"); t.style.width = 220;
+                var pr = L(b, Carriere.Keur(v.Prix), "petit"); pr.style.width = 120;
+                int n = ps.Count(p => p.Vh == k); var nv = L(b, n > 0 ? n.ToString() : "", "petit"); nv.style.width = 110;
+            }
+
+            // aperçu de la voiture choisie
+            var vs = Carriere.VEH[Sel];
+            var ap = El(rx, "carte", "rx-d", "rx-ap", "sk-ap");
+            L(ap, vs.N, "gras", "vh-n");
+            L(ap, T("u.veh." + Sel + ".t") + " · " + Carriere.Keur(vs.Prix), "tiny", "mute");
+            var vit = El(ap, "sk-v"); vit.Add(new Voiture(Sel, c0, c1, 340)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(c0, Dessin.Club), .12f);
+            L(ap, T("u.veh." + Sel + ".d"), "petit", "sk-txt");
+            L(ap, T("u.dealer.enmatch", ("b", string.Join(" · ", vs.B.Select(x => "+" + x.Item2 + " " + T("u.attr." + Attr.Cles[x.Item1]))))), "tiny", "good").style.marginBottom = 8;
+            foreach (var p in ps)
+            {
+                var l = El(ap, "ligne", "vh-j");
+                bool on = p.Vh == Sel, own = Own(p, Sel), nat = p.Vh == null && VehOf(p) == Sel;
+                var nm = El(l, "ligne"); nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                L(nm, p.Nom, "petit");
+                if (nat) L(nm, " · " + T("u.dealer.origine"), "tiny", "mute");
+                var pid = p.Id; int vi = Sel;
+                if (on) L(l, T("u.dealer.volant"), "tag", "etat-good");
+                else if (own) B(l, T("u.dealer.prendre"), () => { var q = C.Pl(pid); if (q == null || q.Team != C.S.User || !Own(q, vi)) return; q.Vh = vi; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s", "vh-b");
+                else { var bb = B(l, T("u.dealer.acheter", ("c", Carriere.Keur(vs.Prix))), () => Acheter(C, pid, vi), "go", "s", "vh-b"); bb.SetEnabled(cash >= vs.Prix); }
+            }
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        static Label Col(VisualElement l, string t, float w, bool flex = false)
+        {
+            var c = L(l, t, "tiny"); if (flex) c.style.flexGrow = 1; else { c.style.width = w; c.style.flexShrink = 0; }
+            return c;
+        }
+
+        /// <summary>vehBuy : AcheterVehicule du cœur (« Concession : … pour … »), le joueur prend le volant.</summary>
+        void Acheter(Carriere C, string pid, int i)
+        {
+            var j = Jeu.I; var p = C.Pl(pid); var c = Carriere.VEH[i];
+            if (p == null || p.Team != C.S.User || Own(p, i)) return;
+            if (!C.AcheterVehicule(p, i)) { j.Toast(T("u.shop.pasbudget")); return; }
+            j.Sauver(); j.Afficher(this, false); j.Toast(T("u.dealer.ok", ("j", p.Nom), ("v", c.N)));
+        }
+    }
+
+    /// <summary>
+    /// Voiture vue de côté, dessinée comme dans le navigateur : livrée de la Boutique (skinCar, index -1)
+    /// ou profil d'une carrosserie de la Concession (vehSvg : lignes de caisse et de toit de CARV, js/spectacle/rendu3d.js).
+    /// </summary>
+    public sealed class Voiture : VisualElement
+    {
+        /// <summary>CARV, vu de côté : caisse (b, bas yb), toit (c, bas cb), aileron (x, y, corde) et couleur des jantes.</summary>
+        static readonly (float[] b, float yb, float[] c, float cb, float wx, float wy, float wc, string rim)[] CARV =
+        {
+            (new[] { 1.86f, .3f, 1.66f, .42f, 1.3f, .55f, .9f, .65f, .5f, .72f, 0f, .78f, -.5f, .82f, -1.0f, .82f, -1.42f, .76f, -1.68f, .56f }, .23f,
+             new[] { .62f, .74f, .28f, .96f, -.22f, 1.08f, -.72f, 1.05f, -1.15f, .9f, -1.42f, .8f }, .7f, -1.42f, 1.08f, .44f, "#c8cdd4"),
+            (new[] { 1.78f, .4f, 1.68f, .58f, 1.4f, .72f, .95f, .8f, .45f, .86f, -.15f, .9f, -.75f, .94f, -1.25f, .93f, -1.58f, .84f, -1.74f, .62f }, .27f,
+             new[] { .5f, .84f, .22f, 1.1f, -.28f, 1.26f, -.85f, 1.25f, -1.28f, 1.1f, -1.52f, .98f }, .82f, -1.3f, 1.2f, .34f, "#2a2f37"),
+            (new[] { 1.94f, .26f, 1.72f, .36f, 1.32f, .47f, .85f, .55f, .35f, .61f, -.25f, .66f, -.85f, .68f, -1.35f, .65f, -1.72f, .5f }, .22f,
+             new[] { .45f, .58f, .15f, .78f, -.3f, .88f, -.75f, .84f, -1.05f, .72f, -1.25f, .66f }, .55f, -1.6f, .88f, .38f, "#c8cdd4"),
+            (new[] { 1.95f, .26f, 1.75f, .36f, 1.45f, .48f, 1.05f, .58f, .6f, .66f, .2f, .74f, -.3f, .84f, -.8f, .9f, -1.25f, .88f, -1.6f, .8f, -1.78f, .58f }, .22f,
+             new[] { .55f, .7f, .25f, .9f, -.2f, 1.02f, -.7f, .98f, -1.2f, .86f, -1.55f, .8f }, .62f, -1.5f, 1.2f, .52f, "#15181c"),
+        };
+
+        readonly int i; readonly Color a, b;
+        readonly float vw, vh;
+
+        public Voiture(int carrosserie, string col0, string col1, float largeur)
+        {
+            i = carrosserie; a = Dessin.Couleur(col0, Dessin.Club); b = Dessin.Couleur(col1, Dessin.Bleu);
+            vw = i < 0 ? 200 : 220; vh = i < 0 ? 84 : 96;
+            style.width = largeur; style.height = largeur * vh / vw; style.flexShrink = 0; pickingMode = PickingMode.Ignore;
+            generateVisualContent += Dessiner;
+        }
+
+        static readonly Color Sombre = new Color32(0x0b, 0x11, 0x1b, 0xff), Pneu = new Color32(0x15, 0x18, 0x1d, 0xff), Trait = new Color(0, 0, 0, .53f);
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; if (r.width < 2) return;
+            float k = r.width / vw; var p = mgc.painter2D;
+            Vector2 P(float x, float y) => new Vector2(x * k, y * k);
+            void Ellipse(float cx, float cy, float rx, float ry, Color f)
+            {
+                const float m = .5523f; p.fillColor = f; p.BeginPath();
+                p.MoveTo(P(cx + rx, cy));
+                p.BezierCurveTo(P(cx + rx, cy + ry * m), P(cx + rx * m, cy + ry), P(cx, cy + ry));
+                p.BezierCurveTo(P(cx - rx * m, cy + ry), P(cx - rx, cy + ry * m), P(cx - rx, cy));
+                p.BezierCurveTo(P(cx - rx, cy - ry * m), P(cx - rx * m, cy - ry), P(cx, cy - ry));
+                p.BezierCurveTo(P(cx + rx * m, cy - ry), P(cx + rx, cy - ry * m), P(cx + rx, cy));
+                p.ClosePath(); p.Fill();
+            }
+            void Rond(float cx, float cy, float rr, Color f, Color? s = null, float sw = 0)
+            {
+                p.BeginPath(); p.Arc(P(cx, cy), rr * k, Angle.Degrees(0), Angle.Degrees(360)); p.fillColor = f; p.Fill();
+                if (s != null) { p.strokeColor = s.Value; p.lineWidth = sw * k; p.Stroke(); }
+            }
+            void Ligne(float x0, float y0, float x1, float y1, Color c, float w, LineCap cap = LineCap.Butt)
+            {
+                p.BeginPath(); p.MoveTo(P(x0, y0)); p.LineTo(P(x1, y1)); p.strokeColor = c; p.lineWidth = w * k; p.lineCap = cap; p.Stroke(); p.lineCap = LineCap.Butt;
+            }
+            void Forme(Vector2[] pts, Color f, Color? s = null, float sw = 0)
+            {
+                p.BeginPath(); p.MoveTo(P(pts[0].x, pts[0].y)); for (int n = 1; n < pts.Length; n++) p.LineTo(P(pts[n].x, pts[n].y)); p.ClosePath();
+                p.fillColor = f; p.Fill(); if (s != null) { p.strokeColor = s.Value; p.lineWidth = sw * k; p.Stroke(); }
+            }
+
+            if (i < 0)
+            {
+                // skinCar (viewBox 200 × 84)
+                Ellipse(100, 76, 86, 5, new Color(0, 0, 0, .4f));
+                // courbes Q du SVG en cubiques (points de contrôle aux 2/3)
+                void Q(float x0, float y0, float qx, float qy, float x1, float y1) => p.BezierCurveTo(P(x0 + (qx - x0) * 2 / 3f, y0 + (qy - y0) * 2 / 3f), P(x1 + (qx - x1) * 2 / 3f, y1 + (qy - y1) * 2 / 3f), P(x1, y1));
+                p.BeginPath(); p.MoveTo(P(14, 58)); p.LineTo(P(18, 44)); Q(18, 44, 30, 38, 60, 36); p.LineTo(P(82, 22)); Q(82, 22, 96, 18, 124, 20);
+                p.LineTo(P(150, 34)); Q(150, 34, 178, 37, 186, 46); p.LineTo(P(188, 58)); p.ClosePath();
+                p.fillColor = a; p.Fill(); p.strokeColor = Trait; p.lineWidth = 1.2f * k; p.Stroke();
+                p.BeginPath(); p.MoveTo(P(86, 25)); Q(86, 25, 98, 22, 122, 23); p.LineTo(P(142, 35)); p.LineTo(P(74, 35)); p.ClosePath(); p.fillColor = Sombre; p.Fill();
+                Ligne(18, 50, 186, 50, b, 5);
+                Ligne(20, 48, 80, 47, new Color(1, 1, 1, .55f), 1.6f);
+                Forme(new[] { new Vector2(10, 31), new Vector2(42, 31), new Vector2(40, 37), new Vector2(14, 37) }, b);
+                Ligne(28, 37, 28, 42, b, 3);
+                foreach (var x in new[] { 50f, 154f }) { Rond(x, 62, 13, Pneu); Rond(x, 62, 7, new Color32(0xcf, 0xd5, 0xdd, 0xff), a, 2); }
+                Forme(new[] { new Vector2(182, 42), new Vector2(187, 42), new Vector2(187, 47), new Vector2(182, 47) }, new Color32(0xff, 0xf6, 0xc8, 0xff));
+                return;
+            }
+            // vehSvg (viewBox 220 × 96) : x et y de CARV en mètres, nez à droite
+            var v = CARV[i];
+            float X(float x) => 110 + x * 50; float Y(float y) => 78 - y * 50;
+            Vector2[] Profil(float[] pts, float bas)
+            {
+                var l = new List<Vector2>(); for (int n = 0; n < pts.Length; n += 2) l.Add(new Vector2(X(pts[n]), Y(pts[n + 1])));
+                l.Add(new Vector2(X(pts[pts.Length - 2]), Y(bas))); l.Add(new Vector2(X(pts[0]), Y(bas))); return l.ToArray();
+            }
+            Ellipse(110, 80, 98, 5, new Color(0, 0, 0, .4f));
+            Forme(Profil(v.c, v.cb), Sombre, Trait, 1);
+            Forme(Profil(v.b, v.yb), a, Trait, 1.2f);
+            Ligne(X(v.b[0] - .1f), Y(v.yb + .14f), X(v.b[v.b.Length - 2] + .1f), Y(v.yb + .14f), b, 4);
+            Ligne(X(v.wx - v.wc), Y(v.wy), X(v.wx - v.wc) + v.wc * 100, Y(v.wy), b, 4, LineCap.Round);
+            Ligne(X(v.wx - v.wc * .4f), Y(v.wy), X(v.wx - v.wc * .4f), Y(v.wy - .34f), Sombre, 3);
+            var jante = Dessin.Couleur(v.rim, Color.gray);
+            foreach (var x in new[] { .95f, -.92f }) { Rond(X(x), Y(.3f), 15, Pneu); Rond(X(x), Y(.3f), 8, jante, a, 2); }
+        }
+    }
+}

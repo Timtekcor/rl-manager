@@ -234,6 +234,7 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("bk-l") && !b.ClassListContains("sel")), "un autre lieu sur la carte", Voie.Manette);
             yield return Capturer("installations-lieu");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.bat")), "Installations · " + T("ins.v.bat"), Voie.Clavier);
+            yield return BoutiqueConcession();
             yield return Cliquer(SousClub("fin"), "Club · " + T("onglet.fin"), Voie.Souris);
             if (!(J.Courant is Finances)) Erreur("le sous-onglet Finances ne ramène pas aux finances");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
@@ -287,6 +288,34 @@ namespace Kickdrive.Ecrans
             yield return BoutonManette(GamepadButton.East); yield return Attendre(.4f); parVoie[Voie.Manette]++;
             if (Fenetre.Ouverte || !(J.Courant is Recrutement)) Erreur("B ne ferme pas la fiche"); else Ecrire("B : fiche fermée");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>
+        /// Club › Boutique (choisir une livrée ; sans crédits ni 50 k€ en début de carrière, les deux boutons d'achat restent grisés)
+        /// et Concession (choisir une voiture, l'acheter pour un joueur : budget débité, le joueur prend le volant).
+        /// </summary>
+        IEnumerator BoutiqueConcession()
+        {
+            yield return Cliquer(SousClub("shop"), "Club · " + T("onglet.shop"), Voie.Manette);
+            if (!(J.Courant is Boutique)) { Erreur("la Boutique ne s'ouvre pas"); yield break; }
+            yield return Capturer("boutique");
+            var autre = Boutons().FirstOrDefault(b => b.ClassListContains("sk-l") && !b.ClassListContains("on"));
+            yield return Cliquer(autre, "Boutique · une autre livrée", Voie.Clavier);
+            var eur = Boutons().FirstOrDefault(b => b.ClassListContains("sk-eur"));
+            if (eur == null) Erreur("la vitrine n'a pas de bouton d'achat");
+            else if (eur.enabledSelf != (J.C.S.Budget >= Kickdrive.Coeur.Carriere.Carriere.SKEUR)) Erreur("le bouton d'achat en euros ne suit pas le budget");
+            else Ecrire($"Boutique : livrée {Boutique.Sel} choisie, achat {(eur.enabledSelf ? "possible" : "grisé (budget < 50 k€)")}");
+            yield return Capturer("boutique-livree");
+            yield return Cliquer(SousClub("dealer"), "Club · " + T("onglet.dealer"), Voie.Souris);
+            if (!(J.Courant is Concession)) { Erreur("la Concession ne s'ouvre pas"); yield break; }
+            yield return Capturer("concession");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("vh-l") && !b.ClassListContains("on")), "Concession · une autre voiture", Voie.Manette);
+            int vi = Concession.Sel; double avant = J.C.S.Budget ?? 0;
+            var p = J.C.U().Roster.Select(J.C.Pl).FirstOrDefault(x => x.Vg == null || !x.Vg.Contains(vi));
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("vh-b") && b.enabledSelf), "Concession · acheter " + Kickdrive.Coeur.Carriere.Carriere.VEH[vi].N, Voie.Clavier);
+            if (p == null || p.Vh != vi || (J.C.S.Budget ?? 0) != avant - Kickdrive.Coeur.Carriere.Carriere.VEH[vi].Prix) Erreur("l'achat d'une voiture n'a pas débité le budget ou le joueur n'a pas pris le volant");
+            else Ecrire($"Concession : {Kickdrive.Coeur.Carriere.Carriere.VEH[vi].N} achetée pour {p.Nom}, budget {avant:0} → {J.C.S.Budget:0}");
+            yield return Capturer("concession-achat");
         }
 
         static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
