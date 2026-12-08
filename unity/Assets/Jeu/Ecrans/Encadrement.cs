@@ -58,7 +58,7 @@ namespace Kickdrive.Ecrans
                 var l = B(sv, "", () => { Sel = id; j.Afficher(new Encadrement(), false); }, "gx-l");
                 if (id == Sel) l.AddToClassList("on");
                 var n = El(l, "ligne"); n.style.flexGrow = 1;
-                n.Add(new Portrait(s.Name, "#3b4659", "#8e9bb1", 30)); L(n, s.Name, "gras").style.marginLeft = 10;
+                n.Add(new Portrait(s.Name, "#3b4659", "#8e9bb1", 30, s.Id)); L(n, s.Name, "gras").style.marginLeft = 10;
                 L(l, RoleNom(s.Role), "petit").style.width = 200;
                 var c = L(l, s.Skill.ToString(), "gx-v", "petit-v"); c.style.width = 110; c.style.color = Vc(s.Skill);
                 L(l, s.Role == "scout" ? s.Judge.ToString() : "", "petit").style.width = 100;
@@ -77,7 +77,7 @@ namespace Kickdrive.Ecrans
             var c = El(p, "carte", "sx-poste");
             if (s == null) c.AddToClassList("vac");
             var h = El(c, "ligne");
-            if (s != null) h.Add(new Portrait(s.Name, u.Col[0], u.Col[1], 52));
+            if (s != null) h.Add(new Portrait(s.Name, u.Col[0], u.Col[1], 52, s.Id));
             else { var v = El(h, "ms-pi"); v.style.width = 52; v.style.height = 52; L(v, "+", "ms-pl").style.fontSize = 22; }
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "b-surtitre");
@@ -102,7 +102,7 @@ namespace Kickdrive.Ecrans
             var now = sel.Role != "scout" ? C.StaffOf(sel.Role) : null;
             c.Add(new FondBandeau("#2f80ff", "#121925"));
             var h = El(c, "ligne", "rx-h");
-            h.Add(new Portrait(sel.Name, "#3b4659", "#8e9bb1", 84));
+            h.Add(new Portrait(sel.Name, "#3b4659", "#8e9bb1", 84, sel.Id));
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexGrow = 1; hn.style.flexShrink = 1;
             L(hn, RoleNom(sel.Role).ToUpperInvariant(), "b-surtitre");
             L(hn, sel.Name, "titre-2");

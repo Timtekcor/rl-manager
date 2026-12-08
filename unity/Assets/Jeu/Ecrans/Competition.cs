@@ -236,7 +236,7 @@ namespace Kickdrive.Ecrans
                 L(l, est?.ToString() ?? "?", "gx-v", "petit-v").style.width = 120;
                 L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 90;
                 var tr = El(l, "ligne"); tr.style.width = 130;
-                foreach (var pid in x.Starters) { var p = C.Pl(pid); if (p != null) { var po = new Portrait(p.Nom, x.Col[0], x.Col[1], 26); po.style.marginRight = 4; tr.Add(po); } }
+                foreach (var pid in x.Starters) { var p = C.Pl(pid); if (p != null) { var po = new Portrait(p.Nom, x.Col[0], x.Col[1], 26, p.Id); po.style.marginRight = 4; tr.Add(po); } }
             }
             var sel = WSel != null ? C.Team(WSel) : null;
             if (sel == null) return;
@@ -258,7 +258,7 @@ namespace Kickdrive.Ecrans
             {
                 var p = C.Pl(pid); if (p == null) continue;
                 var l = El(ap, "ligne", "tr-ligne");
-                l.Add(new Portrait(p.Nom, sel.Col[0], sel.Col[1], 34));
+                l.Add(new Portrait(p.Nom, sel.Col[0], sel.Col[1], 34, p.Id));
                 var pn = L(l, p.Nom, "gras"); pn.style.marginLeft = 10; pn.style.flexGrow = 1;
                 L(l, Regie.Role(p.Role), "tag", "r-" + p.Role);
             }

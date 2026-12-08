@@ -128,7 +128,7 @@ namespace Kickdrive.Ecrans
             var b = B(sv, "", () => { Sel = p.Id; negId = null; Remplir(); }, "rx-l", "gx-l");
             if (p.Id == Sel) b.AddToClassList("on");
             var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.overflow = Overflow.Hidden;
-            n.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 32));
+            n.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 32, p.Id));
             var nn = El(n, "col"); nn.style.marginLeft = 10;
             var ln = El(nn, "ligne");
             L(ln, p.Nom, "gras");
@@ -226,7 +226,7 @@ namespace Kickdrive.Ecrans
             var c = El(d, "carte", "rx-ap", "rx-neg");
             c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1"));
             var h = El(c, "ligne", "rx-h");
-            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 64));
+            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 64, p.Id));
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.marginLeft = 12;
             L(hn, renew ? T("fen.neg.prol") : T("fen.neg"), "tiny");
             L(hn, p.Nom, "titre-2");
@@ -293,7 +293,7 @@ namespace Kickdrive.Ecrans
             foreach (var s in u.Staff.Scouts.Select(id => S.Staff.Ou(id)).Where(s => s != null))
             {
                 var l = El(r, "ligne", "tr-ligne");
-                l.Add(new Portrait(s.Name, "#2f80ff", "#8fb8ff", 40));
+                l.Add(new Portrait(s.Name, "#2f80ff", "#8fb8ff", 40, s.Id));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
                 L(n, s.Name, "gras"); L(n, T("rec.jugement", ("n", s.Judge)), "tiny");
                 var cles = Carriere.REG.Select(x => x.Cle).ToList(); var noms = Carriere.REG.Select(x => x.Nom).ToList();
@@ -311,7 +311,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(w, "ligne", "tr-ligne");
                 var t = p.Team != null ? C.Team(p.Team) : null;
-                l.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 34));
+                l.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 34, p.Id));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10; n.style.marginRight = 12;
                 L(n, p.Nom, "gras"); n.Add(new Barre(C.Know(p.Id), Dessin.Bleu));
                 var id = p.Id;
@@ -345,7 +345,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(c, "tr-ligne");
                 var n = El(l, "ligne"); n.style.flexGrow = 1;
-                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32)); L(n, p.Nom, "gras").style.marginLeft = 10;
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id)); L(n, p.Nom, "gras").style.marginLeft = 10;
                 n.RegisterCallback<ClickEvent>(_ => { Garage.Sel = p.Id; Regie.Ouvrir("squad"); });
                 var rc = El(l, "ligne"); rc.style.width = 130; RoleTag(rc, u.RoleDe(p.Id) ?? p.Role);
                 L(l, p.Age.ToString(), "petit").style.width = 60;

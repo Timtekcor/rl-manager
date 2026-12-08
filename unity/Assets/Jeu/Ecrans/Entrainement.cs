@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id);
                 var l = El(c, "tr-ligne");
                 var n = El(l, "ligne"); n.style.width = 220;
-                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 34));
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 34, p.Id));
                 var nn = El(n, "col"); nn.style.marginLeft = 10;
                 L(nn, p.Nom, "gras"); L(nn, T("gar.ans", ("n", p.Age)), "tiny");
                 n.RegisterCallback<ClickEvent>(_ => { Garage.Sel = id; Regie.Ouvrir("squad"); });
