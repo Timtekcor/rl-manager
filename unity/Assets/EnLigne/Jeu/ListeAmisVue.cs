@@ -11,8 +11,7 @@ namespace Kickdrive.EnLigne.Jeu
     /// À poser sur le même objet qu'un UIDocument qui affiche UI/ListeAmis.uxml.
     /// Textes en français ici pour le prototype ; à passer dans Langues/fr.json et en.json lors de l'intégration.
     /// </summary>
-    [RequireComponent(typeof(UIDocument))]
-    public sealed class ListeAmisVue : MonoBehaviour
+    public sealed class ListeAmisVue : MonoBehaviour, IOngletSocial
     {
         enum Onglet { Amis, Demandes, Bloques }
 
@@ -27,9 +26,15 @@ namespace Kickdrive.EnLigne.Jeu
 
         ServicesEnLigne S => ServicesEnLigne.Instance;
 
-        void OnEnable()
+        public bool Demo => false;
+        bool _abonne;
+
+        /// <summary>Seul (scène d'essai avec un UIDocument) ou dans l'onglet Social du jeu (Brancher appelé par l'écran à chaque affichage).</summary>
+        void OnEnable() { var doc = GetComponent<UIDocument>(); if (doc != null) Brancher(doc.rootVisualElement); }
+
+        public void Brancher(VisualElement racine)
         {
-            _racine = GetComponent<UIDocument>().rootVisualElement;
+            _racine = racine;
             T(out _colListe, "colonne-liste"); T(out _colConv, "colonne-conversation"); T(out _menu, "menu-ami");
             T(out _rapides, "rapides"); T(out _pastille, "conv-pastille");
             T(out _liste, "liste"); T(out _bulles, "bulles");
@@ -61,10 +66,14 @@ namespace Kickdrive.EnLigne.Jeu
             }
 
             if (S == null) { _etat.text = "Services en ligne absents de la scène."; return; }
-            S.EtatChange += _ => Rafraichir();
-            S.Amis.Change += Rafraichir;
-            S.Chat.ConversationChange += id => { if (id == _amiOuvert) AfficherBulles(); Rafraichir(); };
-            S.Defis.Change += AfficherStatutDefi;
+            if (!_abonne)
+            {
+                _abonne = true;
+                S.EtatChange += _ => Rafraichir();
+                S.Amis.Change += Rafraichir;
+                S.Chat.ConversationChange += id => { if (id == _amiOuvert) AfficherBulles(); Rafraichir(); };
+                S.Defis.Change += AfficherStatutDefi;
+            }
             Rafraichir();
         }
 

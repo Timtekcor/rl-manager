@@ -14,7 +14,7 @@ namespace Kickdrive.EnLigne.Editeur
     /// </summary>
     public static class SceneDemo
     {
-        const string SCENE = "Assets/EnLigne/EnLigneDemo.unity", UXML = "Assets/EnLigne/UI/ListeAmis.uxml",
+        const string SCENE = "Assets/EnLigne/EnLigneDemo.unity", UXML = "Assets/EnLigne/Resources/EnLigne/ListeAmis.uxml",
             PANNEAU = "Assets/Jeu/Ecrans/Kickdrive.PanelSettings.asset", MAT = "Assets/Jeu/Spectacle/Materiaux",
             VOITURE = "Assets/Jeu/Spectacle/Modeles/Voiture.fbx";
 

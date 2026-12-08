@@ -1,0 +1,14 @@
+{
+    "name": "Kickdrive.EnLigne.Social",
+    "rootNamespace": "Kickdrive.EnLigne.Social",
+    "references": [ "Kickdrive.Coeur", "Kickdrive.Ecrans", "Kickdrive.EnLigne.Spectacle", "Kickdrive.EnLigne.Demo" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -12,8 +12,7 @@ namespace Kickdrive.EnLigne.Jeu
     /// Aucun compte, aucune connexion : sert à voir et régler l'interface (UI/ListeAmis.uxml) sans Steam ni UGS.
     /// À poser à la place de ListeAmisVue sur l'objet qui porte l'UIDocument. Ne pas livrer dans le jeu.
     /// </summary>
-    [RequireComponent(typeof(UIDocument))]
-    public sealed class ListeAmisDemo : MonoBehaviour
+    public sealed class ListeAmisDemo : MonoBehaviour, IOngletSocial
     {
         sealed class FauxAmi { public string Id, Pseudo, Activite; public Dispo Dispo; }
         enum Onglet { Amis, Demandes, Bloques }
@@ -54,9 +53,16 @@ namespace Kickdrive.EnLigne.Jeu
         static long Maintenant() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         string NouvelId() => "m" + (++_n);
 
-        void OnEnable()
+        public bool Demo => true;
+        bool _pret;
+
+        /// <summary>Seul (scène de démo avec un UIDocument) ou dans l'onglet Social du jeu (Brancher appelé par l'écran à chaque affichage ;
+        /// les conversations et le défi en cours restent d'un affichage à l'autre).</summary>
+        void OnEnable() { var doc = GetComponent<UIDocument>(); if (doc != null) Brancher(doc.rootVisualElement); }
+
+        public void Brancher(VisualElement racine)
         {
-            _racine = GetComponent<UIDocument>().rootVisualElement;
+            _racine = racine;
             _colListe = Q<VisualElement>("colonne-liste"); _colConv = Q<VisualElement>("colonne-conversation"); _menu = Q<VisualElement>("menu-ami");
             _rapides = Q<VisualElement>("rapides"); _pastille = Q<VisualElement>("conv-pastille");
             _liste = Q<ScrollView>("liste"); _bulles = Q<ScrollView>("bulles");
@@ -79,6 +85,17 @@ namespace Kickdrive.EnLigne.Jeu
             Q<Button>("bouton-defi").clicked += Defier;
             _racine.RegisterCallback<GeometryChangedEvent>(_ => { _etroit = _racine.resolvedStyle.width < 720; Disposer(); });
             foreach (var m in FiltreMessages.MessagesRapides) { var b = new Button(() => Envoyer(m, true)) { text = m }; b.AddToClassList("rapide"); _rapides.Add(b); }
+
+            _moiLbl.text = "Moi#0001";
+            _etat.text = "Démonstration hors ligne (aucune connexion)";
+            if (_pret)
+            {
+                Rafraichir();
+                var a0 = _amis.FirstOrDefault(x => x.Id == _ouvert); _ouvert = null; if (a0 != null) Ouvrir(a0);
+                if (_fenetre != null) _racine.Add(_fenetre);   // défi en cours : la fenêtre du match revient
+                return;
+            }
+            _pret = true;
 
             // conversations de départ
             long t = Maintenant();
