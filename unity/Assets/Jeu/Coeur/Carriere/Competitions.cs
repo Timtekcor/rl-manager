@@ -221,15 +221,43 @@ namespace Kickdrive.Coeur.Carriere
             if (UserMatch() == null) ProgressEvent();
         }
 
-        /// <summary>Série du joueur simulée comme celles de l'ordinateur (RLM.simRest de js/demarrage.js), puis la suite du tournoi.</summary>
-        public void SimRest()
+        /// <summary>Série du joueur simulée comme celles de l'ordinateur (RLM.simRest de js/demarrage.js), puis la suite du tournoi.
+        /// Même suite de tirages que MoteurMatch.SimSeries (PlayGame puis AiAdjust des deux côtés, SeriesAfter), mais on garde chaque manche
+        /// et ses événements pour l'écran « pourquoi on a perdu » (P3). Renvoie null s'il n'y avait pas de série à jouer.</summary>
+        public SerieJouee SimRest()
         {
-            var m = UserMatch(); if (m == null) return;
-            var o = Team(m.A == S.User ? m.B : m.A);
-            var r = M.SimSeries(U(), o, BoFor(S.Event.Br, S.Event.Br.Rounds.Count - 1), new ContexteMatch { Lan = S.Event.Lan });
+            var m = UserMatch(); if (m == null) return null;
+            var u = U(); var o = Team(m.A == S.User ? m.B : m.A);
+            int bo = BoFor(S.Event.Br, S.Event.Br.Rounds.Count - 1), need = (bo + 1) / 2;
+            var ctx = new ContexteMatch { Lan = S.Event.Lan };
+            var r = new SerieJouee { Adv = o, Event = S.Event.Name, Bo = bo, Tac = new Tactique { Style = u.Tac.Style, Kick = u.Tac.Kick, Tempo = u.Tac.Tempo, Press = u.Tac.Press, Boost = u.Tac.Boost, Demo = u.Tac.Demo } };
+            while (r.Wa < need && r.Wb < need)
+            {
+                var g = M.NouvelleManche(u, o, ctx);
+                var evs = new List<Evenement>();
+                while (!g.Done) { var ev = g.Step(); if (ev != null) evs.Add(ev); }
+                M.PostGame(g, ctx);
+                r.Manches.Add(new MancheJouee { G = g, Evs = evs });
+                if (g.Sc[0] > g.Sc[1]) r.Wa++; else r.Wb++;
+                M.AiAdjust(u, g.Sc[0] < g.Sc[1]);
+                M.AiAdjust(o, g.Sc[1] < g.Sc[0]);
+            }
+            M.SeriesAfter(u, o, r.Wa > r.Wb);
             bool uA = m.A == S.User;
             m.Wa = uA ? r.Wa : r.Wb; m.Wb = uA ? r.Wb : r.Wa; m.W = r.Wa > r.Wb ? S.User : o.Id;
             ProgressEvent();
+            return r;
         }
+    }
+
+    /// <summary>Une manche jouée par le joueur : la partie (score, démos, possession, stats) et ses événements dans l'ordre.</summary>
+    public sealed class MancheJouee { public Manche G; public List<Evenement> Evs; }
+
+    /// <summary>La série du joueur telle qu'elle vient d'être simulée (votre équipe est toujours le côté 0).</summary>
+    public sealed class SerieJouee
+    {
+        public Equipe Adv; public string Event; public int Bo, Wa, Wb; public Tactique Tac;
+        public List<MancheJouee> Manches = new List<MancheJouee>();
+        public bool Gagne => Wa > Wb;
     }
 }

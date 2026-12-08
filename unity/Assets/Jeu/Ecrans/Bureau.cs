@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
         void Go(VisualElement p, string texte)
         {
             var j = Jeu.I;
-            var b = B(p, texte + "  →", () => { j.Avancer(); j.Afficher(new Bureau(), false); }, "go", "b-go");
+            var b = B(p, texte + "  →", () => j.AvancerPuis(() => new Bureau()), "go", "b-go");
             b.schedule.Execute(() => b.Focus()).StartingIn(50);
         }
 
