@@ -41,6 +41,8 @@ namespace Kickdrive.Ecrans
             else if (Vue == "resultats") Resultats(ec, S);
             else if (Vue == "monde") Monde(ec, C, u);
             else Tournoi(ec, C, u);
+            // sans souris : on commence sur le sous-onglet actif (gauche/droite pour changer de vue, #385)
+            racine.schedule.Execute(() => NavManette.SousOngletActif(racine)?.Focus()).StartingIn(50);
             Regie.Cascade(racine);
             return racine;
         }

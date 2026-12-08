@@ -54,7 +54,13 @@ namespace Kickdrive.Ecrans
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
-            if (Vue == "list") { Liste(ec, C, u, ps); Regie.Cascade(racine); return racine; }
+            if (Vue == "list")
+            {
+                Liste(ec, C, u, ps);
+                // sans souris : on commence sur le sous-onglet actif (Liste), les lignes du tableau sont en dessous (#385)
+                racine.schedule.Execute(() => NavManette.SousOngletActif(racine)?.Focus()).StartingIn(50);
+                Regie.Cascade(racine); return racine;
+            }
 
             var gx = El(ec, "gx");
             // liste
@@ -94,8 +100,9 @@ namespace Kickdrive.Ecrans
             NavManette.Liste(racine, d =>
             {
                 var l = st.Concat(banc).Select(p => p.Id).ToList(); int i = l.IndexOf(Sel);
-                Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
-                j.Afficher(new Garage(), false);
+                var n = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
+                if (n == Sel) return false;
+                Sel = n; j.Afficher(new Garage(), false); return true;
             });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             Regie.Cascade(racine);

@@ -181,6 +181,9 @@ namespace Kickdrive.Ecrans
             var champ = new TextField { value = nom, maxLength = 28 }; champ.AddToClassList("champ"); champ.textEdition.placeholder = T("u.crea.garder", ("n", sel.Name)); p.Add(champ);
             champ.RegisterValueChangedCallback(e => nom = e.newValue);
             Nav(p, 1, 3, T("u.crea.president"));
+            // sans souris : haut dans le champ du nom remonte au club choisi (#385)
+            var choisi = grille.Query<Button>(className: "on").First() ?? grille.Query<Button>().First();
+            NavManette.SortieChamp(champ, null, choisi);
         }
 
         void Etape3(VisualElement p, Equipe t)

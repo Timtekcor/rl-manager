@@ -35,6 +35,10 @@ Demande de Tim : faire jouer la carrière par 5 profils de testeurs simulés ava
 
 Compilation sans erreur. **manette, anglophone et débutant : saison complète, code de sortie 0, 0 erreur du jeu** ; la saison se joue entièrement à la manette (73 actions, 0 souris). La création de carrière, le Garage (vue fiches), le Recrutement et les Messages sont maintenant utilisables sans souris. Restent 3 sous-onglets où le focus ne va pas (ticket #385, toujours ouvert) : **Garage › Liste** (nouvelle vue de #383), **Recrutement › Suivis** et **Compétition › Classement**. Le nom du manager ne peut pas se taper à la manette (pas de clavier à l'écran) : pas bloquant, « Manager » par défaut. Les profils gestion et fan de RL et l'autopilote d'origine n'ont pas été relancés jusqu'au bout.
 
+### Les 3 sous-onglets restants (PR suivante, #385)
+
+Gauche/droite sur un sous-onglet passent au voisin du même sélecteur (`NavManette.Segments`, branché par `Regie.Entete` sur chaque rubrique) ; depuis la page du Garage ou du Recrutement, gauche/droite mènent au sous-onglet actif ; la Compétition et la vue Liste du Garage s'ouvrent avec le focus sur le sous-onglet actif.
+
 ### Déjà en tickets, portés par un autre fil
 
 - #370 : textes écrits par le cœur restés en français dans le jeu en anglais (objectifs du propriétaire, messages, conseils, rôles et attributs).

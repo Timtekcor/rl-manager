@@ -67,10 +67,11 @@ namespace Kickdrive.Ecrans
                 // haut/bas (flèches ou croix) quand la page a le focus : joueur précédent/suivant ; gauche/droite : vers les boutons
                 NavManette.Liste(racine, d =>
                 {
-                    var l = Liste(C).Select(p => p.Id).ToList(); if (l.Count == 0) return;
+                    var l = Liste(C).Select(p => p.Id).ToList(); if (l.Count == 0) return false;
                     int i = l.IndexOf(Sel);
-                    Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
-                    negId = null; Remplir();
+                    var n = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
+                    if (n == Sel) return false;
+                    Sel = n; negId = null; Remplir(); return true;
                 });
             }
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
