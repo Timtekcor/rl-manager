@@ -91,10 +91,11 @@ namespace Kickdrive.Ecrans
             // haut/bas (flèches ou croix) quand la page a le focus : message précédent/suivant ; gauche/droite : vers les boutons
             NavManette.Liste(racine, d =>
             {
-                var l = Liste(S); if (l.Count == 0) return;
+                var l = Liste(S); if (l.Count == 0) return false;
                 int i = l.FindIndex(x => x.Id == Sel);
-                Ouvrir(S, l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))].Id);
-                j.Afficher(new Messages(), false);
+                var n = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))].Id;
+                if (n == Sel) return false;
+                Ouvrir(S, n); j.Afficher(new Messages(), false); return true;
             });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             return racine;

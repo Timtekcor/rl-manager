@@ -14,19 +14,31 @@ namespace Kickdrive.Ecrans
         /// <summary>
         /// Écran à liste : quand la racine a le focus, haut/bas (flèches ou croix) choisissent la ligne précédente ou suivante,
         /// gauche/droite entrent dans l'écran (premier bouton de la page) pour atteindre ses boutons.
+        /// bouger rend false au bout de la liste : la flèche entre alors aussi dans l'écran, au lieu de ne rien faire (#385).
         /// </summary>
-        public static void Liste(VisualElement racine, Action<int> bouger)
+        public static void Liste(VisualElement racine, Func<int, bool> bouger)
         {
+            // depuis un bouton de la page, la navigation d'UI Toolkit choisissait parfois la racine elle-même (elle peut prendre le focus et couvre
+            // tout l'écran) : on choisit nous-mêmes le bouton le plus proche dans la direction, jamais la racine (#385)
+            racine.RegisterCallback<NavigationMoveEvent>(e =>
+            {
+                if (e.target == racine || e.isPropagationStopped || !(e.target is VisualElement de) || de is TextField || de.GetFirstAncestorOfType<TextField>() != null) return;
+                var b = Voisin(racine, de, e.direction);
+                if (b == null) return;
+                e.StopPropagation(); racine.focusController?.IgnoreEvent(e);
+                b.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(b);
+                b.Focus();
+            }, TrickleDown.TrickleDown);
             racine.RegisterCallback<NavigationMoveEvent>(e =>
             {
                 if (e.target != racine) return;
                 var d = e.direction;
-                if (d == NavigationMoveEvent.Direction.Up || d == NavigationMoveEvent.Direction.Down)
+                bool vert = d == NavigationMoveEvent.Direction.Up || d == NavigationMoveEvent.Direction.Down;
+                if (vert && bouger(d == NavigationMoveEvent.Direction.Up ? -1 : 1))
                 {
                     e.StopPropagation(); racine.focusController?.IgnoreEvent(e);
-                    bouger(d == NavigationMoveEvent.Direction.Up ? -1 : 1);
                 }
-                else if (d == NavigationMoveEvent.Direction.Left || d == NavigationMoveEvent.Direction.Right)
+                else if (vert || d == NavigationMoveEvent.Direction.Left || d == NavigationMoveEvent.Direction.Right)
                 {
                     var b = PremierBouton(racine);
                     if (b == null) return;
@@ -64,26 +76,51 @@ namespace Kickdrive.Ecrans
             return seg?.Query<Button>().ToList().FirstOrDefault(b => b.ClassListContains("on")) ?? seg?.Query<Button>().First();
         }
 
-        /// <summary>Champ de texte : bas (flèche ou croix) en sort vers le bouton donné, au lieu de rester bloqué dans le champ.</summary>
-        public static void SortieChamp(TextField champ, VisualElement bas)
+        /// <summary>Champ de texte : bas (flèche ou croix) en sort vers le bouton donné, haut vers celui du dessus s'il y en a un, au lieu de rester bloqué dans le champ.</summary>
+        public static void SortieChamp(TextField champ, VisualElement bas, VisualElement haut = null)
         {
             champ.RegisterCallback<NavigationMoveEvent>(e =>
             {
-                if (e.direction != NavigationMoveEvent.Direction.Down || bas == null) return;
+                var vers = e.direction == NavigationMoveEvent.Direction.Down ? bas : e.direction == NavigationMoveEvent.Direction.Up ? haut : null;
+                if (vers == null) return;
                 e.StopPropagation(); champ.focusController?.IgnoreEvent(e);
-                bas.Focus();
+                vers.Focus();
             }, TrickleDown.TrickleDown);
         }
 
         /// <summary>Donne le focus après l'arrivée à l'écran (Focus() avant que l'élément soit affiché ne fait rien).</summary>
         public static void FocusDiffere(VisualElement e, long ms = 50) => e.schedule.Execute(() => e.Focus()).StartingIn(ms);
 
+        /// <summary>Le bouton visible le plus proche de « de » dans la direction donnée (écart sur l'axe + 2 × décalage sur l'autre axe), ou null.</summary>
+        static Button Voisin(VisualElement racine, VisualElement de, NavigationMoveEvent.Direction d)
+        {
+            var c = de.worldBound.center; Button mieux = null; float best = float.MaxValue;
+            foreach (var b in racine.Query<Button>().ToList())
+            {
+                if (b == de || !b.enabledInHierarchy || !b.canGrabFocus || b.resolvedStyle.display == DisplayStyle.None || b.worldBound.width <= 0) continue;
+                var sv = b.GetFirstAncestorOfType<ScrollView>();
+                if (sv != null && sv != de.GetFirstAncestorOfType<ScrollView>() && !sv.worldBound.Overlaps(b.worldBound)) continue; // caché dans une autre liste
+                var v = b.worldBound.center - c;
+                float av, at;
+                if (d == NavigationMoveEvent.Direction.Up) { av = -v.y; at = v.x; }
+                else if (d == NavigationMoveEvent.Direction.Down) { av = v.y; at = v.x; }
+                else if (d == NavigationMoveEvent.Direction.Left) { av = -v.x; at = v.y; }
+                else if (d == NavigationMoveEvent.Direction.Right) { av = v.x; at = v.y; }
+                else return null;
+                if (av < 4) continue;
+                float score = av + 2 * Math.Abs(at);
+                if (score < best) { best = score; mieux = b; }
+            }
+            return mieux;
+        }
+
         static Button PremierBouton(VisualElement racine)
         {
             // d'abord le sous-onglet actif : gauche/droite y changent de vue (Segments)
             var so = SousOngletActif(racine);
             if (so != null && so.enabledInHierarchy && so.canGrabFocus) return so;
-            var page = racine.Query<ScrollView>().First() ?? racine;
+            // puis le premier bouton de la page sous l'en-tête (Messages : « Tout marquer lu » ou les filtres, d'où haut mène à l'en-tête)
+            var page = racine.Query(className: "ecran").First() ?? racine.Query<ScrollView>().First() ?? racine;
             return page.Query<Button>().ToList().FirstOrDefault(b => b.enabledInHierarchy && b.canGrabFocus && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 0);
         }
     }

@@ -100,8 +100,9 @@ namespace Kickdrive.Ecrans
             NavManette.Liste(racine, d =>
             {
                 var l = st.Concat(banc).Select(p => p.Id).ToList(); int i = l.IndexOf(Sel);
-                Sel = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
-                j.Afficher(new Garage(), false);
+                var n = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
+                if (n == Sel) return false;
+                Sel = n; j.Afficher(new Garage(), false); return true;
             });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
             Regie.Cascade(racine);
