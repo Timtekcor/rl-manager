@@ -131,6 +131,8 @@ namespace Kickdrive.Ecrans
 
         public void Afficher(Ecran e, bool animer = true)
         {
+            // carrière sans club (licencié, contrat fini, départ) : les écrans du club laissent la place aux offres
+            if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation)) e = new SansClub();
             courant = e;
             Regie.Actif = null;
             scene.Clear();
@@ -216,6 +218,19 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Messages());
+            }
+            else if (ecran == "staff")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Encadrement());
+            }
+            else if (ecran == "chomage")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                C.S.Fired = true; C.Licencie();
+                Afficher(new Bureau());
             }
             else if (ecran == "reglages")
             {
