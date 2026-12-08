@@ -2,7 +2,7 @@
 
 Validé le 7 décembre 2026 par Claude, sur délégation de Tim (« valide toi-même chaque étape, sans risque juridique »). Base : `docs/CONCEPT.md` (décisions validées), `docs/GDD.md`, `docs/JURIDIQUE.md`.
 
-**C'est une liste fermée.** Rien n'entre dans la 1.0 s'il n'est pas ici. Une nouvelle idée va dans un ticket `idée` ; pour l'ajouter au périmètre, Tim l'écrit dans ce document (avec ce qu'on retire en échange si le planning ne tient plus).
+**C'est une liste fermée.** Agrandie le 9 déc. 2026 par Tim (plan « triple A », P11 à P27). Rien n'entre dans la 1.0 s'il n'est pas ici. Une nouvelle idée va dans un ticket `idée` ; pour l'ajouter au périmètre, Tim l'écrit dans ce document (avec ce qu'on retire en échange si le planning ne tient plus).
 
 ## Décisions de concept validées
 
@@ -46,6 +46,30 @@ Validé le 7 décembre 2026 par Claude, sur délégation de Tim (« valide toi-m
 | P9 | #267, #310 · **Tests de carrière** (#267) et suivi des bugs | Qualité | tests |
 | P10 | #358 · **Onglet Social de la carrière** : liste d'amis, bulles de discussion, défis en direct entre amis (PR #393). Ajouté par Tim le 8 déc. 2026. Avant la sortie : comptes Steam seulement, le serveur fait foi (#358), accord du joueur avant toute connexion (`docs/JURIDIQUE.md` J7), démo hors ligne sans faux amis présentés comme réels | Demande de Charlo, décision de Tim | écrans, en ligne |
 
+### Plan « triple A » (ajouté par Tim le 9 déc. 2026, lots dans l'ordre)
+
+Chaque ligne sert un des 5 piliers : 1 des joueurs qui ont une vie, 2 la scène e-sport vivante, 3 le match où tes décisions se voient, 4 une dynastie sur 10 saisons, 5 fait pour être partagé.
+
+| # | Lot | Sujet | Ce que le joueur vit | Pilier |
+|---|---|---|---|---|
+| P11 | A | **Personnalités et discussions** | Caractère (ambition, ego, loyauté, sang-froid) ; convoquer, féliciter, recadrer, promettre du temps de jeu ; le joueur s'en souvient | 1 |
+| P12 | A | **Presse et fil social inventé** | Conférences avant/après les grands matchs, réactions des fans, rumeurs, articles sur mes résultats | 2 |
+| P13 | A | **Mercato d'intersaison** | Rumeurs, agents, contre-offres, clauses libératoires, joueur qui demande à partir, annonce officielle en image | 2 |
+| P14 | A | **Saison e-sport complète** | Splits, qualifs régionales, Majors en LAN avec public, Mondial, trophées de fin de saison (MVP, révélation, top 10 mondial) | 2 |
+| P15 | B | **Direct interactif** | Temps morts, « moment clé » qui demande une décision quand l'élan bascule, consigne à un joueur ; vitesse « moments clés » et simulation instantanée | 3 |
+| P16 | B | **Diffusion de niveau pro** | Entrée des équipes, duo de casters, ralenti de chaque but sous 3 angles, homme du match, stats façon télé | 3 |
+| P17 | B | **Analyse d'avant et d'après match** | Rapport sur le style adverse, cartes de chaleur, boost, rotations (prolonge P3) | 3 |
+| P18 | C | **Formation et détection** | Équipe académie, détection dans un classement amateur inventé, pépites à potentiel caché | 4 |
+| P19 | C | **Carrière du manager** | Réputation, offres d'autres clubs, démission, sélection nationale (Coupe des nations), palmarès | 4 |
+| P20 | C | **Le club qui grandit** | Sponsors inventés à négocier, créateurs de contenu et streaming, base de fans, maison d'équipe (zone `majeur` pour l'économie) | 4 |
+| P21 | C | **Histoire et légendes** | Records, Hall of Fame, retraites, anciens joueurs devenus staff, archives des saisons | 4 |
+| P22 | D | **Défis et scénarios** | 8 scénarios écrits, graine partageable, défi de la semaine calculé hors ligne | 5 |
+| P23 | D | **Images et clips à partager** | Carte de fin de saison, clip GIF/MP4 d'un but, capture en un bouton ; fichiers locaux, rien n'est envoyé en ligne | 5 |
+| P24 | D | **Éditeur de monde et Steam Workshop** | Créer/modifier clubs, joueurs, livrées et les partager ; aucun vrai nom livré par le jeu ; avis juridique avant d'ouvrir le Workshop (décision de Tim) | 5 |
+| P25 | B→D | **Graphismes du match** | 6 voitures inventées finies, 3 arènes (Major, studio, Mondial), public animé, effets de but et de boost ; 60 images/s en qualité Moyen | 3 |
+| P26 | A→D | **Interface** | Visages et logos partout, un écran = une question, animations 150–250 ms, sons d'interface, mises en scène (signature, trophée, fin de saison) | tous |
+| P27 | A→D | **Jouabilité** | Une semaine en moins de 2 min, « continuer » jusqu'à la prochaine vraie décision, tutoriel en jouant, difficulté au départ, manette complète, anglais, accessibilité | tous |
+
 ## Hors de la 1.0
 
 | Sujet | Devient | Raison |
@@ -54,5 +78,6 @@ Validé le 7 décembre 2026 par Claude, sur délégation de Tim (« valide toi-m
 | Carte des lieux du Base Camp (PR #294) | Fermée ou reprise dans P5 | Fonctionnalité nouvelle d'un système fusionné |
 | Import d'un fichier d'effectifs réels | `idée`, avis juridique d'abord | Risque juridique |
 | Voix anglaises, consoles, mobile, Unity | Après la sortie, ou jamais | Hors plateforme et budget |
-| Burn-out, relations entre coéquipiers, méta qui change chaque saison, agents | `idée` pour une mise à jour | Profondeur à ajouter une fois la base finie |
+| Burn-out, méta qui change chaque saison | `idée` pour une mise à jour | Relations entre coéquipiers et agents sont entrés au périmètre (P11, P13) |
+| Intégration Twitch (le chat vote les décisions), consoles | `idée` après la 1.0 | Demande un service en ligne et l'accord J7 |
 | Achats en argent réel, packs payants | **Jamais** | `docs/JURIDIQUE.md` J8 |
