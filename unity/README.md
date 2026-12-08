@@ -1,6 +1,6 @@
 # Kickdrive Manager · version Unity
 
-Le jeu porté sur Unity selon `docs/MIGRATION-UNITY.md`. La version navigateur (dossiers `js/`, `css/`, `index.html` à la racine) est la **référence figée** : la version Unity doit donner les mêmes résultats avec la même graine.
+Le jeu porté sur Unity selon `docs/MIGRATION-UNITY.md`. Depuis le 9 déc. 2026, la version Unity est la **référence** du jeu et peut évoluer (plan « triple A ») ; la version navigateur (dossiers `js/`, `css/`, `index.html` à la racine) est figée. Le garde-fou d'équilibrage est `SaisonBornesTests`.
 
 ## Déjà là (étape U0)
 
