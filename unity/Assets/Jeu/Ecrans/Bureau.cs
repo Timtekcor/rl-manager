@@ -256,7 +256,7 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
                 var e = El(c, "b-joueur");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
-                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 44));
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 44, p.Id));
                 var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
                 L(n, p.Nom, "gras");
                 L(n, Regie.Role(r), "tiny");

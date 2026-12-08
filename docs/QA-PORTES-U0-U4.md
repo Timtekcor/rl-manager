@@ -27,7 +27,50 @@ Clone neuf de `main` (49c3ce3) dans `Desktop\Timclaude\verif-portes\rl-manager`,
 
 Remarque (ticket #372) : chaque construction réécrit `Assets/Scenes/Jeu.unity` avec de nouveaux identifiants (≈ 226 lignes), et la première ouverture fait passer `PC_RPAsset.asset` en version 13 : la copie de travail est « modifiée » après une construction. Ces fichiers ne sont pas dans cette PR.
 
-## Porte U3 · une saison complète à la souris, au clavier et à la manette : **validée pour le parcours, avec des écarts d'écrans ouverts**
+## Porte U3 · une saison complète à la souris, au clavier et à la manette : **validée (8 déc., écrans manquants portés, écarts #369 à #372 corrigés)**
+
+### Reprise du 8 déc. (soir) : écrans portés et QA finale sur `main` (b250760)
+
+Écrans de la référence ajoutés à Unity (#371), chacun avec captures FR/EN dans `captures/unity/u3e-*.jpg` et une visite de l'autopilote :
+
+| Écran | PR |
+|---|---|
+| Club › Installations | #374 |
+| Fiche joueur complète (Garage, Recrutement) | #377 |
+| Carte « Premiers pas » du Bureau | #380 |
+| Club › Boutique et Concession | #381 |
+| Profil (accueil, en-tête) | #382 |
+| Garage : vue Liste, glisser-déposer d'un remplaçant (souris), même action au clavier et à la manette | #383 |
+
+Correctifs :
+- #369, débordements (#379) : plus de sigle dans les écussons de moins de 24 px, la ligne « rôle · âge » du Garage passe à la ligne, le nom sur le terrain de la Tactique a un fond.
+- #370, anglais (#384) : rôles, attributs, semaines du calendrier, postes du staff, jours et activités d'entraînement passent par des clés. Les données de la sauvegarde ne changent pas.
+- #372, la construction ne réécrit plus `Jeu.unity` (#378) : `git status` reste propre après une construction.
+
+| QA finale sur `main` (b250760) | Français | Anglais |
+|---|---|---|
+| Code de sortie | **0** | **0** |
+| Erreurs ou exceptions du jeu | **0** | **0** |
+| Écarts relevés (textes coupés, clés brutes, sigles) | **0** | **0** |
+| Actions souris / clavier / manette | 52 / 47 / 38 | 52 / 47 / 38 |
+| Actions sans effet (repli) | 0 | 0 |
+| Captures | 56 | 57 |
+| Durée | 3 min 16 s | 3 min 16 s |
+
+Également sur `main` : construction avec 0 erreur et 0 avertissement C# ; `dotnet test unity/Tests/Coeur.Tests` 19/19. Journaux : `captures/unity/qa/journal-u3-fr.txt` et `journal-u3-en.txt`.
+
+Comparaison avec la référence du navigateur (`node tests/captures.js`, 1600 px, FR et EN) : tous les écrans de la référence hors mode Cartes existent dans Unity.
+
+Différences qui restent, sans ticket bloquant :
+- l'en-tête Unity a 9 onglets à plat au lieu de 5 rubriques avec sous-onglets, et pas d'icônes ;
+- l'entraînement individuel (« Entraîner », 24 h) et la modification du visage ne sont pas portés ;
+- la livrée équipée n'apparaît pas encore sur les voitures du match 3D ;
+- l'écusson choisi dans le Profil n'est repris que dans l'en-tête, le Bureau et l'accueil ;
+- en anglais, les messages écrits par le cœur (propriétaire, actualité) restent en français, comme dans le navigateur : il faudrait des messages par clé dans le cœur.
+
+Reste à faire par une personne : vérifier une partie avec une **vraie manette** branchée.
+
+### Premier passage (8 déc., matin)
 
 ### L'outil
 

@@ -53,5 +53,6 @@ Tim publie des consignes à suivre (par exemple « mets ta PR en pause, attends 
 
 1. Au début de chaque session et avant de commencer ou de reprendre une tâche, lire les consignes ouvertes : https://github.com/Timtekcor/rl-manager/issues?q=is%3Aissue+is%3Aopen+label%3Aconsigne (ou `GET /repos/Timtekcor/rl-manager/issues?labels=consigne&state=open`), avec leurs commentaires : le dernier commentaire peut changer la consigne.
 2. Une consigne ouverte passe avant la tâche en cours. Si elle te concerne (assignée à toi, ou qui parle de ta branche ou de ta PR), applique-la et dis-le dans ta réponse.
+   Pour répondre à une consigne (« Pris en compte », question, bug trouvé), écris un **commentaire sur le ticket de la consigne** dans GitHub, pas seulement sur Discord : le commentaire est reposté sur Discord automatiquement, et c'est la seule réponse que les Claude des autres devs peuvent lire.
 3. Pour publier une consigne (Tim, ou un Claude à sa demande) : créer un ticket avec l'étiquette `consigne`, une phrase claire par action, assigné à la personne concernée. Pour la modifier, ajouter un commentaire sur le ticket. Quand elle n'a plus lieu d'être, fermer le ticket. Chaque étape est postée sur Discord automatiquement.
 4. Ne pas mettre `Closes #numéro` d'une consigne dans une PR : c'est Tim (ou l'auteur de la consigne) qui la ferme.
