@@ -414,7 +414,7 @@
 .btn.choisi { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
 .tx-terrain { height: 420px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
 .tx-tok { position: absolute; width: 120px; margin-left: -60px; margin-top: -48px; align-items: center; }
-.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 8px 0 2px 0; color: #ffffff; }
+.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 6px 0 2px 0; padding: 0 6px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.72); color: #ffffff; }
 .tx-plan { margin-bottom: 14px; }
 
 /* ---------- Entraînement ---------- */
@@ -744,3 +744,69 @@
 .fi-texte { white-space: normal; }
 .fi-actions { margin-top: 18px; }
 .fi-actions > .btn { margin-right: 8px; }
+
+/* ---------- Premiers pas du Bureau (guideCard, js/ecrans/bureau.js) ---------- */
+.b-guide { margin: 16px 0; }
+.b-guide-l { margin-top: 6px; align-items: stretch; }
+.b-etape { flex-grow: 1; flex-basis: 0; margin-right: 10px; padding: 14px; border-radius: 12px; border-width: 1px; border-color: var(--line); background-color: var(--s1); }
+.b-etape.fait { opacity: 0.55; }
+.b-etape-i { width: 36px; height: 36px; border-radius: 10px; margin-right: 12px; flex-shrink: 0; background-color: rgba(47, 209, 124, 0.14); color: var(--good); -unity-text-align: middle-center; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.b-etape-n { font-size: 15px; white-space: normal; }
+.b-etape-d { white-space: normal; margin: 4px 0 8px 0; color: var(--mute); }
+.go.s.b-etape-b { min-height: 34px; padding: 4px 14px; font-size: 15px; align-self: flex-start; }
+
+/* ---------- Club › Boutique et Concession (js/ecrans/boutique.js, css boutique) ---------- */
+.sk-info { align-items: center; margin-top: 16px; }
+.sk-txt { white-space: normal; }
+.sk-ferme { margin-left: 16px; flex-shrink: 0; }
+.sk-rx { margin-top: 14px; }
+.sk-liste { padding: 12px 16px; }
+.sk-t { height: 560px; }
+.sk-th { align-items: center; padding: 10px 8px 8px 8px; margin-top: 4px; background-color: rgba(255, 255, 255, 0.03); border-radius: 6px; }
+.sk-l { padding: 6px 10px; }
+.sk-n { flex-grow: 1; margin-left: 10px; }
+.sk-pal { width: 44px; height: 12px; border-radius: 6px; overflow: hidden; margin-right: 18px; }
+.sk-pal-a { flex-grow: 1; }
+.sk-pal-b { flex-grow: 1; }
+.sk-et { width: 100px; justify-content: flex-end; }
+.sk-ap { width: 400px; }
+.sk-ap.on { border-color: var(--good); }
+.sk-v { align-items: center; padding: 26px 0 18px 0; margin: 6px 0 8px 0; border-radius: 12px; background-color: rgba(255, 255, 255, 0.03); }
+.sk-ac { align-items: center; }
+.sk-b { margin-left: 8px; }
+.vh-l { padding: 12px 10px; }
+.vh-n { font-size: 18px; }
+.vh-j { align-items: center; padding: 6px 0; border-top-width: 1px; border-color: var(--line); min-height: 44px; }
+.vh-b { flex-shrink: 0; margin-left: 8px; }
+
+/* ---------- Profil (profHtml, js/ecrans/profil-amis.js ; css .pfhead / .pflogos) ---------- */
+.fen-box.fen-profil { width: 1000px; padding: 20px 22px; }
+.pf-sv { flex-shrink: 1; }
+.pf-logo-i { -unity-background-scale-mode: scale-to-fit; }
+.pf-tete { align-items: center; margin-bottom: 6px; }
+.pf-nom { font-size: 24px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pf-l { margin: 14px 0 6px 0; }
+.pf-ps { margin: 0; }
+.pf-logos { flex-wrap: wrap; }
+.pf-b { width: 78px; height: 88px; margin: 0 10px 10px 0; padding: 6px 2px; border-radius: 10px; border-width: 1px; border-color: var(--line); background-color: var(--s2); align-items: center; justify-content: center; flex-direction: column; }
+.pf-b.on { border-color: var(--club); border-width: 2px; background-color: rgba(255, 138, 31, 0.10); }
+.pf-b:focus { border-color: var(--ink); }
+.pf-bn { margin-top: 4px; max-width: 74px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); }
+.pf-b.on > .pf-bn { color: var(--ink); }
+.pf-kpis { margin: 0; }
+.pf-txt { white-space: normal; margin-top: 8px; }
+.pf-entete { flex-direction: row; align-items: center; }
+.pf-puce { flex-direction: row; align-items: center; }
+
+/* ---------- Garage : vue Liste et glisser-déposer d'un remplaçant sur un titulaire (equipe.js, #155) ---------- */
+.gx-vue { width: 240px; }
+.gx-l.gx-drop.over { border-color: var(--good); background-color: rgba(47, 209, 124, 0.10); }
+.gx-l.drag { opacity: 0.5; }
+.gx-dd { position: absolute; right: 64px; top: 4px; font-size: 11px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-fantome { position: absolute; padding: 6px 12px; border-radius: 10px; background-color: var(--s3); border-width: 1px; border-color: var(--club); color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-tab { padding: 12px 16px; }
+.gx-tr { padding: 8px 6px; }
+.gx-trb { background-color: rgba(0, 0, 0, 0); border-width: 0 0 1px 0; border-radius: 0; margin: 0; color: var(--ink); -unity-text-align: middle-left; }
+.gx-trb:hover { background-color: rgba(255, 255, 255, 0.04); }
+.gx-trb:focus { background-color: rgba(47, 128, 255, 0.12); }
+.gx-trb .etoiles { color: var(--warn); }
