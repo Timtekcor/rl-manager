@@ -231,7 +231,10 @@ namespace Kickdrive.Ecrans
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
+                // -trn encours|choix : un entraînement individuel lancé, et la fenêtre du choix de la stat ouverte
+                if (Arg("-trn") is string tr) { var u = C.U(); C.TrnStart(C.Pl(u.Starters[0]), "off"); }
                 Afficher(new Entrainement());
+                if (Arg("-trn") == "choix") { var u = C.U(); Entrainement.Choisir(C, u, C.Pl(u.Starters[1])); }
             }
             else if (ecran == "recrutement")
             {

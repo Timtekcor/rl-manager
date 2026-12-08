@@ -106,7 +106,7 @@ namespace Kickdrive.Ecrans
             var c = El(col, "carte");
             Regie.Titre(c, T("trn.obj"));
             var tete = El(c, "tr-ligne", "tr-tete");
-            foreach (var (t, w) in new[] { (T("trn.c.joueur"), 220), (T("trn.c.focus"), 230), (T("bur.fraicheur"), 170), (T("bur.moral"), 70), (T("trn.c.note"), 70), (T("bur.amelioration"), 0) })
+            foreach (var (t, w) in new[] { (T("trn.c.joueur"), 220), (T("trn.c.focus"), 230), (T("bur.fraicheur"), 170), (T("bur.moral"), 70), (T("trn.c.note"), 70), (T("onglet.train"), 150), (T("bur.amelioration"), 0) })
             {
                 var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
             }
@@ -141,8 +141,75 @@ namespace Kickdrive.Ecrans
                 pv.tooltip = T("trn.prevue");
                 var mo = L(l, Math.Round(p.Mor).ToString(), "gx-v", "petit-v"); mo.style.width = 70;
                 var no = El(l, "ligne"); no.style.width = 70; Note(no, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                var tr = El(l, "ligne"); tr.style.width = 150; Cellule(tr, C, u, p);
                 Amelioration(El(l, "ligne"), C, u, p);
             }
+        }
+
+        /* ---------- entraînement individuel (trnCell, trnModal, trnGo de js/ecrans/equipe.js ; règles dans le cœur, TrnStart et TrnFin) ---------- */
+        /// <summary>trnReste : « 23 h 05 » ou « 12 min ».</summary>
+        public static string Reste(Carriere C, (string k, double t) e)
+        {
+            int m = (int)Math.Max(0, Math.Ceiling(C.TrnReste(e) / 6e4));
+            return m >= 60 ? $"{m / 60} h {m % 60:00}" : $"{m} min";
+        }
+
+        static void Cellule(VisualElement l, Carriere C, Equipe u, Joueur p)
+        {
+            var e = C.TrnOf(p);
+            if (e != null)
+            {
+                var t = L(l, T("u.st3." + e.Value.k) + " · " + Reste(C, e.Value), "tag");
+                t.tooltip = T("trn.findans", ("t", Reste(C, e.Value))); return;
+            }
+            var b = B(l, T("trn.entrainer"), () => Choisir(C, u, p), "btn", "g", "s", "trn-b");
+            if (p.Fat > Carriere.TRN_MAX) { b.SetEnabled(false); b.tooltip = T("trn.tropfatigue"); }
+        }
+
+        /// <summary>trnModal : choix de la stat à travailler.</summary>
+        internal static void Choisir(Carriere C, Equipe u, Joueur p)
+        {
+            var box = Fenetre.Ouvrir(null, "in-box");
+            var h = El(box, "ligne");
+            h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 72, p.Id));
+            var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.marginLeft = 14;
+            L(hn, T("trn.cible"), "tiny"); L(hn, p.Nom, "titre-2");
+            B(h, T("bur.fermer"), Fenetre.Fermer, "btn", "g", "s");
+            var d = L(box, T("trn.modal.d", ("f", C.TrnFat()), ("a", Math.Round(100 - p.Fat)), ("g", Carriere.TRN_GAIN)), "mute");
+            d.style.marginTop = 14; d.style.whiteSpace = WhiteSpace.Normal;
+            var v = Carriere.Stats3(p, u.RoleDe(p.Id));
+            var r = El(box, "ligne", "trn3");
+            for (int i = 0; i < Carriere.STATS.Length; i++)
+            {
+                var k = Carriere.STATS[i].k;
+                var b = B(r, "", () => Lancer(C, u, p, k), "btn", "g", "trnb");
+                b.style.borderLeftColor = FicheJoueur.STATS[i].c;
+                L(b, T("u.st3." + k), "gras"); L(b, $"{v[i]} → {Math.Min(99, v[i] + Carriere.TRN_GAIN)}", "gx-v");
+            }
+            NavManette.FocusDiffere(r.Q<Button>());
+        }
+
+        /// <summary>trnGo</summary>
+        static void Lancer(Carriere C, Equipe u, Joueur p, string k)
+        {
+            var j = Jeu.I;
+            if (p.Team != C.S.User) return;
+            if (C.TrnOf(p) != null) { j.Toast(T("trn.deja", ("j", p.Nom))); return; }
+            if (p.Fat > Carriere.TRN_MAX) { j.Toast(T("trn.fatigue", ("j", p.Nom))); return; }
+            if (!C.TrnStart(p, k)) return;
+            Fenetre.Fermer(); j.Sauver(); j.Afficher(new Entrainement(), false);
+            j.Toast(T("trn.commence", ("j", p.Nom), ("n", T("u.st3." + k)), ("f", C.TrnFat())));
+        }
+
+        /// <summary>Fin des entraînements de plus de 24 h (render() de js/ecrans/base.js) : message, sauvegarde et toast. Appelé par l'en-tête de la Régie.</summary>
+        public static void Finir(Carriere C)
+        {
+            var f = C.TrnFin();
+            if (f.Count == 0) return;
+            foreach (var (p, k) in f)
+                C.NewsAdd(T("u.trn.fin.t", ("j", p.Nom)), T("u.trn.fin.d", ("j", p.Nom), ("n", T("u.st3." + k)), ("g", Carriere.TRN_GAIN)));
+            Jeu.I.Sauver();
+            Jeu.I.Toast(f.Count > 1 ? T("u.trn.fin.n", ("n", f.Count)) : T("u.trn.fin.1", ("j", f[0].p.Nom), ("n", T("u.st3." + f[0].k)), ("g", Carriere.TRN_GAIN)));
         }
 
         static void Amelioration(VisualElement e, Carriere C, Equipe u, Joueur p)

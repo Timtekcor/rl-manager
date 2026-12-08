@@ -55,6 +55,8 @@ namespace Kickdrive.Ecrans
         {
             Actif = actif;
             var j = Jeu.I; var S = C.S;
+            Entrainement.Finir(C); // entraînements individuels finis depuis la dernière visite
+
             NavManette.Segments(racine);
             var ent = El(racine, "entete");
             ent.Add(Profil.EcussonDe(C, u, 46));
