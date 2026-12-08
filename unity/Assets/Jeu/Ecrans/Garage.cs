@@ -134,6 +134,7 @@ namespace Kickdrive.Ecrans
 
             // amélioration
             var am = El(c, "ligne"); am.style.justifyContent = Justify.Center; am.style.marginTop = 14;
+            B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "g", "s", "gx-fiche").style.marginRight = 12;
             var pips = El(am, "pips");
             for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < (sel.Upg ?? 0)) pi.AddToClassList("on"); }
             double cout = C.UpgCost(sel);
@@ -301,7 +302,7 @@ namespace Kickdrive.Ecrans
 
         /* ---------- aides ---------- */
         /// <summary>starsEst : potentiel estimé en demi-étoiles (null si le joueur est mal connu).</summary>
-        static double? StarsEst(Carriere C, Joueur p)
+        internal static double? StarsEst(Carriere C, Joueur p)
         {
             double k = C.Know(p.Id); if (k < 30) return null;
             int jg = C.ScoutJudge();
@@ -310,7 +311,7 @@ namespace Kickdrive.Ecrans
             return Outils.RoundJs(s * 2) / 2;
         }
 
-        static string Etoiles(double? s)
+        internal static string Etoiles(double? s)
         {
             if (s == null) return "?";
             int f = (int)Math.Floor(s.Value); bool demi = s.Value - f > 0;
@@ -318,8 +319,8 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Teinte de peau stable pour un joueur (d'après son identifiant).</summary>
-        static int Teinte(Joueur p) { int h = 0; foreach (var ch in p.Id ?? "") h = h * 31 + ch; return Math.Abs(h) % 5; }
+        internal static int Teinte(Joueur p) { int h = 0; foreach (var ch in p.Id ?? "") h = h * 31 + ch; return Math.Abs(h) % 5; }
 
-        static Color Vc(double v) => v > 17 ? new Color32(0x2f, 0xf0, 0xa3, 0xff) : v > 14 ? new Color32(0x86, 0xe2, 0x8f, 0xff) : v > 10 ? new Color32(0xe6, 0xed, 0xf6, 0xff) : v > 5 ? new Color32(0xff, 0xad, 0x5c, 0xff) : new Color32(0xff, 0x64, 0x70, 0xff);
+        internal static Color Vc(double v) => v > 17 ? new Color32(0x2f, 0xf0, 0xa3, 0xff) : v > 14 ? new Color32(0x86, 0xe2, 0x8f, 0xff) : v > 10 ? new Color32(0xe6, 0xed, 0xf6, 0xff) : v > 5 ? new Color32(0xff, 0xad, 0x5c, 0xff) : new Color32(0xff, 0x64, 0x70, 0xff);
     }
 }

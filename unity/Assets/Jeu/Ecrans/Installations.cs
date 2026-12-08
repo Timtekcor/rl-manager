@@ -1,0 +1,346 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Rubrique Club › Installations (js/ecrans/installations.js, basecamp.js, basecamp-carte.js ; P5, #319) : trois onglets.
+    /// Bâtiments (4 installations à 5 niveaux), Matériel du centre d'entraînement (8 catégories × 4 raretés, achat confirmé dans une fenêtre)
+    /// et Lieu de vie (carte de la ville, 6 lieux). Les règles sont celles du cœur (InstAmeliorer, CampAcheter, BootAller).
+    /// </summary>
+    public sealed class Installations : Ecran
+    {
+        /// <summary>Onglet (UI.instV), filtre et page du matériel (UI.bcF, UI.bcP), lieu choisi sur la carte (UI.bootSel).</summary>
+        public static string Vue = "bat", Filtre = "tout", LieuSel;
+        public static int Page;
+        const int PAR_PAGE = 10;
+        static readonly string[] RAR = { "neutre", "bronze", "argent", "or" };
+        static readonly Color[] RAR_C = { new Color32(0x94, 0xa3, 0xb8, 0xff), new Color32(0xcd, 0x7f, 0x32, 0xff), new Color32(0xc0, 0xc7, 0xd1, 0xff), new Color32(0xfa, 0xcc, 0x15, 0xff) };
+        /// <summary>Points gagnés au dernier achat (UI.campGain), montrés une fois sur la pastille.</summary>
+        static double gain;
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "fin");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+            Regie.SousClub(ec, "inst");
+            if (Vue != "mat" && Vue != "lieux") Vue = "bat";
+
+            var ph = El(ec, "ligne-haut", "in-ph");
+            var pt = El(ph, "col"); pt.style.flexGrow = 1;
+            L(pt, T("onglet.inst"), "titre");
+            L(pt, T("ins." + Vue + ".d"), "mute", "petit");
+            if (Vue != "bat") Pastilles(ph, C);
+
+            var seg = El(ec, "seg", "in-seg");
+            foreach (var k in new[] { "bat", "mat", "lieux" })
+            {
+                var v = k;
+                var b = B(seg, T("ins.v." + v), () => { Vue = v; j.Afficher(this, false); }, "seg-b");
+                if (Vue == v) b.AddToClassList("on");
+            }
+
+            if (Vue == "mat") Materiel(ec, C);
+            else if (Vue == "lieux") Lieux(ec, C);
+            else Batiments(ec, C);
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        /* ---------- Bâtiments ---------- */
+        void Batiments(VisualElement ec, Carriere C)
+        {
+            var S = C.S;
+            var kp = El(ec, "kpis");
+            Kpi(kp, Carriere.Keur(S.Budget ?? 0), T("fin.solde"));
+            Kpi(kp, Carriere.Keur(C.InstEntretien() * 4.33), T("ins.entmois"));
+            Kpi(kp, Carriere.INST.Sum(it => C.InstNiv(it.K)) + " / " + Carriere.INST.Length * Carriere.INST_MAX, T("ins.construits"));
+            var g = El(ec, "in-grille");
+            foreach (var it in Carriere.INST) CarteInst(El(g, "carte", "in-c"), C, it);
+        }
+
+        static string Effet(string k, int l) => l == 0 ? T("u.ins.eff.aucun")
+            : k == "ent" ? T("u.ins.eff.ent", ("n", l * 8)) : k == "ana" ? T("u.ins.eff.ana", ("n", l * 3))
+            : k == "str" ? T("u.ins.eff.str", ("n", l * 15), ("c", Carriere.Keur(l * 250))) : T("u.ins.eff.aca", ("n", l * 4));
+
+        void CarteInst(VisualElement c, Carriere C, Installation it)
+        {
+            var S = C.S; int l = C.InstNiv(it.K); bool max = l >= Carriere.INST_MAX;
+            double cout = max ? 0 : Carriere.InstCout(it, l); bool ok = !max && (S.Budget ?? 0) >= cout;
+            var t = Regie.Titre(c, T("u.ins." + it.K + ".n"));
+            var pips = El(t, "pips");
+            for (int i = 0; i < Carriere.INST_MAX; i++) { var p = El(pips, "pip"); if (i < l) p.AddToClassList("on"); }
+            pips.tooltip = T("ins.niveaude", ("n", l), ("m", Carriere.INST_MAX));
+            L(c, T("u.ins." + it.K + ".d"), "petit", "mute").style.marginBottom = 12;
+            var eff = El(c, "ligne", "in-eff");
+            var a = El(eff, "in-e"); L(a, T("ins.auj"), "tiny"); L(a, Effet(it.K, l), "gras");
+            if (!max) { var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, Effet(it.K, l + 1), "gras", "good"); }
+            var bas = El(c, "ligne"); bas.style.marginTop = 14; bas.style.alignItems = Align.Center;
+            if (max) L(bas, T("ins.max"), "tag", "etat-good");
+            else
+            {
+                var bt = B(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), ok ? "go" : "btn");
+                if (!ok) bt.AddToClassList("g");
+            }
+            Sp(bas);
+            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "tiny");
+        }
+
+        void Construire(Carriere C, Installation it)
+        {
+            var j = Jeu.I; int l = C.InstNiv(it.K);
+            double manque = C.InstAmeliorer(it.K);
+            if (manque > 0) { j.Toast(T("u.ins.manque", ("c", Carriere.Keur(manque)))); return; }
+            if (C.InstNiv(it.K) == l) return;
+            j.Sauver(); j.Afficher(this, false);
+            j.Toast(T("u.ins.construit", ("n", T("u.ins." + it.K + ".n")), ("l", l + 1)));
+        }
+
+        /* ---------- pastilles : solde, progression du matériel, récupération du lieu ---------- */
+        static string Pct(double points) => Pourcent(points / 2);
+        static string Pourcent(double v) => (Math.Round(v * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Langue() == "fr" ? ',' : '.');
+        static string Langue() => Kickdrive.Coeur.Commun.Langue.Code;
+
+        static void Pastilles(VisualElement ph, Carriere C)
+        {
+            var g = gain; gain = 0;
+            var pas = El(ph, "ligne", "in-pas");
+            Pastille(pas, T("u.mat.solde"), Carriere.Keur(C.S.Budget ?? 0), null);
+            var p = Pastille(pas, T("u.mat.prog"), "+" + Pct(C.CampBonus()) + " %", "good");
+            if (g > 0) { L(p, "+" + Pct(g) + " %", "in-gain"); p.AddToClassList("flash-in"); }
+            p.tooltip = string.Join("\n", Carriere.CAMP.Where(it => C.CampNiv(it.k) >= 0).Select(it => $"{it.noms[C.CampNiv(it.k)]} : +{Pct(it.bonus[C.CampNiv(it.k)])} %"));
+            Pastille(pas, T("u.mat.recup"), "+" + C.BootRecup() + " %", "good");
+        }
+
+        static VisualElement Pastille(VisualElement pas, string n, string v, string cls)
+        {
+            var p = El(pas, "in-pa");
+            L(p, n, "tiny");
+            var x = L(p, v, "in-pv"); if (cls != null) x.AddToClassList(cls);
+            return p;
+        }
+
+        static void Kpi(VisualElement kp, string v, string n)
+        {
+            var k = El(kp, "kpi");
+            L(k, v, "kpi-v");
+            L(k, n, "tiny");
+        }
+
+        /* ---------- Matériel ---------- */
+        void Materiel(VisualElement ec, Carriere C)
+        {
+            var j = Jeu.I; var S = C.S;
+            var fil = El(ec, "ligne", "in-fil");
+            var filtres = new List<(string k, string n)> { ("tout", T("u.mat.tout")) };
+            filtres.AddRange(Carriere.CAMP.Select(it => (it.k, T("u.mat.pl." + it.k))));
+            filtres.Add((null, null)); filtres.Add(("eq", T("u.mat.equipes")));
+            foreach (var (k, n) in filtres)
+            {
+                if (k == null) { El(fil, "in-sep"); continue; }
+                var b = B(fil, n, () => { Filtre = k; Page = 0; j.Afficher(this, false); }, "in-f");
+                if (Filtre == k) b.AddToClassList("on");
+            }
+            var l = new List<(int i, int r)>();
+            for (int i = 0; i < Carriere.CAMP.Length; i++) for (int r = 0; r < 4; r++) l.Add((i, r));
+            if (Filtre == "eq") l = l.Where(x => C.CampNiv(Carriere.CAMP[x.i].k) == x.r).ToList();
+            else if (Filtre != "tout") l = l.Where(x => Carriere.CAMP[x.i].k == Filtre).ToList();
+            int nbp = Math.Max(1, (l.Count + PAR_PAGE - 1) / PAR_PAGE); Page = Math.Min(Page, nbp - 1);
+            if (l.Count == 0) { var v = El(ec, "carte", "in-vide"); L(v, T("u.mat.aucun"), "mute"); }
+            else
+            {
+                var g = El(ec, "in-mg");
+                foreach (var (i, r) in l.Skip(Page * PAR_PAGE).Take(PAR_PAGE)) CarteMat(g, C, i, r);
+            }
+            if (nbp > 1)
+            {
+                var pg = El(ec, "ligne", "in-pag");
+                var pr = B(pg, "‹", () => { Page--; j.Afficher(this, false); }, "in-pb"); pr.SetEnabled(Page > 0);
+                for (int p = 0; p < nbp; p++) { int q = p; var b = B(pg, (p + 1).ToString(), () => { Page = q; j.Afficher(this, false); }, "in-pb"); if (p == Page) b.AddToClassList("on"); }
+                var sv = B(pg, "›", () => { Page++; j.Afficher(this, false); }, "in-pb"); sv.SetEnabled(Page < nbp - 1);
+            }
+            var note = L(ec, T("u.mat.note", ("n", Pct(Carriere.CAMP_MAX))), "tiny", "in-note");
+        }
+
+        static VisualElement Image(string chemin, float w, float h)
+        {
+            var e = new VisualElement();
+            e.style.width = w; e.style.height = h;
+            e.style.backgroundImage = Resources.Load<Texture2D>(chemin);
+            e.pickingMode = PickingMode.Ignore;
+            return e;
+        }
+
+        static VisualElement EtoilesRar(int r)
+        {
+            var e = El("in-et");
+            for (int i = 0; i < 4; i++) { var s = L(e, "★", "in-st"); if (i <= r) s.AddToClassList("on"); }
+            return e;
+        }
+
+        void CarteMat(VisualElement g, Carriere C, int i, int r)
+        {
+            var it = Carriere.CAMP[i]; int own = C.CampNiv(it.k); double prix = it.prix[r]; bool ok = (C.S.Budget ?? 0) >= prix;
+            string etat = own == r ? "eq" : own > r ? "mieux" : ok ? "dispo" : "cher";
+            var c = El(g, "carte", "in-m", "r" + r, etat);
+            c.style.borderTopColor = RAR_C[r];
+            var im = Image($"Basecamp/{it.k}-{RAR[r]}", 150, 120); im.style.alignSelf = Align.Center; c.Add(im);
+            var et = EtoilesRar(r); c.Add(et);
+            L(c, it.noms[r], "gras", "in-mn");
+            var sub = El(c, "ligne", "in-sub");
+            L(sub, T("u.mat.cat." + it.k), "tiny");
+            var rt = L(sub, T("u.mat.rar." + r).ToUpperInvariant(), "tag", "in-rar"); rt.style.color = RAR_C[r];
+            var pl = El(c, "ligne", "in-pl"); L(pl, T("u.mat.progression"), "mute", "petit"); Sp(pl); L(pl, "+" + Pct(it.bonus[r]) + " %", "gras", "good");
+            var pied = El(c, "ligne", "in-pied");
+            L(pied, Carriere.Keur(prix), "in-px");
+            Sp(pied);
+            if (etat == "eq") L(pied, T("u.mat.equipe"), "tag", "etat-good");
+            else if (etat == "mieux") L(pied, T("u.mat.mieux"), "tiny");
+            else
+            {
+                var b = B(pied, T("u.mat.acheter"), () => Confirmer(C, i, r), "in-buy");
+                if (!ok) { b.AddToClassList("off"); b.tooltip = T("u.mat.manque", ("c", Carriere.Keur(prix - (C.S.Budget ?? 0))), ("n", it.noms[r])); }
+            }
+        }
+
+        void Confirmer(Carriere C, int i, int r)
+        {
+            var j = Jeu.I; var it = Carriere.CAMP[i]; double prix = it.prix[r];
+            if ((C.S.Budget ?? 0) < prix) { j.Toast(T("u.mat.manque", ("c", Carriere.Keur(prix - (C.S.Budget ?? 0))), ("n", it.noms[r]))); return; }
+            int own = C.CampNiv(it.k);
+            var box = Fenetre.Ouvrir(null, "in-box");
+            var mo = El(box, "ligne", "in-mo"); mo.style.borderLeftColor = RAR_C[r];
+            mo.Add(Image($"Basecamp/{it.k}-{RAR[r]}", 120, 96));
+            var d = El(mo, "col"); d.style.flexGrow = 1; d.style.flexShrink = 1; d.style.marginLeft = 14;
+            L(d, it.noms[r], "titre-2");
+            L(d, T("u.mat.cat." + it.k) + " · " + T("u.mat.rar." + r), "tiny");
+            d.Add(EtoilesRar(r));
+            L(d, T("u.mat.progent") + " +" + Pct(it.bonus[r]) + " %" + (own >= 0 ? " · " + T("u.mat.remplace", ("n", it.noms[own]), ("p", Pct(it.bonus[own]))) : ""), "petit", "mute").style.marginTop = 8;
+            Ligne(box, T("u.mat.prix"), Carriere.Keur(prix));
+            Ligne(box, T("u.mat.apres"), Carriere.Keur((C.S.Budget ?? 0) - prix));
+            var bs = El(box, "ligne", "in-act");
+            B(bs, T("u.mat.annuler"), Fenetre.Fermer, "btn", "g");
+            B(bs, T("u.mat.confirmer"), () => { Fenetre.Fermer(); Acheter(C, i, r); }, "in-buy").style.marginLeft = 10;
+        }
+
+        static void Ligne(VisualElement box, string n, string v)
+        {
+            var l = El(box, "ligne", "in-mol");
+            L(l, n, "mute"); Sp(l); L(l, v, "gras");
+        }
+
+        void Acheter(Carriere C, int i, int r)
+        {
+            var j = Jeu.I; var it = Carriere.CAMP[i];
+            var res = C.CampAcheter(it.k, r);
+            if (!res.ok) { if (res.manque > 0) j.Toast(T("u.mat.manque", ("c", Carriere.Keur(res.manque)), ("n", it.noms[r]))); return; }
+            gain = res.gain;
+            j.Sauver(); j.Afficher(this, false);
+            j.Toast(T("u.mat.installe", ("n", it.noms[r])));
+        }
+
+        /* ---------- Lieu de vie ---------- */
+        /// <summary>Noms des quartiers sur la carte : position du texte dans le repère 1000 × 520 (BOOT_FOND du navigateur).</summary>
+        static readonly (string k, int x, int y)[] QUARTIERS = { ("garage", 60, 500), ("appart", 230, 205), ("loft", 470, 500), ("villa", 870, 470), ("immeuble", 520, 52), ("stade", 200, 28) };
+
+        void Lieux(VisualElement ec, Carriere C)
+        {
+            var on = C.BootOnCle();
+            if (!Array.Exists(Carriere.BOOT, b => b.k == LieuSel)) LieuSel = on;
+            var sel = Array.Find(Carriere.BOOT, b => b.k == LieuSel);
+            var bk = El(ec, "ligne-haut", "bk");
+
+            var carte = El(bk, "carte", "bk-carte");
+            var plan = El(carte, "bk-plan");
+            plan.style.backgroundImage = Resources.Load<Texture2D>("Lieux/carte");
+            // la carte garde ses proportions (1000 × 520) quelle que soit la largeur de la fenêtre
+            plan.RegisterCallback<GeometryChangedEvent>(e => { float h = Mathf.Round(e.newRect.width * .52f); if (Mathf.Abs(plan.resolvedStyle.height - h) > 1) plan.style.height = h; });
+            foreach (var (k, x, y) in QUARTIERS)
+            {
+                var q = L(plan, T("u.lieu." + k + ".q").ToUpperInvariant(), "bk-q");
+                q.style.left = Length.Percent(x / 10f); q.style.top = Length.Percent((y - 14) / 5.2f);
+            }
+            foreach (var b in Carriere.BOOT)
+            {
+                var k = b.k; bool own = C.BootOwn(k), act = k == on;
+                var l = B(plan, "", () => { LieuSel = k; Jeu.I.Afficher(this, false); }, "bk-l");
+                if (act) l.AddToClassList("act"); if (k == LieuSel) l.AddToClassList("sel"); if (own) l.AddToClassList("own");
+                l.style.left = Length.Percent(b.x / 10f); l.style.top = Length.Percent(b.y / 5.2f);
+                El(l, "bk-halo");
+                var img = Image("Lieux/" + k, 120, 100); img.AddToClassList("bk-img"); l.Add(img);
+                var tag = El(l, "bk-tag");
+                L(tag, T("u.lieu." + k + ".n"), "bk-n");
+                L(tag, act ? T("u.lieu.votre") : k == "garage" ? T("u.lieu.gratuit") : own ? T("u.lieu.achete") : Carriere.Keur(b.prix), "bk-s");
+            }
+
+            var cur = Array.Find(Carriere.BOOT, b => b.k == on);
+            var p = El(bk, "carte", "bk-p");
+            L(p, T("u.lieu." + sel.k + ".q").ToUpperInvariant(), "b-surtitre");
+            L(p, T("u.lieu." + sel.k + ".n"), "titre-2");
+            var ill = El(p, "bk-ill"); ill.Add(Image("Lieux/" + sel.k, 220, 183));
+            L(p, T("u.lieu." + sel.k + ".d"), "petit", "mute");
+            var st = El(p, "bk-st");
+            L(st, T("u.lieu.recup"), "tiny");
+            var sv = El(st, "ligne"); sv.style.alignItems = Align.FlexEnd;
+            L(sv, "+" + sel.recup + " %", "bk-v", "good");
+            if (sel.recup != cur.recup) L(sv, (sel.recup > cur.recup ? "▲ " : "▼ ") + Math.Abs(sel.recup - cur.recup), "gras", sel.recup > cur.recup ? "good" : "bad").style.marginLeft = 6;
+            int perte = (int)Kickdrive.Coeur.Commun.Outils.RoundJs(Carriere.TRN_FAT * (1 - sel.recup / 100.0));
+            var fr = El(p, "bk-fr");
+            L(fr, T("u.lieu.frais"), "tiny");
+            var fl = El(fr, "ligne"); fl.style.alignItems = Align.Center;
+            var bar = new Barre(perte * 100.0 / Carriere.TRN_FAT, Regie.Moyen); bar.style.flexGrow = 1; fl.Add(bar);
+            L(fl, "−" + perte, "gras").style.marginLeft = 10;
+            L(fr, T("u.lieu.aulieu", ("n", Carriere.TRN_FAT)), "tiny");
+            st.style.whiteSpace = WhiteSpace.Normal;
+            var bl = El(p, "ligne"); bl.style.marginTop = 14;
+            if (sel.k == on) L(bl, T("u.lieu.actuel"), "tag", "etat-good");
+            else if (C.BootOwn(sel.k)) B(bl, T("u.lieu.installer"), () => Aller(C, sel.k), "in-buy");
+            else
+            {
+                var b = B(bl, T("u.lieu.demenager", ("c", Carriere.Keur(sel.prix))), () => Aller(C, sel.k), "in-buy");
+                if ((C.S.Budget ?? 0) < sel.prix) { b.AddToClassList("off"); b.tooltip = T("u.lieu.manque", ("c", Carriere.Keur(sel.prix - (C.S.Budget ?? 0))), ("n", T("u.lieu." + sel.k + ".n"))); }
+            }
+            var note = L(p, T("u.lieu.note"), "tiny"); note.style.marginTop = 10; note.style.whiteSpace = WhiteSpace.Normal;
+        }
+
+        void Aller(Carriere C, string k)
+        {
+            var j = Jeu.I; var b = Array.Find(Carriere.BOOT, x => x.k == k); string n = T("u.lieu." + k + ".n");
+            if (!C.BootOwn(k))
+            {
+                if ((C.S.Budget ?? 0) < b.prix) { j.Toast(T("u.lieu.manque", ("c", Carriere.Keur(b.prix - (C.S.Budget ?? 0))), ("n", n))); return; }
+                var box = Fenetre.Ouvrir(null, "in-box");
+                var mo = El(box, "ligne", "in-mo"); mo.style.borderLeftColor = (Color)new Color32(0x3d, 0xf5, 0xff, 0xff);
+                mo.Add(Image("Lieux/" + k, 120, 100));
+                var d = El(mo, "col"); d.style.flexGrow = 1; d.style.flexShrink = 1; d.style.marginLeft = 14;
+                L(d, T("u.lieu.titre", ("n", n)), "titre-2");
+                L(d, T("u.lieu." + k + ".q"), "tiny");
+                L(d, T("u.lieu.recup") + " +" + b.recup + " %", "petit", "mute").style.marginTop = 8;
+                Ligne(box, T("u.mat.prix"), Carriere.Keur(b.prix));
+                Ligne(box, T("u.mat.apres"), Carriere.Keur((C.S.Budget ?? 0) - b.prix));
+                var bs = El(box, "ligne", "in-act");
+                B(bs, T("u.mat.annuler"), Fenetre.Fermer, "btn", "g");
+                B(bs, T("u.lieu.confirmer"), () => { Fenetre.Fermer(); Fait(C, k); }, "in-buy").style.marginLeft = 10;
+                return;
+            }
+            Fait(C, k);
+        }
+
+        void Fait(Carriere C, string k)
+        {
+            var j = Jeu.I; string n = T("u.lieu." + k + ".n");
+            var r = C.BootAller(k);
+            if (!r.ok) { if (r.manque > 0) j.Toast(T("u.lieu.manque", ("c", Carriere.Keur(r.manque)), ("n", n))); return; }
+            j.Sauver(); j.Afficher(this, false);
+            j.Toast(r.achat ? T("u.lieu.bienvenue", ("n", n)) : T("u.lieu.retour", ("n", n)));
+        }
+    }
+}

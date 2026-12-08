@@ -20,6 +20,7 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
 
+            Regie.SousClub(ec, "fin");
             L(ec, T("onglet.fin"), "titre");
             L(ec, T("fin.d"), "mute", "petit");
 
