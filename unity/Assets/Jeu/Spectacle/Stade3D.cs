@@ -377,6 +377,7 @@ namespace Kickdrive.Spectacle
         void VoitureModele(GameObject v, int i, Material corps, Material club, Material clubL, Material noir, Material vitre, Material neon)
         {
             var m = Instantiate(Modele, v.transform, false);
+            m.transform.localRotation = Quaternion.Euler(0, 180, 0);   // l'avant du modèle Blender est vers -Z une fois importé (phares en z < 0) : sans ce demi-tour, les voitures roulent en marche arrière
             m.name = "Modèle";
             var pneu = Mat(new Color32(0x0c, 0x0c, 0x0e, 0xff), .18f, 0);
             var jante = Mat(new Color32(0x9a, 0xa0, 0xaa, 0xff), .82f, .95f);
@@ -398,7 +399,7 @@ namespace Kickdrive.Spectacle
             var rs = new List<Transform>();
             foreach (var t in m.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Roue")) rs.Add(t);
             roues[i] = rs.ToArray();
-            axeRoue = Vector3.right;
+            axeRoue = Vector3.left;   // le modèle est retourné (voir plus haut) : son axe x local pointe vers la gauche de la voiture
         }
 
         /* ---------- maillages et textures faits par le code ---------- */

@@ -102,6 +102,7 @@ namespace Kickdrive.Ecrans
             int saison0 = J.C.S.Season;
             Ecrire($"carrière : {J.C.U().Name}, saison {saison0}, semaine {J.C.S.Week + 1}");
             yield return Capturer("bureau");
+            yield return PremiersPas();
 
             // chaque rubrique de la Régie, avec ses sous-onglets
             yield return Rubriques();
@@ -155,6 +156,8 @@ namespace Kickdrive.Ecrans
 
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+            yield return PremiersPasFin();
+            if (Profil.W + Profil.Lo == 0) Erreur("profil : aucune série enregistrée après une saison"); else Ecrire($"profil : {Profil.W} V · {Profil.Lo} D, {Profil.Bp} buts");
             yield return Capturer("bureau-saison-2");
             yield return Cliquer(Onglet("msg"), "onglet Messages", Voie.Souris);
             yield return Capturer("fin-saison-messages");
@@ -175,6 +178,8 @@ namespace Kickdrive.Ecrans
             }
             yield return Club();
             yield return Fiches();
+            yield return ProfilVisite();
+            yield return GarageVues();
             // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
@@ -232,9 +237,103 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("bk-l") && !b.ClassListContains("sel")), "un autre lieu sur la carte", Voie.Manette);
             yield return Capturer("installations-lieu");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("ins.v.bat")), "Installations · " + T("ins.v.bat"), Voie.Clavier);
+            yield return BoutiqueConcession();
             yield return Cliquer(SousClub("fin"), "Club · " + T("onglet.fin"), Voie.Souris);
             if (!(J.Courant is Finances)) Erreur("le sous-onglet Finances ne ramène pas aux finances");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Premiers pas du Bureau (#371) : « Ouvrir » de l'étape 1 mène au Garage et la coche ; la carte compte 1/5.</summary>
+        IEnumerator PremiersPas()
+        {
+            if (!Bureau.GuideVisible(J.C)) { Erreur("la carte Premiers pas n'est pas sur le Bureau d'une nouvelle carrière"); yield break; }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-etape-b")), "Premiers pas · " + T("bur.ouvrir") + " (" + T("bur.guide.squad") + ")", Voie.Manette);
+            if (!(J.Courant is Garage)) Erreur("« Ouvrir » de l'étape Effectif n'ouvre pas le Garage");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+            if (!Bureau.GuideFait(J.C, "squad") || Bureau.GuideFait(J.C, "tac")) Erreur("l'étape Effectif n'est pas cochée (ou une autre l'est à tort)");
+            else Ecrire("Premiers pas : Effectif coché, 1/5");
+            yield return Capturer("bureau-premiers-pas");
+        }
+
+        /// <summary>Fin de saison : les cinq étapes sont cochées (dont le premier match), « Fermer » retire la carte.</summary>
+        IEnumerator PremiersPasFin()
+        {
+            var manque = Bureau.GUIDE.Where(k => !Bureau.GuideFait(J.C, k)).ToList();
+            if (manque.Count > 0) { Erreur("Premiers pas : étapes pas cochées après une saison : " + string.Join(", ", manque)); yield break; }
+            yield return Capturer("bureau-premiers-pas-fini");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-guide-off")), "Premiers pas · " + T("bur.fermer"), Voie.Clavier);
+            if (Bureau.GuideVisible(J.C) || Racine.Q(className: "b-guide") != null) Erreur("« Fermer » ne retire pas la carte Premiers pas"); else Ecrire("Premiers pas : 5/5, carte fermée");
+        }
+
+        /// <summary>
+        /// Garage (#371) : vue Liste (un clic ouvre la fiche, Échap la ferme), retour aux Cartes, puis un remplaçant glissé à la souris
+        /// sur un titulaire prend sa place ; on le remet par le bouton « Entrer à la place de » (clavier), l'autre façon de faire.
+        /// Avec trois joueurs seulement, on fait d'abord signer l'agent libre le moins cher (règles du cœur), noté dans le journal.
+        /// </summary>
+        IEnumerator GarageVues()
+        {
+            yield return Cliquer(Onglet("squad"), "onglet " + T("onglet.squad"), Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("gx-vue") && b.text == T("gar.liste")), "Garage · " + T("gar.liste"), Voie.Clavier);
+            if (Garage.Vue != "list" || Racine.Q(className: "gx-tab") == null) Erreur("la vue Liste du Garage ne s'affiche pas");
+            yield return Capturer("garage-liste");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-trb")), "Garage · ligne du tableau", Voie.Souris);
+            if (!Fenetre.Ouverte) Erreur("un clic sur une ligne de la liste n'ouvre pas la fiche"); else { yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++; }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("gx-vue") && b.text == T("gar.cartes")), "Garage · " + T("gar.cartes"), Voie.Manette);
+            var u = J.C.U();
+            if (u.Roster.Count <= u.Starters.Count)
+            {
+                var r = Garage.SignerRemplacant(J.C);
+                if (r == null) { Erreur("pas de remplaçant à signer pour tester le glisser-déposer"); yield break; }
+                Ecrire($"préparation : {r.Nom} signé comme remplaçant (agent libre le moins cher)");
+                J.Sauver(); J.Afficher(new Garage(), false); yield return Attendre(.4f);
+            }
+            var banc = Racine.Query<Button>(className: "gx-drag").First();
+            var tit = Racine.Query<Button>(className: "gx-drop").ToList().LastOrDefault();
+            if (banc == null || tit == null) { Erreur("le Garage n'a pas de ligne de remplaçant ou de titulaire à glisser"); yield break; }
+            string b0 = (string)banc.userData, t0 = (string)tit.userData;
+            yield return Glisser(banc, tit);
+            if (!u.Starters.Contains(b0) || u.Starters.Contains(t0)) Erreur("le glisser-déposer n'a pas fait entrer le remplaçant");
+            else { Ecrire($"glisser-déposer : {J.C.Pl(b0).Nom} entre à la place de {J.C.Pl(t0).Nom}"); parVoie[Voie.Souris]++; }
+            yield return Capturer("garage-glisser");
+            // l'autre façon : choisir le joueur sorti, puis « Entrer à la place de » au clavier
+            Garage.Sel = t0; J.Afficher(new Garage(), false); yield return Attendre(.3f);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent?.parent != null && b.parent.parent.ClassListContains("gx-swap") && b.text.StartsWith(J.C.Pl(b0).Nom)), "Garage · " + T("gar.entrer") + " " + J.C.Pl(b0).Nom, Voie.Clavier);
+            if (!u.Starters.Contains(t0)) Erreur("« Entrer à la place de » au clavier ne remet pas le titulaire"); else Ecrire("clavier : titulaire remis à sa place");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Glisse un élément sur un autre à la souris virtuelle : appui, déplacement en plusieurs pas, lâcher.</summary>
+        IEnumerator Glisser(VisualElement de, VisualElement vers)
+        {
+            Vector2 a = VersEcran(de.worldBound.center), b = VersEcran(vers.worldBound.center);
+            var L = UnityEngine.InputSystem.LowLevel.MouseButton.Left;
+            InputSystem.QueueStateEvent(souris, new MouseState { position = a }); yield return null;
+            InputSystem.QueueStateEvent(souris, new MouseState { position = a }.WithButton(L, true)); yield return null; yield return null;
+            for (int i = 1; i <= 12; i++) { InputSystem.QueueStateEvent(souris, new MouseState { position = Vector2.Lerp(a, b, i / 12f) }.WithButton(L, true)); yield return null; }
+            yield return Attendre(.2f);
+            InputSystem.QueueStateEvent(souris, new MouseState { position = b }.WithButton(L, false)); yield return null; yield return null;
+            yield return Attendre(.4f);
+        }
+
+        /// <summary>
+        /// Profil (#371) : ouvert par le bouton de l'en-tête ; choisir un logo, prendre l'écusson d'un autre club (l'en-tête le montre),
+        /// revenir à l'écusson d'origine, puis Échap ferme. Le profil de l'ordinateur n'est pas écrit pendant l'autopilote.
+        /// </summary>
+        IEnumerator ProfilVisite()
+        {
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("pf-entete")), "en-tête · " + T("acc.profil"), Voie.Souris);
+            if (!Fenetre.Ouverte) { Erreur("le profil ne s'ouvre pas"); yield break; }
+            yield return Capturer("profil");
+            yield return Cliquer(Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).ElementAtOrDefault(3), "Profil · logo " + T("u.logo.3"), Voie.Clavier);
+            if (Profil.Logo != 3) Erreur("le choix du logo ne change pas le profil");
+            var ecus = Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).Skip(Profil.NbLogos).ToList();
+            yield return Cliquer(ecus.ElementAtOrDefault(1), "Profil · écusson d'un autre club", Voie.Manette);
+            if (!(J.C.S.Autres.Get("ck") is Kickdrive.Coeur.Commun.JsonTexte)) Erreur("le choix de l'écusson n'est pas gardé dans la partie"); else Ecrire("Profil : logo et écusson choisis");
+            yield return Capturer("profil-choix");
+            yield return Cliquer(Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).Skip(Profil.NbLogos).FirstOrDefault(), "Profil · " + T("u.pf.origine"), Voie.Souris);
+            if (J.C.S.Autres.A("ck")) Erreur("« D'origine » ne remet pas l'écusson du club");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte) Erreur("Échap ne ferme pas le profil"); else Ecrire("Échap : profil fermé");
         }
 
         /// <summary>
@@ -263,6 +362,34 @@ namespace Kickdrive.Ecrans
             yield return BoutonManette(GamepadButton.East); yield return Attendre(.4f); parVoie[Voie.Manette]++;
             if (Fenetre.Ouverte || !(J.Courant is Recrutement)) Erreur("B ne ferme pas la fiche"); else Ecrire("B : fiche fermée");
             yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>
+        /// Club › Boutique (choisir une livrée ; sans crédits ni 50 k€ en début de carrière, les deux boutons d'achat restent grisés)
+        /// et Concession (choisir une voiture, l'acheter pour un joueur : budget débité, le joueur prend le volant).
+        /// </summary>
+        IEnumerator BoutiqueConcession()
+        {
+            yield return Cliquer(SousClub("shop"), "Club · " + T("onglet.shop"), Voie.Manette);
+            if (!(J.Courant is Boutique)) { Erreur("la Boutique ne s'ouvre pas"); yield break; }
+            yield return Capturer("boutique");
+            var autre = Boutons().FirstOrDefault(b => b.ClassListContains("sk-l") && !b.ClassListContains("on"));
+            yield return Cliquer(autre, "Boutique · une autre livrée", Voie.Clavier);
+            var eur = Boutons().FirstOrDefault(b => b.ClassListContains("sk-eur"));
+            if (eur == null) Erreur("la vitrine n'a pas de bouton d'achat");
+            else if (eur.enabledSelf != (J.C.S.Budget >= Kickdrive.Coeur.Carriere.Carriere.SKEUR)) Erreur("le bouton d'achat en euros ne suit pas le budget");
+            else Ecrire($"Boutique : livrée {Boutique.Sel} choisie, achat {(eur.enabledSelf ? "possible" : "grisé (budget < 50 k€)")}");
+            yield return Capturer("boutique-livree");
+            yield return Cliquer(SousClub("dealer"), "Club · " + T("onglet.dealer"), Voie.Souris);
+            if (!(J.Courant is Concession)) { Erreur("la Concession ne s'ouvre pas"); yield break; }
+            yield return Capturer("concession");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("vh-l") && !b.ClassListContains("on")), "Concession · une autre voiture", Voie.Manette);
+            int vi = Concession.Sel; double avant = J.C.S.Budget ?? 0;
+            var p = J.C.U().Roster.Select(J.C.Pl).FirstOrDefault(x => x.Vg == null || !x.Vg.Contains(vi));
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("vh-b") && b.enabledSelf), "Concession · acheter " + Kickdrive.Coeur.Carriere.Carriere.VEH[vi].N, Voie.Clavier);
+            if (p == null || p.Vh != vi || (J.C.S.Budget ?? 0) != avant - Kickdrive.Coeur.Carriere.Carriere.VEH[vi].Prix) Erreur("l'achat d'une voiture n'a pas débité le budget ou le joueur n'a pas pris le volant");
+            else Ecrire($"Concession : {Kickdrive.Coeur.Carriere.Carriere.VEH[vi].N} achetée pour {p.Nom}, budget {avant:0} → {J.C.S.Budget:0}");
+            yield return Capturer("concession-achat");
         }
 
         static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
@@ -469,7 +596,8 @@ namespace Kickdrive.Ecrans
                 if (r.width <= 0) continue;
                 // les grands titres décoratifs (acc-geant) sortent exprès de l'écran
                 if (r.xMax > arbre.width + 2 && !te.ClassListContains("acc-geant")) Ecart($"texte hors de l'écran à droite sur {Ecran} : {Court(t)}");
-                if (te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && te.contentRect.width > 0)
+                // texte coupé exprès par des points de suspension (text-overflow: ellipsis, comme dans le navigateur) : pas un écart
+                if (te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && te.contentRect.width > 0 && te.resolvedStyle.textOverflow != TextOverflow.Ellipsis)
                 {
                     var m = te.MeasureTextSize(te.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                     // sigles des petits écussons : un seul écart par écran

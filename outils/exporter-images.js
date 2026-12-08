@@ -18,6 +18,8 @@ const RACINE = path.join(__dirname, '..'), TMP = path.join(RACINE, '_export-imag
     // Lieu de vie : les 6 bâtiments (120 × 100) et le fond de la carte (1000 × 520), sans les noms des quartiers (traduits, écrits par l'écran)
     for (const b of BOOT) l.push(['Lieux', b[0], bootDessin(b[0], 240), 240, 200]);
     l.push(['Lieux', 'carte', `<svg viewBox="0 0 1000 520" width="2000" height="1040">${BOOT_FOND.replace(/<text[^>]*>[^<]*<\/text>/g, '')}<path d="M${BOOT.map(b => b[7] + ' ' + b[8]).join('L')}" fill="none" stroke="#3df5ff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="8 10"/></svg>`, 2000, 1040]);
+    // Logos du profil (PLOGO, js/ecrans/profil-amis.js) : 10 logos maison (40 × 40, affichés jusqu'à 84 px)
+    for (let i = 0; i < PLOGO.length; i++) l.push(['Logos', String(i), plogo(i, 168), 168, 168]);
     return l;
   });
   for (const [dossier, nom, html, w, h] of dessins) {

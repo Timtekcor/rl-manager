@@ -23,8 +23,9 @@ namespace Kickdrive.Ecrans
             ["meca"] = new Color32(0x2f, 0x80, 0xff, 0xff), ["scrim"] = new Color32(0xff, 0x8a, 0x1f, 0xff), ["vod"] = new Color32(0xb0, 0x7c, 0xff, 0xff),
             ["ranked"] = new Color32(0x2f, 0xd1, 0xc5, 0xff), ["repos"] = new Color32(0x2f, 0xd1, 0x7c, 0xff), ["stream"] = new Color32(0xff, 0x4d, 0x9a, 0xff),
         };
-        static readonly string[] NOMS_ATTR = { "Contrôle aérien", "Dribble", "Frappe", "Kickoff", "Vitesse d’exécution", "Mécaniques avancées", "Rotation", "Gestion du boost", "Lecture du jeu", "Passes", "Défense", "Démos", "Sang-froid", "Communication", "Adaptabilité", "Constance", "Professionnalisme", "Endurance" };
-        static readonly (string k, string n)[] GRP = { ("m", "Mécanique"), ("j", "Jeu"), ("x", "Mental") };
+        /// <summary>Noms des attributs (ATTR), traduits (u.attr.*).</summary>
+        static string[] NOMS_ATTR => Attr.Cles.Select(k => T("u.attr." + k)).ToArray();
+        static (string k, string n)[] GRP => new[] { "m", "j", "x" }.Select(g => (g, T("u.grp." + g))).ToArray();
 
         public override VisualElement Construire()
         {
@@ -39,10 +40,11 @@ namespace Kickdrive.Ecrans
             L(pt, T("onglet.train"), "titre");
             L(pt, T("trn.d"), "mute", "petit");
             Sp(ph);
+            int ip = 0;
             foreach (var k in Carriere.PRESET.Keys)
             {
                 var kk = k;
-                var b = B(ph, k, () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
+                var b = B(ph, T("u.preset." + ip++), () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
                 b.style.marginLeft = 8;
                 if (S.Plan.SequenceEqual(Carriere.PRESET[k])) b.AddToClassList("x");
             }
@@ -69,10 +71,10 @@ namespace Kickdrive.Ecrans
                 int ii = i; var a = S.Plan[i]; var act = Carriere.ACT[a]; var col = ACTC[a];
                 var c = El(jours, "carte", "tr-jour");
                 c.style.borderTopColor = col;
-                L(c, Carriere.DAYS[i].ToUpperInvariant(), "b-surtitre").style.color = col;
+                L(c, T("u.jour." + i).ToUpperInvariant(), "b-surtitre").style.color = col;
                 var h = El(c, "ligne"); h.style.marginTop = 6;
                 B(h, "‹", () => Changer(S, ii, -1), "tr-fl");
-                var n = L(h, act.N, "tr-act"); n.style.flexGrow = 1;
+                var n = L(h, T("u.act." + a), "tr-act"); n.style.flexGrow = 1;
                 B(h, "›", () => Changer(S, ii, 1), "tr-fl");
                 L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "tiny");
                 // apports de l'activité : mécanique, jeu, mental, fatigue
@@ -199,7 +201,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(c, "kv");
                 var n = El(l, "col"); n.style.width = 190;
-                L(n, Carriere.STAFFR[r], "petit"); L(n, T("stf.imp." + r), "tiny");
+                L(n, Regie.Staff(r), "petit"); L(n, T("stf.imp." + r), "tiny");
                 l.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
                 L(l, C.SkillOf(r).ToString(), "kv-n");
             }

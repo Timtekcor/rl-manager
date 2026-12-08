@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,13 +14,17 @@ namespace Kickdrive.Ecrans
     public static class Regie
     {
         public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
-        public static string Role(string r) => r != null && ROLES.TryGetValue(r, out var n) ? n : r;
+        public static string Role(string r) => r != null && ROLES.ContainsKey(r) ? T("u.role." + r) : r;
+        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
+        public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
+        /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
+        public static string Staff(string r) => Langue.Existe("u.staffr." + r) ? T("u.staffr." + r) : Carriere.STAFFR.TryGetValue(r, out var n) ? n : r;
         public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
         static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" };
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
-            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "msg" ? new Messages() : (Ecran)null;
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
@@ -48,11 +53,11 @@ namespace Kickdrive.Ecrans
             Actif = actif;
             var j = Jeu.I; var S = C.S;
             var ent = El(racine, "entete");
-            ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
+            ent.Add(Profil.EcussonDe(C, u, 46));
             var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
             L(en, u.Name, "titre-2").style.marginBottom = 0;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + info.L, "tiny");
+            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + Semaine(info.L), "tiny");
 
             var nav = El(ent, "onglets");
             int nl = S.Inbox.Count(m => !m.Read);
@@ -73,12 +78,15 @@ namespace Kickdrive.Ecrans
             L(rep, T("u.bur.rep"), "tiny");
             var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
             var ec = j.Courant;
-            B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 16;
+            Profil.Charger();
+            var pf = B(ent, "", Profil.Ouvrir, "btn", "g", "s", "pf-entete"); pf.style.marginLeft = 16;
+            pf.Add(Profil.LogoImage(Profil.Logo, 22)); L(pf, T("acc.profil")).style.marginLeft = 6;
+            B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 8;
             B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 8;
         }
 
         /// <summary>Sous-onglets de la rubrique Club (Finances, Installations, Boutique, Concession), comme la barre .sub du navigateur.</summary>
-        public static readonly string[] CLUB = { "fin", "inst" };
+        public static readonly string[] CLUB = { "fin", "inst", "shop", "dealer" };
 
         public static void SousClub(VisualElement ec, string actif)
         {

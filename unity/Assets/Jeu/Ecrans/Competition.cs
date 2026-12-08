@@ -160,7 +160,7 @@ namespace Kickdrive.Ecrans
                 if (w < S.Week) c.AddToClassList("passe");
                 if (i.Ev != null) c.AddToClassList("ev");
                 L(c, T("sai.semaine", ("n", w + 1)), "tiny");
-                L(c, i.L, "gras", "cx-sem-l");
+                L(c, Regie.Semaine(i.L), "gras", "cx-sem-l");
                 if (w == S.Week) { var tg = L(c, T("bur.obj.encours"), "tag", "on"); tg.style.alignSelf = Align.FlexStart; tg.style.marginTop = 2; }
                 else if (i.Ev != null) L(c, "●", "cx-pt");
             }

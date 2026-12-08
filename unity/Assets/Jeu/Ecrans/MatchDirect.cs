@@ -471,6 +471,7 @@ namespace Kickdrive.Ecrans
         static void Fin(SerieDirecte d)
         {
             var r = d.Terminer();
+            if (r != null) Profil.Enregistrer(d.Games, d.Wa > d.Wb);
             D = null; etape = "pre"; ev = null;
             Jeu.I.Sauver();
             if (r != null) Jeu.I.Afficher(new BilanSerie(r, () => new Competition()));
