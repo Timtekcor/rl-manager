@@ -605,6 +605,12 @@
 .md-fl { padding: 7px 0 7px 0; border-bottom-width: 1px; border-color: var(--line); }
 .md-fl.gb { border-left-width: 3px; border-left-color: #3d8cff; padding-left: 8px; }
 .md-fl.go2 { border-left-width: 3px; border-left-color: #ff9233; padding-left: 8px; }
+.md-ral { position: absolute; top: 74px; left: 50%; translate: -50% 0; align-items: center; padding: 6px 14px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); border-width: 1px; border-color: rgba(255, 75, 110, 0.6); }
+.md-ral-p { width: 9px; height: 9px; border-radius: 5px; background-color: #ff4b6e; margin-right: 8px; }
+.md-ral-t { font-size: 13px; letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
+.md-voile { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(255, 255, 255, 0); transition-property: background-color; transition-duration: 0.4s; transition-timing-function: ease-out; }
+.md-voile.on { background-color: rgba(255, 255, 255, 0.55); transition-duration: 0s; }
+.md-an { color: var(--mute); -unity-font-style: italic; margin-top: 3px; }
 .md-tm { width: 48px; flex-shrink: 0; color: var(--mute); font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .md-pj { margin-top: 8px; }
 .md-seg > .seg-b { min-height: 32px; font-size: 13px; }

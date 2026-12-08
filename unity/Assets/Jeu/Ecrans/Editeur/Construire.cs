@@ -46,6 +46,9 @@ namespace Kickdrive.Ecrans.Editeur
             stade.Lit = Materiau("Lit", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
             stade.Transparent = Materiau("Transparent", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 0, UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
             stade.Additif = Materiau("Additif", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 2, UnityEngine.Rendering.BlendMode.One));
+            cam.gameObject.AddComponent<AudioListener>();
+            // sons du match synthétisés (U4c)
+            new GameObject("Sons").AddComponent<Spectacle.Sons>();
             var go = new GameObject("Jeu");
             var doc = go.AddComponent<UIDocument>(); doc.panelSettings = ps;
             var jeu = go.AddComponent<Jeu>();

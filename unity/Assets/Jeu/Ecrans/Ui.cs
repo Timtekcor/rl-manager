@@ -29,7 +29,9 @@ namespace Kickdrive.Ecrans
 
         public static Button B(string texte, Action action, params string[] classes)
         {
-            var b = new Button(action) { text = texte };
+            // petit son d'interface (SND.ui du navigateur) : valider pour un bouton principal, onglet pour un segment, clic sinon
+            string son = Array.IndexOf(classes, "go") >= 0 ? "valider" : Array.IndexOf(classes, "seg-b") >= 0 || Array.IndexOf(classes, "rub") >= 0 ? "onglet" : "clic";
+            var b = new Button(() => { Kickdrive.Spectacle.Sons.Ui(son); action?.Invoke(); }) { text = texte };
             b.RemoveFromClassList("unity-button");
             b.RemoveFromClassList("unity-text-element");
             foreach (var c in classes) b.AddToClassList(c);
