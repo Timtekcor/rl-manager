@@ -590,7 +590,7 @@ namespace Kickdrive.Ecrans
         List<Button> Boutons() => Racine.Query<Button>().Where(b => b.visible && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 0).ToList();
         Button Bouton(string debutTexte) => Boutons().FirstOrDefault(b => b.enabledInHierarchy && b.text != null && b.text.StartsWith(debutTexte));
         Button Go() => Boutons().LastOrDefault(b => b.ClassListContains("go") && b.enabledInHierarchy);
-        Button Onglet(string cle) => Boutons().FirstOrDefault(b => b.ClassListContains("onglet") && b.text == T("onglet." + cle));
+        Button Onglet(string cle) => Boutons().FirstOrDefault(b => b.ClassListContains("onglet") && Regie.NomOnglet(b) == T("onglet." + cle));
 
         static IEnumerator Attendre(float s) { yield return new WaitForSecondsRealtime(s); }
 
