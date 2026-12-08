@@ -250,6 +250,18 @@ namespace Kickdrive.Ecrans
                 if (Arg("-lieu") is string li) Installations.LieuSel = li;
                 Afficher(new Installations());
             }
+            else if (ecran == "fiche")
+            {
+                // fiche joueur complète : -onglet mien (le meilleur titulaire, sur le Garage) ou autre (le premier joueur du Recrutement)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") == "autre")
+                {
+                    Recrutement.Vue = "recherche"; var r = new Recrutement(); Afficher(r, false);
+                    FicheJoueur.Ouvrir(Recrutement.Sel);
+                }
+                else { Afficher(new Garage(), false); FicheJoueur.Ouvrir(Garage.Sel); }
+            }
             else if (ecran == "messages")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
