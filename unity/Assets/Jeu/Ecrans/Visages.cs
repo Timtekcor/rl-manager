@@ -13,7 +13,7 @@ namespace Kickdrive.Ecrans
     public static class Visages
     {
         /// <summary>Nombre d'images dans Resources/Visages (NVIS de la version navigateur).</summary>
-        public const int N = 68;
+        public const int N = 96;
 
         static readonly Dictionary<int, Texture2D> cache = new Dictionary<int, Texture2D>();
 
