@@ -85,6 +85,15 @@ namespace Kickdrive.Ecrans
             var kb = Keyboard.current; var pad = Gamepad.current;
             var focus = racine?.panel?.focusController?.focusedElement as VisualElement;
             bool saisie = focus is TextField || focus?.GetFirstAncestorOfType<TextField>() != null;
+            // clavier à l'écran (manette) : X espace, Y efface, B ou Start ferme ; A sur un champ de texte l'ouvre
+            if (ClavierEcran.Ouvert)
+            {
+                if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))) ClavierEcran.Fermer();
+                else if (pad != null && pad.buttonWest.wasPressedThisFrame) ClavierEcran.Taper(' ');
+                else if (pad != null && pad.buttonNorth.wasPressedThisFrame) ClavierEcran.Effacer();
+                return;
+            }
+            if (saisie && pad != null && pad.buttonSouth.wasPressedThisFrame) { ClavierEcran.Ouvrir(focus as TextField ?? focus.GetFirstAncestorOfType<TextField>()); return; }
             bool retour = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
             bool prec = (!saisie && kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
             bool suiv = (!saisie && kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame);
@@ -204,7 +213,12 @@ namespace Kickdrive.Ecrans
             if (Arg("-langue") is string l) Langue.Choisir(l);
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
-            if (ecran == "creation") Afficher(new Creation { Etape = etape, Demo = true });
+            if (ecran == "creation")
+            {
+                Afficher(new Creation { Etape = etape, Demo = true });
+                // -clavier texte : clavier à l'écran ouvert sur le premier champ, texte déjà tapé
+                if (Arg("-clavier") is string kt && racine.Query<TextField>().First() is TextField tf) { tf.value = ""; ClavierEcran.Ouvrir(tf); foreach (char ch in kt.Replace('_', ' ')) ClavierEcran.Taper(ch); }
+            }
             else if (ecran == "signature") { var cr = new Creation { Etape = 4, Demo = true }; Afficher(cr); cr.Signer(); }
             else if (ecran == "bureau")
             {

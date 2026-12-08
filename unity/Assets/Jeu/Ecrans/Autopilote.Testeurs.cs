@@ -153,8 +153,9 @@ namespace Kickdrive.Ecrans
                 var champ = Racine.Query<TextField>().ToList().FirstOrDefault(c => c.resolvedStyle.display != DisplayStyle.None);
                 if (et == 1 && champ != null && string.IsNullOrWhiteSpace(champ.value))
                 {
-                    if (VoieProfil == Voie.Manette) Constat(Genre.Blocage, "le nom du manager est vide et la manette ne peut pas le taper (pas de clavier à l'écran)", "nommanette");
-                    yield return Saisir(champ, ProfilTesteur == "anglophone" ? "Tester" : "Testeur");
+                    string nom = ProfilTesteur == "anglophone" ? "Tester" : "Testeur";
+                    if (VoieProfil == Voie.Manette) yield return SaisirManette(champ, nom);
+                    else yield return Saisir(champ, nom);
                 }
                 if (et == 2)
                 {
@@ -338,6 +339,28 @@ namespace Kickdrive.Ecrans
         /* ---------- entrées réservées au profil ---------- */
 
         /// <summary>Une action avec les appareils du profil : souris = clic ; clavier ou manette = atteindre le bouton avec les flèches/la croix, puis Entrée/A.</summary>
+        /// <summary>Le nom tapé à la manette : A sur le champ ouvre le clavier à l'écran, chaque lettre est atteinte à la croix puis tapée, puis « OK ».</summary>
+        IEnumerator SaisirManette(TextField champ, string texte)
+        {
+            champ.Focus(); yield return null;
+            yield return BoutonManette(GamepadButton.South); yield return Attendre(.4f);
+            if (!ClavierEcran.Ouvert)
+            {
+                Constat(Genre.Blocage, "A sur le nom du manager n'ouvre pas le clavier à l'écran", "nommanette");
+                yield return Saisir(champ, texte); yield break;
+            }
+            foreach (char c in texte)
+            {
+                var b = Boutons().FirstOrDefault(x => x.ClassListContains("kb-t") && x.userData is char k && char.ToUpperInvariant(k) == char.ToUpperInvariant(c));
+                yield return Agir(b, "clavier à l'écran · " + c);
+            }
+            yield return Agir(Boutons().FirstOrDefault(x => x.ClassListContains("kb-ok")), "clavier à l'écran · OK");
+            yield return Attendre(.3f);
+            if (ClavierEcran.Ouvert) { Constat(Genre.Blocage, "« OK » ne ferme pas le clavier à l'écran"); ClavierEcran.Fermer(); }
+            if (champ.value != texte) Constat(Genre.Blocage, $"le clavier à l'écran a tapé « {champ.value} » au lieu de « {texte} »");
+            else Ecrire($"nom tapé à la manette avec le clavier à l'écran : {texte}");
+        }
+
         IEnumerator Agir(Button b, string quoi)
         {
             actionsTotal++;

@@ -92,7 +92,7 @@ namespace Kickdrive.Ecrans
         public static void FocusDiffere(VisualElement e, long ms = 50) => e.schedule.Execute(() => e.Focus()).StartingIn(ms);
 
         /// <summary>Le bouton visible le plus proche de « de » dans la direction donnée (écart sur l'axe + 2 × décalage sur l'autre axe), ou null.</summary>
-        static Button Voisin(VisualElement racine, VisualElement de, NavigationMoveEvent.Direction d)
+        internal static Button Voisin(VisualElement racine, VisualElement de, NavigationMoveEvent.Direction d)
         {
             var c = de.worldBound.center; Button mieux = null; float best = float.MaxValue;
             foreach (var b in racine.Query<Button>().ToList())
