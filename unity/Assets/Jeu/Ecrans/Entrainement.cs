@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Entraînement (js/ecrans/equipe.js, vTrain) : planning de la semaine jour par jour, préréglages, focus de chaque joueur,
+    /// fatigue prévue, améliorations payantes, charge de la semaine et impact du staff.
+    /// L'entraînement ciblé de 24 h en temps réel arrivera avec la fiche joueur.
+    /// </summary>
+    public sealed class Entrainement : Ecran
+    {
+        static readonly string[] ORDRE = { "meca", "scrim", "vod", "ranked", "repos", "stream" };
+        static readonly Dictionary<string, Color> ACTC = new Dictionary<string, Color>
+        {
+            ["meca"] = new Color32(0x2f, 0x80, 0xff, 0xff), ["scrim"] = new Color32(0xff, 0x8a, 0x1f, 0xff), ["vod"] = new Color32(0xb0, 0x7c, 0xff, 0xff),
+            ["ranked"] = new Color32(0x2f, 0xd1, 0xc5, 0xff), ["repos"] = new Color32(0x2f, 0xd1, 0x7c, 0xff), ["stream"] = new Color32(0xff, 0x4d, 0x9a, 0xff),
+        };
+        static readonly string[] NOMS_ATTR = { "Contrôle aérien", "Dribble", "Frappe", "Kickoff", "Vitesse d’exécution", "Mécaniques avancées", "Rotation", "Gestion du boost", "Lecture du jeu", "Passes", "Défense", "Démos", "Sang-froid", "Communication", "Adaptabilité", "Constance", "Professionnalisme", "Endurance" };
+        static readonly (string k, string n)[] GRP = { ("m", "Mécanique"), ("j", "Jeu"), ("x", "Mental") };
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "train");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+
+            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var pt = El(ph, "col");
+            L(pt, T("onglet.train"), "titre");
+            L(pt, T("trn.d"), "mute", "petit");
+            Sp(ph);
+            foreach (var k in Carriere.PRESET.Keys)
+            {
+                var kk = k;
+                var b = B(ph, k, () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
+                b.style.marginLeft = 8;
+                if (S.Plan.SequenceEqual(Carriere.PRESET[k])) b.AddToClassList("x");
+            }
+
+            Planning(ec, S);
+
+            var bas = El(ec, "ligne-haut"); bas.style.marginTop = 16;
+            Joueurs(El(bas, "col", "tr-g"), C, u);
+            var d = El(bas, "col", "tr-d");
+            Charge(d, C, u);
+            Staff(d, C);
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        static void Recharger() { Jeu.I.Sauver(); Jeu.I.Afficher(new Entrainement(), false); }
+
+        /* ---------- planning de la semaine ---------- */
+        static void Planning(VisualElement ec, Partie S)
+        {
+            var jours = El(ec, "tr-jours");
+            for (int i = 0; i < S.Plan.Count; i++)
+            {
+                int ii = i; var a = S.Plan[i]; var act = Carriere.ACT[a]; var col = ACTC[a];
+                var c = El(jours, "carte", "tr-jour");
+                c.style.borderTopColor = col;
+                L(c, Carriere.DAYS[i].ToUpperInvariant(), "b-surtitre").style.color = col;
+                var h = El(c, "ligne"); h.style.marginTop = 6;
+                B(h, "‹", () => Changer(S, ii, -1), "tr-fl");
+                var n = L(h, act.N, "tr-act"); n.style.flexGrow = 1;
+                B(h, "›", () => Changer(S, ii, 1), "tr-fl");
+                L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "tiny");
+                // apports de l'activité : mécanique, jeu, mental, fatigue
+                var g = El(c, "tr-apports");
+                Apport(g, "M", act.M, col); Apport(g, "J", act.J, col); Apport(g, "X", act.X, col);
+                var f = L(c, (act.F > 0 ? "+" : "") + act.F + " " + T("msg.cat.fatigue").ToLowerInvariant(), "tiny");
+                f.style.color = act.F > 0 ? (Color)new Color32(0xff, 0xad, 0x5c, 0xff) : Regie.Bon; f.style.marginTop = 4;
+            }
+        }
+
+        static void Apport(VisualElement g, string l, double v, Color col)
+        {
+            var e = El(g, "tr-ap");
+            L(e, l, "tiny");
+            var b = new Barre(v * 100, col); e.Add(b);
+        }
+
+        static void Changer(Partie S, int i, int d)
+        {
+            int k = Array.IndexOf(ORDRE, S.Plan[i]);
+            S.Plan[i] = ORDRE[(k + d + ORDRE.Length) % ORDRE.Length];
+            Recharger();
+        }
+
+        /* ---------- objectifs individuels ---------- */
+        static void Joueurs(VisualElement col, Carriere C, Equipe u)
+        {
+            var S = C.S;
+            var c = El(col, "carte");
+            Regie.Titre(c, T("trn.obj"));
+            var tete = El(c, "tr-ligne", "tr-tete");
+            foreach (var (t, w) in new[] { (T("trn.c.joueur"), 220), (T("trn.c.focus"), 230), (T("bur.fraicheur"), 170), (T("bur.moral"), 70), (T("trn.c.note"), 70), (T("bur.amelioration"), 0) })
+            {
+                var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
+            }
+            foreach (var id in u.Roster)
+            {
+                var p = C.Pl(id);
+                var l = El(c, "tr-ligne");
+                var n = El(l, "ligne"); n.style.width = 220;
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 34));
+                var nn = El(n, "col"); nn.style.marginLeft = 10;
+                L(nn, p.Nom, "gras"); L(nn, T("gar.ans", ("n", p.Age)), "tiny");
+                n.RegisterCallback<ClickEvent>(_ => { Garage.Sel = id; Regie.Ouvrir("squad"); });
+
+                var choix = new List<string> { T("trn.aucun") }; var cles = new List<string> { "" };
+                foreach (var (g, gn) in GRP) { choix.Add(T("trn.groupe", ("n", gn))); cles.Add(g); }
+                for (int k = 0; k < Attr.Nombre; k++) { choix.Add($"{NOMS_ATTR[k]} ({Math.Round(p.A[k])})"); cles.Add(Attr.Cles[k]); }
+                string cur = S.Focus.Contient(id) ? S.Focus[id] : "";
+                var dd = new DropdownField(choix, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.style.width = 220; dd.style.marginRight = 10;
+                dd.RegisterValueChangedCallback(e =>
+                {
+                    var v = cles[choix.IndexOf(e.newValue)];
+                    if (v == "") S.Focus.Retirer(id); else S.Focus[id] = v;
+                    Jeu.I.Sauver();
+                });
+                l.Add(dd);
+
+                var fr = El(l, "col"); fr.style.width = 170; fr.style.paddingRight = 16;
+                fr.Add(new Barre(100 - p.Fat));
+                double fp = FatPrevue(C, p);
+                var pv = L(fr, "→ " + Math.Round(100 - fp) + " %" + (fp >= 88 ? " · burn-out" : ""), "tiny");
+                pv.style.color = fp >= 88 ? Regie.Mauvais : fp >= 75 ? Regie.Moyen : (Color)new Color32(0x8e, 0x9b, 0xb1, 0xff);
+                pv.tooltip = T("trn.prevue");
+                var mo = L(l, Math.Round(p.Mor).ToString(), "gx-v", "petit-v"); mo.style.width = 70;
+                var no = El(l, "ligne"); no.style.width = 70; Note(no, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                Amelioration(El(l, "ligne"), C, u, p);
+            }
+        }
+
+        static void Amelioration(VisualElement e, Carriere C, Equipe u, Joueur p)
+        {
+            var S = C.S; int n = p.Upg ?? 0; double c = C.UpgCost(p);
+            var pips = El(e, "pips");
+            for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < n) pi.AddToClassList("on"); }
+            pips.tooltip = T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length));
+            if (c == 0) { L(e, T("trn.max"), "tag").style.marginLeft = 8; return; }
+            if (C.UpgAttente(p)) { var t = L(e, T("sai.saison", ("n", S.Season + 1)), "tag"); t.style.marginLeft = 8; t.tooltip = T("trn.unpalier"); return; }
+            bool ok = (S.Budget ?? 0) >= c;
+            var b = B(e, Carriere.Keur(c), () =>
+            {
+                int o = MoteurMatch.Ovr(p, u.RoleDe(p.Id));
+                if (!C.AcheterAmelioration(p, u.RoleDe(p.Id))) { Jeu.I.Toast(T("u.gar.upg.budget", ("c", Carriere.Keur(c)))); return; }
+                Recharger();
+                Jeu.I.Toast(T("u.gar.upg.ok", ("j", p.Nom), ("a", o), ("b", MoteurMatch.Ovr(p, u.RoleDe(p.Id))), ("n", p.Upg ?? 0), ("m", Carriere.UPG_COST.Length)));
+            }, "btn", "s", ok ? "x" : "g");
+            b.style.marginLeft = 8; b.SetEnabled(ok);
+            b.tooltip = ok ? T("trn.note", ("n", Carriere.UPG_NOTE)) : T("trn.budget");
+        }
+
+        /// <summary>fatPrevue : fatigue après la semaine, même calcul que weekly().</summary>
+        static double FatPrevue(Carriere C, Joueur p)
+        {
+            var S = C.S; double f = 0; foreach (var d in S.Plan) f += Carriere.ACT[d].F;
+            f = f * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - C.SkillOf("psy") / 20.0 * .3) + (Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Ev != null ? 6 : 0);
+            return Outils.Clamp(p.Fat + f * .4 - 6, 0, 100);
+        }
+
+        /* ---------- charge, budget, staff ---------- */
+        static void Charge(VisualElement col, Carriere C, Equipe u)
+        {
+            var S = C.S;
+            double load = S.Plan.Sum(d => Carriere.ACT[d].F);
+            var c = El(col, "carte");
+            Regie.Titre(c, T("trn.charge"));
+            var v = L(c, T(load > 30 ? "trn.ch.haute" : load > 12 ? "trn.ch.moy" : "trn.ch.legere"), "b-kp-v");
+            v.style.color = load > 30 ? Regie.Mauvais : load > 12 ? Regie.Moyen : Regie.Bon;
+            var jauge = new Barre(Outils.Clamp((load + 20) / 70 * 100, 0, 100), v.style.color.value); jauge.AddToClassList("epaisse"); jauge.style.marginTop = 6; c.Add(jauge);
+            var al = u.Roster.Select(C.Pl).Where(p => FatPrevue(C, p) >= 88).ToList();
+            if (al.Count > 0) L(c, T(al.Count > 1 ? "trn.burnout.n" : "trn.burnout.1", ("j", string.Join(", ", al.Select(p => p.Nom)))), "petit", "bad").style.marginTop = 8;
+            L(c, T("trn.legende"), "tiny", "mute").style.marginTop = 8;
+
+            var b = El(col, "carte"); b.style.marginTop = 16;
+            Regie.Titre(b, T("trn.budgetclub"));
+            var bv = L(b, Carriere.Keur(S.Budget ?? 0), "b-kp-v"); bv.AddToClassList((S.Budget ?? 0) >= 0 ? "good" : "bad");
+            L(b, T("trn.budgetclub.d"), "tiny", "mute").style.marginTop = 6;
+        }
+
+        static void Staff(VisualElement col, Carriere C)
+        {
+            var c = El(col, "carte"); c.style.marginTop = 16;
+            Regie.Titre(c, T("trn.staff"));
+            foreach (var r in new[] { "coach", "assistant", "analyst", "psy" })
+            {
+                var l = El(c, "kv");
+                var n = El(l, "col"); n.style.width = 190;
+                L(n, Carriere.STAFFR[r], "petit"); L(n, T("stf.imp." + r), "tiny");
+                l.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
+                L(l, C.SkillOf(r).ToString(), "kv-n");
+            }
+        }
+    }
+}

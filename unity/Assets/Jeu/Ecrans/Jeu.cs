@@ -132,6 +132,25 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Bureau());
             }
+            else if (ecran == "garage")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string o) Garage.Onglet = o;
+                Afficher(new Garage());
+            }
+            else if (ecran == "tactique")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Tactique());
+            }
+            else if (ecran == "entrainement")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Entrainement());
+            }
             else Afficher(new Accueil());
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
             StartCoroutine(Capturer(fichier, attente));

@@ -346,3 +346,90 @@
 .b-ab { max-height: 64px; overflow: hidden; margin-bottom: 6px; }
 .lien { background-color: rgba(0, 0, 0, 0); border-width: 0; color: #3fd8ff; font-size: 14px; padding: 4px 6px; }
 .lien:hover { color: var(--ink); }
+/* ---------- Garage ---------- */
+.onglet.plus-tard { opacity: 0.55; }
+.gx { flex-direction: row; align-items: stretch; }
+.gx-liste { width: 380px; flex-shrink: 0; margin-right: 16px; }
+.gx-l { flex-direction: row; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left; transition-property: border-color, background-color, translate; transition-duration: 150ms; }
+.gx-l:hover { border-color: var(--line); translate: 2px 0; }
+.gx-l:focus { border-color: var(--blue); }
+.gx-l.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); }
+.gx-m { width: 64px; margin: 0 10px; }
+.gx-m > .jauge { flex-grow: 0; height: 5px; margin: 2px 0; }
+.gx-c { flex-grow: 1; flex-basis: 0; overflow: hidden; align-items: stretch; padding: 24px; margin-right: 16px; border-color: rgba(255, 255, 255, 0.10); }
+.gx-haut { align-self: center; align-items: center; justify-content: center; margin-bottom: 10px; }
+.gx-ovr { position: absolute; right: -24px; bottom: 0; min-width: 58px; height: 44px; font-size: 26px; border-radius: 10px; border-width: 3px; border-color: var(--s1); }
+.gx-nom { font-size: 40px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; margin: 2px 0 6px 0; }
+.gx-bande { flex-direction: row; margin-top: 18px; border-radius: 12px; background-color: rgba(8, 11, 17, 0.55); border-width: 1px; border-color: rgba(255, 255, 255, 0.06); }
+.gx-case { flex-grow: 1; flex-basis: 0; align-items: center; padding: 12px 6px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.06); }
+.gx-v { font-size: 24px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); margin-top: 2px; }
+.gx-v.etoiles { color: var(--warn); font-size: 20px; letter-spacing: 1px; }
+.gx-v.petit-v { font-size: 17px; }
+.pips { flex-direction: row; }
+.pip { width: 16px; height: 6px; border-radius: 3px; margin-right: 4px; background-color: rgba(255, 255, 255, 0.12); }
+.pip.on { background-color: var(--club); }
+.gx-swap { align-items: center; margin-top: 16px; padding-top: 12px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.gx-delta { margin-left: 8px; font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.gx-d { width: 430px; flex-shrink: 0; }
+.gx-db { margin-top: 12px; }
+.kv.attr { margin: 2px 0; padding: 3px 6px; border-radius: 6px; }
+.kv.attr.cle { background-color: rgba(255, 138, 31, 0.10); }
+.attr-n { width: 160px; font-size: 13px; }
+.kv.attr.cle > .attr-n { color: var(--club); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-stats { flex-direction: row; flex-wrap: wrap; }
+.gx-stat { width: 31%; margin: 0 2% 8px 0; padding: 10px; border-radius: 10px; background-color: var(--s2); }
+.gx-masse { margin-top: 14px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.gx-syn { flex-grow: 2; flex-basis: 0; margin-right: 16px; }
+.gx-staff { flex-grow: 1; flex-basis: 0; }
+.gx-sl { padding: 5px 0; }
+.ovr.mini { min-width: 30px; height: 24px; font-size: 13px; border-radius: 6px; }
+.jauge.epaisse { flex-grow: 0; height: 12px; border-radius: 6px; }
+.tag.r-PM { background-color: rgba(47, 128, 255, 0.20); color: #8fb8ff; }
+.tag.r-FI { background-color: rgba(255, 138, 31, 0.20); color: #ffb26b; }
+.tag.r-AN { background-color: rgba(47, 209, 124, 0.18); color: #7fe3ad; }
+.tag.r-EL { background-color: rgba(176, 124, 255, 0.20); color: #cfadff; }
+.tag.r-PO { background-color: rgba(255, 197, 61, 0.18); color: #ffd97a; }
+.buste-i { color: rgba(255, 255, 255, 0.85); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.gx-profil { align-items: center; margin-top: 8px; }
+.radar-l { font-size: 12px; color: var(--mute); }
+
+/* ---------- Tactique ---------- */
+.tx-g { width: 460px; flex-shrink: 0; margin-right: 16px; }
+.tx-m { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.tx-d { width: 420px; flex-shrink: 0; }
+.tx-ligne { padding: 10px; margin-top: 8px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.tx-ligne.on { border-color: rgba(255, 138, 31, 0.5); background-color: rgba(255, 138, 31, 0.07); }
+.tx-roles { flex-direction: row; margin: 8px 0 4px 0; }
+.tx-role { flex-grow: 1; margin-right: 4px; padding: 4px 0; border-radius: 6px; border-width: 1px; border-color: var(--line); background-color: rgba(0, 0, 0, 0); color: var(--mute); font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; transition-property: background-color, color; transition-duration: 150ms; }
+.tx-role:hover { color: var(--ink); background-color: var(--s3); }
+.tx-role.on { color: #10131a; border-color: rgba(0, 0, 0, 0); }
+.tx-role.on.r-PM { background-color: #5b9bff; }
+.tx-role.on.r-FI { background-color: #ff9a3d; }
+.tx-role.on.r-AN { background-color: #2fd17c; }
+.tx-role.on.r-EL { background-color: #b07cff; }
+.tx-role.on.r-PO { background-color: #ffc53d; }
+.tx-nat { position: absolute; top: -3px; right: 4px; font-size: 14px; color: var(--club); }
+.btn.x { background-color: var(--club); color: #10131a; border-color: rgba(0, 0, 0, 0); }
+.btn.choisi { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.tx-terrain { height: 420px; border-radius: 12px; overflow: hidden; margin-top: 4px; }
+.tx-tok { position: absolute; width: 120px; margin-left: -60px; margin-top: -48px; align-items: center; }
+.tx-tok-n { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); font-size: 15px; margin: 8px 0 2px 0; color: #ffffff; }
+.tx-plan { margin-bottom: 14px; }
+
+/* ---------- Entraînement ---------- */
+.tr-jours { flex-direction: row; }
+.tr-jour { flex-grow: 1; flex-basis: 0; margin-right: 10px; border-top-width: 4px; padding: 14px; }
+.tr-act { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; }
+.tr-fl { width: 28px; height: 28px; border-radius: 14px; border-width: 1px; border-color: var(--line); background-color: var(--s2); color: var(--ink); font-size: 18px; -unity-text-align: middle-center; padding: 0; }
+.tr-fl:hover { background-color: var(--s4); }
+.tr-apports { margin-top: 10px; }
+.tr-ap { flex-direction: row; align-items: center; margin: 2px 0; }
+.tr-ap > .tiny { width: 16px; }
+.tr-ap > .jauge { height: 5px; }
+.tr-g { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.tr-d { width: 420px; flex-shrink: 0; }
+.tr-ligne { flex-direction: row; align-items: center; padding: 10px 8px; border-bottom-width: 1px; border-color: var(--line); }
+.tr-tete { padding-top: 0; }
+.tr-focus { margin: 0; }
+.tr-focus .unity-base-popup-field__input { background-color: var(--s2); border-color: var(--line); border-radius: 8px; color: var(--ink); padding: 6px 10px; }
+.tr-focus .unity-base-popup-field__text { color: var(--ink); font-size: 14px; }

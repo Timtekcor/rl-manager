@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Tactique (js/ecrans/equipe.js, vTac) : effectif et rôles, équipes 2c2 et 1c1, trio sur le terrain avec ses ententes,
+    /// et plan de jeu (tempo, pression, boost, style, démos, kickoff).
+    /// </summary>
+    public sealed class Tactique : Ecran
+    {
+        static readonly string[] RK = { "PM", "FI", "AN", "EL", "PO" };
+        static readonly (string k, string[] v)[] TACK =
+        {
+            ("tempo", new[] { "0", "1", "2" }), ("press", new[] { "0", "1", "2" }), ("boost", new[] { "0", "1", "2" }),
+            ("style", new[] { "pass", "solo", "mix", "aer", "long" }), ("demo", new[] { "0", "1", "2" }), ("kick", new[] { "std", "cheat", "fake" }),
+        };
+        /// <summary>Place de chaque rôle sur le terrain, en % (RPOS).</summary>
+        static readonly Dictionary<string, Vector2> RPOS = new Dictionary<string, Vector2> { ["PM"] = new Vector2(56, 50), ["FI"] = new Vector2(76, 32), ["AN"] = new Vector2(20, 50), ["EL"] = new Vector2(64, 72), ["PO"] = new Vector2(42, 30) };
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "tac");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+
+            var ph = El(ec, "col"); ph.style.marginBottom = 14;
+            L(ph, T("onglet.tac"), "titre");
+            L(ph, T("tac.d"), "mute", "petit");
+
+            var tx = El(ec, "ligne-haut");
+            var g = El(tx, "col", "tx-g");
+            Effectif(g, C, u);
+            Formats(g, C, u);
+            Terrain(El(tx, "col", "tx-m"), C, u);
+            Plan(El(tx, "col", "tx-d"), u);
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        static void Recharger() { Jeu.I.Sauver(); Jeu.I.Afficher(new Tactique(), false); }
+
+        /* ---------- effectif et rôles ---------- */
+        static void Effectif(VisualElement col, Carriere C, Equipe u)
+        {
+            var j = Jeu.I;
+            var c = El(col, "carte");
+            Regie.Titre(c, T("tac.effectif"));
+            foreach (var id in u.Roster)
+            {
+                var p = C.Pl(id); bool on = u.Starters.Contains(id); var r = u.RoleDe(id) ?? p.Role;
+                var l = El(c, "tx-ligne"); if (on) l.AddToClassList("on");
+                var h = El(l, "ligne");
+                h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36));
+                L(h, p.Nom, "gras").style.marginLeft = 10;
+                Sp(h);
+                Note(h, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                var bt = B(h, on ? T("tac.banc") : T("tac.titulaire"), () => Titulaire(C, u, id), "btn", "s", on ? "g" : "x");
+                bt.style.marginLeft = 10; bt.style.minWidth = 96;
+                var roles = El(l, "tx-roles");
+                foreach (var rr in RK)
+                {
+                    var k = rr;
+                    var b = B(roles, rr, () => { u.Role[id] = k; Recharger(); }, "tx-role", "r-" + rr);
+                    b.tooltip = Regie.Role(rr) + (rr == p.Role ? " " + T("tac.naturel") : "");
+                    if (rr == r) b.AddToClassList("on");
+                    if (rr == p.Role) L(b, "•", "tx-nat");
+                }
+                L(l, Regie.Role(r) + (r == p.Role ? " " + T("tac.naturel") : ""), "tiny");
+            }
+            L(c, T("tac.conseil"), "tiny", "mute").style.marginTop = 8;
+        }
+
+        static void Titulaire(Carriere C, Equipe u, string id)
+        {
+            var j = Jeu.I;
+            if (u.Starters.Contains(id)) u.Starters = u.Starters.Where(x => x != id).ToList();
+            else
+            {
+                if (u.Starters.Count >= 3) { j.Toast(T("u.tac.retirer")); return; }
+                int imp = u.Starters.Count(x => Carriere.IsImport(C.Pl(x), u));
+                if (Carriere.IsImport(C.Pl(id), u) && imp >= 1) { j.Toast(T("gar.unimport")); return; }
+                u.Starters.Add(id);
+            }
+            Recharger();
+        }
+
+        /* ---------- équipes 2c2 et 1c1 (fmtCard) ---------- */
+        static void Formats(VisualElement col, Carriere C, Equipe u)
+        {
+            var S = C.S;
+            var c = El(col, "carte"); c.style.marginTop = 16;
+            Regie.Titre(c, T("gar.f.titre"));
+            foreach (int n in new[] { 2, 1 })
+            {
+                List<string> pk = S.Picks != null && S.Picks.TryGetValue(n, out var x) && x != null && x.Count == n ? x : null;
+                var cur = pk ?? Defaut(C, u, n);
+                var h = El(c, "ligne"); h.style.marginTop = 6;
+                L(h, $"{n}c{n}", "gx-v", "petit-v");
+                L(h, pk != null ? T("gar.f.choix") : T("gar.f.auto"), "tiny").style.marginLeft = 8;
+                Sp(h);
+                if (pk != null) B(h, T("gar.f.autob"), () => { S.Picks.Remove(n); Recharger(); }, "btn", "g", "s");
+                var bs = El(c, "ligne"); bs.style.flexWrap = Wrap.Wrap; bs.style.marginTop = 6; bs.style.marginBottom = 6;
+                foreach (var id in u.Roster)
+                {
+                    var pid = id; int nn = n;
+                    var b = B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g");
+                    b.style.marginRight = 6; b.style.marginBottom = 6;
+                    if (cur.Contains(id)) b.AddToClassList("choisi");
+                }
+            }
+            L(c, T("gar.f.d"), "tiny", "mute");
+        }
+
+        /// <summary>lineup(u, n) sans choix : les n meilleurs titulaires.</summary>
+        static List<string> Defaut(Carriere C, Equipe u, int n) =>
+            TriJs.Trier(u.Starters.ToList(), (a, b) => MoteurMatch.Ovr(C.Pl(b), u.RoleDe(b)) - MoteurMatch.Ovr(C.Pl(a), u.RoleDe(a))).Take(n).ToList();
+
+        static void Choisir(Carriere C, Equipe u, int n, string id)
+        {
+            var S = C.S;
+            S.Picks = S.Picks ?? new Dictionary<int, List<string>>();
+            var l = (S.Picks.TryGetValue(n, out var x) && x != null && x.Count == n ? x : Defaut(C, u, n)).Where(i => u.Roster.Contains(i)).ToList();
+            if (l.Contains(id)) { Jeu.I.Toast(T(n == 1 ? "gar.f.autre1" : "gar.f.autren")); return; }
+            l.Add(id); while (l.Count > n) l.RemoveAt(0);
+            S.Picks[n] = l; Recharger();
+        }
+
+        /* ---------- trio sur le terrain ---------- */
+        static void Terrain(VisualElement col, Carriere C, Equipe u)
+        {
+            var c = El(col, "carte");
+            var t = Regie.Titre(c, T("tac.trio"));
+            L(t, T("bur.k.synergie"), "tiny");
+            var sy = new Compteur("tsyn", C.M.TrioSyn(u)); sy.AddToClassList("b-kp-v"); sy.style.marginLeft = 8; t.Add(sy);
+
+            var terrain = El(c, "tx-terrain");
+            terrain.Add(new Pelouse(u.Col[0]));
+            var used = new Dictionary<string, int>(); var nr = new Dictionary<string, int>();
+            foreach (var id in u.Starters) { var r = u.RoleDe(id) ?? C.Pl(id).Role; nr[r] = nr.TryGetValue(r, out var v) ? v + 1 : 1; }
+            foreach (var id in u.Starters)
+            {
+                var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role; var pos = RPOS[r];
+                int k = used[r] = (used.TryGetValue(r, out var v) ? v : 0) + 1; float cc = (k - 1) - (nr[r] - 1) / 2f;
+                float x = pos.x + cc * 8, y = Mathf.Clamp(pos.y + cc * 36, 12, 88);
+                var tok = El(terrain, "tx-tok");
+                tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
+                tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54));
+                L(tok, p.Nom, "tx-tok-n");
+                L(tok, Regie.Role(r), "tag", "r-" + r);
+            }
+            int imp = u.Starters.Count(id => Carriere.IsImport(C.Pl(id), u));
+            if (imp > 1) L(c, T("tac.imports"), "bad", "petit").style.marginTop = 10;
+            if (u.Starters.Count == 3)
+            {
+                var pr = El(c, "col"); pr.style.marginTop = 12;
+                foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
+                {
+                    var pa = C.Pl(u.Starters[a]); var pb = C.Pl(u.Starters[b]);
+                    double v = Outils.RoundJs(pa.Chem.TryGetValue(pb.Id, out var ch) ? ch : 15);
+                    var l = El(pr, "kv");
+                    L(l, pa.Nom + " + " + pb.Nom, "petit").style.width = 220;
+                    l.Add(new Barre(v));
+                    var n = new Compteur("ch" + pa.Id + pb.Id, v); n.AddToClassList("kv-n"); l.Add(n);
+                }
+            }
+        }
+
+        /* ---------- plan de jeu ---------- */
+        static void Plan(VisualElement col, Equipe u)
+        {
+            var c = El(col, "carte");
+            Regie.Titre(c, T("tac.plan"));
+            foreach (var (k, vals) in TACK)
+            {
+                var bloc = El(c, "tx-plan");
+                L(bloc, T("tac.n." + k), "gras");
+                var seg = El(bloc, "seg"); seg.style.marginTop = 6;
+                string cur = Valeur(u.Tac, k);
+                foreach (var v in vals)
+                {
+                    var vv = v;
+                    var b = B(seg, T($"tac.o.{k}.{v}"), () => { Fixer(u.Tac, k, vv); Recharger(); }, "seg-b");
+                    if (cur == v) b.AddToClassList("on");
+                }
+                L(bloc, T("tac.dd." + k), "tiny", "mute").style.marginTop = 5;
+            }
+        }
+
+        static string Valeur(Coeur.Moteur.Tactique t, string k) =>
+            k == "tempo" ? t.Tempo.ToString() : k == "press" ? t.Press.ToString() : k == "boost" ? t.Boost.ToString() : k == "demo" ? t.Demo.ToString() : k == "style" ? t.Style : t.Kick;
+
+        static void Fixer(Coeur.Moteur.Tactique t, string k, string v)
+        {
+            switch (k)
+            {
+                case "tempo": t.Tempo = int.Parse(v); break;
+                case "press": t.Press = int.Parse(v); break;
+                case "boost": t.Boost = int.Parse(v); break;
+                case "demo": t.Demo = int.Parse(v); break;
+                case "style": t.Style = v; break;
+                default: t.Kick = v; break;
+            }
+        }
+    }
+
+    /// <summary>Terrain vu de dessus (minip du navigateur) : pelouse rayée, lignes, buts aux couleurs des deux camps.</summary>
+    public sealed class Pelouse : VisualElement
+    {
+        readonly Color club;
+        public Pelouse(string col0) { club = Dessin.Couleur(col0, Dessin.Club); pickingMode = PickingMode.Ignore; AddToClassList("plein"); generateVisualContent += Dessiner; }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; if (r.width < 2) return; float w = r.width, h = r.height; var p = mgc.painter2D;
+            var a = new Color32(0x14, 0x3a, 0x2a, 0xff); var b = new Color32(0x17, 0x44, 0x31, 0xff);
+            int bandes = 10;
+            for (int i = 0; i < bandes; i++) Dessin.Degrade(mgc, new Rect(w * i / bandes, 0, w / bandes + 1, h), i % 2 == 0 ? (Color)a : b, i % 2 == 0 ? (Color)a : b, i % 2 == 0 ? (Color)a : b, i % 2 == 0 ? (Color)a : b);
+            Dessin.Degrade(mgc, new Rect(0, 0, w, h * .5f), new Color(0, 0, 0, .25f), new Color(0, 0, 0, .25f), Color.clear, Color.clear);
+            float m = w * .05f, top = h * .04f;
+            p.strokeColor = new Color(1, 1, 1, .45f); p.lineWidth = 2;
+            p.BeginPath(); p.MoveTo(new Vector2(m, top)); p.LineTo(new Vector2(w - m, top)); p.LineTo(new Vector2(w - m, h - top)); p.LineTo(new Vector2(m, h - top)); p.ClosePath(); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(w / 2, top)); p.LineTo(new Vector2(w / 2, h - top)); p.Stroke();
+            p.BeginPath(); p.Arc(new Vector2(w / 2, h / 2), h * .12f, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke();
+            float sw = w * .09f, sh = h * .32f;
+            p.BeginPath(); p.MoveTo(new Vector2(m, h / 2 - sh / 2)); p.LineTo(new Vector2(m + sw, h / 2 - sh / 2)); p.LineTo(new Vector2(m + sw, h / 2 + sh / 2)); p.LineTo(new Vector2(m, h / 2 + sh / 2)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(w - m, h / 2 - sh / 2)); p.LineTo(new Vector2(w - m - sw, h / 2 - sh / 2)); p.LineTo(new Vector2(w - m - sw, h / 2 + sh / 2)); p.LineTo(new Vector2(w - m, h / 2 + sh / 2)); p.Stroke();
+            Dessin.Degrade(mgc, new Rect(m - 10, h / 2 - h * .12f, 10, h * .24f), Dessin.A(Dessin.Bleu, .7f), Dessin.A(Dessin.Bleu, .7f), Dessin.A(Dessin.Bleu, .7f), Dessin.A(Dessin.Bleu, .7f));
+            Dessin.Degrade(mgc, new Rect(w - m, h / 2 - h * .12f, 10, h * .24f), Dessin.A(club, .7f), Dessin.A(club, .7f), Dessin.A(club, .7f), Dessin.A(club, .7f));
+        }
+    }
+}
