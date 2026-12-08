@@ -108,6 +108,7 @@ namespace Kickdrive.Coeur.Moteur
                 foreach (var a in ids) foreach (var b in ids)
                         if (a != b) { var pa = Jr(sd.T, a); pa.Chem[b] = Clamp(Chem(pa, b) + .5, 0, 100); }
             }
+            ApresManche?.Invoke(g, ctx);
         }
 
         /// <summary>simSeries : série au meilleur des bo manches.</summary>
