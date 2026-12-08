@@ -16,7 +16,22 @@ Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et 
 
 **Passage sur Unity (décision de Tim, 7 déc. 2026)** : le plan est dans `docs/MIGRATION-UNITY.md` (validé par Claude sur délégation de Tim). La version navigateur devient la référence figée ; les dates des jalons ci-dessous sont remplacées par celles de ce plan.
 
-**Étape en cours : 4 · Alpha 0.5.0 (version Unity), atteinte le 9 déc. 2026, vers la Bêta 0.9.0 (U5, 31 juil. 2027).** Porte de l'Alpha **validée par dérogation de Tim** (9 déc., 0 h 07) : sans la mesure sur un vrai PC modeste ou un Steam Deck (seulement le GPU intégré du PC de Tim, 167 images/s en qualité Bas), sans essai avec une vraie manette, sans la session des 5 testeurs extérieurs (#324), page Steam reportée par Tim. Ces vérifications sont à faire pendant l'Alpha, avant la porte de la Bêta. **Depuis l'Alpha : plus aucune nouvelle fonctionnalité.** Seulement finir et corriger les lignes P1 à P10 de `docs/PERIMETRE-1.0.md` (dont P10, onglet Social : comptes Steam, serveur qui fait foi, accord J7), les bugs, la performance, l'anglais complet, l'accessibilité et l'équilibrage. Toute autre idée : ticket `idée`.
+**Étape en cours : 3 · Production 2, plan « triple A » (décision de Tim, 9 déc. 2026).** Tim juge le jeu « ennuyant, pauvre en fonctionnalités » et demande un jeu digne d'un grand studio, qui donne envie de jouer et devienne une référence du jeu de gestion. Il a délégué à Claude le choix des gels à lever. L'Alpha 0.5.0 du 9 déc. (validée par dérogation) est donc **rouverte** : le jeu repasse en production avec un périmètre agrandi (P11 à P27 de `docs/PERIMETRE-1.0.md`, en 4 lots A à D, dans l'ordre), et la sortie passe à **avril 2028**. Plan complet : ticket #415 (document « Kickdrive Manager · Plan triple A »).
+
+Gels levés : « plus aucune nouvelle fonctionnalité depuis l'Alpha », « toute demande, même de Tim, devient une idée », « le jeu Unity doit donner les mêmes résultats que le navigateur » (Unity devient la référence ; les bornes du test de saison restent). Gels gardés : mode Cartes après la 1.0, version navigateur figée, règles juridiques, tickets/PR/tests. Rouvertes avant la Bêta : 5 testeurs extérieurs, vraie manette, Steam Deck ou PC modeste (les dérogations du 9 déc. ne valent plus pour la Bêta).
+
+| Jalon | Contenu | Version | Date visée |
+|---|---|---|---|
+| Lot A · Le cœur qui raconte | P11 à P14 | 0.6.0 | 31 janv. 2027 |
+| Lot B · Le match vécu | P15 à P17, début de P25 ; page Steam et bande-annonce ensuite | 0.7.0 | 31 mars 2027 |
+| Lot C · La dynastie | P18 à P21 | 0.8.0 | 31 mai 2027 |
+| Lot D · Le partage = Alpha (tout est là) | P22 à P24, P25 à P27 finis | 0.9.0 | 31 juil. 2027 |
+| Bêta | Testeurs, bêta fermée, manette, Steam Deck, démo Steam Next Fest | 1.0.0-beta | oct. 2027 |
+| Sortie | | 1.0.0 | avril 2028 |
+
+Un lot n'ouvre que quand le précédent est jouable, testé (tests verts) et joué 1 heure par Tim et Charlo.
+
+*Historique* : Alpha 0.5.0 (version Unity) atteinte le 9 déc. 2026 par dérogation de Tim, puis rouverte le même jour par le plan « triple A ».
 
 **Point du 8 déc. 2026** : le code Unity des étapes U0 à U4 est sur `main`, mais aucune porte n'est encore validée. Pas de passage de jalon sans validation du précédent : l'état, les pilotes et l'ordre de travail sont dans `docs/MIGRATION-UNITY.md` (« État au 8 décembre 2026 ») et le ticket #367.
 

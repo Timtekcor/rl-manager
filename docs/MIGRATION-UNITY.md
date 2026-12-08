@@ -5,6 +5,8 @@ Ce plan a été rédigé et **validé le 7 déc. 2026 par Claude, sur délégati
 
 **À lire avant toute tâche, avec `docs/ETAPES.md` et `docs/ORGANISATION.md`.**
 
+**Mise à jour du 9 déc. 2026 (plan « triple A », `docs/ETAPES.md`)** : le portage est fini. La version Unity devient la référence ; la règle « mêmes résultats que le navigateur » est levée pour laisser le moteur évoluer (les tests `MoteurTests` de comparaison restent comme témoin jusqu'au premier changement voulu du moteur, puis sont remplacés par les bornes du test de saison). Les dates ci-dessous sont remplacées par celles de `docs/ETAPES.md`.
+
 ## En une minute
 
 - On **ne réécrit pas le jeu au hasard** : la version navigateur actuelle devient la **référence**. Chaque règle (match, économie, saison, mercato) est portée en C# et doit donner **les mêmes résultats** que la version navigateur avec la même graine. C'est ce qui rend la migration sûre.
