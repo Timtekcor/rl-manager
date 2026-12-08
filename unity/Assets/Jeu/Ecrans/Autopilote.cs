@@ -191,15 +191,22 @@ namespace Kickdrive.Ecrans
             yield return Fiches();
             yield return ProfilVisite();
             yield return GarageVues();
-            // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
+            // raccourcis de la Régie depuis Bureau › Régie : E puis Q (sous-onglets), 2 puis 1 (rubriques, clavier), RB puis LB (rubriques, manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
-            if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
+            if (Regie.Actif != "msg") Erreur($"E n'ouvre pas le sous-onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : sous-onglet suivant (Messages)");
             yield return Touche(Key.Q); yield return Attendre(.4f);
-            if (Regie.Actif != "home") Erreur($"Q n'ouvre pas l'onglet précédent (Régie : {Regie.Actif})"); else Ecrire("Q : onglet précédent (Bureau)");
+            if (Regie.Actif != "home") Erreur($"Q n'ouvre pas le sous-onglet précédent (Régie : {Regie.Actif})"); else Ecrire("Q : sous-onglet précédent (Régie)");
+            yield return Touche(Key.Digit2); yield return Attendre(.4f);
+            if (Regie.RubDe(Regie.Actif) != 1) Erreur($"2 n'ouvre pas la rubrique Équipe (Régie : {Regie.Actif})"); else Ecrire("2 : rubrique Équipe");
+            yield return Touche(Key.Digit1); yield return Attendre(.4f);
+            if (Regie.Actif != "home") Erreur($"1 ne ramène pas à la rubrique Bureau (Régie : {Regie.Actif})");
             yield return BoutonManette(GamepadButton.RightShoulder); yield return Attendre(.4f);
-            if (Regie.Actif != "squad") Erreur($"RB n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("RB : onglet suivant");
+            if (Regie.RubDe(Regie.Actif) != 1) Erreur($"RB n'ouvre pas la rubrique suivante (Régie : {Regie.Actif})"); else Ecrire("RB : rubrique suivante (Équipe)");
+            yield return BoutonManette(GamepadButton.RightTrigger); yield return Attendre(.4f);
+            if (Regie.RubDe(Regie.Actif) != 1 || Regie.Actif == "squad") Erreur($"RT n'ouvre pas le sous-onglet suivant d'Équipe (Régie : {Regie.Actif})"); else Ecrire("RT : sous-onglet suivant (" + Regie.Actif + ")");
             yield return BoutonManette(GamepadButton.LeftShoulder); yield return Attendre(.4f);
-            parVoie[Voie.Clavier] += 2; parVoie[Voie.Manette] += 2;
+            if (Regie.Actif != "home") Erreur($"LB ne ramène pas à la rubrique Bureau (Régie : {Regie.Actif})");
+            parVoie[Voie.Clavier] += 4; parVoie[Voie.Manette] += 3;
             // Réglages par Start (manette), ses trois onglets, puis retour par B
             yield return BoutonManette(GamepadButton.Start); yield return Attendre(.5f);
             if (!(J.Courant is Reglages)) Erreur("Start n'ouvre pas les réglages");
@@ -412,7 +419,7 @@ namespace Kickdrive.Ecrans
 
         static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
 
-        Button SousClub(string cle) => Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("club-nav") && b.text == T("onglet." + cle));
+        Button SousClub(string cle) => Onglet(cle);
 
         /// <summary>Les boutons du premier sélecteur (.seg) de l'écran : sous-onglets d'Équipe, de Recrutement et de Compétition.</summary>
         IEnumerator SousOnglets(string nom)
@@ -553,7 +560,9 @@ namespace Kickdrive.Ecrans
 
         IEnumerator BoutonManette(GamepadButton k)
         {
-            InputSystem.QueueStateEvent(manette, new GamepadState().WithButton(k)); yield return Appui();
+            // les gâchettes sont des axes : on les enfonce à fond
+            var st = k == GamepadButton.LeftTrigger ? new GamepadState { leftTrigger = 1 } : k == GamepadButton.RightTrigger ? new GamepadState { rightTrigger = 1 } : new GamepadState().WithButton(k);
+            InputSystem.QueueStateEvent(manette, st); yield return Appui();
             InputSystem.QueueStateEvent(manette, new GamepadState()); yield return null;
         }
 
@@ -590,7 +599,18 @@ namespace Kickdrive.Ecrans
         List<Button> Boutons() => Racine.Query<Button>().Where(b => b.visible && b.resolvedStyle.display != DisplayStyle.None && b.worldBound.width > 0).ToList();
         Button Bouton(string debutTexte) => Boutons().FirstOrDefault(b => b.enabledInHierarchy && b.text != null && b.text.StartsWith(debutTexte));
         Button Go() => Boutons().LastOrDefault(b => b.ClassListContains("go") && b.enabledInHierarchy);
-        Button Onglet(string cle) => Boutons().FirstOrDefault(b => b.ClassListContains("onglet") && Regie.NomOnglet(b) == T("onglet." + cle));
+        /// <summary>
+        /// Le sous-onglet s'il est à l'écran (sa rubrique est ouverte), sinon le bouton de sa rubrique, qui y mène :
+        /// la rubrique ouvre son dernier sous-onglet vu (UI.last), qu'on fixe comme si le joueur y était déjà allé.
+        /// </summary>
+        Button Onglet(string cle)
+        {
+            var b = Boutons().FirstOrDefault(x => x.ClassListContains("sous-b") && x.text.StartsWith(T("onglet." + cle)));
+            if (b != null) return b;
+            int r = Regie.RubDe(cle); if (r < 0) return null;
+            Regie.Retenir(cle);
+            return Boutons().FirstOrDefault(x => x.ClassListContains("rub") && (string)x.userData == Regie.RUBS[r].k);
+        }
 
         static IEnumerator Attendre(float s) { yield return new WaitForSecondsRealtime(s); }
 

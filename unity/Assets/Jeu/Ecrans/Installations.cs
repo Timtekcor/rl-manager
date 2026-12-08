@@ -31,7 +31,6 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
-            Regie.SousClub(ec, "inst");
             if (Vue != "mat" && Vue != "lieux") Vue = "bat";
 
             var ph = El(ec, "ligne-haut", "in-ph");

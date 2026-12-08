@@ -20,7 +20,23 @@ namespace Kickdrive.Ecrans
         /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
         public static string Staff(string r) => Langue.Existe("u.staffr." + r) ? T("u.staffr." + r) : Carriere.STAFFR.TryGetValue(r, out var n) ? n : r;
         public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
-        static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" };
+        /// <summary>RUBS de js/ecrans/base.js (#149) : 5 rubriques (clé, icône, sous-onglets). « Sauvegarde » (opt) reste le bouton Paramètres de l'en-tête.</summary>
+        public static readonly (string k, string ic, string[] ss)[] RUBS =
+        {
+            ("bureau", "home", new[] { "home", "msg" }), ("equipe", "squad", new[] { "squad", "tac", "train", "staff" }),
+            ("mercato", "rec", new[] { "rec", "ctr" }), ("saison", "comp", new[] { "comp", "world" }), ("club", "fin", new[] { "fin", "inst", "shop", "dealer" }),
+        };
+
+        /// <summary>rubDe : la rubrique d'un sous-onglet.</summary>
+        public static int RubDe(string k) { for (int i = 0; i < RUBS.Length; i++) if (Array.IndexOf(RUBS[i].ss, k) >= 0) return i; return -1; }
+
+        /// <summary>UI.last : dernier sous-onglet vu de chaque rubrique (la rubrique y ramène).</summary>
+        static readonly Dictionary<string, string> dernier = new Dictionary<string, string>();
+
+        /// <summary>La rubrique i ramènera au sous-onglet k (dernier vu).</summary>
+        public static void Retenir(string k) { int r = RubDe(k); if (r >= 0) dernier[RUBS[r].k] = k; }
+
+        static string Cible(int r) => Array.IndexOf(RUBS[r].ss, Actif) >= 0 ? Actif : dernier.TryGetValue(RUBS[r].k, out var d) ? d : RUBS[r].ss[0];
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
@@ -43,12 +59,36 @@ namespace Kickdrive.Ecrans
         /// <summary>Onglet de la Régie à l'écran (null hors de la carrière) : sert aux raccourcis Q/E et LB/RB.</summary>
         public static string Actif;
 
-        /// <summary>Onglet précédent ou suivant (Q/E, LB/RB).</summary>
-        public static void Voisin(int d)
+        /// <summary>Sous-onglet précédent ou suivant de la rubrique (Q/E, LT/RT), en boucle comme dans le navigateur.</summary>
+        public static void SousVoisin(int d)
         {
-            int i = Array.IndexOf(ONGLETS, Actif == "ctr" ? "rec" : Actif == "world" ? "comp" : Actif);
-            if (i < 0) return;
-            Ouvrir(ONGLETS[(i + d + ONGLETS.Length) % ONGLETS.Length]);
+            int r = RubDe(Actif); if (r < 0) return;
+            var ss = RUBS[r].ss; if (ss.Length < 2) return;
+            Ouvrir(ss[(Array.IndexOf(ss, Actif) + d + ss.Length) % ss.Length]);
+        }
+
+        /// <summary>Rubrique précédente ou suivante (LB/RB), sur son dernier sous-onglet vu.</summary>
+        public static void RubVoisin(int d)
+        {
+            int r = RubDe(Actif); if (r < 0) return;
+            Rubrique((r + d + RUBS.Length) % RUBS.Length);
+        }
+
+        /// <summary>Rubrique i (touches 1 à 5).</summary>
+        public static void Rubrique(int i)
+        {
+            if (i < 0 || i >= RUBS.Length) return;
+            var c = Cible(i); if (c != Actif) Ouvrir(c);
+        }
+
+        /// <summary>Le sous-onglet réellement à l'écran : Contrats et Monde sont des vues du Recrutement et de la Compétition, les écrans du Club passent « fin ».</summary>
+        static string Reel(string actif)
+        {
+            var e = Jeu.I.Courant;
+            if (actif == "rec" && Recrutement.Vue == "contrats") return "ctr";
+            if (actif == "comp" && Competition.Vue == "monde") return "world";
+            if (actif == "fin") return e is Installations ? "inst" : e is Boutique ? "shop" : e is Concession ? "dealer" : "fin";
+            return actif;
         }
 
         /// <summary>Onglet de l'en-tête : icône au trait de la rubrique puis son nom, comme les rubriques du navigateur (ic() de js/ecrans/base.js).</summary>
@@ -64,7 +104,8 @@ namespace Kickdrive.Ecrans
 
         public static void Entete(VisualElement racine, Carriere C, Equipe u, string actif)
         {
-            Actif = actif;
+            Actif = actif = actif == null ? null : Reel(actif);
+            if (actif != null) Retenir(actif);
             var j = Jeu.I; var S = C.S;
             Entrainement.Finir(C); // entraînements individuels finis depuis la dernière visite
 
@@ -76,15 +117,18 @@ namespace Kickdrive.Ecrans
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
             L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + Semaine(info.L), "tiny");
 
+            // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");
             int nl = S.Inbox.Count(m => !m.Read);
-            foreach (var cle in ONGLETS)
+            int ra = RubDe(actif);
+            for (int i = 0; i < RUBS.Length; i++)
             {
-                var k = cle;
-                var b = OngletIc(nav, k, T("onglet." + k), () => { if (k != actif) Ouvrir(k); });
-                if (k == actif) b.AddToClassList("on");
-                if (Ecran(k) == null) b.AddToClassList("plus-tard");
-                if (k == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
+                int ri = i;
+                var b = OngletIc(nav, RUBS[i].ic, T("rub." + RUBS[i].k).ToUpperInvariant(), () => Rubrique(ri));
+                b.AddToClassList("rub"); b.userData = RUBS[i].k;
+                b.Insert(0, new Label((i + 1).ToString()) { pickingMode = PickingMode.Ignore }); b[0].AddToClassList("rub-kbd");
+                if (i == ra) b.AddToClassList("on");
+                if (RUBS[i].k == "bureau" && nl > 0) L(nav, nl.ToString(), "pastille");
             }
             if (Social != null)
             {
@@ -106,20 +150,26 @@ namespace Kickdrive.Ecrans
             pf.Add(Profil.LogoImage(Profil.Logo, 22)); L(pf, T("acc.profil")).style.marginLeft = 6;
             B(ent, T("acc.parametres"), () => { if (!(ec is Reglages)) j.Afficher(new Reglages(() => ec)); }, "btn", "g", "s").style.marginLeft = 8;
             B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 8;
-        }
 
-        /// <summary>Sous-onglets de la rubrique Club (Finances, Installations, Boutique, Concession), comme la barre .sub du navigateur.</summary>
-        public static readonly string[] CLUB = { "fin", "inst", "shop", "dealer" };
-
-        public static void SousClub(VisualElement ec, string actif)
-        {
-            var seg = El(ec, "seg", "club-nav");
-            foreach (var k in CLUB)
+            // sousHtml : fil d'Ariane « Rubrique · Onglet » et sous-onglets de la rubrique (Q / E)
+            if (ra < 0) return;
+            var sous = El(racine, "sous");
+            var ar = El(sous, "ligne", "ariane");
+            L(ar, T("rub." + RUBS[ra].k).ToUpperInvariant(), "ariane-r"); L(ar, " · " + T("onglet." + actif).ToUpperInvariant(), "ariane-o");
+            Sp(sous);
+            var ss = RUBS[ra].ss;
+            if (ss.Length < 2) return;
+            var so = El(sous, "ligne", "sous-o");
+            L(so, "Q", "kbd");
+            foreach (var cle in ss)
             {
-                var cle = k;
-                var b = B(seg, T("onglet." + cle), () => { if (cle != actif) { var e = Ecran(cle); if (e != null) Jeu.I.Afficher(e, false); } }, "seg-b");
-                if (cle == actif) b.AddToClassList("on");
+                var k = cle;
+                var b = B(so, T("onglet." + k), () => { if (k != Actif) Ouvrir(k); }, "onglet", "sous-b");
+                if (k == actif) b.AddToClassList("on");
+                if (Ecran(k) == null) b.AddToClassList("plus-tard");
+                if (k == "msg" && nl > 0) b.text += "  " + nl;
             }
+            L(so, "E", "kbd");
         }
 
         /// <summary>Entrée en cascade des cartes d'un écran.</summary>
