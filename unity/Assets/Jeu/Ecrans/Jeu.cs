@@ -253,6 +253,13 @@ namespace Kickdrive.Ecrans
                 if (Arg("-lieu") is string li) Installations.LieuSel = li;
                 Afficher(new Installations());
             }
+            else if (ecran == "profil")
+            {
+                // fenêtre du profil : sur le Bureau d'une carrière, ou sur l'accueil avec -onglet accueil
+                if (Arg("-onglet") == "accueil") Afficher(new Accueil(), false);
+                else { var cr = new Creation { Demo = true }; cr.Commencer(); for (int i = 0; i < etape; i++) Avancer(); Afficher(new Bureau(), false); }
+                Profil.Ouvrir();
+            }
             else if (ecran == "boutique" || ecran == "concession")
             {
                 // -onglet : livrée choisie (L01…L23) dans la Boutique, voiture choisie (0…3) dans la Concession ; -achat : on l'achète d'abord

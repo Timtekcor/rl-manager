@@ -157,6 +157,7 @@ namespace Kickdrive.Ecrans
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
             yield return PremiersPasFin();
+            if (Profil.W + Profil.Lo == 0) Erreur("profil : aucune série enregistrée après une saison"); else Ecrire($"profil : {Profil.W} V · {Profil.Lo} D, {Profil.Bp} buts");
             yield return Capturer("bureau-saison-2");
             yield return Cliquer(Onglet("msg"), "onglet Messages", Voie.Souris);
             yield return Capturer("fin-saison-messages");
@@ -177,6 +178,7 @@ namespace Kickdrive.Ecrans
             }
             yield return Club();
             yield return Fiches();
+            yield return ProfilVisite();
             // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
@@ -260,6 +262,27 @@ namespace Kickdrive.Ecrans
             yield return Capturer("bureau-premiers-pas-fini");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-guide-off")), "Premiers pas · " + T("bur.fermer"), Voie.Clavier);
             if (Bureau.GuideVisible(J.C) || Racine.Q(className: "b-guide") != null) Erreur("« Fermer » ne retire pas la carte Premiers pas"); else Ecrire("Premiers pas : 5/5, carte fermée");
+        }
+
+        /// <summary>
+        /// Profil (#371) : ouvert par le bouton de l'en-tête ; choisir un logo, prendre l'écusson d'un autre club (l'en-tête le montre),
+        /// revenir à l'écusson d'origine, puis Échap ferme. Le profil de l'ordinateur n'est pas écrit pendant l'autopilote.
+        /// </summary>
+        IEnumerator ProfilVisite()
+        {
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("pf-entete")), "en-tête · " + T("acc.profil"), Voie.Souris);
+            if (!Fenetre.Ouverte) { Erreur("le profil ne s'ouvre pas"); yield break; }
+            yield return Capturer("profil");
+            yield return Cliquer(Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).ElementAtOrDefault(3), "Profil · logo " + T("u.logo.3"), Voie.Clavier);
+            if (Profil.Logo != 3) Erreur("le choix du logo ne change pas le profil");
+            var ecus = Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).Skip(Profil.NbLogos).ToList();
+            yield return Cliquer(ecus.ElementAtOrDefault(1), "Profil · écusson d'un autre club", Voie.Manette);
+            if (!(J.C.S.Autres.Get("ck") is Kickdrive.Coeur.Commun.JsonTexte)) Erreur("le choix de l'écusson n'est pas gardé dans la partie"); else Ecrire("Profil : logo et écusson choisis");
+            yield return Capturer("profil-choix");
+            yield return Cliquer(Boutons().Where(b => b.ClassListContains("pf-b") && DansFenetre(b)).Skip(Profil.NbLogos).FirstOrDefault(), "Profil · " + T("u.pf.origine"), Voie.Souris);
+            if (J.C.S.Autres.A("ck")) Erreur("« D'origine » ne remet pas l'écusson du club");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte) Erreur("Échap ne ferme pas le profil"); else Ecrire("Échap : profil fermé");
         }
 
         /// <summary>

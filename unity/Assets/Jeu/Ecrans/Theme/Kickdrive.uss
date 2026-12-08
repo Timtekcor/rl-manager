@@ -778,3 +778,22 @@
 .vh-n { font-size: 18px; }
 .vh-j { align-items: center; padding: 6px 0; border-top-width: 1px; border-color: var(--line); min-height: 44px; }
 .vh-b { flex-shrink: 0; margin-left: 8px; }
+
+/* ---------- Profil (profHtml, js/ecrans/profil-amis.js ; css .pfhead / .pflogos) ---------- */
+.fen-box.fen-profil { width: 1000px; padding: 20px 22px; }
+.pf-sv { flex-shrink: 1; }
+.pf-logo-i { -unity-background-scale-mode: scale-to-fit; }
+.pf-tete { align-items: center; margin-bottom: 6px; }
+.pf-nom { font-size: 24px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pf-l { margin: 14px 0 6px 0; }
+.pf-ps { margin: 0; }
+.pf-logos { flex-wrap: wrap; }
+.pf-b { width: 78px; height: 88px; margin: 0 10px 10px 0; padding: 6px 2px; border-radius: 10px; border-width: 1px; border-color: var(--line); background-color: var(--s2); align-items: center; justify-content: center; flex-direction: column; }
+.pf-b.on { border-color: var(--club); border-width: 2px; background-color: rgba(255, 138, 31, 0.10); }
+.pf-b:focus { border-color: var(--ink); }
+.pf-bn { margin-top: 4px; max-width: 74px; overflow: hidden; -unity-text-overflow-position: end; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); }
+.pf-b.on > .pf-bn { color: var(--ink); }
+.pf-kpis { margin: 0; }
+.pf-txt { white-space: normal; margin-top: 8px; }
+.pf-entete { flex-direction: row; align-items: center; }
+.pf-puce { flex-direction: row; align-items: center; }
