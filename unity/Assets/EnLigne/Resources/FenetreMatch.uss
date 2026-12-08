@@ -1,5 +1,5 @@
 /* Fenêtre du défi en direct : mêmes couleurs que l'écran du match du jeu (docs/DIRECTION-ARTISTIQUE.md). */
-.fm { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 11, 0.82); padding: 24px; }
+.fm-racine { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 11, 0.82); padding: 24px; }
 .fm-cadre { flex-grow: 1; background-color: rgb(8, 11, 17); border-radius: 16px; border-width: 1px; border-color: rgb(36, 48, 68); padding: 14px; color: rgb(238, 243, 250); }
 .fm-haut { flex-direction: row; align-items: center; margin-bottom: 12px; }
 .fm-titre { font-size: 12px; letter-spacing: 2px; color: rgb(142, 155, 177); width: 180px; -unity-font-style: bold; }

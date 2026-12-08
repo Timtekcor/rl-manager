@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -161,7 +161,7 @@ namespace Kickdrive.EnLigne.Jeu
         {
             var l = new VisualElement(); l.AddToClassList("ligne-ami");
             var t = new VisualElement(); t.AddToClassList("ligne-texte"); t.Add(Lbl(a.Pseudo, "ligne-nom")); t.Add(Lbl(sous, "ligne-sous")); l.Add(t);
-            foreach (var (texte, action) in boutons) { var b = new Button(() => { action(); Rafraichir(); }) { text = texte }; b.AddToClassList("btn"); b.AddToClassList("petit"); l.Add(b); }
+            foreach (var (texte, action) in boutons) { var b = new Button(() => { action(); Rafraichir(); }) { text = texte }; b.AddToClassList("btn"); b.AddToClassList("amis-petit"); l.Add(b); }
             return l;
         }
 
@@ -183,7 +183,7 @@ namespace Kickdrive.EnLigne.Jeu
         {
             _ouvert = a.Id;
             _convNom.text = a.Pseudo; _convActivite.text = a.Activite ?? "Hors ligne";
-            _pastille.ClearClassList(); _pastille.AddToClassList("pastille"); _pastille.AddToClassList(Classe(a.Dispo));
+            _pastille.ClearClassList(); _pastille.AddToClassList("amis-pastille"); _pastille.AddToClassList(Classe(a.Dispo));
             _colConv.RemoveFromClassList("cache");
             _convStatut.text = "";
             Avec(a.Id).MarquerLu(Maintenant());
@@ -208,7 +208,7 @@ namespace Kickdrive.EnLigne.Jeu
                 var col = new VisualElement(); col.AddToClassList("colonne-bulle");
                 if (b.DebutGroupe) col.Add(Lbl(DateTimeOffset.FromUnixTimeMilliseconds(b.HeureMs).ToOffset(dec).ToString("HH:mm"), "bulle-heure"));
                 if (b.Type == TypeBulle.Defi) col.Add(BulleDefi(b, m));
-                else { var l = Lbl(b.Texte, "bulle"); if (b.FinGroupe) l.AddToClassList("fin"); if (b.Type == TypeBulle.Rapide) l.AddToClassList("rapide-bulle"); col.Add(l); }
+                else { var l = Lbl(TexteBulle.Preparer(b.Texte), "msg-bulle"); if (b.FinGroupe) l.AddToClassList("fin"); if (b.Type == TypeBulle.Rapide) l.AddToClassList("rapide-bulle"); col.Add(l); }
                 if (b.DeMoi && i == liste.Count - 1 && b.Type != TypeBulle.Defi) col.Add(Lbl(_ecrit == _ouvert ? "Vu" : "Envoyé", "bulle-etat"));
                 r.Add(col); _bulles.Add(r);
             }
@@ -216,7 +216,7 @@ namespace Kickdrive.EnLigne.Jeu
             {
                 var r = new VisualElement(); r.AddToClassList("rangee"); r.AddToClassList("lui"); r.AddToClassList("debut");
                 var col = new VisualElement(); col.AddToClassList("colonne-bulle");
-                var l = Lbl("écrit…", "bulle"); l.AddToClassList("ecrit"); l.AddToClassList("fin"); col.Add(l);
+                var l = Lbl("écrit…", "msg-bulle"); l.AddToClassList("ecrit"); l.AddToClassList("fin"); col.Add(l);
                 r.Add(col); _bulles.Add(r);
             }
             _bulles.schedule.Execute(() => _bulles.scrollOffset = new Vector2(0, float.MaxValue));
@@ -225,7 +225,7 @@ namespace Kickdrive.EnLigne.Jeu
         VisualElement BulleDefi(Bulle b, long m)
         {
             var c = new VisualElement(); c.AddToClassList("bulle-defi");
-            c.Add(Lbl("⚡ Défi en direct", "titre")); c.Add(Lbl(b.Texte, null));
+            c.Add(Lbl("⚡ Défi en direct", "defi-titre")); c.Add(Lbl(TexteBulle.Preparer(b.Texte), "defi-texte"));
             var inv = b.Defi; bool ouvert = inv.Etat == EtatDefi.Envoye && m < inv.ExpireMs;
             if (!b.DeMoi && ouvert)
             {
@@ -240,6 +240,7 @@ namespace Kickdrive.EnLigne.Jeu
 
         void Envoyer(string texte, bool rapide)
         {
+            if (string.IsNullOrWhiteSpace(texte)) return;   // champ vide : rien à envoyer, pas de message d'erreur
             if (_ouvert == null) return;
             string raison = null;
             var propre = rapide ? texte : FiltreMessages.Preparer(texte, out raison);
@@ -336,7 +337,7 @@ namespace Kickdrive.EnLigne.Jeu
         }
 
         static Label Lbl(string t, string c) { var l = new Label(t); if (c != null) l.AddToClassList(c); return l; }
-        static VisualElement Pastille(Dispo d) { var p = new VisualElement(); p.AddToClassList("pastille"); p.AddToClassList(Classe(d)); return p; }
+        static VisualElement Pastille(Dispo d) { var p = new VisualElement(); p.AddToClassList("amis-pastille"); p.AddToClassList(Classe(d)); return p; }
         static string Classe(Dispo d) => d == Dispo.EnLigne ? "en-ligne" : d == Dispo.EnMatch ? "en-match" : d == Dispo.Absent ? "absent" : "hors-ligne";
         static string Couper(string t, int n) => string.IsNullOrEmpty(t) || t.Length <= n ? t : t.Substring(0, n - 1) + "…";
     }

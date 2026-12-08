@@ -16,20 +16,20 @@
                 <ui:TextField name="champ-ajout" class="amis-champ" max-length="24" tooltip="Pseudo en ligne de l'ami, ex. Turbo_77#4821" />
                 <ui:Button name="bouton-ajout" class="btn" text="Ajouter" />
             </ui:VisualElement>
-            <ui:ScrollView name="liste" class="amis-lignes" />
+            <ui:ScrollView name="liste" class="amis-lignes" mode="Vertical" horizontal-scroller-visibility="Hidden" />
             <ui:Label name="note-liste" class="amis-note" text="" />
         </ui:VisualElement>
 
         <ui:VisualElement name="colonne-conversation" class="amis-conv cache">
             <ui:VisualElement class="conv-entete">
-                <ui:Button name="bouton-retour" class="btn g petit" text="‹" tooltip="Retour à la liste" />
-                <ui:VisualElement name="conv-pastille" class="pastille" />
+                <ui:Button name="bouton-retour" class="btn g amis-petit" text="‹" tooltip="Retour à la liste" />
+                <ui:VisualElement name="conv-pastille" class="amis-pastille" />
                 <ui:VisualElement class="conv-titre">
                     <ui:Label name="conv-nom" class="conv-nom" text="" />
                     <ui:Label name="conv-activite" class="conv-activite" text="" />
                 </ui:VisualElement>
                 <ui:Button name="bouton-defi" class="btn b" text="Défier" tooltip="Lancer un match en direct" />
-                <ui:Button name="bouton-menu" class="btn g petit" text="⋯" tooltip="Signaler, bloquer, retirer" />
+                <ui:Button name="bouton-menu" class="btn g amis-petit" text="⋯" tooltip="Signaler, bloquer, retirer" />
             </ui:VisualElement>
             <ui:VisualElement name="menu-ami" class="conv-menu cache">
                 <ui:Button name="menu-signaler" class="btn g" text="Signaler la conversation" />

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -53,7 +53,7 @@ namespace Kickdrive.EnLigne.Spectacle
             _pseudoLui = (monCote == 0 ? invite : hote)?.Pseudo ?? "Adversaire";
             _lec.AvecRalenti = false;   // en ligne, le match ne s'arrête pas pour un ralenti : on ne raterait la suite
             var css = Resources.Load<StyleSheet>("FenetreMatch"); if (css != null) styleSheets.Add(css);
-            AddToClassList("fm");
+            AddToClassList("fm-racine");
             Construire();
             _lec.Placer(_scene.Engagement());
             schedule.Execute(Boucle).Every(16);
@@ -199,7 +199,7 @@ namespace Kickdrive.EnLigne.Spectacle
             if (action <= _derniere) return;
             _derniere = action;
             var images = _scene.Action(action, evs, out var ligne);
-            if (_rapide) images.Clear();   // fin de manche : on ne montre plus les actions, seulement le fil et le score
+            if (_rapide) { if (images.Count > 0) _lec.Placer(images[images.Count - 1].Pos); images.Clear(); }   // fin de manche : plus d'animation, les voitures vont à leur place, seulement le fil et le score
             float now = Time.unscaledTime, ms = _secParAction * 1000f / Mathf.Max(1, images.Count);
             for (int i = 0; i < images.Count; i++) _attente.Add((now + i * ms / 1000f, images[i], ms));
             if (ligne != null)

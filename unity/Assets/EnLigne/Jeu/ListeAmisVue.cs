@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -136,7 +136,7 @@ namespace Kickdrive.EnLigne.Jeu
             foreach (var (texte, action) in boutons)
             {
                 var b = new Button(async () => { try { await action(); } catch (Exception e) { _note.text = e.Message; } Rafraichir(); }) { text = texte };
-                b.AddToClassList("btn"); b.AddToClassList("petit");
+                b.AddToClassList("btn"); b.AddToClassList("amis-petit");
                 l.Add(b);
             }
             return l;
@@ -155,7 +155,7 @@ namespace Kickdrive.EnLigne.Jeu
             _amiOuvert = a.Id;
             _convNom.text = a.Pseudo;
             _convActivite.text = a.Activite ?? (a.Dispo == Dispo.HorsLigne ? "Hors ligne" : "En ligne");
-            _pastille.ClearClassList(); _pastille.AddToClassList("pastille"); _pastille.AddToClassList(ClassePresence(a.Dispo));
+            _pastille.ClearClassList(); _pastille.AddToClassList("amis-pastille"); _pastille.AddToClassList(ClassePresence(a.Dispo));
             _colConv.RemoveFromClassList("cache");
             _champMessage.SetEnabled(ChatEnLigne.ChatLibre);
             _champMessage.tooltip = ChatEnLigne.ChatLibre ? "" : "Chat libre désactivé dans les paramètres";
@@ -197,7 +197,7 @@ namespace Kickdrive.EnLigne.Jeu
 
         static VisualElement BulleTexte(Bulle b)
         {
-            var l = Lbl(b.Texte, "bulle");
+            var l = Lbl(TexteBulle.Preparer(b.Texte), "msg-bulle");
             if (b.FinGroupe) l.AddToClassList("fin");
             if (b.Type == TypeBulle.Rapide) l.AddToClassList("rapide-bulle");
             return l;
@@ -206,8 +206,8 @@ namespace Kickdrive.EnLigne.Jeu
         VisualElement BulleDefi(Bulle b, long maintenant)
         {
             var c = new VisualElement(); c.AddToClassList("bulle-defi");
-            c.Add(Lbl("⚡ Défi en direct", "titre"));
-            c.Add(Lbl(b.Texte, null));
+            c.Add(Lbl("⚡ Défi en direct", "defi-titre"));
+            c.Add(Lbl(TexteBulle.Preparer(b.Texte), "defi-texte"));
             var inv = b.Defi;
             bool ouvert = inv.Etat == EtatDefi.Envoye && maintenant < inv.ExpireMs;
             if (!b.DeMoi && ouvert)
@@ -231,6 +231,7 @@ namespace Kickdrive.EnLigne.Jeu
 
         async void Envoyer(string texte, bool rapide)
         {
+            if (string.IsNullOrWhiteSpace(texte)) return;   // champ vide : rien à envoyer, pas de message d'erreur
             if (_amiOuvert == null) return;
             var refus = await S.Chat.Envoyer(_amiOuvert, texte, rapide);
             _convStatut.text = refus ?? "";
@@ -309,7 +310,7 @@ namespace Kickdrive.EnLigne.Jeu
 
         static string HeureSeule(long ms, TimeSpan dec) => DateTimeOffset.FromUnixTimeMilliseconds(ms).ToOffset(dec).ToString("HH:mm");
         static Label Lbl(string texte, string classe) { var l = new Label(texte); if (classe != null) l.AddToClassList(classe); return l; }
-        static VisualElement Pastille(Dispo d) { var p = new VisualElement(); p.AddToClassList("pastille"); p.AddToClassList(ClassePresence(d)); return p; }
+        static VisualElement Pastille(Dispo d) { var p = new VisualElement(); p.AddToClassList("amis-pastille"); p.AddToClassList(ClassePresence(d)); return p; }
         static string ClassePresence(Dispo d) => d switch { Dispo.EnLigne => "en-ligne", Dispo.EnMatch => "en-match", Dispo.Absent => "absent", _ => "hors-ligne" };
         static string Couper(string t, int n) => string.IsNullOrEmpty(t) || t.Length <= n ? t : t.Substring(0, n - 1) + "…";
     }
