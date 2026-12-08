@@ -104,6 +104,13 @@ namespace Kickdrive.Ecrans
 
         void Start()
         {
+            // qualité graphique (P8) : choix du joueur, sinon selon la carte graphique ; -qualite bas|moyen|haut pour la mesure (non gardé)
+            Spectacle.Qualite.Charger();
+            if (Arg("-qualite") is string aq) { int nq = Array.IndexOf(Spectacle.Qualite.Cles, aq); if (nq < 0 && int.TryParse(aq, out var iq)) nq = iq; if (nq >= 0) Spectacle.Qualite.Appliquer(nq, false); }
+            // la caméra des menus ne voit rien (l'interface efface l'écran elle-même, le stade a sa caméra) : l'éteindre évite à chaque image
+            // une passe d'URP plein écran (occlusion ambiante, copies de profondeur et de couleur), coûteuse sur un GPU modeste
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if ((c.cullingMask & (1 << Spectacle.Stade3D.COUCHE)) == 0 && c.targetTexture == null) c.enabled = false;
             racine = GetComponent<UIDocument>().rootVisualElement;
             racine.Clear(); racine.style.flexGrow = 1;
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);
@@ -195,8 +202,6 @@ namespace Kickdrive.Ecrans
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
             int etape = int.TryParse(Arg("-etape"), out var k) ? k : 1;
             if (Arg("-langue") is string l) Langue.Choisir(l);
-            // -qualite n (mesure P8) : niveau de qualité d’Unity, parmi ceux de la plateforme (Windows : un seul pour l’instant, « PC »)
-            if (int.TryParse(Arg("-qualite"), out var q)) QualitySettings.SetQualityLevel(q, true);
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
             if (ecran == "creation") Afficher(new Creation { Etape = etape, Demo = true });
