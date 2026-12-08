@@ -290,8 +290,8 @@ namespace Kickdrive.Ecrans
                 float p99 = d.Count > 0 ? d[Math.Min(d.Count - 1, (int)(d.Count * .99f))] : 0, pire = d.Count > 0 ? d[d.Count - 1] : 0;
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
                 System.IO.File.WriteAllText(fichier + ".fps.txt", string.Format(inv,
-                    "images {0}|resolution {1}x{2}|ips_moyen {3:0.0}|ms_moyen {4:0.00}|ms_p99 {5:0.00}|ips_1pc_bas {6:0.0}|ms_pire {7:0.00}|".Replace('|', '\n'),
-                    d.Count, Screen.width, Screen.height, 1 / Math.Max(1e-6f, moy), moy * 1000, p99 * 1000, 1 / Math.Max(1e-6f, p99), pire * 1000));
+                    "images {0}|resolution {1}x{2}|ips_moyen {3:0.0}|ms_moyen {4:0.00}|ms_p99 {5:0.00}|ips_1pc_bas {6:0.0}|ms_pire {7:0.00}|son_crete {8:0.000}|".Replace('|', '\n'),
+                    d.Count, Screen.width, Screen.height, 1 / Math.Max(1e-6f, moy), moy * 1000, p99 * 1000, 1 / Math.Max(1e-6f, p99), pire * 1000, Spectacle.Sons.Crete));
             }
             else yield return new WaitForSecondsRealtime(attente);
             yield return new WaitForEndOfFrame();

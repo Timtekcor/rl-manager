@@ -13,6 +13,8 @@ namespace Kickdrive.Spectacle
         public static Sons I;
         public static bool Actif = true, Interface = true;
         public static float Volume = 1;
+        /// <summary>Plus fort échantillon produit depuis le lancement (vérification des captures).</summary>
+        public static float Crete;
 
         /// <summary>Filtre biquad (RBJ), comme les BiquadFilter de WebAudio.</summary>
         struct Biquad
@@ -167,6 +169,7 @@ namespace Kickdrive.Spectacle
                 }
                 s *= gMaitre;
                 s = s / (1 + Mathf.Abs(s)); // limiteur doux
+                if (s > Crete) Crete = s;
                 for (int c = 0; c < canaux; c++) data[i + c] = s;
             }
         }
