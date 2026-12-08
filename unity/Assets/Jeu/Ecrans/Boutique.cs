@@ -63,7 +63,6 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
-            Regie.SousClub(ec, "shop");
             var sh = SH(C); double cash = C.S.Budget ?? 0; var own = Own(sh); string eq = Eq(sh);
 
             L(ec, T("onglet.shop"), "titre");
@@ -173,7 +172,6 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
-            Regie.SousClub(ec, "dealer");
             double cash = C.S.Budget ?? 0; var ps = u.Roster.Select(C.Pl).ToList();
             string c0 = u.Col?[0] ?? "#2f80ff", c1 = u.Col?[1] ?? "#ff8a1f";
 

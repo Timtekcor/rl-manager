@@ -76,7 +76,7 @@ namespace Kickdrive.Ecrans
         public void NouvelleCarriere() { NouveauMonde(Graine(DateTime.UtcNow.Ticks)); Afficher(new Creation()); }
 
         /// <summary>
-        /// Clavier et manette (porte de U3) : Échap ou B revient en arrière, Q/E ou LB/RB changent d'onglet de la Régie,
+        /// Clavier et manette (porte de U3) : Échap ou B revient en arrière, Q/E ou LT/RT changent de sous-onglet, LB/RB ou 1 à 5 de rubrique,
         /// Start ouvre les réglages. Le reste (flèches, Entrée, croix, A) passe par la navigation d'UI Toolkit.
         /// </summary>
         void Update()
@@ -95,8 +95,13 @@ namespace Kickdrive.Ecrans
             }
             if (saisie && pad != null && pad.buttonSouth.wasPressedThisFrame) { ClavierEcran.Ouvrir(focus as TextField ?? focus.GetFirstAncestorOfType<TextField>()); return; }
             bool retour = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
-            bool prec = (!saisie && kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
-            bool suiv = (!saisie && kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame);
+            // Q/E ou LT/RT : sous-onglet de la rubrique ; LB/RB : rubrique ; 1 à 5 : rubrique (toucheNav du navigateur)
+            bool prec = (!saisie && kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftTrigger.wasPressedThisFrame);
+            bool suiv = (!saisie && kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightTrigger.wasPressedThisFrame);
+            int rub = pad != null && pad.leftShoulder.wasPressedThisFrame ? -1 : pad != null && pad.rightShoulder.wasPressedThisFrame ? 1 : 0;
+            int chiffre = -1;
+            if (!saisie && kb != null && !Fenetre.Ouverte)
+            { var ch = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key }; for (int i = 0; i < ch.Length; i++) if (ch[i].wasPressedThisFrame) chiffre = i; }
             bool menu = pad != null && pad.startButton.wasPressedThisFrame;
             if (retour && Fenetre.Ouverte) Fenetre.Fermer();
             else if (retour)
@@ -107,7 +112,9 @@ namespace Kickdrive.Ecrans
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
             }
-            else if ((prec || suiv) && Regie.Actif != null) Regie.Voisin(suiv ? 1 : -1);
+            else if ((prec || suiv) && Regie.Actif != null) Regie.SousVoisin(suiv ? 1 : -1);
+            else if (rub != 0 && Regie.Actif != null) Regie.RubVoisin(rub);
+            else if (chiffre >= 0 && Regie.Actif != null) Regie.Rubrique(chiffre);
             else if (menu && !(courant is Reglages)) { var e = courant; Afficher(new Reglages(() => e)); }
         }
 

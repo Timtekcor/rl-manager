@@ -187,7 +187,7 @@ namespace Kickdrive.Ecrans
 
         /* ---------- profils ---------- */
 
-        /// <summary>Manette et clavier : chaque rubrique par RB/E, Start pour les réglages, B/Échap pour revenir, sans souris.</summary>
+        /// <summary>Manette et clavier : chaque rubrique par RB ou 1-5, ses sous-onglets par RT ou E, Start pour les réglages, B/Échap pour revenir, sans souris.</summary>
         IEnumerator RubriquesSansSouris()
         {
             foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" })
@@ -450,10 +450,19 @@ namespace Kickdrive.Ecrans
                 if (Regie.Actif == null && J.Courant is Accueil) { Constat(Genre.Confus, $"le retour depuis {Ecran} ramène à l'accueil, pas à la carrière"); var rep = Bouton(T("u.acc.reprendre")); if (rep != null) yield return Agir(rep, "Reprendre"); }
             }
             if (VoieProfil == Voie.Souris) { yield return Agir(Onglet(cle), "onglet " + T("onglet." + cle)); yield break; }
-            for (int i = 0; i < 10 && Regie.Actif != null && Regie.Actif != cle; i++)
+            // d'abord la rubrique (RB à la manette, touche 1-5 au clavier), puis le sous-onglet (RT / E)
+            int rc = Regie.RubDe(cle);
+            for (int i = 0; i < 6 && Regie.Actif != null && Regie.RubDe(Regie.Actif) != rc; i++)
             {
                 actionsTotal++;
-                if (VoieProfil == Voie.Manette) yield return BoutonManette(GamepadButton.RightShoulder); else yield return Touche(Key.E);
+                if (VoieProfil == Voie.Manette) yield return BoutonManette(GamepadButton.RightShoulder); else yield return Touche(Key.Digit1 + rc);
+                parVoie[VoieProfil]++;
+                yield return Attendre(.35f);
+            }
+            for (int i = 0; i < 6 && Regie.Actif != null && Regie.Actif != cle; i++)
+            {
+                actionsTotal++;
+                if (VoieProfil == Voie.Manette) yield return BoutonManette(GamepadButton.RightTrigger); else yield return Touche(Key.E);
                 parVoie[VoieProfil]++;
                 yield return Attendre(.35f);
             }
