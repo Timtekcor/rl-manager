@@ -337,6 +337,11 @@
 .tag.etat-good { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
 .tag.etat-warn { background-color: rgba(255, 197, 61, 0.16); color: var(--warn); }
 .tag.etat-bad { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
+/* accessibilité (#413) : couleurs pour daltoniens, bleu ciel et orange (palette Okabe-Ito) au lieu de vert et rouge */
+.daltonien { --good: #56b4e9; --bad: #e67e22; }
+.daltonien .tag.etat-good { background-color: rgba(86, 180, 233, 0.16); }
+.daltonien .tag.etat-bad { background-color: rgba(230, 126, 34, 0.16); }
+.daltonien .rx-msg.bad { background-color: rgba(230, 126, 34, 0.14); }
 .anneau-v { font-size: 28px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
 .b-actus { flex-direction: row; align-items: stretch; }

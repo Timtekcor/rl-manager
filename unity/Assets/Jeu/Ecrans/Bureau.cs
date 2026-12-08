@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Bouton « Refuser et partir » armé : un second clic confirme.</summary>
         string refusArme;
 
-        static readonly Color Bon = Regie.Bon, Moyen = Regie.Moyen, Mauvais = Regie.Mauvais;
+        static Color Bon => Regie.Bon; static Color Moyen => Regie.Moyen; static Color Mauvais => Regie.Mauvais;
 
         public override VisualElement Construire()
         {

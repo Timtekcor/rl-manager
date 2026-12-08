@@ -621,5 +621,14 @@
   "u.kb.espace": "Espace",
   "u.kb.effacer": "Effacer",
   "u.kb.ok": "OK",
-  "u.kb.aide": "A : taper · X : espace · Y : effacer · B ou Start : fermer"
+  "u.kb.aide": "A : taper · X : espace · Y : effacer · B ou Start : fermer",
+  "u.opt.taille": "Taille du texte",
+  "u.opt.taille.d": "Agrandit toute l'interface pour lire plus confortablement.",
+  "u.opt.taille.0": "Normale",
+  "u.opt.taille.1": "Grande",
+  "u.opt.taille.2": "Très grande",
+  "u.opt.daltonien": "Couleurs pour daltoniens",
+  "u.opt.daltonien.d": "Bleu et orange à la place du vert et du rouge pour les bons et les mauvais chiffres.",
+  "u.opt.secousse": "Sans secousses de caméra",
+  "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs."
 }
