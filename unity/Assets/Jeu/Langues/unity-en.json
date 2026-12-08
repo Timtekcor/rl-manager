@@ -87,6 +87,12 @@
   "u.bur.titulaire": "STARTER",
   "u.bur.bientot": "The Team, Transfers, Season and Club sections are coming soon to this version.",
   "u.bur.bientot.onglet": "The {o} section arrives in an upcoming version.",
+  "u.gar.upg": "Upgrade · {c}",
+  "u.gar.upg.max": "Maximum rating",
+  "u.gar.upg.attente": "Next tier in season {s}",
+  "u.gar.upg.budget": "Not enough club budget: {c} needed.",
+  "u.gar.upg.ok": "{j} goes from {a} to {b} (tier {n}/{m}).",
+  "u.gar.liberer.ok": "Confirm: release ({c})",
   "u.sauve": "Game saved",
   "u.langue": "Language"
 }

@@ -87,6 +87,12 @@
   "u.bur.titulaire": "TITULAIRE",
   "u.bur.bientot": "Les rubriques Équipe, Mercato, Saison et Club arrivent bientôt dans cette version.",
   "u.bur.bientot.onglet": "La rubrique {o} arrive dans une prochaine version.",
+  "u.gar.upg": "Améliorer · {c}",
+  "u.gar.upg.max": "Note maximale",
+  "u.gar.upg.attente": "Prochain palier à la saison {s}",
+  "u.gar.upg.budget": "Budget du club insuffisant : il faut {c}.",
+  "u.gar.upg.ok": "{j} passe de {a} à {b} (palier {n}/{m}).",
+  "u.gar.liberer.ok": "Confirmer : libérer ({c})",
   "u.sauve": "Partie sauvegardée",
   "u.langue": "Langue"
 }

@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>Ce que partagent les rubriques de la carrière : en-tête avec les onglets, rôles, couleurs d'état.</summary>
+    public static class Regie
+    {
+        public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
+        public static string Role(string r) => r != null && ROLES.TryGetValue(r, out var n) ? n : r;
+        public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
+        static readonly string[] ONGLETS = { "home", "squad", "tac", "train", "rec", "comp", "fin", "msg" };
+
+        /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
+        static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : (Ecran)null;
+
+        /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
+        public static void Ouvrir(string cle)
+        {
+            var e = Ecran(cle);
+            if (e != null) Jeu.I.Afficher(e);
+            else Jeu.I.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle))));
+        }
+
+        public static void Entete(VisualElement racine, Carriere C, Equipe u, string actif)
+        {
+            var j = Jeu.I; var S = C.S;
+            var ent = El(racine, "entete");
+            ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
+            var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
+            L(en, u.Name, "titre-2").style.marginBottom = 0;
+            var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
+            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + info.L, "tiny");
+
+            var nav = El(ent, "onglets");
+            int nl = S.Inbox.Count(m => !m.Read);
+            foreach (var cle in ONGLETS)
+            {
+                var k = cle;
+                var b = B(nav, T("onglet." + k), () => { if (k != actif) Ouvrir(k); }, "onglet");
+                if (k == actif) b.AddToClassList("on");
+                if (Ecran(k) == null) b.AddToClassList("plus-tard");
+                if (k == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
+            }
+            Sp(ent);
+            var bud = El(ent, "puce-kpi");
+            L(bud, T("u.bur.budget"), "tiny");
+            var bv = new Compteur("budget", S.Budget ?? 0, x => Carriere.Keur(Math.Round(x))); bv.AddToClassList("puce-v"); bud.Add(bv);
+            if ((S.Budget ?? 0) < 0) bv.AddToClassList("bad");
+            var rep = El(ent, "puce-kpi");
+            L(rep, T("u.bur.rep"), "tiny");
+            var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
+            B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 16;
+        }
+
+        /// <summary>Entrée en cascade des cartes d'un écran.</summary>
+        public static void Cascade(VisualElement racine)
+        {
+            if (FondArene.Reduit) return;
+            int k = 0;
+            foreach (var carte in racine.Query(className: "carte").ToList())
+            {
+                carte.AddToClassList("cascade"); int d = 60 + 45 * k++;
+                carte.schedule.Execute(() => carte.AddToClassList("vu")).StartingIn(d);
+            }
+        }
+
+        /// <summary>Titre de carte (.ch du navigateur).</summary>
+        public static VisualElement Titre(VisualElement c, string texte)
+        {
+            var t = El(c, "ch");
+            L(t, texte, "ch-t");
+            Sp(t);
+            return t;
+        }
+    }
+}

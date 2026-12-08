@@ -134,4 +134,97 @@ namespace Kickdrive.Ecrans
             Dessin.Degrade(mgc, new Rect(0, h - 3, w, 3), club, Dessin.A(club, .2f), Dessin.A(club, .2f), club);
         }
     }
+
+    /// <summary>Buste d'un joueur, dessiné pour le jeu : maillot aux couleurs du club, casque-micro, initiales sur le maillot.</summary>
+    public sealed class Buste : VisualElement
+    {
+        readonly Color c0, c1, peau;
+
+        public Buste(string nom, string col0, string col1, float taille, int teinte)
+        {
+            c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Dessin.Couleur(col1, Dessin.Bleu);
+            var peaux = new Color[] { new Color32(0xf1, 0xc2, 0x9a, 0xff), new Color32(0xd9, 0xa0, 0x72, 0xff), new Color32(0xb0, 0x78, 0x50, 0xff), new Color32(0x7a, 0x50, 0x34, 0xff), new Color32(0x5a, 0x3a, 0x26, 0xff) };
+            peau = peaux[Mathf.Abs(teinte) % peaux.Length];
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            generateVisualContent += Dessiner;
+            var l = new Label(string.IsNullOrEmpty(nom) ? "" : nom.Substring(0, Math.Min(2, nom.Length)).ToUpperInvariant());
+            l.AddToClassList("buste-i"); l.pickingMode = PickingMode.Ignore;
+            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * .72f; l.style.fontSize = taille * .11f;
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Add(l);
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; float s = r.width / 100f; var p = mgc.painter2D;
+            Vector2 P(float x, float y) => new Vector2(x * s, y * s);
+            // halo
+            p.fillColor = Dessin.A(c0, .18f); p.BeginPath(); p.Arc(P(50, 46), 46 * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            // épaules et maillot
+            p.fillColor = Color.Lerp(c1, Dessin.Fond0, .25f);
+            p.BeginPath(); p.MoveTo(P(12, 100)); p.BezierCurveTo(P(12, 78), P(24, 68), P(38, 66)); p.LineTo(P(62, 66)); p.BezierCurveTo(P(76, 68), P(88, 78), P(88, 100)); p.ClosePath(); p.Fill();
+            p.fillColor = c0;
+            p.BeginPath(); p.MoveTo(P(40, 66)); p.LineTo(P(50, 80)); p.LineTo(P(60, 66)); p.LineTo(P(55, 66)); p.LineTo(P(50, 73)); p.LineTo(P(45, 66)); p.ClosePath(); p.Fill();
+            p.BeginPath(); p.MoveTo(P(14, 92)); p.LineTo(P(22, 74)); p.LineTo(P(26, 76)); p.LineTo(P(19, 94)); p.ClosePath(); p.Fill();
+            p.BeginPath(); p.MoveTo(P(86, 92)); p.LineTo(P(78, 74)); p.LineTo(P(74, 76)); p.LineTo(P(81, 94)); p.ClosePath(); p.Fill();
+            // cou et tête
+            p.fillColor = Color.Lerp(peau, Color.black, .12f);
+            p.BeginPath(); p.MoveTo(P(43, 54)); p.LineTo(P(57, 54)); p.LineTo(P(58, 68)); p.LineTo(P(42, 68)); p.ClosePath(); p.Fill();
+            p.fillColor = peau;
+            p.BeginPath(); p.Arc(P(50, 40), 16 * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            // cheveux
+            p.fillColor = new Color32(0x1c, 0x17, 0x14, 0xff);
+            p.BeginPath(); p.MoveTo(P(34, 40)); p.BezierCurveTo(P(33, 24), P(46, 20), P(52, 22)); p.BezierCurveTo(P(62, 22), P(68, 28), P(66, 40)); p.BezierCurveTo(P(60, 32), P(46, 30), P(34, 40)); p.ClosePath(); p.Fill();
+            // casque-micro
+            p.strokeColor = new Color32(0x20, 0x26, 0x33, 0xff); p.lineWidth = 3.2f * s; p.lineCap = LineCap.Round;
+            p.BeginPath(); p.Arc(P(50, 40), 18.5f * s, Angle.Degrees(200), Angle.Degrees(340)); p.Stroke();
+            p.fillColor = new Color32(0x20, 0x26, 0x33, 0xff);
+            p.BeginPath(); p.Arc(P(32, 41), 5 * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.BeginPath(); p.Arc(P(68, 41), 5 * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.fillColor = c0;
+            p.BeginPath(); p.Arc(P(32, 41), 2.4f * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.BeginPath(); p.Arc(P(68, 41), 2.4f * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.strokeColor = new Color32(0x20, 0x26, 0x33, 0xff); p.lineWidth = 1.6f * s;
+            p.BeginPath(); p.MoveTo(P(32, 45)); p.BezierCurveTo(P(33, 52), P(38, 55), P(44, 54)); p.Stroke();
+        }
+    }
+
+    /// <summary>Radar d'un profil (six axes de 0 à 20) : se déploie à l'affichage.</summary>
+    public sealed class Radar : VisualElement
+    {
+        readonly double[] v; readonly string[] noms; readonly Color col; float k;
+
+        public Radar(double[] valeurs, string[] axes, Color c, float taille)
+        {
+            v = valeurs; noms = axes; col = c; k = FondArene.Reduit ? 1 : 0;
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            generateVisualContent += Dessiner;
+            for (int i = 0; i < axes.Length; i++)
+            {
+                float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / axes.Length;
+                var l = new Label(axes[i]); l.AddToClassList("radar-l"); l.pickingMode = PickingMode.Ignore;
+                l.style.position = Position.Absolute; l.style.width = 110; l.style.unityTextAlign = TextAnchor.MiddleCenter;
+                l.style.left = taille / 2 + Mathf.Cos(a) * taille * .47f - 55; l.style.top = taille / 2 + Mathf.Sin(a) * taille * .47f - 9;
+                Add(l);
+            }
+            if (k < 1)
+            {
+                float t0 = -1;
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / .6f); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+            }
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; var c = r.center; float R = Mathf.Min(r.width, r.height) * .34f; var p = mgc.painter2D; int n = v.Length;
+            Vector2 Pt(int i, float f) { float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / n; return c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * R * f; }
+            p.lineWidth = 1; p.strokeColor = new Color(1, 1, 1, .08f);
+            foreach (var f in new[] { .25f, .5f, .75f, 1f }) { p.BeginPath(); p.MoveTo(Pt(0, f)); for (int i = 1; i < n; i++) p.LineTo(Pt(i, f)); p.ClosePath(); p.Stroke(); }
+            for (int i = 0; i < n; i++) { p.BeginPath(); p.MoveTo(c); p.LineTo(Pt(i, 1)); p.Stroke(); }
+            p.fillColor = Dessin.A(col, .28f); p.strokeColor = col; p.lineWidth = 2;
+            p.BeginPath(); p.MoveTo(Pt(0, (float)v[0] / 20f * k)); for (int i = 1; i < n; i++) p.LineTo(Pt(i, (float)v[i] / 20f * k)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.fillColor = col;
+            for (int i = 0; i < n; i++) { p.BeginPath(); p.Arc(Pt(i, (float)v[i] / 20f * k), 3, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
+        }
+    }
 }

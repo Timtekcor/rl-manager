@@ -23,16 +23,14 @@ namespace Kickdrive.Ecrans
         /// <summary>Bouton « Refuser et partir » armé : un second clic confirme.</summary>
         string refusArme;
 
-        static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
-        static readonly (string cle, string onglet)[] ONGLETS = { ("home", "home"), ("squad", "squad"), ("tac", "tac"), ("train", "train"), ("rec", "rec"), ("comp", "comp"), ("fin", "fin"), ("msg", "msg") };
-        static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
+        static readonly Color Bon = Regie.Bon, Moyen = Regie.Moyen, Mauvais = Regie.Mauvais;
 
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var racine = El("col", "bureau");
 
-            Entete(racine, C, u);
+            Regie.Entete(racine, C, u, "home");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
             Bandeau(ec, C, u);
@@ -44,47 +42,8 @@ namespace Kickdrive.Ecrans
             Objectif(c3, C);
             Actu(ec, C);
 
-            // entrée en cascade des cartes
-            if (!FondArene.Reduit)
-            {
-                int k = 0;
-                foreach (var carte in racine.Query(className: "carte").ToList())
-                {
-                    carte.AddToClassList("cascade"); int d = 60 + 45 * k++;
-                    carte.schedule.Execute(() => carte.AddToClassList("vu")).StartingIn(d);
-                }
-            }
+            Regie.Cascade(racine);
             return racine;
-        }
-
-        /* ---------- en-tête : club, semaine, onglets, budget ---------- */
-        void Entete(VisualElement racine, Carriere C, Equipe u)
-        {
-            var j = Jeu.I; var S = C.S;
-            var ent = El(racine, "entete");
-            ent.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 46));
-            var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
-            L(en, u.Name, "titre-2").style.marginBottom = 0;
-            var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + info.L, "tiny");
-
-            var nav = El(ent, "onglets");
-            int nl = S.Inbox.Count(m => !m.Read);
-            foreach (var (cle, _) in ONGLETS)
-            {
-                var b = B(nav, T("onglet." + cle), () => { if (cle != "home") j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + cle)))); }, "onglet");
-                if (cle == "home") b.AddToClassList("on");
-                if (cle == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
-            }
-            Sp(ent);
-            var bud = El(ent, "puce-kpi");
-            L(bud, T("u.bur.budget"), "tiny");
-            var bv = new Compteur("budget", S.Budget ?? 0, x => Carriere.Keur(Math.Round(x))); bv.AddToClassList("puce-v"); bud.Add(bv);
-            if ((S.Budget ?? 0) < 0) bv.AddToClassList("bad");
-            var rep = El(ent, "puce-kpi");
-            L(rep, T("u.bur.rep"), "tiny");
-            var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
-            B(ent, T("u.crea.menu"), () => j.Afficher(new Accueil()), "btn", "g", "s").style.marginLeft = 16;
         }
 
         /* ---------- bandeau : prochain match, tournoi en cours ou semaine ---------- */
@@ -116,7 +75,7 @@ namespace Kickdrive.Ecrans
                 Camp(vs, o, T("bur.niveau", ("n", e == null ? "?" : e.ToString())), null);
 
                 var bas = El(h, "ligne"); bas.style.justifyContent = Justify.Center; bas.style.marginTop = 8;
-                B(bas, T("onglet.tac"), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet.tac")))), "btn", "g").style.marginRight = 12;
+                B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
                 Go(bas, T("u.bur.simuler"));
             }
             else if (S.Event != null)
@@ -184,7 +143,7 @@ namespace Kickdrive.Ecrans
             var S = C.S; var j = Jeu.I;
             var c = El(col, "carte", "b-traiter");
             var lst = Briefing(C, u);
-            var t = Titre(c, T("bur.atraiter")); L(t, lst.Count.ToString(), "b-cpt");
+            var t = Regie.Titre(c, T("bur.atraiter")); L(t, lst.Count.ToString(), "b-cpt");
             if (lst.Count == 0)
             {
                 var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
@@ -208,7 +167,7 @@ namespace Kickdrive.Ecrans
         List<Tache> Briefing(Carriere C, Equipe u)
         {
             var S = C.S; var j = Jeu.I; var o = new List<Tache>();
-            Action<VisualElement> bientot(string onglet) => bs => B(bs, T("bur.ouvrir") + " " + T("onglet." + onglet), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet." + onglet)))), "btn", "s");
+            Action<VisualElement> bientot(string onglet) => bs => B(bs, T("bur.ouvrir") + " " + T("onglet." + onglet), () => Regie.Ouvrir(onglet), "btn", "s");
             if (u.Starters.Count < 3) o.Add(new Tache { de = "Coach", cat = "Urgent", couleur = Mauvais, titre = T("base.b.titulaire"), texte = T("base.b.titulaire.d"), boutons = bientot("tac") });
             foreach (var id in u.Starters)
             {
@@ -243,7 +202,7 @@ namespace Kickdrive.Ecrans
         static void Pouls(VisualElement col, Carriere C, Equipe u)
         {
             var c = El(col, "carte");
-            var t = Titre(c, T("bur.pouls"));
+            var t = Regie.Titre(c, T("bur.pouls"));
             var k = El(c, "b-kpis");
             var ro = u.Roster.Select(C.Pl).ToList();
             Kp(k, "niveau", C.M.TeamOvr(u), T("bur.k.niveau"));
@@ -254,10 +213,11 @@ namespace Kickdrive.Ecrans
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
                 var e = El(c, "b-joueur");
+                var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 44));
                 var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
                 L(n, p.Nom, "gras");
-                L(n, ROLES.TryGetValue(r, out var rn) ? rn : r, "tiny");
+                L(n, Regie.Role(r), "tiny");
                 var jb = El(e, "col"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
@@ -288,7 +248,7 @@ namespace Kickdrive.Ecrans
             var rk = new Dictionary<string, int>(); for (int i = 0; i < rows.Count; i++) rk[rows[i].Id] = i + 1;
             if (rkW != S.Week || rkS != S.Season) { rkPrev = rkCur ?? new Dictionary<string, int>(); rkCur = rk; rkW = S.Week; rkS = S.Season; }
             var c = El(col, "carte");
-            Titre(c, T("bur.classement", ("r", Coeur.Carriere.Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+            Regie.Titre(c, T("bur.classement", ("r", Coeur.Carriere.Carriere.Reg(u.Region)?.Nom ?? u.Region)));
             int moi = rows.FindIndex(t => t.Id == S.User);
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u);
             if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u); }
@@ -311,7 +271,7 @@ namespace Kickdrive.Ecrans
             var S = C.S; var e = C.ObjEtat();
             double conf = Math.Round(S.Board.Conf); double tr = conf - Math.Round(S.Board.C0 ?? conf);
             var c = El(col, "carte"); c.style.marginTop = 16;
-            var t = Titre(c, T("bur.obj"));
+            var t = Regie.Titre(c, T("bur.obj"));
             var (cls, sym, txt) = e.Ok ? ("good", "✓", T("bur.obj.atteint")) : e.N > 0 ? (e.Risque ? "bad" : "warn", "◷", T("bur.obj.encours")) : ("bad", "✕", T("bur.obj.manque"));
             L(t, sym + " " + txt, "tag", "etat-" + cls);
             var r = El(c, "ligne-haut");
@@ -336,7 +296,7 @@ namespace Kickdrive.Ecrans
             L(st, T("bur.actu").ToUpperInvariant(), "b-surtitre");
             Sp(st);
             int nl = S.Inbox.Count(m => !m.Read);
-            B(st, T("bur.boite") + (nl > 0 ? " " + T("bur.nonlus", ("n", nl)) : ""), () => j.Toast(T("u.bur.bientot.onglet", ("o", T("onglet.msg")))), "lien");
+            B(st, T("bur.boite") + (nl > 0 ? " " + T("bur.nonlus", ("n", nl)) : ""), () => Regie.Ouvrir("msg"), "lien");
             var g = El(ec, "b-actus");
             var lst = S.Inbox.Take(4).ToList();
             if (lst.Count == 0) L(g, T("bur.aucunmsg"), "mute");
@@ -354,14 +314,6 @@ namespace Kickdrive.Ecrans
                 if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) L(e, T("bur.reponse"), "tag", "on").style.alignSelf = Align.FlexStart;
                 e.RegisterCallback<ClickEvent>(_ => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } });
             }
-        }
-
-        static VisualElement Titre(VisualElement c, string texte)
-        {
-            var t = El(c, "ch");
-            L(t, texte, "ch-t");
-            Sp(t);
-            return t;
         }
 
         /* ---------- aides d'affichage de js/ecrans/base.js et messages.js ---------- */
