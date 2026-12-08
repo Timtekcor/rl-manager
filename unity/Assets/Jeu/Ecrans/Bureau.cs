@@ -235,7 +235,7 @@ namespace Kickdrive.Ecrans
                 };
                 else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("bur.ouvrir") + " " + T("onglet.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
-                o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = m.Title, texte = m.Body, boutons = bt });
+                o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Langue.Coeur(m.Title), texte = Langue.Coeur(m.Body), boutons = bt });
             }
             return o.Take(5).ToList();
         }
@@ -319,8 +319,8 @@ namespace Kickdrive.Ecrans
             var r = El(c, "ligne-haut");
             r.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais));
             var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1;
-            L(d, S.Board.Obj.Text, "gras", "para");
-            L(d, e.Fait + (e.Ok ? "" : " · " + e.Txt), "tiny", "mute");
+            L(d, Langue.Coeur(S.Board.Obj.Text), "gras", "para");
+            L(d, Langue.Coeur(e.Fait) + (e.Ok ? "" : " · " + Langue.Coeur(e.Txt)), "tiny", "mute");
             var tl = L(d, T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable")), "petit");
             if (tr != 0) tl.AddToClassList(tr > 0 ? "good" : "bad");
             tl.style.marginTop = 6;
@@ -351,8 +351,8 @@ namespace Kickdrive.Ecrans
                 var h = El(e, "ligne");
                 var tg = L(h, MsgCatNom(w.cat), "b-cat"); tg.style.color = w.couleur;
                 Sp(h); L(h, T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
-                L(e, m.Title, "b-tt");
-                L(e, m.Body, "mute", "petit", "b-ab");
+                L(e, Langue.Coeur(m.Title), "b-tt");
+                L(e, Langue.Coeur(m.Body), "mute", "petit", "b-ab");
                 if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) L(e, T("bur.reponse"), "tag", "on").style.alignSelf = Align.FlexStart;
                 e.RegisterCallback<ClickEvent>(_ => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } });
             }

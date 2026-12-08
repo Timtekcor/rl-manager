@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
 using Kickdrive.Spectacle;
 using UnityEngine;
@@ -370,7 +371,7 @@ namespace Kickdrive.Ecrans
                 banniere.style.display = DisplayStyle.Flex;
                 banFin = Time.unscaledTime + (e.Kind == "goal" ? 2.4f : 1.3f) / Math.Max(1, vitesse * .7f);
             }
-            string cap = repl.TryGetValue(e, out var rp) && rp.Count > 0 ? rp[0].Txt : e.Txt;
+            string cap = repl.TryGetValue(e, out var rp) && rp.Count > 0 ? rp[0].Txt : Langue.Coeur(e.Txt);
             if (!string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
             {
                 castL.text = cap; castB.style.display = DisplayStyle.Flex;
@@ -384,7 +385,7 @@ namespace Kickdrive.Ecrans
             if (!repl.TryGetValue(e, out var rp) || rp.Count == 0)
             {
                 if (string.IsNullOrEmpty(e.Txt)) return;
-                rp = new List<Commentaire.Replique> { new Commentaire.Replique { Txt = e.Txt } };
+                rp = new List<Commentaire.Replique> { new Commentaire.Replique { Txt = Langue.Coeur(e.Txt) } };
             }
             var l = El("ligne-haut", "md-fl");
             if (e.Goal >= 0) l.AddToClassList(e.Goal == 0 ? "gb" : "go2");

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Kickdrive.Ecrans.Ui;
@@ -55,7 +56,7 @@ namespace Kickdrive.Ecrans
                     var hn = El(h, "col"); hn.style.marginLeft = 12; hn.style.flexShrink = 1;
                     L(hn, t.Name, "titre-2");
                     L(hn, (Carriere.Reg(t.Region)?.Nom ?? t.Region) + " · " + T("u.ch.rep", ("r", Math.Round(t.Rep))) + " · " + T("u.ch.budget", ("b", Carriere.Keur(t.Budget))), "tiny", "rx-txt");
-                    L(o, T("u.ch.objectif", ("o", C.ObjFor(t).Text)), "petit", "rx-txt").style.marginTop = 10;
+                    L(o, T("u.ch.objectif", ("o", Langue.Coeur(C.ObjFor(t).Text))), "petit", "rx-txt").style.marginTop = 10;
                     var tid = id;
                     B(o, T("u.ch.signer", ("c", t.Name)), () => { C.PrendrePoste(tid); j.Sauver(); j.Afficher(new Bureau()); }, "go", "s").style.marginTop = 12;
                 }
