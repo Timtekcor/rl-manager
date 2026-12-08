@@ -20,6 +20,10 @@ namespace Kickdrive.Ecrans
         /// <summary>Joueur affiché (UI.gSel) et onglet du détail (UI.gTab), gardés d'une visite à l'autre.</summary>
         public static string Sel;
         public static string Onglet = "attr";
+        /// <summary>Vue du Garage (UI.sqv) : cartes (par défaut) ou liste.</summary>
+        public static string Vue = "cards";
+        /// <summary>Glisser-déposer d'un remplaçant sur un titulaire (DRAG du navigateur) : joueur tenu, fantôme et ligne survolée.</summary>
+        static string drag; static Label fantome; static VisualElement survol; static Vector2 depart; static bool glisse;
         string liberationArmee;
 
         static readonly string[] NOMS_ATTR = { "Contrôle aérien", "Dribble", "Frappe", "Kickoff", "Vitesse d’exécution", "Mécaniques avancées", "Rotation", "Gestion du boost", "Lecture du jeu", "Passes", "Défense", "Démos", "Sang-froid", "Communication", "Adaptabilité", "Constance", "Professionnalisme", "Endurance" };
@@ -41,9 +45,16 @@ namespace Kickdrive.Ecrans
             var sel = Sel != null ? C.Pl(Sel) : null;
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col");
+            var pt = El(ph, "col"); pt.style.flexGrow = 1;
             L(pt, T("gar.titre"), "titre");
-            L(pt, T("gar.joueurs", ("n", ps.Count)) + " · " + T("gar.fleches"), "mute", "petit");
+            L(pt, Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("gar.fleches"), "mute", "petit");
+            var sw = El(ph, "seg", "gx-vue");
+            foreach (var (k, n) in new[] { ("cards", T("gar.cartes")), ("list", T("gar.liste")) })
+            {
+                var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
+                if (Vue == k) b.AddToClassList("on");
+            }
+            if (Vue == "list") { Liste(ec, C, u, ps); Regie.Cascade(racine); return racine; }
 
             var gx = El(ec, "gx");
             // liste
@@ -94,8 +105,11 @@ namespace Kickdrive.Ecrans
         static void Ligne(VisualElement liste, Carriere C, Equipe u, Joueur p)
         {
             var r = u.RoleDe(p.Id) ?? p.Role;
-            var b = B(liste, "", () => { Sel = p.Id; Jeu.I.Afficher(new Garage(), false); }, "gx-l");
+            var b = B(liste, "", () => { if (glisse) return; Sel = p.Id; Jeu.I.Afficher(new Garage(), false); }, "gx-l");
             if (p.Id == Sel) b.AddToClassList("on");
+            b.userData = p.Id;
+            if (u.Starters.Contains(p.Id)) { b.AddToClassList("gx-drop"); L(b, "", "gx-dd").pickingMode = PickingMode.Ignore; }
+            else { b.AddToClassList("gx-drag"); Glisser(b, C, u, p); }
             b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38));
             var n = El(b, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
             L(n, p.Nom, "gras");
@@ -157,6 +171,104 @@ namespace Kickdrive.Ecrans
                 }
             }
         }
+
+        /* ---------- glisser-déposer : un remplaçant tenu à la souris, lâché sur un titulaire, prend sa place (swapIn) ---------- */
+        static void Glisser(Button b, Carriere C, Equipe u, Joueur p)
+        {
+            b.RegisterCallback<PointerDownEvent>(e => { if (e.button != 0) return; drag = p.Id; glisse = false; depart = e.position; }, TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (drag != p.Id) return;
+                if (!glisse && Vector2.Distance(depart, e.position) < 8) return;
+                var racine = b.panel?.visualTree; if (racine == null) return;
+                if (!glisse)
+                {
+                    glisse = true; b.AddToClassList("drag");
+                    fantome = new Label(p.Nom); fantome.AddToClassList("gx-fantome"); fantome.pickingMode = PickingMode.Ignore; racine.Add(fantome);
+                }
+                fantome.style.left = e.position.x + 12; fantome.style.top = e.position.y + 8;
+                var cible = Cible(b.panel, e.position);
+                if (cible == survol) return;
+                survol?.RemoveFromClassList("over"); survol = cible;
+                if (cible == null) return;
+                cible.AddToClassList("over");
+                int d = DeltaSyn(C, u, p.Id, (string)cible.userData);
+                var dd = cible.Q<Label>(className: "gx-dd");
+                if (dd != null) { dd.text = T("bur.k.synergie") + " " + (d >= 0 ? "+" : "") + d; dd.style.color = d >= 0 ? Regie.Bon : Regie.Mauvais; }
+            }, TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (drag != p.Id) return;
+                bool g = glisse; var cible = g ? Cible(b.panel, e.position) : null;
+                Lacher(b);
+                if (!g) return;
+                e.StopImmediatePropagation();
+                b.schedule.Execute(() => glisse = false);
+                glisse = true;
+                if (cible != null) SwapIn(C, u, p.Id, (string)cible.userData);
+            }, TrickleDown.TrickleDown);
+            b.RegisterCallback<PointerCaptureOutEvent>(_ => { if (drag == p.Id && !glisse) drag = null; });
+        }
+
+        static VisualElement Cible(IPanel panel, Vector2 pos)
+        {
+            for (var x = panel?.Pick(pos); x != null; x = x.parent) if (x.ClassListContains("gx-drop")) return x;
+            return null;
+        }
+
+        static void Lacher(VisualElement b)
+        {
+            drag = null; b.RemoveFromClassList("drag");
+            fantome?.RemoveFromHierarchy(); fantome = null;
+            if (survol != null) { survol.RemoveFromClassList("over"); var dd = survol.Q<Label>(className: "gx-dd"); if (dd != null) dd.text = ""; }
+            survol = null;
+        }
+
+        /// <summary>Captures et autopilote : fait signer l'agent libre le moins cher de la région pour avoir un remplaçant (règles du cœur : Sign).</summary>
+        public static Joueur SignerRemplacant(Carriere C)
+        {
+            var u = C.U(); if (u.Roster.Count >= 5) return null;
+            var p = C.S.Players.Cles.Select(k => C.S.Players.Ou(k)).Where(x => x.Team == null && x.Region == u.Region).OrderBy(Carriere.Ask).FirstOrDefault();
+            if (p == null) return null;
+            C.Sign(p, u, Carriere.Ask(p), C.S.Season + 1); C.S.Know[p.Id] = 100;
+            return p;
+        }
+
+        /* ---------- vue Liste (UI.sqv = list) : un tableau, un clic ouvre la fiche complète ---------- */
+        static void Liste(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
+        {
+            var S = C.S;
+            var c = El(ec, "carte", "gx-tab");
+            var en = El(c, "tr-ligne", "gx-tr");
+            (string t, float w)[] cols = { (T("trn.c.joueur"), 0), (T("gar.role"), 150), (T("trn.c.age"), 60), (T("gar.niveau"), 80), (T("gar.potentiel"), 110), (T("bur.moral"), 70), (T("msg.cat.fatigue"), 80), (T("sai.saisoncol"), 150), (T("gar.salaire"), 90), (T("gar.fin"), 60), (T("bur.amelioration"), 190) };
+            foreach (var (t, w) in cols) { var l = L(en, t, "tiny"); l.style.marginLeft = 0; l.style.marginRight = 0; l.style.paddingLeft = 0; if (w == 0) { l.style.flexGrow = 1; l.style.flexBasis = 0; } else { l.style.width = w; l.style.flexShrink = 0; } }
+            foreach (var p in ps)
+            {
+                var id = p.Id; var r = u.RoleDe(p.Id) ?? p.Role;
+                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "tr-ligne", "gx-tr", "gx-trb");
+                var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.flexBasis = 0; n.style.overflow = Overflow.Hidden;
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32));
+                L(n, p.Nom, "gras").style.marginLeft = 10;
+                L(n, p.Nat + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "tiny", "mute").style.marginLeft = 6;
+                Cell(b, 150).Add(L(Regie.Role(r), "tag", "r-" + r));
+                L(Cell(b, 60), p.Age.ToString(), "petit");
+                Note(Cell(b, 80), MoteurMatch.Ovr(p, u.RoleDe(p.Id))).AddToClassList("mini");
+                L(Cell(b, 110), Etoiles(StarsEst(C, p)), "petit", "etoiles");
+                L(Cell(b, 70), Math.Round(p.Mor).ToString(), "petit", p.Mor < 40 ? "bad" : "x");
+                L(Cell(b, 80), Math.Round(p.Fat).ToString(), "petit", p.Fat > 70 ? "bad" : "x");
+                L(Cell(b, 150), T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv)), "petit");
+                L(Cell(b, 90), Carriere.Keur(p.Ct.Sal), "petit");
+                L(Cell(b, 60), "S" + p.Ct.End, "petit");
+                var up = Cell(b, 190);
+                var pips = El(up, "pips"); for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < (p.Upg ?? 0)) pi.AddToClassList("on"); }
+                double cout = C.UpgCost(p);
+                L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
+            }
+            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "tiny", "mute");
+            bt.enableRichText = true; bt.style.marginTop = 8;
+        }
+
+        static VisualElement Cell(VisualElement l, float w) { var c = El(l, "ligne"); c.style.width = w; c.style.flexShrink = 0; return c; }
 
         static void Case(VisualElement bande, string l, string v, string cls)
         {

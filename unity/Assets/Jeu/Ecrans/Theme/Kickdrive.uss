@@ -797,3 +797,16 @@
 .pf-txt { white-space: normal; margin-top: 8px; }
 .pf-entete { flex-direction: row; align-items: center; }
 .pf-puce { flex-direction: row; align-items: center; }
+
+/* ---------- Garage : vue Liste et glisser-déposer d'un remplaçant sur un titulaire (equipe.js, #155) ---------- */
+.gx-vue { width: 240px; }
+.gx-l.gx-drop.over { border-color: var(--good); background-color: rgba(47, 209, 124, 0.10); }
+.gx-l.drag { opacity: 0.5; }
+.gx-dd { position: absolute; right: 64px; top: 4px; font-size: 11px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-fantome { position: absolute; padding: 6px 12px; border-radius: 10px; background-color: var(--s3); border-width: 1px; border-color: var(--club); color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-tab { padding: 12px 16px; }
+.gx-tr { padding: 8px 6px; }
+.gx-trb { background-color: rgba(0, 0, 0, 0); border-width: 0 0 1px 0; border-radius: 0; margin: 0; color: var(--ink); -unity-text-align: middle-left; }
+.gx-trb:hover { background-color: rgba(255, 255, 255, 0.04); }
+.gx-trb:focus { background-color: rgba(47, 128, 255, 0.12); }
+.gx-trb .etoiles { color: var(--warn); }
