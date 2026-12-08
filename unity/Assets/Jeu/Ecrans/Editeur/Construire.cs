@@ -57,7 +57,10 @@ namespace Kickdrive.Ecrans.Editeur
             jeu.en = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Jeu/Langues/en.json");
             jeu.unityFr = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Jeu/Langues/unity-fr.json");
             jeu.unityEn = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Jeu/Langues/unity-en.json");
+            string avant = File.Exists(SCENE) ? File.ReadAllText(SCENE) : null;
             EditorSceneManager.SaveScene(scene, SCENE);
+            // #372 : la scène refaite a de nouveaux identifiants d'objets ; si rien d'autre ne change, on remet le fichier d'avant (git reste propre)
+            if (avant != null && Pareil(avant, File.ReadAllText(SCENE))) { File.WriteAllText(SCENE, avant); AssetDatabase.ImportAsset(SCENE, ImportAssetOptions.ForceUpdate); }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SCENE, true) };
 
             PlayerSettings.companyName = "Kickdrive Manager";
@@ -69,6 +72,19 @@ namespace Kickdrive.Ecrans.Editeur
             PlayerSettings.runInBackground = true;
             AssetDatabase.SaveAssets();
             Debug.Log("Kickdrive : scène du jeu créée (" + SCENE + ").");
+        }
+
+        /// <summary>Deux scènes au même contenu, aux identifiants locaux près (Unity les tire au hasard et range les objets par identifiant).</summary>
+        static bool Pareil(string a, string b)
+        {
+            string[] Blocs(string t)
+            {
+                var ids = new System.Collections.Generic.HashSet<string>();
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(t, @"^--- !u!\d+ &(-?\d+)", System.Text.RegularExpressions.RegexOptions.Multiline)) ids.Add(m.Groups[1].Value);
+                t = System.Text.RegularExpressions.Regex.Replace(t.Replace("\r\n", "\n"), @"(&|fileID: )(-?\d+)", m => ids.Contains(m.Groups[2].Value) ? m.Groups[1].Value + "#" : m.Value);
+                var l = t.Split(new[] { "\n--- " }, System.StringSplitOptions.None); System.Array.Sort(l, System.StringComparer.Ordinal); return l;
+            }
+            return System.Linq.Enumerable.SequenceEqual(Blocs(a), Blocs(b));
         }
 
         const string MAT = "Assets/Jeu/Spectacle/Materiaux";
