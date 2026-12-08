@@ -3,6 +3,7 @@ using System.IO;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Kickdrive.Ecrans
@@ -29,9 +30,12 @@ namespace Kickdrive.Ecrans
 
         VisualElement racine, scene, toast;
         Ecran courant;
+        public Ecran Courant => courant;
         bool modeCapture;
 
         public static string Fichier => Path.Combine(Application.persistentDataPath, "carriere.json");
+        /// <summary>Copie de la carrière remplacée par « Nouvelle carrière » (rien n'est effacé sans trace).</summary>
+        public static string Ancienne => Path.Combine(Application.persistentDataPath, "carriere-ancienne.json");
 
         void Awake()
         {
@@ -40,6 +44,41 @@ namespace Kickdrive.Ecrans
             if (unityFr) Langue.Charger("fr", unityFr.text); if (unityEn) Langue.Charger("en", unityEn.text);
             Langue.Choisir(PlayerPrefs.GetString("langue", "fr"));
             Application.targetFrameRate = 60;
+            FondArene.Reduit = PlayerPrefs.GetInt("anim-reduites", 0) == 1;
+        }
+
+        /// <summary>Plein écran ou fenêtre (Unity garde le mode choisi au relancement).</summary>
+        public static void PleinEcran(bool plein)
+        {
+            if (plein) { var r = Screen.currentResolution; Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow); }
+            else Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+        }
+
+        /// <summary>Nouvelle carrière depuis les réglages : monde neuf puis création.</summary>
+        public void NouvelleCarriere() { NouveauMonde(Graine(DateTime.UtcNow.Ticks)); Afficher(new Creation()); }
+
+        /// <summary>
+        /// Clavier et manette (porte de U3) : Échap ou B revient en arrière, Q/E ou LB/RB changent d'onglet de la Régie,
+        /// Start ouvre les réglages. Le reste (flèches, Entrée, croix, A) passe par la navigation d'UI Toolkit.
+        /// </summary>
+        void Update()
+        {
+            if (modeCapture || courant == null) return;
+            var kb = Keyboard.current; var pad = Gamepad.current;
+            var focus = racine?.panel?.focusController?.focusedElement as VisualElement;
+            bool saisie = focus is TextField || focus?.GetFirstAncestorOfType<TextField>() != null;
+            bool retour = (kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+            bool prec = (!saisie && kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame);
+            bool suiv = (!saisie && kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame);
+            bool menu = pad != null && pad.startButton.wasPressedThisFrame;
+            if (retour)
+            {
+                if (courant is Reglages r) r.Fermer();
+                else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
+                else if (Regie.Actif != null) Afficher(new Accueil());
+            }
+            else if ((prec || suiv) && Regie.Actif != null) Regie.Voisin(suiv ? 1 : -1);
+            else if (menu && !(courant is Reglages)) { var e = courant; Afficher(new Reglages(() => e)); }
         }
 
         void Start()
@@ -93,6 +132,7 @@ namespace Kickdrive.Ecrans
         public void Afficher(Ecran e, bool animer = true)
         {
             courant = e;
+            Regie.Actif = null;
             scene.Clear();
             VisualElement v;
             try { v = e.Construire(); }
@@ -176,6 +216,13 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Messages());
+            }
+            else if (ecran == "reglages")
+            {
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string o) Reglages.Onglet = o;
+                Afficher(new Reglages(() => new Bureau()));
             }
             else Afficher(new Accueil());
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;

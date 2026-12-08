@@ -522,3 +522,17 @@
 .ms-corps { white-space: normal; font-size: 17px; color: var(--ink); margin-top: 8px; }
 .ms-offre { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
 .ms-act { padding-top: 14px; border-top-width: 1px; border-color: var(--line); }
+
+/* ---------- Réglages, sauvegarde, crédits ---------- */
+.opt-c { padding: 4px 20px; margin-bottom: 14px; }
+.opt-l { padding: 16px 0; border-bottom-width: 1px; border-color: var(--line); }
+.opt-l .mute { margin-top: 3px; }
+.sw { width: 52px; height: 30px; border-radius: 15px; padding: 3px; margin: 0; background-color: var(--s4); border-width: 1px; border-color: var(--line); transition-property: background-color; transition-duration: 150ms; }
+.sw > .sw-i { width: 22px; height: 22px; border-radius: 11px; background-color: var(--ink); transition-property: translate; transition-duration: 150ms; }
+.sw.on { background-color: var(--club); }
+.sw.on > .sw-i { translate: 22px 0; }
+.sw:focus { border-color: var(--blue); }
+.sv-l { padding: 12px 14px; }
+.sv-chemin { white-space: normal; }
+.cred-t { margin: 8px 0 8px 4px; }
+.cred-lic { white-space: normal; font-size: 13px; color: var(--mute); margin-top: 8px; }

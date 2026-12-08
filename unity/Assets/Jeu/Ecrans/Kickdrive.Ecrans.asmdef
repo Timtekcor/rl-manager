@@ -1,7 +1,7 @@
 {
     "name": "Kickdrive.Ecrans",
     "rootNamespace": "Kickdrive.Ecrans",
-    "references": ["Kickdrive.Coeur"],
+    "references": ["Kickdrive.Coeur", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

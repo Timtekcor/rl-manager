@@ -38,7 +38,7 @@ namespace Kickdrive.Ecrans
             Tuile(l1, "", ArtTuile.Sujet.Multi, new Color32(0x16, 0x1d, 0x3a, 0xff), new Color32(0x0b, 0x0d, 0x18, 0xff), T("acc.multi"), T("acc.multi.d"), () => j.Toast(T("u.acc.bientot")), T("acc.apercu"));
             Tuile(l1, "", ArtTuile.Sujet.Charger, new Color32(0x0c, 0x2a, 0x2d, 0xff), new Color32(0x07, 0x10, 0x12, 0xff), T("acc.charger"), T("acc.load.d"), () => { Menu = "load"; j.Afficher(this); });
             Tuile(l2, "", ArtTuile.Sujet.Profil, new Color32(0x12, 0x22, 0x44, 0xff), new Color32(0x08, 0x0c, 0x16, 0xff), T("acc.profil"), T("acc.prof.d"), () => j.Toast(T("u.acc.bientot.u3")));
-            Tuile(l2, "", ArtTuile.Sujet.Reglages, new Color32(0x1c, 0x2a, 0x12, 0xff), new Color32(0x0a, 0x0e, 0x08, 0xff), T("acc.parametres"), T("acc.opt.d"), () => { Menu = "opt"; j.Afficher(this); });
+            Tuile(l2, "", ArtTuile.Sujet.Reglages, new Color32(0x1c, 0x2a, 0x12, 0xff), new Color32(0x0a, 0x0e, 0x08, 0xff), T("acc.parametres"), T("acc.opt.d"), () => j.Afficher(new Reglages(() => new Accueil())));
 
             var bas = El(acc, "acc-bas");
             var puce = El(bas, "puce");
