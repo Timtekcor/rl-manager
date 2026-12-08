@@ -5,7 +5,7 @@ function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
 const SKIN=['#f5d0b5','#e9b896','#d49c78','#b67b56','#8c593a','#5e3a24'],HAIRC=['#18181d','#2f2018','#5a3822','#8a5a2e','#caa064','#e6e0cf','#a8382a','#24357f','#18181d'];
 /* portraits réalistes générés par IA (FLUX.1 schnell, Apache 2.0) : personnes qui n'existent pas, un par joueur ou membre du staff, choisi selon son id */
 /* chaque joueur ou membre du staff garde un visage libre (S.vis), jamais deux pareils en même temps ; plus de visage libre : dessin automatique */
-const NVIS=68;function visOn(){try{return localStorage.getItem('rlm_visages')!=='0'}catch(e){return true}}
+const NVIS=96;function visOn(){try{return localStorage.getItem('rlm_visages')!=='0'}catch(e){return true}}
 function visOf(id){if(!S||!(S.players[id]||S.staff[id]))return 0;const V=S.vis||(S.vis={});if(V[id])return V[id];
   let used=new Set(Object.values(V));if(used.size>=NVIS){for(const k in V)if(!S.players[k]&&!S.staff[k])delete V[k];used=new Set(Object.values(V))}
   const h=hsh('v'+id);for(let i=0;i<NVIS;i++){const n=(h+i)%NVIS+1;if(!used.has(n))return V[id]=n}return 0}
