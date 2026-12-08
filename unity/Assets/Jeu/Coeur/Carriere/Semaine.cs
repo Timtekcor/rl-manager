@@ -274,7 +274,7 @@ namespace Kickdrive.Coeur.Carriere
         }
 
         /// <summary>ensureRoster : l'académie promeut des jeunes si le club n'a pas trois joueurs.</summary>
-        void EnsureRoster()
+        public void EnsureRoster()
         {
             var u = U();
             while (u.Roster.Count < 3)

@@ -498,3 +498,27 @@
 .fn-l > .jauge { margin-top: 4px; }
 .fn-prev { align-items: flex-end; margin: 4px 0 10px 0; }
 .kpis .kpi > .tiny { margin-top: 4px; }
+
+/* ---------- Messages ---------- */
+.ms-f { margin-bottom: 12px; flex-wrap: wrap; }
+.ms-fb { flex-direction: row; align-items: center; margin: 0 8px 6px 0; padding: 6px 12px; border-radius: 18px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--mute); font-size: 14px; transition-property: border-color, color; transition-duration: 150ms; }
+.ms-fb:hover { color: var(--ink); }
+.ms-fb.on { border-color: var(--club); color: var(--ink); background-color: rgba(255, 138, 31, 0.12); }
+.ms-n { margin-left: 8px; padding: 0 7px; border-radius: 9px; background-color: var(--s4); font-size: 12px; color: var(--ink); }
+.ms-boite { flex-grow: 1; min-height: 0; }
+.ms-liste { width: 520px; flex-shrink: 0; margin-right: 16px; padding: 8px; height: 100%; }
+.ms-l { flex-direction: row; align-items: center; padding: 10px; margin-bottom: 4px; border-radius: 12px; background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(0, 0, 0, 0); -unity-text-align: middle-left; transition-property: background-color, border-color; transition-duration: 150ms; }
+.ms-l:hover { background-color: var(--s3); }
+.ms-l.on { background-color: rgba(255, 138, 31, 0.10); border-color: var(--club); }
+.ms-l .ms-t { color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-l.nl .ms-t { color: var(--ink); }
+.ms-l.nl { border-left-width: 3px; border-left-color: var(--club); }
+.ms-pi { border-radius: 10px; border-width: 1px; align-items: center; justify-content: center; flex-shrink: 0; }
+.ms-pl { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-text-align: middle-center; }
+.ms-lect { flex-grow: 1; height: 100%; overflow: hidden; padding: 24px; }
+.ms-lect.vide { align-items: center; justify-content: center; }
+.ms-de { margin: 18px 0 14px 0; }
+.ms-titre { font-size: 26px; }
+.ms-corps { white-space: normal; font-size: 17px; color: var(--ink); margin-top: 8px; }
+.ms-offre { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
+.ms-act { padding-top: 14px; border-top-width: 1px; border-color: var(--line); }

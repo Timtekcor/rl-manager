@@ -218,7 +218,7 @@ namespace Kickdrive.Ecrans
             }
             if (sel.Ct.End <= S.Season) L(corps, T("gar.termine"), "tag", "etat-warn").style.alignSelf = Align.FlexStart;
             var bs = El(corps, "ligne"); bs.style.marginTop = 12;
-            B(bs, T("gar.prolonger"), () => Regie.Ouvrir("rec"), "btn", "s");
+            B(bs, T("gar.prolonger"), () => Regie.Ouvrir("ctr"), "btn", "s");
             var lib = B(bs, liberationArmee == sel.Id ? T("u.gar.liberer.ok", ("c", Carriere.Keur(Carriere.CoutLiberation(sel)))) : T("gar.liberer", ("c", Carriere.Keur(Carriere.CoutLiberation(sel)))), null, "btn", "g", "s", "rouge");
             lib.style.marginLeft = 8;
             lib.clicked += () => Liberer(C, u, sel);
