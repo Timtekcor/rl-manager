@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
 using static Kickdrive.Coeur.Commun.Outils;
 
 namespace Kickdrive.Coeur.Carriere
@@ -101,6 +102,77 @@ namespace Kickdrive.Coeur.Carriere
         };
         /// <summary>TRN.fat : fraîcheur perdue par un entraînement individuel, avant la récupération du lieu de vie.</summary>
         public const int TRN_FAT = 15;
+
+        /* ---------- entraînement individuel (TRN, trnOf, trnStart, trnFin de js/carriere/entrainement.js) ----------
+           Une stat par joueur, dure 24 h en temps réel, coûte de la fraîcheur ; à la fin, +1 sur la stat (ses attributs montent par pas de 0,01,
+           plafond 20). Gardé comme dans la sauvegarde du navigateur : S.trn = { idJoueur: { k, t } }, dans Partie.Autres. */
+        public const double TRN_DUR = 864e5;
+        public const int TRN_GAIN = 1, TRN_MAX = 85;
+
+        /// <summary>STATS de js/moteur/joueurs.js : clé, nom et poids des attributs de Offensif, Défensif, Mécanique.</summary>
+        public static readonly (string k, string n, (int a, double w)[] poids)[] STATS =
+        {
+            ("off", "Offensif", new[] { (Attr.Tir, 3.0), (Attr.Pas, 2.0), (Attr.Sgf, 2.0), (Attr.Dem, 1.0), (Attr.Com, 1.0) }),
+            ("def", "Défensif", new[] { (Attr.Def, 3.0), (Attr.Rot, 3.0), (Attr.Lec, 2.0), (Attr.Bst, 1.0), (Attr.Cst, 1.0), (Attr.Ada, 1.0) }),
+            ("mec", "Mécanique", new[] { (Attr.Aer, 3.0), (Attr.Dri, 2.0), (Attr.Vit, 2.0), (Attr.Fla, 1.0), (Attr.Kic, 1.0) }),
+        };
+
+        /// <summary>stats3 (js/moteur/joueurs.js) : Offensif, Défensif, Mécanique sur 99, recalés sur la note du joueur.</summary>
+        public static int[] Stats3(Joueur p, string role)
+        {
+            var raw = new double[STATS.Length];
+            for (int i = 0; i < STATS.Length; i++) { double x = 0, w = 0; foreach (var (a, pw) in STATS[i].poids) { x += p.A[a] * pw; w += pw; } raw[i] = x / w * 5.2 - 2; }
+            double d = MoteurMatch.Ovr(p, role) - Avg(raw);
+            var r = new int[raw.Length];
+            for (int i = 0; i < raw.Length; i++) r[i] = (int)RoundJs(Clamp(raw[i] + d, 1, 99));
+            return r;
+        }
+
+        /// <summary>Date.now() du navigateur, en millisecondes (remplaçable par les tests).</summary>
+        public Func<double> Maintenant = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        JsonObjet TrnObj => S?.Autres.Get("trn") as JsonObjet;
+
+        /// <summary>trnOf : l'entraînement en cours du joueur (stat, début en ms), ou null.</summary>
+        public (string k, double t)? TrnOf(Joueur p)
+        {
+            if (!(TrnObj?.Get(p.Id) is JsonObjet e)) return null;
+            return (e.Get("k")?.Texte, e.Get("t")?.Nombre ?? 0);
+        }
+
+        /// <summary>Temps restant d'un entraînement, en ms (0 s'il est fini).</summary>
+        public double TrnReste((string k, double t) e) => Math.Max(0, TRN_DUR - (Maintenant() - e.t));
+
+        /// <summary>trnStart : lance l'entraînement de la stat k ; faux si le joueur s'entraîne déjà, si la stat n'existe pas ou s'il est trop fatigué.</summary>
+        public bool TrnStart(Joueur p, string k)
+        {
+            if (!(S.Autres.Get("trn") is JsonObjet trn)) { trn = new JsonObjet(); S.Autres["trn"] = trn; }
+            if (TrnOf(p) != null || !Array.Exists(STATS, s => s.k == k) || p.Fat > TRN_MAX) return false;
+            var e = new JsonObjet(); e["k"] = JsonNoeud.De(k); e["t"] = JsonNoeud.De(Maintenant()); trn[p.Id] = e;
+            p.Fat = Clamp(p.Fat + TrnFat(), 0, 100);
+            return true;
+        }
+
+        /// <summary>trnFin : termine les entraînements de plus de 24 h ; renvoie les joueurs du club et la clé de la stat travaillée.</summary>
+        public List<(Joueur p, string k)> TrnFin()
+        {
+            var fin = new List<(Joueur, string)>();
+            var trn = TrnObj; if (S == null || trn == null) return fin;
+            foreach (var id in trn.Cles.ToList())
+            {
+                var e = trn.Get(id) as JsonObjet;
+                if (e != null && Maintenant() - (e.Get("t")?.Nombre ?? 0) < TRN_DUR) continue;
+                trn.Retirer(id);
+                var p = S.Players.Ou(id); int i = Array.FindIndex(STATS, s => s.k == e?.Get("k")?.Texte);
+                if (p == null || i < 0 || p.Team != S.User) continue;
+                var st = STATS[i]; string r = U().RoleDe(p.Id);
+                int t = Stats3(p, r)[i] + TRN_GAIN, n = 0;
+                while (Stats3(p, r)[i] < t && n++ < 400 && st.poids.Any(w => p.A[w.a] < 20))
+                    foreach (var (a, _) in st.poids) p.A[a] = Math.Min(20, p.A[a] + .01);
+                fin.Add((p, st.k));
+            }
+            return fin;
+        }
 
         JsonObjet BootObj => S?.Autres.Get("boot") as JsonObjet;
         public string BootOnCle() { var on = BootObj?.Get("on")?.Texte ?? "garage"; return Array.Exists(BOOT, b => b.k == on) ? on : "garage"; }

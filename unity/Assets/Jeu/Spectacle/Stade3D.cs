@@ -74,11 +74,14 @@ namespace Kickdrive.Spectacle
             int w = demW, h = demH; demW = 0; Taille(w, h);
         }
 
-        /// <summary>Le stade est prêt à montrer cette Lecture, rendu en w × h pixels.</summary>
-        public void Activer(Lecture l, int w, int h, Color? clubA = null, Color? clubB = null)
+        /// <summary>
+        /// Le stade est prêt à montrer cette Lecture, rendu en w × h pixels. <paramref name="finA"/> : finition de la livrée
+        /// achetée en Boutique (x = métal, y = lissé), comme g3Livery de js/spectacle/rendu3d.js.
+        /// </summary>
+        public void Activer(Lecture l, int w, int h, Color? clubA = null, Color? clubB = null, Vector2? finA = null, Vector2? finB = null)
         {
             if (!Pret) Construire();
-            Livree(0, clubA); Livree(1, clubB);
+            Livree(0, clubA, finA); Livree(1, clubB, finB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
             Taille(w, h);
@@ -87,13 +90,15 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>Couleurs du club sur les voitures d'un côté (sans couleur : un gris carbone neutre).</summary>
-        void Livree(int team, Color? c)
+        void Livree(int team, Color? c, Vector2? fin = null)
         {
             var k = c ?? new Color(.16f, .17f, .2f);
             // une couleur trop proche de la carrosserie se voit mal : on l'éclaircit ou on l'assombrit
             Color.RGBToHSV(k, out var h, out var sa, out var v); Color.RGBToHSV(EQ[team], out var he, out _, out _);
             if (Mathf.Abs(Mathf.DeltaAngle(h * 360, he * 360)) < 25 && sa > .3f) k = Color.HSVToRGB(h, sa * .5f, v > .5f ? v * .45f : Mathf.Min(1, v + .45f));
             livree[team]?.SetColor("_BaseColor", k);
+            var f = fin ?? new Vector2(.5f, .72f); // sans livrée achetée : la finition d'origine
+            livree[team]?.SetFloat("_Metallic", f.x); livree[team]?.SetFloat("_Smoothness", f.y);
             livreeLueur[team]?.SetColor("_EmissionColor", k * 2.2f);
         }
 
