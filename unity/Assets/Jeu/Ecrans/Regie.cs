@@ -19,7 +19,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
-            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "msg" ? new Messages() : (Ecran)null;
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
@@ -78,7 +78,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Sous-onglets de la rubrique Club (Finances, Installations, Boutique, Concession), comme la barre .sub du navigateur.</summary>
-        public static readonly string[] CLUB = { "fin", "inst" };
+        public static readonly string[] CLUB = { "fin", "inst", "shop", "dealer" };
 
         public static void SousClub(VisualElement ec, string actif)
         {
