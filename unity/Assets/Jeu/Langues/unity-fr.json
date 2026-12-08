@@ -842,5 +842,7 @@
   "coeur.e.dribble": "{a} part en dribble",
   "coeur.e.remonte": "{a} remonte le ballon",
   "coeur.e.elimine": "{a} élimine {b}",
-  "coeur.e.visavis": "son vis-à-vis"
+  "coeur.e.visavis": "son vis-à-vis",
+  "u.bur.unesemaine": "Une semaine",
+  "u.bur.continuer.d": "Avance jusqu'à la prochaine décision : un match, une offre, un message important ou le mercato."
 }

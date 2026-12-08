@@ -842,5 +842,7 @@
   "coeur.e.dribble": "{a} goes on a dribble",
   "coeur.e.remonte": "{a} carries the ball forward",
   "coeur.e.elimine": "{a} gets past {b}",
-  "coeur.e.visavis": "their marker"
+  "coeur.e.visavis": "their marker",
+  "u.bur.unesemaine": "One week",
+  "u.bur.continuer.d": "Advances to the next decision: a match, an offer, an important message or the transfer window."
 }
