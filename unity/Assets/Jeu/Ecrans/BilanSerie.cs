@@ -1,0 +1,160 @@
+using System;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>Après une série simulée : le score, puis chaque manche avec ses 3 raisons (« pourquoi on a perdu », P3, pqHtml du navigateur).</summary>
+    public sealed class BilanSerie : Ecran
+    {
+        readonly SerieJouee r;
+        readonly Func<Ecran> retour;
+        public BilanSerie(SerieJouee serie, Func<Ecran> retour) { r = serie; this.retour = retour; }
+
+        public void Continuer() => Jeu.I.Afficher(retour());
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U(); var o = r.Adv;
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, Regie.Actif ?? "home");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
+
+            // ---------- le score de la série ----------
+            var h = El(ec, "carte", "pq-hero");
+            h.Add(new FondBandeau(r.Gagne ? u.Col[0] : o.Col[0], "#0f141d"));
+            L(h, T("u.pq.serie", ("n", r.Bo), ("e", r.Event ?? "")).ToUpperInvariant(), "b-surtitre", "pq-centre");
+            var vs = El(h, "ligne", "pq-vs");
+            Camp(vs, u, C.M.TeamOvr(u).ToString());
+            var mil = El(vs, "col", "pq-mil");
+            L(mil, (r.Gagne ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant(), "pq-res", r.Gagne ? "good" : "bad");
+            L(mil, $"{r.Wa}  –  {r.Wb}", "pq-score");
+            var pts = El(mil, "ligne", "pq-pts");
+            foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
+            var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+
+            // ---------- les raisons, manche par manche ----------
+            var tt = El(ec, "ligne", "pq-tete");
+            L(tt, r.Gagne ? T("u.pq.gagne") : T("u.pq.perdu"), "titre");
+            L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "mute", "petit");
+
+            var grille = El(ec, "pq-grille");
+            int i = 0;
+            foreach (var x in r.Manches)
+            {
+                i++;
+                var g = x.G; bool gagne = g.Sc[0] > g.Sc[1];
+                var c = El(grille, "carte", "pq-manche", gagne ? "g" : "p");
+                var ch = El(c, "ligne");
+                L(ch, T("u.pq.manche", ("n", i)).ToUpperInvariant(), "b-surtitre");
+                Sp(ch);
+                if (g.Ot) L(ch, "OT", "tag").style.marginRight = 8;
+                L(ch, $"{g.Sc[0]} – {g.Sc[1]}", "pq-sc", gagne ? "g" : "p");
+                if (g.Mvp != null) L(c, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "tiny").style.marginTop = 2;
+                foreach (var ra in Pourquoi.Raisons(g, x.Evs))
+                {
+                    var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
+                    l.Add(new IconePq(ra.F.Icone, ra.Bon));
+                    var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
+                    if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
+                    L(tx, Texte(ra, r.Tac), "petit", "rx-txt");
+                }
+            }
+
+            var bas = El(ec, "ligne", "pq-bas");
+            Sp(bas);
+            B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
+            var go = B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
+            go.schedule.Execute(() => go.Focus()).StartingIn(60);
+
+            if (r.Gagne) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        static void Camp(VisualElement p, Equipe t, string niveau)
+        {
+            var c = El(p, "col", "pq-camp");
+            c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 92));
+            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 10;
+            L(c, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
+        }
+
+        static string Pl(int n) => n > 1 ? "s" : "";
+        static string Se(int n) => n == 1 ? "" : "s";
+        static (string, object)[] Nb(string k, int n, params (string, object)[] autres) =>
+            new (string, object)[] { (k, n), ("s", Pl(n)), ("se", Se(n)) }.Concat(autres).ToArray();
+
+        /// <summary>Le texte d'une raison : le constat (pour ou contre), puis le conseil de tactique quand c'est contre vous.</summary>
+        static string Texte(Raison ra, Coeur.Moteur.Tactique tac)
+        {
+            var f = ra.F; int a = (int)f.N["a"], b = (int)f.N["b"];
+            string k = "u.pq." + f.K + ".";
+            if (ra.Bon)
+                switch (f.K)
+                {
+                    case "rot": case "ctr": return T(k + "pour", Nb("n", a));
+                    case "dem": return T(k + "pour", ("a", (int)f.N["da"]), ("b", (int)f.N["db"]), ("x", a > 0 ? T(k + "pour.x", Nb("n", a)) : ""));
+                    case "eng": return T(k + "pour", ("ka", (int)f.N["ka"]), ("kb", (int)f.N["kb"]), ("x", a > 0 ? T(k + "pour.x", Nb("n", a)) : ""));
+                    case "fin": return T(k + "pour", Nb("n", a, ("m", b)));
+                    case "pos": return T(k + "pour", ("n", a));
+                    default: return T(k + "pour", ("a", a), ("b", b));
+                }
+            string constat, conseil;
+            switch (f.K)
+            {
+                case "rot": constat = T(k + "contre", Nb("n", b)); conseil = tac.Boost == 2 ? "c.voleur" : "c"; break;
+                case "ctr": constat = T(k + "contre", Nb("n", b)); conseil = tac.Press == 2 || tac.Tempo == 2 ? "c.haut" : "c"; break;
+                case "dem":
+                    int np = (int)f.N["np"];
+                    constat = T(k + "contre", ("a", (int)f.N["da"]), ("b", (int)f.N["db"]), ("x", b > 0 ? T(k + "contre.x", Nb("n", b, ("m", np - 1), ("p", np))) : ""));
+                    conseil = tac.Demo == 0 ? "c.jamais" : "c"; break;
+                case "bst": constat = T(k + "contre", ("a", a), ("b", b)); conseil = tac.Boost == 2 ? "c.voleur" : tac.Boost == 0 ? "c.econome" : "c"; break;
+                case "due": constat = T(k + "contre", ("a", a), ("b", b)); conseil = tac.Press == 0 ? "c.basse" : "c"; break;
+                case "eng":
+                    constat = T(k + "contre", ("ka", (int)f.N["ka"]), ("kb", (int)f.N["kb"]), ("x", b > 0 ? T(k + "contre.x", Nb("n", b)) : ""));
+                    conseil = tac.Kick == "std" || tac.Kick == "classic" ? "c.std" : "c"; break;
+                case "fin": constat = T(k + "contre", Nb("n", b, ("m", a))); conseil = tac.Style == "long" ? "c.long" : "c"; break;
+                default: constat = T(k + "contre", ("n", b)); conseil = tac.Tempo == 2 ? "c.rapide" : "c"; break;
+            }
+            return constat + " " + T(k + conseil);
+        }
+    }
+
+    /// <summary>Pictogramme d'une raison, dessiné (rotation, contre, cible, boost, duel, engagement, tactique) dans une pastille verte ou rouge.</summary>
+    public sealed class IconePq : VisualElement
+    {
+        readonly string k; readonly Color c;
+        public IconePq(string icone, bool bon)
+        {
+            k = icone; c = bon ? new Color32(0x2f, 0xd1, 0x7c, 0xff) : new Color32(0xff, 0x4d, 0x6a, 0xff);
+            AddToClassList("pq-i");
+            style.backgroundColor = Dessin.A(c, .14f);
+            style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = Dessin.A(c, .45f);
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var p = mgc.painter2D; float s = contentRect.width / 24f;
+            Vector2 P(float x, float y) => new Vector2(x * s, y * s);
+            p.strokeColor = c; p.fillColor = c; p.lineWidth = 1.8f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+            void Ligne(params Vector2[] pts) { p.BeginPath(); p.MoveTo(pts[0]); for (int i = 1; i < pts.Length; i++) p.LineTo(pts[i]); p.Stroke(); }
+            void Rond(float x, float y, float r, bool plein) { p.BeginPath(); p.Arc(P(x, y), r * s, 0, 360); if (plein) p.Fill(); else p.Stroke(); }
+            switch (k)
+            {
+                case "swap": Ligne(P(6, 9), P(18, 9)); Ligne(P(15, 6), P(18, 9), P(15, 12)); Ligne(P(18, 15), P(6, 15)); Ligne(P(9, 12), P(6, 15), P(9, 18)); break;
+                case "arrow": Ligne(P(5, 18), P(19, 6)); Ligne(P(11, 6), P(19, 6), P(19, 14)); break;
+                case "target": Rond(12, 12, 7.5f, false); Rond(12, 12, 3.5f, false); Rond(12, 12, 1.2f, true); break;
+                case "bolt": p.BeginPath(); p.MoveTo(P(13, 3)); p.LineTo(P(6, 13.5f)); p.LineTo(P(11.5f, 13.5f)); p.LineTo(P(10.5f, 21)); p.LineTo(P(18, 10.5f)); p.LineTo(P(12.5f, 10.5f)); p.ClosePath(); p.Fill(); break;
+                case "squad": Rond(9, 9, 3, false); Rond(16, 10, 2.5f, false); Ligne(P(3.5f, 19), P(4, 17), P(6, 15), P(12, 15), P(14, 17), P(14.5f, 19)); Ligne(P(15.5f, 14.5f), P(18.5f, 14.5f), P(20.5f, 17), P(20.5f, 18.5f)); break;
+                case "play": p.BeginPath(); p.MoveTo(P(8, 5.5f)); p.LineTo(P(19, 12)); p.LineTo(P(8, 18.5f)); p.ClosePath(); p.Fill(); break;
+                default: Rond(7, 7, 2.2f, false); Rond(17, 17, 2.2f, false); Ligne(P(16, 6), P(19, 9)); Ligne(P(19, 6), P(16, 9)); Ligne(P(5, 16), P(8, 19)); Ligne(P(8, 16), P(5, 19)); Ligne(P(9, 9), P(15, 15)); break;
+            }
+        }
+    }
+}

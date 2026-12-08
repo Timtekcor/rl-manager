@@ -74,6 +74,7 @@ namespace Kickdrive.Ecrans
             if (retour)
             {
                 if (courant is Reglages r) r.Fermer();
+                else if (courant is BilanSerie bs) bs.Continuer();
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
             }
@@ -232,6 +233,21 @@ namespace Kickdrive.Ecrans
                 C.S.Fired = true; C.Licencie();
                 Afficher(new Bureau());
             }
+            else if (ecran == "bilan")
+            {
+                // -resultat g ou p : on enchaîne les séries jusqu'à une victoire ou une défaite
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                string voulu = Arg("-resultat");
+                SerieJouee r = null;
+                for (int n = 0; n < 400; n++)
+                {
+                    if (C.UserMatch() == null) { if (!C.Advance()) C.SimRest(); continue; }
+                    r = C.SimRest();
+                    if (voulu == null || (voulu == "g") == r.Gagne) break;
+                }
+                Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
+            }
             else if (ecran == "reglages")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
@@ -254,11 +270,21 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Semaine suivante, ou la série du joueur si un tournoi l'attend (comme la boucle de outils/exporter-reference.js).</summary>
-        public void Avancer()
+        public SerieJouee Avancer()
         {
-            if (C.UserMatch() != null) C.SimRest();
-            else if (!C.Advance()) C.SimRest();
+            SerieJouee r = null;
+            if (C.UserMatch() != null) r = C.SimRest();
+            else if (!C.Advance()) r = C.SimRest();
             Sauver();
+            return r;
+        }
+
+        /// <summary>Bouton « Simuler la série » : la semaine suivante, puis le bilan de la série si une série vient d'être jouée.</summary>
+        public void AvancerPuis(Func<Ecran> ensuite)
+        {
+            var r = Avancer();
+            if (r != null) Afficher(new BilanSerie(r, ensuite));
+            else Afficher(ensuite(), false);
         }
     }
 }

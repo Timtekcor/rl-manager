@@ -58,7 +58,7 @@ namespace Kickdrive.Ecrans
                 {
                     var o = C.Team(m.A == S.User ? m.B : m.A);
                     L(t, T("sai.jouercontre", ("e", o.Name)), "tiny").style.marginRight = 12;
-                    B(t, T("u.bur.simuler") + "  →", () => { j.Avancer(); j.Afficher(new Competition(), false); }, "go", "s");
+                    B(t, T("u.bur.simuler") + "  →", () => j.AvancerPuis(() => new Competition()), "go", "s");
                 }
                 else B(t, T("sai.simuler"), () => { j.Avancer(); j.Afficher(new Competition(), false); }, "btn");
                 Tableau(c, C, e.Br, m);
