@@ -814,3 +814,17 @@
 .gx-trb:hover { background-color: rgba(255, 255, 255, 0.04); }
 .gx-trb:focus { background-color: rgba(47, 128, 255, 0.12); }
 .gx-trb .etoiles { color: var(--warn); }
+
+/* visage : bouton .fedit (fiche joueur, cartes du staff) et faceModal */
+.fedit { padding: 0; margin: 0; background-color: transparent; border-width: 0; border-radius: 14px; }
+.fi-visage.fedit { border-width: 2px; padding: 0; margin: 0 18px 0 0; justify-content: center; }
+.fedit-b { position: absolute; left: 0; right: 0; bottom: 4px; flex-direction: row; justify-content: center; }
+.fedit-l { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0.72); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 6px; opacity: 0; transition: opacity 0.15s; }
+.fedit-l > .icone { margin-right: 4px; }
+.fedit-l > Label { color: #fff; font-size: 11px; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+.fedit:hover .fedit-l, .fedit:focus .fedit-l { opacity: 1; }
+.fedit:focus { border-color: var(--blue); }
+.fv-grille { flex-direction: row; flex-wrap: wrap; margin: 16px -6px 0 -6px; }
+.fv-champ { width: 33.33%; flex-direction: column; align-items: stretch; padding: 0 6px; margin: 6px 0; }
+.fv-champ > .unity-label { color: var(--mute); font-size: 13px; min-width: 0; margin: 0 0 4px 0; }
+.fen-visage { width: 640px; }

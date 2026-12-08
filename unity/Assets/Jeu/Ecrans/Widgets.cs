@@ -80,30 +80,47 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Portrait d'un joueur ou d'un membre du staff : son visage (Visages, si un id est donné et qu'il en reste un libre), sinon les initiales, dans un médaillon aux couleurs du club.</summary>
+    /// <summary>
+    /// Portrait d'un joueur ou d'un membre du staff (face() de js/commun/visages.js) : son visage (Visages) s'il en reste un libre
+    /// et qu'il n'a pas réglé son visage, sinon l'avatar dessiné (VisageDessine) ; sans id, les initiales. Rond, ou carré arrondi (« sq »).
+    /// </summary>
     public sealed class Portrait : VisualElement
     {
         readonly Color c0, c1;
-        readonly bool photo;
+        readonly bool plein, carre;
+        bool anneauDessus;
 
-        public Portrait(string nom, string col0, string col1, float taille, string id = null)
+        public Portrait(string nom, string col0, string col1, float taille, string id = null, bool carre = false)
         {
+            this.carre = carre;
             c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Dessin.Couleur(col1, Dessin.Bleu);
             style.width = taille; style.height = taille; style.flexShrink = 0;
             style.justifyContent = Justify.Center; style.alignItems = Align.Center;
+            float r = carre ? Mathf.Min(14, taille / 4) : taille / 2;
+            style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
             generateVisualContent += Dessiner;
-            var tex = Visages.Image(Visages.De(id));
+            var tex = string.IsNullOrEmpty(id) || VisageDessine.Regle(id) ? null : Visages.Image(Visages.De(id));
             if (tex != null)
             {
-                photo = true;
+                plein = true;
                 style.backgroundImage = tex;
-                float r = taille / 2;
-                style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
                 style.overflow = Overflow.Hidden;
+                return;
+            }
+            if (!string.IsNullOrEmpty(id))
+            {
+                // avatar dessiné, rogné par le médaillon ; l'anneau du club passe par-dessus
+                plein = true; style.overflow = Overflow.Hidden;
+                // sans club : couleurs par défaut de face() (#3b4659, #1f2735)
+                bool neutre = col0 == "#3b4659" && col1 == "#8e9bb1";
+                var v = new VisageDessine(id, Hex(c0), neutre ? "#1f2735" : Hex(c1)); v.AddToClassList("plein"); Add(v);
+                if (!carre) { anneauDessus = true; var anneau = new VisualElement { pickingMode = PickingMode.Ignore }; anneau.AddToClassList("plein"); anneau.generateVisualContent += Anneau; Add(anneau); }
                 return;
             }
             var l = new Label(Initiales(nom)); l.AddToClassList("portrait-i"); l.style.fontSize = taille * .36f; l.pickingMode = PickingMode.Ignore; Add(l);
         }
+
+        static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
 
         static string Initiales(string n)
         {
@@ -114,11 +131,17 @@ namespace Kickdrive.Ecrans
         void Dessiner(MeshGenerationContext mgc)
         {
             var r = contentRect; float ray = Mathf.Min(r.width, r.height) / 2; var p = mgc.painter2D;
-            if (!photo)
+            if (!plein)
             {
                 p.fillColor = Color.Lerp(c1, Dessin.Fond0, .45f);
                 p.BeginPath(); p.Arc(r.center, ray - 1, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
             }
+            if (!carre && !anneauDessus) Anneau(mgc);
+        }
+
+        void Anneau(MeshGenerationContext mgc)
+        {
+            var r = contentRect; float ray = Mathf.Min(r.width, r.height) / 2; var p = mgc.painter2D;
             p.strokeColor = c0; p.lineWidth = 2.5f;
             p.BeginPath(); p.Arc(r.center, ray - 2, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke();
         }

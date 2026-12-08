@@ -77,7 +77,11 @@ namespace Kickdrive.Ecrans
             var c = El(p, "carte", "sx-poste");
             if (s == null) c.AddToClassList("vac");
             var h = El(c, "ligne");
-            if (s != null) h.Add(new Portrait(s.Name, u.Col[0], u.Col[1], 52, s.Id));
+            if (s != null)
+            {
+                var fid = s.Id; var fe = new Button(() => FenetreVisage.Ouvrir(fid)) { text = "", tooltip = T("stf.visage") };
+                fe.AddToClassList("fedit"); fe.Add(new Portrait(s.Name, u.Col[0], u.Col[1], 52, s.Id)); h.Add(fe);
+            }
             else { var v = El(h, "ms-pi"); v.style.width = 52; v.style.height = 52; L(v, "+", "ms-pl").style.fontSize = 22; }
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "b-surtitre");

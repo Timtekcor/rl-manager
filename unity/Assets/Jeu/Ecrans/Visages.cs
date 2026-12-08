@@ -18,7 +18,7 @@ namespace Kickdrive.Ecrans
         static readonly Dictionary<int, Texture2D> cache = new Dictionary<int, Texture2D>();
 
         /// <summary>hsh de la version navigateur (FNV-1a 32 bits), pour retrouver les mêmes visages.</summary>
-        static uint Hsh(string s)
+        internal static uint Hsh(string s)
         {
             uint h = 2166136261;
             foreach (char c in s) { h ^= c; h *= 16777619; }

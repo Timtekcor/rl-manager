@@ -45,7 +45,11 @@ namespace Kickdrive.Ecrans
             // en-tête (mhead)
             var h = El(sv, "fi-tete");
             h.Add(new FondBandeau(c0, c1));
-            var vi = El(h, "fi-visage"); vi.Add(new Buste(p.Nom, c0, c1, 104, Garage.Teinte(p)));
+            // visage (pface) : bouton .fedit vers faceModal, libellé « Visage » au survol ou au focus
+            var vi = new Button(() => FenetreVisage.Ouvrir(id)) { text = "", tooltip = T("fen.visage.mod") };
+            vi.AddToClassList("fi-visage"); vi.AddToClassList("fedit"); h.Add(vi);
+            vi.Add(new Portrait(p.Nom, c0, c1, 104, id, true));
+            var fl = El(vi, "fedit-b"); var fp = El(fl, "fedit-l"); fp.Add(new Icone("opt", 14)); L(fp, T("fen.visage"));
             var hn = El(h, "col", "fi-id");
             var cl = El(hn, "ligne");
             if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 24)); L(cl, t.Name, "petit").style.marginLeft = 8; }
