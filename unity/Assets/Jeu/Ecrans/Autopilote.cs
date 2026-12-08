@@ -20,7 +20,7 @@ namespace Kickdrive.Ecrans
     /// Il visite chaque rubrique, regarde un match en 3D, sauvegarde et recharge en cours de saison, écrit un journal et une capture par écran,
     /// puis quitte avec le code 0 s'il n'a vu aucune erreur (1 sinon). Il ne change aucune règle du jeu : il ne fait que cliquer.
     /// </summary>
-    public sealed class Autopilote : MonoBehaviour
+    public sealed partial class Autopilote : MonoBehaviour
     {
         public static string Dossier;
         enum Voie { Souris, Clavier, Manette }
@@ -40,7 +40,7 @@ namespace Kickdrive.Ecrans
         {
             debut = Time.realtimeSinceStartup;
             Directory.CreateDirectory(Dossier);
-            journal = new StreamWriter(Path.Combine(Dossier, "journal-" + Langue.Code + ".txt"), false) { AutoFlush = true };
+            journal = new StreamWriter(Path.Combine(Dossier, "journal-" + (Profil ?? Langue.Code) + ".txt"), false) { AutoFlush = true };
             Application.logMessageReceived += Message;
             // l'outil doit marcher même si la fenêtre n'a pas le focus (lancé depuis un terminal)
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
             clavier = InputSystem.AddDevice<Keyboard>("AutopiloteClavier");
             manette = InputSystem.AddDevice<Gamepad>("AutopiloteManette");
             Ecrire($"Autopilote · Kickdrive Manager {Application.version} · Unity {Application.unityVersion} · langue {Langue.Code} · {Screen.width}x{Screen.height} · {SystemInfo.graphicsDeviceName}");
-            StartCoroutine(Saison());
+            StartCoroutine(Profil != null ? Testeur() : Saison());
         }
 
         void OnDestroy() => Application.logMessageReceived -= Message;
@@ -59,6 +59,7 @@ namespace Kickdrive.Ecrans
             {
                 erreurs++;
                 Ecrire($"ERREUR ({type}) sur {Ecran} : {texte}\n    {pile?.Replace("\n", "\n    ")}");
+                if (Profil != null) Constat(Genre.Bug, $"erreur du jeu ({type}) : {Court(texte)}");
             }
             else if (type == LogType.Warning) Ecrire($"avertissement sur {Ecran} : {texte}");
         }
@@ -286,7 +287,7 @@ namespace Kickdrive.Ecrans
         /* ---------- entrées ---------- */
         Voie Prochaine() => (Voie)(tour++ % 3);
 
-        IEnumerator Cliquer(Button b, string quoi, Voie v)
+        IEnumerator Cliquer(Button b, string quoi, Voie v, bool donnerFocus = true)
         {
             if (b == null) { Erreur($"bouton introuvable : « {quoi} » sur {Ecran}"); yield break; }
             if (!b.enabledInHierarchy) { Erreur($"bouton désactivé : « {quoi} » sur {Ecran}"); yield break; }
@@ -307,7 +308,7 @@ namespace Kickdrive.Ecrans
             }
             else
             {
-                b.Focus(); yield return null;
+                if (donnerFocus) { b.Focus(); yield return null; }
                 if (v == Voie.Clavier) yield return Touche(Key.Enter);
                 else yield return BoutonManette(GamepadButton.South);
             }
@@ -380,7 +381,7 @@ namespace Kickdrive.Ecrans
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             nCap++;
-            File.WriteAllBytes(Path.Combine(Dossier, $"{Langue.Code}-{nCap:00}-{nom}.jpg"), tex.EncodeToJPG(82));
+            File.WriteAllBytes(Path.Combine(Dossier, $"{Profil ?? Langue.Code}-{nCap:00}-{nom}.jpg"), tex.EncodeToJPG(82));
             Destroy(tex);
             Ecrire($"capture {nom} ({Ecran})");
         }
@@ -388,6 +389,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Clés de traduction brutes, {valeurs} non remplacées, textes qui débordent de leur boîte ou de l'écran.</summary>
         void Controler()
         {
+            if (Profil == "anglophone") TextesFrancais();
             var arbre = Racine.panel.visualTree.layout;
             foreach (var te in Racine.Query<TextElement>().ToList())
             {
@@ -410,7 +412,7 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        void Ecart(string s, string cle = null) { if (ecarts.Add(cle ?? s)) Ecrire("écart · " + s); }
+        void Ecart(string s, string cle = null) { if (ecarts.Add(cle ?? s)) { Ecrire("écart · " + s); if (Profil != null) Constat(Genre.Bug, "affichage : " + s, cle ?? s); } }
         static string Court(string s) { s = s.Replace("\n", " "); return s.Length > 70 ? s.Substring(0, 70) + "…" : s; }
     }
 }
