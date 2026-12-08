@@ -706,3 +706,41 @@
 .bk-st { align-self: flex-start; margin: 12px 0; padding: 10px 12px; border-radius: 10px; background-color: var(--s2); border-width: 1px; border-color: var(--line); }
 .bk-v { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .bk-fr { margin-top: 4px; }
+
+/* ---------- fiche joueur complète (playerModal, css/commun.css .mhead / .mbody / .attrs, equipe-mercato.css .st3) ---------- */
+.fen-voile.fen-droite { align-items: flex-end; justify-content: flex-start; }
+.fen-box.fen-fiche { width: 860px; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; border-width: 0 0 0 1px; padding: 0; }
+.fi-sv { flex-grow: 1; }
+.fi-tete { flex-direction: row; align-items: center; padding: 22px 110px 22px 22px; overflow: hidden; }
+.fi-visage { width: 108px; height: 108px; border-radius: 14px; overflow: hidden; border-width: 2px; border-color: rgba(255, 255, 255, 0.10); background-color: rgba(0, 0, 0, 0.25); align-items: center; justify-content: flex-end; margin-right: 18px; }
+.fi-id { flex-grow: 1; flex-shrink: 1; min-width: 200px; }
+.fi-nom { font-size: 32px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0; }
+.fi-ri { align-items: center; flex-wrap: wrap; }
+.fi-ri .etoiles { color: var(--warn); letter-spacing: 1px; }
+.fi-niv { align-items: center; margin-left: 12px; }
+.fi-niv > .ovr { min-width: 44px; height: 42px; font-size: 20px; }
+.fi-fermer { position: absolute; top: 14px; right: 14px; }
+.fi-corps { padding: 20px; }
+.fi-kpis { margin: 0 0 18px 0; }
+.fi-kpis > .kpi { padding: 12px 14px; margin-right: 10px; }
+.fi-kpis .kpi-v { font-size: 24px; }
+.fi-kpis .tiny { white-space: normal; }
+.fi-h3 { font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.fi-st { margin-bottom: 16px; }
+.fi-st3 { align-items: center; margin: 3px 0; }
+.fi-st3-n { width: 190px; font-size: 14px; }
+.fi-st3-b { flex-grow: 1; height: 9px; margin: 0 10px; }
+.fi-st3-v { width: 34px; -unity-text-align: middle-right; font-size: 14px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.fi-grille { margin-top: 4px; }
+.fi-attrs { flex-grow: 2; flex-basis: 0; }
+.fi-col { flex-grow: 1; flex-basis: 0; margin-right: 18px; }
+.fi-gr { font-size: 13px; color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); margin-bottom: 4px; }
+.fi-l { justify-content: space-between; padding: 3px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.03); }
+.fi-l-n { font-size: 14px; flex-shrink: 1; white-space: normal; }
+.fi-l-v { font-size: 14px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-left: 6px; }
+.fi-radar { flex-shrink: 0; padding: 0 48px; align-items: center; }
+.fi-bas { margin-top: 14px; }
+.fi-moitie { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.fi-texte { white-space: normal; }
+.fi-actions { margin-top: 18px; }
+.fi-actions > .btn { margin-right: 8px; }

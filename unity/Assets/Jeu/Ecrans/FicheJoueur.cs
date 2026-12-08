@@ -1,0 +1,201 @@
+using System;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Fiche joueur complète (playerModal de js/ecrans/fenetres.js) : tiroir à droite de l'écran, ouvert par « Fiche complète »
+    /// du Garage et du Recrutement. En-tête (visage, club, rôle, âge, nationalité, potentiel, niveau), chiffres clés,
+    /// stats Offensif / Défensif / Mécanique, attributs (en fourchette si le joueur est mal connu), radar, traits, statistiques et actions.
+    /// Échap, B, le voile ou « Fermer » la ferment.
+    /// </summary>
+    public static class FicheJoueur
+    {
+        /// <summary>Joueur affiché (pour l'autopilote et les captures).</summary>
+        public static string Id { get; private set; }
+
+        /// <summary>STATS de js/moteur/joueurs.js : clé, couleur (STC) et poids des attributs.</summary>
+        static readonly (string k, Color c, (int a, double w)[] poids)[] STATS =
+        {
+            ("off", new Color32(0xff, 0x8a, 0x1f, 0xff), new[] { (Attr.Tir, 3.0), (Attr.Pas, 2.0), (Attr.Sgf, 2.0), (Attr.Dem, 1.0), (Attr.Com, 1.0) }),
+            ("def", new Color32(0x2f, 0x80, 0xff, 0xff), new[] { (Attr.Def, 3.0), (Attr.Rot, 3.0), (Attr.Lec, 2.0), (Attr.Bst, 1.0), (Attr.Cst, 1.0), (Attr.Ada, 1.0) }),
+            ("mec", new Color32(0xb0, 0x7c, 0xff, 0xff), new[] { (Attr.Aer, 3.0), (Attr.Dri, 2.0), (Attr.Vit, 2.0), (Attr.Fla, 1.0), (Attr.Kic, 1.0) }),
+        };
+
+        public static void Ouvrir(string id)
+        {
+            var j = Jeu.I; var C = j.C; var S = C.S; var p = C.Pl(id);
+            if (p == null) { Fenetre.Fermer(); return; }
+            Id = id;
+            var t = p.Team != null ? C.Team(p.Team) : null; bool mine = p.Team == S.User; double k = C.Know(id);
+            var u = C.U(); string role = mine ? (u.RoleDe(id) ?? p.Role) : p.Role;
+            string c0 = t?.Col[0] ?? "#3b4659", c1 = t?.Col[1] ?? "#8e9bb1";
+
+            var box = Fenetre.Ouvrir(() => Ouvrir(id), "fen-fiche");
+            box.parent.AddToClassList("fen-droite");
+            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("fi-sv"); box.Add(sv);
+
+            // en-tête (mhead)
+            var h = El(sv, "fi-tete");
+            h.Add(new FondBandeau(c0, c1));
+            var vi = El(h, "fi-visage"); vi.Add(new Buste(p.Nom, c0, c1, 104, Garage.Teinte(p)));
+            var hn = El(h, "col", "fi-id");
+            var cl = El(hn, "ligne");
+            if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 24)); L(cl, t.Name, "petit").style.marginLeft = 8; }
+            else L(cl, T("fen.libre"), "petit");
+            L(hn, p.Nom, "fi-nom");
+            var ri = El(hn, "ligne", "fi-ri");
+            L(ri, Regie.Role(role), "tag", "r-" + role);
+            L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat + " (" + p.Region + ") · ", "petit").style.marginLeft = 8;
+            L(ri, Garage.Etoiles(Garage.StarsEst(C, p)), "petit", "etoiles");
+            var nv = El(h, "col", "fi-niv");
+            Niveau(nv, C, p, mine ? u.RoleDe(id) : null, mine);
+            L(nv, T("fen.niveau"), "tiny").style.marginTop = 4;
+            var fermer = B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer");
+
+            var corps = El(sv, "fi-corps");
+            // chiffres clés
+            var kp = El(corps, "kpis", "fi-kpis");
+            Kpi(kp, k >= 20 ? Carriere.Keur(Carriere.Value(p)) : "?", T("fen.valeur"));
+            Kpi(kp, p.Ct != null ? Carriere.Keur(p.Ct.Sal) : "—", p.Ct != null ? T("fen.salaire", ("s", p.Ct.End)) : T("fen.sanscontrat"));
+            Kpi(kp, Math.Round(k) + " %", T("fen.connaissance"));
+            if (mine) { Kpi(kp, Math.Round(p.Mor).ToString(), T("fen.moral")); Kpi(kp, Math.Round(100 - p.Fat).ToString(), T("fen.fraicheur")); }
+
+            // stats (statsHtml)
+            var st = El(corps, "carte", "fi-st");
+            L(st, T("fen.stats"), "fi-h3").style.marginBottom = 8;
+            var v3 = !mine && k < 40 ? null : Stats3(p, mine ? u.RoleDe(id) : null);
+            for (int i = 0; i < STATS.Length; i++)
+            {
+                var l = El(st, "ligne", "fi-st3");
+                L(l, T("u.st3." + STATS[i].k), "fi-st3-n");
+                var b = new Barre(v3 != null ? v3[i] : 0, STATS[i].c); b.AddToClassList("fi-st3-b"); l.Add(b);
+                L(l, v3 != null ? v3[i].ToString() : "?", "fi-st3-v");
+            }
+            if (mine)
+            {
+                double up = C.UpgCost(p);
+                L(st, up > 0 ? T("fen.palier", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("fen.palier.max"), "tiny", "mute").style.marginTop = 8;
+            }
+
+            // attributs et radar
+            var g = El(corps, "ligne-haut", "fi-grille");
+            var at = El(g, "ligne-haut", "fi-attrs");
+            foreach (var gr in new[] { "m", "j", "x" })
+            {
+                var c = El(at, "col", "fi-col");
+                L(c, T("u.grp." + gr), "fi-gr");
+                for (int a = 0; a < Attr.Nombre; a++)
+                {
+                    if (Attr.Groupes[a] != gr) continue;
+                    var l = El(c, "ligne", "fi-l");
+                    L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
+                    if (k < 10) { L(l, "?", "fi-l-v", "mute"); continue; }
+                    var (sv1, lo, hi) = ShownA(C, p, a);
+                    var x = L(l, lo != null ? lo + "–" + hi : sv1.ToString(), "fi-l-v"); x.style.color = Garage.Vc(sv1);
+                }
+            }
+            var rd = El(g, "col", "fi-radar");
+            rd.Add(new Radar(ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), t != null && t.Id == S.User ? new Color32(0xff, 0x8a, 0x1f, 0xff) : new Color32(0x2f, 0x80, 0xff, 0xff), 220));
+
+            // traits et statistiques
+            var bas = El(corps, "ligne-haut", "fi-bas");
+            var tr = El(bas, "col", "fi-moitie");
+            L(tr, T("fen.traits"), "fi-h3").style.marginBottom = 6;
+            var tl = El(tr, "ligne"); tl.style.flexWrap = Wrap.Wrap;
+            if (k < 40) L(tl, T("fen.traits.inconnus"), "mute", "petit");
+            else if (p.Traits.Count == 0) L(tl, T("fen.traits.aucun"), "mute", "petit");
+            else foreach (var x in p.Traits) { var e = L(tl, x, "tag"); e.style.marginRight = 6; e.style.marginBottom = 6; }
+            var sa = El(bas, "col", "fi-moitie");
+            L(sa, T("fen.statistiques"), "fi-h3").style.marginBottom = 6;
+            L(sa, T("fen.bilan", ("gp", p.Ss.Gp), ("g", p.Ss.G), ("as", p.Ss.As), ("sv", p.Ss.Sv), ("mvp", p.Ss.Mvp), ("cg", p.Car.G), ("ct", p.Car.T)), "petit", "mute", "fi-texte");
+
+            // actions
+            var ac = El(corps, "ligne", "fi-actions");
+            if (mine)
+            {
+                B(ac, T("fen.prolonger"), () => Negocier(id, true), "btn");
+                B(ac, T("fen.liberer", ("c", Carriere.Keur(Carriere.CoutLiberation(p)))), () => Liberer(id), "btn", "g");
+            }
+            else
+            {
+                B(ac, p.Team != null ? T("fen.offre", ("c", Carriere.Keur(Carriere.Value(p)))) : T("fen.proposer"), () => Negocier(id, false), "btn");
+                B(ac, S.Watch.Contains(id) ? T("fen.observer.non") : T("fen.observer"), () => Observer(id), "btn", "g");
+            }
+            box.schedule.Execute(() => fermer.Focus()).StartingIn(40);
+        }
+
+        static void Kpi(VisualElement kp, string v, string n) { var e = El(kp, "kpi"); L(e, v, "kpi-v"); L(e, n, "tiny"); }
+
+        /// <summary>obHtml : note exacte pour nos joueurs, fourchette (shownOvr) pour les autres.</summary>
+        static void Niveau(VisualElement parent, Carriere C, Joueur p, string role, bool mine)
+        {
+            if (mine) { Note(parent, MoteurMatch.Ovr(p, role)); return; }
+            int o = MoteurMatch.Ovr(p), un = Unc(C, p.Id) * 3;
+            if (un == 0) { Note(parent, o); return; }
+            int c = (int)Outils.RoundJs(o + p.Nz[0] * un * .5), h = (int)Outils.RoundJs(un / 2.0);
+            L(parent, Outils.Clamp(c - h, 20, 99) + "–" + Outils.Clamp(c + h, 20, 99), "ovr", "o4", "rx-fourchette");
+        }
+
+        static int Unc(Carriere C, string pid) => (int)Outils.RoundJs((100 - C.Know(pid)) / 100 * 9);
+
+        /// <summary>shownA (js/carriere/donnees.js) : valeur affichée d'un attribut, en fourchette selon la connaissance.</summary>
+        static (int v, int? lo, int? hi) ShownA(Carriere C, Joueur p, int i)
+        {
+            int u = Unc(C, p.Id);
+            if (u == 0) return ((int)Outils.RoundJs(p.A[i]), null, null);
+            double c = Outils.Clamp(p.A[i] + p.Nz[i] * u * .5, 1, 20);
+            return ((int)Outils.RoundJs(c), (int)Outils.RoundJs(Outils.Clamp(c - u / 2.0, 1, 20)), (int)Outils.RoundJs(Outils.Clamp(c + u / 2.0, 1, 20)));
+        }
+
+        /// <summary>profVals (js/ecrans/base.js) : les six axes du radar.</summary>
+        static double[] ProfVals(Carriere C, Joueur p)
+        {
+            bool inconnu = C.Know(p.Id) < 10;
+            double G(int a) => inconnu ? 10 : ShownA(C, p, a).v;
+            double Moy(params int[] a) => a.Sum(G) / a.Length;
+            return new[] { Moy(Attr.Dri, Attr.Fla, Attr.Vit), G(Attr.Aer), G(Attr.Tir), Moy(Attr.Def, Attr.Rot), Moy(Attr.Pas, Attr.Lec, Attr.Com), Moy(Attr.Sgf, Attr.Cst, Attr.Ada) };
+        }
+
+        /// <summary>stats3 (js/moteur/joueurs.js) : Offensif, Défensif, Mécanique sur 99, recalés sur la note du joueur. Affichage seulement.</summary>
+        internal static int[] Stats3(Joueur p, string role)
+        {
+            var raw = STATS.Select(s => { double x = 0, w = 0; foreach (var (a, pw) in s.poids) { x += p.A[a] * pw; w += pw; } return x / w * 5.2 - 2; }).ToArray();
+            double d = MoteurMatch.Ovr(p, role) - raw.Average();
+            return raw.Select(v => (int)Outils.RoundJs(Outils.Clamp(v + d, 1, 99))).ToArray();
+        }
+
+        /* ---------- actions (neg, releaseP, watch) ---------- */
+        static void Negocier(string id, bool renew)
+        {
+            Fenetre.Fermer();
+            Recrutement.Negocier(id, renew);
+            Jeu.I.Afficher(new Recrutement(), false);
+        }
+
+        static void Liberer(string id)
+        {
+            var j = Jeu.I; var C = j.C; var p = C.Pl(id); var u = C.U();
+            if (u.Roster.Count <= 3) { j.Toast(T("gar.min3")); return; }
+            if (!Carriere.IsImport(p, u) && C.NbLocaux(u, id) < Carriere.LOCAUX_MIN) { j.Toast(T("gar.regle.lib", ("n", Carriere.LOCAUX_MIN), ("j", p.Nom))); return; }
+            C.LibererJoueur(p); if (Garage.Sel == id) Garage.Sel = null;
+            j.Sauver(); j.Afficher(j.Courant, false); j.Toast(T("gar.libere", ("j", p.Nom)));
+        }
+
+        static void Observer(string id)
+        {
+            var j = Jeu.I; var S = j.C.S;
+            if (S.Watch.Contains(id)) S.Watch.Remove(id);
+            else if (S.Watch.Count >= 8) { j.Toast(T("rec.max8")); return; }
+            else S.Watch.Add(id);
+            j.Sauver(); j.Afficher(j.Courant, false); Ouvrir(id);
+        }
+    }
+}
