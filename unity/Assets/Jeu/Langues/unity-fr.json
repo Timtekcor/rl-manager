@@ -539,5 +539,21 @@
   "u.staffr.assistant": "Entraîneur assistant",
   "u.staffr.analyst": "Analyste",
   "u.staffr.psy": "Psychologue",
-  "u.staffr.scout": "Recruteur"
+  "u.staffr.scout": "Recruteur",
+  "u.jour.0": "Lun",
+  "u.jour.1": "Mar",
+  "u.jour.2": "Mer",
+  "u.jour.3": "Jeu",
+  "u.jour.4": "Ven",
+  "u.jour.5": "Sam",
+  "u.jour.6": "Dim",
+  "u.act.meca": "Méca",
+  "u.act.scrim": "Scrims",
+  "u.act.vod": "VOD review",
+  "u.act.ranked": "Ranked",
+  "u.act.repos": "Repos",
+  "u.act.stream": "Stream",
+  "u.preset.0": "Équilibré",
+  "u.preset.1": "Intensif",
+  "u.preset.2": "Récupération"
 }

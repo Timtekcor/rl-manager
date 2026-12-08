@@ -40,10 +40,11 @@ namespace Kickdrive.Ecrans
             L(pt, T("onglet.train"), "titre");
             L(pt, T("trn.d"), "mute", "petit");
             Sp(ph);
+            int ip = 0;
             foreach (var k in Carriere.PRESET.Keys)
             {
                 var kk = k;
-                var b = B(ph, k, () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
+                var b = B(ph, T("u.preset." + ip++), () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
                 b.style.marginLeft = 8;
                 if (S.Plan.SequenceEqual(Carriere.PRESET[k])) b.AddToClassList("x");
             }
@@ -70,10 +71,10 @@ namespace Kickdrive.Ecrans
                 int ii = i; var a = S.Plan[i]; var act = Carriere.ACT[a]; var col = ACTC[a];
                 var c = El(jours, "carte", "tr-jour");
                 c.style.borderTopColor = col;
-                L(c, Carriere.DAYS[i].ToUpperInvariant(), "b-surtitre").style.color = col;
+                L(c, T("u.jour." + i).ToUpperInvariant(), "b-surtitre").style.color = col;
                 var h = El(c, "ligne"); h.style.marginTop = 6;
                 B(h, "‹", () => Changer(S, ii, -1), "tr-fl");
-                var n = L(h, act.N, "tr-act"); n.style.flexGrow = 1;
+                var n = L(h, T("u.act." + a), "tr-act"); n.style.flexGrow = 1;
                 B(h, "›", () => Changer(S, ii, 1), "tr-fl");
                 L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "tiny");
                 // apports de l'activité : mécanique, jeu, mental, fatigue
