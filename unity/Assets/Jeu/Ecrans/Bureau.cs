@@ -76,7 +76,9 @@ namespace Kickdrive.Ecrans
 
                 var bas = El(h, "ligne"); bas.style.justifyContent = Justify.Center; bas.style.marginTop = 8;
                 B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
-                Go(bas, T("u.bur.simuler"));
+                B(bas, T("u.bur.simuler"), () => j.AvancerPuis(() => new Bureau()), "btn", "g").style.marginRight = 12;
+                var jm = B(bas, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "b-go");
+                jm.schedule.Execute(() => jm.Focus()).StartingIn(50);
             }
             else if (S.Event != null)
             {

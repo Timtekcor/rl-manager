@@ -569,3 +569,53 @@
 .pq-i { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; border-width: 1px; }
 .pq-k { font-size: 11px; letter-spacing: 1.5px; margin-bottom: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pq-bas { margin: 10px 0 30px 0; }
+
+/* ---------- Match en direct (U4a) ---------- */
+.md { padding: 16px 24px 18px 24px; flex-grow: 1; }
+.md-haut { margin-bottom: 12px; }
+.md-eq { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-vs { margin: 0 10px; font-size: 16px; }
+.md-hs { background-color: var(--s2); border-radius: 10px; padding: 6px 16px; margin-left: 10px; align-items: center; border-width: 1px; border-color: var(--line); }
+.md-hsv { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-corps { flex-grow: 1; }
+.md-g { flex-grow: 1; margin-right: 18px; }
+.md-scene { flex-grow: 1; min-height: 520px; border-radius: 14px; background-color: #070b12; border-width: 1px; border-color: var(--line); overflow: hidden; }
+.t2d { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.t2d-nom { width: 120px; -unity-text-align: middle-center; font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; }
+.md-bug { position: absolute; top: 14px; left: 0; right: 0; justify-content: center; }
+.md-bt { padding: 6px 14px; font-size: 18px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; }
+.md-bt.b { background-color: #3d8cff; border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.md-bt.o { background-color: #ff9233; border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.md-bs { min-width: 52px; padding: 4px 10px; background-color: var(--s1); -unity-text-align: middle-center; font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-bc { min-width: 110px; padding: 3px 10px; background-color: rgba(3, 5, 10, 0.92); align-items: center; justify-content: center; }
+.md-clk { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-clks { font-size: 10px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-boosts { position: absolute; bottom: 14px; width: 180px; }
+.md-boosts.l { left: 14px; }
+.md-boosts.r { right: 14px; }
+.md-bb { background-color: rgba(8, 11, 17, 0.75); border-radius: 8px; padding: 5px 10px 7px 10px; margin-top: 6px; }
+.md-ban { position: absolute; left: 0; right: 0; top: 40%; padding: 14px; -unity-text-align: middle-center; font-size: 44px; letter-spacing: 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: rgba(8, 11, 17, 0.78); color: var(--ink); }
+.md-ban.b { color: #7fb8ff; border-top-width: 2px; border-bottom-width: 2px; border-color: #3d8cff; }
+.md-ban.o { color: #ffb15c; border-top-width: 2px; border-bottom-width: 2px; border-color: #ff9233; }
+.md-ban.n { font-size: 30px; }
+.md-cast { position: absolute; left: 24%; right: 24%; bottom: 16px; padding: 10px 16px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.86); border-left-width: 3px; border-color: var(--club); }
+.md-ctl { margin-top: 12px; align-items: center; min-height: 48px; }
+.md-g2 { align-items: center; }
+.md-cote { width: 430px; flex-shrink: 0; padding: 18px; }
+.md-fl { padding: 7px 0 7px 0; border-bottom-width: 1px; border-color: var(--line); }
+.md-fl.gb { border-left-width: 3px; border-left-color: #3d8cff; padding-left: 8px; }
+.md-fl.go2 { border-left-width: 3px; border-left-color: #ff9233; padding-left: 8px; }
+.md-tm { width: 48px; flex-shrink: 0; color: var(--mute); font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
+.md-pj { margin-top: 8px; }
+.md-seg > .seg-b { min-height: 32px; font-size: 13px; }
+.md-kpis > .kpi { padding: 8px 10px; }
+.md-kpis > .kpi > .kpi-v { font-size: 20px; }
+.md-pq { margin-top: 6px; }
+.md-sl { padding: 4px 0; border-bottom-width: 1px; border-color: var(--line); align-items: center; }
+.md-se { border-bottom-width: 0; }
+.md-num { width: 36px; flex-shrink: 0; -unity-text-align: middle-right; }
+.md-cb { color: #7fb8ff; }
+.md-co { color: #ffb15c; }
+.md-mvp { background-color: var(--warn); color: #111111; }
+.md-res { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-g2 > .seg > .seg-b { min-width: 48px; min-height: 32px; font-size: 14px; }
