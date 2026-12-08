@@ -179,6 +179,7 @@ namespace Kickdrive.Ecrans
             yield return Club();
             yield return Fiches();
             yield return ProfilVisite();
+            yield return GarageVues();
             // raccourcis de la Régie : E puis Q (clavier), RB puis LB (manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "squad") Erreur($"E n'ouvre pas l'onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : onglet suivant (Équipe)");
@@ -262,6 +263,56 @@ namespace Kickdrive.Ecrans
             yield return Capturer("bureau-premiers-pas-fini");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("b-guide-off")), "Premiers pas · " + T("bur.fermer"), Voie.Clavier);
             if (Bureau.GuideVisible(J.C) || Racine.Q(className: "b-guide") != null) Erreur("« Fermer » ne retire pas la carte Premiers pas"); else Ecrire("Premiers pas : 5/5, carte fermée");
+        }
+
+        /// <summary>
+        /// Garage (#371) : vue Liste (un clic ouvre la fiche, Échap la ferme), retour aux Cartes, puis un remplaçant glissé à la souris
+        /// sur un titulaire prend sa place ; on le remet par le bouton « Entrer à la place de » (clavier), l'autre façon de faire.
+        /// Avec trois joueurs seulement, on fait d'abord signer l'agent libre le moins cher (règles du cœur), noté dans le journal.
+        /// </summary>
+        IEnumerator GarageVues()
+        {
+            yield return Cliquer(Onglet("squad"), "onglet " + T("onglet.squad"), Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("gx-vue") && b.text == T("gar.liste")), "Garage · " + T("gar.liste"), Voie.Clavier);
+            if (Garage.Vue != "list" || Racine.Q(className: "gx-tab") == null) Erreur("la vue Liste du Garage ne s'affiche pas");
+            yield return Capturer("garage-liste");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-trb")), "Garage · ligne du tableau", Voie.Souris);
+            if (!Fenetre.Ouverte) Erreur("un clic sur une ligne de la liste n'ouvre pas la fiche"); else { yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++; }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent != null && b.parent.ClassListContains("gx-vue") && b.text == T("gar.cartes")), "Garage · " + T("gar.cartes"), Voie.Manette);
+            var u = J.C.U();
+            if (u.Roster.Count <= u.Starters.Count)
+            {
+                var r = Garage.SignerRemplacant(J.C);
+                if (r == null) { Erreur("pas de remplaçant à signer pour tester le glisser-déposer"); yield break; }
+                Ecrire($"préparation : {r.Nom} signé comme remplaçant (agent libre le moins cher)");
+                J.Sauver(); J.Afficher(new Garage(), false); yield return Attendre(.4f);
+            }
+            var banc = Racine.Query<Button>(className: "gx-drag").First();
+            var tit = Racine.Query<Button>(className: "gx-drop").ToList().LastOrDefault();
+            if (banc == null || tit == null) { Erreur("le Garage n'a pas de ligne de remplaçant ou de titulaire à glisser"); yield break; }
+            string b0 = (string)banc.userData, t0 = (string)tit.userData;
+            yield return Glisser(banc, tit);
+            if (!u.Starters.Contains(b0) || u.Starters.Contains(t0)) Erreur("le glisser-déposer n'a pas fait entrer le remplaçant");
+            else { Ecrire($"glisser-déposer : {J.C.Pl(b0).Nom} entre à la place de {J.C.Pl(t0).Nom}"); parVoie[Voie.Souris]++; }
+            yield return Capturer("garage-glisser");
+            // l'autre façon : choisir le joueur sorti, puis « Entrer à la place de » au clavier
+            Garage.Sel = t0; J.Afficher(new Garage(), false); yield return Attendre(.3f);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.parent?.parent != null && b.parent.parent.ClassListContains("gx-swap") && b.text.StartsWith(J.C.Pl(b0).Nom)), "Garage · " + T("gar.entrer") + " " + J.C.Pl(b0).Nom, Voie.Clavier);
+            if (!u.Starters.Contains(t0)) Erreur("« Entrer à la place de » au clavier ne remet pas le titulaire"); else Ecrire("clavier : titulaire remis à sa place");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Glisse un élément sur un autre à la souris virtuelle : appui, déplacement en plusieurs pas, lâcher.</summary>
+        IEnumerator Glisser(VisualElement de, VisualElement vers)
+        {
+            Vector2 a = VersEcran(de.worldBound.center), b = VersEcran(vers.worldBound.center);
+            var L = UnityEngine.InputSystem.LowLevel.MouseButton.Left;
+            InputSystem.QueueStateEvent(souris, new MouseState { position = a }); yield return null;
+            InputSystem.QueueStateEvent(souris, new MouseState { position = a }.WithButton(L, true)); yield return null; yield return null;
+            for (int i = 1; i <= 12; i++) { InputSystem.QueueStateEvent(souris, new MouseState { position = Vector2.Lerp(a, b, i / 12f) }.WithButton(L, true)); yield return null; }
+            yield return Attendre(.2f);
+            InputSystem.QueueStateEvent(souris, new MouseState { position = b }.WithButton(L, false)); yield return null; yield return null;
+            yield return Attendre(.4f);
         }
 
         /// <summary>

@@ -210,6 +210,8 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 if (Arg("-onglet") is string o) Garage.Onglet = o;
+                if (Arg("-vue") is string gv) Garage.Vue = gv;
+                if (Arg("-remplacant") != null) Garage.SignerRemplacant(C);
                 Afficher(new Garage());
             }
             else if (ecran == "tactique")
