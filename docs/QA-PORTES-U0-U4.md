@@ -29,6 +29,8 @@ Remarque (ticket #372) : chaque construction réécrit `Assets/Scenes/Jeu.unity`
 
 ## Porte U3 · une saison complète à la souris, au clavier et à la manette : **validée (8 déc., écrans manquants portés, écarts #369 à #372 corrigés)**
 
+> **Validation par dérogation de Tim (8 déc. 2026, 23 h 11)** : la porte U3 est validée **sans l'essai avec une vraie manette branchée**. Couvert : manette simulée par l'Input System (autopilote et testeur manette, #391 : un seul blocage restant, la saisie du nom sans clavier à l'écran). À refaire avec une vraie manette pendant la QA de l'Alpha.
+
 ### Reprise du 8 déc. (soir) : écrans portés et QA finale sur `main` (b250760)
 
 Écrans de la référence ajoutés à Unity (#371), chacun avec captures FR/EN dans `captures/unity/u3e-*.jpg` et une visite de l'autopilote :

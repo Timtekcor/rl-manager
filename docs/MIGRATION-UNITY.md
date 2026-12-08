@@ -63,7 +63,7 @@ Le code des étapes U0 à U4 est arrivé sur `main` beaucoup plus tôt que prév
 | U0 · Fondations | ✓ | CI `coeur-unity.yml` verte ; projet ouvert et construit chez Tim | Le projet s'ouvre chez Charlo | Charlo |
 | U1 · Moteur | ✓ | 1 002 manches identiques au navigateur (`MoteurTests`) | Rien d'autre que la porte U0 | Claude |
 | U2 · Carrière, 0.3.0 | ✓ | 3 carrières identiques sur 2 saisons, sauvegarde au caractère près (`CarriereTests`) | Session de 5 testeurs extérieurs (#324), problèmes en tickets | Charlo |
-| U3 · Écrans, 0.4.0 | ✓ | Captures dans les PR #355 à #362 | Une saison complète à la souris, au clavier et à la manette ; écrans FR et EN comparés à la référence | Charlo (QA), Claude (correctifs) |
+| U3 · Écrans, 0.4.0 | ✓ | **Validée le 8 déc. par dérogation de Tim** (sans vraie manette ; manette simulée, `docs/QA-PORTES-U0-U4.md`). Avant : captures dans les PR #355 à #362 | Une saison complète à la souris, au clavier et à la manette ; écrans FR et EN comparés à la référence | Charlo (QA), Claude (correctifs) |
 | U4 · Match 3D, Alpha 0.5.0 | ✓ | Match complet en 3D, 1 195 images/s sur le PC de Tim | 60 images/s en 1080p sur un **PC modeste** ; TMview du nom (J4) ; page Steam « bientôt disponible » | Charlo (mesure), Tim (nom, Steam) |
 | U5 · Steam, Bêta 0.9.0 | — | — | Ne commence pas avant la porte U4 | — |
 
