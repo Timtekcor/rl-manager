@@ -51,6 +51,17 @@ namespace Kickdrive.Ecrans
             Ouvrir(ONGLETS[(i + d + ONGLETS.Length) % ONGLETS.Length]);
         }
 
+        /// <summary>Onglet de l'en-tête : icône au trait de la rubrique puis son nom, comme les rubriques du navigateur (ic() de js/ecrans/base.js).</summary>
+        static Button OngletIc(VisualElement nav, string icone, string nom, Action action)
+        {
+            var b = B(nav, "", action, "onglet", "avec-ic");
+            b.Add(new Icone(icone, 16)); L(b, nom, "onglet-t");
+            return b;
+        }
+
+        /// <summary>Nom affiché d'un onglet de l'en-tête (le texte est dans un Label, à côté de l'icône).</summary>
+        public static string NomOnglet(Button b) => !string.IsNullOrEmpty(b.text) ? b.text : b.Q<Label>(className: "onglet-t")?.text;
+
         public static void Entete(VisualElement racine, Carriere C, Equipe u, string actif)
         {
             Actif = actif;
@@ -68,14 +79,15 @@ namespace Kickdrive.Ecrans
             foreach (var cle in ONGLETS)
             {
                 var k = cle;
-                var b = B(nav, T("onglet." + k), () => { if (k != actif) Ouvrir(k); }, "onglet");
+                var b = OngletIc(nav, k, T("onglet." + k), () => { if (k != actif) Ouvrir(k); });
                 if (k == actif) b.AddToClassList("on");
                 if (Ecran(k) == null) b.AddToClassList("plus-tard");
                 if (k == "msg" && nl > 0) L(nav, nl.ToString(), "pastille");
             }
             if (Social != null)
             {
-                var bs = B(nav, T("u.onglet.social"), () => { if (actif != "social") j.Afficher(Social()); }, "onglet");
+                // icône du bouton « Liste d’amis » du navigateur (profil-amis.js)
+                var bs = OngletIc(nav, "squad", T("u.onglet.social"), () => { if (actif != "social") j.Afficher(Social()); });
                 if (actif == "social") bs.AddToClassList("on");
             }
             Sp(ent);
