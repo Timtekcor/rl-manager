@@ -1119,5 +1119,14 @@
   "coeur.p11.rompue_depart.t": "{j} asks to leave",
   "coeur.p11.rompue_depart.1": "Promise broken: {j} has lost faith. “I want to leave in the next window.” Your move.",
   "coeur.p11.rompue_depart.2": "{j} storms into your office: “You promised me game time. I want a transfer.”",
-  "coeur.p11.rompue_depart.3": "Message from {j}: “You didn't keep your word. I'd rather go play somewhere else.” Do you try to keep him?"
+  "coeur.p11.rompue_depart.3": "Message from {j}: “You didn't keep your word. I'd rather go play somewhere else.” Do you try to keep him?",
+  "u.opt.taille": "Text size",
+  "u.opt.taille.d": "Enlarges the whole interface for more comfortable reading.",
+  "u.opt.taille.0": "Normal",
+  "u.opt.taille.1": "Large",
+  "u.opt.taille.2": "Extra large",
+  "u.opt.daltonien": "Colour-blind colours",
+  "u.opt.daltonien.d": "Blue and orange instead of green and red for good and bad numbers.",
+  "u.opt.secousse": "No camera shake",
+  "u.opt.secousse.d": "The match camera no longer shakes on goals, demos and hits."
 }

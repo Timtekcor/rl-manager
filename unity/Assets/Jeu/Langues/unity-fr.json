@@ -1119,5 +1119,14 @@
   "coeur.p11.rompue_depart.t": "{j} demande à partir",
   "coeur.p11.rompue_depart.1": "Promesse non tenue : {j} a perdu confiance. « Je veux partir au prochain mercato. » À vous de répondre.",
   "coeur.p11.rompue_depart.2": "{j} débarque dans votre bureau : « Tu m’avais promis du temps de jeu. Je veux un transfert. »",
-  "coeur.p11.rompue_depart.3": "Message de {j} : « Tu as pas tenu parole. Je préfère aller jouer ailleurs. » Le retenez-vous ?"
+  "coeur.p11.rompue_depart.3": "Message de {j} : « Tu as pas tenu parole. Je préfère aller jouer ailleurs. » Le retenez-vous ?",
+  "u.opt.taille": "Taille du texte",
+  "u.opt.taille.d": "Agrandit toute l'interface pour lire plus confortablement.",
+  "u.opt.taille.0": "Normale",
+  "u.opt.taille.1": "Grande",
+  "u.opt.taille.2": "Très grande",
+  "u.opt.daltonien": "Couleurs pour daltoniens",
+  "u.opt.daltonien.d": "Bleu et orange à la place du vert et du rouge pour les bons et les mauvais chiffres.",
+  "u.opt.secousse": "Sans secousses de caméra",
+  "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs."
 }

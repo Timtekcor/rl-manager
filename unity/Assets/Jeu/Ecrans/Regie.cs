@@ -19,7 +19,13 @@ namespace Kickdrive.Ecrans
         public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
         /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
         public static string Staff(string r) => Langue.Existe("u.staffr." + r) ? T("u.staffr." + r) : Carriere.STAFFR.TryGetValue(r, out var n) ? n : r;
-        public static readonly Color Bon = new Color32(0x2f, 0xd1, 0x7c, 0xff), Moyen = new Color32(0xff, 0xc5, 0x3d, 0xff), Mauvais = new Color32(0xff, 0x4d, 0x6a, 0xff);
+        /* accessibilité (#413) : couleurs pour daltoniens (bleu et orange au lieu de vert et rouge, palette Okabe-Ito), taille du texte */
+        public static bool Daltonien;
+        public static readonly float[] ECHELLES = { 1f, 1.15f, 1.3f };
+        public static int Taille;
+        public static Color Bon => Daltonien ? (Color)new Color32(0x56, 0xb4, 0xe9, 0xff) : new Color32(0x2f, 0xd1, 0x7c, 0xff);
+        public static Color Moyen => new Color32(0xff, 0xc5, 0x3d, 0xff);
+        public static Color Mauvais => Daltonien ? (Color)new Color32(0xe6, 0x7e, 0x22, 0xff) : new Color32(0xff, 0x4d, 0x6a, 0xff);
         /// <summary>RUBS de js/ecrans/base.js (#149) : 5 rubriques (clé, icône, sous-onglets). « Sauvegarde » (opt) reste le bouton Paramètres de l'en-tête.</summary>
         public static readonly (string k, string ic, string[] ss)[] RUBS =
         {
