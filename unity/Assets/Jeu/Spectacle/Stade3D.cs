@@ -15,6 +15,9 @@ namespace Kickdrive.Spectacle
         /// <summary>Matériaux de base (URP Lit avec émission, Particules transparentes et additives), donnés par le script de construction
         /// pour que leurs shaders soient dans le jeu.</summary>
         public Material Lit, Transparent, Additif;
+        /// <summary>Modèle de voiture fait dans Blender (outils/blender/voiture.py) ; sans lui, les voitures en boîtes.</summary>
+        public GameObject Modele;
+        Vector3 axeRoue = Vector3.up;
         public static Stade3D I;
 
         public const int COUCHE = 8;
@@ -149,11 +152,13 @@ namespace Kickdrive.Spectacle
             cam.cullingMask = 1 << COUCHE; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color32(0x04, 0x06, 0x0b, 0xff);
             cam.fieldOfView = 36; cam.nearClipPlane = .5f; cam.farClipPlane = 900; cam.depth = -5; cam.allowHDR = true;
             var cd = cam.GetUniversalAdditionalCameraData();
-            cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; cd.volumeLayerMask = 1 << COUCHE; cd.renderShadows = false;
+            cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; cd.volumeLayerMask = 1 << COUCHE; cd.renderShadows = true;
 
             var lgo = new GameObject("Rampe"); lgo.layer = COUCHE; lgo.transform.SetParent(R, false);
             var soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
-            soleil.cullingMask = 1 << COUCHE; soleil.shadows = LightShadows.None; lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
+            soleil.cullingMask = 1 << COUCHE; soleil.shadows = LightShadows.Soft; soleil.shadowStrength = .72f; soleil.shadowNormalBias = .6f;
+            // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin)
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = 260; lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
             var l2 = new GameObject("Contre-jour"); l2.layer = COUCHE; l2.transform.SetParent(R, false);
             var cj = l2.AddComponent<Light>(); cj.type = LightType.Directional; cj.intensity = .45f; cj.color = new Color(.55f, .65f, 1f); cj.cullingMask = 1 << COUCHE; cj.shadows = LightShadows.None;
             l2.transform.rotation = Quaternion.Euler(35, 150, 0);
@@ -162,7 +167,7 @@ namespace Kickdrive.Spectacle
             var vgo = new GameObject("Effets"); vgo.layer = COUCHE; vgo.transform.SetParent(R, false);
             var vol = vgo.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(.9f); bloom.scatter.Override(.72f);
+            var bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(1.05f); bloom.scatter.Override(.72f);
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(.3f); vg.smoothness.Override(.45f);
             reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
@@ -325,6 +330,8 @@ namespace Kickdrive.Spectacle
             var neon = Mat(c, .5f, 0, c * 5f);
             if (livree[team] == null) { livree[team] = Mat(new Color(.16f, .17f, .2f), .72f, .5f); livreeLueur[team] = Mat(Color.white, .5f, 0, Color.white); }
             var club = livree[team]; var clubL = livreeLueur[team];
+            if (Modele != null) VoitureModele(v, i, corps, club, clubL, noir, vitre, neon);
+            else {
             // carrosserie basse et large, capot plongeant, cabine reculée, aileron
             Boite("Châssis", v.transform, new Vector3(0, .72f, -.1f), new Vector3(2.3f, .62f, 4.4f), corps);
             Boite("Capot", v.transform, new Vector3(0, .82f, 1.55f), new Vector3(2.1f, .32f, 1.5f), corps, new Vector3(9, 0, 0));
@@ -354,6 +361,7 @@ namespace Kickdrive.Spectacle
                 w.GetComponent<MeshRenderer>().sharedMaterial = noir;
                 roues[i][k++] = w.transform;
             }
+            }
             var lueur = Forme("Lueur", v.transform, Disque(2.8f, 20), Lum(Additif, new Color(c.r, c.g, c.b, .4f)));
             lueur.transform.localPosition = new Vector3(0, .06f, 0); lueur.transform.localScale = new Vector3(1, 1, 1.6f);
             var fl = Boite("Flamme", v.transform, new Vector3(0, .8f, -2.9f), new Vector3(.5f, .4f, 1.4f), Lum(Additif, new Color(1, .75f, .35f, .9f)));
@@ -363,6 +371,34 @@ namespace Kickdrive.Spectacle
             tr.startColor = new Color(c.r, c.g, c.b, .55f); tr.endColor = new Color(c.r, c.g, c.b, 0); tr.shadowCastingMode = ShadowCastingMode.Off; tr.emitting = false;
             trainees[i] = tr;
             voitures[i] = v.transform;
+        }
+
+        /// <summary>La voiture du modèle Blender, avec les matériaux du stade choisis par le nom des matériaux du modèle.</summary>
+        void VoitureModele(GameObject v, int i, Material corps, Material club, Material clubL, Material noir, Material vitre, Material neon)
+        {
+            var m = Instantiate(Modele, v.transform, false);
+            m.name = "Modèle";
+            var pneu = Mat(new Color32(0x0c, 0x0c, 0x0e, 0xff), .18f, 0);
+            var jante = Mat(new Color32(0x9a, 0xa0, 0xaa, 0xff), .82f, .95f);
+            var phares = Mat(Color.white, .5f, 0, new Color(4, 4, 3.6f));
+            var feux = Mat(Color.red, .5f, 0, new Color(3, .2f, .2f));
+            foreach (var t in m.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = COUCHE;
+            foreach (var rd in m.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var ms = rd.sharedMaterials;
+                for (int k = 0; k < ms.Length; k++)
+                {
+                    string n = ms[k] != null ? ms[k].name : "";
+                    ms[k] = n.StartsWith("Carrosserie") ? corps : n.StartsWith("Club") ? club : n.StartsWith("Vitre") ? vitre : n.StartsWith("Neon") ? neon
+                        : n.StartsWith("Phares") ? phares : n.StartsWith("Feux") ? feux : n.StartsWith("Pneu") ? pneu : n.StartsWith("Jante") ? jante : noir;
+                }
+                rd.sharedMaterials = ms;
+                rd.shadowCastingMode = ShadowCastingMode.On;
+            }
+            var rs = new List<Transform>();
+            foreach (var t in m.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Roue")) rs.Add(t);
+            roues[i] = rs.ToArray();
+            axeRoue = Vector3.right;
         }
 
         /* ---------- maillages et textures faits par le code ---------- */
@@ -508,7 +544,7 @@ namespace Kickdrive.Spectacle
         {
             var w = Monde(p.x, p.y, 1);
             Eclater(w, 70, new[] { new Color(1, .55f, .12f), new Color(1, .85f, .35f), new Color(.3f, .32f, .36f), Color.white }, 1);
-            secousse = Mathf.Max(secousse, .5f);
+            Secouer(.4f);
         }
 
         void SurBut(int cote, Vector2 p)
@@ -516,8 +552,11 @@ namespace Kickdrive.Spectacle
             if (cote < 0) return;
             var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
             Eclater(w, 320, new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
-            secousse = 1; eclair = 1;
+            Secouer(.7f); eclair = 1;
         }
+
+        /// <summary>Ajoute du trauma à la caméra (touche 0,15 ; démo 0,4 ; but 0,7 ; plafond 1).</summary>
+        public void Secouer(float t) { secousse = Mathf.Min(1, secousse + t); }
 
         void Eclater(Vector3 p, int n, Color[] cols, float force)
         {
@@ -567,7 +606,7 @@ namespace Kickdrive.Spectacle
                 flammes[i].gameObject.SetActive(vite);
                 if (vite) flammes[i].localScale = new Vector3(.5f, .4f, 1.1f + Mathf.PingPong(now * 9, .6f));
                 trainees[i].emitting = vite;
-                foreach (var w in roues[i]) w.Rotate(Vector3.up, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
+                foreach (var w in roues[i]) w.Rotate(axeRoue, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
             }
 
             // bandeaux lumineux qui défilent, lueur des buts qui respire
@@ -594,10 +633,12 @@ namespace Kickdrive.Spectacle
             }
             cible = Vector3.Lerp(cible, voulu, 1 - Mathf.Exp(-dt * 3.2f));
             camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, .35f, Mathf.Infinity, dt);
-            var sh = secousse > 0 ? UnityEngine.Random.insideUnitSphere * secousse * .6f : Vector3.zero;
+            // tremblement « trauma » : décalage = trauma² × amplitude, bruit de Perlin continu (pas de saut d'une image à l'autre)
+            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * 1.1f;
+            var sh = secousse > 0 ? new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2 : Vector3.zero;
             cam.transform.localPosition = camPos + sh;
             cam.transform.LookAt(transform.TransformPoint(cible));
-            secousse = Mathf.Max(0, secousse - dt * 1.6f);
+            secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
             reglage.postExposure.value = .35f + eclair * 1.1f;
         }

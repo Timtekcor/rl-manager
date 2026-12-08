@@ -328,8 +328,8 @@ namespace Kickdrive.Ecrans
             var so = Sons.I; if (so == null) return;
             switch (e.Kind)
             {
-                case "kick": so.Bip(true); break;
-                case "save": so.Touche(1); so.Clameur(e.Sub == "bigsave" ? .3f : .16f, 2.2f); break;
+                case "kick": so.Note(660, 660, .16f, .1f, 2); so.Note(660, 660, .16f, .1f, 2, .3f); so.Note(990, 990, .42f, .12f, 2, .6f); break;
+                case "save": so.Touche(1); Stade3D.I?.Secouer(e.Sub == "bigsave" ? .25f : .15f); so.Clameur(e.Sub == "bigsave" ? .3f : .16f, 2.2f); break;
                 case "prog": so.Touche(e.Sub == "flick" || e.Aer ? 1 : .6f); break;
                 case "lost": so.Touche(.8f); break;
                 case "miss": so.Vent(); break;
