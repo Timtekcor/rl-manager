@@ -18,6 +18,8 @@ Décision de Tim (7 déc.) : **on revient à l'étape 1, la pré-production, et 
 
 **Étape en cours : 3 · Production, vers l'Alpha 0.5.0 (30 mai 2027, version Unity).** Le gel est levé **pour les lignes du périmètre seulement** (`docs/PERIMETRE-1.0.md`, P1 à P9, tickets étiquetés `production`). Toute autre idée : ticket `idée`, sans la coder. Première session de tests extérieurs (`docs/TESTS-JOUEURS.md`) avant 0.3.0.
 
+**Point du 8 déc. 2026** : le code Unity des étapes U0 à U4 est sur `main`, mais aucune porte n'est encore validée. Pas de passage de jalon sans validation du précédent : l'état, les pilotes et l'ordre de travail sont dans `docs/MIGRATION-UNITY.md` (« État au 8 décembre 2026 ») et le ticket #367.
+
 ## Les 8 étapes d'un studio, de l'idée à la distribution
 
 | # | Étape | But | Livrables | Porte de sortie (qui valide) |
