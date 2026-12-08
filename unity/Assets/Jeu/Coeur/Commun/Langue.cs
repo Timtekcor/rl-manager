@@ -31,9 +31,15 @@ namespace Kickdrive.Coeur.Commun
 
         public static bool Existe(string cle) => textes.TryGetValue("fr", out var f) && f.ContainsKey(cle);
 
-        public static string Tx(string cle, params (string k, object v)[] valeurs)
+        public static string Tx(string cle, params (string k, object v)[] valeurs) => TxDans(Code, cle, valeurs);
+
+        /// <summary>Texte en français quelle que soit la langue choisie : le cœur écrit ses messages en français (voir plus bas),
+        /// les écrans les traduisent à l'affichage avec le modèle « coeur.* » correspondant.</summary>
+        public static string TxFr(string cle, params (string k, object v)[] valeurs) => TxDans("fr", cle, valeurs);
+
+        static string TxDans(string code, string cle, (string k, object v)[] valeurs)
         {
-            string s = textes.TryGetValue(Code, out var d) && d.TryGetValue(cle, out var t) ? t
+            string s = textes.TryGetValue(code, out var d) && d.TryGetValue(cle, out var t) ? t
                 : textes.TryGetValue("fr", out var f) && f.TryGetValue(cle, out var tf) ? tf : cle;
             if (valeurs == null || valeurs.Length == 0 || s.IndexOf('{') < 0) return s;
             var sb = new StringBuilder(s.Length + 16);
