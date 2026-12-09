@@ -202,6 +202,8 @@ namespace Kickdrive.Coeur.Carriere
         public EtatFormation Acad;
         /// <summary>Défi ou scénario (P22) : objectifs, durée, médaille ; null dans une carrière ordinaire.</summary>
         public EtatScenario Scen;
+        /// <summary>Pack de monde (P24) appliqué au début de la carrière ; null = monde d'origine.</summary>
+        public InfoPack Pack;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>

@@ -77,11 +77,41 @@ namespace Kickdrive.Ecrans
         void Ecrire(string s) => journal?.WriteLine($"[{Time.realtimeSinceStartup - debut,7:0.0}s] {s}");
         void Erreur(string s) { erreurs++; Ecrire("ERREUR " + s); }
 
+        /// <summary>P24 : l'éditeur de monde depuis l'accueil (packs, copie du monde d'origine, listes, fiches), puis retour à l'accueil par Échap.</summary>
+        IEnumerator Editeur()
+        {
+            var t = Boutons().FirstOrDefault(b => b.ClassListContains("tuile") && b.Query<Label>().ToList().Any(l => l.text == T("u.ed.tuile")));
+            if (t == null) { Erreur("pas de tuile Éditeur de monde sur l'accueil"); yield break; }
+            yield return Cliquer(t, "tuile Éditeur de monde", Voie.Manette);
+            if (!(J.Courant is EditeurMonde)) { Erreur("la tuile n'ouvre pas l'éditeur de monde"); yield break; }
+            EditeurMonde.Onglet = "packs"; J.Afficher(new EditeurMonde(), false); yield return Attendre(.4f);
+            yield return Capturer("editeur-packs");
+            yield return Cliquer(Bouton(T("u.ed.origine")), "copier le monde d'origine", Voie.Souris);
+            yield return Cliquer(Bouton(T("u.ed.o.clubs")), "onglet Clubs", Voie.Clavier);
+            yield return Capturer("editeur-clubs");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-l")), "premier club", Voie.Manette);
+            yield return Capturer("editeur-fiche-club");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("ed-pastille") && !b.ClassListContains("on")), "couleur du club", Voie.Manette);
+            yield return Touche(Key.Escape); yield return Attendre(.3f);
+            if (EditeurMonde.Onglet != "clubs") Erreur("Échap ne ramène pas de la fiche à la liste des clubs");
+            yield return Cliquer(Bouton(T("u.ed.o.joueurs")), "onglet Joueurs", Voie.Souris);
+            yield return Capturer("editeur-joueurs");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-l")), "premier joueur", Voie.Clavier);
+            yield return Capturer("editeur-fiche-joueur");
+            var err = EditeurMonde.Pack?.Valider();
+            if (err == null || err.Count > 0) Erreur("le monde d'origine copié en pack n'est pas valide : " + (err != null && err.Count > 0 ? err[0].Texte() : "aucun pack"));
+            EditeurMonde.Pack = null;
+            yield return Touche(Key.Escape); yield return Attendre(.3f);
+            yield return Touche(Key.Escape); yield return Attendre(.5f);
+            if (!(J.Courant is Accueil)) { Erreur("Échap ne ramène pas de l'éditeur de monde à l'accueil"); J.Afficher(new Accueil()); yield return Attendre(.5f); }
+        }
+
         /* ---------- le parcours ---------- */
         IEnumerator Saison()
         {
             yield return Attendre(1.5f);
             yield return Capturer("accueil");
+            yield return Editeur();
             // flèches : le focus doit bouger entre les tuiles
             var tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
             if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) { if (Application.isFocused) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); else { replis++; replisSansFocus++; Ecrire("flèche droite sans effet sur l'accueil, fenêtre sans focus (limite de l'outil)"); } } }

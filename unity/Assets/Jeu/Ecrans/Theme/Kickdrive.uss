@@ -1420,3 +1420,27 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-aff-bar { padding: 12px 24px; background-color: var(--s1); border-top-width: 1px; border-color: var(--line); }
 .texte-grand .mc-aff-officiel { font-size: 96px; }
 .texte-grand .mc-aff-nom { font-size: 58px; }
+
+/* ---------- P24 : éditeur de monde ---------- */
+.ed-pas { flex-direction: row; align-items: center; margin-top: 6px; }
+.ed-pm { min-width: 36px; padding: 4px 0; -unity-text-align: middle-center; }
+.ed-val { min-width: 64px; font-size: 16px; -unity-text-align: middle-center; }
+.ed-seg { flex-wrap: wrap; }
+.ed-pal { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.ed-pastille { width: 26px; height: 26px; margin: 0 6px 6px 0; padding: 0; border-radius: 13px; border-width: 2px; border-color: rgba(255, 255, 255, 0.15); }
+.ed-pastille:hover { border-color: var(--mute); }
+.ed-pastille:focus { border-color: var(--blue); scale: 1.12 1.12; }
+.ed-pastille.on { border-color: var(--ink); border-width: 3px; }
+.ed-attr { flex-direction: row; }
+.ed-attr-col { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
+.ed-attr-col .ed-pas .petit { font-size: 12px; }
+.ed-attr-col .ed-val { min-width: 30px; }
+.ed-err { padding: 8px 10px; border-radius: 10px; background-color: rgba(255, 77, 106, 0.10); border-width: 1px; border-color: rgba(255, 77, 106, 0.35); }
+.ed-err .petit { white-space: normal; margin-top: 2px; }
+.ed-bon { color: var(--good); }
+.ed-mauvais { color: var(--bad); }
+.ed-act { margin-top: 14px; }
+.ed-act > * { margin-right: 10px; }
+.ed-fen { width: 640px; }
+.ed-fen .petit { margin-top: 8px; }
+.crea-monde { align-items: center; padding: 8px 10px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: var(--line); }

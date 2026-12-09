@@ -409,7 +409,7 @@ Le monde se souvient : records, Hall of Fame, retraites, anciens joueurs devenus
 - Environ 1,7 ko par saison, 60 saisons au plus ; la clé `leg` pèse environ 50 ko après 10 saisons (6 % de la sauvegarde). Une sauvegarde d'avant P21 reconstruit ses archives depuis l'historique du club, le palmarès du circuit et le journal du mercato (marquées « reconstruites »), et ses records (titres du manager, trophées de MVP, titres mondiaux, transfert record, records du moment).
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Histoire avec Records, Hall of Fame, Archives, cérémonie d'intronisation, hommages).
-## 21. Le club qui grandit (P20, #426, jeu Unity, zone `majeur`)
+## 22. Le club qui grandit (P20, #426, jeu Unity, zone `majeur`)
 
 Code : `unity/Assets/Jeu/Coeur/Carriere/Sponsors.cs` (sponsors et négociation), `Contenu.cs` (état du club, base de fans, créateurs, streams, collection, journée des fans, semaine du club) et `MaisonEquipe.cs` ; tests : `unity/Tests/Coeur.Tests/ClubTests.cs` ; textes : clés `p20.*` (écrans), `coeur.p20.*` (messages et lignes de finances) et `presse.post.club.*` (posts Flux). Sauvegarde : clé `club` ; une partie d'avant P20 se charge sans elle et l'état se recrée au besoin. Hasard : générateur dérivé (graine du club, semaine, sujet), jamais celui du monde. Tout l'argent passe par `Payer`/`Debiter`/`Crediter` avec une ligne lisible.
 
@@ -459,7 +459,7 @@ Quatre pièces, niveaux 0 à 5, plafonnés par le lieu de vie (§ 12 : garage 1,
 **Équilibrage** : `SaisonBornesTests` ×1,17 (inchangé, borne 0,6–1,3). Test long `CinqSaisonsUnClubBienGereGranditSansExploser` (6 mondes, 5 saisons, un manager qui négocie +10 %, remplit ses places, recrute des créateurs, fait streamer avec mesure, lance collections et journées, construit la maison) : budget ×1,87 en moyenne contre ×1,16 sans gestion (un monde où le manager est licencié n'est pas compté ; certains mondes gérés finissent sous le non géré : dépenser trop dans la maison et les créateurs coûte), base de fans +10 à +65 % et toujours sous son plafond.
 
 - État : **Nouveau** (cœur et tests ; écrans à faire : sponsors et négociation, créateurs et streams, fans, maison d'équipe).
-## 21. Carrière du manager (P19, #425, jeu Unity)
+## 23. Carrière du manager (P19, #425, jeu Unity)
 
 Fichiers : `unity/Assets/Jeu/Coeur/Carriere/CarriereManager.cs` et `Nations.cs` ; sauvegarde sous la clé `mgr` (absente tant que la carrière n'en a pas eu besoin). Hasard dérivé de la graine de la partie : le hasard principal et l'équilibrage (`SaisonBornesTests`) ne bougent pas.
 
@@ -490,7 +490,7 @@ Fichiers : `unity/Assets/Jeu/Coeur/Carriere/CarriereManager.cs` et `Nations.cs` 
 - Palmarès : clubs entraînés (saisons, séries gagnées et perdues, titres, objectifs, raison du départ), titres, distinctions (meilleur manager, sélectionneur, Coupe des nations), courbe de réputation, records (meilleure série de victoires, plus gros exploit, % de séries gagnées, réputation la plus haute). Servira à P21 (légendes) et P23 (partage).
 - Managers de l'ordinateur : chacun a un club, une réputation et des titres. En fin de saison, celui qui finit 3 places sous son rang attendu dans la région (réputation de début de saison) est remercié 45 % du temps (75 % à 5 places, 6 % s'il est juste sous son rang) ; un manager qui a fini 2 places au-dessus peut être recruté par le club plus grand (60 %), sinon le poste va au meilleur manager sans club ou à un nouveau nom inventé. Le meilleur manager de la saison reste en place. Deux posts Flux par saison au plus ; tout est dans la liste des mouvements.
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Carrière/Palmarès, fenêtres d'offre et d'entretien, Sélection nationale).
-## 21. Formation et détection (P18, #424, jeu Unity)
+## 24. Formation et détection (P18, #424, jeu Unity)
 
 Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateur, éclosions, formation de l'ordinateur) et `Detection.cs` (classement amateur, tournois, recruteurs, potentiel estimé, pépites) ; tests : `unity/Tests/Coeur.Tests/FormationTests.cs` ; textes : clés `p18.*`, `coeur.p18.*`, `presse.post.academie.*`, `presse.post.pepite.signe.*`, `coeur.presse.art.formation.*`. Tout est inventé (pseudos, clubs amateurs, tournois, rangs). Hasard : un générateur dérivé (graine de l'académie, saison, semaine, sel), jamais le hasard du monde. Sauvegarde : clé `acad` ; une vieille partie sans cette clé la crée à la première lecture (3 ou 4 jeunes, classement amateur).
 
@@ -523,7 +523,7 @@ Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateu
 - Mesuré (6 mondes, 10 saisons sans gestion) : note moyenne du monde 70,2 → 74,6 (+4,4 ; environ +8 avant P18, mesuré sur 4 de ces mondes), pente des 4 dernières saisons ≈ +0,45 par saison (déjà ≈ +0,5 avant P18 : elle vient de la sélection des agents libres par l'ordinateur, à revoir avec l'économie). `SaisonBornesTests` reste vert.
 - État : **Nouveau** (cœur et tests ; écrans à faire : Académie, classement amateur, rapports, fiche d'un jeune).
 
-## 22. Défis et scénarios (P22, #428, jeu Unity)
+## 25. Défis et scénarios (P22, #428, jeu Unity)
 
 Code : `unity/Assets/Jeu/Coeur/Carriere/Scenarios.cs` (scénarios, codes, défi de la semaine, suivi, fin) ; écrans : `unity/Assets/Jeu/Ecrans/Defis.cs` (écran des défis, fiche, résultat, encart du Bureau) et `Theme/Defis.uss` ; tests : `unity/Tests/Coeur.Tests/ScenariosTests.cs` ; textes : `coeur.df.*` (titres, récits, modificateurs, messages) et `u.df.*`. Tout est inventé (clubs et joueurs du monde généré). Sauvegarde : clé `scen` (absente dans une carrière ordinaire ; une vieille partie sans elle se charge). Les meilleurs scores sont dans un fichier local à part, `defis.json` (dossier des sauvegardes), jamais envoyé en ligne.
 
@@ -568,7 +568,7 @@ Rang = classement de la région aux points de la saison (puis réputation). Mesu
 - **Résultat** : médaille, victoire ou défaite et raison, paliers, score, nouveau record, code à copier ; « Continuer la carrière » ou « Autres défis ».
 - État : **Nouveau**.
 
-## 22. Images et clips à partager (P23, #429, jeu Unity)
+## 26. Images et clips à partager (P23, #429, jeu Unity)
 
 Pilier 5 « fait pour être partagé ». Présentation seulement : rien ne change dans la partie ni dans la sauvegarde. **Tout reste sur l'ordinateur du joueur** : aucun envoi en ligne, aucun réseau social appelé, le jeu ne fait qu'écrire des fichiers et ouvrir le dossier.
 
@@ -578,3 +578,36 @@ Pilier 5 « fait pour être partagé ». Présentation seulement : rien ne chang
 - **Carte de fin de saison** : depuis la cérémonie des trophées (« Carte de la saison ») et Saison › Histoire › Archives. Image PNG 1080×1350 (portrait 4:5) ou 1920×1080 (paysage 16:9), tirée de l'archive P21 de la saison : blason et couleurs du club, rang et classement du circuit (5 premiers et le club), palmarès (titres, champion du monde, meilleur manager, sinon meilleur résultat), objectif du propriétaire, joueur de la saison (MVP s'il est du club, sinon le mieux classé du club dans le top mondial, sinon le meilleur buteur), chiffres clés (séries G–P, % de victoires, rang, points ; en paysage records et titres en carrière) et **note du manager** sur 10 : 5 ; objectif +2 (manqué −1,5) ; part de séries gagnées × 2,5 − 1 ; rang 1er +1, 2e–3e +0,5, au-delà du 8e −0,5 ; +1 par titre (+2 au plus) ; champion du monde +1 ; meilleur manager +0,5 ; bornée de 1 à 10, au demi-point. Rendu par un panneau UI Toolkit hors écran à la taille réelle (mêmes styles que le jeu).
 - Vérifier : `-capture f.png -ecran carte-saison [-onglet paysage] [-carte]` (avec `-carte`, les deux PNG sont écrits à côté de la capture) ; `-capture f.png -ecran direct -ralenti -clip` (GIF du premier but écrit à côté de la capture, la capture montre l'avis) ; `-photo` avec n'importe quel écran (capture en un bouton, puis capture de l'avis). L'autopilote ouvre la carte depuis la cérémonie et l'enregistre.
 - État : **Nouveau** (tests du cœur : encodeur relu par un décodeur indépendant, filigrane, noms, mise en page, note, cartes de 3 saisons simulées).
+
+## 27. Éditeur de monde (P24, #430, jeu Unity)
+
+Le joueur crée ou modifie des clubs, des joueurs et des livrées dans un **pack de monde**, l'enregistre en fichier local et le choisit au début d'une nouvelle carrière. Le jeu ne livre aucun pack et aucun vrai nom : tout ce qu'un pack contient vient du joueur (`docs/JURIDIQUE.md`, J16).
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/PackMonde.cs` (format, validation, copie du monde d'origine, application) ; écrans : `Ecrans/EditeurMonde.cs`, `Ecrans/PacksLocaux.cs` (fichiers), choix du monde dans `Ecrans/Creation.cs` (étape 1) ; tests : `unity/Tests/Coeur.Tests/PackMondeTests.cs` ; textes : clés `pack.*` et `u.ed.*`. Sauvegarde : clé `pack` (nom, version, empreinte du pack, livrée de chaque club) ; une partie sans cette clé est une carrière dans le monde d'origine.
+
+### Le pack (fichier JSON versionné)
+
+- En-tête : `format` = `kickdrive-monde`, `versionFormat` (1 aujourd'hui ; un pack d'un format plus récent est refusé avec un message), `id` (nom du fichier : minuscules, chiffres, tirets), `nom`, `auteur`, `description`, `version` du pack, `remplacerLibres`.
+- `livrees` : `id`, `nom`, 2 ou 3 `couleurs` (#rrggbb : carrosserie, motif, accent), `motif` (uni, bandes, chevrons, damier, dégradé).
+- `clubs` : `id`, `nom` (3 à 28 caractères : lettres, chiffres, espace simple, - ' ’ . &), `sigle` (2 à 4 majuscules ou chiffres), `region` (EU, NA, SAM, MENA, OCE, APAC, SSA), 2 `couleurs`, `reputation` (5 à 98), `budget` (10 000 à 2 000 000 €), `livree` facultative.
+- `joueurs` : `id`, `pseudo` (2 à 16 lettres, chiffres, - _ . ; sans espace), `nationalite` (une des nationalités du jeu), `age` (15 à 35), `role` (PM, FI, AN, EL, PO), `region` (obligatoire pour un agent libre ; sinon celle du club), `club` facultatif, `potentiel` facultatif (6 à 20, une décimale), `attributs` (entiers de 1 à 20, chacun facultatif).
+- Validation stricte avant tout enregistrement, import ou application : champs inconnus, types, bornes, longueurs, caractères (aucune balise, aucun caractère de contrôle, aucun emoji), doublons (identifiants ; noms de club et pseudos sans tenir compte des majuscules), références (club, livrée), au plus 76 clubs, 800 joueurs, 100 livrées, 2 Mo ; par région au plus son nombre de clubs du monde (16 en EU et NA, 12 en SAM, 8 ailleurs) ; par club au plus 5 joueurs et 1 joueur d'une autre région. Chaque erreur dit l'élément (« Joueur n°3 « Zenix » »), le champ et la règle.
+- Un même pack donne toujours le même fichier (indentation fixe) : l'export puis l'import rendent un fichier identique.
+
+### Application au début d'une carrière
+
+- Création de carrière, étape 1 : « Monde de la carrière » = monde d'origine ou un pack valide du dossier Packs. Le monde est refait avec la même graine puis le pack appliqué, avant le choix du club. Jamais pendant une carrière (refusé par le cœur).
+- Chaque club du pack prend la place d'un club généré de sa région, **rang de réputation contre rang de réputation** (le meilleur club du pack remplace le meilleur club généré) : le nombre de clubs par région et les compétitions ne changent pas. Il prend le nom, le sigle, les couleurs, la réputation, le budget (un club de l'ordinateur retrouve le budget de sa réputation à la saison suivante, comme les autres) et un staff de niveau 7 + réputation / 9.
+- Les joueurs du pack signent dans leur club (salaire demandé, contrat de 1 à 3 saisons) ; un club qui a moins de 3 joueurs du pack garde des joueurs générés du club remplacé pour en avoir 3, les autres quittent le monde. Un joueur sans club devient agent libre de sa région. `remplacerLibres` : les agents libres générés partent.
+- Ce que le pack ne dit pas est tiré par un hasard dérivé (graine du monde + identifiant) : attributs manquants (autour de la moyenne des attributs donnés, selon le rôle), potentiel (moyenne des attributs + 0,5 par année avant le pic), caractère, pic de forme, entente. Le hasard principal ne bouge pas. Un joueur généré qui porte le pseudo d'un joueur du pack en change.
+- Livrée : la couleur de carrosserie habille les voitures du club en match (à la place de la couleur du club) ; le motif est gardé avec la carrière (rendu 3D du motif : avec P25).
+- Sans pack, rien ne change (testé) ; `SaisonBornesTests` tourne sans pack.
+
+### Écrans
+
+- Accueil › **Éditeur de monde** : onglets Clubs et Joueurs (listes avec recherche par nom, sigle, région, club ou nationalité), Fiche (champs de texte, choix aux boutons, réglages − et +, pastilles de couleur, aperçu de l'écusson et de la livrée, attributs par famille, problèmes de l'élément), Packs (en-tête, validation, Enregistrer, Exporter, Pack vide, Partir du monde d'origine, Mes packs, Importer, Ouvrir le dossier).
+- Fichiers : `Packs/` dans le dossier des sauvegardes (`persistentDataPath`) ; `Packs/Import/` pour les fichiers reçus, vérifiés et précédés d'un avertissement sur les contenus (pas de vrais noms ni logos) avant de rejoindre les packs ; `Packs/Exports/<id>-v<version>.json` pour partager. Rien n'est envoyé en ligne.
+- « Partager sur le Workshop » est visible mais désactivé, avec la mention de l'avis juridique (décision de Tim, `docs/JURIDIQUE.md`).
+- Clavier et manette : tout est un bouton ou un champ focusable ; Échap ou B ramène de la fiche à la liste, puis à l'accueil.
+- Captures : `-capture f.png -ecran editeur [-onglet clubs|joueurs|fiche|packs|import] [-joueur] [-livree] [-creation]`.
+- État : **Nouveau** (cœur, tests, écrans ; Workshop fermé en attendant l'avis juridique).

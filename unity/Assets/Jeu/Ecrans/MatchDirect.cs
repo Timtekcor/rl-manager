@@ -664,7 +664,13 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Couleur principale d'un club (livrée des voitures).</summary>
-        static Color? Club(Coeur.Moteur.Equipe e) => e?.Col != null && e.Col.Length > 0 && !string.IsNullOrEmpty(e.Col[0]) ? Dessin.Couleur(e.Col[0]) : (Color?)null;
+        static Color? Club(Coeur.Moteur.Equipe e)
+        {
+            // P24 : livrée du pack de monde (couleur de carrosserie), sinon la couleur du club
+            var lv = e != null ? Jeu.I?.C?.S?.Pack?.Carrosserie(e.Id) : null;
+            if (lv != null) return Dessin.Couleur(lv);
+            return e?.Col != null && e.Col.Length > 0 && !string.IsNullOrEmpty(e.Col[0]) ? Dessin.Couleur(e.Col[0]) : (Color?)null;
+        }
 
         static string Temps(double s) { int x = (int)Math.Max(0, Math.Round(s)); return $"{x / 60}:{x % 60:00}"; }
 
