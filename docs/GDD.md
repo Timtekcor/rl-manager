@@ -130,6 +130,7 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 - **LAN** : une ville hôte par LAN, tirée chaque saison (plus souvent en Europe et en Amérique du Nord), salle de 7 000 à 14 000 places pour un Major, 16 000 à 24 000 pour le Mondial. Le public et l'ambiance montent avec les tours et quand une équipe de la région hôte est encore là (servira au match 3D). Villes réelles et génériques, aucun nom d'événement réel.
 - **Classement mondial des joueurs** (top 10, en direct) : note sur 100 = 40 % stats par manche (buts, passes, arrêts, tirs, MVP de manche, pondérées par la force de la région), 35 % résultats de l'équipe (points du circuit pondérés par la région, Majors et Mondial), 25 % niveau du joueur ; au moins 6 manches jouées.
 - **Trophées de fin de saison** (début de la nouvelle saison, un message) : champion du monde (vainqueur du Mondial), MVP (1er du classement mondial), révélation (meilleur joueur de 20 ans ou moins), meilleur manager (club qui dépasse le plus son rang attendu d'après sa réputation de début de saison, parmi les 16 meilleurs ; managers inventés pour l'ordinateur), équipe-type (3 meilleurs joueurs de 3 clubs différents), top 10 mondial. Effets sur le club du joueur : moral +12 (MVP), +10 (révélation), +6 (équipe-type) ; confiance du propriétaire +5 (meilleur manager). Aucun prix en argent : l'économie ne change pas.
+- **Cérémonie des trophées** (écran `Ecrans/Ceremonie.cs`) : au premier « Continuer » qui ouvre la nouvelle saison, les trophées sont révélés un par un (MVP, révélation, meilleur manager, équipe-type, top 10, champion en dernier) ; A / Entrée pour le suivant, B / Échap pour passer ; vue une fois par saison (clé `ceremonie` de `Partie.Autres`), revue à volonté depuis Saison › Compétition › Palmarès. Compétition montre aussi le calendrier par phases, le classement du circuit avec sa ligne de qualification et le top 10 mondial.
 - **Palmarès** : chaque saison (Majors et Mondial avec vainqueur, finaliste, ville et public ; tous les trophées) est gardée dans la sauvegarde (clé `circuit`), pour l'histoire du club et les légendes (P21).
 - **Sauvegarde d'avant P14** : si elle est chargée en cours de saison, cette saison finit à l'ancien format (« Major 1 », « Major 2 », pas de trophées) et le circuit commence à la saison suivante ; chargée en début de saison (semaines 0 à 2), le circuit commence tout de suite.
 - Le joueur peut regarder le match en 3D, le suivre en résumé ou le simuler ; « Finir la manche » est bloqué 30 s au début de chaque manche.
@@ -289,7 +290,8 @@ Les réponses à un message suivent le même calcul que les convocations (sujets
 
 L'ordinateur ne convoque personne : ses joueurs ont un caractère (mercato P13, presse P12) mais pas de relation. Sans aucune gestion, l'effet sur la saison reste dans les bornes de `SaisonBornesTests`.
 
-- État : **Nouveau** (cœur et tests ; écrans à brancher).
+- Écrans (`Ecrans/VestiaireUi.cs`) : bloc « Caractère » de la fiche joueur (portrait, mots-clés, facettes en mots ; pour vos joueurs humeur, relation, forme, promesse, souvenirs), fenêtre « Convoquer » (sujets grisés avec leur raison, réponse du joueur en bulle avec son visage, effets en pastilles), réponses aux messages de vestiaire (boîte de réception et Bureau › À traiter), encart « Vestiaire » du Bureau, humeur et promesses au Garage (avertissement si un joueur promis n'est pas titulaire).
+- État : **Nouveau** (cœur, tests et écrans).
 
 ## 20. Presse et fil social inventé (P12, #418, jeu Unity)
 

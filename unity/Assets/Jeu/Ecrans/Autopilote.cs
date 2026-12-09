@@ -119,7 +119,7 @@ namespace Kickdrive.Ecrans
             yield return Rubriques();
 
             // la saison entière
-            bool matchVu = false, sauvegardeTestee = false; int garde = 0, bilans = 0;
+            bool matchVu = false, sauvegardeTestee = false, vestVu = false; int garde = 0, bilans = 0;
             while (J.CarriereEnCours && J.C.S.Season == saison0 && garde++ < 600)
             {
                 if (!sauvegardeTestee && J.C.S.Week >= 10 && J.Courant is Bureau) { sauvegardeTestee = true; yield return SauvegardeChargement(); continue; }
@@ -150,6 +150,8 @@ namespace Kickdrive.Ecrans
                 }
                 else if (e is Bureau)
                 {
+                    // P11 : le premier message de vestiaire qui attend une réponse est traité par la boîte de réception
+                    if (!vestVu && J.C.S.Inbox.FirstOrDefault(VestiaireUi.Attend) is Kickdrive.Coeur.Carriere.Message mv) { vestVu = true; yield return MessageVestiaire(mv); continue; }
                     if (J.C.UserMatch() != null)
                     {
                         if (!matchVu || garde % 3 == 0) yield return Cliquer(Bouton(T("u.md.jouer")), "Jouer le match", Prochaine());
@@ -165,6 +167,10 @@ namespace Kickdrive.Ecrans
             if (J.CarriereEnCours && J.C.S.Season == saison0) Erreur($"la saison n'est pas finie après {garde} actions");
             else Ecrire($"saison {saison0} terminée : on est en saison {J.C.S.Season}, semaine {J.C.S.Week + 1}");
 
+            if (!vestVu) Ecrire("aucun message de vestiaire à réponse pendant la saison (rien à tester)");
+            // P14 : la cérémonie des trophées s'ouvre au passage à la nouvelle saison
+            if (J.Courant is Ceremonie) yield return CeremonieVisite();
+            else if (Ceremonie.AMontrer(J.C) != null) Erreur("la cérémonie des trophées ne s'est pas ouverte au début de la nouvelle saison");
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
             yield return PremiersPasFin();
@@ -174,6 +180,7 @@ namespace Kickdrive.Ecrans
             yield return Capturer("fin-saison-messages");
             yield return Cliquer(Onglet("comp"), "onglet Compétition", Voie.Clavier);
             yield return Capturer("fin-saison-competition");
+            yield return CircuitFinSaison();
             yield return Finir();
         }
 
@@ -372,6 +379,7 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(Fiche(), "Garage · " + T("gar.fiche"), Voie.Souris);
             if (!Fenetre.Ouverte || FicheJoueur.Id != Garage.Sel) Erreur("la fiche complète du Garage ne s'ouvre pas sur le joueur choisi");
             yield return Capturer("fiche-mien");
+            yield return Convocation();
             yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
             if (Fenetre.Ouverte || !(J.Courant is Garage)) Erreur("Échap ne ferme pas la fiche"); else Ecrire("Échap : fiche fermée");
             yield return Cliquer(Onglet("rec"), "onglet " + T("onglet.rec"), Voie.Clavier);
@@ -415,6 +423,86 @@ namespace Kickdrive.Ecrans
             if (p == null || p.Vh != vi || (J.C.S.Budget ?? 0) != avant - Kickdrive.Coeur.Carriere.Carriere.VEH[vi].Prix) Erreur("l'achat d'une voiture n'a pas débité le budget ou le joueur n'a pas pris le volant");
             else Ecrire($"Concession : {Kickdrive.Coeur.Carriere.Carriere.VEH[vi].N} achetée pour {p.Nom}, budget {avant:0} → {J.C.S.Budget:0}");
             yield return Capturer("concession-achat");
+        }
+
+        /// <summary>
+        /// P11 : « Convoquer » depuis la fiche, un sujet choisi au clavier, la réponse du joueur en bulle ; les sujets ne sont plus affichés
+        /// (une convocation toutes les deux semaines) et « Retour à la fiche » rouvre la fiche.
+        /// </summary>
+        IEnumerator Convocation()
+        {
+            string pid = FicheJoueur.Id;
+            yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.ClassListContains("vs-convoquer")), "Fiche · " + T("p11.convoquer"), Voie.Manette);
+            if (!Fenetre.Ouverte || Racine.Q(className: "vs-sujets") == null) { Erreur("la fenêtre de convocation ne s'ouvre pas"); yield break; }
+            yield return Capturer("convocation");
+            int avant = J.C.Rel(pid).Souv.Count;
+            yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.ClassListContains("vs-sujet") && b.enabledInHierarchy), "Convocation · premier sujet", Voie.Clavier);
+            yield return Attendre(.5f);
+            if (Racine.Q(className: "vs-rep") == null || J.C.Rel(pid).Souv.Count == avant) Erreur("la convocation n'a pas donné de réponse du joueur");
+            else Ecrire($"convocation : réponse du joueur, ton « {J.C.Rel(pid).Souv[0].Ton} »");
+            yield return Capturer("convocation-reponse");
+            if (Racine.Q(className: "vs-sujets") != null) Erreur("les sujets restent affichés sous la réponse du joueur");
+            yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.text != null && b.text.StartsWith("← ")), "Convocation · " + T("u.p11.conv.fiche"), Voie.Souris);
+            if (!Fenetre.Ouverte || FicheJoueur.Id != pid) Erreur("« Retour à la fiche » ne rouvre pas la fiche");
+        }
+
+        /// <summary>P11 : un message de vestiaire (Bureau › À traiter, puis Messages), une réponse choisie, la réaction du joueur en bulle.</summary>
+        IEnumerator MessageVestiaire(Kickdrive.Coeur.Carriere.Message m)
+        {
+            yield return Capturer("bureau-vestiaire");
+            Messages.Sel = m.Id; Messages.Filtre = "tous";
+            yield return Cliquer(Onglet("msg"), "onglet " + T("onglet.msg"), Voie.Souris);
+            if (Messages.Sel != m.Id) Erreur("le message de vestiaire n'est pas ouvert dans la boîte");
+            yield return Capturer("message-vestiaire");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("vs-choix-b")), "Messages · réponse au vestiaire", Prochaine());
+            yield return Attendre(.5f);
+            if (m.Act.Done != true || Racine.Q(className: "vs-rep") == null) Erreur("la réponse au message de vestiaire ne donne pas de réaction");
+            else Ecrire("message de vestiaire : réponse donnée, réaction du joueur affichée");
+            yield return Capturer("message-vestiaire-reponse");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>P14 : cérémonie des trophées au début de la saison 2 : A, Entrée, puis B la saute (et la marque vue).</summary>
+        IEnumerator CeremonieVisite()
+        {
+            var ce = (Ceremonie)J.Courant; int n = ce.Nombre;
+            yield return Attendre(.8f);
+            yield return Capturer("ceremonie-1");
+            var voies = new[] { Voie.Manette, Voie.Clavier };
+            for (int k = 0; k < 2 && J.Courant is Ceremonie c && c.Etape < n - 1; k++)
+            {
+                int avant = c.Etape;
+                yield return Cliquer(Go(), "Cérémonie · trophée suivant", voies[k]);
+                if (!(J.Courant is Ceremonie c2) || c2.Etape != avant + 1) Erreur("« Suivant » ne révèle pas le trophée suivant");
+                yield return Attendre(.6f);
+                yield return Capturer("ceremonie-" + (k + 2));
+            }
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
+            if (J.Courant is Ceremonie) Erreur("B ne passe pas la cérémonie");
+            else if (Ceremonie.AMontrer(J.C) != null) Erreur("cérémonie passée mais pas marquée comme vue");
+            else Ecrire($"cérémonie : {n} trophées, B l'a passée → {Ecran}");
+        }
+
+        /// <summary>P14 en fin de saison : Palmarès (revoir la cérémonie jusqu'au champion, retour au Palmarès), Top 10, Calendrier.</summary>
+        IEnumerator CircuitFinSaison()
+        {
+            Button Seg(string t) => Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == t);
+            yield return Cliquer(Seg(T("u.cir.cv.palmares")), "Compétition · " + T("u.cir.cv.palmares"), Voie.Souris);
+            yield return Capturer("fin-saison-palmares");
+            var rv = Boutons().FirstOrDefault(b => b.ClassListContains("cx-revoir"));
+            if (rv == null) { Erreur("Palmarès : pas de saison à revoir après une saison"); yield break; }
+            yield return Cliquer(rv, "Palmarès · " + T("u.cer.revoir"), Voie.Manette);
+            if (!(J.Courant is Ceremonie)) { Erreur("« Revoir la cérémonie » ne l'ouvre pas"); yield break; }
+            for (int g = 0; g < 12 && J.Courant is Ceremonie c; g++)
+            {
+                if (c.Etape == c.Nombre - 1) { yield return Attendre(.6f); yield return Capturer("ceremonie-finale"); }
+                yield return Cliquer(Go(), "Cérémonie · suivant", Voie.Souris);
+            }
+            if (!(J.Courant is Competition) || Competition.Vue != "palmares") Erreur("la fin de la cérémonie revue ne ramène pas au Palmarès");
+            yield return Cliquer(Seg(T("u.cir.cv.top10")), "Compétition · " + T("u.cir.cv.top10"), Voie.Clavier);
+            yield return Capturer("fin-saison-top10");
+            yield return Cliquer(Seg(T("sai.cv.calendrier")), "Compétition · " + T("sai.cv.calendrier"), Voie.Manette);
+            yield return Capturer("fin-saison-calendrier");
         }
 
         static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
