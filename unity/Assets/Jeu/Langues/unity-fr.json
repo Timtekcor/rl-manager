@@ -3952,5 +3952,13 @@
   "u.ec.cx.favoris": "Favoris de la région",
   "u.ec.cx.rep": "Rangés par réputation tant qu'aucun point n'est marqué.",
   "u.ec.cx.rep.long": "Aucun point marqué : les clubs sont rangés par réputation, sans rang, jusqu'à la première épreuve.",
-  "u.ec.cx.forme0": "Vos cinq prochains résultats s'afficheront ici."
+  "u.ec.cx.forme0": "Vos cinq prochains résultats s'afficheront ici.",
+  "u.ec.in.abord": "{n|chantier possible|chantiers possibles} avec ce budget",
+  "u.ec.in.manque": "il manque {c} pour le chantier le moins cher",
+  "u.ec.in.tout": "Toutes les installations sont au maximum.",
+  "u.ec.in.ent.apres": "{c} / mois après le chantier recommandé",
+  "u.ec.in.ent.d": "Chaque niveau ajoute un entretien hebdomadaire.",
+  "u.ec.in.niv.d": "{n|niveau reste|niveaux restent} à construire",
+  "u.ec.in.niv": "Niv. {n}/{m}",
+  "u.ec.in.reco": "Recommandé"
 }

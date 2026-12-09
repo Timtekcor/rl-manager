@@ -3952,5 +3952,13 @@
   "u.ec.cx.favoris": "Region favourites",
   "u.ec.cx.rep": "Ranked by reputation until points are scored.",
   "u.ec.cx.rep.long": "No points yet: clubs are listed by reputation, without a rank, until the first event.",
-  "u.ec.cx.forme0": "Your next five results will show here."
+  "u.ec.cx.forme0": "Your next five results will show here.",
+  "u.ec.in.abord": "{n|project|projects} affordable with this budget",
+  "u.ec.in.manque": "{c} short of the cheapest project",
+  "u.ec.in.tout": "Every facility is maxed out.",
+  "u.ec.in.ent.apres": "{c} / month after the recommended project",
+  "u.ec.in.ent.d": "Each level adds a weekly upkeep.",
+  "u.ec.in.niv.d": "{n|level|levels} left to build",
+  "u.ec.in.niv": "Lvl {n}/{m}",
+  "u.ec.in.reco": "Recommended"
 }

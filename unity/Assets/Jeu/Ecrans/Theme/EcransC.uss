@@ -145,3 +145,18 @@
 .ec-forme-vide { width: 12px; height: 12px; border-radius: 6px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
 .cx-mcl > .t-num { font-size: var(--t-corps); }
 .cx-riv-nv > .ec-nonobs { margin-top: 2px; }
+
+/* ================= CLUB · INSTALLATIONS ================= */
+.ec-in-kpis { margin: 4px 0 16px 0; }
+.ec-in-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-in-tete { align-items: center; margin-bottom: 10px; }
+.ec-in-ic { width: 48px; height: 48px; flex-shrink: 0; margin-right: 14px; border-radius: 8px; align-items: center; justify-content: center; background-color: var(--s3); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-in-ic > .icone { color: var(--ink); }
+.ec-in-jauge { align-items: center; margin-top: 4px; }
+.ec-in-seg { width: 28px; height: 8px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
+.ec-in-seg.on { background-color: var(--club); }
+.ec-in-seg.suiv { background-color: rgba(255, 138, 31, 0.22); border-width: 1px; border-color: rgba(255, 138, 31, 0.6); }
+.ec-in-reco { flex-shrink: 0; margin-left: 12px; }
+/* les effets : corps, l'effet du prochain niveau en vert avec sa forme */
+.in-e > .tiny { font-size: var(--t-legende); }
+.in-e > .gras { font-size: var(--t-corps); }
