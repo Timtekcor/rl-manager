@@ -48,6 +48,7 @@ namespace Kickdrive.Coeur.Carriere
                 JoueurHumain = t => S != null && S.User != null && t.Id == S.User ? new Direction { Coach = SkillOf("coach"), Picks = S.Picks ?? new Dictionary<int, List<string>>() } : null,
                 ApresSerie = ApresSerie,
             };
+            EcouteursMercato.Add(new PresseMercato(this)); // P12 ↔ P13 : la presse publie rumeurs et transferts du mercato
         }
 
         /* ---------- données (js/carriere/donnees.js) ---------- */
