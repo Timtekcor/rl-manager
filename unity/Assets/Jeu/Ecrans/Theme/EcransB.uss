@@ -105,3 +105,16 @@
 .eb-tac-aide { margin-top: 6px; white-space: normal; color: var(--mute); padding: 2px 0 2px 10px; border-left-width: 2px; border-color: var(--line); }
 .eb-tac-aide.eb-survol { color: var(--bleu-t); border-color: var(--blue); }
 .tx-tok > .tag { background-color: rgba(8, 11, 17, 0.88); }
+
+/* ---------- Entraînement ---------- */
+.seg.eb-trn-pre { width: 460px; flex-shrink: 1; }
+.eb-trn-perso { margin-left: 8px; }
+.eb-trn-leg { align-items: center; margin-bottom: 10px; }
+.eb-trn-leg > .t-surtitre { margin-right: 16px; }
+.eb-leg-c { width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+.eb-jour { padding: 14px 12px; min-width: 0; }
+.eb-jour > .ligne > .tr-act { flex-shrink: 1; min-width: 0; margin: 0 4px; }
+.tr-fl { width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; }
+.eb-jauge-g { margin-bottom: 4px; }
+.eb-trn-budget { padding: 0; margin-top: 16px; }
+.eb-trn-budget > .ds-kpi { margin-right: 0; }
