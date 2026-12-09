@@ -59,6 +59,9 @@ namespace Kickdrive.Ecrans
         readonly Label[] noms3D = new Label[6];
         readonly (int i, float x, float y)[] posNoms = new (int, float, float)[6];
         /// <summary>Du plus bas à l'écran au plus haut.</summary>
+        readonly float[] nomsA = new float[6];
+        /// <summary>Largeur de la plaque d'un pseudo à l'écran : mesurée une fois affichée, estimée avant (12 px gras, ~7,5 px par lettre + marges).</summary>
+        float LargeurNom(int i) { var l = noms3D[i]; float w = l.resolvedStyle.width; return w > 4 && !float.IsNaN(w) ? w : l.text.Length * 7.5f + 14; }
         static readonly IComparer<(int i, float x, float y)> ParY = Comparer<(int i, float x, float y)>.Create((a, b) => b.y.CompareTo(a.y));
         float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
@@ -90,6 +93,10 @@ namespace Kickdrive.Ecrans
             var racine = El("col", "bureau", "md");
             if (d == null) { racine.schedule.Execute(() => j.Afficher(new Competition())).StartingIn(10); return racine; }
             var u = d.U; var o = d.O;
+            // passe AAA 3 : en direct, l'image 3D prend toute la place (bandeau du haut fin, barre d'outils et consignes en surimpression)
+            bool enDirect = etape == "live" && d.G != null;
+            racine.EnableInClassList("md-live", enDirect);
+            racine.EnableInClassList("md-post", etape == "post" && d.Last != null);
 
             // ---------- bandeau du haut ----------
             var haut = El(racine, "ligne", "md-haut");
@@ -113,7 +120,7 @@ namespace Kickdrive.Ecrans
             if (vue3D && st != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 image3D = El(scene, "md-3d");
-                for (int i = 0; i < 6; i++) { var l = L(image3D, "", "t2d-nom"); l.style.position = Position.Absolute; l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; noms3D[i] = l; }
+                for (int i = 0; i < 6; i++) { var l = L(image3D, "", "md-nom", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; noms3D[i] = l; }
                 st.Vue = camVue; st.CamVoiture = camVoiture;
                 image3D.RegisterCallback<GeometryChangedEvent>(_ => Dimensionner(st));
                 image3D.RegisterCallback<DetachFromPanelEvent>(_ => { if (Stade3D.I != null && Stade3D.I.L == lec) Stade3D.I.Desactiver(); });
@@ -135,11 +142,19 @@ namespace Kickdrive.Ecrans
             scB = L(bug, sc[1].ToString(), "md-bs");
             L(bug, o.Short, "md-bt", "o");
             Elan(plaque, u, o);
-            boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
+            // après la manche : l'image du stade passe sous un voile sombre, la seule mise en scène du score est le titre (.md-post)
+            if (etape == "post" && image3D != null) { var vp = new VisualElement { pickingMode = PickingMode.Ignore }; vp.AddToClassList("md-voile-post"); scene.Insert(scene.IndexOf(image3D) + 1, vp); }
+            // jauges de boost fines dans les coins, seulement en direct (avant ou après la manche, elles restaient vides)
+            if (enDirect) Jauges(scene);
             banniere = L(scene, "", "md-ban"); banniere.style.display = DisplayStyle.None;
             castB = El(scene, "col", "md-cast"); castL = L(castB, "", "petit", "rx-txt"); castB.style.display = DisplayStyle.None;
-            // ralenti des buts (U4c) : bandeau et souffle au début et à la fin
-            var ral = El(scene, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
+            // ralenti des buts (U4c) : bandes noires haut et bas (format cinéma), un seul bandeau RALENTI (l'angle s'y ajoute, DiffusionTV)
+            // dans la bande du bas, « Passer » en bas à droite ; souffle au début et à la fin
+            var lbH = El(scene, "md-lb", "md-lb-haut"); lbH.pickingMode = PickingMode.Ignore;
+            var lbB = El(scene, "ligne", "md-lb", "md-lb-bas");
+            var ral = El(lbB, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
+            ral.pickingMode = PickingMode.Ignore;
+            Sp(lbB);
             var voile = El(scene, "md-voile"); voile.pickingMode = PickingMode.Ignore;
             clip = new EnregistreurClip(lec);
             clipBtn = B(scene, T("partage.clip.bouton"), Clip, "btn", "s", "md-clip"); clipBtn.style.display = DisplayStyle.None;
@@ -147,6 +162,7 @@ namespace Kickdrive.Ecrans
             lec.RalentiChange += on =>
             {
                 ral.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                scene.EnableInClassList("md-ral-on", on);
                 voile.RemoveFromClassList("on"); voile.AddToClassList("on");
                 voile.schedule.Execute(() => voile.RemoveFromClassList("on")).StartingIn(60);
                 Sons.I?.Vent();
@@ -174,6 +190,62 @@ namespace Kickdrive.Ecrans
         }
 
         void Quitter() { Jeu.I.Afficher(new Competition()); }
+
+        /* ---------- passe AAA 3 : tiroir des consignes, jauges de boost en surimpression ---------- */
+        Button tiroirBtn;
+        static bool? tiroir;
+        /// <summary>Captures : tiroir des consignes ouvert (vrai) ou fermé (faux) quel que soit le réglage mémorisé ; null : le réglage.</summary>
+        public static bool? TiroirForce;
+        /// <summary>
+        /// Le tiroir des consignes est ouvert (en direct). Fermé par défaut ; le dernier choix du joueur (bouton, Tab, LS) est gardé
+        /// sur l'ordinateur (PlayerPrefs « direct-tiroir ») ; l'ouverture automatique du temps mort ne change pas ce réglage.
+        /// </summary>
+        public static bool TiroirOuvert
+        {
+            get { if (TiroirForce is bool f) return f; if (tiroir == null) tiroir = PlayerPrefs.GetInt("direct-tiroir", 0) == 1; return tiroir.Value; }
+        }
+
+        /// <summary>Tab, LS ou le bouton « Consignes » de la barre : ouvre ou ferme le tiroir (choix mémorisé).</summary>
+        public void BasculerTiroir() { if (etape == "live") Tiroir(!TiroirOuvert, true, true); }
+
+        void Tiroir(bool ouvert, bool garder, bool anime)
+        {
+            if (cote == null || !cote.ClassListContains("md-tiroir")) return;
+            TiroirForce = null; tiroir = ouvert;
+            if (garder) { PlayerPrefs.SetInt("direct-tiroir", ouvert ? 1 : 0); PlayerPrefs.Save(); }
+            tiroirBtn?.EnableInClassList("on", ouvert);
+            if (ouvert)
+            {
+                cote.style.display = DisplayStyle.Flex;
+                if (anime && !FondArene.Reduit) cote.schedule.Execute(() => { if (tiroir == true) cote.AddToClassList("on"); }).StartingIn(16);
+                else cote.AddToClassList("on");
+            }
+            else
+            {
+                cote.RemoveFromClassList("on");
+                // fermé : retiré de la mise en page après la glissade (ses boutons ne se prennent plus au clavier ni à la manette)
+                if (!anime || FondArene.Reduit) cote.style.display = DisplayStyle.None;
+                else cote.schedule.Execute(() => { if (tiroir != true && cote != null) cote.style.display = DisplayStyle.None; }).StartingIn(240);
+            }
+        }
+
+        /// <summary>Jauges de boost : une ligne fine par joueur (pseudo, barre de 4 px) dans les coins bas de l'image, mises à jour sans être reconstruites.</summary>
+        readonly VisualElement[] jaugeL = new VisualElement[6], jaugeF = new VisualElement[6];
+        readonly Label[] jaugeN = new Label[6];
+
+        void Jauges(VisualElement scene)
+        {
+            boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
+            for (int i = 0; i < 6; i++)
+            {
+                var l = El(i < 3 ? boostG : boostD, "col", "md-bb", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore;
+                jaugeN[i] = L(l, "", "md-bb-n"); jaugeN[i].pickingMode = PickingMode.Ignore;
+                var b = El(l, "md-bb-b"); b.pickingMode = PickingMode.Ignore;
+                jaugeF[i] = El(b, "md-bb-f"); jaugeF[i].pickingMode = PickingMode.Ignore;
+                l.style.display = DisplayStyle.None; jaugeL[i] = l;
+            }
+            boostG.pickingMode = PickingMode.Ignore; boostD.pickingMode = PickingMode.Ignore;
+        }
 
         /// <summary>P23 : « Clip » (bouton, C, stick droit enfoncé) : GIF du ralenti en cours ou du dernier.</summary>
         public void Clip()
@@ -279,7 +351,11 @@ namespace Kickdrive.Ecrans
             var C = Jeu.I.C;
             var s0 = d.G.S[0].Pl.Select(x => x.P.Nom).ToList(); var s1 = d.G.S[1].Pl.Select(x => x.P.Nom).ToList();
             lec.Placer(ev?.Pos ?? Lecture.Engagement(s0, s1));
-            ctl.style.flexWrap = Wrap.Wrap; ctl.AddToClassList("md-ctl-direct"); // hauteur réservée pour deux rangées : la barre ne saute plus
+            // passe AAA 3 : la barre d'outils devient un bandeau fin posé sur le bas de l'image, la colonne des consignes un tiroir
+            // escamotable sur la droite de l'image (Tab, LS ou le bouton « Consignes » ; ouvert au temps mort)
+            ctl.AddToClassList("md-ctl-direct");
+            sceneM.Add(ctl);
+            sceneM.Add(cote); cote.AddToClassList("md-tiroir");
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
             tmBtn.style.marginRight = 16; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");
@@ -299,6 +375,9 @@ namespace Kickdrive.Ecrans
             Sp(ctl);
             var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
             cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t"); cap.tooltip = T("partage.capture.bouton"); // en 720p, l'icône seule
+            tiroirBtn = B(ctl, "", () => BasculerTiroir(), "btn", "g", "s", "md-tiroir-b");
+            L(tiroirBtn, T("u.md.tiroir"), "md-tiroir-t"); tiroirBtn.Add(new Touche("Tab", "LS"));
+            tiroirBtn.tooltip = T("u.md.tiroir.d");
             finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
@@ -338,6 +417,7 @@ namespace Kickdrive.Ecrans
                     ("u", d.U.Name), ("o", d.O.Name), ("n", d.Bo), ("m", d.Games.Count + 1))), "petit", "rx-txt").style.flexShrink = 1;
             }
             Onglet(ongletCote);
+            Tiroir(TiroirOuvert, false, false);
             if (ev != null) Hud(ev);
             MajElan(d);
             if (TempsMortAuDebut) { TempsMortAuDebut = false; ctl.schedule.Execute(() => OuvrirTempsMort(d)).StartingIn(300); }
@@ -406,16 +486,21 @@ namespace Kickdrive.Ecrans
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
-                // pseudos juste au-dessus du toit des voitures (aussi pendant l'entrée des équipes) ; deux pseudos
-                // qui se chevauchent sont écartés verticalement, le plus bas restant collé à sa voiture
+                // passe AAA 3 : pseudos sur une petite plaque à la couleur du camp, au-dessus du toit des voitures ; coupés pendant
+                // le ralenti (image propre), cachés quand la voiture passe derrière le ballon, en fondu avec la distance ; deux
+                // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
+                // collée à sa voiture
+                var st3 = Stade3D.I; bool coupe = lec.Ralenti;
                 int n = 0;
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
-                    if (Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
+                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
-                        posNoms[n++] = (i, p.x * r.width - 60, p.y * r.height - 16);
+                        // pleine opacité jusqu'à 45 m, 35 % au-delà de 110 m
+                        nomsA[i] = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(45f, 110f, dist));
+                        posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
                 }
@@ -423,22 +508,26 @@ namespace Kickdrive.Ecrans
                 for (int a = 0; a < n; a++)
                 {
                     var (i, x, y) = posNoms[a];
-                    // largeur estimée des deux pseudos (12 px, gras : ~8 px par lettre) et hauteur d'une ligne (20 px) ;
-                    // on remonte tant qu'un pseudo déjà placé chevauche (plan serré du ralenti : voitures collées)
-                    float wa = noms3D[i].text.Length * 8f;
-                    for (bool bouge = true; bouge;)
+                    float wa = LargeurNom(i);
+                    for (int essai = 0; essai < 12; essai++)
                     {
-                        bouge = false;
-                        for (int b = 0; b < a; b++)
+                        int k = -1;
+                        for (int b = 0; b < a && k < 0; b++)
                         {
-                            float wb = noms3D[posNoms[b].i].text.Length * 8f;
-                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < 20) { y = posNoms[b].y - 20; bouge = true; }
+                            float wb = LargeurNom(posNoms[b].i);
+                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 4 && Mathf.Abs(posNoms[b].y - y) < 21) k = b;
                         }
+                        if (k < 0) break;
+                        // petit recouvrement : on pousse de côté (moins de 40 px) ; sinon on monte d'une ligne
+                        float wb2 = LargeurNom(posNoms[k].i), besoin = (wa + wb2) / 2 + 4 - Mathf.Abs(posNoms[k].x - x);
+                        if (besoin < 40) x += x >= posNoms[k].x ? besoin : -besoin;
+                        else y = posNoms[k].y - 21;
                     }
+                    x = Mathf.Clamp(x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
                     posNoms[a] = (i, x, y);
                     var l = noms3D[i];
                     l.style.left = x; l.style.top = y;
-                    l.style.color = i < 3 ? (Color)new Color32(0x9c, 0xc6, 0xff, 0xff) : (Color)new Color32(0xff, 0xcf, 0x9a, 0xff);
+                    l.style.opacity = nomsA[i];
                     if (l.style.display != DisplayStyle.Flex) l.style.display = DisplayStyle.Flex;
                 }
             }
@@ -508,17 +597,17 @@ namespace Kickdrive.Ecrans
             if (e.Sc != null) { scA.text = e.Sc[0].ToString(); scB.text = e.Sc[1].ToString(); Stade3D.I?.Tableau(e.Sc[0], e.Sc[1]); }
             horloge.text = e.TEnd > 300 ? "+" + Temps(e.TEnd - 300) : Temps(300 - e.TEnd);
             horlogeS.text = d.G != null && d.G.Ot ? T("u.md.prol") : "";
-            if (e.Pos != null)
-            {
-                boostG.Clear(); boostD.Clear();
-                for (int i = 0; i < 6; i++)
+            if (e.Pos != null && jaugeL[0] != null)
+                for (int i = 0; i < 6 && i < e.Pos.Length; i++)
                 {
-                    var q = e.Pos[i]; if (q.Absent) continue;
-                    var b = El(i < 3 ? boostG : boostD, "md-bb");
-                    L(b, q.Name, "tiny");
-                    b.Add(new Barre(q.Vis ? (float)q.Boost : 0, Terrain2D.Equipe[i < 3 ? 0 : 1]));
+                    var q = e.Pos[i];
+                    if (q == null || q.Absent) { jaugeL[i].style.display = DisplayStyle.None; continue; }
+                    jaugeL[i].style.display = DisplayStyle.Flex;
+                    if (jaugeN[i].text != q.Name) jaugeN[i].text = q.Name;
+                    float v = q.Vis ? Mathf.Clamp((float)q.Boost, 0, 100) : 0;
+                    jaugeF[i].style.width = Length.Percent(v);
+                    jaugeL[i].EnableInClassList("vide", v < 12);
                 }
-            }
             if (e.Kind == "goal" || e.Kind == "demo")
             {
                 string nom = e.Act?.P?.Nom ?? "";
@@ -596,6 +685,7 @@ namespace Kickdrive.Ecrans
             d = d ?? D;
             if (d == null || etape != "live" || fen != null || !d.PeutTempsMort) return;
             fen = "tm";
+            Tiroir(true, false, true);   // passe AAA 3 : le temps mort ouvre le tiroir des consignes (le réglage mémorisé ne change pas)
             var box = Boite(T("u.dx.tm.t"), T("u.dx.tm.q"), d);
             var (k, v) = d.Bord.PlanPropose();
             string plan = T("tac.n." + k) + " : " + T($"tac.o.{k}.{v}").ToLowerInvariant();
@@ -651,6 +741,8 @@ namespace Kickdrive.Ecrans
             var voile = box.parent; var cq = Jeu.I.Calque;
             if (voile == null || sceneM?.panel == null || cq == null) return;
             Rect r = sceneM.worldBound, c = cq.worldBound;
+            // tiroir des consignes ouvert : la fenêtre se centre sur la partie de l'image qu'il laisse libre
+            if (tiroir == true && cote != null && cote.ClassListContains("md-tiroir")) { float wt = cote.resolvedStyle.width; if (!(wt > 0)) wt = 400; r.xMax -= wt; }
             if (r.width < 320 || r.height < 240 || c.width < 1) return;
             voile.style.paddingLeft = Mathf.Max(0, r.xMin - c.xMin); voile.style.paddingRight = Mathf.Max(0, c.xMax - r.xMax);
             voile.style.paddingTop = Mathf.Max(0, r.yMin - c.yMin); voile.style.paddingBottom = Mathf.Max(0, c.yMax - r.yMax);

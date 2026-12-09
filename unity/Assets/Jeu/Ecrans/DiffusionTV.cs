@@ -50,7 +50,7 @@ namespace Kickdrive.Ecrans
         Label duoNom, duoRole, duoTxt, angleL;
         Button passerRal, passerE;
         int planVu = -1;
-        float debutLive, duoFin;
+        float debutLive, duoFin, duoEfface;
         readonly Queue<(bool analyste, string txt)> file = new Queue<(bool, string)>();
 
         public DiffusionTV(VisualElement scene, Lecture lec, SerieDirecte d, string etape)
@@ -156,13 +156,19 @@ namespace Kickdrive.Ecrans
         /* ---------- en direct : bandeau du duo, ralenti, volet ---------- */
         void Direct()
         {
-            duoB = El(scene, "col", "tv-duo"); duoB.pickingMode = PickingMode.Ignore; duoB.style.display = DisplayStyle.None;
-            var tete = El(duoB, "ligne", "tv-duo-h");
+            // passe AAA 3 : bandeau compact (nom et rôle à gauche, la réplique sur deux lignes au plus à droite), semi-transparent,
+            // entrée glissée et en fondu (.on), effacé après ~4 s sans nouvelle réplique
+            duoB = El(scene, "ligne", "tv-duo"); duoB.pickingMode = PickingMode.Ignore;
+            var tete = El(duoB, "col", "tv-duo-h"); tete.pickingMode = PickingMode.Ignore;
             duoNom = L(tete, "", "tv-duo-n"); duoRole = L(tete, "", "tv-duo-r");
             duoTxt = L(duoB, "", "tv-duo-t");
+            foreach (var x in duoB.Query<VisualElement>().ToList()) x.pickingMode = PickingMode.Ignore;
 
-            ralB = El(scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
-            angleL = L(ralB, "", "tv-ral-a");
+            // ralenti : l'angle rejoint le bandeau RALENTI (un seul bandeau, dans la bande noire du bas) ; « Passer » en bas à droite
+            var bandeBas = scene.Q(className: "md-lb-bas");
+            var ralT = scene.Q(className: "md-ral");
+            ralB = El(bandeBas ?? scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
+            angleL = ralT != null ? L(ralT, "", "tv-ral-a", "dans") : L(ralB, "", "tv-ral-a");
             // fond opaque (bouton plein, pas « g ») : le texte blanc restait illisible sur l'image claire de la caméra du but (5e vérification)
             passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "s", "tv-passer");
             L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
@@ -214,14 +220,18 @@ namespace Kickdrive.Ecrans
         {
             if (duoB == null) return;
             if (now < duoFin) return;
-            if (file.Count == 0) { if (duoB.style.display != DisplayStyle.None) duoB.style.display = DisplayStyle.None; return; }
+            if (file.Count == 0) { if (now > duoEfface && duoB.ClassListContains("on")) duoB.RemoveFromClassList("on"); return; }
             var (an, txt) = file.Dequeue();
             duoNom.text = Nom(an).ToUpperInvariant();
             duoRole.text = T(an ? "u.tv.analyse" : "u.tv.commentaire");
             duoTxt.text = Typo(txt);
             duoB.EnableInClassList("an", an);
-            duoB.style.display = DisplayStyle.Flex;
-            duoFin = now + Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
+            // déjà à l'antenne : seule la réplique change (léger fondu du texte) ; sinon le bandeau entre en glissant
+            if (duoB.ClassListContains("on")) { duoTxt.RemoveFromClassList("vu"); duoTxt.schedule.Execute(() => duoTxt.AddToClassList("vu")).StartingIn(16); }
+            else { duoTxt.AddToClassList("vu"); duoB.schedule.Execute(() => duoB.AddToClassList("on")).StartingIn(16); }
+            float lu = Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
+            duoFin = now + lu;
+            duoEfface = now + Mathf.Max(4f, lu);
         }
 
         /// <summary>
