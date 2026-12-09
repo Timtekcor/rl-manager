@@ -35,6 +35,7 @@ namespace Kickdrive.Ecrans
 
             Bandeau(ec, C, u);
             PresseUi.BureauConference(ec, C); // P12 : conférence de presse en attente
+            DefisUi.Encart(ec, C); // P22 : objectifs du scénario en cours
             Guide(ec, C);
             var grille = El(ec, "b-grille");
             var c1 = El(grille, "b-c1");

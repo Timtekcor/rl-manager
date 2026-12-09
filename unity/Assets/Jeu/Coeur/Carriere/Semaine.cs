@@ -311,6 +311,7 @@ namespace Kickdrive.Coeur.Carriere
             PresseSemaine();
             LegendesSemaine(); // P21 : records en direct
             ManagerSemaine(); // P19
+            ScenarioSemaine(); // P22
             Sauver();
             return true;
         }

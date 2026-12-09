@@ -85,6 +85,8 @@ namespace Kickdrive.Ecrans
             // flèches : le focus doit bouger entre les tuiles
             var tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
             if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) { if (Application.isFocused) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); else { replis++; replisSansFocus++; Ecrire("flèche droite sans effet sur l'accueil, fenêtre sans focus (limite de l'outil)"); } } }
+            yield return DefisVisite();
+            tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
             yield return Cliquer(tuile, "tuile Carrière", Voie.Souris);
 
             // création de carrière, 4 étapes
@@ -190,6 +192,32 @@ namespace Kickdrive.Ecrans
             yield return CircuitFinSaison();
             yield return PresseFinSaison();
             yield return Finir();
+        }
+
+        /// <summary>P22 : tuile Défis de l'accueil, liste des scénarios, fiche d'un scénario (manette), code faux refusé, puis Échap jusqu'à l'accueil.</summary>
+        IEnumerator DefisVisite()
+        {
+            var td = Boutons().FirstOrDefault(b => b.ClassListContains("tuile") && b.Q<Label>(className: "tu-t")?.text == T("u.df.tuile"));
+            if (td == null) { Erreur("pas de tuile Défis sur l'accueil"); yield break; }
+            yield return Cliquer(td, "tuile Défis", Voie.Clavier);
+            if (!(J.Courant is DefisEcran)) { Erreur("la tuile Défis n'ouvre pas l'écran des défis"); yield break; }
+            yield return Capturer("defis-liste");
+            if (Racine.Query(className: "df-carte").ToList().Count != Kickdrive.Coeur.Carriere.Carriere.SCENARIOS.Length) Erreur("défis : il faut 8 cartes de scénario");
+            var champ = Racine.Query<TextField>().First();
+            if (champ != null)
+            {
+                yield return Saisir(champ, "KD-2222-2222");
+                yield return Cliquer(Bouton(T("u.df.code.btn")), "ouvrir un code faux", Voie.Souris);
+                if (DefisEcran.Vue != "liste") Erreur("un code faux ouvre une fiche");
+            }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("df-carte")), "fiche du 1er scénario", Voie.Manette);
+            if (DefisEcran.Vue != "fiche") Erreur("la carte de scénario n'ouvre pas sa fiche");
+            yield return Capturer("defis-fiche");
+            yield return Touche(Key.Escape); yield return Attendre(.4f); parVoie[Voie.Clavier]++;
+            if (!(J.Courant is DefisEcran) || DefisEcran.Vue != "liste") Erreur("Échap ne ramène pas de la fiche à la liste des défis");
+            yield return Touche(Key.Escape); yield return Attendre(.4f); parVoie[Voie.Clavier]++;
+            if (!(J.Courant is Accueil)) Erreur("Échap ne ramène pas des défis à l'accueil");
+            else Ecrire("défis : liste, code faux refusé, fiche, retour à l'accueil");
         }
 
         /// <summary>Lot C : fiche d'un jeune de l'académie (puis Échap), agence de sponsors et fenêtre de négociation (un pas « + » à la manette, puis Échap).</summary>

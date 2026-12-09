@@ -522,3 +522,48 @@ Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateu
 - Formation simplifiée de l'ordinateur : chaque intersaison, un club sur deux environ (50 % + 10 % × qualité du staff) lance un jeune formé chez lui (17 à 18 ans) à la place de son plus vieux joueur de 26 ans ou plus.
 - Mesuré (6 mondes, 10 saisons sans gestion) : note moyenne du monde 70,2 → 74,6 (+4,4 ; environ +8 avant P18, mesuré sur 4 de ces mondes), pente des 4 dernières saisons ≈ +0,45 par saison (déjà ≈ +0,5 avant P18 : elle vient de la sélection des agents libres par l'ordinateur, à revoir avec l'économie). `SaisonBornesTests` reste vert.
 - État : **Nouveau** (cœur et tests ; écrans à faire : Académie, classement amateur, rapports, fiche d'un jeune).
+
+## 22. Défis et scénarios (P22, #428, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Scenarios.cs` (scénarios, codes, défi de la semaine, suivi, fin) ; écrans : `unity/Assets/Jeu/Ecrans/Defis.cs` (écran des défis, fiche, résultat, encart du Bureau) et `Theme/Defis.uss` ; tests : `unity/Tests/Coeur.Tests/ScenariosTests.cs` ; textes : `coeur.df.*` (titres, récits, modificateurs, messages) et `u.df.*`. Tout est inventé (clubs et joueurs du monde généré). Sauvegarde : clé `scen` (absente dans une carrière ordinaire ; une vieille partie sans elle se charge). Les meilleurs scores sont dans un fichier local à part, `defis.json` (dossier des sauvegardes), jamais envoyé en ligne.
+
+### Principe
+
+- Un défi est une carrière normale qui démarre dans une situation écrite, avec 3 paliers de médaille et une durée. Toutes les règles du jeu restent les mêmes (propriétaire, objectifs de saison, mercato…).
+- Accès : tuile **Défis** de l'accueil (sous la tuile Carrière), qui affiche le défi de la semaine. Lancer un défi remplace la carrière en cours après confirmation (copie gardée dans `carriere-ancienne.json`).
+- **Médaille** : les paliers comptent dans l'ordre (pas d'argent sans le bronze) ; elle est jugée à la dernière semaine. Les qualifications et titres (Major, Mondial, Open gagné) sont **cumulés** sur toute la durée : une nouvelle saison ne les efface pas. Aucun palier à la fin = défi perdu (« objectif »).
+- **Défaite immédiate** : licenciement ou départ du club, et la contrainte du scénario (faillite, confiance, jeunes). Le joueur peut aussi abandonner (Bureau). Après la fin, l'écran de résultat s'affiche (médaille, paliers, score, record, code à partager) puis la carrière continue librement.
+- **Records locaux** : un par scénario et un par défi de la semaine ; meilleure médaille, puis meilleur score (mesure de score du scénario).
+
+### Les 8 scénarios (durée 1 saison = 20 semaines sauf mention)
+
+| # | Scénario | Départ | Bronze / Argent / Or | Défaite en plus | Difficulté |
+|---|---|---|---|---|---|
+| 1 | Premier contrat | Europe, 9e club par réputation, confiance 60 | top 10 / top 6 / top 3 de la région | — | 1 |
+| 2 | La remontée | Europe, 15e club, confiance 38 | top 12 / top 8 / qualifié pour un Major | — | 2 |
+| 3 | Caisses vides | Amérique du Nord, 8e club, budget 15 000 € | 40 000 / 70 000 / 110 000 € en caisse | budget < −20 000 € | 3 |
+| 4 | L'académie d'abord | Amérique du Sud, 6e club, trio de 17 à 19 ans (potentiel +1,5 à +3, attributs × 0,94) | top 7 / top 4 / top 2 | moins de 2 joueurs de 21 ans ou moins | 3 |
+| 5 | Sprint vers le Major | Europe, 6e club, **9 semaines** | qualifié pour le Major 1 / dernier carré / Major gagné | — | 3 |
+| 6 | Vestiaire en feu | Océanie, 1er club, moral 24 à 38, fatigue +15, synergie −25, confiance 45 | top 2 / qualifié pour le Mondial / dernier carré d'un Major | confiance < 15 % | 4 |
+| 7 | Le grand favori | Europe, 1er club, cadres de 25 ans et plus, fatigue +20 à +30, confiance 50 | Open gagné / Major gagné / Mondial gagné | — | 4 |
+| 8 | Dynastie express | MENA, 4e club, **2 saisons** (41 semaines) | 1 titre / qualifié pour un Major / qualifié pour le Mondial | — | 5 |
+
+Rang = classement de la région aux points de la saison (puis réputation). Mesuré sans aucune gestion (8 graines) : Premier contrat bronze 8/8 ; La remontée bronze 3/8 ; Caisses vides bronze 1/8 ; L'académie d'abord bronze 6/8 dont 2 or ; Sprint 3/8 ; Vestiaire en feu 5/8 ; Grand favori 5/8 ; Dynastie 3/8. Un joueur qui gère fait mieux : les paliers d'or demandent de vraies décisions.
+
+### Graine partageable
+
+- Code **`KD-XXXX-XXXX`** : 8 caractères de l'alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (ni 0, 1, I, O) = 40 bits : scénario (4 bits), modificateur (3 bits), graine du monde (28 bits, 1 à 268 435 456) et clé de contrôle (5 bits) qui repère une faute de frappe (≈ 97 % des fautes d'un caractère). Majuscules ou minuscules, tirets et espaces libres, « KD » facultatif.
+- Le même code recrée **exactement** la même partie : monde de `NewWorld` avec la graine, club choisi par son rang de réputation, `StartCareer`, puis les retouches du scénario et du modificateur tirées d'un **hasard dérivé** du code (jamais le hasard du jeu) : la suite de la partie est celle d'une carrière ordinaire avec cette graine.
+- La carte d'un scénario ouvre sa « graine officielle » (la même pour tous) ; « Nouvelle graine » en tire une autre.
+
+### Défi de la semaine (hors ligne)
+
+- Calculé depuis la **semaine ISO** de la date UTC (clé « 2026-S50 ») : empreinte de la clé → scénario (8), modificateur (1 à 7) et graine. Même code pour tous les joueurs, sans réseau ; il change chaque lundi.
+- Modificateurs : budget serré (budget × 0,6), président nerveux (confiance −15, 20 au moins), effectif épuisé (fatigue +25), moral en berne (moral −20), trio désaccordé (synergie −20), sans entraîneur (pas d'entraîneur principal au départ), coup de pouce d'un sponsor (budget × 1,3).
+
+### Écrans
+
+- **Défis** (`-ecran defis [-onglet liste|fiche|semaine|code|suivi|resultat] [-scenario id|n] [-code texte] [-etape n]`) : défi de la semaine mis en avant, 8 cartes (difficulté, région, durée, médaille obtenue), saisie d'un code (erreurs : format, faute de frappe, version), médailles obtenues ; fiche : récit, situation (club, budget, confiance, niveau, durée, trio), paliers, défaites, code à copier, record. Échap / B : fiche → liste → accueil.
+- **Bureau** : encart du défi en cours (semaines restantes, 3 paliers avec la valeur actuelle, contraintes, code, Abandonner).
+- **Résultat** : médaille, victoire ou défaite et raison, paliers, score, nouveau record, code à copier ; « Continuer la carrière » ou « Autres défis ».
+- État : **Nouveau**.

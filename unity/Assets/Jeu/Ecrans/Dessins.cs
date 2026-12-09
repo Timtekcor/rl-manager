@@ -150,7 +150,7 @@ namespace Kickdrive.Ecrans
     /// <summary>Illustrations des tuiles de l'accueil, dessinées pour le jeu.</summary>
     public sealed class ArtTuile : VisualElement
     {
-        public enum Sujet { Carriere, Multi, Charger, Profil, Reglages }
+        public enum Sujet { Carriere, Multi, Charger, Profil, Reglages, Defis }
         readonly Sujet sujet; readonly Color c1, c2; float t;
 
         public ArtTuile(Sujet s, Color haut, Color bas)
@@ -199,6 +199,7 @@ namespace Kickdrive.Ecrans
                     foreach (var (y, l) in new[] { (40f, 44f), (70f, 30f), (100f, 56f) }) { p.BeginPath(); p.MoveTo(V(120, y)); p.LineTo(V(120 + l, y)); p.Stroke(); }
                     Engrenage(p, V(236, 82), s);
                     break;
+                case Sujet.Defis: Medaille(p, V(250, 18), s); break;
             }
         }
         static void Voiture(Painter2D p, Vector2 o, float s, Color corps, Color trait, float rot, bool miroir)
@@ -219,6 +220,19 @@ namespace Kickdrive.Ecrans
                 p.fillColor = Dessin.A(trait, .5f);
                 p.BeginPath(); p.Arc(P(x, 58), 5 * s, 0, 360); p.Fill();
             }
+        }
+
+        /// <summary>P22 : médaille des défis (ruban, disque, étoile).</summary>
+        static void Medaille(Painter2D p, Vector2 o, float s)
+        {
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            p.fillColor = new Color32(0x2f, 0x80, 0xff, 0xff);
+            p.BeginPath(); p.MoveTo(P(8, 0)); p.LineTo(P(28, 0)); p.LineTo(P(44, 40)); p.LineTo(P(30, 46)); p.ClosePath(); p.Fill();
+            p.fillColor = new Color32(0xff, 0x8a, 0x1f, 0xff);
+            p.BeginPath(); p.MoveTo(P(72, 0)); p.LineTo(P(52, 0)); p.LineTo(P(36, 40)); p.LineTo(P(50, 46)); p.ClosePath(); p.Fill();
+            p.fillColor = new Color32(0xff, 0xc5, 0x3d, 0xff); p.strokeColor = new Color32(0xff, 0xe0, 0x8a, 0xff); p.lineWidth = 4 * s;
+            p.BeginPath(); p.Arc(P(40, 76), 32 * s, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); p.Stroke();
+            Etoile(p, P(40, 76), 16 * s, new Color32(0xff, 0xf4, 0xd6, 0xff));
         }
 
         static void Coupe(Painter2D p, Vector2 o, float s)

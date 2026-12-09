@@ -26,12 +26,17 @@ namespace Kickdrive.Ecrans
 
             var tuiles = El(acc, "tuiles");
             var u = j.CarriereEnCours ? j.C.U() : null;
-            var big = Tuile(tuiles, "big", ArtTuile.Sujet.Carriere, new Color32(0x3a, 0x1d, 0x0c, 0xff), new Color32(0x10, 0x0c, 0x0a, 0xff),
+            // P22 : la colonne de gauche porte la carrière et, dessous, les défis (défi de la semaine mis en avant)
+            var gauche = El(tuiles, "tuiles-col"); gauche.style.flexGrow = 1.25f;
+            var big = Tuile(gauche, "big", ArtTuile.Sujet.Carriere, new Color32(0x3a, 0x1d, 0x0c, 0xff), new Color32(0x10, 0x0c, 0x0a, 0xff),
                 u != null ? T("acc.car.cont") : T("acc.car"),
                 u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", j.C.S.Week + 1)) : T("acc.car.neuf"),
                 () => { if (Jeu.I.CarriereEnCours) j.Afficher(new Bureau()); else j.Afficher(new Creation()); },
                 u != null ? T("acc.encours") : null);
-            big.style.flexGrow = 1.25f;
+            big.style.flexGrow = 2.2f;
+            var hebdo = Carriere.DefiDeLaSemaine(System.DateTime.UtcNow);
+            Tuile(gauche, "", ArtTuile.Sujet.Defis, new Color32(0x14, 0x1c, 0x3c, 0xff), new Color32(0x0a, 0x0c, 0x16, 0xff), T("u.df.tuile"),
+                T("u.df.tuile.d", ("s", T("coeur.df." + Carriere.SCENARIOS[hebdo.Code.Scenario].Id))), () => { DefisEcran.Vue = "liste"; j.Afficher(new DefisEcran()); }, T("u.df.nouveau"));
             var col = El(tuiles, "tuiles-col");
             var l1 = El(col, "ligne"); l1.style.flexGrow = 1; l1.style.alignItems = Align.Stretch;
             var l2 = El(col, "ligne"); l2.style.flexGrow = 1; l2.style.alignItems = Align.Stretch;

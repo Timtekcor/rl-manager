@@ -200,6 +200,8 @@ namespace Kickdrive.Coeur.Carriere
         public EtatManager Mgr;
         /// <summary>Formation et détection (P18) : académie, circuit et classement amateurs, rapports ; null tant que la carrière n'en a pas eu besoin.</summary>
         public EtatFormation Acad;
+        /// <summary>Défi ou scénario (P22) : objectifs, durée, médaille ; null dans une carrière ordinaire.</summary>
+        public EtatScenario Scen;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>

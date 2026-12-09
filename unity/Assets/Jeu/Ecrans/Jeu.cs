@@ -36,6 +36,8 @@ namespace Kickdrive.Ecrans
         /// <summary>Calque du dessus (fenêtres de Fenetre.cs), au-dessus de l'écran et sous la bulle d'info.</summary>
         public VisualElement Calque => racine;
         bool modeCapture;
+        /// <summary>Captures : rien n'est écrit sur le disque (sauvegarde, records des défis).</summary>
+        public bool ModeCapture => modeCapture;
         /// <summary>Captures : la capture attend que cette condition soit vraie (plan de l'entrée, angle du ralenti), puis -apres secondes.</summary>
         Func<bool> captureQuand;
         /// <summary>Captures : le direct interactif P15 (-tm, -moment, -consigne, -mc, -pas n) plutôt que la diffusion P16.</summary>
@@ -136,6 +138,8 @@ namespace Kickdrive.Ecrans
                 else if (courant is RapportAdversaire ra) ra.Retour();
                 else if (courant is Ceremonie ce) ce.Passer();
                 else if (courant is CeremonieHof ch) ch.Passer();
+                else if (courant is DefisEcran de) de.Retour();
+                else if (courant is ResultatDefi rd) rd.Continuer();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
@@ -212,7 +216,9 @@ namespace Kickdrive.Ecrans
         public void Afficher(Ecran e, bool animer = true)
         {
             // carrière sans club (licencié, contrat fini, départ) : les écrans du club laissent la place aux offres
-            if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation)) e = new SansClub();
+            // P22 : un scénario vient de finir (victoire ou défaite) : l'écran de résultat passe avant le Bureau
+            if (C?.S?.Scen != null && !C.S.Scen.EnCours && !C.S.Scen.Vu && (e is Bureau || e is SansClub)) e = new ResultatDefi();
+            if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation || e is DefisEcran || e is ResultatDefi)) e = new SansClub();
             courant = e;
             Fenetre.Fermer();
             Regie.Actif = null;
@@ -675,6 +681,29 @@ namespace Kickdrive.Ecrans
                     if (Drapeau("-moment")) dd.Bord.ForcerMoment(Arg("-sens") ?? "contre");
                     else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
                     Afficher(new MatchDirect(), false);
+                }
+            }
+            else if (ecran == "defis")
+            {
+                // P22 : -onglet liste|fiche|semaine|code|suivi|resultat ; -scenario id ou numéro (1 à 8) ; -code texte (saisie, liste)
+                // suivi : -etape n semaines jouées (6 par défaut), Bureau avec le suivi ; resultat : scénario joué jusqu'à sa fin
+                string o = Arg("-onglet") ?? "liste";
+                string sid = Arg("-scenario") ?? "premier";
+                int si = int.TryParse(sid, out var sn) ? Mathf.Clamp(sn - 1, 0, Carriere.SCENARIOS.Length - 1) : Math.Max(0, Carriere.IndexScenario(sid));
+                var code = Carriere.LireCode(Carriere.CodeNeuf(si, si * 7919 + 1), out _);
+                if (o == "fiche") DefisEcran.Ouvrir(code, null);
+                else if (o == "semaine") { var hb = Carriere.DefiDeLaSemaine(DateTime.UtcNow); DefisEcran.Ouvrir(hb.Code, hb.Cle); }
+                else if (o == "suivi" || o == "resultat")
+                {
+                    Installer(Carriere.DemarrerScenario(code, "Tim").S);
+                    int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 6;
+                    for (int n = 0; n < (o == "suivi" ? ns : 3000) && CarriereEnCours && C.S.Scen.EnCours; n++) Avancer();
+                    Afficher(new Bureau());
+                }
+                else
+                {
+                    if (Arg("-code") is string cs) DefisEcran.Saisir(cs);
+                    DefisEcran.Vue = "liste"; Afficher(new DefisEcran());
                 }
             }
             else if (ecran == "reglages")
