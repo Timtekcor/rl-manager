@@ -257,6 +257,8 @@ namespace Kickdrive.Ecrans
                 CaptureSaisons();
                 for (int i = 0; i < etape; i++) Avancer();
                 if (Drapeau("-promesse")) C.Convoquer(C.U().Starters[0], "titulaire");
+                // -presse : semaines jouées jusqu'à une conférence de presse en attente (bandeau du Bureau, carte « À la une »)
+                if (Drapeau("-presse")) for (int n = 0; n < 400 && C.ConferenceEnAttente() == null && CarriereEnCours; n++) Avancer();
                 Afficher(new Bureau());
             }
             else if (ecran == "garage")
@@ -389,6 +391,84 @@ namespace Kickdrive.Ecrans
                 if (t != null) Afficher(new Ceremonie(t, () => new Bureau(), int.TryParse(Arg("-revelation"), out var rv) ? rv : 0));
                 else Afficher(new Bureau());
             }
+            else if (ecran == "flux")
+            {
+                // fil Flux (P12) après -etape semaines (12 par défaut) ; -onglet tout|club|joueurs|medias ; -article : le dernier article ouvert
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons();
+                int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 12;
+                for (int i = 0; i < ns; i++) Avancer();
+                Flux.Filtre = Arg("-onglet") ?? "tout";
+                Afficher(new Flux());
+                if (Drapeau("-article") && C.Articles().FirstOrDefault() is ArticlePresse ar) PresseUi.Article(ar.Id);
+            }
+            else if (ecran == "conference")
+            {
+                // conférence de presse (P12) : semaines jouées jusqu'à la première en attente ; -onglet question|reponse|fin ; -ton confiant|prudent|piquant
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 400 && C.ConferenceEnAttente() == null && CarriereEnCours; n++) Avancer();
+                Afficher(new Bureau(), false);
+                var cf = C.ConferenceEnAttente();
+                if (cf != null)
+                {
+                    string o = Arg("-onglet") ?? "question";
+                    int nq = o == "fin" ? cf.Q.Count : o == "reponse" ? 1 : 0;
+                    for (int q = 0; q < nq; q++) PresseUi.Repondre(cf.Id, q, Arg("-ton") ?? Carriere.TONS[q % 3]);
+                    if (nq == 0) PresseUi.Conference(cf.Id);
+                }
+            }
+            else if (ecran == "article")
+            {
+                // article (P12) : semaines jouées jusqu'au premier article à la une (sinon n'importe lequel)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int n = 0; n < 400 && !C.Articles(une: true).Any() && CarriereEnCours; n++) Avancer();
+                Afficher(new Bureau(), false);
+                var ar = C.Articles(une: true).FirstOrDefault() ?? C.Articles().FirstOrDefault();
+                if (ar != null) PresseUi.Article(ar.Id);
+            }
+            else if (ecran == "nego")
+            {
+                // négociation P13 : -onglet club (joueur sous contrat, étape club), agent (club d'accord, étape agent), libre (agent libre),
+                // prolong (prolongation du meilleur titulaire) ; -tours n : n offres sous la demande pour remplir l'historique
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                string o = Arg("-onglet") ?? "club";
+                Recrutement.Vue = o == "prolong" ? "contrats" : "recherche";
+                Afficher(new Recrutement(), false);
+                string pid = CibleNego(o);
+                if (pid != null)
+                {
+                    if (o == "agent") C.AccepterContreOffre(pid);
+                    MercatoUi.Ouvrir(pid, o == "prolong");
+                    int nt = int.TryParse(Arg("-tours"), out var t0) ? t0 : 0;
+                    for (int kt = 0; kt < nt && MercatoUi.Nego != null; kt++) MercatoUi.Proposer();
+                }
+            }
+            else if (ecran == "annonce")
+            {
+                // affiche d'annonce officielle (P13) : une recrue signée (ou à défaut une prolongation) ; -onglet monde : un transfert majeur d'un autre club
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                AnnonceOfficielle an = null;
+                if (Arg("-onglet") == "monde")
+                {
+                    for (int n = 0; n < 200 && CarriereEnCours && (an = C.AnnoncesMercato().FirstOrDefault(x => x.Club != C.S.User)) == null; n++) Avancer();
+                }
+                else
+                {
+                    foreach (var o in new[] { "libre", "prolong" })
+                    {
+                        var pid = CibleNego(o); if (pid == null) continue;
+                        var r = C.AccepterContreOffre(pid);
+                        if (r.Ok && r.Annonce != null) { an = r.Annonce; break; }
+                        C.AbandonnerNego(pid);
+                    }
+                }
+                Recrutement.Vue = "journal";
+                Afficher(new Recrutement(), false);
+                if (an != null) MercatoUi.Affiche(an.Id);
+            }
             else if (ecran == "staff")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
@@ -467,6 +547,18 @@ namespace Kickdrive.Ecrans
             ScreenCapture.CaptureScreenshot(fichier);
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+
+        /// <summary>Captures : un joueur avec qui une négociation s'ouvre (laissée ouverte) : club, agent, libre ou prolong ; null sinon.</summary>
+        string CibleNego(string o)
+        {
+            var S = C.S; var u = C.U(); bool prol = o == "prolong";
+            IEnumerable<Kickdrive.Coeur.Moteur.Joueur> l = prol ? u.Starters.Select(C.Pl)
+                : o == "libre" ? S.Players.Valeurs().Where(p => p.Team == null && p.Age >= 18)
+                : S.Players.Valeurs().Where(p => p.Team != null && p.Team != S.User && p.Region == u.Region && Carriere.Value(p) * 1.5 < (S.Budget ?? 0));
+            foreach (var p in l.Where(p => p != null).OrderByDescending(p => Kickdrive.Coeur.Moteur.MoteurMatch.Ovr(p)).Take(40))
+                if (C.OuvrirNego(p.Id, prol).Ok) return p.Id;
+            return null;
         }
 
         /// <summary>Captures : joue -saisons n saisons entières (ou <paramref name="defaut"/>), jusqu'à la semaine 0 de la saison suivante.</summary>

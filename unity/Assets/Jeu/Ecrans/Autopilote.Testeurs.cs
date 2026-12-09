@@ -191,7 +191,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Manette et clavier : chaque rubrique par RB ou 1-5, ses sous-onglets par RT ou E, Start pour les réglages, B/Échap pour revenir, sans souris.</summary>
         IEnumerator RubriquesSansSouris()
         {
-            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" })
+            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg", "flux" })
             {
                 yield return AllerOnglet(cle);
                 yield return Capturer(cle);
@@ -306,7 +306,7 @@ namespace Kickdrive.Ecrans
         /// <summary>L'habitué des jeux de gestion : chaque rubrique, chaque bouton, et ce qui ne réagit pas.</summary>
         IEnumerator ExplorerTout()
         {
-            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" })
+            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg", "flux" })
             {
                 yield return AllerOnglet(cle);
                 yield return Capturer("explore-" + cle);
