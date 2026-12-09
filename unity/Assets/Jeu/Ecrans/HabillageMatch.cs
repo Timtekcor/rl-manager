@@ -75,11 +75,14 @@ namespace Kickdrive.Ecrans
             racine.usageHints = UsageHints.DynamicTransform;
             racine.style.display = DisplayStyle.None;
             plaque = new PlaqueCoupee(new Color(.05f, .07f, .1f, 1), 22); plaque.pickingMode = PickingMode.Ignore; plaque.AddToClassList("ec-but-pl");
-            racine.Add(plaque);
+            // passe 8 (jury 7, n° 117) : plaque et bandeau du buteur dans un même bloc, de même largeur et au même bord gauche
+            // (chacun était centré à part : le bandeau, plus large, commençait 20 px plus à gauche que « BUT »)
+            var bloc = new VisualElement { pickingMode = PickingMode.Ignore }; bloc.AddToClassList("ec-but-bloc"); racine.Add(bloc);
+            bloc.Add(plaque);
             ecu = new VisualElement { pickingMode = PickingMode.Ignore }; ecu.AddToClassList("ec-but-ecu"); plaque.Add(ecu);
             sigle = new Label { pickingMode = PickingMode.Ignore }; sigle.AddToClassList("ec-but-sigle"); plaque.Add(sigle);
             lettres = new VisualElement { pickingMode = PickingMode.Ignore }; lettres.AddToClassList("ec-but-lettres"); plaque.Add(lettres);
-            bande = new VisualElement { pickingMode = PickingMode.Ignore }; bande.AddToClassList("ec-but-bande"); racine.Add(bande);
+            bande = new VisualElement { pickingMode = PickingMode.Ignore }; bande.AddToClassList("ec-but-bande"); bloc.Add(bande);
             filet = new VisualElement { pickingMode = PickingMode.Ignore }; filet.AddToClassList("ec-but-filet"); bande.Add(filet);
             var txt = new VisualElement { pickingMode = PickingMode.Ignore }; txt.AddToClassList("ec-but-txt"); bande.Add(txt);
             nom = new Label { pickingMode = PickingMode.Ignore }; nom.AddToClassList("ec-but-nom"); txt.Add(nom);
@@ -112,6 +115,9 @@ namespace Kickdrive.Ecrans
             {
                 var (c0, c1, _) = Medaillon.Couleurs(club);
                 var e = new Ecusson(c0, c1, sigleClub ?? "", petit ? 32 : 48); e.pickingMode = PickingMode.Ignore; ecu.Add(e);
+                // passe 8 : filet de la couleur du club sous l'écusson (le lien club ↔ camp, comme sur la plaque de score)
+                var fc = new VisualElement { pickingMode = PickingMode.Ignore }; fc.AddToClassList("ec-marque-f");
+                fc.style.width = petit ? 22 : 34; fc.style.backgroundColor = Composants.CouleurClub(club); ecu.Add(fc);
                 ecu.style.display = DisplayStyle.Flex;
                 filet.style.backgroundColor = camp >= 0 ? EcC.Camp(camp) : lis; // passe 7 : filet à la couleur du camp, l'écusson reste tel quel
             }

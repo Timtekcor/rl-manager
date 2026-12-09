@@ -61,14 +61,28 @@ namespace Kickdrive.Ecrans
             var abordables = prochains.Where(x => x.cout <= budget).OrderBy(x => x.cout).ToList();
             reco = abordables.Count > 0 ? abordables[0].it.K : null;
             int faits = Carriere.INST.Sum(it => C.InstNiv(it.K)), tot = Carriere.INST.Length * Carriere.INST_MAX;
+            // passe 8 (jury 7, n° 60) : chantiers possibles = combien on peut en payer À LA SUITE avec ce budget (le moins cher
+            // d'abord, chaque niveau construit fait monter le prix du suivant), pas combien sont abordables chacun séparément
+            int possibles = 0;
+            {
+                var niv = Carriere.INST.ToDictionary(it => it.K, it => C.InstNiv(it.K)); double reste = budget;
+                while (true)
+                {
+                    var p = Carriere.INST.Where(it => niv[it.K] < Carriere.INST_MAX).Select(it => (it, c: Carriere.InstCout(it, niv[it.K]))).OrderBy(x => x.c).FirstOrDefault();
+                    if (p.it == null || p.c > reste || p.c <= 0 || possibles >= 25) break;
+                    reste -= p.c; niv[p.it.K]++; possibles++;
+                }
+            }
             var kp = El(ec, "ligne", "ec-in-kpis");
             Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
-                note: abordables.Count > 0 ? T("u.ec.in.abord", ("n", abordables.Count)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
+                note: possibles > 0 ? T("u.ec.in.abord", ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
             double ent = C.InstEntretien() * 4.33;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(ent)), T("ins.entmois"),
                 note: reco != null ? T("u.ec.in.ent.apres", ("c", Carriere.Keur(Math.Round(ent + Carriere.INST_ENTR * 4.33)))) : T("u.ec.in.ent.d"));
             var kn = Composants.Kpi(kp, faits.ToString(), T("ins.construits"), unite: "/ " + tot, note: T("u.ec.in.niv.d", ("n", tot - faits)));
             kn.AddToClassList("dernier");
+            // passe 8 (jury 7, n° 63) : la progression 0/20 en barre, pas seulement en chiffres
+            var pb = El(kn, "ec-in-prog"); var pr = El(pb, "ec-in-prog-v"); pr.style.width = Length.Percent(tot > 0 ? faits * 100f / tot : 0);
             var g = El(ec, "in-grille");
             foreach (var it in Carriere.INST) CarteInst(El(g, "carte", "in-c"), C, it);
         }
@@ -109,6 +123,10 @@ namespace Kickdrive.Ecrans
                 // passe 7 : les deux styles (principal pour le palier recommandé, secondaire sinon) à la même hauteur, sur une ligne
                 EcC.Bouton(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), ok,
                     T("u.ins.manque", ("c", Carriere.Keur(Math.Round(cout - (S.Budget ?? 0))))), reco == it.K ? "go" : "btn", "ec-in-bt");
+                // passe 8 (jury 7, n° 62) : le bouton principal est réservé au palier recommandé ; le secondaire dit pourquoi
+                var bt = bas[bas.childCount - 1];
+                if (ok && reco != null && reco != it.K) bt.tooltip = T("u.ec.in.pasreco", ("n", T("u.ins." + reco + ".n")));
+                else if (ok && reco == it.K) bt.tooltip = T("u.ec.in.reco.d");
             }
             Sp(bas);
             L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");

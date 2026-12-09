@@ -95,8 +95,15 @@ namespace Kickdrive.Ecrans
                 var rang = bug.Q(className: "md-bug-r") ?? bug;
                 // jury 3 : chaque écusson garde ses couleurs de club, posé sur un cadre au liseré de la couleur du camp joué
                 // (bleu, orange) : on voit d'un coup d'œil quel club joue quelle couleur sur le terrain
-                VisualElement Cadre(VisualElement e, string camp) { var c = new VisualElement { pickingMode = PickingMode.Ignore }; c.AddToClassList("tv-ecu-c"); c.AddToClassList(camp); c.Add(e); return c; }
-                rang.Insert(0, Cadre(ea, "b")); rang.Add(Cadre(eb, "o"));
+                // passe 8 : sous l'écusson, un filet de la couleur du CLUB (le cadre garde la couleur du camp) : lien club ↔ camp
+                VisualElement Cadre(VisualElement e, string camp, Equipe t)
+                {
+                    var c = new VisualElement { pickingMode = PickingMode.Ignore }; c.AddToClassList("tv-ecu-c"); c.AddToClassList(camp); c.Add(e);
+                    var f = new VisualElement { pickingMode = PickingMode.Ignore }; f.AddToClassList("ec-marque-f"); f.AddToClassList("ec-bug-f");
+                    f.style.backgroundColor = Composants.CouleurClub(t.Id); c.Add(f);
+                    return c;
+                }
+                rang.Insert(0, Cadre(ea, "b", d.U)); rang.Add(Cadre(eb, "o", d.O));
                 // l'écran géant de l'arène ne doit jamais passer sous le score (Stade3D.MasquerEcrans) : zone du bandeau et de l'élan
                 bug.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
                 scene.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
@@ -315,9 +322,10 @@ namespace Kickdrive.Ecrans
         {
             c.AddToClassList(cote == 0 ? "b" : "o");
             var tete = El(c, "ligne", "tv-e-eq");
-            tete.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 56));
+            EcC.Marque(tete, t, cote, 56); // passe 8 : écusson + filet du club, et la couleur de camp écrite sous le nom
             var n = El(tete, "col"); n.style.marginLeft = 14;
             L(n, t.Name.ToUpperInvariant(), "tv-e-titre", "eq");
+            EcC.PuceCamp(n, cote).style.alignSelf = Align.FlexStart;
             var cartes = El(c, "ligne", "tv-e-joueurs");
             foreach (var id in t.Starters)
             {
@@ -343,15 +351,23 @@ namespace Kickdrive.Ecrans
             {
                 var k = El(l, "col", "tv-faa-c", cote == 0 ? "b" : "o");
                 // passe 7 : écusson dans une case de hauteur fixe : les deux noms sont sur la même ligne quelle que soit la forme du blason
-                var ke = El(k, "ec-faa-ecu"); ke.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 72));
+                // passe 8 (jury 7, défaut 2) : écusson + filet de la couleur du club, puis « EN BLEU / EN ORANGE » sous le nom :
+                // le joueur lit d'un coup que son club (bronze, vert…) joue en bleu ou en orange, comme les anneaux des portraits
+                var ke = El(k, "ec-faa-ecu"); EcC.Marque(ke, t, cote, 72);
                 L(k, t.Name, "tv-j-nom", "tv-faa-n");
+                EcC.PuceCamp(k, cote).AddToClassList("ec-faa-camp");
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
                 var nvx = Niveau(C, t);
                 // jury 4 : le « ? » de l'adversaire mal connu s'écrivait en noir sans fond (invisible) : pastille neutre et « non observé »
                 // jury 5 : niveau en grand ; l'adversaire mal connu prend un badge « œil barré » au lieu d'un texte gris
                 if (nvx is int nvi) Composants.PastilleNote(nv, nvi, true);
-                else { var bd = El(nv, "ligne", "ec-nonobs"); bd.Add(new Icone("oeil-barre", 20)); L(bd, T("u.tv.nonobs"), "ec-nonobs-t"); bd.tooltip = T("u.ec.nonobs.d"); }
+                else
+                {
+                    // passe 8 (jury 7, n° 116) : « ? » dans la même case que le « 68 » d'en face, « non observé » en légende à côté
+                    var q = L(nv, "?", "ds-note", "ds-note-g", "ec-nonobs-q"); q.tooltip = T("u.ec.nonobs.d");
+                    var bd = El(nv, "ligne", "ec-nonobs-l"); bd.Add(new Icone("oeil-barre", 16)); L(bd, T("u.tv.nonobs"), "t-legende", "ec-nonobs-t"); bd.tooltip = T("u.ec.nonobs.d");
+                }
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)
@@ -411,15 +427,35 @@ namespace Kickdrive.Ecrans
         /// <summary>Les 3 stats clés d'une plaque télé (tirs, arrêts, possession).</summary>
         static List<StatTele> Cles(List<StatTele> l) => l.Where(s => s.Cle == "tirs" || s.Cle == "arrets" || s.Cle == "possession").ToList();
 
+        /// <summary>
+        /// Passe 8 (jury 7, n° 69) : fin de manche. Les chiffres d'équipe (tirs, arrêts, possession) sont dans la colonne de droite ;
+        /// la plaque du centre montre désormais les temps forts de la manche : ses buts (minute, club avec écusson et filet, buteur,
+        /// passeur), les trois derniers au plus, à la couleur du camp. Aucune statistique en double.
+        /// </summary>
         void Stats()
         {
-            var p = El(scene, "col", "tv-stats");
+            var x0 = d.Manches.Count > 0 ? d.Manches.Last() : null;
+            var p = El(scene, "col", "tv-stats", "ec-forts");
             var h = El(p, "ligne", "tv-stats-h");
-            h.Add(new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 28));
-            Sp(h); L(h, T("u.tv.stats", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
-            h.Add(new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 28));
-            // passe 7 : la plaque centrale garde 3 stats clés (le détail est dans la colonne de droite : plus de stats en double)
-            Barres(p, Cles(Diffusion.Stats(new[] { d.Manches.Last() })));
+            EcC.Marque(h, d.U, 0, 28);
+            Sp(h); L(h, T("u.ec.forts", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
+            EcC.Marque(h, d.O, 1, 28);
+            var buts = x0?.Evs == null ? new List<Evenement>() : x0.Evs.Where(e => e != null && e.Kind == "goal" && e.Goal >= 0 && e.Goal < 2).ToList();
+            if (buts.Count == 0) { L(p, T("u.ec.forts.zero"), "t-corps", "ec-forts-vide"); Reveler(p); return; }
+            foreach (var e in buts.Skip(Math.Max(0, buts.Count - 3)))
+            {
+                int camp = e.Goal == 0 ? 0 : 1; var t = camp == 0 ? d.U : d.O;
+                var l = El(p, "ligne", "ec-fort", camp == 0 ? "b" : "o");
+                double tj = e.T; int sec = (int)Math.Max(0, Math.Round(tj > 300 ? tj - 300 : 300 - tj));
+                L(l, (tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}", "t-num", "ec-fort-t");
+                var mk = El(l, "ec-fort-mk"); mk.style.backgroundColor = EcC.Camp(camp);
+                EcC.Marque(l, t, camp, 22);
+                var tx = El(l, "col", "ec-fort-tx");
+                var nm = L(tx, e.Act?.P?.Nom ?? t.Short, "t-corps", "t-fort", "ec-fort-n"); nm.style.color = EcC.CampTexte(camp);
+                L(tx, e.Assist?.P != null && e.Assist != e.Act ? T("u.md.but.passe", ("j", e.Assist.P.Nom)) : T("u.ec.but.solo"), "t-legende", "ec-fort-d");
+                if (e.Sc != null && e.Sc.Length >= 2) L(l, $"{e.Sc[0]} – {e.Sc[1]}", "t-num", "ec-fort-sc");
+            }
+            if (buts.Count > 3) L(p, T("u.ec.forts.plus", ("n", buts.Count - 3)), "t-legende", "ec-forts-plus");
             Reveler(p);
         }
 
@@ -445,12 +481,10 @@ namespace Kickdrive.Ecrans
             var cart = El(nt, "ligne", "ec-hdm-cart");
             L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
-            var st = El(scene, "col", "tv-stats", "serie");
-            L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
-            Barres(st, Cles(Diffusion.Stats(d.Manches)));
+            // passe 8 (jury 7, n° 69) : plus de plaque « Statistiques de la série » ici : les mêmes chiffres sont dans la colonne de
+            // droite (vue Série). Le carton de l'homme du match est seul sur l'image.
             c.AddToClassList("ec-hdm");
             if (FondArene.Reduit) c.AddToClassList("vu"); else c.schedule.Execute(() => c.AddToClassList("vu")).StartingIn(30);
-            Reveler(st);
         }
     }
 

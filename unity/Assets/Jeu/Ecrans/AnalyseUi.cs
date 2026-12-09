@@ -147,8 +147,8 @@ namespace Kickdrive.Ecrans
 
             // cartes de chaleur des deux équipes
             var cc = El(ec, "ligne-haut", "an-duo");
-            Equipe(cc, u, a.Eq[0], T("u.an.vous"));
-            Equipe(cc, o, a.Eq[1], o.Name);
+            Equipe(cc, u, a.Eq[0], T("u.an.vous"), 0);
+            Equipe(cc, o, a.Eq[1], o.Name, 1);
             ec.Add(new LegendeChaleur());
 
             // les chiffres face à face
@@ -157,7 +157,10 @@ namespace Kickdrive.Ecrans
             var ent = El(ch, "ligne", "an-cmp-t");
             // passe 7 : couleur de CAMP (bleu à gauche, orange à droite, comme sur le terrain et dans le HUD), jamais celle du club
             ca = EcC.Bleu; cb = EcC.Orange;
+            // passe 8 : écusson et filet du club devant chaque sigle (lien club ↔ camp)
+            EcC.Marque(ent, u, 0, 22).style.marginRight = 8;
             var su = L(ent, u.Short ?? u.Name, "ec-cmp-sig"); su.style.color = EcC.BleuT; Sp(ent); var so = L(ent, o.Short ?? o.Name, "ec-cmp-sig"); so.style.color = EcC.OrangeT;
+            EcC.Marque(ent, o, 1, 22).style.marginLeft = 8;
             var q0 = a.Eq[0]; var q1 = a.Eq[1];
             string Pc(double v) => Math.Round(v * 100) + " %";
             Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true);
@@ -182,12 +185,13 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Equipe(VisualElement p, Equipe t, AnalyseEquipe q, string titre)
+        static void Equipe(VisualElement p, Equipe t, AnalyseEquipe q, string titre, int camp)
         {
             var c = El(p, "carte", "an-eq");
-            var h = El(c, "ligne");
-            h.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 34));
+            var h = El(c, "ligne"); h.style.alignItems = Align.Center;
+            EcC.Marque(h, t, camp, 34);
             L(h, titre, "titre-2").style.marginLeft = 10;
+            Sp(h); EcC.PuceCamp(h, camp);
             c.Add(new CarteChaleurVue(q.Carte, 420, 336));
             var tr = El(c, "ligne", "an-tiers");
             foreach (var (k, i) in new[] { ("def", 0), ("mil", 1), ("att", 2) })

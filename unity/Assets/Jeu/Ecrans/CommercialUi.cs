@@ -29,7 +29,7 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); racine.Add(ec);
             int no = C.OffresSponsors().Count;
             LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
-                new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " (" + no + ")" : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
+                new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " · " + T("u.ec.com.noffres", ("n", no)) : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
                 Vue, v => { Vue = v; Rafraichir(); });
             if (Vue == "contenu") Contenu(ec, C, u);
             else if (Vue == "fans") Fans(ec, C, u);
@@ -49,15 +49,19 @@ namespace Kickdrive.Ecrans
             var kp = El(ec, "ligne", "ec-com-kpis");
             double ps = C.SponsorsParSemaine();
             Composants.Kpi(kp, Carriere.Keur(ps), T("u.com.k.parsem"), note: T("u.ec.com.mois", ("v", Carriere.Keur(Math.Round(ps * 4.33))), ("n", actifs.Count)));
-            int pris = Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
+            // passe 8 (jury 7, n° 54) : le contrat de base de la ligue n'occupe AUCUN emplacement (il est versé en attendant une marque)
+            int pris = Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
             Composants.Kpi(kp, pris.ToString(), T("u.com.k.empl"), unite: "/ " + places,
                 note: pris < places ? T(offres.Count > 0 ? "u.ec.com.libres.o" : "u.ec.com.libres", ("n", places - pris)) : T("u.ec.com.complet"));
             var hf = C.Club().Hist ?? new List<double>();
             Composants.Kpi(kp, Math.Round(C.Attrait() * 100).ToString(), T("u.com.k.attrait"), unite: "%",
                 serie: hf.Count >= 2 ? hf.Skip(Math.Max(0, hf.Count - 8)).ToList() : null, note: T("u.com.k.attrait.d"));
             double hu = C.HumeurFans();
+            // passe 8 (jury 7, n° 55) : l'humeur en badge (Enthousiastes / Partagés / Mécontents) puis sa conséquence, sans « = » en tête
             var kh = Composants.Kpi(kp, Math.Round(hu).ToString(), T("u.com.k.humeur"), unite: "/ 100",
                 note: T(hu >= 60 ? "u.ec.com.hum.bon" : hu >= 40 ? "u.ec.com.hum.moy" : "u.ec.com.hum.bas"));
+            var ctxh = kh.Q(className: "ds-kpi-ctx");
+            if (ctxh != null) { var bh = L(T(hu >= 60 ? "u.ec.com.hum.bon.b" : hu >= 40 ? "u.ec.com.hum.moy.b" : "u.ec.com.hum.bas.b"), "tag", hu >= 60 ? "etat-good" : hu >= 40 ? "etat-neutre" : "etat-bad", "ec-com-hum"); ctxh.Insert(0, bh); }
             kh.AddToClassList("dernier");
 
             var rx = El(ec, "ligne-haut", "lc-duo");
@@ -87,17 +91,21 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Emplacements(VisualElement col, Carriere C, List<ContratSponsor> actifs, int offres)
         {
-            var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
+            var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
             var g = El(c, "ligne", "com-empl");
-            var maillot = actifs.Where(x => x.Place == "maillot").OrderBy(x => x.Ligue ? 1 : 0).FirstOrDefault(); // le contrat de la ligue tient la place tant qu'aucune marque ne la prend
+            // passe 8 (jury 7, n° 54) : l'emplacement maillot n'est pris que par une MARQUE ; le contrat de la ligue (versé en attendant)
+            // est écrit dans la case libre, plus jamais comme s'il occupait la place
+            var maillot = actifs.FirstOrDefault(x => x.Place == "maillot" && !x.Ligue);
+            var ligue = actifs.FirstOrDefault(x => x.Ligue);
             // passe 7 (jury 6) : quatre cases de même taille, une par emplacement (maillot, puis chaque place de partenaire, prise ou libre)
-            Case(g, C, maillot, T("p20.place.maillot"), offres, false);
+            var cm = Case(g, C, maillot, T("p20.place.maillot"), offres, false);
+            if (maillot == null && ligue != null) L(cm, T("u.ec.com.ligue.attente", ("c", Carriere.Keur(C.FixeDe(ligue)))), "tiny", "lc-wrap", "ec-com-ligue");
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
             for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
         }
 
-        static void Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
+        static VisualElement Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
         {
             var e = El(g, "col", "com-case"); if (grand) e.AddToClassList("grand");
             L(e, place.ToUpperInvariant(), "tiny", "com-case-p");
@@ -116,6 +124,7 @@ namespace Kickdrive.Ecrans
                 L(e, T("u.com.libre"), "gras", "com-case-n");
                 L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
             }
+            return e;
         }
 
         /// <summary>Attrait pour les marques : la courbe de la base de fans (une valeur par semaine) et ce qui le fait monter.</summary>
@@ -142,7 +151,8 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(c.Ligue ? T("p20.ligue") : c.Marque, c.Ligue ? "ligue" : c.Cat, 44));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, c.Ligue ? T("p20.ligue") : c.Marque, "titre-2");
-            L(tx, T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny", "lc-wrap");
+            // passe 8 : le contrat de la ligue est un revenu de base, pas un « Sponsor maillot »
+            L(tx, c.Ligue ? T("u.ec.com.base") : T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny", "lc-wrap");
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(C.FixeDe(c)), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
             if (c.Ligue) { L(l, T("u.com.ligue.d"), "tiny", "mute").style.marginTop = 6; return; }

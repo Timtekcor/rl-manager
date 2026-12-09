@@ -46,17 +46,29 @@ namespace Kickdrive.Ecrans
             L(hl, T("u.ec.fin.parsem", ("v", Signe(hebdo))), "t-legende").style.marginLeft = 12;
             // contexte
             var kp = El(tete, "ligne", "ec-fin-kpis");
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"), delta: dSem, deltaTexte: dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
-                serie: hist.Count >= 2 ? hist.Skip(Math.Max(0, hist.Count - 8)).ToList() : null, note: dSem.HasValue ? null : T("u.ec.fin.debut"));
+            // passe 8 (jury 7, n° 66) : le solde a toujours un contexte, l'écart depuis le premier relevé de la saison (sinon depuis
+            // la semaine dernière), et jamais « tendance dès la semaine prochaine » seul
+            var hs = S.Fin.Hist.Where(x => x.S == S.Season).ToList();
+            double? dSai = hs.Count > 0 ? budget - hs[0].B : (double?)null;
+            if (dSai.HasValue && Math.Abs(dSai.Value) < 0.5 && dSem.HasValue) dSai = null;
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
+                delta: dSai ?? dSem, deltaTexte: dSai.HasValue ? T("u.ec.fin.depuis", ("v", Signe(dSai.Value)), ("n", S.Season)) : dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
+                serie: hist.Count >= 2 ? hist.Skip(Math.Max(0, hist.Count - 8)).ToList() : null, note: (dSai ?? dSem).HasValue ? null : T("u.ec.fin.debut"));
             double rec = sp + stream * 4.33, dep = wages + sw + fr;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(rec)), T("u.ec.fin.rec"), note: T(Carriere.AIDE(u.Rep) > 0 ? "u.ec.fin.rec.d.aide" : "u.ec.fin.rec.d", ("s", Carriere.Keur(Math.Round(stream * 4.33)))));
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"), rang: dep > 0 ? T("u.ec.fin.partsal", ("p", Math.Round((wages + sw) / dep * 100))) : null,
-                note: dep > 0 ? null : T("u.ec.fin.rien"));
+            // passe 8 (jury 7, n° 67) : la part des salaires en ligne de contexte ordinaire (même style que les autres)
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"),
+                note: dep > 0 ? T("u.ec.fin.partsal", ("p", Math.Round((wages + sw) / dep * 100))) : T("u.ec.fin.rien"));
             // passe 7 : la prévision de fin de saison remonte dans la ligne des KPI (elle était coupée en bas de l'écran)
+            // passe 8 (jury 7, n° 65) : la couleur dit le SENS (baisse = rouge, hausse = vert), avec le delta chiffré jusqu'à la fin
+            double dFin = finS - budget;
             var kf = Composants.Kpi(kp, (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS)), T("u.ec.fin.finsaison"),
-                note: reste > 0 ? T("u.ec.fin.dans", ("n", reste)) : T("u.ec.fin.derniere"));
+                delta: reste > 0 && Math.Abs(dFin) >= 0.5 ? dFin : (double?)null,
+                deltaTexte: T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste)),
+                note: reste > 0 ? (Math.Abs(dFin) >= 0.5 ? null : T("u.ec.fin.dans", ("n", reste))) : T("u.ec.fin.derniere"));
             kf.tooltip = T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
-            kf.Q(className: "ds-kpi-v")?.AddToClassList(finS < 0 ? "bad" : "good");
+            if (finS < 0 || dFin <= -0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("bad");
+            else if (dFin >= 0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("good");
             if (kp.childCount > 0) kp[kp.childCount - 1].AddToClassList("dernier");
 
             // alerte sous les KPI, avec son icône et son action
@@ -147,7 +159,7 @@ namespace Kickdrive.Ecrans
     public sealed class Courbe : VisualElement
     {
         readonly List<double> d, pr; readonly double lo, hi; float k; readonly int n;
-        const float G = 64, D = 10, H0 = 12, B0 = 24;
+        const float G = 78, D = 14, H0 = 14, B0 = 18;   // passe 8 : 14 px entre les libellés d'axe et le premier point
 
         public Courbe(List<double> valeurs, List<double> projection = null)
         {
@@ -155,8 +167,15 @@ namespace Kickdrive.Ecrans
             pr = projection ?? new List<double>();
             n = d.Count + pr.Count;
             var tout = d.Concat(pr).ToList();
-            lo = Math.Min(0, tout.Min()); hi = Math.Max(tout.Max(), 1) * 1.08; if (hi <= lo) hi = lo + 1;
-            style.height = 230; style.flexGrow = 1;
+            // passe 8 (jury 7, n° 64) : axe resserré autour des valeurs (un écart de 10 k€ sur 50 k€ se voit), arrondi au k€ ;
+            // le zéro n'entre dans l'axe que si la courbe s'en approche
+            double mn = tout.Min(), mx = tout.Max(), ecart = mx - mn;
+            double marge = Math.Max(ecart * .25, Math.Max(Math.Abs(mx) * .04, 1000));
+            lo = Math.Floor((mn - marge) / 1000) * 1000; hi = Math.Ceiling((mx + marge) / 1000) * 1000;
+            if (mn >= 0 && lo < 0) lo = 0;
+            if (mn >= 0 && mn < ecart * .6) lo = Math.Min(lo, 0);
+            if (hi <= lo) hi = lo + 1000;
+            style.height = 190; style.flexGrow = 1;
             k = FondArene.Reduit ? 1 : 0;
             generateVisualContent += Dessiner;
             foreach (var v in new[] { lo, (lo + hi) / 2, hi })
@@ -173,7 +192,7 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        float X(int i) => G + (n <= 1 ? .5f : i / (float)(n - 1)) * (contentRect.width - G - D);
+        float X(int i) => G + 14 + (n <= 1 ? .5f : i / (float)(n - 1)) * (contentRect.width - G - 14 - D);
         float Y(double v) => H0 + (1 - (float)((v - lo) / (hi - lo))) * (contentRect.height - H0 - B0);
         double V(int i) => i < d.Count ? d[i] : pr[i - d.Count];
 
@@ -183,7 +202,7 @@ namespace Kickdrive.Ecrans
             var club = Dessin.Club;
             p.lineWidth = 1; p.strokeColor = new Color32(0x24, 0x30, 0x44, 0xff);
             foreach (var v in new[] { lo, (lo + hi) / 2, hi }) { p.BeginPath(); p.MoveTo(new Vector2(G, Y(v))); p.LineTo(new Vector2(w - D, Y(v))); p.Stroke(); }
-            if (lo < 0)
+            if (lo < 0 && hi > 0)
             {
                 p.strokeColor = Regie.Mauvais;
                 for (float x = G; x < w - D; x += 8) { p.BeginPath(); p.MoveTo(new Vector2(x, Y(0))); p.LineTo(new Vector2(Mathf.Min(x + 4, w - D), Y(0))); p.Stroke(); }

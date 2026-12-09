@@ -37,13 +37,13 @@ namespace Kickdrive.Ecrans
 
             L(h, T("u.pq.serie", ("n", r.Bo), ("e", r.Event ?? "")).ToUpperInvariant(), "b-surtitre", "pq-centre");
             var vs = El(h, "ligne", "pq-vs");
-            Camp(vs, u, C.M.TeamOvr(u).ToString());
+            Camp(vs, u, C.M.TeamOvr(u).ToString(), 0);
             var mil = El(vs, "col", "pq-mil");
             L(mil, (r.Gagne ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant(), "pq-res", r.Gagne ? "good" : "bad");
             L(mil, $"{r.Wa}  –  {r.Wb}", "pq-score");
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
-            var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+            var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString(), 1);
             // passe 7 (jury 6) : les 3 stats clés de la série en barres comparées sous le score, aux couleurs des camps du match
             var cles = Diffusion.Stats(r.Manches).Where(s => s.Cle == "tirs" || s.Cle == "possession" || s.Cle == "arrets").ToList();
             if (cles.Count > 0)
@@ -197,12 +197,16 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Camp(VisualElement p, Equipe t, string niveau)
+        /// <summary>Passe 8 (jury 7, défaut 2) : écusson et filet de la couleur du club, nom, niveau, puis la couleur de camp jouée
+        /// (EN BLEU / EN ORANGE) : les barres bleues et orange du dessous se lisent sans hésiter.</summary>
+        static void Camp(VisualElement p, Equipe t, string niveau, int camp)
         {
             var c = El(p, "col", "pq-camp");
-            c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 92));
-            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 10;
-            L(c, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
+            EcC.Marque(c, t, camp, 72);
+            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 8;
+            var ln = El(c, "ligne", "ec-pq-camp-l");
+            L(ln, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
+            EcC.PuceCamp(ln, camp).style.marginLeft = 10;
         }
 
         static string Pl(int n) => n > 1 ? "s" : "";
