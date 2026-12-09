@@ -101,6 +101,40 @@ namespace Kickdrive.Ecrans
             racine?.EnableInClassList("anim-reduites", FondArene.Reduit); // P26 : plus aucune transition d'interface
         }
 
+        /// <summary>
+        /// Vrai quand la dernière action venait de la manette (bouton, croix ou stick franc), faux après le clavier ou la souris :
+        /// les icônes de touches (Touche) montrent LB/RB, LT/RT au lieu de Q/E et 1 à 5. -manette le force pour les captures.
+        /// </summary>
+        public static bool ManetteActive { get; private set; }
+
+        static void Peripherique(Keyboard kb, Gamepad pad)
+        {
+            if (pad != null && !ManetteActive)
+            {
+                bool b = pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame
+                    || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame
+                    || pad.startButton.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > .25f || pad.leftStick.ReadValue().sqrMagnitude > .36f;
+                if (b) ManetteActive = true;
+            }
+            else if (ManetteActive)
+            {
+                var ms = Mouse.current;
+                if ((kb != null && kb.anyKey.wasPressedThisFrame) || (ms != null && (ms.delta.ReadValue().sqrMagnitude > 16f || ms.leftButton.wasPressedThisFrame))) ManetteActive = false;
+            }
+        }
+
+        /// <summary>
+        /// Classes de mise en page selon la taille LOGIQUE du panneau (après l'échelle d'interface et la taille du texte) :
+        /// panneau-court sous 900 px de haut, panneau-etroit sous 1600 px de large (1280×720 donne environ 1490×840).
+        /// Les feuilles de style rangent l'écran plus serré avec ces classes, sans toucher au code des écrans.
+        /// </summary>
+        void TaillePanneau(GeometryChangedEvent e)
+        {
+            var r = e.newRect; if (r.width <= 0 || r.height <= 0) return;
+            racine.EnableInClassList("panneau-court", r.height < 900);
+            racine.EnableInClassList("panneau-etroit", r.width < 1600);
+        }
+
         void OnDestroy() { var ps = GetComponent<UIDocument>()?.panelSettings; if (ps != null && echelleBase > 0) ps.scale = echelleBase; }
 
         /// <summary>Plein écran ou fenêtre (Unity garde le mode choisi au relancement).</summary>
@@ -122,6 +156,7 @@ namespace Kickdrive.Ecrans
             if (Screen.width != ecranVu.x || Screen.height != ecranVu.y) Accessibilite();
             if (modeCapture || courant == null) return;
             var kb = Keyboard.current; var pad = Gamepad.current;
+            Peripherique(kb, pad);
             var focus = racine?.panel?.focusController?.focusedElement as VisualElement;
             bool saisie = focus is TextField || focus?.GetFirstAncestorOfType<TextField>() != null;
             // P23 : capture en un bouton (F12, bouton Vue de la manette) ; clip du ralenti (C, stick droit enfoncé)
@@ -185,6 +220,8 @@ namespace Kickdrive.Ecrans
             Spectacle.Stade3D.I?.Prechauffer();
             racine = GetComponent<UIDocument>().rootVisualElement;
             racine.Clear(); racine.style.flexGrow = 1;
+            racine.RegisterCallback<GeometryChangedEvent>(TaillePanneau);
+            if (Drapeau("-manette")) ManetteActive = true;
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);
             toast = new Label(); toast.AddToClassList("toast"); toast.pickingMode = PickingMode.Ignore; racine.Add(toast);
             // P26 : petit son quand les flèches ou la croix déplacent le focus (le survol de la souris est dans Ui.B)
@@ -734,6 +771,7 @@ namespace Kickdrive.Ecrans
                 DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti"); MatchDirect.Rejeu.Clear();
                 DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
                 if (Drapeau("-hommedumatch")) o = "fin";
+                MatchDirect.VueSerie = !Drapeau("-manche"); // fin de série : panneau « Série » (par défaut) ou « Manche n » avec -manche
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", Arg("-camera") ?? "tv", Arg("-camera") == "voiture" ? 0 : -1);
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
@@ -831,6 +869,12 @@ namespace Kickdrive.Ecrans
                 // -onglet sauvegarde|affichage|credits|interface (interface : l'onglet Affichage, défilé jusqu'à la catégorie Interface)
                 if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
                 Afficher(new Reglages(() => new Bureau()));
+            }
+            else if (ecran == "accueil" && Drapeau("-carriere"))
+            {
+                // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                Afficher(new Accueil());
             }
             else Afficher(new Accueil());
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin

@@ -2,13 +2,13 @@
    bleu #3d8cff et orange #ff9233 = couleurs des équipes sur le terrain, comme le score (.md-bt). Durées 120 à 400 ms. */
 
 /* écussons autour du score, pastille « en direct » */
-.tv-ecu { margin: 0 8px; align-self: center; }
-.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 10px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); }
+.tv-ecu { margin: 0 10px; align-self: center; }
+.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 12px; min-height: 28px; border-radius: 6px; background-color: #05070c; }
 .tv-live-p { width: 8px; height: 8px; border-radius: 4px; background-color: var(--bad); margin-right: 8px; }
 .tv-live-t { font-size: 12px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 
 /* bandeau du duo de casters (tiers inférieur) */
-.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 8px 16px 10px 16px; border-radius: 10px; background-color: #0b0f17; border-left-width: 4px; border-color: var(--club); }
+.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 10px 20px 12px 20px; border-radius: 10px; background-color: #05070c; border-left-width: 4px; border-color: var(--club); border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.10); }
 .tv-duo.an { border-color: var(--blue); }
 .tv-duo-h { align-items: center; margin-bottom: 3px; }
 .tv-duo-n { font-size: 13px; letter-spacing: 1.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
@@ -17,7 +17,7 @@
 .tv-duo-t { font-size: 16px; color: var(--ink); white-space: normal; }
 
 /* ralenti : angle et bouton Passer, sous le bandeau « Ralenti » */
-.tv-ral { position: absolute; top: 158px; left: 0; right: 0; justify-content: center; align-items: center; }
+.tv-ral { position: absolute; top: 144px; left: 0; right: 0; justify-content: center; align-items: center; }
 .tv-ral-a { padding: 5px 12px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); font-size: 13px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .tv-passer { margin-left: 10px; flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-width: 116px; }
 .tv-passer-t { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-left; }
@@ -92,8 +92,15 @@
 
 /* habillage selon l'arène du match (DiffusionTV.Habillage) : même couleur que les filets de son écran géant (Stade3D.Arenes, Decor.Accent) */
 .tv-a-studio .tv-live, .tv-a-pleinair .tv-live, .tv-a-finale .tv-live { border-bottom-width: 2px; }
-.tv-a-studio .md-bc, .tv-a-pleinair .md-bc, .tv-a-finale .md-bc { border-bottom-width: 3px; }
-.tv-a-studio .tv-live, .tv-a-studio .md-bc { border-color: #b05cff; }
-.tv-a-pleinair .tv-live, .tv-a-pleinair .md-bc { border-color: #ff6f91; }
-.tv-a-finale .tv-live, .tv-a-finale .md-bc { border-color: #e8c467; }
+.tv-a-studio .tv-live { border-color: #b05cff; }
+.tv-a-pleinair .tv-live { border-color: #ff6f91; }
+.tv-a-finale .tv-live { border-color: #e8c467; }
+/* liseré du haut de la plaque du score à la couleur de l'arène (seul ce bord : les autres restent discrets) */
+.tv-a-studio .md-bug { border-top-color: #b05cff; }
+.tv-a-pleinair .md-bug { border-top-color: #ff6f91; }
+.tv-a-finale .md-bug { border-top-color: #e8c467; }
 .glyphe-a { align-self: center; }
+/* passe AAA 2 : l'angle du ralenti et « Passer » ne se touchent plus (ralenti-1) : même hauteur, 16 px d'écart, un peu plus bas que RALENTI */
+.tv-ral { top: 154px; }
+.tv-ral-a { min-height: 36px; padding: 0 14px; -unity-text-align: middle-left; border-width: 1px; border-color: rgba(255, 255, 255, 0.10); }
+.tv-ral > .tv-passer { margin-left: 16px; min-height: 36px; }

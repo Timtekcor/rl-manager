@@ -2,7 +2,7 @@
    Mêmes variables que Kickdrive.uss : aucune couleur d'état en dur (bon / moyen / mauvais suivent le mode daltonien en code). */
 
 /* ---------- boutons désactivés (tout le thème) : lisibles, gris sur gris, plus jamais orange sur orange ---------- */
-.go:disabled { background-color: var(--s3); color: var(--mute); border-width: 1px; border-color: var(--line); opacity: 1; translate: 0 0; }
+.go:disabled { background-color: var(--s3); color: var(--mute); border-width: 2px; border-color: var(--line); opacity: 1; translate: 0 0; }
 .btn:disabled { opacity: 1; color: var(--mute); background-color: rgba(255, 255, 255, 0.02); border-color: rgba(255, 255, 255, 0.06); }
 
 /* ---------- commun ---------- */
@@ -172,3 +172,13 @@
 /* Commercial : le montant et « par semaine » ne se coupent pas et ne collent pas au sous-titre (« opérateur télécompar semaine ») */
 .lc-sp-montant { align-items: flex-end; flex-shrink: 0; margin-left: 16px; min-width: 96px; }
 .lc-sp-montant > .tiny { white-space: nowrap; -unity-text-align: middle-right; }
+/* Commercial › Sponsors (passe AAA 2) : emplacements du maillot et attrait pour les marques sous « Vos sponsors » */
+.com-empl { align-items: stretch; }
+.com-case { flex-grow: 1; flex-basis: 0; align-items: center; margin-right: 12px; padding: 14px 10px; border-radius: 12px; border-width: 1px; border-color: var(--line); background-color: var(--s2); min-height: 150px; }
+.com-case.grand { flex-grow: 1.4; }
+.com-case.libre { background-color: rgba(255, 255, 255, 0.02); border-color: rgba(255, 255, 255, 0.16); }
+.com-case-p { letter-spacing: 1.5px; margin-bottom: 10px; }
+.com-case-n { margin-top: 8px; -unity-text-align: middle-center; }
+.com-case > .tiny { -unity-text-align: middle-center; }
+.com-case-plus { width: 44px; height: 44px; border-radius: 22px; border-width: 1px; border-color: rgba(255, 255, 255, 0.22); font-size: 26px; color: var(--mute); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+.com-attrait { align-items: center; }

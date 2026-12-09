@@ -14,7 +14,7 @@ Fait le 9 déc. 2026 sur la version Unity (`unity/Assets/Jeu/Ecrans`). Règle : 
 
 | Rubrique · onglet | Question | Action principale | Bruit relevé / à faire |
 |---|---|---|---|
-| Bureau · Accueil | Que faut-il régler avant le prochain match ? | Jouer le match | 3 `.go` (étapes des premiers pas en `.go.s`) : garder un seul `.go` plein, passer les étapes en `.btn`. |
+| Bureau · Accueil | Que faut-il régler avant le prochain match ? | Jouer le match | **Fait (refonte AAA)** : un seul `.go` (Continuer / Jouer) ; étapes des premiers pas en `.btn`, la prochaine soulignée à la couleur du club. |
 | Bureau · Messages | Qui attend une réponse ? | Répondre (accepter / prolonger) | Chaque message a maintenant un visage ou un blason. Filtres nombreux (14) : les vides sont déjà masqués. |
 | Bureau · Flux | Que dit-on de votre club ? | Entrer en conférence | 3 `.go` dans la presse : la conférence en cours seule doit rester pleine. |
 | Bureau · Carrière | Où en est votre carrière ? | Répondre à l'offre en attente | 6 `.go` (offres, sélection) : un seul visible à la fois en pratique, à vérifier sur capture. |
@@ -30,11 +30,40 @@ Fait le 9 déc. 2026 sur la version Unity (`unity/Assets/Jeu/Ecrans`). Règle : 
 | Saison · Histoire | Quelle histoire votre club écrit-il ? | Voir les records | Archives : blasons et initiales ajoutés aux classements et meilleurs joueurs. |
 | Club · Finances | Votre club vit-il au-dessus de ses moyens ? | (lecture) | Pas d'action : écran de lecture, correct. |
 | Club · Installations | Quelle installation améliorer ? | Améliorer | 1 `.go` ; correct. |
-| Club · Commercial | Comment faire grandir le club ? | Signer un sponsor | 5 `.go.s` (agence, sponsor, collection, journée fans) : à ramener à un seul plein, les autres en `.btn`. Pas de titre d'écran. |
+| Club · Commercial | Comment faire grandir le club ? | Signer un sponsor | **Fait (refonte AAA)** : « Signer » plein par offre ; agence pleine seulement sans offre ; collection et journée fans en `.btn`. Pas de titre d'écran. |
 | Club · Boutique / Concession | Quel habillage ? / Quelle voiture ? | Acheter | 3 `.go.s` (un par article) : acceptable dans une grille d'articles. |
 
 ## Reste à faire (hors de ce lot, écran par écran)
 
-1. Bureau, Presse, Commercial : un seul `.go` plein par écran (les autres en `.btn`), à faire avec les corrections d'écrans en cours pour éviter les conflits.
+1. Presse (Flux) : un seul `.go` plein par écran (Bureau et Commercial faits pendant la refonte AAA).
 2. Tailles des portraits encore écrites à la main dans les écrans (18 à 52 px) : passer aux tailles `Medaillon.*` au fil des retouches.
 3. Vérifier sur captures (`-ecran moment -onglet <genre>`) le rendu des mises en scène en 1280×720 et en texte grand.
+
+## Refonte « triple A » (branche `aaa-ui`, 9 déc. 2026)
+
+Grille de notation d'une interface AAA de jeu de gestion sportive (note sur 10 ; avant = captures `lot-f`, après = estimation à vérifier sur les nouvelles captures).
+
+| # | Critère | Avant | Pourquoi (avant) | Après (est.) |
+|---|---|---|---|---|
+| 1 | Image et identité (l'accueil donne envie) | 5 | Tuiles à rayures et cliparts plats (voiture, coupe, disquette) : jeu mobile | 8 |
+| 2 | Hiérarchie et action principale unique | 6 | 4 boutons orange au Bureau, accueil sans action claire | 9 |
+| 3 | Grille et rythme (8 px) | 6 | 10, 14, 18, 26 px mélangés ; blocs du Bureau irréguliers | 8 |
+| 4 | Typographie (échelle, display) | 7 | Polices justes ; pas de vrai titre « display » à l'accueil, numéros doublés (« 1 » + « 1. ») | 8,5 |
+| 5 | Profondeur et matière | 5 | Surfaces plates, rayures partout comme seule texture | 8 |
+| 6 | Habillage broadcast du match | 5 | Score en morceaux laissant voir les écrans géants, élan flottant | 8,5 |
+| 7 | Barre d'outils et densité du direct | 5 | « Capture » orpheline sur 2e ligne, groupes mélangés, 3 blocs empilés à droite | 8,5 |
+| 8 | États (survol, focus, appui, désactivé) | 7 | Focus d'un seul signal, bord qui change d'épaisseur (saut) | 8,5 |
+| 9 | Cohérence des composants (badges, sélection, onglets) | 7 | Sélection orange fixe (ignore la couleur du club), pastille qui mord sur « BUREAU », « Social » en casse différente | 8,5 |
+| 10 | Lisibilité et contraste | 8 | Bon dans l'ensemble ; sous-titres de tuiles trop gris | 8,5 |
+| | **Moyenne** | **6,1** | | **8,4** |
+
+Reste pour 10/10 : animation d'entrée de l'accueil (révélation de l'image, 400 ms), chiffres tabulaires garantis (la police n'a peut-être pas de chiffres à chasse fixe : vérifier ou réserver la largeur partout), une vraie photo d'équipe dessinée dans la tuile Carrière (voitures du club), transitions de plan du direct (volet) unifiées avec le score, et la vérification à 1280×720 de la barre d'outils du direct.
+
+## Passe AAA 2 (branche `aaa-ui`, 9 déc. 2026) : retours du jury à l'aveugle (6/10)
+
+- **Fin de série (bug de données)** : le carton « Homme du match » cumulait la série (5 buts sur 3 manches, note moyenne, 2 MVP de manche) pendant que le panneau de droite montrait la manche 3 seule (1 but, MVP Lumis59, démos 0–0 contre 0/4 sur la série). Les chiffres étaient justes mais de deux sources différentes sans intitulé. Le panneau a maintenant deux vues, « Série » (par défaut : cumuls de `Diffusion.Stats`, tableau cumulé, homme du match marqué HDM par `Diffusion.Elire`, les sources du carton télé) et « Manche n » (l'ancien panneau) ; le carton dit « HOMME DU MATCH · SÉRIE ».
+- **« Ember Team » au classement** : un vrai autre club (noms tirés préfixe + suffixe, `Monde.cs`, seul le nom complet est unique). Le club du joueur porte « VOUS » au classement du Bureau et de la Compétition.
+- **Tailles de panneau** : `Jeu.TaillePanneau` pose `panneau-court` (< 900 px logiques de haut) et `panneau-etroit` (< 1600 de large) sur la racine ; 1280×720 donne environ 1490×840. Règles dans `Kickdrive.uss` et `Interface.uss` (accueil, Bureau, direct, frise de la Compétition).
+- **Visualisations (Painter2D, `Graphes.cs`)** : `MiniCourbe` (pouls du Bureau, attrait des marques), `BarresForme` (forme récente), `BarreFourchette` (niveau estimé au Recrutement), `Touche` (icônes de touches Q/E, LT/RT, LB/RB selon `Jeu.ManetteActive`). Le pouls garde 6 relevés hebdomadaires dans `Partie.Autres["pouls"]` (affichage seulement).
+- **Écrans creux** : Compétition › Tournoi (forme, frise du parcours de la saison, classement court, rivaux à surveiller) ; Messages (en-tête riche, joueurs et clubs cités cliquables, panneau ajusté au contenu, médaillons au lieu des lettres) ; Commercial (emplacements du maillot, attrait et courbe des fans).
+- **Accueil** : la tuile Carrière affiche `Kickdrive.Spectacle.Vitrine.Image` (stade en direct) dès qu'elle existe, sinon le dessin ; filigrane « JOUER » retiré.

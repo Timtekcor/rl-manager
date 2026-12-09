@@ -171,18 +171,31 @@ namespace Kickdrive.Ecrans
             var r = contentRect; if (r.width < 2) return; float w = r.width, h = r.height;
             var fond = new Color32(0x12, 0x18, 0x24, 0xff);
             Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, club, .30f), fond, fond, Color.Lerp(fond, club2, .18f));
-            var p = mgc.painter2D; p.lineWidth = 1;
-            p.strokeColor = new Color(1, 1, 1, .035f);
-            // rayures coupées au rectangle : sur un panneau haut, elles ne débordent plus en triangle sous le panneau
-            for (float x = -h; x < w; x += 14)
+            // refonte AAA : plus de rayures sur toute la surface (motif générique) ; une lumière à la couleur du club dans le coin,
+            // un contre-jour de la 2e couleur, et un seul groupe de trois barres obliques à droite (signature des habillages TV)
+            var zone = new Rect(0, 0, w, h);
+            Dessin.HaloDans(mgc, zone, new Vector2(w * .08f, 0), Mathf.Min(w * .7f, 640), Mathf.Min(h * 1.3f, 420), Dessin.A(club, .30f));
+            Dessin.HaloDans(mgc, zone, new Vector2(w, h), Mathf.Min(w * .5f, 480), Mathf.Min(h, 300), Dessin.A(club2, .12f));
+            float bh = Mathf.Min(h, 260), pente = bh * .35f, x0 = w - (44 + 12 + pente) - 24;
+            for (int i = 0; i < 3 && x0 > w * .5f; i++)
             {
-                var a = x < 0 ? new Vector2(0, h + x) : new Vector2(x, h);
-                var b = x + h > w ? new Vector2(w, h - (w - x)) : new Vector2(x + h, 0);
-                if (b.x - a.x < 1) continue;
-                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+                float x = x0 + i * 22; var c = new Color(1, 1, 1, .045f - i * .012f);
+                Quad(mgc, new Vector2(x + pente, 0), new Vector2(x + pente + 12, 0), new Vector2(x + 12, bh), new Vector2(x, bh), c);
             }
+            // liseré de lumière en haut
+            Dessin.Degrade(mgc, new Rect(0, 0, w, 1), new Color(1, 1, 1, .14f), new Color(1, 1, 1, .04f), new Color(1, 1, 1, .04f), new Color(1, 1, 1, .14f));
             // filet du bas aux couleurs du club
             Dessin.Degrade(mgc, new Rect(0, h - 3, w, 3), club, Dessin.A(club, .2f), Dessin.A(club, .2f), club);
+        }
+
+        static void Quad(MeshGenerationContext mgc, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
+        {
+            var m = mgc.Allocate(4, 6);
+            m.SetNextVertex(new Vertex { position = new Vector3(a.x, a.y, Vertex.nearZ), tint = col });
+            m.SetNextVertex(new Vertex { position = new Vector3(b.x, b.y, Vertex.nearZ), tint = col });
+            m.SetNextVertex(new Vertex { position = new Vector3(c.x, c.y, Vertex.nearZ), tint = col });
+            m.SetNextVertex(new Vertex { position = new Vector3(d.x, d.y, Vertex.nearZ), tint = col });
+            m.SetNextIndex(0); m.SetNextIndex(1); m.SetNextIndex(2); m.SetNextIndex(0); m.SetNextIndex(2); m.SetNextIndex(3);
         }
     }
 

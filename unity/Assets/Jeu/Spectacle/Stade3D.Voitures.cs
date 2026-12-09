@@ -9,9 +9,9 @@ namespace Kickdrive.Spectacle
     /// Les six voitures du match (P25, #431) : modèles FBX faits par script (outils/blender/voitures.py), deux niveaux de détail chacun
     /// (LODGroup), livrée par masques de matériau. Chaque joueur a son modèle : celui de sa voiture de la Concession s'il en a acheté une
     /// (<see cref="ModeleDe"/>, donné par l'écran du match), sinon un modèle tiré de son pseudo (toujours le même d'un match à l'autre).
-    /// Masques (Stade3D.Livree) : quand les deux clubs ont des couleurs bien distinctes, Carrosserie = couleur du club (pack P24 ou
-    /// club), Club (bandes, toit, aileron) et Lueur (filets lumineux) = couleur du côté ; sinon repli lisible : Carrosserie = couleur
-    /// du côté (bleu / orange), Club et Lueur = livrée du club. Accent = troisième couleur, Neon = néons du côté (toujours).
+    /// Masques (Stade3D.Livree, passe 2 « lisibilité ») : Carrosserie = TOUJOURS la couleur du côté (bleu électrique / orange vif),
+    /// Club (bandes, toit, aileron) = couleur du club ou du pack P24 (adaptée si elle rappelle le camp adverse), Accent = troisième
+    /// couleur (même adaptation), Lueur (filets lumineux, liseré des pneus) et Neon (néons de bas de caisse) = couleur du côté.
     /// Sans modèles (scène ancienne), le modèle unique <see cref="Modele"/>, sinon les voitures en boîtes.
     /// </summary>
     public sealed partial class Stade3D
@@ -25,6 +25,12 @@ namespace Kickdrive.Spectacle
         public GameObject[] Modeles;
         /// <summary>Modèle choisi pour un joueur (par son nom à l'écran) ; −1 = pas de choix, modèle tiré du nom.</summary>
         public Func<string, int> ModeleDe;
+        /// <summary>
+        /// Matériau de base « vernis » (URP Complex Lit avec le mot-clé _CLEARCOAT), donné par le script de construction pour que la
+        /// variante du shader soit dans le jeu. Sans lui, le shader est cherché par son nom (présent dans l'éditeur) ; s'il manque,
+        /// les peintures restent en Lit (même rendu qu'avant).
+        /// </summary>
+        public Material Verni;
 
         readonly Dictionary<int, GameObject>[] instances = new Dictionary<int, GameObject>[6];
         readonly Transform[][][] rouesDe = new Transform[6][][];
@@ -34,6 +40,9 @@ namespace Kickdrive.Spectacle
         readonly Material[] accent = new Material[2];
         readonly Color?[] accentDonne = new Color?[2];
         Material pneuM, janteM, pharesM, feuxM, echapM;
+        /// <summary>Matériaux vernis (peinture, bandes, accent, carbone, vitres) : masque et lissé du vernis, repris quand la qualité change.</summary>
+        readonly Dictionary<Material, Vector2> vernis = new Dictionary<Material, Vector2>();
+        Shader shaderVerni; bool verniCherche;
 
         bool AvecModeles
         {
@@ -65,7 +74,7 @@ namespace Kickdrive.Spectacle
         void LivreeAccent(int team, Color club)
         {
             if (accent[team] == null) return;
-            var k = accentDonne[team] ?? Color.Lerp(club, Color.white, .62f);
+            var k = accentDonne[team] != null ? LivreeLisible(accentDonne[team].Value, team) : Color.Lerp(club, Color.white, .62f);
             accent[team].SetColor("_BaseColor", k);
         }
 
@@ -75,17 +84,25 @@ namespace Kickdrive.Spectacle
             int team = i < 3 ? 0 : 1;
             if (pneuM == null)
             {
-                pneuM = Mat(new Color32(0x10, 0x10, 0x12, 0xff), .3f, 0);
-                janteM = Mat(new Color32(0xa4, 0xaa, 0xb4, 0xff), .86f, 1f);
-                pharesM = Mat(Color.white, .5f, 0, new Color(4, 4, 3.6f));
-                feuxM = Mat(Color.red, .5f, 0, new Color(3, .2f, .2f));
+                // gomme sombre satinée, alu clair à demi métallique (une jante tout métal reflète l'arène de nuit et s'éteint : la
+                // part diffuse garde le contraste jante claire / pneu sombre lisible de loin), diodes froides des phares bien marquées
+                pneuM = Mat(new Color32(0x10, 0x10, 0x12, 0xff), .32f, 0);
+                janteM = Mat(new Color32(0xd0, 0xd4, 0xdc, 0xff), .78f, .7f);
+                pharesM = Mat(Color.white, .5f, 0, new Color(6.2f, 6.4f, 7f));
+                feuxM = Mat(new Color(.6f, .02f, .02f), .6f, 0, new Color(4.6f, .18f, .12f));
                 echapM = Mat(new Color(1, .5f, .2f), .4f, 0, new Color(3.2f, 1.3f, .35f));
+                Qualite.Change += AppliquerVernis;
             }
+            // verre fumé réfléchissant : distinct du noir des garnitures (plus clair, bleuté, miroir), les reflets du stade y glissent
+            vitre.SetColor("_BaseColor", new Color(.07f, .1f, .15f)); vitre.SetFloat("_Smoothness", .97f); vitre.SetFloat("_Metallic", .45f);
+            vitre.SetColor("_EmissionColor", new Color(.03f, .05f, .09f));
             if (accent[team] == null) { accent[team] = Mat(new Color(.85f, .87f, .9f), .6f, .3f); LivreeAccent(team, club.GetColor("_BaseColor")); }
             // carbone sergé (texture en UV métriques des modèles) sous un vernis : lisse, un peu métallique, la trame accroche la lumière
             var carbone = Mat(new Color32(0x2a, 0x2d, 0x34, 0xff), .82f, .4f, null, TextureCarbone());
             carbone.SetTextureScale("_BaseMap", new Vector2(CARBONE, CARBONE));
             matsVoiture[i] = new[] { corps, club, clubL, noir, vitre, neon, accent[team], carbone };
+            // vernis : épais et miroir sur la peinture, plus fin sur les bandes et le carbone, une couche sur les vitres
+            Vernir(corps, 1f, .94f); Vernir(club, .8f, .9f); Vernir(accent[team], .8f, .9f); Vernir(carbone, .9f, .9f); Vernir(vitre, 1f, .97f);
             instances[i] = new Dictionary<int, GameObject>();
             rouesDe[i] = new Transform[MODELES.Length + 1][];
             voitures[i] = v.transform;
@@ -171,6 +188,44 @@ namespace Kickdrive.Spectacle
             if (n.StartsWith("Jante", StringComparison.Ordinal)) return janteM;
             if (n.StartsWith("Echappement", StringComparison.Ordinal)) return echapM;
             return mv[3];
+        }
+
+        /// <summary>Ajoute un matériau au vernis (clear coat de Complex Lit) et l'applique selon la qualité.</summary>
+        void Vernir(Material m, float masque, float lisse)
+        {
+            if (m == null) return;
+            vernis[m] = new Vector2(masque, lisse);
+            AppliquerVernis(m, vernis[m]);
+        }
+
+        void AppliquerVernis() { foreach (var kv in vernis) AppliquerVernis(kv.Key, kv.Value); }
+
+        /// <summary>
+        /// Vernis en qualité Moyen et Haut (Complex Lit, rendu en forward : une deuxième couche de reflet nette par-dessus la
+        /// peinture métallisée) ; en Bas, ou sans le shader, retour au Lit d'origine (aucun coût en plus sur un GPU intégré).
+        /// Les propriétés communes (couleur, texture, métal, lissé, émission) passent d'un shader à l'autre.
+        /// </summary>
+        void AppliquerVernis(Material m, Vector2 v)
+        {
+            if (m == null || Lit == null) return;
+            if (!verniCherche)
+            {
+                verniCherche = true;
+                shaderVerni = Verni != null ? Verni.shader : Shader.Find("Universal Render Pipeline/Complex Lit");
+                if (shaderVerni != null && !shaderVerni.isSupported) shaderVerni = null;
+            }
+            bool avec = shaderVerni != null && Qualite.Niveau != Qualite.Bas;
+            var voulu = avec ? shaderVerni : Lit.shader;
+            if (m.shader != voulu) m.shader = voulu;
+            m.EnableKeyword("_EMISSION");
+            if (avec)
+            {
+                m.EnableKeyword("_CLEARCOAT");
+                m.SetFloat("_ClearCoat", 1);
+                m.SetFloat("_ClearCoatMask", v.x);
+                m.SetFloat("_ClearCoatSmoothness", v.y);
+            }
+            else m.DisableKeyword("_CLEARCOAT");
         }
 
         static Transform[] Roues(GameObject g)

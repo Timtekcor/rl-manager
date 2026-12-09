@@ -78,3 +78,20 @@
 .aere .titre { font-size: 34px; }
 .aere .b-grille { margin-top: 24px; }
 .ecran-petit .aere .tiny { font-size: 14px; }
+
+/* passe AAA 2 : panneau court (1280×720 : environ 840 px logiques de haut). Le Bureau tenait en 248 + 240 px avant la rangée
+   À traiter / Pouls / Classement, qui tombait sous le bord ; le bandeau et les Premiers pas se serrent, la rangée commence au-dessus du pli */
+.panneau-court .aere .ecran { padding: 16px 28px; }
+.panneau-court .b-bandeau { min-height: 0; padding: 16px 24px 18px 24px; }
+.panneau-court .b-geant { font-size: 40px; margin: 0; }
+.panneau-court .b-decompte { font-size: 32px; }
+.panneau-court .b-guide { margin-top: 12px; }
+.panneau-court .aere .b-guide { padding: 14px 18px; }
+.panneau-court .b-etape { padding: 10px 12px; }
+.panneau-court .b-etape-i { width: 26px; height: 26px; font-size: 14px; margin-right: 10px; }
+.panneau-court .b-etape-n { font-size: 14px; margin-top: 2px; }
+.panneau-court .b-etape-d { display: none; }
+.panneau-court .btn.s.b-etape-b { min-height: 30px; margin-top: 6px; }
+.panneau-court .b-grille { margin-top: 12px; }
+.panneau-court .b-kp-v { font-size: 24px; }
+.panneau-court .b-joueur { padding: 8px 10px; }

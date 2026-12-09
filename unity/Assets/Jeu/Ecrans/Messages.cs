@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Kickdrive.Ecrans.Ui;
@@ -108,15 +109,43 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var S = C.S; var w = Bureau.MsgWho(m);
             c.Add(new FondBandeau(ColHex(w.couleur), "#121925"));
-            var h = El(c, "ligne");
-            var cat = L(h, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = w.couleur; cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
-            Sp(h);
-            L(h, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny");
-            var de = El(c, "ligne", "ms-de");
-            Visage(de, C, m, w, 44);
-            var dn = El(de, "col"); dn.style.marginLeft = 12;
-            L(dn, T("msg.de"), "tiny"); L(dn, Bureau.MsgDeNom(w.de), "gras");
+            // en-tête riche (passe AAA 2) : grand médaillon de l'expéditeur, son nom et sa rubrique, la date ; puis le titre,
+            // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
+            var tete = El(c, "ligne", "ms-tete");
+            Visage(tete, C, m, w, 72);
+            var dn = El(tete, "col", "ms-tete-n");
+            L(dn, T("msg.de"), "tiny");
+            L(dn, Bureau.MsgDeNom(w.de), "ms-exp");
+            var tg = El(dn, "ligne"); tg.style.marginTop = 6;
+            var cat = L(tg, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = w.couleur; cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
+            if (!m.Read) L(tg, T("msg.f.nl"), "tag", "on").style.marginLeft = 6;
+            Sp(tete);
+            L(tete, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny").style.alignSelf = Align.FlexStart;
             L(c, Langue.Coeur(m.Title), "titre-2", "ms-titre");
+            var (js, cs) = Mentions(C, m);
+            if (js.Count + cs.Count > 0)
+            {
+                var cz = El(c, "ligne", "ms-cites");
+                L(cz, T("u.msg.concerne").ToUpperInvariant(), "tiny").style.marginRight = 10;
+                foreach (var pj in js.Take(3))
+                {
+                    var pid = pj.Id;
+                    var b = B(cz, "", () => FicheJoueur.Ouvrir(pid), "ms-cite");
+                    b.Add(pj.Team != null && pj.Team != S.User ? Medaillon.AvecClub(Medaillon.Joueur(pj.Id, 28), pj.Team, 28) : Medaillon.Joueur(pj.Id, 28));
+                    var tx = El(b, "col"); tx.style.marginLeft = 8;
+                    L(tx, pj.Nom, "petit", "gras");
+                    L(tx, (pj.Team != null ? C.Team(pj.Team)?.Name : T("rec.libre")) + " · " + Regie.Role(pj.Role), "tiny");
+                }
+                foreach (var eq in cs.Take(3))
+                {
+                    var tid = eq.Id;
+                    var b = B(cz, "", () => { Competition.WSel = tid; Competition.Region = eq.Region; Competition.Vue = "monde"; Regie.Ouvrir("world"); }, "ms-cite");
+                    b.Add(Medaillon.Club(eq.Id, 28));
+                    var tx = El(b, "col"); tx.style.marginLeft = 8;
+                    L(tx, eq.Name, "petit", "gras");
+                    L(tx, tid == S.User ? T("u.bur.vous") : T("u.msg.club", ("r", Coeur.Carriere.Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny");
+                }
+            }
             L(c, Langue.Coeur(m.Body ?? ""), "ms-corps");
 
             if (m.Act != null && m.Act.Type == "mgrCtr")
@@ -161,8 +190,16 @@ namespace Kickdrive.Ecrans
             }
             else if (m.Act != null && m.Act.Type == "offer") L(c, T("msg.traitee"), "tiny").style.marginTop = 10;
 
-            Sp(c);
             var act = El(c, "ligne", "ms-act");
+            // actions du contexte : la fiche (et le suivi) du joueur cité, puis les écrans de la rubrique
+            var pc = js.FirstOrDefault();
+            if (pc != null)
+            {
+                var pid = pc.Id;
+                B(act, T("u.msg.fiche", ("j", pc.Nom)) + "  →", () => FicheJoueur.Ouvrir(pid), "btn", "s").style.marginRight = 8;
+                if (pc.Team != S.User && !S.Watch.Contains(pid) && S.Watch.Count < 8)
+                    B(act, T("rec.suivre"), () => { S.Watch.Add(pid); j.Sauver(); j.Toast(T("u.msg.suivi", ("j", pc.Nom))); j.Afficher(new Messages(), false); }, "btn", "g", "s").style.marginRight = 8;
+            }
             foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("msg.ouvrir", ("n", T("onglet." + k))) + "  →", () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
             Sp(act);
             B(act, T("msg.nonlu"), () => { m.Read = false; j.Sauver(); j.Afficher(new Messages(), false); }, "btn", "g", "s");
@@ -204,13 +241,65 @@ namespace Kickdrive.Ecrans
             var role = w.de == "Analyste" ? "analyst" : w.de == "Préparateur" || w.de == "Coach" ? "coach" : w.de == "Recruteur" ? "scout" : null;
             var s = role != null ? C.S.Staff.Valeurs().FirstOrDefault(x => x.Team == C.S.User && x.Role == role) : null;
             if (s != null) { p.Add(Medaillon.Staff(s.Id, t)); return; }
+            // passe AAA 2 : plus d'avatars-lettres (« A », « I ») : le joueur ou le club dont parle le message (actu du monde, vie de groupe),
+            // le blason du club pour la direction, sinon le pictogramme de la rubrique
+            var (js, cs) = Mentions(C, m);
+            if (js.Count > 0) { var v = Medaillon.Joueur(js[0].Id, t); p.Add(js[0].Team != null && js[0].Team != C.S.User ? Medaillon.AvecClub(v, js[0].Team, t) : v); return; }
+            if (cs.Count > 0) { p.Add(Medaillon.Club(cs[0].Id, t)); return; }
+            if (w.de == "Direction" && C.U() != null) { p.Add(Medaillon.Club(C.S.User, t)); return; }
             Pastille(p, w.couleur, w.cat, t);
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t)
         {
             var e = El(p, "ms-pi"); e.style.width = t; e.style.height = t; e.style.backgroundColor = Dessin.A(c, .16f); e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = Dessin.A(c, .5f);
-            var l = L(e, (Bureau.MsgCatNom(cat) + " ").Substring(0, 1), "ms-pl"); l.style.color = c; l.style.fontSize = t * .45f;
+            var i = new Icone(PICTOS.TryGetValue(cat, out var ic) ? ic : "msg", Mathf.Round(t * .5f)); i.style.color = c; e.Add(i);
+        }
+
+        static readonly Dictionary<string, string> PICTOS = new Dictionary<string, string>
+        {
+            ["Actu"] = "world", ["Info"] = "home", ["Compétition"] = "comp", ["Mercato"] = "rec", ["Offre"] = "rec", ["Finances"] = "fin", ["Équipe"] = "train",
+            ["Vestiaire"] = "squad", ["Presse"] = "flux", ["Carrière"] = "carr", ["Académie"] = "acad", ["Commercial"] = "com", ["Histoire"] = "hist",
+        };
+
+        /// <summary>
+        /// Joueurs et clubs dont parle un message : ceux de son action (joueur, club qui fait l'offre), puis les noms cités dans le titre
+        /// et le corps (pseudo ou nom de club en mot entier, les plus longs d'abord). Gardé par message le temps de la session.
+        /// </summary>
+        static readonly Dictionary<string, (List<Joueur>, List<Equipe>)> mentions = new Dictionary<string, (List<Joueur>, List<Equipe>)>();
+        static Carriere mentionsDe;
+
+        static (List<Joueur> js, List<Equipe> cs) Mentions(Carriere C, Message m)
+        {
+            if (mentionsDe != C) { mentions.Clear(); mentionsDe = C; }
+            string cle = m.Id + "|" + (m.Title ?? "").Length;
+            if (mentions.TryGetValue(cle, out var r)) return r;
+            var js = new List<Joueur>(); var cs = new List<Equipe>();
+            if (m.Act?.Pid != null && C.Pl(m.Act.Pid) is Joueur pa) js.Add(pa);
+            if (m.Act?.From != null && C.Team(m.Act.From) is Equipe ea) cs.Add(ea);
+            string txt = " " + (m.Title ?? "") + " " + (m.Body ?? "") + " ";
+            bool Mot(string nom)
+            {
+                if (string.IsNullOrEmpty(nom) || nom.Length < 3) return false;
+                int i = txt.IndexOf(nom, StringComparison.Ordinal);
+                while (i >= 0)
+                {
+                    char a = txt[i - 1], b = i + nom.Length < txt.Length ? txt[i + nom.Length] : ' ';
+                    if (!char.IsLetterOrDigit(a) && !char.IsLetterOrDigit(b)) return true;
+                    i = txt.IndexOf(nom, i + 1, StringComparison.Ordinal);
+                }
+                return false;
+            }
+            try
+            {
+                foreach (var t in C.S.Teams.Valeurs().OrderByDescending(x => x.Name?.Length ?? 0))
+                    if (cs.Count < 3 && !cs.Contains(t) && Mot(t.Name)) { cs.Add(t); txt = txt.Replace(t.Name, " "); }
+                foreach (var p in C.S.Players.Valeurs())
+                    if (js.Count < 3 && !js.Contains(p) && Mot(p.Nom)) js.Add(p);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            r = (js, cs); mentions[cle] = r;
+            return r;
         }
 
         static string ColHex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);

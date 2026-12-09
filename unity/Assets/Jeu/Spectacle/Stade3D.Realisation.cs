@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Kickdrive.Spectacle
 {
@@ -33,7 +34,9 @@ namespace Kickdrive.Spectacle
         public void Entree(int phase, bool lan)
         {
             if (!Pret || (phase == PlanEntree && lan == entreeLan)) return;
-            PlanEntree = phase; entreeLan = lan; planDebut = Time.unscaledTime; couper = true; prochainJet = 0;
+            PlanEntree = phase; entreeLan = lan; planDebut = Time.unscaledTime; prochainJet = 0;
+            // chaque plan de l'entrée, et le retour au match, repartent d'un noir (coupe au noir, jamais de saut)
+            CoupeAuNoir();
             bool fx = phase >= 0 && Effets;
             if (fx) CreerEffets();
             if (faisceaux != null) faisceaux.SetActive(fx);
@@ -63,7 +66,7 @@ namespace Kickdrive.Spectacle
             var ep = new ParticleSystem.EmitParams { position = new Vector3(0, 2, 0), startSize = .5f, startLifetime = .5f, startColor = Color.white };
             eclats.Emit(ep, 4);
             // vue d'ensemble, plan d'équipe (voitures de près) et caméra de diffusion
-            var plans = new[] { (new Vector3(0, 46, -110), 46f), (new Vector3(-12, 3.4f, 6), 46f), (new Vector3(0, 44, -FZ - 64), 36f) };
+            var plans = new[] { (new Vector3(0, 46, -110), 46f), (new Vector3(-12, 3.4f, 6), 46f), (new Vector3(0, RAIL_Y, RAIL_Z), 30f) };
             void Rendre()
             {
                 foreach (var (pos, fov) in plans)
@@ -73,7 +76,10 @@ namespace Kickdrive.Spectacle
                     cam.Render();
                 }
             }
+            // profondeur de champ et flou de mouvement : leurs shaders sont compilés ici aussi (Moyen et Haut)
+            PrechaufferObjectif(true);
             Rendre();
+            PrechaufferObjectif(false);
             // P25 : chaque arène aussi (décor, public, jets du but, reflets) : ses textures montent sur la carte graphique et les
             // shaders des particules du public et des effets sont compilés ici. Avant, les arènes restaient éteintes au préchauffage
             // et la première image du direct les rendait pour la première fois.
@@ -168,19 +174,30 @@ namespace Kickdrive.Spectacle
         /// <summary>Caméra de l'entrée ou du ralenti, à la place de celle du match ; faux s'il n'y en a pas.</summary>
         bool Realiser(float now, float dt, Vector3 bw)
         {
+            // vitrine de l'accueil (Stade3D.Vitrine.cs) : sa caméra ; un match qui a pris le stade y met fin
+            if (vitrine) { if (L == lecVitrine) { CamVitrine(now, dt); return true; } FinVitrine(); }
             Vector3 pos, voulu; float fov; bool entree = PlanEntree >= 0;
             if (entree) CamEntree(AnimReduites ? 0 : now - planDebut, out pos, out voulu, out fov);
             else if (L.Ralenti && L.RalentiAngle >= 0)
             {
-                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; }
+                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; angleDebut = now; ralCote = bw.z >= 0 ? -1 : 1; }
                 CamRalenti(bw, out pos, out voulu, out fov);
             }
             else { if (special) { special = false; couper = true; angleVu = -1; BloomCamBut(false); } return false; }
             special = true;
+            // un changement de caméra demandé juste avant : le ralenti ou l'entrée le recouvre, il sera pris au retour du match
+            if (bascule) { vueAppliquee = Vue; voitureAppliquee = CamVoiture; bascule = false; noirCible = 0; }
+            MajNoir(dt);
+            // caméra à l'épaule très légère sur les plans rapprochés (pas avec les animations réduites)
+            if (!AnimReduites && !(entree && PlanEntree == 0))
+            {
+                float u = now * .45f;
+                voulu += new Vector3(Mathf.PerlinNoise(u, 5.3f) - .5f, Mathf.PerlinNoise(2.9f, u) - .5f, Mathf.PerlinNoise(u, 8.7f) - .5f) * (entree ? .5f : .7f);
+            }
             // caméra du but (tout près des effets du but) : bloom et flash d'exposition adoucis, l'image n'est plus délavée
             bool camBut = !entree && L.RalentiAngle == 2;
             BloomCamBut(camBut);
-            if (couper) { camPos = pos; cible = voulu; camVit = Vector3.zero; cam.fieldOfView = fov; couper = false; }
+            if (couper) { camPos = pos; cible = voulu; camVit = Vector3.zero; cam.fieldOfView = fov; couper = false; coupeImage = Time.frameCount; }
             else
             {
                 camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, entree ? .5f : .12f, Mathf.Infinity, dt);
@@ -191,11 +208,16 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = expoBase + eclair * (camBut ? .35f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0);
+            reglage.postExposure.value = expoBase + eclair * (camBut ? .35f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0) + ExpoNoir;
+            // profondeur de champ sur le sujet (Moyen, Haut), flou de mouvement léger
+            MajObjectif(dt, entree ? 4 : 3, Vector3.Distance(camPos, voulu));
             return true;
         }
 
         bool bloomBut;
+        float angleDebut;
+        /// <summary>Caméra du but : coin de la cage où elle se place (−1 / 1 en z), opposé au côté d'où vient le ballon au début du plan.</summary>
+        float ralCote = 1;
 
         /// <summary>Bloom de l'arène, réduit de moitié et plus sélectif pendant la caméra du but.</summary>
         void BloomCamBut(bool but)
@@ -207,34 +229,75 @@ namespace Kickdrive.Spectacle
             bloom.threshold.Override(but ? seuil + .45f : seuil);
         }
 
-        /// <summary>Plans de l'entrée : vue d'ensemble qui tourne, travelling devant chaque équipe, grue sur le face-à-face.</summary>
+        /// <summary>
+        /// Plans de l'entrée : vue d'ensemble en grue qui tourne et descend, puis chaque équipe de face, au ras du sol, en travelling
+        /// latéral lent (les trois voitures cadrées d'après leurs vraies places), grue sur le face-à-face.
+        /// </summary>
         void CamEntree(float t, out Vector3 pos, out Vector3 voulu, out float fov)
         {
             switch (PlanEntree)
             {
                 case 1:
-                    pos = new Vector3(-12 + t * .8f, 3.4f + t * .12f, 6 - t * .4f); voulu = new Vector3(-36, 1.6f, -6); fov = 46; break;
                 case 2:
-                    pos = new Vector3(12 - t * .8f, 3.4f + t * .12f, -6 + t * .4f); voulu = new Vector3(36, 1.6f, 6); fov = 46; break;
+                    if (PlanEquipe(PlanEntree - 1, t, out pos, out voulu, out fov)) break;
+                    // repli (voitures pas encore placées) : l'ancien travelling
+                    float s = PlanEntree == 1 ? 1 : -1;
+                    pos = new Vector3(s * (-12 + t * .8f), 3.4f + t * .12f, s * (6 - t * .4f)); voulu = new Vector3(s * -36, 1.6f, s * -6); fov = 46; break;
                 case 3:
                     pos = new Vector3(0, 14 + t * .9f, -54 + t * .7f); voulu = new Vector3(0, 2, 0); fov = 55; break;
                 default:
                     float a = -1.9f + t * .16f;
-                    pos = new Vector3(Mathf.Cos(a) * 110, 46 - t * 1.2f, Mathf.Sin(a) * 92); voulu = new Vector3(0, 2, 0); fov = 46; break;
+                    pos = new Vector3(Mathf.Cos(a) * 110, 44 - t * 3f, Mathf.Sin(a) * 92); voulu = new Vector3(0, 2, 0); fov = 46; break;
             }
         }
 
-        /// <summary>Les trois angles du ralenti : derrière le buteur (vers le but), au ras du mur latéral, depuis le fond du but.</summary>
+        /// <summary>
+        /// Plan d'une équipe à l'entrée : caméra basse (2,4 m qui monte à 3,4 m) devant ses trois voitures, tournée vers son but (les
+        /// voitures regardent le centre, donc la caméra), à une distance qui les cadre toutes, en glissant de côté. Faux sans voiture.
+        /// </summary>
+        bool PlanEquipe(int eq, float t, out Vector3 pos, out Vector3 voulu, out float fov)
+        {
+            pos = voulu = Vector3.zero; fov = 42;
+            var c = Vector3.zero; int n = 0;
+            for (int i = eq * 3; i < eq * 3 + 3; i++) if (voitures[i].gameObject.activeSelf) { c += voitures[i].localPosition; n++; }
+            if (n == 0) return false;
+            c /= n;
+            float r = 0;
+            for (int i = eq * 3; i < eq * 3 + 3; i++) if (voitures[i].gameObject.activeSelf) { var d = voitures[i].localPosition - c; d.y = 0; r = Mathf.Max(r, d.magnitude); }
+            float vers = eq == 0 ? 1 : -1;                      // du but de l'équipe vers le centre
+            float dist = Mathf.Clamp(r * 1.5f + 9, 15, 38);
+            float glisse = (t - 2.2f) * 1.6f * vers;           // travelling latéral lent, centré au milieu du plan
+            pos = new Vector3(c.x + vers * dist, 2.4f + Mathf.Min(t, 4.4f) * .22f, Mathf.Clamp(c.z + glisse, -FZ + 3, FZ - 3));
+            pos.x = Mathf.Clamp(pos.x, -FX + 3, FX - 3);
+            voulu = c + Vector3.up * 1.3f;
+            fov = Mathf.Clamp(2 * Mathf.Atan((r + 4) / Mathf.Max(8, Mathf.Abs(pos.x - c.x)) / 1.6f) * Mathf.Rad2Deg, 30, 50);
+            return true;
+        }
+
+        /// <summary>
+        /// Les trois angles du ralenti : derrière le buteur (bas, qui pousse lentement), au ras du mur latéral en longue focale, depuis
+        /// le fond du but (au ras du sol, sous le toit du filet).
+        /// </summary>
         void CamRalenti(Vector3 bw, out Vector3 pos, out Vector3 voulu, out float fov)
         {
             float sgn = L.ButCote == 0 ? 1 : L.ButCote == 1 ? -1 : (bw.x >= 0 ? 1 : -1);
+            float t = AnimReduites ? 0 : Mathf.Clamp(Time.unscaledTime - angleDebut, 0, 6);
             switch (L.RalentiAngle)
             {
                 case 1:
-                    pos = new Vector3(Mathf.Clamp(bw.x - sgn * 9, -FX + 3, FX - 3), 4.5f, -FZ + 3.5f); voulu = bw; fov = 40; break;
+                    pos = new Vector3(Mathf.Clamp(bw.x - sgn * 9, -FX + 3, FX - 3), 3.2f, -FZ + 3.5f); voulu = bw; fov = 34 - t * .8f; break;
                 case 2:
-                    pos = new Vector3(sgn * (FX + GD - 1.6f), GH * .5f, Mathf.Clamp(bw.z * .25f, -GW + 1.5f, GW - 1.5f));
-                    voulu = Vector3.Lerp(bw, new Vector3(0, 2, 0), .1f); fov = 70; break;
+                {
+                    // caméra du but (passe 2, jury : « ballon énorme au premier plan ») : dans le coin haut du fond de la cage, sous la
+                    // barre, du côté opposé à l'arrivée du ballon ; le ballon entre en diagonale à ~10 m au lieu de foncer dans l'objectif.
+                    // S'il s'approche quand même à moins de ~11 m, la visée glisse vers le jeu et la focale s'ouvre : il sort du cadre
+                    // par le côté au lieu de le remplir.
+                    pos = new Vector3(sgn * (FX + GD - 1.5f), GH - 1.4f, ralCote * (GW - 1.6f));
+                    float d = Vector3.Distance(pos, bw), pres = Mathf.Clamp01((11f - d) / 5f);
+                    var jeu = new Vector3(sgn * (FX - 16f), 2.2f, bw.z * .5f);
+                    voulu = Vector3.Lerp(Vector3.Lerp(bw, new Vector3(0, 2, 0), .1f), jeu, pres * .6f);
+                    fov = Mathf.Lerp(54f, 64f, pres); break;
+                }
                 default:
                 {
                     int k = L.Buteur;
@@ -242,14 +305,86 @@ namespace Kickdrive.Spectacle
                     {
                         var v = voitures[k].localPosition;
                         var dir = new Vector3(sgn * FX, 0, 0) - v; dir.y = 0; if (dir.sqrMagnitude < .01f) dir = Vector3.right * sgn; dir.Normalize();
-                        pos = v - dir * 12 + Vector3.up * 4.2f;
+                        pos = v - dir * (11.5f - t * .6f) + Vector3.up * 3.4f;
                         voulu = Vector3.Lerp(v + Vector3.up * 1.5f, bw, .55f);
                     }
                     else { pos = bw - new Vector3(sgn * 16, 0, 0) + Vector3.up * 5; voulu = bw; }
                     pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2); pos.y = Mathf.Max(pos.y, 2);
-                    fov = 56; break;
+                    pos = DansLesCoins(pos);
+                    fov = 50; break;
                 }
             }
+        }
+
+        /* ---------- objectif : profondeur de champ et flou de mouvement (Moyen et Haut) ---------- */
+
+        DepthOfField pdc;
+        MotionBlur flou;
+        bool objectifPret;
+        float mise;
+
+        /// <summary>Ajoute la profondeur de champ et le flou de mouvement au profil du stade (éteints), une seule fois.</summary>
+        void PreparerObjectif()
+        {
+            if (objectifPret || racine == null) return;
+            objectifPret = true;
+            var vol = racine.GetComponentInChildren<Volume>(true);
+            var prof = vol != null ? vol.sharedProfile : null;
+            if (prof == null) return;
+            if (!prof.TryGet(out pdc)) pdc = prof.Add<DepthOfField>(true);
+            pdc.mode.Override(DepthOfFieldMode.Off); pdc.active = false;
+            if (!prof.TryGet(out flou)) flou = prof.Add<MotionBlur>(true);
+            flou.mode.Override(MotionBlurMode.CameraOnly); flou.intensity.Override(0); flou.clamp.Override(.04f); flou.active = false;
+        }
+
+        /// <summary>
+        /// Réglage de l'objectif à chaque image. <paramref name="plan"/> : 1 diffusion, 2 voiture, 3 ralenti, 4 entrée.
+        /// Profondeur de champ seulement au ralenti et à l'entrée (plans rapprochés), mise au point sur le sujet à
+        /// <paramref name="dist"/> m : bokeh en Haut, gaussien (arrière-plan seul, peu coûteux) en Moyen, rien en Bas.
+        /// Flou de mouvement de la caméra, léger, en Moyen et Haut ; coupé à l'image d'une coupe (sinon tout file d'un coup).
+        /// </summary>
+        void MajObjectif(float dt, int plan, float dist)
+        {
+            PreparerObjectif();
+            int q = Qualite.Niveau;
+            bool coupe = Time.frameCount - coupeImage < 3;
+            if (pdc != null)
+            {
+                bool on = plan >= 3 && q != Qualite.Bas;
+                if (on)
+                {
+                    mise = coupe || mise <= 0 ? dist : Mathf.Lerp(mise, dist, 1 - Mathf.Exp(-dt * 6));
+                    if (q == Qualite.Haut)
+                    {
+                        pdc.mode.Override(DepthOfFieldMode.Bokeh);
+                        pdc.focusDistance.Override(Mathf.Max(1, mise)); pdc.focalLength.Override(85); pdc.aperture.Override(2.8f);
+                    }
+                    else
+                    {
+                        pdc.mode.Override(DepthOfFieldMode.Gaussian);
+                        pdc.gaussianStart.Override(mise + 6); pdc.gaussianEnd.Override(mise + 40); pdc.gaussianMaxRadius.Override(1f);
+                    }
+                }
+                else pdc.mode.Override(DepthOfFieldMode.Off);
+                pdc.active = on;
+            }
+            if (flou != null)
+            {
+                float f = q == Qualite.Bas || AnimReduites || coupe ? 0 : plan == 2 ? .35f : plan == 1 ? .15f : .2f;
+                flou.quality.Override(q == Qualite.Haut ? MotionBlurQuality.Medium : MotionBlurQuality.Low);
+                flou.intensity.Override(f); flou.active = f > 0;
+            }
+        }
+
+        /// <summary>Préchauffage : profondeur de champ et flou allumés le temps de rendre les plans (compilation des shaders), puis éteints.</summary>
+        void PrechaufferObjectif(bool on)
+        {
+            PreparerObjectif();
+            if (pdc == null || flou == null) return;
+            bool fx = on && Qualite.Niveau != Qualite.Bas;
+            pdc.mode.Override(fx ? (Qualite.Niveau == Qualite.Haut ? DepthOfFieldMode.Bokeh : DepthOfFieldMode.Gaussian) : DepthOfFieldMode.Off);
+            pdc.focusDistance.Override(20); pdc.active = fx;
+            flou.intensity.Override(fx ? .2f : 0); flou.active = fx;
         }
     }
 }
