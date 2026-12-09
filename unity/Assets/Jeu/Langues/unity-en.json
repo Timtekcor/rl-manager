@@ -3942,5 +3942,16 @@
   "u.ea.acc.rang": "of {n} · {reg}",
   "u.ea.acc.forme0": "To come",
   "u.ea.acc.v": "Win",
-  "u.ea.acc.d": "Loss"
+  "u.ea.acc.d": "Loss",
+  "u.ea.bur.ordre": "No points yet: clubs listed by reputation",
+  "u.ea.bur.replier": "Collapse",
+  "u.ea.bur.deplier": "Show steps",
+  "u.ea.bur.suivante": "Next step · {n} of 5",
+  "u.ea.bur.rang": "{r}/{n}",
+  "u.ea.bur.sem": "{v} this week",
+  "u.ea.bur.releve1": "1st week recorded",
+  "u.ea.bur.moral.bas": "fragile morale",
+  "u.ea.bur.fat.haute": "high fatigue: rest them",
+  "u.ea.bur.fat.moy": "keep an eye on it",
+  "u.ea.bur.fat.ok": "fresh"
 }

@@ -73,9 +73,13 @@ namespace Kickdrive.Ecrans
         {
             if (!GuideVisible(C)) return;
             int n = GUIDE.Count(k => GuideFait(C, k)); bool fini = n == GUIDE.Length;
+            // passe interface 6 (jury 5 : « À traiter », le pouls et le classement passaient sous le pli) : le guide est replié en une
+            // barre de 56 px (progression, prochaine étape et son bouton) ; « Voir les étapes » le déplie
+            if (!guideDeplie && !fini) { GuideCompact(ec, C, n); return; }
             var c = El(ec, "carte", "b-guide");
             var t = Regie.Titre(c, T("bur.premiers"));
             L(t, n + "/" + GUIDE.Length, "tiny", "mute");
+            if (!fini) B(t, T("u.ea.bur.replier"), () => { guideDeplie = false; Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s").style.marginLeft = 10;
             B(t, fini ? T("bur.fermer") : T("bur.masquer"), () => { GuideObj(C)["off"] = JsonNoeud.De(true); Jeu.I.Sauver(); Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s", "b-guide-off").style.marginLeft = 10;
             if (fini) { L(c, T("bur.bravo"), "petit").style.marginTop = 10; return; }
             var g = El(c, "ligne-haut", "b-guide-l");
@@ -97,6 +101,30 @@ namespace Kickdrive.Ecrans
                 // garde la rangée régulière, même quand les descriptions sont cachées (720p)
                 else L(x, T("bur.guide.match.via"), "tiny", "b-etape-via");
             }
+        }
+
+        /// <summary>Guide des premiers pas déplié (session) : replié par défaut en barre de progression.</summary>
+        static bool guideDeplie;
+
+        void GuideCompact(VisualElement ec, Carriere C, int n)
+        {
+            string suivante = GUIDE.FirstOrDefault(k => !GuideFait(C, k));
+            var c = El(ec, "carte", "b-guide", "ea-guide");
+            var g = El(c, "col", "ea-guide-t");
+            L(g, T("bur.premiers").ToUpperInvariant(), "t-surtitre");
+            var pr = El(g, "ligne", "ea-guide-pr");
+            var barre = El(pr, "ea-barre", "ea-guide-b"); var r = El(barre, "ea-barre-r"); r.style.width = Length.Percent(100f * n / GUIDE.Length);
+            L(pr, Composants.Tab(n + " / " + GUIDE.Length), "t-legende", "t-num").style.marginLeft = 12;
+            if (suivante != null)
+            {
+                var sx = El(c, "col", "ea-guide-s");
+                L(sx, T("u.ea.bur.suivante", ("n", Array.IndexOf(GUIDE, suivante) + 1)), "t-legende");
+                Composants.Ellipse(L(sx, T("bur.guide." + suivante), "t-corps", "t-fort")).tooltip = T("bur.guide." + suivante + ".d");
+                if (suivante != "match") B(c, T("bur.ouvrir") + "  →", () => Regie.Ouvrir(suivante), "btn", "s").style.marginRight = 8;
+                else L(c, T("bur.guide.match.via"), "t-legende").style.marginRight = 12;
+            }
+            B(c, T("u.ea.bur.deplier"), () => { guideDeplie = true; Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s").style.marginRight = 8;
+            B(c, T("bur.masquer"), () => { GuideObj(C)["off"] = JsonNoeud.De(true); Jeu.I.Sauver(); Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s");
         }
 
         /* ---------- bandeau : prochain match, tournoi en cours ou semaine ---------- */
@@ -282,14 +310,22 @@ namespace Kickdrive.Ecrans
         {
             var c = El(col, "carte");
             var t = Regie.Titre(c, T("bur.pouls"));
-            var k = El(c, "b-kpis");
+            var k = El(c, "ligne", "b-kpis", "ea-kpis");
             var ro = u.Roster.Select(C.Pl).Where(p => p != null).ToList();
             var h = Releve(C, u);
-            Kp(k, "niveau", C.M.TeamOvr(u), T("bur.k.niveau"), Serie(h, "n"), Dessin.Club, 40, 99);
-            Kp(k, "syn", C.M.TrioSyn(u), T("bur.k.synergie"), Serie(h, "s"), Dessin.Bleu, 0, 100);
-            Kp(k, "moral", ro.Count > 0 ? ro.Average(p => p.Mor) : 0, T("bur.k.moral"), Serie(h, "m"), Dessin.Bleu, 0, 100);
-            Kp(k, "fatigue", ro.Count > 0 ? ro.Average(p => p.Fat) : 0, T("bur.k.fatigue"), Serie(h, "f"), Regie.Moyen, 0, 100);
-            L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "tiny", "mute", "b-tendance");
+            // passe interface 6 (jury 5 : « Fatigue moyenne 16 : bien ou mal ? ») : chaque chiffre a son contexte : rang du niveau dans
+            // la région, variation sur la semaine (▲▼, la hausse de la fatigue est mauvaise), tendance quand il y a 2 relevés ou plus,
+            // palier de fatigue avec « ! »
+            var region = C.S.Teams.Valeurs().Where(t => t.Region == u.Region).Select(t => C.M.TeamOvr(t)).OrderByDescending(x => x).ToList();
+            int ovr = C.M.TeamOvr(u), rg = region.IndexOf(ovr) + 1;
+            Kp2(k, Math.Round((double)ovr), T("bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", region.Count)) : null, null);
+            Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("bur.k.synergie"), Serie(h, "s"), true, null, null);
+            double mor = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, fat = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0;
+            Kp2(k, mor, T("bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
+            var kf = Kp2(k, fat, T("bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
+            kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
+            kf.style.marginRight = 0;
+            L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "t-legende", "b-tendance");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
@@ -308,19 +344,12 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Kp(VisualElement k, string cle, double v, string l, List<double> serie = null, Color? col = null, double min = 0, double max = 100)
+        /// <summary>KPI du pouls (Composants.Kpi) : variation sur la semaine quand il y a deux relevés, sinon « 1re semaine », plus rang, tendance, palier.</summary>
+        static VisualElement Kp2(VisualElement k, double v, string l, List<double> serie, bool hausseBonne, string rang, string note)
         {
-            var e = El(k, "b-kp");
-            var hv = El(e, "ligne", "b-kp-h");
-            var c = new Compteur("k" + cle, v); c.AddToClassList("b-kp-v"); hv.Add(c);
-            if (serie != null && serie.Count >= 2)
-            {
-                // flèche de tendance depuis la semaine d'avant
-                double d = serie[serie.Count - 1] - serie[serie.Count - 2];
-                if (Math.Abs(d) >= 1) L(hv, (d > 0 ? "▲" : "▼") + Math.Abs(Math.Round(d)), "b-kp-d", (d > 0) == (cle != "fatigue") ? "good" : "bad");
-            }
-            L(e, l, "tiny");
-            if (serie != null) e.Add(new MiniCourbe(serie, min, max, col ?? Dessin.Bleu, -1, 26));
+            double? d = serie != null && serie.Count >= 2 ? Math.Round(serie[serie.Count - 1] - serie[serie.Count - 2]) : (double?)null;
+            return Composants.Kpi(k, Langue.Nombre(v, 0), l, delta: d, deltaTexte: d.HasValue ? T("u.ea.bur.sem", ("v", Math.Abs(d.Value))) : null, hausseBonne: hausseBonne,
+                rang: rang, serie: serie != null && serie.Count >= 2 ? serie : null, note: note ?? (d.HasValue ? null : T("u.ea.bur.releve1")));
         }
 
         /* ---------- relevé du pouls (P26 passe 2) : une ligne par semaine, gardée dans la sauvegarde (Partie.Autres « pouls »),
@@ -400,7 +429,8 @@ namespace Kickdrive.Ecrans
         static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)
         {
             var l = El(c, "b-rang"); if (t.Id == u.Id) l.AddToClassList("moi");
-            L(l, (i + 1).ToString(), "b-rn");
+            // jury 5 : avant le premier point, un rang « 1 à 5 » ne veut rien dire (ordre de réputation) : « — » et l'ordre en infobulle
+            var rn = L(l, vide ? "—" : (i + 1).ToString(), "b-rn"); if (vide) rn.tooltip = T("u.ea.bur.ordre");
             l.Add(new Ecusson(t.Col[0], t.Col[1], "", 22));
             L(l, t.Name, "b-rnom");
             // le club du joueur marqué « VOUS » : un club au nom voisin (Ember Team, Ember Collective) ne se confond plus avec le vôtre

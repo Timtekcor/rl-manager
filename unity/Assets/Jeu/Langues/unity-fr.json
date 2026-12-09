@@ -3942,5 +3942,16 @@
   "u.ea.acc.rang": "sur {n} · {reg}",
   "u.ea.acc.forme0": "À venir",
   "u.ea.acc.v": "Victoire",
-  "u.ea.acc.d": "Défaite"
+  "u.ea.acc.d": "Défaite",
+  "u.ea.bur.ordre": "Pas encore de points : clubs rangés par réputation",
+  "u.ea.bur.replier": "Replier",
+  "u.ea.bur.deplier": "Voir les étapes",
+  "u.ea.bur.suivante": "Étape suivante · {n} sur 5",
+  "u.ea.bur.rang": "{r}e/{n}",
+  "u.ea.bur.sem": "{v} sur la semaine",
+  "u.ea.bur.releve1": "1re semaine relevée",
+  "u.ea.bur.moral.bas": "moral fragile",
+  "u.ea.bur.fat.haute": "fatigue élevée : reposez-les",
+  "u.ea.bur.fat.moy": "à surveiller",
+  "u.ea.bur.fat.ok": "frais"
 }
