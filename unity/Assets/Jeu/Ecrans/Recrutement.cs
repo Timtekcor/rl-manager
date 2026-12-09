@@ -206,6 +206,20 @@ namespace Kickdrive.Ecrans
             L(hn, p.Nom, "titre-2");
             var r = El(hn, "ligne"); RoleTag(r, p.Role); L(r, T("gar.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
             var nv = El(h, "col"); Niveau(nv, C, p, false);
+            // passe AAA 3 : les actions sous l'identité du joueur, avant le détail (en bas du panneau, « Fiche complète » sortait de l'écran) ;
+            // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
+            var act = El(c, "ligne", "rx-act"); act.style.marginTop = 0; act.style.flexWrap = Wrap.Wrap;
+            bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
+            B(act, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "s");
+            B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
+            {
+                if (S.Watch.Contains(p.Id)) S.Watch.Remove(p.Id);
+                else if (S.Watch.Count >= 8) { Jeu.I.Toast(T("rec.max8")); return; }
+                else S.Watch.Add(p.Id);
+                Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
+            }, "btn", "g").style.marginLeft = 8;
+            B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
+            foreach (var b in act.Children()) { b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap; b.style.marginTop = 8; }
 
             FourchetteVue(c, C, p);
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
@@ -246,19 +260,6 @@ namespace Kickdrive.Ecrans
             }
             foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
 
-            // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
-            var act = El(c, "ligne"); act.style.marginTop = 8; act.style.flexWrap = Wrap.Wrap;
-            bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
-            B(act, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "s");
-            B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
-            {
-                if (S.Watch.Contains(p.Id)) S.Watch.Remove(p.Id);
-                else if (S.Watch.Count >= 8) { Jeu.I.Toast(T("rec.max8")); return; }
-                else S.Watch.Add(p.Id);
-                Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
-            }, "btn", "g").style.marginLeft = 8;
-            B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
-            foreach (var b in act.Children()) { b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap; b.style.marginTop = 8; }
         }
 
         /// <summary>Libellé d'une ligne clé / valeur : au moins 110 px, jamais coupé (« CLAUSE LIBÉRATOIRE » en faisait 122).</summary>

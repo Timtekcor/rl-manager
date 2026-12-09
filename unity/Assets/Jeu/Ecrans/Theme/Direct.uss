@@ -99,3 +99,16 @@
 .panneau-etroit .md-stats .md-num { width: 32px; }
 .panneau-etroit .md-stats .md-num.md-note { width: 48px; }
 .panneau-etroit .md-badges { width: 56px; }
+.rx-act { margin-bottom: 14px; }
+
+/* ---------- Bureau : rangée Premiers pas régulière, tuiles du pouls qui ne débordent plus (720p) ---------- */
+.b-etape-via { min-height: 36px; -unity-text-align: middle-left; align-self: flex-start; padding: 0 2px; color: var(--mute); }
+.panneau-court .b-etape-via { min-height: 30px; margin-top: 6px; }
+.b-kp { min-width: 0; overflow: hidden; }
+.b-kp > .tiny { white-space: normal; }
+.panneau-etroit .b-kpis { flex-wrap: wrap; }
+.panneau-etroit .b-kp { min-width: 40%; margin-bottom: 8px; }
+
+/* icônes de touches : un peu plus hautes, la queue du Q ne se coupe plus */
+.touche { height: 26px; padding: 0 7px 3px 7px; }
+.touche-l { font-size: 13px; }
