@@ -16,6 +16,15 @@
     --good: #2fd17c;
     --bad: #ff4d6a;
     --warn: #ffc53d;
+    /* Contraste AA vérifié (WCAG, texte ≤ 18 px réels : 4,5:1) : --ink ≥ 11,7:1 et --mute ≥ 6,3:1 sur toutes les surfaces ;
+       --good, --warn, --club ≥ 5,5:1 ; --bad ≥ 4,7:1 jusqu'à --s3 (pas de texte --bad sur --s4) ; --blue ≥ 4,6:1 jusqu'à --s2
+       seulement : en texte sur --s3/--s4, prendre --bleu-t. Texte sur un fond --bad/--good/--club : toujours #10131a (≥ 5,7:1). */
+    --bleu-t: #6aa5ff;
+    /* RÈGLE UNIQUE DU RÉSULTAT : victoire = --victoire (vert ; bleu ciel en mode daltonien), défaite = --defaite (rouge ; orange
+       en mode daltonien), toujours avec la forme (▲▼, V/D, mot). Jamais l'orange de l'accent (--club) ni la couleur d'un club. */
+    --victoire: #2fd17c;
+    --defaite: #ff4d6a;
+
     --voile: rgba(8, 11, 17, 0.82);
     --verre: rgba(15, 20, 29, 0.86);
 
@@ -137,7 +146,7 @@
 .ovr { min-width: 44px; height: 34px; border-radius: 8px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-corps); color: #10131a; }
 .ovr.o1 { background-color: #ffc53d; }
 .ovr.o2 { background-color: #2fd17c; }
-.ovr.o3 { background-color: #2f80ff; color: var(--ink); }
+.ovr.o3 { background-color: #1f5fd1; color: var(--ink); }   /* contraste 5,2:1 (le bleu vif ne donnait que 3,3:1 sous le texte clair) */
 .ovr.o4 { background-color: var(--s4); color: var(--ink); }
 
 /* ---------- champs ---------- */
@@ -157,8 +166,10 @@
 .champ .unity-base-text-field__input--placeholder { color: var(--mute); }
 
 /* segment (choix exclusif) */
-.seg { flex-direction: row; background-color: var(--s1); border-radius: 10px; padding: 4px; border-width: 1px; border-color: var(--line); }
-.seg > .seg-b { flex-grow: 1; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 8px; color: var(--mute); min-height: 40px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; font-size: var(--t-legende); -unity-text-align: middle-center; transition-property: background-color, color; transition-duration: 200ms; }
+/* système de design : un segment qui ne tient pas passe sur deux lignes de pastilles au lieu de couper un mot (jury 5 : « Mixt/e ») */
+.seg { flex-direction: row; flex-wrap: wrap; background-color: var(--s1); border-radius: 10px; padding: 4px; border-width: 1px; border-color: var(--line); }
+.seg > .seg-b { flex-grow: 1; flex-shrink: 0; white-space: nowrap; padding: 0 12px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 8px; color: var(--mute); min-height: 40px;
+ -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; font-size: var(--t-legende); -unity-text-align: middle-center; transition-property: background-color, color; transition-duration: 200ms; }
 .seg > .seg-b:hover { color: var(--ink); }
 .seg > .seg-b.on { background-color: var(--s4); color: var(--ink); }
 
@@ -343,7 +354,7 @@
 .onglet:hover { background-color: var(--s3); color: var(--ink); }
 .onglet:focus { color: var(--ink); background-color: var(--s3); }
 .onglet.on { color: var(--ink); background-color: var(--s3); border-bottom-width: 2px; border-color: var(--club); border-radius: 8px 8px 2px 2px; }
-.pastille { position: absolute; top: -6px; right: -8px; margin: 0; flex-shrink: 0; min-width: 22px; height: 22px; border-radius: 11px; background-color: var(--bad); color: #ffffff; font-size: var(--t-etiq); -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.pastille { position: absolute; top: -6px; right: -8px; margin: 0; flex-shrink: 0; min-width: 22px; height: 22px; border-radius: 11px; background-color: var(--bad); color: #10131a; font-size: var(--t-etiq); -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .puce-kpi { margin-left: 22px; align-items: flex-end; }
 .puce-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
@@ -378,7 +389,7 @@
 .forme { flex-direction: row; margin-top: 4px; }
 .fm { width: 30px; height: 30px; border-radius: 6px; margin-right: 5px; -unity-text-align: middle-center; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); color: #10131a; }
 .fm.v { background-color: var(--good); }
-.fm.d { background-color: var(--bad); color: #ffffff; }
+.fm.d { background-color: var(--bad); color: #10131a; }
 
 .b-grille { flex-direction: row; align-items: flex-start; margin-top: 24px; }
 .b-c1 { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
@@ -416,7 +427,8 @@
 .tag.etat-warn { background-color: rgba(255, 197, 61, 0.16); color: var(--warn); }
 .tag.etat-bad { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
 /* accessibilité (#413) : couleurs pour daltoniens, bleu ciel et orange (palette Okabe-Ito) au lieu de vert et rouge */
-.daltonien { --good: #56b4e9; --bad: #e67e22; }
+.daltonien { --good: #56b4e9; --bad: #e67e22; --victoire: #56b4e9; --defaite: #e67e22; }
+
 .daltonien .tag.etat-good { background-color: rgba(86, 180, 233, 0.16); }
 .daltonien .tag.etat-bad { background-color: rgba(230, 126, 34, 0.16); }
 .daltonien .rx-msg.bad { background-color: rgba(230, 126, 34, 0.14); }
@@ -594,7 +606,7 @@
 .cx-sem.ev { border-left-width: 3px; border-left-color: var(--blue); }
 .cx-sem.on { border-color: var(--club); background-color: rgba(255, 138, 31, 0.10); }
 .cx-sem-l { font-size: var(--t-corps); margin: 4px 0; white-space: normal; }
-.cx-pt { color: var(--blue); font-size: var(--t-legende); }
+.cx-pt { color: var(--bleu-t); font-size: var(--t-legende); }
 .cx-ml { padding: 6px 10px; }
 .club { color: var(--club); }
 
@@ -1103,7 +1115,7 @@
 .cx-sem.cx-et.lan { border-left-width: 3px; border-left-color: var(--club); background-color: rgba(255, 138, 31, 0.06); }
 .cx-sem.cx-et.passe { opacity: 0.55; }
 .cx-lan-t { color: var(--club); }
-.cx-reg-t { color: var(--blue); }
+.cx-reg-t { color: var(--bleu-t); }
 .cx-lieu { white-space: normal; margin-top: 2px; }
 .cx-vq { margin-top: 4px; align-items: flex-start; overflow: hidden; }
 .cx-vq > * { flex-shrink: 0; }
@@ -1288,7 +1300,7 @@
 .pr-post-c { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 12px; }
 .pr-post-h { flex-wrap: wrap; }
 .pr-nom { font-size: var(--t-corps); }
-.pr-certif { width: 20px; height: 20px; border-radius: 10px; margin-left: 6px; background-color: var(--blue); color: #ffffff; font-size: var(--t-etiq); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
+.pr-certif { width: 20px; height: 20px; border-radius: 10px; margin-left: 6px; background-color: #1f5fd1; color: #ffffff; font-size: var(--t-etiq); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .pr-handle { margin-left: 8px; letter-spacing: 0.5px; }
 .pr-post-r { margin-top: 4px; }
 .pr-post-r > .ecu { margin-left: 8px; }
@@ -1453,7 +1465,7 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-etape.on, .mc-etape.fait, .mc-etape.rompu { opacity: 1; }
 .mc-etape.on { padding: 3px 10px 3px 3px; border-radius: 16px; background-color: rgba(255, 138, 31, 0.14); }
 .mc-etape.rompu { padding: 3px 10px 3px 3px; border-radius: 16px; background-color: rgba(255, 77, 106, 0.14); }
-.mc-etape.rompu .mc-etape-i { background-color: var(--bad); color: #ffffff; }
+.mc-etape.rompu .mc-etape-i { background-color: var(--bad); color: #10131a; }
 .mc-etape.on .mc-etape-t { color: var(--club); }
 .mc-etape-i { width: 30px; height: 30px; border-radius: 15px; background-color: var(--s4); -unity-text-align: middle-center; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .mc-etape.on .mc-etape-i { background-color: var(--club); color: #10131a; }
