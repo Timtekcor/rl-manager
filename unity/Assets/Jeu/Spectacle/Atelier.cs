@@ -204,9 +204,10 @@ namespace Kickdrive.Spectacle
         void Cadrer(float aspect)
         {
             cam.aspect = aspect;
-            float r = boite.extents.magnitude;
-            float fovH = 2 * Mathf.Atan(Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * aspect);
-            float d = r / Mathf.Sin(Mathf.Min(cam.fieldOfView * Mathf.Deg2Rad, fovH) * .5f) * .86f;
+            // la voiture (sa longueur, vue de trois quarts ou de profil en tournant) remplit ~80 % de la largeur ; la hauteur garde de l'air
+            float tV = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), tH = tV * aspect;
+            float lg = Mathf.Max(boite.size.x, boite.size.z) * 1.05f;
+            float d = Mathf.Max(lg / .8f / (2 * tH), boite.size.y * 2.4f / (2 * tV));
             var dir = new Vector3(Mathf.Sin(38 * Mathf.Deg2Rad), .36f, Mathf.Cos(38 * Mathf.Deg2Rad) * avantSigne).normalized;
             var c = boite.center + Vector3.down * boite.extents.y * .15f;
             cam.transform.position = c + dir * d;
