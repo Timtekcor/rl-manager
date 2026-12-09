@@ -158,6 +158,8 @@ namespace Kickdrive.Ecrans
             L(h, T("u.hi.saison.n", ("s", a.S), ("a", a.Annee)).ToUpperInvariant(), "b-surtitre");
             L(h, a.ChampionNom != null ? T("u.hi.champion", ("c", a.ChampionNom)) : T("leg.champion"), "titre-2");
             if (a.Reconstruite) L(h, T("leg.reconstruite"), "tiny", "mute");
+            // P23 : carte de fin de saison à partager
+            if (a.Parcours != null) { int sa = a.S; B(h, T("partage.carte.bouton"), () => Jeu.I.Afficher(new CarteSaisonUi(sa, () => new HistoireEcran())), "btn", "g", "s").style.alignSelf = Align.FlexStart; }
             var kp = El(h, "kpis");
             if (a.Mvp != null) LotC.Kpi(kp, a.Mvp.Nom, T("circuit.tr.mvp"), a.Mvp.Club);
             if (a.Revelation != null) LotC.Kpi(kp, a.Revelation.Nom, T("circuit.tr.rev"), a.Revelation.Club);

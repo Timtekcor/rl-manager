@@ -67,6 +67,7 @@ namespace Kickdrive.Ecrans
                 if (Directory.Exists(dossierSauvegarde)) Directory.Delete(dossierSauvegarde, true);
                 Directory.CreateDirectory(dossierSauvegarde);
                 if (Arg("-langue") is string la) Langue.Choisir(la);
+                Partage.DossierForce = Path.Combine(Autopilote.Dossier, "partage-" + (Autopilote.ProfilTesteur ?? Arg("-langue") ?? "fr"));
             }
             FondArene.Reduit = PlayerPrefs.GetInt("anim-reduites", 0) == 1;
             Regie.Daltonien = PlayerPrefs.GetInt("daltonien", 0) == 1;
@@ -109,6 +110,9 @@ namespace Kickdrive.Ecrans
             var kb = Keyboard.current; var pad = Gamepad.current;
             var focus = racine?.panel?.focusController?.focusedElement as VisualElement;
             bool saisie = focus is TextField || focus?.GetFirstAncestorOfType<TextField>() != null;
+            // P23 : capture en un bouton (F12, bouton Vue de la manette) ; clip du ralenti (C, stick droit enfoncé)
+            if ((kb != null && kb.f12Key.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame)) { Partage.Capturer(); return; }
+            if (courant is MatchDirect mc && ((!saisie && kb != null && kb.cKey.wasPressedThisFrame) || (pad != null && pad.rightStickButton.wasPressedThisFrame))) { mc.Clip(); return; }
             // clavier à l'écran (manette) : X espace, Y efface, B ou Start ferme ; A sur un champ de texte l'ouvre
             if (ClavierEcran.Ouvert)
             {
@@ -140,6 +144,7 @@ namespace Kickdrive.Ecrans
                 else if (courant is CeremonieHof ch) ch.Passer();
                 else if (courant is DefisEcran de) de.Retour();
                 else if (courant is ResultatDefi rd) rd.Continuer();
+                else if (courant is CarteSaisonUi cs) cs.Retour();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
@@ -253,6 +258,8 @@ namespace Kickdrive.Ecrans
         void DemarrerCapture(string fichier)
         {
             modeCapture = true;
+            // P23 : les fichiers à partager vont à côté de la capture (jamais dans le dossier Images du joueur)
+            Partage.DossierForce = Path.GetDirectoryName(Path.GetFullPath(fichier));
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
             int etape = int.TryParse(Arg("-etape"), out var k) ? k : 1;
             if (Arg("-langue") is string l) Langue.Choisir(l);
@@ -414,6 +421,21 @@ namespace Kickdrive.Ecrans
                 var t = C.DerniersTrophees();
                 if (t != null) Afficher(new Ceremonie(t, () => new Bureau(), int.TryParse(Arg("-revelation"), out var rv) ? rv : 0));
                 else Afficher(new Bureau());
+            }
+            else if (ecran == "carte-saison")
+            {
+                // P23 : carte de fin de saison après -saisons n saisons (1 par défaut) ; -onglet portrait|paysage ; -carte : les deux PNG
+                // sont aussi écrits (1080×1350 et 1920×1080) à côté de la capture, et la capture attend qu'ils le soient
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons(1);
+                CarteSaisonUi.Format = Arg("-onglet") == "paysage" ? FormatCarte.Paysage : FormatCarte.Portrait;
+                int sc = C.DerniereSaisonCarte();
+                Afficher(new CarteSaisonUi(sc, () => new Bureau()));
+                if (Drapeau("-carte") && C.CarteDeSaison(sc) is DonneesCarte dc)
+                {
+                    CarteSaisonUi.Enregistrer(dc, FormatCarte.Portrait, FormatCarte.Paysage);
+                    captureQuand = () => !CarteSaisonUi.EnRendu && Partage.EnCours == 0;
+                }
             }
             else if (ecran == "flux")
             {
@@ -655,8 +677,12 @@ namespace Kickdrive.Ecrans
                     {
                         DiffusionTV.CaptureRalenti = false;
                         foreach (var e in vus.Skip(Math.Max(0, vus.Count - 3))) MatchDirect.Rejeu.Enqueue(e);
+                        // P23 : -clip : le clip GIF du ralenti est demandé tout seul, la capture attend qu'il soit écrit (avis à l'écran)
+                        bool clip = Drapeau("-clip"); string ecrit = null;
+                        EnregistreurClip.Auto = clip;
+                        if (clip) EnregistreurClip.Ecrit += x => ecrit = x;
                         Afficher(new MatchDirect(), false);
-                        captureQuand = () => DiffusionTV.AngleRalenti == DiffusionTV.CaptureAngle;
+                        captureQuand = clip ? () => ecrit != null : () => DiffusionTV.AngleRalenti == DiffusionTV.CaptureAngle;
                     }
                 }
             }
@@ -714,6 +740,17 @@ namespace Kickdrive.Ecrans
                 Afficher(new Reglages(() => new Bureau()));
             }
             else Afficher(new Accueil());
+            // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
+            if (Drapeau("-photo"))
+            {
+                var cq = captureQuand; bool prise = false; float des = Time.realtimeSinceStartup + 2.5f;
+                captureQuand = () =>
+                {
+                    if (cq != null ? !cq() : Time.realtimeSinceStartup < des) return false;
+                    if (!prise) { prise = true; Partage.Capturer(); return false; }
+                    return Partage.EnCours == 0 && Partage.DernierFichier != null;
+                };
+            }
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
             StartCoroutine(Capturer(fichier, attente));
         }

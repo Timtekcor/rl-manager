@@ -587,10 +587,30 @@ namespace Kickdrive.Ecrans
                 yield return Attendre(.6f);
                 yield return Capturer("ceremonie-" + (k + 2));
             }
+            yield return CarteSaisonVisite();
             yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
             if (J.Courant is Ceremonie) Erreur("B ne passe pas la cérémonie");
             else if (Ceremonie.AMontrer(J.C) != null) Erreur("cérémonie passée mais pas marquée comme vue");
             else Ecrire($"cérémonie : {n} trophées, B l'a passée → {Ecran}");
+        }
+
+        /// <summary>P23 : depuis la cérémonie, la carte de fin de saison : aperçu, enregistrement du PNG (dossier de l'autopilote), B revient.</summary>
+        IEnumerator CarteSaisonVisite()
+        {
+            var bc = Boutons().FirstOrDefault(x => x.text == T("partage.carte.bouton"));
+            if (bc == null) { Erreur("cérémonie : pas de bouton « " + T("partage.carte.bouton") + " »"); yield break; }
+            yield return Cliquer(bc, "Cérémonie · " + T("partage.carte.bouton"), Voie.Clavier);
+            if (!(J.Courant is CarteSaisonUi)) { Erreur("la carte de fin de saison ne s'ouvre pas"); yield break; }
+            yield return Attendre(.6f);
+            yield return Capturer("carte-saison");
+            string avant = Partage.DernierFichier;
+            yield return Cliquer(Go(), "Carte · " + T("partage.carte.enregistrer", ("f", "")), Voie.Manette);
+            for (int g = 0; g < 100 && (CarteSaisonUi.EnRendu || Partage.EnCours > 0 || Partage.DernierFichier == avant); g++) yield return Attendre(.1f);
+            if (Partage.DernierFichier == avant || !System.IO.File.Exists(Partage.DernierFichier)) Erreur("la carte de fin de saison n'a pas été enregistrée");
+            else Ecrire("carte de fin de saison enregistrée : " + System.IO.Path.GetFileName(Partage.DernierFichier));
+            Partage.Fermer();
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
+            if (!(J.Courant is Ceremonie)) Erreur("B ne ramène pas de la carte à la cérémonie");
         }
 
         /// <summary>P14 en fin de saison : Palmarès (revoir la cérémonie jusqu'au champion, retour au Palmarès), Top 10, Calendrier.</summary>

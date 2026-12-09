@@ -208,6 +208,11 @@ namespace Kickdrive.Ecrans
                 }
             });
             Ligne(cs, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); j.Afficher(this, false); }));
+            // P23 : images et clips à partager (fichiers locaux seulement)
+            var cp = El(ec, "carte", "opt-c"); cp.style.marginTop = 14;
+            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", Partage.Dossier)), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s"));
+            Ligne(cp, T("partage.opt.capture"), T("partage.opt.capture.d"), g => B(g, T("partage.capture.bouton"), () => { Fermer(); Partage.Capturer(); }, "btn", "g", "s"));
+            Ligne(cp, T("partage.opt.png"), T("partage.opt.png.d"), g => Interrupteur(g, Partage.ClipPng, v => { Partage.ClipPng = v; j.Afficher(this, false); }));
         }
 
         static void Ligne(VisualElement c, string t, string d, Action<VisualElement> droite)

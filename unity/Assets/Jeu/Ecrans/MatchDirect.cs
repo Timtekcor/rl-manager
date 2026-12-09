@@ -47,6 +47,9 @@ namespace Kickdrive.Ecrans
         static bool vue3D = true;
         static string camVue = "tv"; static int camVoiture = -1;
         readonly Lecture lec = new Lecture();
+        /// <summary>P23 : clip GIF du ralenti (ClipBut.cs) et son bouton, visible pendant le ralenti et un moment après.</summary>
+        EnregistreurClip clip;
+        Button clipBtn;
         /// <summary>Pour les captures : vue 3D ou de haut, caméra de diffusion ou derrière la voiture k.</summary>
         public static void Choisir(bool en3D, string vue, int k) { vue3D = en3D; camVue = vue; camVoiture = k; }
         Terrain2D terrain;
@@ -125,6 +128,9 @@ namespace Kickdrive.Ecrans
             // ralenti des buts (U4c) : bandeau et souffle au début et à la fin
             var ral = El(scene, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
             var voile = El(scene, "md-voile"); voile.pickingMode = PickingMode.Ignore;
+            clip = new EnregistreurClip(lec);
+            clipBtn = B(scene, T("partage.clip.bouton"), Clip, "btn", "s", "md-clip"); clipBtn.style.display = DisplayStyle.None;
+            scene.RegisterCallback<DetachFromPanelEvent>(_ => clip?.Liberer());
             lec.RalentiChange += on =>
             {
                 ral.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -155,6 +161,13 @@ namespace Kickdrive.Ecrans
         }
 
         void Quitter() { Jeu.I.Afficher(new Competition()); }
+
+        /// <summary>P23 : « Clip » (bouton, C, stick droit enfoncé) : GIF du ralenti en cours ou du dernier.</summary>
+        public void Clip()
+        {
+            if (clip == null) return;
+            if (!clip.Demander(Time.unscaledTime)) Jeu.I.Toast(T("partage.clip.aucun"));
+        }
 
         /* ---------- avant le match ---------- */
         void Avant(SerieDirecte d)
@@ -258,6 +271,7 @@ namespace Kickdrive.Ecrans
             Sp(ctl);
             finir = B(ctl, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(ctl, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
+            B(ctl, T("partage.capture.bouton"), Partage.Capturer, "btn", "g", "s").style.marginLeft = 8;
             consJ = El(cote, "col"); ConsJoueurs(d);
             Regie.Titre(cote, T("u.md.direct")).style.marginTop = 18;
             feed = El(cote, "col", "md-feed");
@@ -326,6 +340,8 @@ namespace Kickdrive.Ecrans
             float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
             lec.AvecRalenti = vitesse < 4;
             lec.Tick(dtl, now);
+            clip?.Tick(now);
+            if (clipBtn != null) { bool v = clip.Disponible(now); if (v != (clipBtn.style.display == DisplayStyle.Flex)) clipBtn.style.display = v ? DisplayStyle.Flex : DisplayStyle.None; }
             Ambiance();
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
