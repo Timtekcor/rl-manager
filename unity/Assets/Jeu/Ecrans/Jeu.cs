@@ -832,6 +832,12 @@ namespace Kickdrive.Ecrans
                 if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
                 Afficher(new Reglages(() => new Bureau()));
             }
+            else if (ecran == "accueil" && Drapeau("-carriere"))
+            {
+                // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                Afficher(new Accueil());
+            }
             else Afficher(new Accueil());
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
             if (Drapeau("-photo"))
