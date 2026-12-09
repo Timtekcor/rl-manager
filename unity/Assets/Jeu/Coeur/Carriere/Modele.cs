@@ -192,6 +192,8 @@ namespace Kickdrive.Coeur.Carriere
         public EtatMercato Merc;
         /// <summary>Presse et fil Flux (P12) : posts, articles, rumeurs, conférences, rivalités, fans ; null tant que la carrière n'en a pas eu besoin.</summary>
         public EtatPresse Presse;
+        /// <summary>Histoire et légendes (P21) : records, carnets, Hall of Fame, archives ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public EtatLegendes Leg;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>

@@ -92,6 +92,7 @@ namespace Kickdrive.Coeur.Carriere
                     foreach (var pid in t.Starters) Pl(pid).Car.T++;
                 }
             }
+            LegendesTournoi(br, type, pls); // P21 : séries, Majors et Mondiaux, plus jeune vainqueur
             return pls;
         }
 

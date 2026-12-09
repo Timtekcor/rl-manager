@@ -49,6 +49,7 @@ namespace Kickdrive.Coeur.Carriere
                 ApresSerie = ApresSerie,
             };
             EcouteursMercato.Add(new PresseMercato(this)); // P12 ↔ P13 : la presse publie rumeurs et transferts du mercato
+            EcouteursMercato.Add(new LegendesMercato(this)); // P21 : records de transfert
         }
 
         /* ---------- données (js/carriere/donnees.js) ---------- */

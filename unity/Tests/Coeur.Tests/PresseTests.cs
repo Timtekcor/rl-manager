@@ -202,7 +202,7 @@ namespace Kickdrive.Coeur.Tests
             // pour un même type, une variante n'est jamais reprise dans les n − 2 utilisations suivantes
             foreach (var grp in posts.GroupBy(p => p.Type))
             {
-                var l = grp.Select(p => p.Cle).ToList(); int n = Carriere.Carriere.VARIANTES_POST[grp.Key];
+                var l = grp.Select(p => p.Cle).ToList(); int n = grp.Key.StartsWith("leg.") ? Carriere.Carriere.VariantesPostLeg(grp.Key) : Carriere.Carriere.VARIANTES_POST[grp.Key];
                 for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < Math.Min(l.Count, i + n - 1); j++) Assert.That(l[j], Is.Not.EqualTo(l[i]), $"{grp.Key} reprise trop tôt");
             }
             // tout s'affiche dans les deux langues

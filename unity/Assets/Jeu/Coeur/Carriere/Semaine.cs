@@ -206,6 +206,7 @@ namespace Kickdrive.Coeur.Carriere
         void NewSeason()
         {
             CircuitFinSaison();
+            LegendesFinSaison(); // P21 : carnets, records, archive de la saison
             var u = U(); var sb = S.Sb; var o = S.Board.Obj;
             bool ok = ObjAtteint(o, sb); var bilan = ObjBilan(o, sb);
             var B = BilanSaisonDebut(ok, bilan);
@@ -240,6 +241,7 @@ namespace Kickdrive.Coeur.Carriere
                 bool ret = (p.Age >= 28 && H.Rnd() < .22 * (p.Age - 27)) || (Ovr(p) < 40 && p.Age > 22 && H.Rnd() < .35);
                 if (ret)
                 {
+                    LegendeRetraite(p); // P21
                     if (p.Team == S.User) NewsAdd($"{p.Nom} prend sa retraite", $"À {p.Age} ans, {p.Nom} arrête la compétition pour se consacrer au stream.");
                     Release(p); S.Players.Retirer(p.Id); S.Know.Retirer(p.Id); continue;
                 }
@@ -253,6 +255,7 @@ namespace Kickdrive.Coeur.Carriere
             }
             S.Watch = S.Watch.Where(id => S.Players.Contient(id)).ToList();
             VestiaireNettoyer();
+            LegendesNouvelleSaison(); // P21 : Hall of Fame, maillots retirés, anciens devenus staff
             foreach (var reg in REG) { int n = (int)RoundJs(reg.Teams * .9); for (int i = 0; i < n; i++) { var p = GenPlayer(reg.Cle, H.Rnd() * .75 + .1, H.Ri(15, 17)); p.Pop = PopOf(p); } }
             foreach (var t in S.Teams.Valeurs()) if (t.Id != S.User) FillAI(t);
             {
@@ -300,6 +303,7 @@ namespace Kickdrive.Coeur.Carriere
             else if (!S.Fired) { if (S.Week == MI_SAISON) BilanProprio(); ContratAuto(); }
             var info = Wk(S.Week); if (info.Ev != null) StartEvent(info);
             PresseSemaine();
+            LegendesSemaine(); // P21 : records en direct
             Sauver();
             return true;
         }

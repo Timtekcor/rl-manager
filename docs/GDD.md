@@ -81,6 +81,7 @@ Le match où vos décisions se voient (pilier 3). Code : `unity/Assets/Jeu/Coeur
 ## 7. Staff
 
 - 5 postes (`STAFFR`) : entraîneur principal, entraîneur assistant, analyste, psychologue, recruteur(s). Chacun a un niveau et un salaire.
+- Jeu Unity (P21) : des joueurs retraités arrivent sur le marché du staff, avec un rôle et un niveau tirés de leur carrière (§ 21).
 - Effets : l'entraîneur joue sur le match et la progression, l'analyste et les recruteurs sur la connaissance des joueurs, le psychologue sur le moral.
 - État : **Solide**.
 
@@ -370,3 +371,38 @@ Les rumeurs sont celles du mercato (§ 8), seule source : la presse ne garde plu
 Série de 4 victoires ou plus, exploit (adversaire de 4 points de note de plus, en LAN ou en finale), retour d'un remplaçant (2 semaines de banc ou plus, puis homme du match ou 3 buts), jeune de 19 ans ou moins qui explose (5 buts + passes ou 2 MVP de manche dans une série), crise (4 défaites sur les 5 dernières séries, au plus une fois en 6 semaines), titre, finale perdue, rivalité née, conférence (selon le ton), trophée P14 d'un joueur du club. **À la une** (aussi dans la boîte) : titres et finales de LAN, exploits et jeunes en LAN, crise, rivalité née, trophées ; environ 3 à 6 messages par saison.
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Presse/Flux, fenêtre de conférence, articles au Bureau).
+
+## 21. Histoire et légendes (P21, #427, jeu Unity)
+
+Le monde se souvient : records, Hall of Fame, retraites, anciens joueurs devenus staff, archives de chaque saison. Code : `unity/Assets/Jeu/Coeur/Carriere/Legendes.cs` et `Archives.cs` (état `Partie.Leg`, clé `leg` de la sauvegarde). Hasard dérivé (graine de la partie, sujet), jamais le hasard principal : la simulation du monde ne change pas.
+
+### Records (25, en direct)
+
+- **Joueurs** : buts, passes, arrêts, MVP de manche en une saison ; buts et titres en carrière ; trophées de MVP de la saison ; plus jeune vainqueur d'un Major ou du Mondial ; meilleure note jamais atteinte.
+- **Monde** : plus longue série de victoires (séries consécutives, tous formats), titres de champion du monde (club), transfert le plus cher (journal du mercato, prolongations exclues), plus grosse affluence d'une LAN, points du circuit en une saison.
+- **Votre club** : buts d'un joueur en une saison, série de victoires, titres en une saison, points du circuit, achat record, vente record.
+- **Vous (manager)** : titres, Mondiaux, plus longue série, séries gagnées, trophées de meilleur manager.
+- Vérifiés chaque semaine, à la fin de chaque tournoi et à chaque transfert. Un record qui tombe garde l'ancien (valeur, détenteur) et compte ses chutes. La première saison suivie installe les records sans bruit ; ensuite, un record battu par un nouveau détenteur fait un post Flux d'un média (un post de fan pour un record du club), et un article à la une s'il appartient au club du joueur. Une fois par détenteur et par saison.
+
+### Note de carrière (sur 100, à la retraite)
+
+- Titres (35 au plus) : Mondial 10, Major 5, autre titre 0,5 (12 au plus). Trophées (25) : MVP de la saison 10, révélation 3, équipe-type 4, top 10 mondial 1,5 par saison, +2 pour une 1re place mondiale (+1 pour le podium). Longévité (15) : 2,5 par saison au-delà de 6. Stats (10) : 1 par 200 manches (6 au plus) + production par manche (buts + 0,75 passe + 0,6 arrêt) au-delà de 1,5 (4 au plus). Niveau (15) : 0,75 par point de note maximale au-delà de 78.
+- Le carnet de carrière de chaque joueur actif suit ses saisons, passes, arrêts, MVP, note maximale, Majors et Mondiaux, et ses saisons, manches, buts et titres avec le club du joueur. Les joueurs du monde de départ (et d'une vieille sauvegarde) reçoivent des saisons estimées avant le suivi (âge − 19).
+
+### Retraites, Hall of Fame, légendes du club
+
+- **Retraite marquante** (note ≥ 24, ou joueur passé par le club du joueur) : gardée (40 au plus hors Hall of Fame) avec une citation d'adieu selon le caractère (P11 : gagneur, star, leader, fidèle, mercenaire, tête brûlée, pro, discret ; 3 variantes). Les 3 plus grandes de la saison arrivent en actu du monde ; elles font un post d'un média et le post d'adieu du joueur ; un joueur du club reçoit un article d'hommage à la une.
+- **Hall of Fame** : note ≥ 50, 4 intronisés par saison au plus (les meilleures notes). Annonce dans la boîte (« Hall of Fame : la promotion {année} »), un post par intronisé, un article à la une pour un ancien du club. Cérémonie à l'écran (`CeremonieHallOfFame()`), vue une fois par saison. Sur 10 saisons simulées : peu ou rien les 3 premières saisons, puis 0 à 4 par saison (11 à 13 au total).
+- **Légende du club** (maillot retiré) : au moins 3 saisons au club du joueur, et un titre avec lui, 90 manches ou le Hall of Fame. Numéro tiré du joueur (1 à 99, unique dans le club), message et post des fans.
+
+### Anciens joueurs devenus staff
+
+- À la retraite, 40 ans au plus, note ≥ 20 (ou 2 saisons au club du joueur) : chance 30 % (+30 % Hall of Fame, +25 % ancien du club, +10 % leader), 3 au plus par saison.
+- Rôle selon ce qui le distinguait : entraîneur principal (leadership, titres), analyste (lecture, rotation, adaptation, défense), entraîneur assistant (mécaniques), recruteur dans sa région (lecture, professionnalisme). Niveau 5 à 18 : 4 + (moyenne des attributs − 10) × 0,5 + note / 12 ± 1 ; salaire comme le reste du staff. Il arrive libre sur le marché du staff (Club › Encadrement) ; message dans la boîte s'il a joué pour le club, sinon actu du monde. 8 anciens joueurs libres au plus : les plus anciens repartent.
+
+### Archives de chaque saison
+
+- Écrites au début de la nouvelle saison : champion du monde, Majors et Mondial (vainqueur, finaliste, ville, public), MVP, révélation, meilleur manager, 5 meilleurs joueurs, classement final du circuit de la région du joueur (8 premiers et le club), 3 plus gros transferts, records de la saison, intronisés et retraites ; votre parcours (club, rang, points, séries gagnées et perdues, objectif et s'il est atteint, résultats des tournois, meilleur buteur, meilleur manager).
+- Environ 1,7 ko par saison, 60 saisons au plus ; la clé `leg` pèse environ 50 ko après 10 saisons (6 % de la sauvegarde). Une sauvegarde d'avant P21 reconstruit ses archives depuis l'historique du club, le palmarès du circuit et le journal du mercato (marquées « reconstruites »), et ses records (titres du manager, trophées de MVP, titres mondiaux, transfert record, records du moment).
+
+- État : **Nouveau** (cœur et tests ; écrans à brancher : Histoire avec Records, Hall of Fame, Archives, cérémonie d'intronisation, hommages).
