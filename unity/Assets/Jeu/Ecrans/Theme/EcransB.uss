@@ -567,3 +567,12 @@
 .eb-rx-nomc { overflow: hidden; align-items: center; padding: 0 4px; }
 .rx-ap .eb-kpi-verrou .ds-kpi-note { white-space: nowrap; }
 .rx-ap .eb-kpi-verrou .eb-verrou { margin: 2px 0 0 0; }
+
+/* Négociation : fil du club avec 12 px d'air en haut et un ascenseur à 8 px de la bulle ; repères plus serrés (le fil garde
+   la hauteur d'un message entier) */
+.mc-dial { min-height: 124px; }
+.mc-dial > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-top: 12px; padding-right: 8px; }
+.mc-dial .unity-scroller--vertical { margin-left: 8px; }
+.eb-mc-rep { padding: 10px 14px; margin-top: 10px; }
+.eb-mc-rep-l { min-height: 26px; }
+.eb-mc-rep > .mc-apres { margin-top: 8px; }
