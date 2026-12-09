@@ -4099,7 +4099,7 @@
   "u.ec.cx.favoris": "Favoris de la région",
   "u.ec.cx.rep": "Rangés par réputation tant qu'aucun point n'est marqué.",
   "u.ec.cx.rep.long": "Aucun point marqué : les clubs sont rangés par réputation, sans rang, jusqu'à la première épreuve.",
-  "u.ec.cx.forme0": "Vos cinq prochains résultats s'afficheront ici.",
+  "u.ec.cx.forme0": "Après le premier match",
   "u.ec.in.abord": "{n} {n|chantier possible|chantiers possibles} avec ce budget",
   "u.ec.in.manque": "il manque {c} pour le chantier le moins cher",
   "u.ec.in.tout": "Toutes les installations sont au maximum.",
@@ -4133,5 +4133,6 @@
   "u.ec.fin.finsaison": "Fin de saison",
   "u.ec.fin.dans": "prévu dans {n} {n|semaine|semaines}",
   "u.ec.fin.derniere": "dernière semaine de la saison",
-  "u.ec.fin.finsaison.d": "Solde prévu à la fin de la saison au rythme actuel ({v} par semaine), hors gains de tournoi et transferts."
+  "u.ec.fin.finsaison.d": "Solde prévu à la fin de la saison au rythme actuel ({v} par semaine), hors gains de tournoi et transferts.",
+  "u.ec.cx.rangrep": "Rang à la réputation (avant les premiers points)"
 }

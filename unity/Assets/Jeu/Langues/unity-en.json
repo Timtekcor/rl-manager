@@ -4099,7 +4099,7 @@
   "u.ec.cx.favoris": "Region favourites",
   "u.ec.cx.rep": "Ranked by reputation until points are scored.",
   "u.ec.cx.rep.long": "No points yet: clubs are listed by reputation, without a rank, until the first event.",
-  "u.ec.cx.forme0": "Your next five results will show here.",
+  "u.ec.cx.forme0": "After the first match",
   "u.ec.in.abord": "{n} {n|project|projects} affordable with this budget",
   "u.ec.in.manque": "{c} short of the cheapest project",
   "u.ec.in.tout": "Every facility is maxed out.",
@@ -4133,5 +4133,6 @@
   "u.ec.fin.finsaison": "Season end",
   "u.ec.fin.dans": "forecast in {n} {n|week|weeks}",
   "u.ec.fin.derniere": "last week of the season",
-  "u.ec.fin.finsaison.d": "Forecast balance at the end of the season at the current pace ({v} per week), excluding tournament prizes and transfers."
+  "u.ec.fin.finsaison.d": "Forecast balance at the end of the season at the current pace ({v} per week), excluding tournament prizes and transfers.",
+  "u.ec.cx.rangrep": "Rank by reputation (before the first points)"
 }

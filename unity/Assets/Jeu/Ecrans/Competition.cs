@@ -171,15 +171,18 @@ namespace Kickdrive.Ecrans
                 var fav = ls.OrderByDescending(x => C.Team(x.Equipe)?.Rep ?? 0).ToList();
                 vus = fav.Take(5).ToList();
                 if (moi != null && !vus.Contains(moi)) vus.Add(moi);
+                // passe 7 : rang de réputation (plus de tirets) et barre de réputation à côté de la note, pour lui donner un repère
+                double repMax = Math.Max(1, fav.Count > 0 ? (C.Team(fav[0].Equipe)?.Rep ?? 1) : 1);
                 foreach (var x in vus)
                 {
                     var tm = C.Team(x.Equipe);
                     var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
-                    L(l, "–", "gras", "cx-mcl-r", "mute");
+                    L(l, (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangrep");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
                     var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
                     if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
-                    var rp = L(l, Composants.Tab(Math.Round(tm?.Rep ?? 0).ToString()), "t-num", "cx-mcl-v"); rp.tooltip = T("sai.reputation");
+                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent((float)(100 * (tm?.Rep ?? 0) / repMax));
+                    var rp = L(l, Math.Round(tm?.Rep ?? 0).ToString(), "t-num", "cx-mcl-v"); rp.tooltip = T("sai.reputation");
                 }
                 L(c, T("u.ec.cx.rep"), "t-legende").style.marginTop = 6;
                 return;

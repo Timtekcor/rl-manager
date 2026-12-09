@@ -299,3 +299,6 @@
 /* stats clés sous le score */
 .ec-pq-stats { align-self: center; width: 52%; min-width: 420px; margin-top: 12px; }
 .ec-pq-stats .ds-cmp-l { width: 140px; }
+
+/* ---------- Compétition (passe 7) ---------- */
+.cx-mcl > .ec-cx-rep { flex-grow: 0; flex-shrink: 0; width: 120px; margin: 0 12px; }
