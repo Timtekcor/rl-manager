@@ -309,8 +309,27 @@ namespace Kickdrive.Ecrans
             v.AddToClassList("fen-droite"); v.AddToClassList("eb-tiroir");
             box.AddToClassList("eb-tiroir-box");
             v.RegisterCallback<GeometryChangedEvent>(_ => SousNav(v));
+            // jury 10 (transversal 3) : ombre portée de 24 px à 40 % sur le bord gauche du tiroir (UI Toolkit n'a pas de box-shadow :
+            // un dégradé dessiné, frère de la boîte, recalé sur elle à chaque changement de géométrie)
+            var ombre = new VisualElement { pickingMode = PickingMode.Ignore };
+            ombre.AddToClassList("eb-tiroir-ombre");
+            ombre.style.position = Position.Absolute; ombre.style.width = OMBRE;
+            ombre.generateVisualContent += m =>
+            {
+                var r = ombre.contentRect; if (r.width <= 0 || r.height <= 0) return;
+                Dessin.Degrade(m, r, Color.clear, new Color(0, 0, 0, .40f), new Color(0, 0, 0, .40f), Color.clear);
+            };
+            v.Insert(0, ombre);
+            box.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                var l = box.layout; if (float.IsNaN(l.x) || l.height <= 0) return;
+                ombre.style.left = l.x - OMBRE; ombre.style.top = l.y; ombre.style.height = l.height;
+                ombre.MarkDirtyRepaint();
+            });
             box.schedule.Execute(() => FonduDefilement.Poser(box)).StartingIn(0);
         }
+
+        const float OMBRE = 24;
 
         static void SousNav(VisualElement v)
         {

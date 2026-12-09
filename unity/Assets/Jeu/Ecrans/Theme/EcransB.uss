@@ -536,3 +536,6 @@
 .eb-compact .eb-attr-regle { display: none; }
 /* Garage · liste : Amélioration souple (la place restante se partage avec Joueur), contenu collé à gauche */
 .eb-gl-upg { flex-direction: row; align-items: center; justify-content: flex-start; }
+/* Fiche joueur : mots-clés du caractère sous le titre ; tiroir : ombre portée (Eb.Tiroir) */
+.eb-fi-tags { margin: 4px 0 6px 0; }
+.eb-tiroir-ombre { position: absolute; width: 24px; }
