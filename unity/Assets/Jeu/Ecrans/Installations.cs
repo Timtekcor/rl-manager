@@ -126,12 +126,14 @@ namespace Kickdrive.Ecrans
             L(jg, T("u.ec.in.niv", ("n", l), ("m", Carriere.INST_MAX)), "t-legende").style.marginLeft = 10;
             jg.tooltip = T("ins.niveaude", ("n", l), ("m", Carriere.INST_MAX));
             if (reco == it.K) L(tete, T("u.ec.in.reco").ToUpperInvariant(), "tag", "on", "ec-in-reco");
-            L(c, T("u.ins." + it.K + ".d"), "t-legende").style.marginBottom = 12;
-            var eff = El(c, "ligne", "in-eff");
+            L(c, T("u.ins." + it.K + ".d"), "t-legende", "ec-in-d");
+            // passe 11 (jury 10, transversal 1 : « Studio et Académie coupés sous le pli ») : carte plus basse, effets et bouton sur
+            // UNE ligne (l'entretien sous le bouton) : les quatre bâtiments tiennent en 900 px
+            var eff = El(c, "ligne", "in-eff", "ec-in-eff");
             var a = El(eff, "in-e"); L(a, T("ins.auj"), "tiny"); L(a, Effet(it.K, l), "gras");
             // passe 7 : flèche entre aujourd'hui et le niveau suivant, gain en vert avec sa forme (▲)
             if (!max) { L(eff, "→", "ec-in-fleche"); var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, "▲ " + Effet(it.K, l + 1), "gras", "good"); }
-            var bas = El(c, "ligne"); bas.style.marginTop = 14; bas.style.alignItems = Align.Center;
+            var bas = El(eff, "col", "ec-in-act");
             if (max) L(bas, T("ins.max"), "tag", "etat-good");
             else
             {
@@ -143,7 +145,6 @@ namespace Kickdrive.Ecrans
                 if (ok && reco != null && reco != it.K) bt.tooltip = T("u.ec.in.pasreco", ("n", T("u.ins." + reco + ".n")));
                 else if (ok && reco == it.K) bt.tooltip = T("u.ec.in.reco.d");
             }
-            Sp(bas);
             L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");
         }
 

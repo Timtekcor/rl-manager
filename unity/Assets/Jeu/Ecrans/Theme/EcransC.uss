@@ -542,3 +542,19 @@
 .ec-com-tend { align-items: center; margin: 0 0 4px 0; }
 .ec-com-tend-t { margin: 0 0 0 8px; color: var(--mute); }
 .lc-offre-sp .ec-com-cat { margin: 2px 0 0 0; }
+
+/* ---------- passe 11 (jury 10, n° 72 et transversal 1) : Finances, opérations à côté de la courbe, bilan de saison dessous ---------- */
+.ec-fin-ops > .tr-ligne > .t-num { min-width: 96px; -unity-text-align: middle-right; }
+.ec-fin-ops-n { margin: 6px 0 0 0; }
+.ec-fin-sai { flex-grow: 1; min-width: 0; }
+
+/* ---------- passe 11 (jury 10, transversal 1) : Installations, cartes basses (les quatre bâtiments au-dessus du pli) ---------- */
+.ec-in-kpis { margin: 0 0 12px 0; }
+.in-grille > .in-c { padding-top: 14px; padding-bottom: 14px; margin-bottom: 12px; }
+.ec-in-tete { margin-bottom: 6px; }
+.ec-in-d { margin: 0 0 8px 0; white-space: normal; }
+.ec-in-eff { align-items: center; }
+.ec-in-eff > .in-e { min-width: 0; padding: 8px 10px; }
+.ec-in-act { flex-shrink: 0; width: 38%; margin-left: 10px; align-items: stretch; }
+.ec-in-act > .ec-in-bt { margin: 0; }
+.ec-in-act > .ec-in-ent { margin: 4px 0 0 0; -unity-text-align: upper-center; }

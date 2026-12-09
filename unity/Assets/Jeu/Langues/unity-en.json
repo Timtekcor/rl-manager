@@ -4353,6 +4353,8 @@
   "u.ec.cx.fav.l": "regional favourite",
   "u.ec.com.tend": "{v} fans over {n} weeks",
   "u.ec.com.plibres": "{n} {n|free slot|free slots}",
+  "u.ec.fin.resmens": "Monthly result, streams included",
+  "u.ec.fin.ops.n": "… and {n} older {n|transaction|transactions}",
   "u.ec.est.non": "Not yet scouted by your recruiters",
   "u.ec.est.non.d": "The rating shown is the team’s public rating, the same on every screen. Your scouts have not watched this team yet: their own estimate will come after a match against it or a report.",
   "u.ec.est.d": "Your scouts’ estimate, based on what they have seen of the starters. The rating shown is the team’s public rating, the same on every screen.",

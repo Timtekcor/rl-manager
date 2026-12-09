@@ -38,7 +38,7 @@ namespace Kickdrive.Ecrans
             var tete = El(ec, "ligne-haut", "ec-fin-tete");
             // héros : le solde mensuel
             var h = El(tete, "carte", "col", "ec-fin-heros");
-            L(h, T("fin.k.mensuel").ToUpperInvariant(), "t-surtitre");
+            L(h, T("u.ec.fin.resmens").ToUpperInvariant(), "t-surtitre"); // passe 11 (jury 10, n° 72) : plus deux cartes « Solde » côte à côte
             var cv = new Compteur("fin-mens", mens, x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))));
             cv.AddToClassList("t-affiche"); cv.AddToClassList(mens >= 0 ? "good" : "bad"); h.Add(cv);
             var hl = El(h, "ligne", "ec-fin-heros-ctx");
@@ -94,19 +94,21 @@ namespace Kickdrive.Ecrans
             var lg = El(ev, "ligne", "ec-courbe-lg");
             El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
             El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
-            SaisonCarte(El(l1, "carte", "fn-demi"), S);
-
-            var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
-            var ops = El(l2, "carte", "ec-fin-ops");
+            // passe 11 (jury 10, transversal 1) : « Dernières opérations » était entièrement sous le pli : elles passent à côté de la
+            // courbe (les six dernières), le bilan de la saison dessous
+            var ops = El(l1, "carte", "fn-demi", "ec-fin-ops");
             Composants.Section(ops, T("fin.ops"));
             if (S.Fin.Log.Count == 0) Composants.EtatVide(ops, "vide", T("fin.ops.vide.d"));
-            foreach (var x in S.Fin.Log.Take(10))
+            var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
+            SaisonCarte(El(l2, "carte", "ec-fin-sai"), S);
+            foreach (var x in S.Fin.Log.Take(6))
             {
                 var l = El(ops, "tr-ligne");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
                 var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
                 L(l, Composants.Tab(Signe(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good").tooltip = (x.Amt < 0 ? "−" : "+") + Math.Abs(Math.Round(x.Amt)).ToString("N0") + " €";
             }
+            if (S.Fin.Log.Count > 6) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - 6)), "t-legende", "mute", "ec-fin-ops-n");
             Regie.Cascade(racine);
             return racine;
         }
