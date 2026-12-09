@@ -163,20 +163,21 @@ namespace Kickdrive.Spectacle
 
             // tribunes derrière les buts et petite tribune proche (12 et 7 rangs)
             const float A = 70, B = 49, Rc = 12;
-            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>();
+            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             foreach (float s in new[] { -1f, 1f })
             {
                 P.Clear(); N.Clear();
                 AjoutLigne(P, N, new Vector2(s * A, -(B - Rc)), new Vector2(s * A, 36), new Vector2(s, 0));
-                Gradin(gradins, bande, P, N, 0, 0, 2.6f, 12, .9f, .55f, true, sieges, .72f);
+                Gradin(gradins, bande, P, N, 0, 0, 2.6f, 12, .9f, .55f, true, sieges, .72f, null, hab);
             }
             P.Clear(); N.Clear();
             AjoutArc(P, N, new Vector2(-(A - Rc), -(B - Rc)), Rc, 180, 270, 8);
             AjoutLigne(P, N, new Vector2(-(A - Rc), -B), new Vector2(A - Rc, -B), new Vector2(0, -1));
             AjoutArc(P, N, new Vector2(A - Rc, -(B - Rc)), Rc, 270, 360, 8);
-            Gradin(gradins, bande, P, N, 0, 0, 2.6f, 7, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 2.6f, 7, .9f, .55f, true, sieges, .72f, null, hab);
             Piece("Gradins", T, gradins, Mat(Color.white, .35f, 0, null, TextureSieges(new Color(.09f, .07f, .12f), new Color(.05f, .045f, .06f), .5f)));
+            hab.Poser(this, T, new Color(.12f, .09f, .17f), new Color(.07f, .065f, .085f));
             Piece("Bandeaux", T, bande, ledMat);
 
             // boîte noire : murs, plafond, sol de scène
@@ -331,13 +332,14 @@ namespace Kickdrive.Spectacle
 
             // tribunes basses : un « U » (16 rangs) et la tribune proche (8 rangs)
             const float A = 70, B = 49, Rc = 16;
-            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>();
+            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             AjoutU(P, N, A, B, Rc);
-            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 16, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 16, .9f, .55f, true, sieges, .72f, null, hab);
             P.Clear(); N.Clear(); AjoutProche(P, N, A, B, Rc);
-            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 8, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 8, .9f, .55f, true, sieges, .72f, null, hab);
             Piece("Gradins", T, gradins, Mat(Color.white, .25f, 0, null, TextureSieges(new Color(.78f, .42f, .26f), new Color(.55f, .5f, .46f), .55f)));
+            hab.Poser(this, T, new Color(.7f, .36f, .22f), new Color(.5f, .46f, .42f));
             Piece("Bandeaux", T, bande, ledMat);
 
             // mâts d'éclairage aux quatre coins, rampes allumées ; tableau d'affichage sur pied derrière le coin droit
@@ -409,19 +411,20 @@ namespace Kickdrive.Spectacle
 
             // deux anneaux : le bas (20 rangs) tout autour, le haut (18 rangs) en « U » ; un toit au-dessus
             const float A = 70, B = 49, Rc = 18;
-            var bas = new Lot(); var haut = new Lot(); var bande = new Lot(); var ruban = new Lot(); var sieges = new List<Siege>();
+            var bas = new Lot(); var haut = new Lot(); var bande = new Lot(); var ruban = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             AjoutU(P, N, A, B, Rc);
             // anneau du haut d'abord : ses spectateurs sont derrière ceux du bas (ordre de dessin)
-            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(Mathf.Abs(p.x) - 44) < 20);
-            Gradin(bas, bande, P, N, 0, 0, 3.4f, 20, .85f, .5f, true, sieges, .72f);
+            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(Mathf.Abs(p.x) - 44) < 20, hab);
+            Gradin(bas, bande, P, N, 0, 0, 3.4f, 20, .85f, .5f, true, sieges, .72f, null, hab);
             var toit = new Lot(); var couronne = new Lot();
             Toit(toit, couronne, P, N, 29, 46, 33.5f, 41f);
             P.Clear(); N.Clear(); AjoutProche(P, N, A, B, Rc);
-            Gradin(bas, bande, P, N, 0, 0, 3.4f, 16, .85f, .5f, true, sieges, .72f);
+            Gradin(bas, bande, P, N, 0, 0, 3.4f, 16, .85f, .5f, true, sieges, .72f, null, hab);
             var siegeMat = Mat(Color.white, .3f, 0, null, TextureSieges(new Color(.12f, .16f, .3f), new Color(.07f, .08f, .11f), .62f));
             Piece("Anneau bas", T, bas, siegeMat);
             Piece("Anneau haut", T, haut, siegeMat);
+            hab.Poser(this, T, new Color(.14f, .19f, .36f), new Color(.08f, .09f, .12f));
             Piece("Bandeaux", T, bande, ledMat);
             d.Ruban = Mat(Color.black, .5f, 0, new Color(.5f, .7f, 1.6f), TextureRuban());
             d.Ruban.SetTexture("_EmissionMap", d.Ruban.GetTexture("_BaseMap"));
@@ -617,8 +620,6 @@ namespace Kickdrive.Spectacle
 
         /* ---------- tribunes : contour et gradins ---------- */
 
-        struct Siege { public Vector3 Pos; public float Angle; public int Rang; }
-
         static void Ajout(List<Vector2> P, List<Vector2> N, Vector2 p, Vector2 n)
         {
             if (P.Count > 0 && (P[P.Count - 1] - p).sqrMagnitude < 1e-4f) { N[N.Count - 1] = (N[N.Count - 1] + n).normalized; return; }
@@ -650,68 +651,6 @@ namespace Kickdrive.Spectacle
             AjoutArc(P, N, new Vector2(A - Rc, -(B - Rc)), Rc, 270, 360, 10);
         }
 
-        /// <summary>
-        /// Gradins le long d'un bord (P, normales N vers l'extérieur) : rangée r = marche à y0 + r·h, de d0 + r·pas à d0 + (r+1)·pas.
-        /// Façade avant (avec le bandeau lumineux), dos, dessous si l'anneau est suspendu (yBase > 0), et les deux bouts fermés.
-        /// Les sièges (pour le public animé) sont ajoutés du dernier rang au premier : les rangs du fond sont dessinés d'abord.
-        /// </summary>
-        static void Gradin(Lot lot, Lot bande, List<Vector2> P, List<Vector2> N, float d0, float yBase, float y0, int rangs, float pas, float h,
-            bool fermer, List<Siege> sieges, float esp, System.Func<Vector2, bool> sansSiege = null)
-        {
-            int M = P.Count; float dFin = d0 + rangs * pas, yHaut = y0 + (rangs - 1) * h;
-            Vector3 W(int i, float d, float y) { var p = P[i] + N[i] * d; return new Vector3(p.x, y, p.y); }
-            Vector3 Dehors(int i) => (new Vector3(N[i].x, 0, N[i].y) + new Vector3(N[i + 1].x, 0, N[i + 1].y)).normalized;
-            const float TUILE = .75f * 16;   // la texture des sièges montre 16 places
-            for (int r = 0; r < rangs; r++)
-            {
-                float da = d0 + r * pas, db = da + pas, y = y0 + r * h, yb = r == 0 ? yBase : y - h;
-                float u = 0;
-                for (int i = 0; i + 1 < M; i++)
-                {
-                    float l = Vector3.Distance(W(i, da, y), W(i + 1, da, y)), u1 = u + l / TUILE;
-                    lot.Quad(W(i, da, y), W(i + 1, da, y), W(i + 1, db, y), W(i, db, y), Vector3.up, new Vector2(u, 0), new Vector2(u1, 0), new Vector2(u1, .5f), new Vector2(u, .5f));
-                    lot.Quad(W(i, da, yb), W(i + 1, da, yb), W(i + 1, da, y), W(i, da, y), -Dehors(i), new Vector2(u, .5f), new Vector2(u1, .5f), new Vector2(u1, 1), new Vector2(u, 1));
-                    if (r == 0 && y0 - yBase > 2.4f)
-                    {
-                        float ub = u * TUILE / 24, ub1 = u1 * TUILE / 24;
-                        bande.Quad(W(i, da - .06f, y0 - 2.5f), W(i + 1, da - .06f, y0 - 2.5f), W(i + 1, da - .06f, y0 - .35f), W(i, da - .06f, y0 - .35f), -Dehors(i),
-                            new Vector2(ub, 0), new Vector2(ub1, 0), new Vector2(ub1, 1), new Vector2(ub, 1));
-                    }
-                    u = u1;
-                }
-            }
-            for (int i = 0; i + 1 < M; i++)
-            {
-                lot.Quad(W(i, dFin, yBase), W(i + 1, dFin, yBase), W(i + 1, dFin, yHaut), W(i, dFin, yHaut), Dehors(i), Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f);
-                if (yBase > 0) lot.Quad(W(i, d0, yBase), W(i + 1, d0, yBase), W(i + 1, dFin, yBase), W(i, dFin, yBase), Vector3.down, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f);
-            }
-            if (fermer)
-                foreach (int i in new[] { 0, M - 1 })
-                {
-                    var t = i == 0 ? P[0] - P[1] : P[M - 1] - P[M - 2]; var nt = new Vector3(t.x, 0, t.y).normalized;
-                    var bout = W(i, dFin, yBase);
-                    var prof = new List<Vector3> { W(i, d0, yBase), W(i, d0, y0) };
-                    for (int r = 0; r < rangs; r++) { float y = y0 + r * h; prof.Add(W(i, d0 + (r + 1) * pas, y)); if (r + 1 < rangs) prof.Add(W(i, d0 + (r + 1) * pas, y + h)); }
-                    for (int k = 0; k + 1 < prof.Count; k++) lot.Tri(bout, prof[k], prof[k + 1], nt, new Vector2(.75f, .75f));
-                }
-            if (sieges == null) return;
-            for (int r = rangs - 1; r >= 0; r--)
-            {
-                float d = d0 + (r + .55f) * pas, y = y0 + r * h, reste = esp * .5f;
-                for (int i = 0; i + 1 < M; i++)
-                {
-                    var a = W(i, d, y); var b = W(i + 1, d, y); float l = Vector3.Distance(a, b);
-                    while (reste <= l)
-                    {
-                        var p = Vector3.Lerp(a, b, reste / l);
-                        if (sansSiege == null || !sansSiege(new Vector2(p.x, p.z))) sieges.Add(new Siege { Pos = p, Angle = Mathf.Atan2(p.z, p.x), Rang = r });
-                        reste += esp;
-                    }
-                    reste -= l;
-                }
-            }
-        }
-
         /* ---------- choix de l'arène, lumière et image ---------- */
 
         /// <summary>À chaque Activer : l'arène voulue (ou imposée), ses lumières, ses reflets et son public.</summary>
@@ -724,7 +663,7 @@ namespace Kickdrive.Spectacle
             clubA0 = clubA ?? EQ[0]; clubB0 = clubB ?? EQ[1];
             var cle = AreneForcee ?? Arene;
             if (!decors.TryGetValue(cle ?? "", out var d)) d = decors[Arenes.Studio];
-            foreach (var x in decors.Values) if (x != d) x.Racine.SetActive(false);
+            foreach (var x in decors.Values) if (x != d) { x.Racine.SetActive(false); x.Public.Liberer(); }
             decor = d; d.Racine.SetActive(true);
             foreach (var r in d.Ecrans) r.enabled = true;
             scoreA = scoreB = 0; scoreVu = -1; butEquipe = -1; areneButT = -99; jetsFin = -1; momentT = -99;
@@ -748,6 +687,7 @@ namespace Kickdrive.Spectacle
                 if (d.Jets != null) d.Jets.Emit(6);
                 rendre();
                 if (d.Jets != null) d.Jets.Clear(true);
+                if (d != avant) d.Public.Liberer();
                 d.Racine.SetActive(false);
             }
             decor = avant;
