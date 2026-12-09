@@ -3924,5 +3924,12 @@
   "u.ea.opt.partage": "Sharing",
   "u.ea.opt.volui.off": "Turn on sound and interface sounds to set this volume.",
   "u.ea.df.med.aucune": "No medal yet: finish the scenario to earn one",
-  "u.ea.df.diff": "Difficulty {n} out of 5"
+  "u.ea.df.diff": "Difficulty {n} out of 5",
+  "u.ea.pf.ps.aide": "3 to 16 characters: letters, digits, _ . - (for example Turbo_77).",
+  "u.ea.pf.vide": "Play your first tournament match: wins, goals and games won will show up here.",
+  "u.ea.pf.taux": "{p}% win rate",
+  "u.ea.pf.sur": "out of {n} {n|match|matches} played",
+  "u.ea.pf.encaisses": "{v} conceded per match",
+  "u.ea.pf.manches": "Games won",
+  "u.ea.pf.buts": "{b} goals scored, {c} conceded"
 }

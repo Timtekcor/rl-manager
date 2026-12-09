@@ -93,31 +93,42 @@ namespace Kickdrive.Ecrans
             L(hn, T("u.logo." + Logo), "pf-nom");
             L(hn, m > 0 ? T(m > 1 ? "u.pf.joues" : "u.pf.joue", ("n", m), ("p", pct)) : T("u.pf.aucun"), "petit", "mute");
 
-            L(sv, T("u.pf.pseudo"), "petit", "mute", "pf-l");
+            // passe interface 6 : surtitres de section ; l'exemple de pseudo passe en légende sous le champ (en blanc dans le champ,
+            // il ressemblait à une valeur saisie)
+            Composants.Section(sv, T("u.pf.pseudo")).AddToClassList("pf-l");
             var ps = new TextField { maxLength = 16, value = Ps }; ps.AddToClassList("champ"); ps.AddToClassList("pf-ps");
-            ps.textEdition.placeholder = T("u.pf.pseudo.ph"); sv.Add(ps);
+            sv.Add(ps);
+            L(sv, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));
             ps.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) ValiderPseudo(ps); });
 
-            L(sv, T("u.pf.choisir"), "petit", "mute", "pf-l");
-            var lg = El(sv, "ligne", "pf-logos");
+            Composants.Section(sv, T("u.pf.choisir")).AddToClassList("pf-l");
+            var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             for (int i = 0; i < NbLogos; i++)
             {
                 int k = i;
                 var b = B(lg, "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
                 if (i == Logo) b.AddToClassList("on");
-                b.Add(LogoImage(i, 46)); L(b, T("u.logo." + i), "tiny", "pf-bn");
+                b.AddToClassList("ea-pf-b");
+                b.Add(LogoImage(i, 48)); Composants.Ellipse(L(b, T("u.logo." + i), "t-legende", "pf-bn"));
             }
 
             Ecussons(sv, j.CarriereEnCours ? j.C : null);
 
-            L(sv, T("u.pf.stats"), "petit", "mute", "pf-l");
-            var kp = El(sv, "kpis", "pf-kpis");
-            Kpi(kp, W.ToString(), T("u.pf.gagnes"), "good");
-            Kpi(kp, Lo.ToString(), T("u.pf.perdus"), "bad");
-            Kpi(kp, m > 0 ? (Bp / (double)m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", Langue.Code == "en" ? "." : ",") : "0", T("u.pf.moyenne"), null);
-            Kpi(kp, Bp.ToString(), T("u.pf.total"), null);
-            L(sv, T("u.pf.manches", ("gw", Gw), ("gws", Gw > 1 ? "s" : ""), ("gl", Gl), ("gls", Gl > 1 ? "s" : ""), ("bc", Bc)), "tiny", "mute", "pf-txt");
+            Composants.Section(sv, T("u.pf.stats")).AddToClassList("pf-l");
+            // jury : quatre « 0 » colorés avant le premier match ; un état vide qui dit quoi faire, puis des KPI avec leur contexte
+            if (m == 0)
+            {
+                var vide = Composants.EtatVide(sv, "versus", T("u.ea.pf.vide"));
+                vide.AddToClassList("carte"); Profondeur.Poser(vide, 1);
+                return;
+            }
+            var kp = El(sv, "ligne", "pf-kpis", "ea-kpis");
+            int manches = Gw + Gl;
+            Composants.Kpi(kp, W.ToString(), T("u.pf.gagnes"), note: T("u.ea.pf.taux", ("p", pct)));
+            Composants.Kpi(kp, Lo.ToString(), T("u.pf.perdus"), note: T("u.ea.pf.sur", ("n", m)));
+            Composants.Kpi(kp, Langue.Nombre(Bp / (double)m, 1), T("u.pf.moyenne"), note: T("u.ea.pf.encaisses", ("v", Langue.Nombre(Bc / (double)m, 1))));
+            Composants.Kpi(kp, Gw.ToString(), T("u.ea.pf.manches"), rang: manches > 0 ? Gw + " / " + manches : null, note: T("u.ea.pf.buts", ("b", Bp), ("c", Bc)));
         }
 
         static void ValiderPseudo(TextField f)
@@ -131,25 +142,21 @@ namespace Kickdrive.Ecrans
         static void Ecussons(VisualElement sv, Carriere C)
         {
             var u = C?.U();
-            if (u == null) { L(sv, T("u.pf.ecu.sans"), "petit", "mute", "pf-l"); return; }
-            L(sv, T("u.pf.ecu"), "petit", "mute", "pf-l");
+            Composants.Section(sv, T("u.pf.ecu")).AddToClassList("pf-l");
+            if (u == null) { L(sv, T("u.pf.ecu.sans"), "t-legende", "t-retour"); return; }
             var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t && S.Teams.Contient(t.V) ? t.V : "";
             var fict = S.Teams.Cles.Select(k => S.Teams.Ou(k)).Where(x => x.Id != u.Id && x.Region == u.Region).OrderByDescending(x => x.Rep).Take(8).ToList();
-            var lg = El(sv, "ligne", "pf-logos");
+            var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             void Bouton(string id, Equipe e, string nom)
             {
                 var b = B(lg, "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
                 if (id == cur) b.AddToClassList("on");
-                b.Add(new Ecusson(e.Col[0], e.Col[1], e.Short, 46)); L(b, nom, "tiny", "pf-bn");
+                b.AddToClassList("ea-pf-b");
+                b.Add(new Ecusson(e.Col[0], e.Col[1], e.Short, 48)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
             }
             Bouton("", u, T("u.pf.origine"));
             foreach (var x in fict) Bouton(x.Id, x, x.Name);
-            L(sv, T("u.pf.ecu.d"), "tiny", "mute").style.marginTop = 6;
-        }
-
-        static void Kpi(VisualElement kp, string v, string n, string cls)
-        {
-            var k = El(kp, "kpi"); var l = L(k, v, "kpi-v"); if (cls != null) l.AddToClassList(cls); L(k, n, "tiny");
+            L(sv, T("u.pf.ecu.d"), "t-legende", "t-retour").style.marginTop = 4;
         }
     }
 }

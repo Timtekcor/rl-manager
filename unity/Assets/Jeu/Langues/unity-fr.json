@@ -3924,5 +3924,12 @@
   "u.ea.opt.partage": "Partage",
   "u.ea.opt.volui.off": "Activez le son et les sons d’interface pour régler ce volume.",
   "u.ea.df.med.aucune": "Pas encore de médaille : terminez le scénario pour en gagner une",
-  "u.ea.df.diff": "Difficulté {n} sur 5"
+  "u.ea.df.diff": "Difficulté {n} sur 5",
+  "u.ea.pf.ps.aide": "3 à 16 caractères : lettres, chiffres, _ . - (par exemple Turbo_77).",
+  "u.ea.pf.vide": "Jouez votre premier match de tournoi : victoires, buts et manches gagnées s’afficheront ici.",
+  "u.ea.pf.taux": "{p} % de victoires",
+  "u.ea.pf.sur": "sur {n} {n|match joué|matchs joués}",
+  "u.ea.pf.encaisses": "{v} encaissés par match",
+  "u.ea.pf.manches": "Manches gagnées",
+  "u.ea.pf.buts": "{b} buts marqués, {c} encaissés"
 }
