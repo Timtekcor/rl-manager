@@ -171,7 +171,9 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var S = C.S; var u = C.U();
             var p = C.Pl(m.Act.Pid); var b = C.Team(m.Act.From);
             if (p != null && p.Team == S.User && !Carriere.IsImport(p, u) && C.NbLocaux(u, p.Id) < Carriere.LOCAUX_MIN && u.Roster.Count > 3) { j.Toast(T("rec.regle.vente", ("j", p.Nom), ("n", Carriere.LOCAUX_MIN))); return; }
-            if (p != null && p.Team == S.User && b != null) { C.VendreJoueur(p, b, m.Act.Fee); C.EnsureRoster(); j.Toast(T("rec.part", ("j", p.Nom), ("e", b.Name))); }
+            bool vend = p != null && p.Team == S.User && b != null;
+            // P13 : la vente passe par le mercato (journal, presse, règle régionale) une seule fois
+            if (C.RepondreOffre(m.Id, true) == null && vend) j.Toast(T("rec.part", ("j", p.Nom), ("e", b.Name)));
             m.Act.Done = true; m.Read = true; j.Sauver(); j.Afficher(new Messages(), false);
         }
 
@@ -179,7 +181,8 @@ namespace Kickdrive.Ecrans
         static void OffreNon(Carriere C, Message m)
         {
             var j = Jeu.I; var p = C.Pl(m.Act.Pid);
-            if (p != null && p.Amb > 13) { p.Mor = Outils.Clamp(p.Mor - 10, 5, 100); j.Toast(T("rec.decu", ("j", p.Nom))); }
+            if (p != null && p.Amb > 13) j.Toast(T("rec.decu", ("j", p.Nom)));
+            C.RepondreOffre(m.Id, false); // P13 : déception (ambitieux) ou colère (joueur qui veut partir)
             m.Act.Done = true; m.Read = true; j.Sauver(); j.Afficher(new Messages(), false);
         }
 

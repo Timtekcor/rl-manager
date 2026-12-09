@@ -33,11 +33,10 @@ namespace Kickdrive.Coeur.Carriere
 
             // une conférence d'une semaine passée n'attend plus
             foreach (var c in P.Confs.Where(x => x.Etat == "attente" && (x.S - 1) * CAL.Length + x.W < w).ToList()) Manquer(c);
-            // les fans reviennent lentement vers leur humeur de fond, les rivalités s'apaisent, les rumeurs vieillissent
+            // les fans reviennent lentement vers leur humeur de fond, les rivalités s'apaisent (les rumeurs sont tranchées par le mercato)
             P.Fans += (Clamp(45 + u.Rep * .2, 40, 65) - P.Fans) * .05;
             P.Attentes += (Clamp(u.Rep, 10, 90) - P.Attentes) * .04;
             foreach (var k in P.Riv.Cles.ToList()) { var r = P.Riv[k]; r.Score = Math.Max(0, r.Score - .8); if (r.Score < 1 && r.Nee == 0) P.Riv.Retirer(k); }
-            foreach (var r in P.Rumeurs.Where(x => x.Etat == "active" && w - ((x.S - 1) * CAL.Length + x.W) > RUMEUR_DUREE)) r.Etat = "expiree";
             foreach (var pid in u.Roster) P.Banc[pid] = u.Starters.Contains(pid) ? 0 : P.Banc.Ou(pid, 0) + 1;
             foreach (var k in P.Banc.Cles.ToList()) if (!u.Roster.Contains(k)) P.Banc.Retirer(k);
 
@@ -94,9 +93,8 @@ namespace Kickdrive.Coeur.Carriere
                 }
             }
 
-            // rumeurs du marché : fenêtres de mercato et fin des contrats
-            var info = Wk(S.Week);
-            if (info.Merc || S.Week == 14) RumeursDeLaSemaine(h, u);
+            // rumeurs : celles du mercato arrivent par son écoute (PresseMercato) ; la presse ajoute seulement la fin des contrats
+            if (S.Week == 14) RumeursFinDeContrat(h, u);
 
             // la vie du fil : un caster sur le classement mondial, les fans selon leur humeur, un joueur selon son caractère
             if (S.Week >= 4 && S.Week <= 19 && S.Week % 4 == 0)
@@ -121,27 +119,14 @@ namespace Kickdrive.Coeur.Carriere
             PresseVerifier();
         }
 
-        void RumeursDeLaSemaine(Hasard h, Equipe u)
+        /// <summary>Semaine 14 : le joueur du club en fin de contrat qui vaut le plus fait parler (prolongation ou club plus réputé
+        /// intéressé). La rumeur entre dans le mercato (seule source) ; le mercato P13 couvre tout le reste.</summary>
+        void RumeursFinDeContrat(Hasard h, Equipe u)
         {
-            // un joueur du club : celui qui vaut le plus, ou celui qui veut partir
-            var mien = u.Roster.Select(Pl).Where(p => p != null).OrderByDescending(p => VeutPartir(p.Id) ? 1 : 0).ThenByDescending(Value).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (mien != null && h.Rnd() < .7)
-            {
-                if (S.Week == 14 && mien.Ct != null && mien.Ct.End <= S.Season) PublierRumeur(mien.Id, h.Rnd() < .5 ? S.User : PlusGrandClub(h, u.Rep, mien.Region), h.Rnd() < .5 ? "prolongation" : "interet");
-                else if (VeutPartir(mien.Id)) PublierRumeur(mien.Id, PlusGrandClub(h, u.Rep, mien.Region), "depart");
-                else { string v = PlusGrandClub(h, u.Rep, mien.Region); if (v != null) PublierRumeur(mien.Id, v, h.Rnd() < .3 ? "offre" : "interet"); }
-            }
-            // une star du monde
-            if (h.Rnd() < .6)
-            {
-                var stars = S.Players.Valeurs().Where(p => p.Team != null && p.Team != S.User).OrderByDescending(Ovr).ThenBy(p => p.Id, StringComparer.Ordinal).Take(30).ToList();
-                if (stars.Count > 0)
-                {
-                    var p = stars[(int)Math.Floor(h.Rnd() * stars.Count)];
-                    string v = PlusGrandClub(h, Team(p.Team).Rep - 5, null, p.Team);
-                    if (v != null) PublierRumeur(p.Id, v, h.Rnd() < .25 ? "offre" : "interet");
-                }
-            }
+            var mien = u.Roster.Select(Pl).Where(p => p != null && p.Ct != null && p.Ct.End <= S.Season).OrderByDescending(Value).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
+            if (mien == null || h.Rnd() >= .7) return;
+            string v = h.Rnd() < .5 ? null : PlusGrandClub(h, u.Rep, mien.Region);
+            PublierRumeur(mien.Id, v ?? S.User, v == null ? "prolongation" : "interet");
         }
 
         /// <summary>Un club plus réputé (de la région si donnée, sinon du monde), tiré par le hasard dérivé ; null s'il n'y en a pas.</summary>
