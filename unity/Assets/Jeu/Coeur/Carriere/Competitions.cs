@@ -260,6 +260,8 @@ namespace Kickdrive.Coeur.Carriere
     {
         public Equipe Adv; public string Event; public int Bo, Wa, Wb; public Tactique Tac;
         public List<MancheJouee> Manches = new List<MancheJouee>();
+        /// <summary>Décisions prises en direct (P15), vide pour une série simulée.</summary>
+        public List<DecisionDirect> Decisions = new List<DecisionDirect>();
         public bool Gagne => Wa > Wb;
     }
 }

@@ -7,7 +7,7 @@ namespace Kickdrive.Coeur.Carriere
     /// <summary>La série du joueur regardée en direct (objet M de js/ecrans/match.js) : manche par manche, pas à pas,
     /// avec les mêmes appels au moteur que la version navigateur (startLiveGame, endLiveGame, simRestSeries, finishSeries).
     /// Votre équipe est toujours le côté 0.</summary>
-    public sealed class SerieDirecte
+    public sealed partial class SerieDirecte
     {
         readonly Carriere C;
         public readonly Rencontre M;
@@ -40,6 +40,7 @@ namespace Kickdrive.Coeur.Carriere
             ctx = new ContexteMatch { Lan = S.Event.Lan, N = S.Event.N ?? 3 };
             G = C.M.NouvelleManche(U, O, ctx);
             Feed = new List<Evenement>();
+            Brancher();
             return G;
         }
 
@@ -47,8 +48,9 @@ namespace Kickdrive.Coeur.Carriere
         public Evenement Pas()
         {
             if (G == null) return null;
+            Bord?.Ignorer();
             var ev = G.Step();
-            if (ev != null) Feed.Add(ev);
+            if (ev != null) { Feed.Add(ev); Noter(ev); }
             return ev;
         }
 
@@ -56,19 +58,22 @@ namespace Kickdrive.Coeur.Carriere
         public Manche FinirManche()
         {
             var g = G; if (g == null) return null;
+            if (Bord != null) { Bord.Ignorer(); Bord.PeutMoment = null; }
             while (!g.Done) Pas();
             C.M.PostGame(g, ctx);
             C.M.AiAdjust(O, g.Sc[1] < g.Sc[0]);
             Games.Add((int[])g.Sc.Clone());
             if (g.Sc[0] > g.Sc[1]) Wa++; else Wb++;
             Manches.Add(new MancheJouee { G = g, Evs = Feed });
-            Last = g; G = null;
+            Clore(g);
+            Last = g; G = null; Bord = null;
             return g;
         }
 
         /// <summary>simRestSeries : les manches qui restent, sans les regarder.</summary>
         public void SimulerFin()
         {
+            MomentsActifs = false;
             if (G != null) FinirManche();
             while (!Finie) { Commencer(); FinirManche(); }
         }
@@ -90,6 +95,7 @@ namespace Kickdrive.Coeur.Carriere
                 Tac = new Tactique { Style = U.Tac.Style, Kick = U.Tac.Kick, Tempo = U.Tac.Tempo, Press = U.Tac.Press, Boost = U.Tac.Boost, Demo = U.Tac.Demo },
             };
             r.Manches.AddRange(Manches);
+            r.Decisions.AddRange(Decisions);
             C.ProgressEvent();
             C.PresseVerifier();
             return r;
