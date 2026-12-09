@@ -851,5 +851,7 @@
   "u.opt.daltonien": "Couleurs pour daltoniens",
   "u.opt.daltonien.d": "Bleu et orange à la place du vert et du rouge pour les bons et les mauvais chiffres.",
   "u.opt.secousse": "Sans secousses de caméra",
-  "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs."
+  "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs.",
+  "u.bur.unesemaine": "Une semaine",
+  "u.bur.continuer.d": "Avance jusqu'à la prochaine décision : un match, une offre, un message important ou le mercato."
 }

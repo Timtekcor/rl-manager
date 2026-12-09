@@ -851,5 +851,7 @@
   "u.opt.daltonien": "Colour-blind colours",
   "u.opt.daltonien.d": "Blue and orange instead of green and red for good and bad numbers.",
   "u.opt.secousse": "No camera shake",
-  "u.opt.secousse.d": "The match camera no longer shakes on goals, demos and hits."
+  "u.opt.secousse.d": "The match camera no longer shakes on goals, demos and hits.",
+  "u.bur.unesemaine": "One week",
+  "u.bur.continuer.d": "Advances to the next decision: a match, an offer, an important message or the transfer window."
 }
