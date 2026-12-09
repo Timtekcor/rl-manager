@@ -3884,6 +3884,8 @@
   "u.msg.concerne": "About",
   "u.msg.club": "Club · {r}",
   "u.msg.fiche": "{j}’s profile",
+  "u.msg.lies": "In the same thread",
+  "u.msg.lies.aucun": "No other message mentions these players or clubs.",
   "u.msg.suivi": "Your scouts are now following {j}.",
   "u.com.empl": "Placements",
   "u.com.empl.n": "{n}/{m} taken",

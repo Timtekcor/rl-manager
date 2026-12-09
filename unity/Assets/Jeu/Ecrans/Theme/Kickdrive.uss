@@ -1652,3 +1652,13 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 /* fin de série : choix Série / Manche n en tête du panneau de droite */
 .md-vue-seg { margin-bottom: 14px; flex-shrink: 0; }
 .md-vue-seg > .seg-b { min-height: 34px; font-size: 14px; }
+
+/* ---------- jury 3 : lecture d'un message sur toute la hauteur (le fil lié au milieu, les actions en bas) ---------- */
+.ms-lect { height: 100%; max-height: 100%; align-self: stretch; }
+.ms-lies { flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; margin-top: 24px; padding-top: 14px; border-top-width: 1px; border-color: var(--line); }
+.ms-lies-t { letter-spacing: 2px; margin-bottom: 6px; }
+.ms-lie { flex-direction: row; align-items: center; flex-shrink: 0; padding: 8px 12px; margin: 0 0 6px 0; border-radius: 10px; background-color: rgba(8, 11, 17, 0.45); border-width: 1px; border-left-width: 3px; border-color: var(--line); -unity-text-align: middle-left; transition-property: background-color, border-color; transition-duration: 150ms; }
+.ms-lie:hover, .ms-lie:focus { background-color: var(--s3); border-color: var(--club); }
+.ms-lie.nl { border-left-color: var(--club); }
+.ms-lie .ms-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-lect > .ms-act { flex-shrink: 0; }
