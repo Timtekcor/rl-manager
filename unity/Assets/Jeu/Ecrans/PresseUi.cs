@@ -598,7 +598,9 @@ namespace Kickdrive.Ecrans
             var eq = joueur != null ? C.Team(joueur.Team) : p.Club != null ? C.Team(p.Club) : null;
             string c0 = eq?.Col[0] ?? "#3b4659", c1 = eq?.Col[1] ?? "#8e9bb1";
             var a = El("pr-av"); a.style.width = t; a.style.height = t;
-            a.Add(new Portrait(p.Nom, c0, c1, t, joueur?.Id));
+            // passe interface 6 : un joueur garde son visage ; les autres comptes (fans, casters) ont un avatar généré, plus d'initiales
+            if (joueur != null) a.Add(new Portrait(p.Nom, c0, c1, t, joueur.Id));
+            else a.Add(new AvatarFlux(p.Nom, eq?.Col[0], eq?.Col[1], p.Auteur == "caster" ? "micro" : p.Auteur == "journaliste" || p.Auteur == "media" ? "flux" : "jaime", t));
             if (p.Auteur == "caster") L(a, "G", "pr-glint").tooltip = T("presse.auteur.caster");
             return a;
         }
@@ -613,6 +615,8 @@ namespace Kickdrive.Ecrans
             var hu = new Humeur(P.Fans, 34); hu.tooltip = T(C.HumeurFansCle()); l1.Add(hu);
             var c1 = El(l1, "col"); c1.style.flexGrow = 1; c1.style.marginLeft = 12;
             var t1 = El(c1, "ligne"); L(t1, T("presse.fans"), "tiny"); Sp(t1); L(t1, T(C.HumeurFansCle()), "gras");
+            // la valeur chiffrée de l'humeur, sur 100 (jury 5)
+            L(t1, Composants.Tab(Math.Round(P.Fans) + "/100"), "t-legende", "t-num").style.marginLeft = 8;
             c1.Add(new Barre(P.Fans, Humeur.Couleur(Humeur.Niveau(P.Fans))));
             var l2 = El(c, "ligne", "pr-jauge");
             var crans = El(l2, "pr-att"); int na = C.AttentesCle()[C.AttentesCle().Length - 1] - '0';
@@ -627,7 +631,7 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-riv"); c.style.marginTop = 16;
             Regie.Titre(c, T("presse.riv").ToUpperInvariant());
             var l = C.Rivalites();
-            if (l.Count == 0) { L(c, T("u.pr.riv.aucune"), "mute", "petit", "pr-txt"); return; }
+            if (l.Count == 0) { Composants.EtatVide(c, "versus", T("u.pr.riv.aucune")).AddToClassList("ea-vide-court"); return; }
             foreach (var (club, r) in l.Take(4))
             {
                 var e = C.Team(club); if (e == null) continue;
@@ -648,7 +652,11 @@ namespace Kickdrive.Ecrans
             var l = C.RumeursActives();
             // compteur seulement s'il y a des rumeurs : une pastille orange « 0 » attirait l'œil pour rien
             if (l.Count > 0) L(t, l.Count.ToString(), "b-cpt");
-            if (l.Count == 0) { L(c, T("u.pr.rum.aucune"), "mute", "petit", "pr-txt"); return; }
+            if (l.Count == 0)
+            {
+                Composants.EtatVide(c, "rec", T("u.pr.rum.aucune"), T("u.ea.fx.mercato"), () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }).AddToClassList("ea-vide-court");
+                return;
+            }
             foreach (var r in l.Take(5)) MercatoUi.LigneRumeur(c, C, r, true);
             B(c, T("u.mc.v.rumeurs") + "  →", () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }, "lien").style.alignSelf = Align.FlexEnd;
         }

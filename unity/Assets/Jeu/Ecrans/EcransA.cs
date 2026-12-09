@@ -68,4 +68,47 @@ namespace Kickdrive.Ecrans
             ? Langue.Nombre(Math.Max(1, octets / 1024), 0) + (Langue.Code == "fr" ? " Ko" : " KB")
             : Langue.Nombre(octets / 1048576.0, 1) + (Langue.Code == "fr" ? " Mo" : " MB");
     }
+
+    /// <summary>
+    /// Avatar généré d'un compte du Flux (fan, caster, journaliste sans logo) : disque partagé en biais aux deux couleurs du club (ou
+    /// à une teinte tirée du pseudo), motif propre au compte (bandes, damier ou chevrons, tiré du pseudo) et pictogramme du rôle au
+    /// centre. Remplace les médaillons à initiales (jury 5 : « font prototype »). Dessiné par le code, rien de tiers.
+    /// </summary>
+    public sealed class AvatarFlux : VisualElement
+    {
+        readonly Color c0, c1; readonly int motif;
+
+        public AvatarFlux(string pseudo, string col0, string col1, string role, float taille)
+        {
+            uint h = 2166136261; foreach (char ch in pseudo ?? "") { h ^= ch; h *= 16777619; }
+            motif = (int)(h % 3);
+            c0 = col0 != null ? Dessin.Couleur(col0, Dessin.Bleu) : Color.HSVToRGB((h & 0xff) / 255f, .55f, .75f);
+            c1 = col1 != null ? Dessin.Couleur(col1, Dessin.Club) : Color.HSVToRGB(((h >> 8) & 0xff) / 255f, .45f, .35f);
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            pickingMode = PickingMode.Ignore; AddToClassList("ea-avatar");
+            generateVisualContent += Dessiner;
+            EcransA.Icones();
+            var ic = new Icone(role, Mathf.Round(taille * .46f)); ic.AddToClassList("ea-avatar-i"); Add(ic);
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; float w = r.width; if (w < 4) return;
+            var p = mgc.painter2D; var c = r.center; float R = w / 2;
+            p.fillColor = Color.Lerp(c1, Color.black, .35f); p.BeginPath(); p.Arc(c, R, 0, 360); p.Fill();
+            // moitié en biais à la couleur principale
+            p.fillColor = Color.Lerp(c0, Color.black, .2f);
+            p.BeginPath(); p.Arc(c, R, 135, 315); p.ClosePath(); p.Fill();
+            // motif léger propre au compte
+            p.strokeColor = new Color(1, 1, 1, .12f); p.lineWidth = Mathf.Max(1, w * .04f);
+            for (int i = -2; i <= 2; i++)
+            {
+                float d = i * w * .22f;
+                if (motif == 0) { p.BeginPath(); p.MoveTo(c + new Vector2(d - R * .6f, -R * .6f)); p.LineTo(c + new Vector2(d + R * .6f, R * .6f)); p.Stroke(); }
+                else if (motif == 1) { p.BeginPath(); p.MoveTo(c + new Vector2(-R * .7f, d)); p.LineTo(c + new Vector2(R * .7f, d)); p.Stroke(); }
+                else { p.BeginPath(); p.MoveTo(c + new Vector2(d - R * .25f, -R * .3f)); p.LineTo(c + new Vector2(d, 0)); p.LineTo(c + new Vector2(d - R * .25f, R * .3f)); p.Stroke(); }
+            }
+            p.strokeColor = new Color(1, 1, 1, .28f); p.lineWidth = 2; p.BeginPath(); p.Arc(c, R - 1, 0, 360); p.Stroke();
+        }
+    }
 }

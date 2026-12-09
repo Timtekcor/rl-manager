@@ -124,3 +124,14 @@
 .ea-pr-pupitre { justify-content: center; align-items: center; margin-top: 8px; }
 .pr-puce.ea-pr-puce { font-size: var(--t-legende); padding: 2px 8px; border-radius: 999px; }
 .fen-pr-conf .pr-eff { font-size: var(--t-legende); }
+
+/* ---------- Flux : avatars générés, tons en liseré seulement, compteurs lisibles, états vides ---------- */
+.ea-avatar { align-items: center; justify-content: center; }
+.ea-avatar-i { color: rgba(255, 255, 255, 0.92); }
+.pr-fil .pr-post, .pr-fil .pr-post.me, .pr-fil .pr-post.ton-neg { background-color: var(--s2); }
+.pr-fil .pr-post:hover { background-color: var(--s3); }
+.pr-fil .pr-post.me { border-top-color: rgba(255, 138, 31, 0.35); }
+.pr-stat-n { font-size: var(--t-legende); }
+.pr-stat > .icone { width: 18px; height: 18px; }
+.ea-vide-court { padding: 12px 8px; flex-grow: 0; }
+.ea-vide-court > .ds-vide-i { width: 32px; height: 32px; }
