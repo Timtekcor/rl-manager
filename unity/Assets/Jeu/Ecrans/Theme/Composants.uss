@@ -145,7 +145,7 @@
 .ent-phase { padding: 0; margin: 0; }
 .panneau-etroit .entete .onglet.rub > .icone, .panneau-etroit .entete .onglet.rub-social > .icone { display: none; }
 .panneau-etroit .entete .onglet.rub { padding: 8px 10px; }
-.panneau-etroit .ent-phase { display: none; }
+/* jury 10 (n° 33) : la phase (« Intersaison ») reste à 720p ; elle cède la première (ellipse, flex-shrink 2, texte complet en infobulle) */
 .panneau-etroit .entete > .puce-kpi { margin-left: 14px; }
 .panneau-etroit .entete > .pf-entete { margin-left: 10px; }
 .entete > .col > .ent-info { flex-direction: row; overflow: hidden; }
