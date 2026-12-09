@@ -882,7 +882,10 @@ namespace Kickdrive.Ecrans
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
+                // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
+                // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
                 var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
             else Afficher(new Accueil());

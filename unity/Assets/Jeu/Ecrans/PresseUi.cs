@@ -408,12 +408,7 @@ namespace Kickdrive.Ecrans
                 var rows = C.S.Teams.Valeurs().Where(t => t.Region == eq.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
                 int rang = rows.FindIndex(t => t.Id == eq.Id) + 1;
                 if (rang > 0) L(ic, T("u.pr.art.rang", ("n", rang), ("t", rows.Count), ("r", Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny", "mute");
-                var forme = eq.Id == C.S.User ? (C.S.Form ?? new List<string>()).Take(5).ToList() : new List<string>();
-                if (forme.Count > 0)
-                {
-                    var f = El(il, "forme");
-                    foreach (var r in forme) L(f, r, "fm", r == "V" ? "v" : "d");
-                }
+                if (eq.Id == C.S.User && C.S.Form != null && C.S.Form.Count > 0) Composants.Forme(il, C.S.Form); // jury 8 : le composant commun
             }
             L(box, T("u.pr.art.signe", ("m", Carriere.MediaNom(a.Media))), "tiny", "mute").style.marginTop = 16;
         }

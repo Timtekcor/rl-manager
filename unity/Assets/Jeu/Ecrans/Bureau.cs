@@ -231,18 +231,10 @@ namespace Kickdrive.Ecrans
 
         static VisualElement Forme(Partie S)
         {
-            var f = El("forme");
-            var l = (S.Form ?? new List<string>()).Take(5).ToList();
-            // jury 7 (n° 27) : plus de « Aucun match joué » gris seul : 5 cases vides et la semaine de la première série (comme Compétition)
-            if (l.Count == 0)
-            {
-                f.AddToClassList("ea-forme-vide");
-                for (int i = 0; i < 5; i++) El(f, "fm", "ea-fm-vide");
-                var nx = NextInfo(S);
-                L(f, nx != null ? T("u.ea.bur.forme.prem", ("s", nx.Value.w + 1)) : T("bur.aucunmatch"), "t-legende", "ea-forme-l");
-            }
-            foreach (var r in l) L(f, r, "fm", r == "V" ? "v" : "d");
-            return f;
+            // jury 8 (transversal 4) : le composant commun de forme (mêmes pastilles à l'Accueil, en Compétition, en Conférence) ;
+            // sans série jouée, 5 cases vides et la semaine de la première série
+            var nx = NextInfo(S);
+            return Composants.Forme(null, S.Form, nx != null ? T("u.ea.bur.forme.prem", ("s", nx.Value.w + 1)) : T("bur.aucunmatch"));
         }
 
         /* ---------- À traiter (briefing de js/ecrans/base.js) ---------- */
@@ -326,7 +318,7 @@ namespace Kickdrive.Ecrans
             // la région, variation sur la semaine (▲▼, la hausse de la fatigue est mauvaise), tendance quand il y a 2 relevés ou plus,
             // palier de fatigue avec « ! »
             var (rg, nreg) = RangNiveau(C, u); int ovr = C.M.TeamOvr(u);
-            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", nreg)) : null, null);
+            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? Place(rg, nreg) : null, null);
             Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
             double mor = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, fat = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0;
             Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
@@ -360,6 +352,21 @@ namespace Kickdrive.Ecrans
         /// SEULE SOURCE du rang de niveau d'équipe dans la région (Bureau, Accueil, favoris) : 1 + le nombre de clubs de la région au
         /// niveau d'équipe (MoteurMatch.TeamOvr) strictement supérieur ; deux clubs au même niveau ont le même rang.
         /// </summary>
+        /// <summary>
+        /// LA source du rang affiché du club (jury 8, n° 67 : Accueil et Bureau) : rang au classement de la région dès qu'un point est
+        /// marqué, sinon rang de NIVEAU d'équipe (RangNiveau) ; <c>niveau</c> dit lequel. Accueil, Pouls et favoris passent par ici.
+        /// </summary>
+        internal static (int rang, int total, bool niveau) RangClub(Carriere C, Equipe u)
+        {
+            if (C?.S == null || u == null) return (0, 0, true);
+            var reg = C.S.Teams.Valeurs().Where(t => t.Region == u.Region).ToList();
+            bool sansPoints = reg.All(t => t.Pts.Ss <= 0);
+            return sansPoints ? (RangNiveau(C, u).rang, reg.Count, true) : (C.RangRegional(), reg.Count, false);
+        }
+
+        /// <summary>Rang écrit partout pareil : « 1er », « 11e » (FR), « 1st », « #11 » (EN), suivi de « /16 » si <paramref name="total"/> &gt; 0.</summary>
+        internal static string Place(int rang, int total = 0) => (rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang))) + (total > 0 ? "/" + total : "");
+
         internal static (int rang, int total) RangNiveau(Carriere C, Equipe t)
         {
             if (C?.S == null || t == null) return (0, 0);
@@ -465,7 +472,7 @@ namespace Kickdrive.Ecrans
                 if (!top && !moi) continue;
                 if (!top) Saut(c, i - 3);
                 var l = El(c, "b-rang", "ea-fav"); if (moi) l.AddToClassList("moi");
-                L(l, T("u.ea.bur.rangn", ("r", RangNiveau(C, parNiveau[i].t).rang)), "b-rn");
+                L(l, Place(RangNiveau(C, parNiveau[i].t).rang), "b-rn");
                 l.Add(new Ecusson(parNiveau[i].t.Col[0], parNiveau[i].t.Col[1], "", 22));
                 Composants.Ellipse(L(l, parNiveau[i].t.Name, "b-rnom"));
                 if (moi) L(l, T("u.bur.vous"), "tag", "on", "b-vous");

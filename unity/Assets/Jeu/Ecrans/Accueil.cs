@@ -72,19 +72,17 @@ namespace Kickdrive.Ecrans
                     }
                     // passe interface 6 (jury 5 : « un hub vivant ») : trois chiffres de la carrière sous le prochain match, chacun avec
                     // son contexte : rang dans la région (« 15e/16 »), budget et sa variation depuis la semaine d'avant, forme (5 derniers)
-                    var reg = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
                     // passe 7 (jury 6) : avant le premier point, le rang « au classement » n'est que l'ordre de réputation : rang de NIVEAU
-                    bool sansPoints = reg.All(t => t.Pts.Ss <= 0);
-                    // passe finition 8 : une seule source par chiffre (même rang que le Bureau et la Compétition)
-                    int rang = sansPoints ? Bureau.RangNiveau(C, u).rang : C.RangRegional();
+                    // jury 8 (n° 67) : une seule source et une seule écriture pour le rang (Bureau.RangClub, Bureau.Place)
+                    var (rang, nreg, sansPoints) = Bureau.RangClub(C, u);
                     // jury 6 : plus posés sur la voiture en haut à droite, mais sur une plaque opaque en bas de la tuile, à la même hauteur
                     Sp(rangee).pickingMode = PickingMode.Ignore;
                     var kp = El(rangee, "ligne", "ea-acc-kpis", "ea-acc-kpis-bas"); kp.pickingMode = PickingMode.Ignore;
                     if (rang > 0)
                         // jury 7 (n° 86) : « 10e » sur « niveau · sur 16 » se lisait mal : la valeur dit le rang ET le total, la légende ce qu'on classe
-                        Chiffre(kp, (rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang))) + "/" + reg.Count,
-                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)),
-                            T(sansPoints ? "u.ea.acc.rang.niv.d" : "u.ea.acc.rang.d", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+                        Chiffre(kp, Bureau.Place(rang, nreg),
+                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", nreg), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)),
+                            T(sansPoints ? "u.ea.acc.rang.niv.d" : "u.ea.acc.rang.d", ("n", nreg), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
                     double bud = S.Budget ?? 0;
                     var hist = S.Fin?.Hist;
                     double? avant = hist != null && hist.Count >= 2 ? hist[hist.Count - 2].B : (double?)null;
@@ -92,16 +90,14 @@ namespace Kickdrive.Ecrans
                     if (avant.HasValue && System.Math.Abs(bud - avant.Value) >= 1)
                         Composants.Delta(cb, bud - avant.Value, Carriere.Keur(System.Math.Abs(bud - avant.Value))).pickingMode = PickingMode.Ignore;
                     var cf = Chiffre(kp, null, T("bur.forme"), null);
-                    var form = (S.Form ?? new System.Collections.Generic.List<string>()).Take(5).ToList();
-                    var fl = El(cf, "ligne", "ea-acc-forme"); fl.pickingMode = PickingMode.Ignore; cf.Insert(0, fl);
-                    if (form.Count == 0)
+                    // jury 8 (transversal 4) : le composant commun de forme ; sans série, la légende du KPI dit quand vient la première
+                    var fl = Composants.Forme(null, S.Form, ""); cf.Insert(0, fl); fl.AddToClassList("ea-acc-forme");
+                    if (S.Form == null || S.Form.Count == 0)
                     {
-                        // jury 6 : « À venir » sans valeur ; 5 pastilles vides et la semaine de la première série
-                        for (int i = 0; i < 5; i++) L(fl, "", "ea-acc-fm", "vide").pickingMode = PickingMode.Ignore;
+                        fl.Q<Label>(className: "ds-forme-l")?.RemoveFromHierarchy();
                         var nx = Bureau.NextInfo(S);
                         if (nx != null && cf.Q<Label>(className: "t-legende") is Label lg) lg.text = Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1)));
                     }
-                    foreach (var r in form) { var x = L(fl, r, "ea-acc-fm", r == "V" ? "v" : "d"); x.pickingMode = PickingMode.Ignore; x.tooltip = r == "V" ? T("u.ea.acc.v") : T("u.ea.acc.d"); }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }
             }

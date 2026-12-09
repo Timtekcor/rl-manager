@@ -174,3 +174,17 @@
     font-size: var(--t-corps); color: var(--mute); }
 .seg.lc-vues > .seg-b:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
 .seg.lc-vues > .seg-b.on, .seg.lc-vues > .seg-b.on:hover { background-color: rgba(0, 0, 0, 0); border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--club); color: var(--ink); }
+
+/* ---------- forme récente (Composants.Forme) : UN composant partout (jury 8, transversal 4) ----------
+   pastilles carrées de 28 px (22 en petit), lettre ET couleur, la plus récente à droite et soulignée ; vide : cases en contour. */
+.ds-forme { flex-direction: row; align-items: center; flex-shrink: 0; }
+.ds-fm { width: 28px; height: 28px; border-radius: 4px; margin-right: 4px; flex-shrink: 0; -unity-text-align: middle-center; padding: 0;
+    font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: #10131a;
+    border-bottom-width: 0; border-color: rgba(0, 0, 0, 0); }
+.ds-fm.v { background-color: var(--victoire); }
+.ds-fm.n { background-color: var(--s4); color: var(--ink); }
+.ds-fm.d { background-color: var(--defaite); }
+.ds-fm.dernier { border-bottom-width: 3px; border-bottom-color: var(--ink); }
+.ds-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.30); }
+.ds-forme-p > .ds-fm { width: 22px; height: 22px; margin-right: 3px; }
+.ds-forme-l { margin-left: 8px; padding: 0; color: var(--ink); white-space: nowrap; }

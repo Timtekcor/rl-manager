@@ -25,6 +25,7 @@ namespace Kickdrive.Ecrans
     ///   Composants.Cliquable(carte, () => ...); Composants.Choisir(carte, vrai);        // survol, focus, sélection cohérents
     ///   Composants.Desactiver(bouton, "Budget insuffisant (il manque 3 k€)");          // cadenas + infobulle, contraste ≥ 3:1
     ///   L(parent, Composants.Tab("1 250"), "t-num");                                   // chiffres à chasse fixe
+    ///   Composants.Forme(parent, S.Form);                                              // forme récente : 5 pastilles V/N/D, la plus récente à droite
     ///   Composants.Ellipse(label);                                                     // une ligne, texte complet en infobulle
     ///   var sv = Composants.Defilement(parent);                                        // zone qui défile : fondu haut/bas + barre fine (auto sur toute ScrollView)
     ///   Composants.Segmente(parent, new[] { "Tout", "Mon club" }, actif, i => ...);    // bouton segmenté, sélection à l'accent
@@ -72,6 +73,45 @@ namespace Kickdrive.Ecrans
         {
             var (c0, c1, _) = Medaillon.Couleurs(equipe);
             return Dessin.Couleur(seconde ? c1 : c0, seconde ? Dessin.Bleu : Dessin.Club);
+        }
+
+        /* ---------- forme récente ---------- */
+
+        /// <summary>
+        /// LE composant de forme récente (jury 8, transversal 4 : carrés vides au Bureau, ronds en Compétition, carrés rouges en
+        /// Conférence) : <paramref name="n"/> pastilles carrées V / N / D (lettre ET couleur : --victoire, --mute, --defaite), de la
+        /// plus ancienne à la plus récente (à droite, soulignée). Sans série jouée : n cases vides et <paramref name="vide"/> à droite
+        /// (par défaut « Pas encore de série jouée »). <paramref name="forme"/> : S.Form (« V »/« N »/« D », la plus récente en
+        /// premier). <paramref name="petite"/> : 22 px au lieu de 28 (lignes de tableau, en-têtes de fenêtre).
+        /// </summary>
+        public static VisualElement Forme(VisualElement parent, IList<string> forme, string vide = null, int n = 5, bool petite = false)
+        {
+            var f = new VisualElement(); f.AddToClassList("ds-forme"); if (petite) f.AddToClassList("ds-forme-p");
+            f.pickingMode = PickingMode.Ignore;
+            var l = new List<string>();
+            if (forme != null) for (int i = Math.Min(n, forme.Count) - 1; i >= 0; i--) l.Add(forme[i]);
+            if (l.Count == 0)
+            {
+                f.AddToClassList("ds-forme-vide");
+                for (int i = 0; i < n; i++) { var c = new VisualElement(); c.AddToClassList("ds-fm"); c.AddToClassList("vide"); c.pickingMode = PickingMode.Ignore; f.Add(c); }
+                var lg = new Label(Typo(vide ?? T("u.ds.forme.vide"))); lg.AddToClassList("t-legende"); lg.AddToClassList("ds-forme-l"); lg.pickingMode = PickingMode.Ignore;
+                f.Add(lg);
+            }
+            else
+            {
+                f.pickingMode = PickingMode.Position;
+                f.tooltip = T("u.ds.forme.info", ("n", l.Count));
+                for (int i = 0; i < l.Count; i++)
+                {
+                    string r = l[i] == "V" || l[i] == "W" ? "v" : l[i] == "N" ? "n" : "d";
+                    var c = new Label(T("u.ds.forme.l" + r)); c.AddToClassList("ds-fm"); c.AddToClassList(r);
+                    if (i == l.Count - 1) c.AddToClassList("dernier");
+                    c.pickingMode = PickingMode.Ignore;
+                    f.Add(c);
+                }
+            }
+            parent?.Add(f);
+            return f;
         }
 
         /* ---------- delta, KPI ---------- */

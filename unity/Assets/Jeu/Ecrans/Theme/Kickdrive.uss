@@ -942,7 +942,7 @@
 .vh-b { flex-shrink: 0; margin-left: 8px; }
 
 /* ---------- Profil (profHtml, js/ecrans/profil-amis.js ; css .pfhead / .pflogos) ---------- */
-.fen-box.fen-profil { width: 1000px; padding: 20px 22px; }
+.fen-box.fen-profil { width: 1000px; padding: 24px 28px; }
 .pf-sv { flex-shrink: 1; }
 .pf-logo-i { -unity-background-scale-mode: scale-to-fit; }
 .pf-tete { align-items: center; margin-bottom: 6px; }
