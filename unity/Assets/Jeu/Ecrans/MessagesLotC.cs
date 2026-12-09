@@ -69,7 +69,7 @@ namespace Kickdrive.Ecrans
                 case "mgrOffre":
                 {
                     var o = C.OffreDuMessage(m.Id);
-                    if (Attend(C, m)) CarriereEcran.CarteOffre(z, C, o, apres);
+                    if (Attend(C, m)) { CarriereEcran.CarteOffre(z, C, o, apres); Contexte(z, C, "mgrOffre"); }
                     else Traite(z, o != null ? T("mgr.etape." + o.Etape) : null);
                     break;
                 }
@@ -124,7 +124,7 @@ namespace Kickdrive.Ecrans
                 case "sponsor":
                 {
                     var o = C.SponsorParId(a.Pid);
-                    if (o != null && o.Etat == "offre") CommercialEcran.Offre(z, C, o, apres);
+                    if (o != null && o.Etat == "offre") { CommercialEcran.Offre(z, C, o, apres); Contexte(z, C, "sponsor"); }
                     else if (o != null && o.Etat == "actif")
                     {
                         L(z, T("u.com.msg.actif", ("m", o.Marque), ("s", T(Carriere.SatisfactionCle(o)))), "petit");
@@ -147,6 +147,35 @@ namespace Kickdrive.Ecrans
                     else Traite(z, null);
                     break;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Sous la carte d'action d'une offre d'emploi ou de sponsor : ce qu'il faut avoir sous les yeux pour décider (votre situation
+        /// actuelle), au lieu d'un grand vide jusqu'au bas du message.
+        /// </summary>
+        static void Contexte(VisualElement z, Carriere C, string type)
+        {
+            var S = C.S;
+            var c = El(z, "col", "lc-msg-ctx");
+            L(c, T("u.lc.ctx.t"), "tiny").style.marginBottom = 4;
+            if (type == "mgrOffre")
+            {
+                LotC.Kv(c, T("u.lc.ctx.rep"), Math.Round(C.ReputationManager()) + " · " + T(C.ReputationManagerCle()));
+                if (S.Contrat != null)
+                {
+                    bool attente = S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season;
+                    LotC.Kv(c, T("u.mg.contrat.fin"), attente ? T("u.mg.contrat.attente") : T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
+                    LotC.Kv(c, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                }
+                if (S.Board != null) LotC.Kv(c, T("u.mg.confiance"), Math.Round(S.Board.Conf) + " %", S.Board.Conf >= 50 ? "good" : S.Board.Conf >= 30 ? null : "bad");
+            }
+            else
+            {
+                var actifs = C.SponsorsActifs();
+                LotC.Kv(c, T("u.lc.ctx.sponsors"), actifs.Count(x => !x.Ligue) + " · " + T("u.lc.ctx.partenaires", ("n", actifs.Count(x => x.Place == "partenaire")), ("m", Carriere.PARTENAIRES_MAX)));
+                LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(C.SponsorsParSemaine()) + " " + T("u.com.parsem"));
+                LotC.Kv(c, T("u.lc.ctx.attrait"), Math.Round(C.Attrait() * 100) + " %");
             }
         }
 

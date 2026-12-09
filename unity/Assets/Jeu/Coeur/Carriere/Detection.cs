@@ -386,10 +386,11 @@ namespace Kickdrive.Coeur.Carriere
                     .Select(x => (x, e: Estimer(JoueurDe(x), x.Know + 15, s.Judge, "det")))
                     .OrderByDescending(y => y.e.EtoilesMin + y.e.EtoilesMax).ThenByDescending(y => y.x.Cote).ThenBy(y => y.x.Id, StringComparer.Ordinal).FirstOrDefault();
                 if (cible.x == null) continue;
-                bool premier = !d.Rapports.Any(r => r.Pid == cible.x.Id);
+                // message au premier rapport où le recruteur y croit vraiment (3,5 étoiles au moins) : pas seulement au tout premier
+                // rapport sur ce prospect, qu'on connaît encore mal (la fourchette y est trop large pour atteindre 3,5 : le message ne partait jamais)
+                bool dejaSigne = d.Rapports.Any(r => r.Pid == cible.x.Id && Pepite(r));
                 var r0 = Rapport(cible.x, s);
-                // message seulement au premier rapport sur ce prospect, quand le recruteur y croit vraiment (3,5 étoiles au moins)
-                if (!msg && premier && r0.Avis == "signer" && r0.EtoilesMin >= 3.5 && r0.EtoilesMax >= 4.5)
+                if (!msg && !dejaSigne && Pepite(r0))
                 {
                     msg = true;
                     NewsAdd(Langue.TxFr("coeur.p18.pepite.t", ("s", s.Name), ("j", r0.Nom)),
@@ -398,6 +399,9 @@ namespace Kickdrive.Coeur.Carriere
                 }
             }
         }
+
+        /// <summary>Rapport qui mérite un message : avis « à faire venir », 3,5 étoiles sûres et 4,5 possibles.</summary>
+        static bool Pepite(RapportRecruteur r) => r.Avis == "signer" && r.EtoilesMin >= 3.5 && r.EtoilesMax >= 4.5;
 
         RapportRecruteur Rapport(Prospect x, Staff s)
         {

@@ -382,10 +382,16 @@ namespace Kickdrive.Ecrans
                 }
                 else if (Arg("-onglet") is string mt && mt != "vest")
                 {
-                    // lot C : -onglet mgrOffre|sponsor (créés tout de suite), acad|detect|mgrNat|createur (semaines jouées jusqu'au premier)
-                    if (mt == "mgrOffre") C.Approcher(C.S.Teams.Valeurs().Where(x => x.Id != C.S.User && x.Region == C.U().Region).OrderByDescending(x => x.Rep).Skip(2).FirstOrDefault());
+                    // lot C : -onglet mgrOffre|sponsor (créés tout de suite), acad|detect|mgrNat|createur (semaines jouées jusqu'au premier) ;
+                    // ces messages suivent des choix du joueur (un créateur recruté, un jeune qui perce, une réputation de sélectionneur) :
+                    // la capture prépare ces conditions, sinon une carrière sans décisions ne les reçoit jamais
+                    if (mt == "mgrOffre") C.Approcher(ClubPourOffre());
                     else if (mt == "sponsor") { C.S.Budget = Math.Max(C.S.Budget ?? 0, 10000); C.ChercherSponsors(); }
-                    else for (int n = 0; n < 300 && CarriereEnCours && !C.S.Inbox.Any(x => x.Act?.Type == mt); n++) Avancer();
+                    else
+                    {
+                        PreparerMessageLotC(mt);
+                        for (int n = 0; n < 300 && CarriereEnCours && !C.S.Inbox.Any(x => x.Act?.Type == mt); n++) { if (mt == "acad") PreparerMessageLotC(mt); Avancer(); }
+                    }
                     var ml = C.S.Inbox.FirstOrDefault(x => x.Act?.Type == mt);
                     if (ml != null) { Messages.Sel = ml.Id; Messages.Filtre = "tous"; }
                 }
@@ -517,8 +523,7 @@ namespace Kickdrive.Ecrans
                 if (o == "offres" || o == "entretien")
                 {
                     // une approche d'un club voisin, comme en semaine 6 (capture seulement : rien n'est sauvegardé)
-                    var t = C.S.Teams.Valeurs().Where(x => x.Id != C.S.User && x.Region == C.U().Region).OrderByDescending(x => x.Rep).Skip(2).FirstOrDefault();
-                    var of = C.Approcher(t);
+                    var of = C.Approcher(ClubPourOffre());
                     if (o == "entretien" && of != null) C.RepondreApproche(of.Id, true);
                     CarriereEcran.Vue = "offres"; Afficher(new CarriereEcran());
                     if (o == "entretien" && of != null) CarriereUi.Entretien(of.Id, null);
@@ -758,6 +763,38 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Semaine suivante, ou la série du joueur si un tournoi l'attend (comme la boucle de outils/exporter-reference.js).</summary>
+        /// <summary>
+        /// Captures : un club qui pourrait vraiment approcher ce manager (comme ClubInteresse : pas plus de 15 points au-dessus de sa
+        /// réputation, pas nettement plus petit que son club), sinon le plus modeste de la région : jamais un club de 85 pour un manager de 9.
+        /// </summary>
+        Kickdrive.Coeur.Moteur.Equipe ClubPourOffre()
+        {
+            var u = C.U(); double rep = C.ReputationManager();
+            var region = C.S.Teams.Valeurs().Where(x => x.Id != C.S.User && x.Region == u.Region).ToList();
+            return region.Where(x => x.Rep <= rep + 15 && x.Rep >= u.Rep - 8).OrderByDescending(x => x.Rep).FirstOrDefault()
+                ?? region.OrderBy(x => x.Rep).FirstOrDefault();
+        }
+
+        /// <summary>Captures des messages du lot C : les conditions qu'un joueur aurait créées (le cœur décide ensuite seul).</summary>
+        void PreparerMessageLotC(string type)
+        {
+            if (type == "createur")
+            {
+                // un créateur peu fiable recruté : sa polémique finit par arriver
+                C.S.Budget = Math.Max(C.S.Budget ?? 0, 20000);
+                var cr = C.VivierCreateurs().OrderBy(x => x.Fiab).FirstOrDefault();
+                if (cr != null && C.RecruterCreateur(cr.Id).Ok) { var mien = C.Createurs().FirstOrDefault(x => x.Id == cr.Id); if (mien != null) mien.Fiab = 0; }
+            }
+            else if (type == "acad")
+            {
+                // un jeune de 16 ans au gros potentiel (refait chaque semaine : les jeunes vieillissent et partent) : un club plus
+                // réputé de la région viendra le chercher pendant le mercato
+                var y = C.JeunesAcademie().OrderByDescending(x => x.J.Pot).FirstOrDefault();
+                if (y != null) { y.J.Age = Math.Max(16, y.J.Age); y.J.Pot = Math.Max(18, y.J.Pot); }
+            }
+            else if (type == "mgrNat" && C.Mgr() is EtatManager em) em.Rep = Math.Max(em.Rep, 95);
+        }
+
         public SerieJouee Avancer()
         {
             SerieJouee r = null;

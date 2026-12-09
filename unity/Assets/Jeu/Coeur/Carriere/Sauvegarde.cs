@@ -165,6 +165,7 @@ namespace Kickdrive.Coeur.Carriere
                 if (m.Act.Type == "offer") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["fee"] = N(m.Act.Fee); }
                 else if (m.Act.Type == "presse") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); }
                 else if (m.Act.Type == "mgrOffre" || m.Act.Type == "mgrNat") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); }
+                else if (m.Act.Type == "acad" || m.Act.Type == "detect" || m.Act.Type == "sponsor" || m.Act.Type == "createur") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["fee"] = N(m.Act.Fee); } // lot C : sinon la réponse est perdue au chargement
                 else if (m.Act.Type == "vest") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["sal"] = N(m.Act.Sal); }
                 else { a["dur"] = N(m.Act.Dur); a["sal"] = N(m.Act.Sal); }
                 if (m.Act.Done.HasValue) a["done"] = B(m.Act.Done.Value);

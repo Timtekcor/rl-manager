@@ -294,10 +294,12 @@ namespace Kickdrive.Coeur.Carriere
                 Val = val, S = S.Season, W = Math.Min(S.Week, CAL.Length - 1), Annee = S.Year,
                 Prec = r?.Val ?? 0, PrecNom = r?.Nom, PrecClub = r?.NomClub, Battu = r == null ? 0 : r.Battu + 1,
             };
-            if (meme) { n.Prec = r.Prec; n.PrecNom = r.PrecNom; n.PrecClub = r.PrecClub; n.Battu = r.Battu; }
+            // même détenteur, ou record pris cette saison à quelqu'un qui ne l'avait que depuis quelques semaines (dépassements en cours de
+            // saison, suivis chaque semaine) : l'ancien record reste celui d'avant la saison, et il n'est battu qu'une fois
+            if (r != null && (meme || r.S == S.Season)) { n.Prec = r.Prec; n.PrecNom = r.PrecNom; n.PrecClub = r.PrecClub; n.Battu = r.Battu; }
             L.Records[k] = n;
             string vu = "rec|" + k + "|" + (pid ?? club ?? nom) + "|" + S.Season;
-            if (annoncer && r != null && !meme && S.Season > L.Debut && PresseActive && !DejaVuLeg(vu)) { VuLeg(vu); AnnoncerRecord(n); }
+            if (annoncer && n.PrecNom != null && n.Battu > 0 && !meme && S.Season > L.Debut && PresseActive && !DejaVuLeg(vu)) { VuLeg(vu); AnnoncerRecord(n); }
             return true;
         }
 

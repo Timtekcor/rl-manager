@@ -63,7 +63,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Sélecteur (.seg) : un bouton par choix, l'actif en « on » ; gauche/droite passent d'un choix à l'autre (NavManette.Segments).</summary>
         public static VisualElement Seg(VisualElement parent, IEnumerable<(string k, string nom)> choix, string actif, Action<string> choisir, params string[] classes)
         {
-            var s = El(parent, "seg"); foreach (var c in classes) s.AddToClassList(c);
+            var s = El(parent, "seg", "lc-seg"); foreach (var c in classes) s.AddToClassList(c);
             foreach (var (k, n) in choix)
             {
                 var kk = k;
@@ -255,35 +255,63 @@ namespace Kickdrive.Ecrans
     }
 
     /// <summary>
-    /// Courbe simple (réputation du manager, base de fans) : ligne et aire légère, points aux extrémités, graduation min / max en texte.
-    /// Pas d'animation (rien ne gêne si les animations sont réduites).
+    /// Courbe simple (réputation du manager, base de fans) : ligne et aire légère, point à la dernière valeur, valeurs haute et basse
+    /// en texte à gauche. Hauteur fixe, largeur celle de la carte : le dessin suit la taille réelle de l'élément (GeometryChangedEvent),
+    /// jamais une taille supposée, et ne sort pas de son cadre. Échelle : au moins ecartMin (part de la valeur haute) entre le bas et
+    /// le haut, pour qu'une variation de 0,3 % ne ressemble pas à une envolée. Pas d'animation.
     /// </summary>
     public sealed class CourbeLotC : VisualElement
     {
         readonly IList<double> v; readonly Color c; readonly double bas, haut;
+        const float G = 52; // marge gauche des graduations
 
-        public CourbeLotC(IList<double> valeurs, Color couleur, float largeur, float hauteur, double? min = null, double? max = null)
+        public CourbeLotC(IList<double> valeurs, Color couleur, float largeur, float hauteur, double? min = null, double? max = null, double ecartMin = 0, Func<double, string> graduation = null)
         {
             v = valeurs ?? new List<double>(); c = couleur;
             bas = min ?? (v.Count > 0 ? v.Min() : 0); haut = max ?? (v.Count > 0 ? v.Max() : 1);
+            // échelle minimale : on élargit autour des valeurs (sans descendre sous zéro)
+            double ecart = Math.Abs(haut) * ecartMin;
+            if (haut - bas < ecart) { double m = (haut + bas) / 2; bas = Math.Max(min ?? 0, m - ecart / 2); haut = bas + ecart; }
             if (haut - bas < 1e-6) { haut = bas + 1; }
             AddToClassList("lc-courbe");
-            style.height = hauteur; style.flexShrink = 0; if (largeur > 0) style.width = largeur; else style.flexGrow = 1;
+            // hauteur fixe ; pas de flex-grow : dans une carte (colonne), il ferait grandir la courbe en hauteur, hors de la carte
+            style.height = hauteur; style.minHeight = hauteur; style.flexShrink = 0; style.flexGrow = 0; style.overflow = Overflow.Hidden;
+            if (largeur > 0) style.width = largeur; else style.alignSelf = Align.Stretch;
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Dessiner;
+            RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
+            if (graduation != null)
+                foreach (var (val, haut0) in new[] { (haut, true), (bas, false) })
+                {
+                    var l = new Label(graduation(val)) { pickingMode = PickingMode.Ignore };
+                    l.AddToClassList("tiny"); l.style.position = Position.Absolute; l.style.left = 0; l.style.width = G - 8; l.style.unityTextAlign = TextAnchor.MiddleRight;
+                    if (haut0) l.style.top = 0; else l.style.bottom = 0;
+                    Add(l);
+                }
+            gauche = graduation != null ? G : 0;
         }
+
+        readonly float gauche;
 
         void Dessiner(MeshGenerationContext mgc)
         {
-            var r = contentRect; if (r.width < 4 || r.height < 4) return; var p = mgc.painter2D;
+            // taille réelle de l'élément (layout), en coordonnées locales
+            float w = layout.width, hgt = layout.height;
+            if (float.IsNaN(w) || float.IsNaN(hgt) || w < gauche + 16 || hgt < 16) return;
+            var r = new Rect(gauche, 0, w - gauche, hgt);
+            var p = mgc.painter2D;
             // lignes de repère
             p.strokeColor = new Color(1, 1, 1, .06f); p.lineWidth = 1;
-            for (int i = 0; i <= 4; i++) { float y = r.y + 4 + (r.height - 8) * i / 4f; p.BeginPath(); p.MoveTo(new Vector2(r.x, y)); p.LineTo(new Vector2(r.xMax, y)); p.Stroke(); }
+            for (int i = 0; i <= 4; i++) { float y = r.y + 6 + (r.height - 12) * i / 4f; p.BeginPath(); p.MoveTo(new Vector2(r.x, y)); p.LineTo(new Vector2(r.xMax, y)); p.Stroke(); }
             if (v.Count == 0) return;
-            Vector2 Pt(int i) => new Vector2(r.x + 6 + (r.width - 12) * (v.Count == 1 ? .5f : i / (float)(v.Count - 1)), r.y + 4 + (r.height - 8) * (1 - (float)((v[i] - bas) / (haut - bas))));
+            Vector2 Pt(int i)
+            {
+                float f = Mathf.Clamp01((float)((v[i] - bas) / (haut - bas)));
+                return new Vector2(r.x + 6 + (r.width - 12) * (v.Count == 1 ? .5f : i / (float)(v.Count - 1)), r.y + 6 + (r.height - 12) * (1 - f));
+            }
             // aire
             p.fillColor = Dessin.A(c, .12f);
-            p.BeginPath(); p.MoveTo(new Vector2(Pt(0).x, r.yMax)); for (int i = 0; i < v.Count; i++) p.LineTo(Pt(i)); p.LineTo(new Vector2(Pt(v.Count - 1).x, r.yMax)); p.ClosePath(); p.Fill();
+            p.BeginPath(); p.MoveTo(new Vector2(Pt(0).x, r.yMax - 6)); for (int i = 0; i < v.Count; i++) p.LineTo(Pt(i)); p.LineTo(new Vector2(Pt(v.Count - 1).x, r.yMax - 6)); p.ClosePath(); p.Fill();
             // ligne
             p.strokeColor = c; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
             p.BeginPath(); p.MoveTo(Pt(0)); for (int i = 1; i < v.Count; i++) p.LineTo(Pt(i)); p.Stroke();

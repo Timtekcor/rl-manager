@@ -107,6 +107,53 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(Sauvegarde.Lire(Sauvegarde.Ecrire(c3.S)).Leg, Is.Not.Null);
         }
 
+        /// <summary>
+        /// Records d'une saison bornés (défaut du lot C : « 309 arrêts, ancien record 31 ») : ils sont suivis chaque semaine, mais un
+        /// dépassement en cours de saison ne compte pas comme un record battu ; l'ancien record est celui de la fin d'une saison passée,
+        /// la première saison n'en bat aucun, et la valeur reste celle d'un joueur réel (pas un cumul) : au plus 4 buts ou 5 arrêts par manche.
+        /// </summary>
+        [TestCase(77), TestCase(2026)]
+        public void RecordsDUneSaisonBornes(long graine)
+        {
+            var c = Debut(graine);
+            string[] saison = { "j.buts_saison", "j.passes_saison", "j.arrets_saison", "j.mvp_saison" };
+            var fin = new Dictionary<int, Dictionary<string, double>>();
+            int s0 = c.S.Season; var maxG = new Dictionary<int, int>(); var maxSv = new Dictionary<int, int>(); var maxGp = new Dictionary<int, int>();
+            Jusqua(c, 3, x =>
+            {
+                if (x.S.Season != s0)
+                {
+                    // fin de la saison s0 : ce que les records de saison valent alors
+                    fin[s0] = saison.Where(k => x.Record(k) != null).ToDictionary(k => k, k => x.Record(k).Val);
+                    s0 = x.S.Season;
+                }
+                foreach (var p in x.S.Players.Valeurs())
+                {
+                    if (p.Ss == null) continue;
+                    maxG[s0] = Math.Max(maxG.TryGetValue(s0, out var a) ? a : 0, p.Ss.G); maxSv[s0] = Math.Max(maxSv.TryGetValue(s0, out var b) ? b : 0, p.Ss.Sv);
+                    maxGp[s0] = Math.Max(maxGp.TryGetValue(s0, out var d) ? d : 0, p.Ss.Gp);
+                }
+            });
+            Assert.That(fin.Keys, Is.EquivalentTo(new[] { 1, 2 }));
+            foreach (var k in saison)
+            {
+                var r = c.Record(k); Assert.That(r, Is.Not.Null, k);
+                TestContext.WriteLine($"{k} : {r.Val} {r.Nom} S{r.S}, ancien {r.Prec} ({r.PrecNom}), battu {r.Battu} fois ; fin S1 {fin[1].GetValueOrDefault(k)}, fin S2 {fin[2].GetValueOrDefault(k)}");
+                Assert.That(r.Battu, Is.LessThanOrEqualTo(1), k + " : battu au plus une fois en deux saisons (la première l'installe)");
+                if (r.S == 1) Assert.That(r.Battu, Is.EqualTo(0), k + " : la première saison ne bat aucun record");
+                if (r.Battu > 0) Assert.That(r.Prec, Is.EqualTo(fin[1][k]), k + " : l'ancien record est celui de la fin de la saison 1, pas un chiffre du milieu de saison");
+                Assert.That(r.Val, Is.EqualTo(Math.Max(fin[1][k], fin[2][k])), k + " : le record est la meilleure fin de saison");
+            }
+            for (int s = 1; s <= 2; s++)
+            {
+                // la dernière semaine (fin de saison, Mondial) se joue dans le même pas que la remise à zéro : jusqu'à 40 manches non vues
+                Assert.That(fin[s]["j.buts_saison"], Is.GreaterThanOrEqualTo(maxG[s]), "buts : au moins le meilleur joueur vu en saison " + s);
+                Assert.That(fin[s]["j.arrets_saison"], Is.GreaterThanOrEqualTo(maxSv[s]), "arrêts : au moins le meilleur joueur vu en saison " + s);
+                Assert.That(fin[s]["j.buts_saison"], Is.LessThanOrEqualTo(4 * (maxGp[s] + 40)), "au plus 4 buts par manche jouée (pas de cumul)");
+                Assert.That(fin[s]["j.arrets_saison"], Is.LessThanOrEqualTo(5 * (maxGp[s] + 40)), "au plus 5 arrêts par manche jouée (pas de cumul)");
+            }
+        }
+
         /// <summary>Dix saisons : records cohérents, Hall of Fame peuplé raisonnablement, anciens devenus staff, archives, taille bornée.</summary>
         [TestCase(2027), TestCase(31)]
         public void DixSaisons(long graine)
