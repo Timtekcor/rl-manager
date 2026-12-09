@@ -126,6 +126,7 @@ namespace Kickdrive.Ecrans
             {
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
+                else if (courant is Ceremonie ce) ce.Passer();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
@@ -248,8 +249,11 @@ namespace Kickdrive.Ecrans
             else if (ecran == "signature") { var cr = new Creation { Etape = 4, Demo = true }; Afficher(cr); cr.Signer(); }
             else if (ecran == "bureau")
             {
+                // -saisons n : n saisons jouées d'abord ; -promesse : promesse de place de titulaire au 1er titulaire (encart Vestiaire)
                 var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons();
                 for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-promesse") != null) C.Convoquer(C.U().Starters[0], "titulaire");
                 Afficher(new Bureau());
             }
             else if (ecran == "garage")
@@ -259,6 +263,8 @@ namespace Kickdrive.Ecrans
                 if (Arg("-onglet") is string o) Garage.Onglet = o;
                 if (Arg("-vue") is string gv) Garage.Vue = gv;
                 if (Arg("-remplacant") != null) Garage.SignerRemplacant(C);
+                // -promesse : promesse de temps de jeu au premier remplaçant (avertissement du Garage), sinon au premier titulaire
+                if (Arg("-promesse") != null) { var u = C.U(); var rp = u.Roster.FirstOrDefault(x => !u.Starters.Contains(x)) ?? u.Starters[0]; C.Convoquer(rp, "rotation"); Garage.Sel = rp; }
                 Afficher(new Garage());
             }
             else if (ecran == "tactique")
@@ -286,8 +292,11 @@ namespace Kickdrive.Ecrans
             else if (ecran == "competition")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
+                // -onglet tournoi|classement|calendrier|top10|palmares|resultats|monde ; -saisons n : n saisons jouées d'abord (Palmarès)
+                CaptureSaisons();
                 for (int i = 0; i < etape; i++) Avancer();
                 if (Arg("-onglet") is string o) Competition.Vue = o;
+                if (Arg("-points") is string pt) Competition.ClSplit = pt == "split";
                 Afficher(new Competition());
             }
             else if (ecran == "finances")
@@ -344,9 +353,38 @@ namespace Kickdrive.Ecrans
             }
             else if (ecran == "messages")
             {
+                // -onglet vest : semaines jouées jusqu'au premier message de vestiaire à réponse, ouvert ; -reponse : on répond (1er choix)
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") == "vest")
+                {
+                    for (int n = 0; n < 400 && !C.S.Inbox.Any(VestiaireUi.Attend); n++) Avancer();
+                    var mv = C.S.Inbox.FirstOrDefault(VestiaireUi.Attend);
+                    if (mv != null)
+                    {
+                        Messages.Sel = mv.Id; Messages.Filtre = "tous";
+                        if (Arg("-reponse") != null) Messages.Reactions[mv.Id] = C.RepondreVestiaire(mv.Id, Carriere.ChoixMessage(mv)[0]);
+                    }
+                }
                 Afficher(new Messages());
+            }
+            else if (ecran == "convocation")
+            {
+                // fenêtre de convocation du meilleur titulaire (Garage) ; -onglet reponse : après le sujet -sujet (féliciter par défaut)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Garage(), false);
+                if (Arg("-onglet") == "reponse") VestiaireUi.Derniere = C.Convoquer(Garage.Sel, Arg("-sujet") ?? "feliciter");
+                VestiaireUi.Convoquer(Garage.Sel, () => FicheJoueur.Ouvrir(Garage.Sel));
+            }
+            else if (ecran == "ceremonie")
+            {
+                // cérémonie des trophées après une saison jouée ; -revelation k : k-ième trophée (0 = MVP … dernier = champion)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons(1);
+                var t = C.DerniersTrophees();
+                if (t != null) Afficher(new Ceremonie(t, () => new Bureau(), int.TryParse(Arg("-revelation"), out var rv) ? rv : 0));
+                else Afficher(new Bureau());
             }
             else if (ecran == "staff")
             {
@@ -426,6 +464,17 @@ namespace Kickdrive.Ecrans
             ScreenCapture.CaptureScreenshot(fichier);
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+
+        /// <summary>Captures : joue -saisons n saisons entières (ou <paramref name="defaut"/>), jusqu'à la semaine 0 de la saison suivante.</summary>
+        void CaptureSaisons(int defaut = 0)
+        {
+            int n = int.TryParse(Arg("-saisons"), out var ns) ? ns : defaut;
+            for (int k = 0; k < n && CarriereEnCours; k++)
+            {
+                int s0 = C.S.Season;
+                for (int g = 0; g < 3000 && CarriereEnCours && C.S.Season == s0 && C.S.Chomage == null; g++) Avancer();
+            }
         }
 
         /// <summary>Semaine suivante, ou la série du joueur si un tournoi l'attend (comme la boucle de outils/exporter-reference.js).</summary>

@@ -14,14 +14,16 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Message ouvert (UI.msgSel) et filtre (UI.msgF).</summary>
         public static string Sel, Filtre = "tous";
-        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Finances", "Actu" };
+        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Finances", "Actu" };
+        /// <summary>Réaction du joueur à la réponse donnée à un message de vestiaire (gardée le temps de la session, pour la bulle).</summary>
+        public static readonly Dictionary<string, Reponse> Reactions = new Dictionary<string, Reponse>();
         string refusArme;
 
         static string FNom(string k) => k == "tous" ? T("msg.f.tous") : k == "nl" ? T("msg.f.nl") : k == "Offre" ? T("msg.f.offres") : k == "Actu" ? T("msg.f.actu") : Casse(Bureau.MsgCatNom(k));
         static string Casse(string s) => s.Length == 0 ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
         static bool Offre(Message m) => m.Act != null && m.Act.Type == "offer" && m.Act.Done != true;
         static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Bureau.MsgWho(m).cat == Filtre)).ToList();
-        static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" } : new string[0];
+        static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Vestiaire" ? new[] { "squad" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" } : new string[0];
 
         static void Ouvrir(Partie S, string id)
         {
@@ -68,14 +70,14 @@ namespace Kickdrive.Ecrans
                 var b = B(liste, "", () => { Ouvrir(S, id); j.Afficher(new Messages(), false); }, "ms-l");
                 if (!x.Read) b.AddToClassList("nl");
                 if (m0 != null && x.Id == m0.Id) { b.AddToClassList("on"); actif = b; }
-                Pastille(b, w.couleur, w.cat, 34);
+                Visage(b, C, x, w, 34);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
                 var h = El(t, "ligne");
                 var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
                 L(h, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
-                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
+                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
             }
             if (L1.Count == 0) L(liste, T("msg.aucun"), "mute").style.paddingTop = 12;
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
@@ -110,7 +112,7 @@ namespace Kickdrive.Ecrans
             Sp(h);
             L(h, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny");
             var de = El(c, "ligne", "ms-de");
-            Pastille(de, w.couleur, w.cat, 44);
+            Visage(de, C, m, w, 44);
             var dn = El(de, "col"); dn.style.marginLeft = 12;
             L(dn, T("msg.de"), "tiny"); L(dn, Bureau.MsgDeNom(w.de), "gras");
             L(c, Langue.Coeur(m.Title), "titre-2", "ms-titre");
@@ -133,6 +135,17 @@ namespace Kickdrive.Ecrans
                         C.ContratRepondre(m.Id, false); j.Sauver(); j.Afficher(new Messages(), false);
                     };
                 }
+            }
+            if (m.Act != null && m.Act.Type == "vest")
+            {
+                var z = El(c, "ms-vest");
+                if (Reactions.TryGetValue(m.Id, out var rep)) VestiaireUi.Reaction(z, C, rep);
+                else if (VestiaireUi.Attend(m))
+                {
+                    L(z, T("u.p11.repondre").ToUpperInvariant(), "b-surtitre");
+                    VestiaireUi.Choix(z, m, r => { Reactions[m.Id] = r; j.Afficher(new Messages(), false); });
+                }
+                else L(z, T("msg.traitee"), "tiny");
             }
             if (Offre(m))
             {
@@ -168,6 +181,14 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var p = C.Pl(m.Act.Pid);
             if (p != null && p.Amb > 13) { p.Mor = Outils.Clamp(p.Mor - 10, 5, 100); j.Toast(T("rec.decu", ("j", p.Nom))); }
             m.Act.Done = true; m.Read = true; j.Sauver(); j.Afficher(new Messages(), false);
+        }
+
+        /// <summary>Le visage du joueur pour un message de vestiaire, sinon la pastille de la rubrique.</summary>
+        static void Visage(VisualElement p, Carriere C, Message m, (string de, Color couleur, string cat) w, float t)
+        {
+            var j = m.Act != null && m.Act.Type == "vest" ? C.Pl(m.Act.Pid) : null; var u = C.U();
+            if (j == null || u == null) { Pastille(p, w.couleur, w.cat, t); return; }
+            p.Add(new Portrait(j.Nom, u.Col[0], u.Col[1], t, j.Id));
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t)

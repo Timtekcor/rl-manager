@@ -15,6 +15,10 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Vue (UI.cv ou monde), région du monde (UI.wreg) et équipe sélectionnée (UI.wSel).</summary>
         public static string Vue = "tournoi", Region, WSel;
+        /// <summary>Classement du circuit : points du split (vrai) ou de la saison (faux) ; null = selon la phase.</summary>
+        public static bool? ClSplit;
+        static readonly string[] VUES = { "tournoi", "classement", "calendrier", "top10", "palmares", "resultats", "monde" };
+        static readonly Color Violet = new Color32(0xb0, 0x7c, 0xff, 0xff);
 
         public override VisualElement Construire()
         {
@@ -28,16 +32,18 @@ namespace Kickdrive.Ecrans
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre");
             L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "mute", "petit");
-            var seg = El(ph, "seg"); seg.style.width = 640;
-            foreach (var k in new[] { "tournoi", "classement", "calendrier", "resultats", "monde" })
+            var seg = El(ph, "seg", "cx-seg");
+            foreach (var k in VUES)
             {
                 var kk = k;
-                var b = B(seg, k == "monde" ? T("onglet.world") : T("sai.cv." + k), () => { Vue = kk; j.Afficher(new Competition(), false); }, "seg-b");
+                var b = B(seg, k == "monde" ? T("onglet.world") : k == "top10" || k == "palmares" ? T("u.cir.cv." + k) : T("sai.cv." + k), () => { Vue = kk; j.Afficher(new Competition(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
 
             if (Vue == "classement") Classement(ec, C, u);
-            else if (Vue == "calendrier") Calendrier(ec, S);
+            else if (Vue == "calendrier") Calendrier(ec, C);
+            else if (Vue == "top10") Top10(ec, C);
+            else if (Vue == "palmares") Palmares(ec, C);
             else if (Vue == "resultats") Resultats(ec, S);
             else if (Vue == "monde") Monde(ec, C, u);
             else Tournoi(ec, C, u);
@@ -55,7 +61,7 @@ namespace Kickdrive.Ecrans
             {
                 var m = C.UserMatch();
                 var c = El(ec, "carte", "cx-tour");
-                var t = Regie.Titre(c, e.Name + (e.Lan ? " · LAN" : ""));
+                var t = Regie.Titre(c, Regie.Epreuve(e.Name) + (e.Lan ? " · LAN" : ""));
                 if (m != null)
                 {
                     var o = C.Team(m.A == S.User ? m.B : m.A);
@@ -76,7 +82,7 @@ namespace Kickdrive.Ecrans
             if (S.LastEvent != null)
             {
                 var c = El(ec, "carte"); c.style.marginTop = 16;
-                Regie.Titre(c, T("sai.dernier", ("e", S.LastEvent.Name)));
+                Regie.Titre(c, T("sai.dernier", ("e", Regie.Epreuve(S.LastEvent.Name))));
                 Tableau(c, C, S.LastEvent.Br, null);
             }
         }
@@ -119,52 +125,234 @@ namespace Kickdrive.Ecrans
             L(l, m.W != null ? s.ToString() : "", "cx-s");
         }
 
-        /* ---------- classement ---------- */
+        /* ---------- classement du circuit (P14) : points du split ou de la saison, ligne de qualification, qualifiés provisoires ---------- */
         static void Classement(VisualElement ec, Carriere C, Equipe u)
         {
-            var S = C.S;
-            string qual = T(S.Week < 9 ? "sai.q.major1" : S.Week < 17 ? "sai.q.major2" : "sai.q.mondial");
-            var c = El(ec, "carte");
-            var t = Regie.Titre(c, T("sai.course", ("q", qual)));
-            L(t, T("sai.places") + " " + string.Join(" · ", Carriere.QUOTA.Select(x => x.r + " " + x.q)), "tiny");
-            var en = El(c, "tr-ligne");
-            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("sai.reputation"), 120); Col(en, T("sai.split"), 100); Col(en, T("sai.saisoncol"), 100); Col(en, T("sai.statut"), 140);
-            var ts = TriJs.Trier(S.Teams.Valeurs().Where(x => x.Region == u.Region).ToList(), (a, b) => { double d = S.Week >= 17 ? b.Pts.Ss - a.Pts.Ss : b.Pts.Sp - a.Pts.Sp; return d != 0 ? d : b.Rep - a.Rep; });
-            int q = Carriere.Quota(u.Region);
-            for (int i = 0; i < ts.Count; i++)
+            var S = C.S; var j = Jeu.I;
+            bool split = ClSplit ?? S.Week < 17;
+            var prochain = C.CalendrierSaison().FirstOrDefault(x => !x.Passee && (split ? x.Ev == "major" : x.Ev == "worlds"));
+            var g = El(ec, "ligne-haut");
+            var c = El(g, "carte", "cx-g2");
+            var t = Regie.Titre(c, T("u.cir.cl.titre", ("r", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+            var sg = El(t, "seg", "cx-mini");
+            foreach (var (v, n) in new[] { (true, T("circuit.cl.split")), (false, T("circuit.cl.circuit")) })
             {
-                var x = ts[i];
-                var l = El(c, "tr-ligne", "cx-cl");
-                if (x.Id == S.User) l.AddToClassList("me");
-                if (i == q - 1) l.AddToClassList("coupe");
-                L(l, (i + 1).ToString(), "gras").style.width = 44;
+                var vv = v;
+                var b = B(sg, n, () => { ClSplit = vv; j.Afficher(new Competition(), false); }, "seg-b");
+                if (split == v) b.AddToClassList("on");
+            }
+            if (prochain != null) L(c, T(prochain.NomCle, ("n", prochain.N)).ToUpperInvariant() + " · " + T(prochain.QualifCle, ("n", prochain.Places)), "tiny", "cx-qinfo");
+            var en = El(c, "tr-ligne");
+            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("circuit.cl.split"), 120); Col(en, T("circuit.cl.circuit"), 120); Col(en, T("sai.statut"), 130);
+            var ls = C.ClassementCircuit(u.Region, split);
+            int q = ls.Count(x => x.Qualifie);
+            foreach (var x in ls)
+            {
+                var id = x.Equipe; var tm = C.Team(id);
+                var l = B(c, "", () => { WSel = id; Region = x.Region; Vue = "monde"; j.Afficher(new Competition(), false); }, "cx-clb");
+                if (x.EstJoueur) l.AddToClassList("me");
+                if (x.Qualifie) l.AddToClassList("qualif");
+                L(l, x.Rang.ToString(), "gras").style.width = 44;
                 var n = El(l, "ligne"); n.style.flexGrow = 1;
-                n.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 24)); L(n, x.Name, "gras").style.marginLeft = 10;
-                L(l, Math.Round(x.Rep).ToString(), "petit").style.width = 120;
-                L(l, Math.Round(x.Pts.Sp).ToString(), "petit").style.width = 100;
-                L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 100;
-                var st = El(l, "ligne"); st.style.width = 140;
-                if (i < q) L(st, T("sai.qualifie"), "tag", "etat-good");
-                var id = x.Id;
-                l.RegisterCallback<ClickEvent>(_ => { WSel = id; Region = x.Region; Vue = "monde"; Jeu.I.Afficher(new Competition(), false); });
+                if (tm != null) n.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 24));
+                L(n, x.Nom, "gras").style.marginLeft = 10;
+                var a = L(l, Math.Round(x.PtsSplit).ToString(), split ? "gx-v" : "petit", "petit-v"); a.style.width = 120;
+                var b2 = L(l, Math.Round(x.PtsCircuit).ToString(), split ? "petit" : "gx-v", "petit-v"); b2.style.width = 120;
+                var st = El(l, "ligne"); st.style.width = 130;
+                if (x.Qualifie) L(st, "✓ " + T("circuit.cl.qualifie"), "tag", "etat-good");
+                if (x.Rang == q && q < ls.Count)
+                {
+                    var ql = El(c, "ligne", "cx-qline");
+                    El(ql, "cx-qline-t");
+                    L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l");
+                    El(ql, "cx-qline-t");
+                }
+            }
+
+            // qualifiés si la saison s'arrêtait aujourd'hui (toutes les régions, têtes de série d'abord)
+            var d = El(g, "carte", "cx-d1");
+            var td = Regie.Titre(d, T("circuit.cl.provisoire"));
+            if (prochain != null) L(d, T(prochain.NomCle, ("n", prochain.N)) + (prochain.Lieu?.Ville != null ? " · " + T(prochain.Lieu.VilleCle) : ""), "petit", "mute").style.marginBottom = 8;
+            foreach (var x in C.QualifiesProvisoires(split ? "major" : "worlds"))
+            {
+                var tm = C.Team(x.Equipe);
+                var l = El(d, "ligne", "cx-prov"); if (x.EstJoueur) l.AddToClassList("me");
+                L(l, x.Rang.ToString(), "tiny").style.width = 26;
+                if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 20));
+                var nm = L(l, x.Nom, "petit"); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                L(l, x.Region, "tag");
             }
         }
 
-        /* ---------- calendrier ---------- */
-        static void Calendrier(VisualElement ec, Partie S)
+        /* ---------- calendrier de la saison par phases (P14) : LAN, villes, salles, vainqueurs ---------- */
+        static void Calendrier(VisualElement ec, Carriere C)
         {
-            var g = El(ec, "cx-cal");
-            for (int w = 0; w < Carriere.CAL.Length; w++)
+            var cal = C.CalendrierSaison();
+            foreach (var ph in new[] { "intersaison", "split1", "split2", "mondial", "fin" })
             {
-                var i = Carriere.Wk(w);
-                var c = El(g, "cx-sem");
-                if (w == S.Week) c.AddToClassList("on");
-                if (w < S.Week) c.AddToClassList("passe");
-                if (i.Ev != null) c.AddToClassList("ev");
-                L(c, T("sai.semaine", ("n", w + 1)), "tiny");
-                L(c, Regie.Semaine(i.L), "gras", "cx-sem-l");
-                if (w == S.Week) { var tg = L(c, T("bur.obj.encours"), "tag", "on"); tg.style.alignSelf = Align.FlexStart; tg.style.marginTop = 2; }
-                else if (i.Ev != null) L(c, "●", "cx-pt");
+                var et = cal.Where(x => x.Phase == ph).ToList(); if (et.Count == 0) continue;
+                var sec = El(ec, "carte", "cx-phase");
+                if (et.Any(x => x.Actuelle)) sec.AddToClassList("on");
+                var h = Regie.Titre(sec, T("circuit.phase." + ph).ToUpperInvariant());
+                L(h, T("u.cir.semaines", ("a", et[0].Semaine + 1), ("b", et[et.Count - 1].Semaine + 1)), "tiny");
+                var g = El(sec, "cx-cal");
+                foreach (var x in et) Etape(g, C, x);
+            }
+        }
+
+        static void Etape(VisualElement g, Carriere C, EtapeCalendrier x)
+        {
+            var S = C.S;
+            var c = El(g, "cx-sem", "cx-et");
+            if (x.Actuelle) c.AddToClassList("on");
+            else if (x.Semaine < S.Week) c.AddToClassList("passe");
+            if (x.Ev != null) c.AddToClassList("ev");
+            if (x.Lan) c.AddToClassList("lan");
+            var h = El(c, "ligne");
+            L(h, T("sai.semaine", ("n", x.Semaine + 1)), "tiny");
+            Sp(h);
+            if (x.Actuelle) L(h, T("bur.obj.encours"), "tag", "on");
+            else if (x.Mercato) L(h, T("u.cir.mercato"), "tag", "cx-merc");
+            L(c, x.NomCle != null ? T(x.NomCle, ("n", x.N)) : Regie.Semaine(x.Label), "gras", "cx-sem-l");
+            if (x.Ev == null) return;
+            L(c, T(x.Lan ? "circuit.niv.lan" : "circuit.niv.regional"), "tiny", x.Lan ? "cx-lan-t" : "cx-reg-t");
+            if (x.Lieu != null && x.Lieu.Lan && x.Lieu.Ville != null)
+                L(c, T(x.Lieu.VilleCle) + " · " + T("circuit.lieu.salle", ("n", Carriere.Milliers(x.Lieu.Capacite))), "petit", "cx-lieu");
+            if (x.Resultat?.Vainqueur != null)
+            {
+                var t = C.Team(x.Resultat.Vainqueur);
+                var r = El(c, "ligne", "cx-vq");
+                if (t != null) r.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 18));
+                var vn = L(r, T("u.cir.vainqueur", ("e", x.Resultat.VainqueurNom)), "petit", "gras"); vn.style.marginLeft = 6; vn.style.flexShrink = 1;
+            }
+            var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
+            if (mien != null) L(c, T("u.cir.vous", ("p", Langue.Coeur(Carriere.PlTxt(mien.Place)))), "tiny", mien.Place == 1 ? "good" : "mute");
+            else if (!x.Passee && (x.Ev == "major" || x.Ev == "worlds")) L(c, T(x.QualifCle, ("n", x.Places)), "tiny", "cx-q");
+        }
+
+        /* ---------- top 10 mondial des joueurs (P14) et course aux trophées ---------- */
+        static void Top10(VisualElement ec, Carriere C)
+        {
+            var S = C.S;
+            var top = C.Top10Mondial();
+            var g = El(ec, "ligne-haut");
+            var c = El(g, "carte", "cx-g2");
+            var t = Regie.Titre(c, T("circuit.tr.top10"));
+            L(t, T("u.cir.top.d"), "tiny");
+            if (top.Count == 0) { var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("circuit.top.vide"), "mute"); return; }
+            foreach (var x in top)
+            {
+                var tm = C.Team(x.Equipe); string c0 = tm?.Col[0] ?? "#3b4659", c1 = tm?.Col[1] ?? "#8e9bb1";
+                var id = x.Pid;
+                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "cx-top");
+                if (x.Equipe == S.User) b.AddToClassList("me");
+                L(b, x.Rang.ToString(), "cx-rang", x.Rang <= 3 ? "r" + x.Rang : "rx");
+                b.Add(new Portrait(x.Nom, c0, c1, 48, x.Pid));
+                var n = El(b, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
+                var nl = El(n, "ligne");
+                L(nl, x.Nom, "gras");
+                if (x.Role != null) L(nl, Regie.Role(x.Role), "tag", "r-" + x.Role).style.marginLeft = 8;
+                var eq = El(n, "ligne"); eq.style.marginTop = 2;
+                if (tm != null) eq.Add(new Ecusson(c0, c1, tm.Short, 18));
+                L(eq, x.NomEquipe + " · " + x.Region, "tiny").style.marginLeft = 6;
+                var parts = El(b, "col", "cx-parts");
+                Part(parts, T("circuit.top.stats"), x.Stats, Dessin.Club);
+                Part(parts, T("circuit.top.res"), x.Resultats, Dessin.Bleu);
+                Part(parts, T("circuit.top.niv"), x.Niveau, Violet);
+                var sc = El(b, "col", "cx-score"); L(sc, Math.Round(x.Score).ToString(), "gx-v"); L(sc, T("circuit.top.score"), "tiny");
+            }
+            var tr = C.TropheesSaisonEnCours();
+            var d = El(g, "carte", "cx-d1");
+            Regie.Titre(d, T("circuit.tr.provisoire"));
+            Prix(d, C, T("circuit.tr.mvp"), tr.Mvp);
+            Prix(d, C, T("circuit.tr.rev"), tr.Revelation);
+            Manager(d, C, tr.Manager);
+            if (tr.EquipeType.Count > 0) Equipe3(d, C, tr.EquipeType);
+        }
+
+        static void Part(VisualElement p, string nom, double v, Color col)
+        {
+            var l = El(p, "kv"); L(l, nom, "kv-l"); l.Add(new Barre(v, col));
+        }
+
+        static void Prix(VisualElement p, Carriere C, string titre, JoueurClasse j)
+        {
+            if (j == null) return;
+            var tm = C.Team(j.Equipe);
+            var l = El(p, "ligne", "cx-prix"); if (j.Equipe == C.S.User) l.AddToClassList("me");
+            l.Add(new Portrait(j.Nom, tm?.Col[0] ?? "#3b4659", tm?.Col[1] ?? "#8e9bb1", 40, j.Pid));
+            var x = El(l, "col"); x.style.marginLeft = 10; x.style.flexShrink = 1;
+            L(x, titre.ToUpperInvariant(), "b-surtitre", "cx-prix-t");
+            L(x, j.Nom, "gras");
+            L(x, j.NomEquipe, "tiny");
+        }
+
+        static void Manager(VisualElement p, Carriere C, ManagerPrime m)
+        {
+            if (m == null) return;
+            var tm = C.Team(m.Equipe);
+            var l = El(p, "ligne", "cx-prix"); if (m.EstJoueur) l.AddToClassList("me");
+            if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 40));
+            var x = El(l, "col"); x.style.marginLeft = 10; x.style.flexShrink = 1;
+            L(x, T("circuit.tr.man").ToUpperInvariant(), "b-surtitre", "cx-prix-t");
+            L(x, m.Nom, "gras");
+            L(x, m.NomEquipe + " · " + T("circuit.tr.attendu", ("a", m.Attendu), ("b", m.Obtenu)), "tiny");
+        }
+
+        static void Equipe3(VisualElement p, Carriere C, List<JoueurClasse> l)
+        {
+            var e = El(p, "col", "cx-prix");
+            L(e, T("circuit.tr.type").ToUpperInvariant(), "b-surtitre", "cx-prix-t");
+            var r = El(e, "ligne"); r.style.marginTop = 6;
+            foreach (var j in l)
+            {
+                var tm = C.Team(j.Equipe);
+                var po = new Portrait(j.Nom, tm?.Col[0] ?? "#3b4659", tm?.Col[1] ?? "#8e9bb1", 40, j.Pid); po.tooltip = j.Nom + " · " + j.NomEquipe; po.style.marginRight = 6; r.Add(po);
+            }
+            L(e, string.Join(", ", l.Select(j => j.Nom)), "tiny").style.marginTop = 4;
+        }
+
+        /* ---------- palmarès du circuit (P14) ---------- */
+        static void Palmares(VisualElement ec, Carriere C)
+        {
+            var pal = C.Palmares();
+            if (pal.Count == 0)
+            {
+                var c0 = El(ec, "carte"); var v = El(c0, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("circuit.pal.vide"), "mute");
+                return;
+            }
+            foreach (var t in pal)
+            {
+                var c = El(ec, "carte", "cx-pal");
+                var h = Regie.Titre(c, T("circuit.pal.saison", ("n", t.Saison), ("a", t.Annee)).ToUpperInvariant());
+                var tt = t;
+                B(h, T("u.cer.revoir"), () => { Vue = "palmares"; Jeu.I.Afficher(new Ceremonie(tt, () => new Competition())); }, "btn", "g", "s", "cx-revoir");
+                var g = El(c, "ligne-haut");
+                var ch = El(g, "col", "cx-champ");
+                var tc = t.Champion != null ? C.Team(t.Champion) : null;
+                if (tc != null) ch.Add(new Ecusson(tc.Col[0], tc.Col[1], tc.Short, 76));
+                L(ch, T("circuit.tr.champion").ToUpperInvariant(), "b-surtitre").style.marginTop = 8;
+                L(ch, t.ChampionNom ?? "–", "titre-2", "cx-champ-n");
+                if (t.Champion != null && t.Champion == C.S.User) L(ch, T("u.cer.votreclub"), "tag", "on");
+                var tr = El(g, "col", "cx-pal-tr");
+                Prix(tr, C, T("circuit.tr.mvp"), t.Mvp);
+                Prix(tr, C, T("circuit.tr.rev"), t.Revelation);
+                Manager(tr, C, t.Manager);
+                if (t.EquipeType.Count > 0) Equipe3(tr, C, t.EquipeType);
+                var ep = El(g, "col", "cx-pal-ep");
+                L(ep, T("u.cir.epreuves").ToUpperInvariant(), "b-surtitre");
+                foreach (var e in t.Epreuves)
+                {
+                    var l = El(ep, "col", "cx-pal-l");
+                    L(l, Regie.Epreuve(e.Nom), "gras");
+                    L(l, (e.Ville != null ? T("coeur.ville." + e.Ville) : T("circuit.lieu.enligne")) + (e.Public > 0 ? " · " + T("circuit.lieu.public", ("n", Carriere.Milliers(e.Public))) : ""), "tiny");
+                    var w = C.Team(e.Vainqueur);
+                    var r = El(l, "ligne"); r.style.marginTop = 4;
+                    if (w != null) r.Add(new Ecusson(w.Col[0], w.Col[1], w.Short, 18));
+                    var vn = L(r, T("u.cir.vainqueur", ("e", e.VainqueurNom ?? "?")), "petit"); vn.style.marginLeft = 6; vn.style.flexShrink = 1;
+                    if (e.FinalisteNom != null) L(l, T("u.cer.finale", ("e", e.FinalisteNom)), "tiny");
+                }
+                if (t.Epreuves.Count == 0) L(ep, "–", "mute");
             }
         }
 
@@ -200,7 +388,7 @@ namespace Kickdrive.Ecrans
             foreach (var x in S.Hist.Take(20))
             {
                 var l = El(r, "tr-ligne");
-                var n = L(l, "S" + x.S + " · " + x.Name, "petit"); n.style.flexGrow = 1;
+                var n = L(l, "S" + x.S + " · " + Regie.Epreuve(x.Name), "petit"); n.style.flexGrow = 1;
                 var p = L(l, Langue.Coeur(Carriere.PlTxt(x.Place)), "gras"); if (x.Place == 1) p.AddToClassList("good");
             }
             if (S.Hist.Count == 0) L(r, T("sai.aucunres"), "petit", "mute");
