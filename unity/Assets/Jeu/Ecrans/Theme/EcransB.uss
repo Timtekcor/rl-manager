@@ -576,3 +576,10 @@
 .eb-mc-rep { padding: 10px 14px; margin-top: 10px; }
 .eb-mc-rep-l { min-height: 26px; }
 .eb-mc-rep > .mc-apres { margin-top: 8px; }
+
+/* Tactique : plan de jeu plus serré (« Tirs de loin » et les démos remontent au-dessus du pli) */
+.eb-tac .tx-plan { margin-bottom: 8px; }
+.eb-tac .tx-plan > .seg > .seg-b { min-height: 34px; }
+.eb-tac .seg.eb-seg-32 > .seg-b { min-height: 34px; margin: 3px 4px; }
+.eb-tac .eb-tac-aide { margin-top: 4px; }
+.eb-compact .eb-tac .titre, .eb-compact.eb-tac .titre { font-size: var(--t-titre); margin: 0; }

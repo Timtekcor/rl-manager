@@ -30,6 +30,7 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var racine = El("col", "bureau", "eb-tac");
             Regie.Entete(racine, C, u, "tac");
+            Eb.Compact(racine); // passe 11 : à 1280×720, titre plus bas
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
