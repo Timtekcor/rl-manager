@@ -164,7 +164,12 @@ namespace Kickdrive.Coeur.Carriere
 
         public void LibererJoueur(Joueur p) { Debiter(CoutLiberation(p), $"Indemnité {p.Nom}"); Release(p); }
         public void LicencierStaff(Staff s) => Debiter(s.Sal, $"Départ de {s.Name}");
-        public void VendreJoueur(Joueur p, Equipe b, double fee) { Crediter(fee, $"Vente de {p.Nom}"); b.Budget -= fee; Sign(p, b, Ask(p), S.Season + 2); }
+        /// <summary>Vente directe (le journal du mercato et la presse la voient une fois). Les offres reçues passent par RepondreOffre.</summary>
+        public void VendreJoueur(Joueur p, Equipe b, double fee)
+        {
+            Crediter(fee, $"Vente de {p.Nom}"); b.Budget -= fee; Sign(p, b, Ask(p), S.Season + 2);
+            Enregistrer(p, S.User, b.Id, "vente", fee, p.Ct.Sal, 3, false, true, null);
+        }
         public double GainSerie(bool won, int gw, Equipe o) { double gp = MGAIN(won, gw); Crediter(gp, $"Gain de match contre {o.Name}"); return gp; }
     }
 }
