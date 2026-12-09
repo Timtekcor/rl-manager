@@ -34,6 +34,8 @@ namespace Kickdrive.Spectacle
         /// <summary>Explosion de but : centre (repère du stade) ; vrai pendant le ralenti (rejouée quand le ballon franchit la ligne).</summary>
         Vector3 butCentre;
         bool butRejoue;
+        /// <summary>Instant (Time.unscaledTime) de la dernière explosion de but en direct, −1 avant : pour une capture de l'explosion.</summary>
+        public float DernierBut { get; private set; } = -1;
         /// <summary>Démolition (passe 3) : instant, centre, éclair ; visibilité des voitures à l'image précédente (détection).</summary>
         float demoT = -1;
         Vector3 demoCentre;
@@ -579,7 +581,7 @@ namespace Kickdrive.Spectacle
                 fumeeBut.Emit(emis, 1);
             }
             emis.ResetRotation();
-            if (!rejeu) { gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote; }
+            if (!rejeu) { gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote; DernierBut = Time.unscaledTime; }
             eclairBut.transform.localPosition = new Vector3(p.x - sx * 5, 6, p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .45f);
             eclairBut.enabled = Qualite.Niveau != Qualite.Bas;
             // confettis : deux canons au-dessus des poteaux, vers le terrain ; 3 sur 5 aux couleurs du camp, 2 sur 5 dorés
