@@ -124,6 +124,15 @@
 .ds-defil { flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .ds-defil > .unity-scroll-view__horizontal-scroller, .ds-defil .unity-scroll-view__horizontal-scroller { display: none; }
 .fondu-defil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* jury 8, transversal 1 : la marge basse d'une page qui défile passe DANS la zone qui défile. Avant, la zone visible s'arrêtait
+   à 875 px, le contenu y était coupé net puis venait une bande vide de 25 px : le fondu se perdait. Maintenant la zone descend
+   jusqu'au bord de l'écran, le fondu (opaque au bord, chevron ▼) recouvre la coupe, et la marge réapparaît à la fin du défilement. */
+.unity-scroll-view.ecran, .aere .unity-scroll-view.ecran, .panneau-court .aere .unity-scroll-view.ecran { padding-bottom: 0; }
+.unity-scroll-view.ecran > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container,
+.unity-scroll-view.ecran > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 28px; }
+/* jury 8, transversal 6 : une seule marge d'écran, 40 px réels à 1600×900 (46 px logiques à l'échelle 0,86) */
+.ecran, .aere .ecran { padding-left: 46px; padding-right: 46px; }
+.panneau-court .ecran, .panneau-court .aere .ecran { padding-left: 32px; padding-right: 32px; }
 
 /* ---------- rangée de cartes de même hauteur (Composants.Rangee) : même largeur, alignées en haut, 16 px entre elles ---------- */
 .ds-rangee { flex-direction: row; align-items: stretch; margin-right: -16px; margin-bottom: 16px; }

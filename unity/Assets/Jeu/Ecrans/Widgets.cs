@@ -191,6 +191,10 @@ namespace Kickdrive.Ecrans
             Dessin.HaloDans(mgc, zone, new Vector2(w * .08f, 0), Mathf.Min(w * .7f, 640), Mathf.Min(h * 1.3f, 420), Dessin.A(club, .30f));
             Dessin.HaloDans(mgc, zone, new Vector2(w, h), Mathf.Min(w * .5f, 480), Mathf.Min(h, 300), Dessin.A(club2, .12f));
             float bh = Mathf.Min(h, RayuresX != null ? 170 : 260), pente = bh * .35f, x0 = RayuresX is float fx ? w * fx : w - (44 + 12 + pente) - 24;
+            // jury 8 (transversal 3) : les barres passaient sur « ±0 » (Carrière), « Fiche complète » (Recrutement), un nom (Staff).
+            // Règle commune : elles ne se posent que sur une bande LIBRE de texte et de boutons, la plus proche de la place voulue ;
+            // s'il n'y en a pas, pas de barres.
+            x0 = PlaceLibre(x0, 44 + 12 + pente, bh, w);
             for (int i = 0; i < 3 && x0 > w * .5f; i++)
             {
                 float x = x0 + i * 22; var c = new Color(1, 1, 1, .045f - i * .012f);
@@ -200,6 +204,66 @@ namespace Kickdrive.Ecrans
             Dessin.Degrade(mgc, new Rect(0, 0, w, 1), new Color(1, 1, 1, .14f), new Color(1, 1, 1, .04f), new Color(1, 1, 1, .04f), new Color(1, 1, 1, .14f));
             // filet du bas aux couleurs du club
             Dessin.Degrade(mgc, new Rect(0, h - 3, w, 3), club, Dessin.A(club, .2f), Dessin.A(club, .2f), club);
+        }
+
+        bool suivi;
+        readonly List<Rect> obstacles = new List<Rect>();
+
+        /// <summary>
+        /// Abscisse libre la plus proche de <paramref name="voulu"/> pour une bande de <paramref name="larg"/> × <paramref name="haut"/>
+        /// px (en haut du bandeau) qui ne touche aucun texte ni bouton du bandeau (12 px de garde) ; −1 si aucune place à droite du milieu.
+        /// </summary>
+        float PlaceLibre(float voulu, float larg, float haut, float w)
+        {
+            var hote = hierarchy.parent;
+            if (hote == null) return voulu;
+            if (!suivi)
+            {
+                // le texte se pose après le fond : on redessine quand le bandeau (ou son contenu) change de taille
+                suivi = true;
+                hote.RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
+                schedule.Execute(MarkDirtyRepaint).StartingIn(60);
+                schedule.Execute(MarkDirtyRepaint).StartingIn(400);
+            }
+            obstacles.Clear();
+            hote.Query<VisualElement>().ForEach(e =>
+            {
+                if (e == hote || e == this || e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility == Visibility.Hidden) return;
+                bool texte = e is TextElement t && !string.IsNullOrWhiteSpace(t.text);
+                bool bouton = e is Button || e.ClassListContains("btn");
+                if (!texte && !bouton) return;
+                var r = this.WorldToLocal(e.worldBound);
+                if (float.IsNaN(r.width) || r.width < 1 || r.height < 1) return;
+                // un libellé étiré (flex-grow) n'occupe que la largeur de son texte, du côté de son alignement
+                if (texte && !bouton && e is TextElement te)
+                {
+                    var m = te.MeasureTextSize(te.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined);
+                    if (!float.IsNaN(m.x) && m.x > 1 && m.x + 4 < r.width)
+                    {
+                        var al = te.resolvedStyle.unityTextAlign;
+                        bool droite = al == TextAnchor.UpperRight || al == TextAnchor.MiddleRight || al == TextAnchor.LowerRight;
+                        bool centre = al == TextAnchor.UpperCenter || al == TextAnchor.MiddleCenter || al == TextAnchor.LowerCenter;
+                        float x = droite ? r.xMax - m.x - 4 : centre ? r.center.x - m.x * .5f - 2 : r.x;
+                        r = new Rect(x, r.y, m.x + 4, r.height);
+                    }
+                }
+                obstacles.Add(r);
+            });
+            bool Libre(float x)
+            {
+                var b = new Rect(x - 12, -1, larg + 24, haut + 2);
+                foreach (var o in obstacles) if (o.Overlaps(b)) return false;
+                return true;
+            }
+            float max = w - larg - 16, min = w * .5f + 1;
+            voulu = Mathf.Clamp(voulu, min, Mathf.Max(min, max));
+            for (float d = 0; d <= w; d += 8)
+            {
+                if (voulu + d <= max && Libre(voulu + d)) return voulu + d;
+                if (voulu - d >= min && Libre(voulu - d)) return voulu - d;
+                if (voulu + d > max && voulu - d < min) break;
+            }
+            return -1;
         }
 
         static void Quad(MeshGenerationContext mgc, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
