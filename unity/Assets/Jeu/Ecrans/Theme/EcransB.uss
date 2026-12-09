@@ -534,3 +534,5 @@
 .eb-compact .gx-db > .kv.attr { height: 22px; }
 .eb-compact .gx-db > .ds-section { margin: 4px 0 0 0; min-height: 22px; }
 .eb-compact .eb-attr-regle { display: none; }
+/* Garage · liste : Amélioration souple (la place restante se partage avec Joueur), contenu collé à gauche */
+.eb-gl-upg { flex-direction: row; align-items: center; justify-content: flex-start; }

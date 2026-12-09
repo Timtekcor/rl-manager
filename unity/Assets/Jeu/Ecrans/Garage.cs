@@ -327,6 +327,7 @@ namespace Kickdrive.Ecrans
                 case "fat": return p.Fat;
                 case "buts": return p.Ss.G;
                 case "sal": return p.Ct?.Sal ?? 0;
+                case "val": return Carriere.Value(p);
                 case "fin": return p.Ct?.End ?? 0;
                 case "upg": return p.Upg ?? 0;
                 default: return MoteurMatch.Ovr(p, u.RoleDe(p.Id));
@@ -349,7 +350,9 @@ namespace Kickdrive.Ecrans
             {
                 new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
                 new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 70, "buts", true),
-                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 210, "upg"),
+                // jury 10 : 330 px vides entre le joueur et son rôle : colonne Valeur (même chiffre que l'onglet Contrat), et la place
+                // restante partagée entre Joueur et Amélioration (deux colonnes souples) au lieu d'un trou au milieu de la ligne
+                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
@@ -377,9 +380,10 @@ namespace Kickdrive.Ecrans
                 L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
                 L(Eb.Cellule(b, 70, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
                 Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
+                Eb.Montant(Eb.Cellule(b, 96, true), Carriere.Value(p));
                 var fin = Eb.Cellule(b, 64, true);
                 var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
-                var up = Eb.Cellule(b, 210); up.AddToClassList("eb-col-sep");
+                var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;

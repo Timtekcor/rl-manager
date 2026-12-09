@@ -4381,5 +4381,6 @@
   "u.eb.tac.aile.g": "left wing",
   "u.eb.tac.aile.d": "right wing",
   "u.eb.tac.aile.a": "central",
-  "u.eb.gar.cles.d": "The 3 attributes that weigh most in the {r} rating (not necessarily the highest)."
+  "u.eb.gar.cles.d": "The 3 attributes that weigh most in the {r} rating (not necessarily the highest).",
+  "u.eb.gar.valeur": "Value"
 }

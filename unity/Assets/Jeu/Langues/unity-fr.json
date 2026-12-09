@@ -4381,5 +4381,6 @@
   "u.eb.tac.aile.g": "aile gauche",
   "u.eb.tac.aile.d": "aile droite",
   "u.eb.tac.aile.a": "dans l’axe",
-  "u.eb.gar.cles.d": "Les 3 attributs qui pèsent le plus dans la note du rôle {r} (pas forcément les plus hauts)."
+  "u.eb.gar.cles.d": "Les 3 attributs qui pèsent le plus dans la note du rôle {r} (pas forcément les plus hauts).",
+  "u.eb.gar.valeur": "Valeur"
 }
