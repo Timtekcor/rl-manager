@@ -199,3 +199,15 @@
 /* barre d'actions collée en bas de l'écran (hors défilement) */
 .pq-bas.ec-pq-barre { flex-shrink: 0; margin: 0; padding: 10px 40px; align-items: center; background-color: var(--s1); border-top-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
 .ec-pq-barre-t { margin: 0; }
+
+/* ================= ANALYSE (bilan, onglet Analyse) ================= */
+/* filtre en pastilles (troisième niveau de navigation) : Série, Manche 1 1–6… */
+.ec-filtres { flex-wrap: wrap; margin: 4px 0 16px 0; }
+.ec-filtre { flex-direction: row; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 999px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); }
+.ec-filtre:hover { background-color: var(--s3); color: var(--ink); }
+.ec-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
+.ec-filtre-t { margin: 0; font-size: var(--t-legende); }
+.ec-filtre-n { margin: 0 0 0 8px; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-filtre-n.g { color: var(--victoire); }
+.ec-filtre-n.p { color: var(--defaite); }
+.ec-an-cmp .ds-cmp-l { width: 200px; }
