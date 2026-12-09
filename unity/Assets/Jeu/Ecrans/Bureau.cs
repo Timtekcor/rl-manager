@@ -185,7 +185,7 @@ namespace Kickdrive.Ecrans
                 if (n != null)
                 {
                     int wks = n.Value.w - S.Week;
-                    var cd = El(haut, "col"); cd.style.alignItems = Align.FlexEnd;
+                    var cd = El(haut, "col", "ea-band-cd"); cd.style.alignItems = Align.FlexEnd;
                     L(cd, T("bur.coupenvoi"), "tiny");
                     // jury 4 : « J-7 » sous « semaine 3 » à côté de « semaine 2 » se lisait comme trois dates différentes : le décompte est en semaines
                     L(cd, wks == 0 ? T("bur.cettesemmaj") : wks == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", wks)), "b-decompte", wks == 0 ? "chaud" : "froid");
@@ -256,7 +256,10 @@ namespace Kickdrive.Ecrans
             var S = C.S; var j = Jeu.I;
             var c = El(col, "carte", "b-traiter");
             var lst = Briefing(C, u);
-            var t = Regie.Titre(c, T("bur.atraiter")); L(t, lst.Count.ToString(), "b-cpt");
+            var t = Regie.Titre(c, T("bur.atraiter"));
+            // jury 11 (n° 16) : « Voir les 4 → » était en bas de carte, noyé dans le fondu à 720p : en en-tête, à côté du compteur
+            if (lst.Count > 2) B(t, T("u.ea.bur.voirtout", ("n", lst.Count)) + " →", () => Regie.Ouvrir("msg"), "lien", "ea-tache-tout");
+            L(t, lst.Count.ToString(), "b-cpt");
             if (lst.Count == 0)
             {
                 var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
@@ -285,7 +288,6 @@ namespace Kickdrive.Ecrans
                 }
                 if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
             }
-            if (lst.Count > MAX) B(c, T("u.ea.bur.voirtout", ("n", lst.Count)) + " →", () => Regie.Ouvrir("msg"), "lien", "ea-tache-tout");
         }
 
         /// <summary>Première phrase d'un texte si elle tient en 80 signes (sinon null : le texte reste en infobulle).</summary>
@@ -384,7 +386,7 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
                 var e = El(c, "b-joueur");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
-                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 44, p.Id));
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
                 L(n, p.Nom, "gras");
                 L(n, Regie.Role(r), "tiny");
@@ -508,7 +510,7 @@ namespace Kickdrive.Ecrans
             if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); } // jury 8 : phrase courte (3 lignes à 720p)
             if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
-            if (moi >= 6) { Saut(c, moi - 6); Ligne(c, rows[moi], moi, u, vide); }
+            if (moi >= 6) { Saut(c, moi - 6, 7); Ligne(c, rows[moi], moi, u, vide); }
         }
 
         /// <summary>
@@ -523,7 +525,7 @@ namespace Kickdrive.Ecrans
             {
                 bool top = i < 3, moi = parNiveau[i].t.Id == u.Id;
                 if (!top && !moi) continue;
-                if (!top) Saut(c, i - 3);
+                if (!top) Saut(c, i - 3, 4);
                 var l = El(c, "b-rang", "ea-fav"); if (moi) l.AddToClassList("moi");
                 L(l, Place(RangNiveau(C, parNiveau[i].t).rang), "b-rn");
                 l.Add(new Ecusson(parNiveau[i].t.Col[0], parNiveau[i].t.Col[1], "", 22));
@@ -537,11 +539,13 @@ namespace Kickdrive.Ecrans
         /// Jury 7 (n° 23) : plus de « … » seul au milieu de la liste : un filet pointillé pleine largeur qui dit combien de clubs sont
         /// sautés (« 7 clubs »).
         /// </summary>
-        static void Saut(VisualElement c, int n)
+        /// Jury 11 (n° 18) : « 7 clubs » seul se lisait mal : les places sautées en clair (« 4e à 10e · 7 clubs »).
+        static void Saut(VisualElement c, int n, int debut)
         {
             if (n <= 0) return;
             var s = El(c, "ligne", "ea-saut");
-            El(s, "ea-saut-f"); L(s, T("u.ea.bur.saut", ("n", n)), "t-legende", "ea-saut-t"); El(s, "ea-saut-f");
+            var txt = n == 1 ? T("u.ea.bur.saut1", ("a", Place(debut))) : T("u.ea.bur.saut2", ("a", Place(debut)), ("b", Place(debut + n - 1)), ("n", n));
+            El(s, "ea-saut-f"); L(s, txt, "t-legende", "ea-saut-t"); El(s, "ea-saut-f");
         }
 
         static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)

@@ -191,6 +191,8 @@ namespace Kickdrive.Ecrans
                     // jury 10 (n° 31) : 81 ici, 86 au Bureau : même source (TeamOvr), mais avant le mercato des IA ; la date est écrite
                     Composants.PastilleNote(r, C.M.TeamOvr(x)); r.tooltip = T("u.ea.crea.niveau.bulle");
                 }
+                // jury 11 (n° 41) : 81 ici et 86 au Bureau restait contradictoire avec la seule infobulle : l'écart est écrit sous la liste
+                L(fv, T("u.ea.crea.niveau.mercato"), "t-legende", "t-retour", "ea-lic-merc");
             }
             Nav(p, 0, 2, T("u.crea.choisir"));
         }
