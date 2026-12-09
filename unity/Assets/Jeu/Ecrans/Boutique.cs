@@ -125,7 +125,8 @@ namespace Kickdrive.Ecrans
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
             L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
             L(hn, k.N.ToUpperInvariant(), "titre-2");
-            var vit = El(ap, "sk-v"); vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); // passe 10 : 300 px, l'aide du bas tient dans le panneau vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
+            // passe 10 : aperçu de 300 px, l'aide du bas tient dans le panneau
+            var vit = El(ap, "sk-v"); vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
             // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)
             var etv = El(ap, "ligne", "ec-sk-etat"); Etat(etv, k, own, eq); if (etv.childCount == 0) etv.style.display = DisplayStyle.None;
             var ac = El(ap, "col", "ec-sk-ac");
