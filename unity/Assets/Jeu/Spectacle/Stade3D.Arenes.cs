@@ -163,20 +163,21 @@ namespace Kickdrive.Spectacle
 
             // tribunes derrière les buts et petite tribune proche (12 et 7 rangs)
             const float A = 70, B = 49, Rc = 12;
-            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>();
+            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             foreach (float s in new[] { -1f, 1f })
             {
                 P.Clear(); N.Clear();
                 AjoutLigne(P, N, new Vector2(s * A, -(B - Rc)), new Vector2(s * A, 36), new Vector2(s, 0));
-                Gradin(gradins, bande, P, N, 0, 0, 2.6f, 12, .9f, .55f, true, sieges, .72f);
+                Gradin(gradins, bande, P, N, 0, 0, 2.6f, 12, .9f, .55f, true, sieges, .72f, null, hab);
             }
             P.Clear(); N.Clear();
             AjoutArc(P, N, new Vector2(-(A - Rc), -(B - Rc)), Rc, 180, 270, 8);
             AjoutLigne(P, N, new Vector2(-(A - Rc), -B), new Vector2(A - Rc, -B), new Vector2(0, -1));
             AjoutArc(P, N, new Vector2(A - Rc, -(B - Rc)), Rc, 270, 360, 8);
-            Gradin(gradins, bande, P, N, 0, 0, 2.6f, 7, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 2.6f, 7, .9f, .55f, true, sieges, .72f, null, hab);
             Piece("Gradins", T, gradins, Mat(Color.white, .35f, 0, null, TextureSieges(new Color(.09f, .07f, .12f), new Color(.05f, .045f, .06f), .5f)));
+            hab.Poser(this, T, new Color(.12f, .09f, .17f), new Color(.07f, .065f, .085f));
             Piece("Bandeaux", T, bande, ledMat);
 
             // boîte noire : murs, plafond, sol de scène
@@ -215,11 +216,11 @@ namespace Kickdrive.Spectacle
             }
 
             // ponts lumineux au-dessus du terrain, lyres accrochées dessous
-            var pont = new Lot();
-            foreach (float z in new[] { -46f, 0f, 46f }) pont.Boite(new Vector3(0, 44, z), new Vector3(150, 1.2f, 1.2f), Quaternion.identity);
-            foreach (float x in new[] { -74f, 74f }) pont.Boite(new Vector3(x, 44, 0), new Vector3(1.2f, 1.2f, 94), Quaternion.identity);
-            foreach (float x in new[] { -74f, 74f }) foreach (float z in new[] { -46f, 46f }) pont.Boite(new Vector3(x, 22, z), new Vector3(1, 44, 1), Quaternion.identity);
-            Piece("Ponts", T, pont, Mat(new Color(.12f, .12f, .14f), .6f, .8f));
+            // passe 3 : vraie grille d'éclairage en treillis (au lieu de trois poutres pleines), mur LED en caissons avec le logo,
+            // plateau des commentateurs entre le terrain et le mur
+            GrilleStudio(T);
+            MurStudio(T, rayon, cz, ang, PAN, violet, magenta);
+            DeskStudio(d, T, violet);
             Piece("Ponts", T, cadre, Mat(new Color(.02f, .02f, .025f), .4f));
 
             // néons : liserés verticaux sur les murs, ligne au pied et au sommet du mur LED
@@ -309,19 +310,7 @@ namespace Kickdrive.Spectacle
             }
             Piece("Collines", T, collines, Mat(Color.black, 0, 0, new Color(.24f, .14f, .2f)));
 
-            var ville = new Lot();
-            for (int i = 0; i < 70; i++)
-            {
-                float a = h.Val() * Mathf.PI * 2, r = 240 + h.Val() * 220;
-                var p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
-                // pas d'immeuble dans l'axe de la caméra de diffusion (derrière elle) : rien à voir
-                if (p.z < -150 && Mathf.Abs(p.x) < 160) continue;
-                float lx = 14 + h.Val() * 22, lz = 14 + h.Val() * 22, hy = 18 + h.Val() * h.Val() * 80;
-                ville.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), Quaternion.Euler(0, h.Val() * 90, 0), null, 12);
-            }
-            var fen = TextureFenetres();
-            var villeMat = Mat(new Color(.12f, .1f, .14f), .35f, 0, new Color(1f, .74f, .45f) * 1.2f, fen); villeMat.SetTexture("_EmissionMap", fen);
-            Piece("Ville", T, ville, villeMat);
+            Ville(T);
 
             var terre = new Lot();
             terre.Quad(new Vector3(-650, -.25f, -650), new Vector3(650, -.25f, -650), new Vector3(650, -.25f, 650), new Vector3(-650, -.25f, 650), Vector3.up);
@@ -331,13 +320,14 @@ namespace Kickdrive.Spectacle
 
             // tribunes basses : un « U » (16 rangs) et la tribune proche (8 rangs)
             const float A = 70, B = 49, Rc = 16;
-            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>();
+            var gradins = new Lot(); var bande = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             AjoutU(P, N, A, B, Rc);
-            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 16, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 16, .9f, .55f, true, sieges, .72f, null, hab);
             P.Clear(); N.Clear(); AjoutProche(P, N, A, B, Rc);
-            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 8, .9f, .55f, true, sieges, .72f);
+            Gradin(gradins, bande, P, N, 0, 0, 3.2f, 8, .9f, .55f, true, sieges, .72f, null, hab);
             Piece("Gradins", T, gradins, Mat(Color.white, .25f, 0, null, TextureSieges(new Color(.78f, .42f, .26f), new Color(.55f, .5f, .46f), .55f)));
+            hab.Poser(this, T, new Color(.7f, .36f, .22f), new Color(.5f, .46f, .42f));
             Piece("Bandeaux", T, bande, ledMat);
 
             // mâts d'éclairage aux quatre coins, rampes allumées ; tableau d'affichage sur pied derrière le coin droit
@@ -409,26 +399,29 @@ namespace Kickdrive.Spectacle
 
             // deux anneaux : le bas (20 rangs) tout autour, le haut (18 rangs) en « U » ; un toit au-dessus
             const float A = 70, B = 49, Rc = 18;
-            var bas = new Lot(); var haut = new Lot(); var bande = new Lot(); var ruban = new Lot(); var sieges = new List<Siege>();
+            var bas = new Lot(); var haut = new Lot(); var bande = new Lot(); var ruban = new Lot(); var sieges = new List<Siege>(); var hab = new Habillage();
             var P = new List<Vector2>(); var N = new List<Vector2>();
             AjoutU(P, N, A, B, Rc);
             // anneau du haut d'abord : ses spectateurs sont derrière ceux du bas (ordre de dessin)
-            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(Mathf.Abs(p.x) - 44) < 20);
-            Gradin(bas, bande, P, N, 0, 0, 3.4f, 20, .85f, .5f, true, sieges, .72f);
-            var toit = new Lot(); var couronne = new Lot();
-            Toit(toit, couronne, P, N, 29, 46, 33.5f, 41f);
+            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(Mathf.Abs(p.x) - 44) < 20, hab);
+            Gradin(bas, bande, P, N, 0, 0, 3.4f, 20, .85f, .5f, true, sieges, .72f, null, hab);
+            // passe 3 : charpente en treillis, projecteurs modélisés, anneau LED (au lieu du toit plat et des pavés blancs)
+            var toit = new Lot(); var couronne = new Lot(); var fer = new Lot(); var anneau = new Lot();
+            Charpente(toit, fer, couronne, anneau, P, N, 29, 46, 33.5f, 41f);
             P.Clear(); N.Clear(); AjoutProche(P, N, A, B, Rc);
-            Gradin(bas, bande, P, N, 0, 0, 3.4f, 16, .85f, .5f, true, sieges, .72f);
+            Gradin(bas, bande, P, N, 0, 0, 3.4f, 16, .85f, .5f, true, sieges, .72f, null, hab);
             var siegeMat = Mat(Color.white, .3f, 0, null, TextureSieges(new Color(.12f, .16f, .3f), new Color(.07f, .08f, .11f), .62f));
             Piece("Anneau bas", T, bas, siegeMat);
             Piece("Anneau haut", T, haut, siegeMat);
+            hab.Poser(this, T, new Color(.14f, .19f, .36f), new Color(.08f, .09f, .12f));
             Piece("Bandeaux", T, bande, ledMat);
             d.Ruban = Mat(Color.black, .5f, 0, new Color(.5f, .7f, 1.6f), TextureRuban());
             d.Ruban.SetTexture("_EmissionMap", d.Ruban.GetTexture("_BaseMap"));
             d.RubanRepos = new Color(.5f, .7f, 1.6f); d.RubanVitesse = .06f;
             Piece("Ruban", T, ruban, d.Ruban);
             Piece("Toit", T, toit, Mat(new Color(.05f, .055f, .07f), .35f, .3f));
-            Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(2.2f, 2.2f, 2.05f)));
+            Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(1.5f, 1.5f, 1.4f)));
+            Piece("Anneau LED", T, anneau, ledMat);
 
             // deux écrans géants dans l'anneau du haut, face à la caméra de diffusion, de part et d'autre du score du bandeau TV
             var cadre = new Lot();
@@ -437,6 +430,9 @@ namespace Kickdrive.Spectacle
             // caméra de diffusion est centrée ; quand elle suit le jeu d'un côté, l'écran qui passe sous le score s'éteint (MasquerEcrans)
             foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 52, 23.4f, B + 14.4f), 0, 30, 14f, cadre);
             Piece("Cadre", T, cadre, Mat(new Color(.03f, .03f, .04f), .5f, .4f));
+            // cube vidéo au-dessus du centre, porté par la charpente (hors du cadre de la caméra de diffusion)
+            CubeVideo(d, T, fer, A + 29, 34.9f);
+            Piece("Charpente", T, fer, MatCharpente());
 
             d.LyreRepos = new Color(.6f, .75f, 1f, .04f);
             var lyres = new List<Vector3>();
@@ -590,34 +586,7 @@ namespace Kickdrive.Spectacle
             Piece("Brume", T, b, m);
         }
 
-        /// <summary>Toit annulaire au-dessus de l'anneau du haut (de d0 à d1 du bord des tribunes, à la hauteur y), couronne de projecteurs au bord intérieur.</summary>
-        static void Toit(Lot toit, Lot couronne, List<Vector2> P, List<Vector2> N, float d0, float d1, float y0, float y1)
-        {
-            for (int i = 0; i + 1 < P.Count; i++)
-            {
-                Vector3 W(int k, float dd, float y) { var p = P[k] + N[k] * dd; return new Vector3(p.x, y, p.y); }
-                toit.Quad(W(i, d0, y0), W(i + 1, d0, y0), W(i + 1, d1, y1), W(i, d1, y1), Vector3.down);
-                toit.Quad(W(i, d0, y0 + 1.4f), W(i + 1, d0, y0 + 1.4f), W(i + 1, d1, y1 + 1.4f), W(i, d1, y1 + 1.4f), Vector3.up);
-                toit.Quad(W(i, d0, y0), W(i + 1, d0, y0), W(i + 1, d0, y0 + 1.4f), W(i, d0, y0 + 1.4f), -new Vector3(N[i].x, 0, N[i].y));
-                // passe 2 : des projecteurs (boîtier sombre et lentille tournée vers le terrain), plus des pavés blancs (« points flottants »)
-                var a = W(i, d0 + .6f, y0 - .7f); var b = W(i + 1, d0 + .6f, y0 - .7f);
-                float l = Vector3.Distance(a, b); int n = Mathf.Max(1, Mathf.RoundToInt(l / 6));
-                var dedans = -new Vector3(N[i].x, 0, N[i].y);
-                var rot = Quaternion.LookRotation((dedans + Vector3.down * 1.1f).normalized, Vector3.up);
-                for (int k = 0; k < n; k++)
-                {
-                    var c = Vector3.Lerp(a, b, (k + .5f) / n);
-                    toit.Boite(c + Vector3.up * .45f, new Vector3(.15f, .6f, .15f), Quaternion.identity);
-                    toit.Boite(c - rot * Vector3.forward * .3f, new Vector3(1.2f, 1.2f, .9f), rot);
-                    var f = c + rot * Vector3.forward * .17f; Vector3 ax = rot * Vector3.right * .46f, ay = rot * Vector3.up * .46f;
-                    couronne.Quad(f - ax - ay, f + ax - ay, f + ax + ay, f - ax + ay, rot * Vector3.forward);
-                }
-            }
-        }
-
         /* ---------- tribunes : contour et gradins ---------- */
-
-        struct Siege { public Vector3 Pos; public float Angle; public int Rang; }
 
         static void Ajout(List<Vector2> P, List<Vector2> N, Vector2 p, Vector2 n)
         {
@@ -650,68 +619,6 @@ namespace Kickdrive.Spectacle
             AjoutArc(P, N, new Vector2(A - Rc, -(B - Rc)), Rc, 270, 360, 10);
         }
 
-        /// <summary>
-        /// Gradins le long d'un bord (P, normales N vers l'extérieur) : rangée r = marche à y0 + r·h, de d0 + r·pas à d0 + (r+1)·pas.
-        /// Façade avant (avec le bandeau lumineux), dos, dessous si l'anneau est suspendu (yBase > 0), et les deux bouts fermés.
-        /// Les sièges (pour le public animé) sont ajoutés du dernier rang au premier : les rangs du fond sont dessinés d'abord.
-        /// </summary>
-        static void Gradin(Lot lot, Lot bande, List<Vector2> P, List<Vector2> N, float d0, float yBase, float y0, int rangs, float pas, float h,
-            bool fermer, List<Siege> sieges, float esp, System.Func<Vector2, bool> sansSiege = null)
-        {
-            int M = P.Count; float dFin = d0 + rangs * pas, yHaut = y0 + (rangs - 1) * h;
-            Vector3 W(int i, float d, float y) { var p = P[i] + N[i] * d; return new Vector3(p.x, y, p.y); }
-            Vector3 Dehors(int i) => (new Vector3(N[i].x, 0, N[i].y) + new Vector3(N[i + 1].x, 0, N[i + 1].y)).normalized;
-            const float TUILE = .75f * 16;   // la texture des sièges montre 16 places
-            for (int r = 0; r < rangs; r++)
-            {
-                float da = d0 + r * pas, db = da + pas, y = y0 + r * h, yb = r == 0 ? yBase : y - h;
-                float u = 0;
-                for (int i = 0; i + 1 < M; i++)
-                {
-                    float l = Vector3.Distance(W(i, da, y), W(i + 1, da, y)), u1 = u + l / TUILE;
-                    lot.Quad(W(i, da, y), W(i + 1, da, y), W(i + 1, db, y), W(i, db, y), Vector3.up, new Vector2(u, 0), new Vector2(u1, 0), new Vector2(u1, .5f), new Vector2(u, .5f));
-                    lot.Quad(W(i, da, yb), W(i + 1, da, yb), W(i + 1, da, y), W(i, da, y), -Dehors(i), new Vector2(u, .5f), new Vector2(u1, .5f), new Vector2(u1, 1), new Vector2(u, 1));
-                    if (r == 0 && y0 - yBase > 2.4f)
-                    {
-                        float ub = u * TUILE / 24, ub1 = u1 * TUILE / 24;
-                        bande.Quad(W(i, da - .06f, y0 - 2.5f), W(i + 1, da - .06f, y0 - 2.5f), W(i + 1, da - .06f, y0 - .35f), W(i, da - .06f, y0 - .35f), -Dehors(i),
-                            new Vector2(ub, 0), new Vector2(ub1, 0), new Vector2(ub1, 1), new Vector2(ub, 1));
-                    }
-                    u = u1;
-                }
-            }
-            for (int i = 0; i + 1 < M; i++)
-            {
-                lot.Quad(W(i, dFin, yBase), W(i + 1, dFin, yBase), W(i + 1, dFin, yHaut), W(i, dFin, yHaut), Dehors(i), Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f);
-                if (yBase > 0) lot.Quad(W(i, d0, yBase), W(i + 1, d0, yBase), W(i + 1, dFin, yBase), W(i, dFin, yBase), Vector3.down, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f, Vector2.one * .75f);
-            }
-            if (fermer)
-                foreach (int i in new[] { 0, M - 1 })
-                {
-                    var t = i == 0 ? P[0] - P[1] : P[M - 1] - P[M - 2]; var nt = new Vector3(t.x, 0, t.y).normalized;
-                    var bout = W(i, dFin, yBase);
-                    var prof = new List<Vector3> { W(i, d0, yBase), W(i, d0, y0) };
-                    for (int r = 0; r < rangs; r++) { float y = y0 + r * h; prof.Add(W(i, d0 + (r + 1) * pas, y)); if (r + 1 < rangs) prof.Add(W(i, d0 + (r + 1) * pas, y + h)); }
-                    for (int k = 0; k + 1 < prof.Count; k++) lot.Tri(bout, prof[k], prof[k + 1], nt, new Vector2(.75f, .75f));
-                }
-            if (sieges == null) return;
-            for (int r = rangs - 1; r >= 0; r--)
-            {
-                float d = d0 + (r + .55f) * pas, y = y0 + r * h, reste = esp * .5f;
-                for (int i = 0; i + 1 < M; i++)
-                {
-                    var a = W(i, d, y); var b = W(i + 1, d, y); float l = Vector3.Distance(a, b);
-                    while (reste <= l)
-                    {
-                        var p = Vector3.Lerp(a, b, reste / l);
-                        if (sansSiege == null || !sansSiege(new Vector2(p.x, p.z))) sieges.Add(new Siege { Pos = p, Angle = Mathf.Atan2(p.z, p.x), Rang = r });
-                        reste += esp;
-                    }
-                    reste -= l;
-                }
-            }
-        }
-
         /* ---------- choix de l'arène, lumière et image ---------- */
 
         /// <summary>À chaque Activer : l'arène voulue (ou imposée), ses lumières, ses reflets et son public.</summary>
@@ -724,7 +631,7 @@ namespace Kickdrive.Spectacle
             clubA0 = clubA ?? EQ[0]; clubB0 = clubB ?? EQ[1];
             var cle = AreneForcee ?? Arene;
             if (!decors.TryGetValue(cle ?? "", out var d)) d = decors[Arenes.Studio];
-            foreach (var x in decors.Values) if (x != d) x.Racine.SetActive(false);
+            foreach (var x in decors.Values) if (x != d) { x.Racine.SetActive(false); x.Public.Liberer(); }
             decor = d; d.Racine.SetActive(true);
             foreach (var r in d.Ecrans) r.enabled = true;
             scoreA = scoreB = 0; scoreVu = -1; butEquipe = -1; areneButT = -99; jetsFin = -1; momentT = -99;
@@ -744,10 +651,12 @@ namespace Kickdrive.Spectacle
                 foreach (var x in decors.Values) x.Racine.SetActive(x == d);
                 decor = d;
                 AppliquerRendu(d);
-                d.Public.Preparer(Remplissage, Ferveur, EQ[0], EQ[1]);
+                // public réduit (quelques blocs) : le matériau et les maillages passent une fois par le GPU, sans construire 3 foules
+                d.Public.Preparer(Remplissage, Ferveur, EQ[0], EQ[1], 300);
                 if (d.Jets != null) d.Jets.Emit(6);
                 rendre();
                 if (d.Jets != null) d.Jets.Clear(true);
+                if (d != avant) d.Public.Liberer();
                 d.Racine.SetActive(false);
             }
             decor = avant;
@@ -1013,26 +922,51 @@ namespace Kickdrive.Spectacle
             return cm;
         }
 
-        /// <summary>Ciel du couchant : horizon orange, rose puis bleu nuit au zénith, halo autour du soleil, bancs de nuages éclairés par dessous.</summary>
+        /// <summary>
+        /// Ciel du couchant (passe 3 : plus riche) : horizon orange et or vers le soleil, bande rose, violet puis bleu nuit au
+        /// zénith ; halo large et cœur du soleil ; bancs de nuages bas (fbm étiré) éclairés par dessous côté soleil, gris-violet
+        /// à l'opposé ; cirrus roses en altitude. Bruit pris sur le cercle de l'azimut : aucune couture.
+        /// </summary>
         static Color Ciel(Vector3 dir, Vector3 soleilDir)
         {
             float e = dir.y;
             if (e < 0) return Color.Lerp(new Color(.62f, .36f, .3f), new Color(.2f, .14f, .16f), Mathf.Clamp01(-e * 6));
-            Color horizon = new Color(1f, .58f, .3f), rose = new Color(.86f, .42f, .52f), zenith = new Color(.13f, .15f, .38f);
-            var c = e < .18f ? Color.Lerp(horizon, rose, e / .18f) : Color.Lerp(rose, zenith, Mathf.Pow(Mathf.Clamp01((e - .18f) / .7f), .7f));
             float s = Mathf.Max(0, Vector3.Dot(dir, soleilDir));
-            c += new Color(1f, .62f, .3f) * (Mathf.Pow(s, 6) * .55f + Mathf.Pow(s, 40) * .6f);
-            float az = Mathf.Atan2(dir.z, dir.x);
-            float n = Mathf.PerlinNoise(az * 2.6f + 10, e * 22) * Mathf.PerlinNoise(az * 7, e * 9 + 3);
-            float bande = Mathf.Clamp01(1 - Mathf.Abs(e - .14f) / .1f);
-            c = Color.Lerp(c, Color.Lerp(new Color(1f, .5f, .45f), new Color(1f, .78f, .5f), s), Mathf.Clamp01((n - .22f) * 3) * bande * .7f);
-            c.a = 1;
+            float sh = Mathf.Max(0, Vector3.Dot(new Vector3(dir.x, 0, dir.z).normalized, new Vector3(soleilDir.x, 0, soleilDir.z).normalized));
+            Color horizon = Color.Lerp(new Color(.98f, .5f, .32f), new Color(1f, .66f, .3f), sh * sh), rose = new Color(.88f, .44f, .54f),
+                violet = new Color(.46f, .3f, .58f), zenith = new Color(.1f, .12f, .32f);
+            Color c = e < .12f ? Color.Lerp(horizon, rose, e / .12f)
+                : e < .3f ? Color.Lerp(rose, violet, (e - .12f) / .18f)
+                : Color.Lerp(violet, zenith, Mathf.Pow(Mathf.Clamp01((e - .3f) / .6f), .8f));
+            c += new Color(1f, .6f, .3f) * (Mathf.Pow(s, 4) * .4f + Mathf.Pow(s, 24) * .55f + Mathf.Pow(s, 300) * .8f);
+            float az = Mathf.Atan2(dir.z, dir.x), ca = Mathf.Cos(az), sa = Mathf.Sin(az);
+            float Fbm(float x, float y) => Mathf.PerlinNoise(x, y) * .55f + Mathf.PerlinNoise(x * 2.1f + 5, y * 2.1f + 3) * .3f + Mathf.PerlinNoise(x * 4.3f + 9, y * 4.3f + 1) * .15f;
+            // nuages bas : bancs étirés, bas lumineux côté soleil
+            float bas = Mathf.Clamp01(1 - Mathf.Abs(e - .1f) / .09f);
+            if (bas > 0)
+            {
+                float n = Fbm(ca * 3.2f + 20 + e * 4, sa * 3.2f + 20 + e * 26);
+                float dens = Mathf.Clamp01((n - .45f) * 4.5f) * bas;
+                var dessous = Color.Lerp(new Color(.52f, .3f, .42f), new Color(1f, .62f, .4f), Mathf.Pow(sh, 1.5f));
+                var dessus = Color.Lerp(new Color(.34f, .22f, .36f), new Color(.95f, .5f, .45f), sh);
+                var nuage = Color.Lerp(dessous, dessus, Mathf.Clamp01((e - .06f) / .08f));
+                c = Color.Lerp(c, nuage, dens * .85f);
+            }
+            // cirrus : traînées fines, roses
+            float haut = Mathf.Clamp01(1 - Mathf.Abs(e - .4f) / .2f);
+            if (haut > 0)
+            {
+                float n = Fbm(ca * 2.2f + 40 + e * 1.5f, sa * 2.2f + 40 + e * 40);
+                float dens = Mathf.Clamp01((n - .55f) * 5) * haut;
+                c = Color.Lerp(c, Color.Lerp(new Color(.85f, .5f, .62f), new Color(1f, .72f, .6f), sh), dens * .45f);
+            }
+            c.r = Mathf.Min(c.r, 1); c.g = Mathf.Min(c.g, 1); c.b = Mathf.Min(c.b, 1); c.a = 1;
             return c;
         }
 
         static Texture2D TextureCiel(System.Func<Vector3, Color> ciel)
         {
-            const int W = 256, H = 128;
+            const int W = 512, H = 256;
             var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Ciel", wrapMode = TextureWrapMode.Clamp };
             t.wrapModeU = TextureWrapMode.Repeat;
             var px = new Color32[W * H];
@@ -1157,134 +1091,40 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>
-        /// Façades de la ville (128 × 128, 4 × 4 étages-fenêtres de 3 m pour une tuile de 12 m) : fenêtres larges allumées au hasard
-        /// (émission), bords adoucis, murs sombres. Filtrage trilinéaire et anisotrope : de loin les mipmaps fondent les fenêtres en
-        /// une lueur douce au lieu du grain de pixels de l'ancienne texture 64 × 64 à fenêtres de 0,75 m (4e vérification).
+        /// Façades de la ville (256 × 256 : 8 × 8 étages-fenêtres de 3 m pour une tuile de ~24 m ; chaque immeuble décale ses UV) :
+        /// étages entiers éteints ou allumés, colonnes de bureaux, stores à moitié baissés, teintes chaudes et froides mêlées,
+        /// meneaux sombres. Passe 3 (jury : « fenêtres trop régulières »). Filtrage trilinéaire et anisotrope : de loin, une
+        /// lueur douce, pas un grain de pixels.
         /// </summary>
         static Texture2D TextureFenetres()
         {
-            const int W = 128, C = 32;
+            const int W = 256, C = 32, N = W / C;
             var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Fenêtres", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var px = new Color32[W * W];
             var h = new Hasard01(5);
-            for (int cy = 0; cy < W / C; cy++)
-                for (int cx = 0; cx < W / C; cx++)
+            var etage = new float[N]; var colonne = new float[N];
+            for (int i = 0; i < N; i++) { etage[i] = h.Val(); colonne[i] = h.Val(); }
+            for (int cy = 0; cy < N; cy++)
+                for (int cx = 0; cx < N; cx++)
                 {
-                    float on = h.Val() < .42f ? .55f + h.Val() * .45f : .04f;
-                    float chaud = h.Val();
+                    float p = .3f + (etage[cy] < .25f ? -.25f : etage[cy] > .8f ? .45f : 0) + (colonne[cx] > .78f ? .35f : 0);
+                    float on = h.Val() < p ? .45f + h.Val() * .55f : .03f;
+                    float chaud = h.Val(), store = h.Val() < .3f ? .35f + h.Val() * .5f : 1;
+                    var teinte = chaud < .75f ? new Color(1f, .82f + chaud * .1f, .55f + chaud * .2f) : new Color(.72f, .85f, 1f);
                     for (int y = 0; y < C; y++)
                         for (int x = 0; x < C; x++)
                         {
-                            // fenêtre de 22 × 15 px centrée dans sa case, bord adouci d'un pixel
-                            float dx = Mathf.Abs(x + .5f - C / 2f) - 11, dy = Mathf.Abs(y + .5f - C / 2f - 2) - 7.5f;
-                            float k = Mathf.Clamp01(.5f - Mathf.Max(dx, dy));
-                            float v = .015f + k * on;
-                            px[(cy * C + y) * W + cx * C + x] = new Color(v, v * (.86f + chaud * .08f), v * (.66f + chaud * .14f));
+                            // fenêtre de 24 × 18 px, meneau vertical au milieu, bord adouci d'un pixel
+                            float dx = Mathf.Abs(x + .5f - C / 2f) - 12, dy = Mathf.Abs(y + .5f - C / 2f - 2) - 9;
+                            float k = Mathf.Clamp01(.5f - Mathf.Max(dx, dy)) * (Mathf.Abs(x + .5f - C / 2f) < 1 ? .3f : 1);
+                            float haut = (y + .5f - (C / 2f - 7)) / 18f;
+                            float v = k * on * (haut > store ? .25f : 1);
+                            var c = new Color(.012f, .011f, .016f) + teinte * v;
+                            px[(cy * C + y) * W + cx * C + x] = c;
                         }
                 }
             t.SetPixels32(px); t.Apply(true);
             return t;
-        }
-
-        const int ECRAN_L = 512, ECRAN_H = 256;
-
-        /// <summary>
-        /// Tableau d'affichage (512 × 256, lot A) : deux panneaux arrondis aux couleurs des côtés (dégradé vertical, barre de couleur
-        /// en bas), chiffres à segments biseautés en italique légère, tracés à la distance exacte (bords adoucis : plus d'escalier
-        /// de pixels en gros plan), segments éteints à peine visibles comme un vrai panneau LED, tiret ; pendant un ralenti, un
-        /// triangle « lecture » en haut au centre. Aucun texte (les textes du jeu sont dans les fichiers de langue).
-        /// </summary>
-        static void PeindreEcran(Decor d, int a, int b, bool ralenti, int dernier)
-        {
-            const int W = ECRAN_L, H = ECRAN_H;
-            var px = d.EcranPx;
-            if (px == null || px.Length < W * H) return;
-            Color bleu = EQ[0], orange = EQ[1];
-            for (int y = 0; y < H; y++)
-            {
-                var f = new Color(.018f, .026f, .05f) * (.8f + .25f * y / H);
-                for (int x = 0; x < W; x++) px[y * W + x] = f;
-            }
-            void Melange(int x, int y, Color c, float k)
-            {
-                if (k <= 0 || x < 0 || y < 0 || x >= W || y >= H) return;
-                px[y * W + x] = Color.Lerp(px[y * W + x], c, Mathf.Min(1, k));
-            }
-            // rectangle arrondi (coin r), couleur selon la hauteur (dégradé bas → haut)
-            void Panneau(int x0, int y0, int x1, int y1, float r, Color bas, Color haut)
-            {
-                float cx = (x0 + x1) / 2f, cy = (y0 + y1) / 2f, hx = (x1 - x0) / 2f - r, hy = (y1 - y0) / 2f - r;
-                for (int y = y0 - 1; y <= y1 + 1; y++)
-                    for (int x = x0 - 1; x <= x1 + 1; x++)
-                    {
-                        float qx = Mathf.Max(Mathf.Abs(x + .5f - cx) - hx, 0), qy = Mathf.Max(Mathf.Abs(y + .5f - cy) - hy, 0);
-                        float dd = Mathf.Sqrt(qx * qx + qy * qy) - r;
-                        Melange(x, y, Color.Lerp(bas, haut, Mathf.Clamp01((y - y0) / (float)(y1 - y0))), Mathf.Clamp01(.5f - dd));
-                    }
-            }
-            Panneau(14, 26, 242, 230, 12, bleu * .07f, bleu * .26f); Panneau(270, 26, 498, 230, 12, orange * .07f, orange * .26f);
-            Panneau(26, 30, 230, 40, 4, bleu, bleu); Panneau(282, 30, 486, 40, 4, orange, orange);
-            if (dernier == 0) Panneau(26, 218, 230, 224, 3, bleu, bleu); else if (dernier == 1) Panneau(282, 218, 486, 224, 3, orange, orange);
-            var blanc = new Color(.94f, .96f, 1f);
-            Nombre(px, W, H, Mathf.Clamp(a, 0, 99), 128, 74, blanc);
-            Nombre(px, W, H, Mathf.Clamp(b, 0, 99), 384, 74, blanc);
-            Panneau(246, 127, 266, 137, 5, new Color(.78f, .8f, .86f), new Color(.78f, .8f, .86f));
-            // filets haut et bas à la couleur d'habillage de l'arène, comme le bandeau TV
-            Color acc = d.Accent;
-            for (int x = 0; x < W; x++) for (int y = 0; y < 6; y++) { px[y * W + x] = acc; px[(H - 1 - y) * W + x] = acc; }
-            if (ralenti)
-                for (int y = 226; y < 252; y++)
-                    for (int x = 244; x < 272; x++)
-                    {
-                        // triangle pointe à droite : demi-plans adoucis
-                        float fx = x + .5f - 246, fy = y + .5f - 239;
-                        float dd = Mathf.Max(-fx, (Mathf.Abs(fy) * 22 + fx * 12) / 25f - 12);
-                        Melange(x, y, Color.white, Mathf.Clamp01(.5f - dd));
-                    }
-            d.EcranTex.SetPixels32(px); d.EcranTex.Apply(true);
-        }
-
-        /// <summary>Nombre en chiffres à segments (1 ou 2 chiffres), centré en cx, bas à y0 ; chiffre de 62 × 112 px.</summary>
-        static void Nombre(Color32[] px, int W, int H, int n, int cx, int y0, Color c)
-        {
-            const int L = 62, ESP = 16;
-            if (n >= 10) { Chiffre(px, W, H, n / 10, cx - L - ESP / 2, y0, c); Chiffre(px, W, H, n % 10, cx + ESP / 2, y0, c); }
-            else Chiffre(px, W, H, n, cx - L / 2, y0, c);
-        }
-
-        static readonly byte[] SEG = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
-
-        /// <summary>Un chiffre à 7 segments (capsules espacées, italique 8 %), segments éteints à 7 %, bords adoucis d'un pixel.</summary>
-        static void Chiffre(Color32[] px, int W, int H, int k, int x0, int y0, Color c)
-        {
-            const float L = 62, Hh = 112, E = 15, r = E / 2, g = E * .62f, PENTE = .08f;
-            int m = SEG[Mathf.Clamp(k, 0, 9)];
-            // segments a b c d e f g : extrémités (repère du chiffre, y vers le haut)
-            var s = new[]
-            {
-                new Vector4(r + g, Hh - r, L - r - g, Hh - r), new Vector4(L - r, Hh - r - g, L - r, Hh / 2 + g * .6f), new Vector4(L - r, Hh / 2 - g * .6f, L - r, r + g),
-                new Vector4(r + g, r, L - r - g, r), new Vector4(r, Hh / 2 - g * .6f, r, r + g), new Vector4(r, Hh - r - g, r, Hh / 2 + g * .6f),
-                new Vector4(r + g, Hh / 2, L - r - g, Hh / 2),
-            };
-            for (int y = y0 - 2; y < y0 + Hh + 2; y++)
-                for (int x = x0 - 4; x < x0 + L + Hh * PENTE + 4; x++)
-                {
-                    if (x < 0 || y < 0 || x >= W || y >= H) continue;
-                    float lx = x + .5f - x0 - (y + .5f - y0) * PENTE, ly = y + .5f - y0;
-                    float allume = 0, eteint = 0;
-                    for (int i = 0; i < 7; i++)
-                    {
-                        var v = s[i]; float ax = v.x, ay = v.y, bx = v.z - v.x, by = v.w - v.y;
-                        float t = Mathf.Clamp01(((lx - ax) * bx + (ly - ay) * by) / Mathf.Max(1e-4f, bx * bx + by * by));
-                        float dx = lx - ax - bx * t, dy = ly - ay - by * t;
-                        float cov = Mathf.Clamp01(r + .5f - Mathf.Sqrt(dx * dx + dy * dy));
-                        if ((m & (1 << i)) != 0) allume = Mathf.Max(allume, cov); else eteint = Mathf.Max(eteint, cov);
-                    }
-                    if (allume <= 0 && eteint <= 0) continue;
-                    var o = (Color)px[y * W + x];
-                    o = Color.Lerp(o, c, eteint * .07f);
-                    px[y * W + x] = Color.Lerp(o, c, allume);
-                }
         }
 
         /// <summary>Couleur de maillot : celle d'un des deux clubs, celle de son côté (bleu ou orange), ou une couleur neutre.</summary>
