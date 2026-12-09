@@ -544,13 +544,17 @@ namespace Kickdrive.Ecrans
             var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true).ToList();
             var camJoueur = cams.LastOrDefault();
             if (camJoueur != null && camJoueur.text != "3D") { yield return Cliquer(camJoueur, "caméra " + camJoueur.text, Voie.Souris); yield return Attendre(2f); yield return Capturer("match-camera-joueur"); }
-            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == "×4"), "vitesse ×4", Voie.Souris);
+            yield return DirectInteractif();
+            var x4d = Boutons().FirstOrDefault(b => b.text == "×4");
+            if (x4d != null) yield return Cliquer(x4d, "vitesse ×4", Voie.Souris);
             float fin = Time.realtimeSinceStartup + 20 * 60; int manches = 1;
             while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect)
             {
                 var suite = Bouton(T("u.md.suite"));
                 var encore = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶"));
                 if (suite != null) { yield return Capturer("match-fin-serie"); yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break; }
+                var mcl = Boutons().LastOrDefault(b => b.ClassListContains("dx-ch"));
+                if (mcl != null) { yield return Cliquer(mcl, "moment clé : " + mcl.Q<Label>()?.text, Prochaine()); continue; }
                 if (encore != null)
                 {
                     if (manches == 1) yield return Capturer("match-apres-manche");
@@ -563,6 +567,43 @@ namespace Kickdrive.Ecrans
             }
             if (J.Courant is MatchDirect) Erreur("le match en direct n'est pas fini après 20 minutes");
             else Ecrire($"match regardé en 3D jusqu'au bout : {manches} manche(s)");
+        }
+
+        /// <summary>P15 : temps mort (clavier puis manette), consigne individuelle, vitesse « moments clés » et un moment clé.</summary>
+        IEnumerator DirectInteractif()
+        {
+            var d = MatchDirect.D;
+            if (d == null || d.G == null) { Erreur("direct interactif : pas de manche en cours"); yield break; }
+            int n0 = d.Decisions.Count;
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("dx-tm")), "Temps mort", Voie.Clavier);
+            yield return Attendre(.5f);
+            var choix = Boutons().Where(b => b.ClassListContains("dx-ch")).ToList();
+            if (!Fenetre.Ouverte || choix.Count != 3) { Erreur($"temps mort : la fenêtre n'a pas ses 3 choix ({choix.Count})"); yield break; }
+            yield return Capturer("match-temps-mort");
+            if (!(Focus() is Button fb && fb.ClassListContains("dx-ch"))) Erreur("temps mort : le focus n'est pas sur un choix (manette)");
+            yield return Cliquer(choix[1], "temps mort · " + choix[1].Q<Label>()?.text, Voie.Manette);
+            if (Fenetre.Ouverte || d.Decisions.Count == n0 || d.Decisions.Last().Type != "tm") Erreur("temps mort : la décision n'a pas été prise");
+            var tm = Boutons().FirstOrDefault(b => b.ClassListContains("dx-tm"));
+            if (tm != null && tm.enabledInHierarchy) Erreur("temps mort : le bouton reste actif après usage (un par manche)");
+            // consigne individuelle : premier joueur en défense
+            var def = Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("u.dx.cons.def"));
+            yield return Cliquer(def, "consigne : rester en défense", Voie.Souris);
+            yield return Capturer("match-consignes");
+            // moments clés seulement : on attend un moment clé (au plus 40 s), sinon on en déclenche un pour vérifier la fenêtre
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == T("u.dx.v.mc")), "vitesse moments clés", Voie.Souris);
+            float fin = Time.realtimeSinceStartup + 40;
+            while (Time.realtimeSinceStartup < fin && !Fenetre.Ouverte && J.Courant is MatchDirect && MatchDirect.Etape == "live") yield return Attendre(.25f);
+            if (!Fenetre.Ouverte && MatchDirect.Etape == "live" && d.Bord != null)
+            {
+                Ecrire("pas de moment clé naturel en 40 s : moment clé déclenché pour le test");
+                d.Bord.ForcerMoment(); yield return Attendre(.8f);
+            }
+            if (!Fenetre.Ouverte) { Ecrire("moment clé non vérifié (manche finie avant)"); yield break; }
+            var mc = Boutons().Where(b => b.ClassListContains("dx-ch")).ToList();
+            if (mc.Count < 2 || mc.Count > 3) Erreur($"moment clé : {mc.Count} choix au lieu de 2 ou 3");
+            yield return Capturer("match-moment-cle");
+            if (mc.Count > 0) yield return Cliquer(mc[0], "moment clé · " + mc[0].Q<Label>()?.text, Voie.Clavier);
+            if (!d.Decisions.Any(x => x.Type == "mc")) Erreur("moment clé : la décision n'a pas été prise");
         }
 
         IEnumerator SauvegardeChargement()

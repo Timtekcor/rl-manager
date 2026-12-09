@@ -121,7 +121,10 @@ namespace Kickdrive.Ecrans
             if (!saisie && kb != null && !Fenetre.Ouverte)
             { var ch = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key }; for (int i = 0; i < ch.Length; i++) if (ch[i].wasPressedThisFrame) chiffre = i; }
             bool menu = pad != null && pad.startButton.wasPressedThisFrame;
-            if (retour && Fenetre.Ouverte) Fenetre.Fermer();
+            // P15 : T ou Y demande un temps mort pendant le direct
+            bool tempsMort = (!saisie && kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            if (tempsMort && !Fenetre.Ouverte && courant is MatchDirect md) md.OuvrirTempsMort();
+            else if (retour && Fenetre.Ouverte) Fenetre.Fermer();
             else if (retour)
             {
                 if (courant is Reglages r) r.Fermer();
@@ -412,7 +415,16 @@ namespace Kickdrive.Ecrans
                 for (int n = 0; n < 400; n++)
                 {
                     if (C.UserMatch() == null) { if (!C.Advance()) C.SimRest(); continue; }
-                    r = C.SimRest();
+                    if (Drapeau("-decisions"))
+                    {
+                        // P15 : série jouée avec un temps mort, une consigne et un recadrage, pour le bloc « Vos décisions »
+                        var sd = new SerieDirecte(C); sd.Commencer();
+                        for (int i = 0; i < 60 && !sd.G.Done; i++) { sd.Pas(); sd.Bord.Ignorer(); }
+                        var pl = sd.G.S[0].Pl; sd.Consigne(pl[0].P.Id, "def"); sd.Recadrer(pl[pl.Count - 1].P.Id);
+                        sd.TempsMort(sd.G.Sc[0] < sd.G.Sc[1] ? "pousser" : "calmer");
+                        sd.SimulerFin(); r = sd.Terminer();
+                    }
+                    else r = C.SimRest();
                     if (voulu == null || (voulu == "g") == r.Gagne) break;
                 }
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
@@ -431,6 +443,28 @@ namespace Kickdrive.Ecrans
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
                 if (o == "live") MatchDirect.Regarder();
+            }
+            else if (ecran == "direct")
+            {
+                // P15 : le direct interactif en cours de manche (-pas n événements joués), avec -moment (moment clé, -sens pour|contre),
+                // -tm (fenêtre du temps mort), -consigne (consignes individuelles et recadrage), -mc (vitesse « moments clés »)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                var dd = MatchDirect.Serie(C);
+                MatchDirect.Choisir(Arg("-vue") != "2d", "tv", -1);
+                Afficher(new MatchDirect());
+                if (dd != null)
+                {
+                    MatchDirect.Regarder();
+                    int pas = int.TryParse(Arg("-pas"), out var np) ? np : 45;
+                    for (int i = 0; i < pas && !dd.G.Done; i++) { dd.Pas(); dd.Bord.Ignorer(); }
+                    if (Drapeau("-consigne")) { var pl = dd.G.S[0].Pl; dd.Consigne(pl[0].P.Id, "def"); if (pl.Count > 1) dd.Recadrer(pl[1].P.Id); }
+                    if (Drapeau("-mc")) MatchDirect.MomentsCles = true;
+                    if (Drapeau("-moment")) dd.Bord.ForcerMoment(Arg("-sens") ?? "contre");
+                    else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
+                    Afficher(new MatchDirect(), false);
+                }
             }
             else if (ecran == "reglages")
             {

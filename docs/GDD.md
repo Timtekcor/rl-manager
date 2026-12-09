@@ -47,11 +47,26 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - À décider : la PR #287 (Charlo) resserre les écarts (le favori d'un BO5 avec 10 points d'écart gagne 81 % au lieu de 94 %).
 - État : **Solide**.
 
+## 4 bis. Direct interactif (P15, #421, jeu Unity)
+
+Le match où vos décisions se voient (pilier 3). Code : `unity/Assets/Jeu/Coeur/Carriere/DirectInteractif.cs` (`BordTerrain`, `Elan`, `SerieDirecte`), écran `Ecrans/MatchDirect.cs`, bilan `Ecrans/BilanSerie.cs`. Tests : `DirectInteractifTests`.
+
+- **Principe moteur** : sans décision, rien ne change (même tirage que `SimRest`, l'ordinateur ne prend jamais de décision). Une décision change pour un temps les attributs du jour (`EnJeu.A`, après le resserrement) et les poids de rôle (`EnJeu.Poids` : progression, tir, duel, démo, arrêt) de **vos** joueurs seulement. Aucun tirage nouveau. Rien n'est sauvegardé en plus (le direct n'est pas dans la sauvegarde ; seul le moral d'un joueur vexé par un recadrage change).
+- **Élan** (−100 à +100, + = vous) : lu dans les événements, retombe tout seul (τ = 30 s de jeu, demi-vie ≈ 21 s). Poussées : but ±40, démo ±9, contre-attaque ±7, action dangereuse ±5 (±2 sinon), ballon récupéré ±3, engagement ±2, tir arrêté ou à côté +3 pour l'attaquant (un gros arrêt : +1 pour le défenseur), démo ratée +2 pour la cible. Affiché en barre bleue/orange sous le tableau d'affichage, cadre jaune au-delà de 55.
+- **Moment clé** : quand l'élan dépasse ±55 et a basculé d'au moins 75 points en 40 s de jeu (pas avant 25 s), le direct se met en pause. Au plus 1 par manche et 2 par série (mesuré : 0,8 à 1 par série). Contre vous : *changer d'approche* (réglage de tactique tiré de la pire raison « Pourquoi » de la manche, + toute l'équipe +3 % pendant 60 s, élan adverse cassé de moitié), *replacer X* (le joueur le moins en vue passe en consigne « défense » pour la série, + défense +3 % pendant 60 s), *laisser jouer*. Pour vous : *enfoncer le clou* (attaque +6 % pendant 45 s), *garder la maîtrise* (défense +6 % pendant 60 s), *laisser jouer*. Laisser jouer : un groupe calme (sang-froid ≥ 12) +3 % pendant 45 s, un groupe nerveux (≤ 7) −3 %. Un moment clé passé sans répondre (simulation, « finir la manche », Échap) n'a aucun effet.
+- **Temps mort** : 1 par manche, pendant le direct (bouton, T ou Y). Pause, trois messages : *calmer le jeu* (défense, rotation, lecture, sang-froid +10 % × réaction, 90 s), *mettre la pression* (frappe, dribble, vitesse, aérien, passes, flair +13 % × réaction, défense et rotation un peu moins, 90 s), *changer le plan de jeu* (réglage de tactique proposé + tout +6,5 % × réaction, 90 s). L'élan adverse est cassé (30 % gardés). Mesuré sur 1 000 manches équilibrées : mené d'un but à mi-manche, *mettre la pression* donne +4 à +5 points de victoire de manche, *changer le plan* +5 ; devant d'un but en fin de manche, *calmer* +1 à +6 (bornes de test : +3 à +8 %).
+- **Réaction selon le caractère** (P11) : calmer aide surtout les nerveux (1 + (10 − sang-froid) × 0,05) ; pousser plaît aux egos et aux calmes, mais un joueur au sang-froid ≤ 5 s'emballe (réaction −0,4) ; le plan est mieux appliqué par les pros ; un leader (≥ 15) sur le terrain ajoute 0,15. La réaction attendue (bonne, mitigée, mauvaise) est montrée avant de choisir.
+- **Consignes individuelles** (pour la série, modifiables avant et pendant les manches) : *attaque* (plus de progression et de tirs, moins d'arrêts ; frappe et dribble +5 %), *défense* (moins de tirs, plus de duels et d'arrêts ; défense, rotation, lecture +5 %), *démos* (démos ×2,6 ; démolition +10 %). Adhésion 0,3 à 1,3 : professionnalisme, rôle (un ailier ou un finisseur en défense rechigne, un ancre aussi en attaque), et un gros ego (> 11) n'aime pas rester en défense.
+- **Recadrer** un joueur (1 fois par joueur et par manche, 60 s) : sang-froid ≥ 12 ou pro ≥ 15 : +7 % ; sang-froid ≤ 6, ou ego ≥ 15 avec sang-froid ≤ 10 : il le prend mal (−5 % environ et −3 de moral) ; sinon +3 %.
+- **Vitesses** : ×1, ×2, ×4, *moments clés* (le direct saute jusqu'au prochain but, moment clé, prolongation ou fin de manche), *résultat immédiat* (le reste de la série simulé, identique à `SimRest`).
+- **Bilan** : chaque décision est jugée à la fin de sa manche (« Votre temps mort (mettre la pression) à 1-2 a renversé la manche », buts pour et contre ensuite) dans le récapitulatif de manche et le bilan de série.
+- **Reste à faire** : voix des casters sur les décisions (P16), décisions de l'ordinateur (non prévu : l'IA reste identique).
+
 ## 5. Tactique
 
 - 6 réglages (`TACO` dans `js/ecrans/equipe.js`) : tempo, pression, boost (économe → voleur), style d'attaque (passing plays, solo, mixte, aérien, tirs de loin), démos, kickoff.
 - Chaque réglage a un coût en face de son gain (exemple : pression haute = récupération haute mais contres).
-- Pendant le match : consignes en direct (plan de jeu), remplacements.
+- Pendant le match : consignes en direct (plan de jeu), remplacements, et depuis P15 temps morts, moments clés, consignes individuelles et recadrage (§ 4 bis).
 - Après chaque manche, « Pourquoi vous avez perdu / gagné » (`js/ecrans/pourquoi.js`, #317) : 3 raisons tirées des événements du moteur (trous de rotation, contre-attaques, démos et supériorité numérique, boost, duels, engagements, arrêts, possession), chacune avec le réglage de tactique concerné. Lecture seule : le match n'est pas changé.
 - État : **Fait** pour l'explication ; à affiner avec les tests joueurs.
 

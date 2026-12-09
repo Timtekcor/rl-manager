@@ -58,6 +58,14 @@ namespace Kickdrive.Ecrans
                 Raisons(c, g, x.Evs, r.Tac);
             }
 
+            // ---------- P15 : ce que vous avez décidé en direct ----------
+            if (r.Decisions.Count > 0)
+            {
+                var cd = El(ec, "carte", "dx-bilan");
+                Regie.Titre(cd, T("u.dx.bilan"));
+                Decisions(cd, r.Decisions, true);
+            }
+
             var bas = El(ec, "ligne", "pq-bas");
             Sp(bas);
             B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
@@ -80,6 +88,42 @@ namespace Kickdrive.Ecrans
                 var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
                 if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
                 L(tx, Texte(ra, tac), "petit", "rx-txt");
+            }
+        }
+
+        /// <summary>Les décisions prises en direct (P15), une ligne chacune : « Votre temps mort à 1-2 a renversé la manche ».</summary>
+        internal static void Decisions(VisualElement c, System.Collections.Generic.IEnumerable<DecisionDirect> ds, bool manche)
+        {
+            foreach (var x in ds)
+            {
+                var l = El(c, "ligne-haut", "dx-bl", x.Type == "tm" || x.Type == "mc" ? (x.Gagnee ? "g" : "p") : "n");
+                if (manche) L(l, T("u.dx.manche", ("n", x.Manche)).ToUpperInvariant(), "tiny", "dx-bl-m");
+                var col = El(l, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1;
+                L(col, Phrase(x), "petit", "rx-txt");
+                if ((x.Type == "tm" || x.Type == "mc") && x.Finie) L(col, T("u.dx.phrase.n", ("p", x.Pour), ("c", x.Contre)), "tiny", "mute");
+            }
+        }
+
+        /// <summary>Le texte d'une décision (clés u.dx.*).</summary>
+        internal static string Phrase(DecisionDirect x)
+        {
+            string nom = x.Nom ?? "";
+            switch (x.Type)
+            {
+                case "tm":
+                    {
+                        string q = T("u.dx.q.tm", ("c", T("u.dx.ch." + x.Choix).ToLowerInvariant()));
+                        return x.Finie ? T("u.dx.phrase", ("q", q), ("a", x.A), ("b", x.B), ("v", T("u.dx.v." + x.Verdict))) : q;
+                    }
+                case "mc":
+                    {
+                        string q = T("u.dx.q.mc", ("c", T("u.dx.ch." + x.Choix, ("j", nom))));
+                        return x.Finie ? T("u.dx.phrase", ("q", q), ("a", x.A), ("b", x.B), ("v", T("u.dx.v." + x.Verdict))) : q;
+                    }
+                case "rec":
+                    return T("u.dx.phrase.j", ("q", T("u.dx.q.rec", ("j", nom))), ("a", x.A), ("b", x.B), ("j", nom), ("r", T("u.dx.rec." + x.Reaction)));
+                default:
+                    return T("u.dx.phrase.cj", ("q", T("u.dx.q.cj", ("j", nom), ("c", T("u.dx.cons." + x.Choix + ".l")))), ("a", x.A), ("b", x.B), ("r", T("u.dx.cons.r." + x.Reaction)));
             }
         }
 
