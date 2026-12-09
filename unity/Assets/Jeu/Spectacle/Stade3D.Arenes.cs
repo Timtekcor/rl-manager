@@ -651,7 +651,8 @@ namespace Kickdrive.Spectacle
                 foreach (var x in decors.Values) x.Racine.SetActive(x == d);
                 decor = d;
                 AppliquerRendu(d);
-                d.Public.Preparer(Remplissage, Ferveur, EQ[0], EQ[1]);
+                // public réduit (quelques blocs) : le matériau et les maillages passent une fois par le GPU, sans construire 3 foules
+                d.Public.Preparer(Remplissage, Ferveur, EQ[0], EQ[1], 300);
                 if (d.Jets != null) d.Jets.Emit(6);
                 rendre();
                 if (d.Jets != null) d.Jets.Clear(true);

@@ -148,7 +148,7 @@ namespace Kickdrive.Spectacle
         /// </summary>
         void DeskStudio(Decor d, Transform T, Color accent)
         {
-            var bois = new Lot(); var gens = new Lot(); var noir = new Lot(); var bandeau = new Lot();
+            var bois = new Lot(); var gens = new Lot(); var peau = new Lot(); var noir = new Lot(); var bandeau = new Lot();
             var c = new Vector3(0, 0, 50.5f);
             bois.Boite(c + Vector3.up * .4f, new Vector3(20, .8f, 6), Quaternion.identity);
             // desk en trois pans (léger arc), face vers le terrain
@@ -164,12 +164,13 @@ namespace Kickdrive.Spectacle
                     new Vector2(0, 0), new Vector2(1.2f, 0), new Vector2(1.2f, 1), new Vector2(0, 1));
                 // commentateur assis derrière le desk (buste, tête, épaules), et son moniteur (dos vers le terrain)
                 var s = p + r * Vector3.forward * 1.3f;
-                gens.Boite(s + Vector3.up * .55f, new Vector3(.55f, .75f, .32f), r, new Color(.08f, .08f, .1f));
-                gens.Boite(s + Vector3.up * 1.12f, new Vector3(.24f, .3f, .26f), r, new Color(.55f, .42f, .34f));
+                gens.Boite(s + Vector3.up * .55f, new Vector3(.55f, .75f, .32f), r);
+                peau.Boite(s + Vector3.up * 1.12f, new Vector3(.24f, .3f, .26f), r);
                 noir.Boite(p + Vector3.up * .95f + r * Vector3.forward * .25f, new Vector3(1.1f, .6f, .06f), r);
             }
             Piece("Desk", T, bois, Mat(new Color(.06f, .055f, .07f), .7f, .2f));
-            var mg = Mat(Color.white, .3f); Piece("Commentateurs", T, gens, mg);
+            Piece("Commentateurs", T, gens, Mat(new Color(.1f, .1f, .13f), .3f));
+            Piece("Commentateurs (têtes)", T, peau, Mat(new Color(.55f, .42f, .34f), .25f));
             Piece("Moniteurs", T, noir, Mat(new Color(.015f, .015f, .02f), .8f, .4f));
             Piece("Bandeau du desk", T, bandeau, ledMat);
             // totems d'écran aux deux bouts de l'estrade (score de l'arène)

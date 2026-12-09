@@ -15,7 +15,7 @@ namespace Kickdrive.Spectacle
     /// Couleurs : supporters bleus du côté gauche (but bleu), orange à droite, neutres au centre, en blocs (comme des virages) ;
     /// teintes un peu désaturées avec la distance (de loin, une masse douce et colorée). Ombrage « cuit » dans les couleurs de
     /// sommet (bas du buste plus sombre, dos plus sombre), matériau non éclairé opaque (écrit la profondeur).
-    /// Densité : 2 600 spectateurs en Bas, 5 500 en Moyen, 10 000 en Haut (places les plus basses d'abord ; les places vides
+    /// Densité : 2 800 spectateurs en Bas, 6 500 en Moyen, 14 000 en Haut (places les plus basses d'abord ; les places vides
     /// gardent la foule peinte dans la texture des gradins). Lumières (bracelets, téléphones) en Moyen et Haut seulement.
     /// </summary>
     public sealed partial class Stade3D
@@ -93,19 +93,19 @@ namespace Kickdrive.Spectacle
             static int Signe(Color c) => Mathf.RoundToInt(c.r * 255) | Mathf.RoundToInt(c.g * 255) << 8 | Mathf.RoundToInt(c.b * 255) << 16;
 
             /// <summary>Choisit les places occupées (remplissage, qualité), groupe les spectateurs en blocs et construit leurs maillages.</summary>
-            public void Preparer(float rempl, float ferv, Color a, Color b)
+            public void Preparer(float rempl, float ferv, Color a, Color b, int plafond = -1)
             {
                 using var _m = Mesure.Section("public.preparer");
                 int nq = Spectacle.Qualite.Niveau;
                 remplissage = rempl; ferveur = ferv; clubA = a; clubB = b; niveau = nq;
                 butT = vagueT = -99; calme = 0; exc = .2f;
-                int sig = (((Signe(a) * 31 + Signe(b)) * 31 + Mathf.RoundToInt(rempl * 100)) * 7 + nq) | 1;
+                int cap = plafond > 0 ? plafond : nq == Spectacle.Qualite.Bas ? 2800 : nq == Spectacle.Qualite.Moyen ? 6500 : 14000;
+                int sig = ((((Signe(a) * 31 + Signe(b)) * 31 + Mathf.RoundToInt(rempl * 100)) * 7 + nq) * 31 + cap) | 1;
                 if (!psL.isPlaying) psL.Play();
                 psL.SetParticles(partsL, 0);
                 if (sig == signature && blocs.Count > 0) { foreach (var bl in blocs) { bl.Vu = -1; bl.Lift = -1; } return; }
                 signature = sig;
                 Vider();
-                int cap = nq == Spectacle.Qualite.Bas ? 2600 : nq == Spectacle.Qualite.Moyen ? 5500 : 10000;
                 var h = new Hasard01(911);
                 var groupes = new Dictionary<int, List<int>>();
                 var cles = new List<int>();
