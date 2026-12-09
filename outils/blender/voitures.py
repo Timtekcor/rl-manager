@@ -12,6 +12,11 @@ Lancer (un FBX par voiture dans le dossier de sortie ; rendus de contrôle facul
   blender -b --factory-startup -P outils/blender/voitures.py -- unity/Assets/Jeu/Spectacle/Modeles [dossier_rendus|-] [nom... | alignement]
 (le rendu Cycles sur processeur prend 1 à 2 minutes par voiture ; « - » = sans rendu)
 
+Finition (lot « triple A ») : ailes galbées dans la coque (hanches au droit des roues, bosses d'aile calculées pour couvrir
+le passage de roue), ligne de caisse sur le flanc, optiques à diodes plaquées sur la coque par lancer de rayon (boîtier noir,
+feu de jour, projecteurs cerclés ; feux arrière en double filet), pneus à flanc bas marqué (bourrelet et filet Accent) et
+rainures, jantes à branches effilées et voile creusé, écrous. Budget : LOD0 13 à 16 k triangles roues comprises, LOD1 3 à 4 k.
+
 Repère Blender : avant vers +Y, haut +Z, roues sur l'axe X, sol à z = 0, origine au centre de la voiture au sol ; mètres.
 Gabarit commun (comme Voiture.fbx) : 2,1 à 2,4 m de large, 3,9 à 4,7 m de long. Export comme voiture.py : dans Unity l'avant est
 vers -Z, le stade fait le demi-tour.
@@ -1026,7 +1031,7 @@ def alignement():
     balle.location.x = 3.5 * 5.4
     bpy.data.objects["Plafond"].data.energy = 3000
     bpy.data.objects["Plafond"].data.size = 20
-    rendre(cam, (1.6, 40, 2.4), os.path.join(RENDUS, "alignement_profil.png"), 42, (1.6, 0, 1.1))
+    rendre(cam, (1.6, 40, 2.4), os.path.join(RENDUS, "alignement_profil.png"), 30, (1.6, 0, 1.1))
 
 
 for nom in [n for n in (CHOIX or list(SPECS)) if n in SPECS]:
