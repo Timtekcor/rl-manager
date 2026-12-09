@@ -4178,6 +4178,7 @@
   "u.ea.ms.autres": "Autres",
   "u.ea.bur.voirtout": "Voir les {n}",
   "u.ea.bur.fav": "Favori",
+  "u.ea.bur.cx0": "Pas encore de point : classement dès le 1er tournoi ({e}, semaine {s}).",
   "u.ea.sv.solde.sem": "au début de la semaine {w}",
   "u.ea.sv.i.derniere": "Dernière écriture",
   "u.ea.sv.i.pasencore": "pas encore cette semaine",

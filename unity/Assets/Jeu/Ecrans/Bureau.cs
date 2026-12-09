@@ -467,7 +467,7 @@ namespace Kickdrive.Ecrans
             int moi = rows.FindIndex(t => t.Id == S.User);
             // jury 4 : avant le premier point, une colonne de « 0 » ne dit rien : « — » et une phrase sur le premier tournoi
             bool vide = rows.All(t => t.Pts.Ss <= 0);
-            if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); }
+            if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); } // jury 8 : phrase courte (3 lignes à 720p)
             if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
             if (moi >= 6) { Saut(c, moi - 6); Ligne(c, rows[moi], moi, u, vide); }

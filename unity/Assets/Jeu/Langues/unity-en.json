@@ -4178,6 +4178,7 @@
   "u.ea.ms.autres": "Other",
   "u.ea.bur.voirtout": "See all {n}",
   "u.ea.bur.fav": "Favourite",
+  "u.ea.bur.cx0": "No points yet: standings start at the first tournament ({e}, week {s}).",
   "u.ea.sv.solde.sem": "at the start of week {w}",
   "u.ea.sv.i.derniere": "Last saved",
   "u.ea.sv.i.pasencore": "not yet this week",
