@@ -46,11 +46,11 @@ namespace Kickdrive.Spectacle
             };
             if (cle == Arenes.Finale) return new Etalon
             {
-                Cle = 1.25f, ContreJour = 1.5f, Ambiance = .55f, Expo = .06f, Contraste = 30, Saturation = 6, Temperature = -10, Teinte = 0, Vignette = .32f,
+                Cle = 1.25f, ContreJour = 1.5f, Ambiance = .55f, Expo = .06f, Contraste = 26, Saturation = 6, Temperature = -10, Teinte = 0, Vignette = .32f,
                 CleVers = new Color(.92f, .96f, 1f), CleMelange = .4f, Filtre = Color.white,
                 // noirs profonds et bleutés, hautes lumières or (l'accent de la finale)
-                Ombres = new Vector4(.93f, .97f, 1.1f, -.04f), Moyens = NEUTRE, Hautes = new Vector4(1.05f, 1.02f, .94f, .02f),
-                Lift = new Vector4(.97f, .98f, 1.04f, -.03f), Gamma = NEUTRE, Gain = new Vector4(1.01f, 1f, .98f, 0),
+                Ombres = new Vector4(.93f, .97f, 1.1f, -.02f), Moyens = NEUTRE, Hautes = new Vector4(1.05f, 1.02f, .94f, .02f),
+                Lift = new Vector4(.97f, .98f, 1.04f, -.02f), Gamma = NEUTRE, Gain = new Vector4(1.01f, 1f, .98f, 0),
             };
             return new Etalon
             {
@@ -148,14 +148,14 @@ namespace Kickdrive.Spectacle
             float zl = FZ + 1.6f;
             // ordre choisi pour qu'un sur deux (Moyen) reste réparti : longs côtés, puis diagonales
             foreach (float k in new[] { -.68f, .12f, .68f, -.12f, -.4f, .4f })
-                foreach (float sz in new[] { -1f, 1f }) pos.Add(new Vector3(k * FX, 2.4f, sz * zl));
-            foreach (float sx in new[] { -1f, 1f }) foreach (float sz in new[] { -1f, 1f }) pos.Add(new Vector3(sx * (FX * .97f + 1.2f), 2.4f, sz * (FZ * .87f + 1.2f)));
+                foreach (float sz in new[] { -1f, 1f }) pos.Add(new Vector3(k * FX, 3f, sz * zl));
+            foreach (float sx in new[] { -1f, 1f }) foreach (float sz in new[] { -1f, 1f }) pos.Add(new Vector3(sx * (FX * .97f + 1.2f), 3f, sz * (FZ * .87f + 1.2f)));
             ledLum = new Light[pos.Count]; ledLumCote = new Color[pos.Count];
             for (int i = 0; i < pos.Count; i++)
             {
                 var g = new GameObject("Lumière LED"); g.layer = COUCHE; g.transform.SetParent(R, false); g.transform.localPosition = pos[i];
                 var l = ledLum[i] = g.AddComponent<Light>();
-                l.type = LightType.Point; l.range = 17; l.intensity = LED_FORCE; l.shadows = LightShadows.None;
+                l.type = LightType.Point; l.range = 16; l.intensity = LED_FORCE; l.shadows = LightShadows.None;
                 l.cullingMask = 1 << COUCHE; l.renderMode = LightRenderMode.ForcePixel; l.enabled = false;
                 ledLumCote[i] = Color.Lerp(EQ[pos[i].x < 0 ? 0 : 1], Color.white, .15f);
                 l.color = ledLumCote[i];
@@ -176,7 +176,7 @@ namespace Kickdrive.Spectacle
             Qualite.Change += QualiteLumiere;
         }
 
-        const float LED_FORCE = 11f;
+        const float LED_FORCE = 9f;
 
         /* ---------- chaque image ---------- */
 
@@ -218,7 +218,7 @@ namespace Kickdrive.Spectacle
             }
 
             // sonde du sol (Haut) : rendue une fois par seconde, étalée sur plusieurs images (LED de la fête, public, écrans)
-            if (sondeSol != null && sondeSol.enabled && now - sondeSolT > 1f && sondeA == 0)
+            if (sondeSol != null && sondeSol.isActiveAndEnabled && now - sondeSolT > 1f && sondeA == 0)
             {
                 sondeSolT = now;
                 sondeSol.RenderProbe();
@@ -273,6 +273,14 @@ namespace Kickdrive.Spectacle
             uint s = 912367u;
             float Alea() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xFFFF) / 65535f; }
             for (int i = 0; i < grille.Length; i++) grille[i] = Alea();
+            // termes par colonne (usure devant les buts et au milieu, sens de tonte des 16 bandes)
+            var useX = new float[W]; var sensX = new float[W];
+            for (int x = 0; x < W; x++)
+            {
+                float fx = (x + .5f) / W * 2 - 1;
+                useX[x] = Mathf.Exp(-(Mathf.Abs(fx) - .9f) * (Mathf.Abs(fx) - .9f) / .004f) + Mathf.Exp(-fx * fx / .01f) * .6f;
+                sensX[x] = Mathf.FloorToInt((fx + 1) * 8) % 2 == 0 ? 1 : -1;
+            }
             for (int y = 0; y < H; y++)
             {
                 int j = y / G; float ty = (y % G) / (float)G; ty = ty * ty * (3 - 2 * ty);
@@ -281,8 +289,7 @@ namespace Kickdrive.Spectacle
                 {
                     int i = x / G; float tx = (x % G) / (float)G; tx = tx * tx * (3 - 2 * tx);
                     float a = Mathf.Lerp(Mathf.Lerp(grille[j * gw + i], grille[j * gw + i + 1], tx), Mathf.Lerp(grille[(j + 1) * gw + i], grille[(j + 1) * gw + i + 1], tx), ty);
-                    float fx = (x + .5f) / W * 2 - 1;
-                    float use = Mathf.Clamp01((Mathf.Exp(-(Mathf.Abs(fx) - .9f) * (Mathf.Abs(fx) - .9f) / .004f) + Mathf.Exp(-fx * fx / .01f) * .6f) * useY);
+                    float use = Mathf.Clamp01(useX[x] * useY);
                     float k = 1 - use * .6f;   // usé : plus ras, moins de relief
                     h[y * W + x] = (a * .9f + Alea() * .45f) * k + lignes[y * W + x] / 255f * 1.1f;
                 }
@@ -297,8 +304,7 @@ namespace Kickdrive.Spectacle
                     int x0 = Mathf.Max(0, x - 1), x1 = Mathf.Min(W - 1, x + 1);
                     float dx = (h[y * W + x1] - h[y * W + x0]) * .5f, dy = (h[y1 * W + x] - h[y0 * W + x]) * .5f;
                     // sens de tonte : 16 bandes en long, brins couchés vers +v ou −v ; atténué sur les lignes peintes
-                    float fx = (x + .5f) / W * 2 - 1;
-                    float sens = (Mathf.FloorToInt((fx + 1) * 8) % 2 == 0 ? 1 : -1) * PENTE * (1 - lignes[y * W + x] / 255f);
+                    float sens = sensX[x] * PENTE * (1 - lignes[y * W + x] / 255f);
                     var nrm = new Vector3(-dx * FORCE, -dy * FORCE + sens, 1).normalized;
                     px[y * W + x] = new Color32((byte)(nrm.x * 127.5f + 127.5f), (byte)(nrm.y * 127.5f + 127.5f), (byte)(nrm.z * 127.5f + 127.5f), 255);
                 }
