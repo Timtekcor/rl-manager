@@ -5,8 +5,8 @@ namespace Kickdrive.Spectacle
 {
     /// <summary>
     /// Le ballon du match, dessiné pour le jeu (aucun ballon réel ni d'un autre jeu) : six panneaux bombés (cube « gonflé » en
-    /// sphère), trois clairs et trois graphite pour lire sa rotation, coutures creusées (carte de normales faite par le code),
-    /// un liseré lumineux discret le long des coutures et un hexagone en relief au centre des panneaux clairs.
+    /// sphère) en trois tons (perle, graphite, acier : chaque coin montre les trois, la rotation se lit), coutures creusées (carte de normales faite par le code),
+    /// un liseré lumineux discret le long des coutures et un hexagone en relief au centre des panneaux perle et acier.
     /// Matériau mat satiné à albédo modéré : il ne sature plus sous les projecteurs ni dans le bloom (l'ancienne sphère blanche
     /// à 92 % d'albédo et émissive cramait). Rayon 0,5 dans le maillage : l'échelle BR × 2 du stade reste la même.
     /// </summary>
@@ -28,7 +28,7 @@ namespace Kickdrive.Spectacle
             var r = g.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.On;
             TexturesBallon();
-            // couleur à 1 : l'albédo est dans la texture (panneaux clairs à 68 %, graphite à 22 %) ; lissé moyen, sans métal
+            // couleur à 1 : l'albédo est dans la texture (perle 62 %, acier 34 %, graphite 12 %, en sRGB) ; lissé moyen, sans métal
             var m = Mat(Color.white, .58f, 0, new Color(.55f, .85f, 1.25f), texBallon);
             m.name = "Ballon";
             m.SetTexture("_EmissionMap", texBallonLueur);
@@ -114,7 +114,10 @@ namespace Kickdrive.Spectacle
                 for (int x = 0; x < W; x++)
                 {
                     int f = (y / T) * 3 + x / T;
-                    bool clair = f % 2 == 0;   // faces opposées de couleurs différentes : la rotation se lit toujours
+                    // trois tons par paires de faces opposées (±X perle, ±Y graphite, ±Z acier) : chaque coin montre les trois,
+                    // la rotation se lit sous tous les angles
+                    int ton = f / 2;
+                    bool clair = ton != 1;
                     float a = ((x % T) + .5f) / T * 2 - 1, b = ((y % T) + .5f) / T * 2 - 1;
                     float d = 1 - Mathf.Max(Mathf.Abs(a), Mathf.Abs(b));
                     // coin arrondi : là où trois panneaux se rencontrent, la gorge suit un arc plutôt qu'un angle vif
@@ -125,11 +128,13 @@ namespace Kickdrive.Spectacle
                     float h = Mathf.SmoothStep(0, 1, d / GORGE);
                     float hex = Hexagone(a, b, .3f);
                     if (clair) h += .35f * Mathf.SmoothStep(.04f, 0, Mathf.Abs(hex)) * .5f;
+                    // grain d'accroche : alvéoles hexagonales très fines (relief seul, se fond au loin dans les mipmaps)
+                    h -= .05f * Mathf.SmoothStep(.3f, 0, Alveole(a * 14, b * 14)) * Mathf.SmoothStep(GORGE, GORGE * 2, d);
                     haut[y * W + x] = h;
                     // couleur : panneaux clairs (gris perle, pas blanc pur) ou graphite ; gorge plus sombre ; grain léger
                     float bruit = (Hache(x, y) - .5f) * .03f;
-                    Color c = clair ? new Color(.66f, .68f, .72f) : new Color(.19f, .2f, .23f);
-                    if (clair && Mathf.Abs(hex) < .025f) c = new Color(.46f, .48f, .53f);
+                    Color c = ton == 0 ? new Color(.62f, .64f, .68f) : ton == 1 ? new Color(.11f, .12f, .14f) : new Color(.3f, .34f, .4f);
+                    if (clair && Mathf.Abs(hex) < .025f) c *= .72f;
                     c = Color.Lerp(new Color(.06f, .065f, .075f), c, Mathf.SmoothStep(.25f, 1, h));
                     c.r += bruit; c.g += bruit; c.b += bruit;
                     col[y * W + x] = c;
@@ -164,6 +169,15 @@ namespace Kickdrive.Spectacle
         {
             a = Mathf.Abs(a); b = Mathf.Abs(b);
             return Mathf.Max(a * .866f + b * .5f, b) - r;
+        }
+
+        /// <summary>Distance au centre d'alvéole le plus proche d'un réseau hexagonal (pas de 1).</summary>
+        static float Alveole(float x, float y)
+        {
+            const float SY = 1.7320508f;
+            float ax = x - Mathf.Round(x), ay = y - Mathf.Round(y / SY) * SY;
+            float bx = x - .5f - Mathf.Round(x - .5f), by = y - SY / 2 - Mathf.Round((y - SY / 2) / SY) * SY;
+            return Mathf.Sqrt(Mathf.Min(ax * ax + ay * ay, bx * bx + by * by));
         }
 
         static float Hache(int x, int y)
