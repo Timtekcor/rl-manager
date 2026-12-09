@@ -48,9 +48,11 @@ namespace Kickdrive.Ecrans
             sousTitre = L(pt, "", "mute", "petit");
             // P13 : état de la fenêtre de transferts (compte à rebours jusqu'à la clôture)
             MercatoUi.Decompte(pt, C).style.alignSelf = Align.FlexStart;
+            // « Contrats » n'est plus qu'au sous-onglet de la rubrique (il était aussi ici, en double) ; sur Contrats, pas de vues du recrutement
             var seg = El(ph, "seg", "mc-vues");
+            if (Vue == "contrats") seg.style.display = DisplayStyle.None;
             int nr = C.RumeursMercato().Count;
-            foreach (var (k, n) in new[] { ("recherche", T("rec.v.recherche")), ("suivis", T("rec.v.suivis", ("n", S.Watch.Count))), ("reseau", T("rec.v.reseau")), ("contrats", T("onglet.ctr")),
+            foreach (var (k, n) in new[] { ("recherche", T("rec.v.recherche")), ("suivis", T("rec.v.suivis", ("n", S.Watch.Count))), ("reseau", T("rec.v.reseau")),
                 ("rumeurs", T("u.mc.v.rumeurs") + (nr > 0 ? " (" + nr + ")" : "")), ("journal", T("u.mc.v.journal")) })
             {
                 var b = B(seg, n, () => { Vue = k; negId = null; j.Afficher(new Recrutement(), false); }, "seg-b");

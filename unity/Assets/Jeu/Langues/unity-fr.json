@@ -3847,5 +3847,12 @@
   "u.mes.poste.d": "Vous prenez les commandes de {c}. Un nouveau chapitre commence.",
   "u.mes.licenciement.d": "{c} met fin à votre contrat. La scène vous attend ailleurs.",
   "u.mes.record.avant": "Ancien détenteur : {j}",
-  "presse.conf.ctx.rivalite.apres": "Après l’élimination par un rival"
+  "presse.conf.ctx.rivalite.apres": "Après l’élimination par un rival",
+  "u.md.vue.serie": "Série",
+  "u.md.serieres": "Série : {a} – {b} · {n} {n|manche|manches}",
+  "u.md.cumul": "Cumul sur {n} {n|manche jouée|manches jouées}",
+  "u.md.moy": "Moy.",
+  "u.md.hdm.court": "HDM",
+  "u.md.mvpx": "MVP ×{n}",
+  "u.md.hdm.legende": "HDM : homme du match (note moyenne et MVP de manche). Moy. : note moyenne sur la série."
 }

@@ -3847,5 +3847,12 @@
   "u.mes.poste.d": "You take charge of {c}. A new chapter begins.",
   "u.mes.licenciement.d": "{c} have terminated your contract. The scene is waiting for you elsewhere.",
   "u.mes.record.avant": "Previous holder: {j}",
-  "presse.conf.ctx.rivalite.apres": "After a rival knocked you out"
+  "presse.conf.ctx.rivalite.apres": "After a rival knocked you out",
+  "u.md.vue.serie": "Series",
+  "u.md.serieres": "Series: {a} – {b} · {n} {n|game|games}",
+  "u.md.cumul": "Totals over {n} {n|game played|games played}",
+  "u.md.moy": "Avg",
+  "u.md.hdm.court": "POTM",
+  "u.md.mvpx": "MVP ×{n}",
+  "u.md.hdm.legende": "POTM: player of the match (average rating and game MVPs). Avg: average rating over the series."
 }
