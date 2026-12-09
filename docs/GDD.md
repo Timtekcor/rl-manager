@@ -158,7 +158,7 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 ## 10. Économie (zone `majeur`, décide Tim)
 
 - Fichier unique `js/carriere/economie.js` : toutes les entrées et sorties passent par `payer`, `debiter`, `crediter`, avec un journal (`finLog`).
-- **Entrées** : prix des tournois (`PRIZE`, jusqu'à 400 000 € pour le Mondial), sponsors selon la réputation (`SPONS`), aide de la ligue aux petits clubs (`AIDE`), streams, ventes de joueurs, gain de chaque série jouée (`MGAIN` : 1 200 € si gagnée, 500 € si perdue, + 200 € par manche gagnée ; Unity, 9 déc. 2026 : payé aussi quand on simule la série, #445).
+- **Entrées** : prix des tournois (`PRIZE`, jusqu'à 400 000 € pour le Mondial), sponsors selon la réputation (`SPONS`), aide de la ligue aux petits clubs (`AIDE`), streams, ventes de joueurs, gain de chaque série jouée (`MGAIN` : 900 € si gagnée, 400 € si perdue, + 150 € par manche gagnée ; Unity, 9 déc. 2026 : payé aussi quand on simule la série, #445, puis ×0,75 pour rester dans les bornes avec les revenus des lots A–D).
 - **Sorties** : salaires des joueurs et du staff, frais de fonctionnement (`FRAIS`), améliorations, voitures, installations (bâtiments + entretien, matériel, lieu de vie), transferts.
 - Garde-fous mesurés par `tests/test-saison.js` : un club non géré garde entre 0,6 et 1,3 fois son budget en 2 saisons ; aucune faillite automatique des petits clubs.
 - État : **À finir** : trop de « puits d'argent » qui se recouvrent (voir §13).
