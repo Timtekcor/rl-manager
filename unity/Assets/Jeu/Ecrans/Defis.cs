@@ -349,7 +349,7 @@ namespace Kickdrive.Ecrans
             if (!fait)
             {
                 fait = true;
-                record = DefisUi.Records().Proposer(DefisUi.CleRecord(sc), sc.Medaille, sc.Score, Carriere.MoinsMieux(def.Score), sc.Code);
+                record = sc.Etat == "victoire" && DefisUi.Records().Proposer(DefisUi.CleRecord(sc), sc.Medaille, sc.Score, Carriere.MoinsMieux(def.Score), sc.Code);
                 if (record) DefisUi.SauverRecords();
             }
             var racine = El("plein");

@@ -90,9 +90,10 @@ namespace Kickdrive.Coeur.Tests
             Langue.Choisir("en");
             Assert.That(Langue.Coeur(un, out bool ok1), Does.Contain("1 season, 1 goal,")); Assert.That(ok1);
             Assert.That(Langue.Coeur(deux, out bool ok2), Does.Contain("9 seasons, 120 goals,")); Assert.That(ok2);
-            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("t", 1), ("m", 0), ("w", 0), ("g", 2)), Does.StartWith("1 season · 1 title"));
+            // 5e vérification : le palmarès d'une légende compte ses Majors et Mondiaux (comme les records), et ses buts avec les manches
+            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("m", 1), ("w", 0), ("g", 2), ("gp", 1)), Is.EqualTo("1 season · 1 Major · 0 Worlds · 2 goals in 1 game"));
             Langue.Choisir("fr");
-            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("t", 1), ("m", 0), ("w", 0), ("g", 2)), Does.StartWith("1 saison · 1 titre"));
+            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("m", 1), ("w", 0), ("g", 2), ("gp", 1)), Is.EqualTo("1 saison · 1 Major · 0 Mondial · 2 buts en 1 manche"));
         }
     }
 }

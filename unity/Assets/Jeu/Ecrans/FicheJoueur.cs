@@ -125,7 +125,7 @@ namespace Kickdrive.Ecrans
             else foreach (var x in p.Traits) { var e = L(tl, x, "tag"); e.style.marginRight = 6; e.style.marginBottom = 6; }
             var sa = El(bas, "col", "fi-moitie");
             L(sa, T("fen.statistiques"), "fi-h3").style.marginBottom = 6;
-            L(sa, T("fen.bilan", ("gp", p.Ss.Gp), ("g", p.Ss.G), ("as", p.Ss.As), ("sv", p.Ss.Sv), ("mvp", p.Ss.Mvp), ("cg", p.Car.G), ("ct", p.Car.T)), "petit", "mute", "fi-texte");
+            L(sa, T("u.fi.bilan", ("gp", p.Ss.Gp), ("g", p.Ss.G), ("gm", Ceremonie.ParManche(p.Ss.G, p.Ss.Gp)), ("as", p.Ss.As), ("sv", p.Ss.Sv), ("mvp", p.Ss.Mvp), ("cg", p.Car.G), ("ct", p.Car.T)), "petit", "mute", "fi-texte");
 
             // actions
             var ac = El(corps, "ligne", "fi-actions");

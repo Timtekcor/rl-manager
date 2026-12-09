@@ -214,7 +214,7 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(rx, T("u.mg.clubs"), r.Clubs.ToString(), "lc-g");
             var en = El(cl, "ligne", "lc-en");
             L(en, T("u.mg.c.club"), "tiny").style.flexGrow = 1;
-            foreach (var (n, w) in new[] { (T("u.mg.c.saisons"), 90), (T("u.mg.c.vd"), 70), (T("u.mg.c.titres"), 60), (T("u.mg.c.obj"), 70), (T("u.mg.c.sortie"), 160) }) L(en, n, "tiny").style.width = w;
+            foreach (var (n, w) in new[] { (T("u.mg.c.saisons"), 90), (T("u.mg.c.vd"), 70), (T("u.mg.c.titres"), 70), (T("u.mg.c.obj"), 100), (T("u.mg.c.sortie"), 160) }) { var h = L(en, n, "tiny"); h.style.width = w; h.style.flexShrink = 0; h.style.paddingRight = 8; }
             foreach (var p in pm.Clubs.AsEnumerable().Reverse())
             {
                 var l = El(cl, "ligne", "lc-row"); if (p.Fin == 0) l.AddToClassList("me");
@@ -222,8 +222,8 @@ namespace Kickdrive.Ecrans
                 L(l, p.Nom, "gras").style.flexGrow = 1; l[1].style.marginLeft = 8;
                 L(l, p.Fin == 0 ? T("u.mg.c.depuis", ("s", p.Debut)) : p.Fin != p.Debut ? T("u.mg.c.de_a", ("a", p.Debut), ("b", p.Fin)) : T("u.mg.c.une", ("s", p.Debut)), "petit").style.width = 90;
                 L(l, p.V + "–" + p.D, "petit").style.width = 70;
-                L(l, p.Titres.ToString(), "gras").style.width = 60;
-                L(l, p.ObjN > 0 ? p.ObjOk + "/" + p.ObjN : "—", "petit").style.width = 70;
+                L(l, p.Titres.ToString(), "gras").style.width = 70;
+                L(l, p.ObjN > 0 ? p.ObjOk + "/" + p.ObjN : "—", "petit").style.width = 100;
                 L(l, T("mgr.sortie." + (p.Sortie ?? "encours")), "tiny").style.width = 160;
             }
             if (pm.Clubs.Count == 0) L(cl, T("u.mg.clubs.vide"), "petit", "mute");

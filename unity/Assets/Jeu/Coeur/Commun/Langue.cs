@@ -113,6 +113,14 @@ namespace Kickdrive.Coeur.Commun
             }
         }
 
+        /// <summary>Nombre décimal dans la langue choisie (« 1,53 » en français, « 1.53 » en anglais), au plus dec décimales.</summary>
+        public static string Nombre(double v, int dec)
+        {
+            string f = dec <= 0 ? "0" : "0." + new string('#', dec);
+            string t = System.Math.Round(v, System.Math.Max(0, dec)).ToString(f, System.Globalization.CultureInfo.InvariantCulture);
+            return Code == "fr" ? t.Replace('.', ',') : t;
+        }
+
         static bool Nombre(object v, out double x)
         {
             switch (v)

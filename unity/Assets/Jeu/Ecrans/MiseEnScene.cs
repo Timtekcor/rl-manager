@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Carriere;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,6 +13,9 @@ namespace Kickdrive.Ecrans
     public sealed class Moment
     {
         public string Genre, Titre, Sous, Detail, Pid, Club;
+        /// <summary>Le chiffre du moment, en grand (valeur d'un record), et les chiffres qui le racontent (note, âge, réputation…).</summary>
+        public string Valeur;
+        public List<(string v, string n)> Chiffres = new List<(string v, string n)>();
     }
 
     /// <summary>
@@ -59,8 +63,10 @@ namespace Kickdrive.Ecrans
             if (m.Pid != null) v.Add(Medaillon.AvecClub(Medaillon.Joueur(m.Pid, 168), m.Club, 168));
             else v.Add(Medaillon.Club(m.Club, 160, m.Titre));
             L(carte, m.Titre ?? "", "cer-nom", "mes-nom");
-            if (!string.IsNullOrEmpty(m.Sous)) L(carte, m.Sous, "cer-sous");
-            if (!string.IsNullOrEmpty(m.Detail)) L(carte, m.Detail, "tiny", "mes-detail");
+            if (!string.IsNullOrEmpty(m.Valeur)) L(carte, m.Valeur, "mes-valeur");
+            if (!string.IsNullOrEmpty(m.Sous)) L(carte, m.Sous, "cer-sous", "mes-sous");
+            if (m.Chiffres.Count > 0) { var st = El(carte, "ligne", "cer-stats"); foreach (var (cv, cn) in m.Chiffres) Ceremonie.Stat(st, cv, cn); }
+            if (!string.IsNullOrEmpty(m.Detail)) L(carte, m.Detail, "mes-detail");
             var bas = El(carte, "ligne", "mes-bas");
             var go = B(bas, (file.Count > 0 ? T("u.mes.suivant") : T("u.mes.continuer")) + "  →", Suivant, "go", "cer-go");
             NavManette.FocusDiffere(go, 60);
@@ -107,23 +113,25 @@ namespace Kickdrive.Ecrans
             if (!a.Chomage && b.Chomage && S.Chomage.Raison == null)
             {
                 var club = C.Team(S.Chomage.From);
-                yield return new Moment { Genre = "licenciement", Club = S.Chomage.From, Titre = club?.Name, Sous = T("u.mes.licenciement.d", ("c", club?.Name ?? "—")) };
+                yield return Licenciement(C, S.Chomage.From, club?.Name);
                 yield break;
             }
             // nouveau poste (ou premier poste après le chômage) : une promotion du manager
             if (b.Club != null && a.Club != b.Club && !b.Chomage && (a.Club != null || a.Chomage))
             {
                 var club = C.Team(b.Club);
-                yield return new Moment { Genre = "promotion", Club = b.Club, Titre = club?.Name, Sous = T("u.mes.poste.d", ("c", club?.Name ?? "—")) };
+                var mp = new Moment { Genre = "promotion", Club = b.Club, Titre = club?.Name, Sous = T("u.mes.poste.d", ("c", club?.Name ?? "—")) };
+                Reputation(C, mp); if (club != null) mp.Chiffres.Add((C.M.TeamOvr(club).ToString(), T("u.mes.k.niveau")));
+                yield return mp;
                 yield break;
             }
             if (b.Chomage || b.Club == null) yield break;
             if (a.Palier >= 0 && b.Palier > a.Palier)
-                yield return new Moment { Genre = "promotion", Club = b.Club, Titre = Tr(Carriere.NiveauRepCle(S.Mgr.Rep)), Sous = T("u.mes.palier.d") };
+                yield return Palier(C, Tr(Carriere.NiveauRepCle(S.Mgr.Rep)));
             if (b.Troph > a.Troph && S.Troph.Count > 0)
             {
                 var t = S.Troph[S.Troph.Count - 1]; int i = t.LastIndexOf(" · ", StringComparison.Ordinal);
-                yield return new Moment { Genre = "titre", Club = b.Club, Titre = Regie.Epreuve(i > 0 ? t.Substring(0, i) : t), Sous = T("u.mes.titre.d", ("c", C.Team(b.Club)?.Name ?? "")) };
+                yield return Titre(C, Regie.Epreuve(i > 0 ? t.Substring(0, i) : t));
             }
             // signature : un joueur de plus dans l'effectif du même club (2 au plus d'un coup ; pas au premier poste ni après un changement de club)
             int n = 0;
@@ -133,13 +141,70 @@ namespace Kickdrive.Ecrans
                 // signé au mercato : l'affiche officielle (MercatoUi.Affiche) a déjà fait la mise en scène
                 if (S.Merc != null && S.Merc.Annonces.Any(x => x.Pid == pid && x.Club == S.User && x.S == S.Season)) continue;
                 var p = C.Pl(pid); if (p == null || n++ >= 2) continue;
-                yield return new Moment { Genre = "signature", Pid = pid, Club = b.Club, Titre = p.Nom, Sous = T("u.mes.signature.d", ("c", C.Team(b.Club)?.Name ?? "")), Detail = Regie.Role(p.Role) + " · " + T("fen.ans", ("n", p.Age)) };
+                yield return Signature(C, p);
             }
             if (b.Records > a.Records && S.Leg != null)
             {
                 var r = S.Leg.Records.Valeurs().Where(x => x.Battu > 0 && C.RecordDuClub(x)).OrderByDescending(x => x.S).ThenByDescending(x => x.W).FirstOrDefault();
-                if (r != null) yield return new Moment { Genre = "record", Club = r.Club ?? b.Club, Pid = r.Pid != null && C.Pl(r.Pid) != null ? r.Pid : null, Titre = Carriere.NomRecord(r.Cle), Sous = Carriere.ValeurRecord(r) + " · " + (r.Nom ?? ""), Detail = r.PrecNom != null ? T("u.mes.record.avant", ("j", r.PrecNom)) : null };
+                if (r != null) yield return Record(C, r, b.Club);
             }
+        }
+
+        /* ---------- matière des moments : un chiffre, un visage ou un blason, un sous-titre lisible ---------- */
+
+        static Moment Signature(Carriere C, Kickdrive.Coeur.Moteur.Joueur p)
+        {
+            var S = C.S; var m = new Moment { Genre = "signature", Pid = p?.Id, Club = S.User, Titre = p?.Nom, Sous = T("u.mes.signature.d", ("c", C.U()?.Name ?? "")) };
+            if (p == null) return m;
+            m.Chiffres.Add((Kickdrive.Coeur.Moteur.MoteurMatch.Ovr(p).ToString(), T("u.mes.k.note")));
+            m.Chiffres.Add((Regie.Role(p.Role), T("u.mes.k.role")));
+            m.Chiffres.Add((p.Age.ToString(), T("u.cer.age")));
+            if (p.Ss != null && p.Ss.Gp > 0) m.Chiffres.Add((Ceremonie.ParManche(p.Ss.G, p.Ss.Gp), T("u.cer.butsm")));
+            return m;
+        }
+
+        static Moment Titre(Carriere C, string epreuve)
+        {
+            var S = C.S; var m = new Moment { Genre = "titre", Club = S.User, Titre = epreuve, Sous = T("u.mes.titre.d", ("c", C.U()?.Name ?? "")) };
+            m.Chiffres.Add((S.Troph.Count.ToString(), T("u.mes.k.titres")));
+            m.Chiffres.Add((S.Hist.Count(x => x.S == S.Season && x.Place == 1).ToString(), T("u.mes.k.saison")));
+            if (C.U() is Kickdrive.Coeur.Moteur.Equipe u) m.Chiffres.Add((u.Pts.Ss.ToString(), T("u.mes.k.points")));
+            return m;
+        }
+
+        static void Reputation(Carriere C, Moment m)
+        {
+            double rep = C.ReputationManager();
+            m.Chiffres.Add((Math.Round(rep).ToString(), T("u.mes.k.rep")));
+        }
+
+        static Moment Palier(Carriere C, string titre)
+        {
+            var m = new Moment { Genre = "promotion", Club = C.S.User, Titre = titre, Sous = T("u.mes.palier.d") };
+            Reputation(C, m);
+            int i = Palier(C.ReputationManager());
+            if (i < Carriere.PALIERS_REP.Length) m.Detail = T("u.mes.palier.prochain", ("n", Carriere.PALIERS_REP[i]), ("t", Tr("mgr.rep." + (i + 2))));
+            return m;
+        }
+
+        static Moment Licenciement(Carriere C, string club, string nom)
+        {
+            var m = new Moment { Genre = "licenciement", Club = club, Titre = nom, Sous = T("u.mes.licenciement.d", ("c", nom ?? "—")) };
+            Reputation(C, m);
+            return m;
+        }
+
+        static Moment Record(Carriere C, RecordLegende r, string club)
+        {
+            var m = new Moment
+            {
+                Genre = "record", Club = r.Club ?? club, Pid = r.Pid != null && C.Pl(r.Pid) != null ? r.Pid : null, Titre = Carriere.NomRecord(r.Cle),
+                Valeur = Carriere.ValeurRecord(r), Sous = r.NomClub != null && r.NomClub != r.Nom ? (r.Nom ?? "") + " · " + r.NomClub : r.Nom ?? "",
+            };
+            string gp = Carriere.MancheRecord(r);
+            string avant = r.PrecNom != null ? T("u.mes.record.avant.v", ("j", r.PrecNom), ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : LotC.Dec(r.Prec))))) : null;
+            m.Detail = string.Join(" · ", new[] { gp, avant }.Where(x => !string.IsNullOrEmpty(x)));
+            return m;
         }
 
         static string Tr(string cle) => Kickdrive.Coeur.Commun.Langue.Existe(cle) ? T(cle) : cle;
@@ -150,11 +215,14 @@ namespace Kickdrive.Ecrans
             var S = C.S; var u = C.U(); var p = S.Players.Valeurs().FirstOrDefault(x => x.Team == S.User);
             switch (genre)
             {
-                case "signature": return new Moment { Genre = genre, Pid = p?.Id, Club = S.User, Titre = p?.Nom, Sous = T("u.mes.signature.d", ("c", u?.Name ?? "")), Detail = p != null ? Regie.Role(p.Role) + " · " + T("fen.ans", ("n", p.Age)) : null };
-                case "titre": return new Moment { Genre = genre, Club = S.User, Titre = Regie.Epreuve("Major de printemps"), Sous = T("u.mes.titre.d", ("c", u?.Name ?? "")) };
-                case "promotion": return new Moment { Genre = genre, Club = S.User, Titre = Tr("mgr.rep.4"), Sous = T("u.mes.palier.d") };
-                case "licenciement": return new Moment { Genre = genre, Club = S.User, Titre = u?.Name, Sous = T("u.mes.licenciement.d", ("c", u?.Name ?? "")) };
-                default: return new Moment { Genre = "record", Club = S.User, Pid = p?.Id, Titre = Carriere.NomRecord("j.buts_saison"), Sous = (p?.Nom ?? "") };
+                case "signature": return Signature(C, p);
+                case "titre": return Titre(C, Regie.Epreuve("Major de printemps"));
+                case "promotion": return Palier(C, Tr("mgr.rep.4"));
+                case "licenciement": return Licenciement(C, S.User, u?.Name);
+                default:
+                    var r = S.Leg?.Records.Valeurs().Where(x => x.Pid != null).OrderByDescending(x => x.S).FirstOrDefault()
+                        ?? new RecordLegende { Cle = "j.buts_saison", Unite = "buts", Pid = p?.Id, Nom = p?.Nom, Club = S.User, NomClub = u?.Name, Val = 12, Gp = 9 };
+                    return Record(C, r, S.User);
             }
         }
     }

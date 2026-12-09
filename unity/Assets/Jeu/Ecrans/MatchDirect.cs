@@ -269,7 +269,7 @@ namespace Kickdrive.Ecrans
             var C = Jeu.I.C;
             var s0 = d.G.S[0].Pl.Select(x => x.P.Nom).ToList(); var s1 = d.G.S[1].Pl.Select(x => x.P.Nom).ToList();
             lec.Placer(ev?.Pos ?? Lecture.Engagement(s0, s1));
-            ctl.style.flexWrap = Wrap.Wrap;
+            ctl.style.flexWrap = Wrap.Wrap; ctl.AddToClassList("md-ctl-direct"); // hauteur réservée pour deux rangées : la barre ne saute plus
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
             tmBtn.style.marginRight = 16; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");
@@ -799,7 +799,7 @@ namespace Kickdrive.Ecrans
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
-            L(en, T("u.md.note"), "tiny", "md-num");
+            L(en, T("u.md.note"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
             {
                 var sd = g.S[i];
@@ -813,7 +813,7 @@ namespace Kickdrive.Ecrans
                     else if (x.Entree != null) L(n, T("u.md.entre"), "tiny").style.marginLeft = 6;
                     if (g.Mvp == x) L(n, "MVP", "tag", "md-mvp").style.marginLeft = 6;
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
-                    var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "gras");
+                    var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
                     if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
                 }
             }
