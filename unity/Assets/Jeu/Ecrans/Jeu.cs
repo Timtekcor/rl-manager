@@ -121,11 +121,15 @@ namespace Kickdrive.Ecrans
             if (!saisie && kb != null && !Fenetre.Ouverte)
             { var ch = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key }; for (int i = 0; i < ch.Length; i++) if (ch[i].wasPressedThisFrame) chiffre = i; }
             bool menu = pad != null && pad.startButton.wasPressedThisFrame;
-            if (retour && Fenetre.Ouverte) Fenetre.Fermer();
+            // P15 : T ou Y demande un temps mort pendant le direct
+            bool tempsMort = (!saisie && kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            if (tempsMort && !Fenetre.Ouverte && courant is MatchDirect md) md.OuvrirTempsMort();
+            else if (retour && Fenetre.Ouverte) Fenetre.Fermer();
             else if (retour)
             {
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
+                else if (courant is RapportAdversaire ra) ra.Retour();
                 else if (courant is Ceremonie ce) ce.Passer();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
@@ -257,6 +261,8 @@ namespace Kickdrive.Ecrans
                 CaptureSaisons();
                 for (int i = 0; i < etape; i++) Avancer();
                 if (Drapeau("-promesse")) C.Convoquer(C.U().Starters[0], "titulaire");
+                // -presse : semaines jouées jusqu'à une conférence de presse en attente (bandeau du Bureau, carte « À la une »)
+                if (Drapeau("-presse")) for (int n = 0; n < 400 && C.ConferenceEnAttente() == null && CarriereEnCours; n++) Avancer();
                 Afficher(new Bureau());
             }
             else if (ecran == "garage")
@@ -389,6 +395,84 @@ namespace Kickdrive.Ecrans
                 if (t != null) Afficher(new Ceremonie(t, () => new Bureau(), int.TryParse(Arg("-revelation"), out var rv) ? rv : 0));
                 else Afficher(new Bureau());
             }
+            else if (ecran == "flux")
+            {
+                // fil Flux (P12) après -etape semaines (12 par défaut) ; -onglet tout|club|joueurs|medias ; -article : le dernier article ouvert
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons();
+                int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 12;
+                for (int i = 0; i < ns; i++) Avancer();
+                Flux.Filtre = Arg("-onglet") ?? "tout";
+                Afficher(new Flux());
+                if (Drapeau("-article") && C.Articles().FirstOrDefault() is ArticlePresse ar) PresseUi.Article(ar.Id);
+            }
+            else if (ecran == "conference")
+            {
+                // conférence de presse (P12) : semaines jouées jusqu'à la première en attente ; -onglet question|reponse|fin ; -ton confiant|prudent|piquant
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 400 && C.ConferenceEnAttente() == null && CarriereEnCours; n++) Avancer();
+                Afficher(new Bureau(), false);
+                var cf = C.ConferenceEnAttente();
+                if (cf != null)
+                {
+                    string o = Arg("-onglet") ?? "question";
+                    int nq = o == "fin" ? cf.Q.Count : o == "reponse" ? 1 : 0;
+                    for (int q = 0; q < nq; q++) PresseUi.Repondre(cf.Id, q, Arg("-ton") ?? Carriere.TONS[q % 3]);
+                    if (nq == 0) PresseUi.Conference(cf.Id);
+                }
+            }
+            else if (ecran == "article")
+            {
+                // article (P12) : semaines jouées jusqu'au premier article à la une (sinon n'importe lequel)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int n = 0; n < 400 && !C.Articles(une: true).Any() && CarriereEnCours; n++) Avancer();
+                Afficher(new Bureau(), false);
+                var ar = C.Articles(une: true).FirstOrDefault() ?? C.Articles().FirstOrDefault();
+                if (ar != null) PresseUi.Article(ar.Id);
+            }
+            else if (ecran == "nego")
+            {
+                // négociation P13 : -onglet club (joueur sous contrat, étape club), agent (club d'accord, étape agent), libre (agent libre),
+                // prolong (prolongation du meilleur titulaire) ; -tours n : n offres sous la demande pour remplir l'historique
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                string o = Arg("-onglet") ?? "club";
+                Recrutement.Vue = o == "prolong" ? "contrats" : "recherche";
+                Afficher(new Recrutement(), false);
+                string pid = CibleNego(o);
+                if (pid != null)
+                {
+                    if (o == "agent") C.AccepterContreOffre(pid);
+                    MercatoUi.Ouvrir(pid, o == "prolong");
+                    int nt = int.TryParse(Arg("-tours"), out var t0) ? t0 : 0;
+                    for (int kt = 0; kt < nt && MercatoUi.Nego != null; kt++) MercatoUi.Proposer();
+                }
+            }
+            else if (ecran == "annonce")
+            {
+                // affiche d'annonce officielle (P13) : une recrue signée (ou à défaut une prolongation) ; -onglet monde : un transfert majeur d'un autre club
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                AnnonceOfficielle an = null;
+                if (Arg("-onglet") == "monde")
+                {
+                    for (int n = 0; n < 200 && CarriereEnCours && (an = C.AnnoncesMercato().FirstOrDefault(x => x.Club != C.S.User)) == null; n++) Avancer();
+                }
+                else
+                {
+                    foreach (var o in new[] { "libre", "prolong" })
+                    {
+                        var pid = CibleNego(o); if (pid == null) continue;
+                        var r = C.AccepterContreOffre(pid);
+                        if (r.Ok && r.Annonce != null) { an = r.Annonce; break; }
+                        C.AbandonnerNego(pid);
+                    }
+                }
+                Recrutement.Vue = "journal";
+                Afficher(new Recrutement(), false);
+                if (an != null) MercatoUi.Affiche(an.Id);
+            }
             else if (ecran == "staff")
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
@@ -412,10 +496,34 @@ namespace Kickdrive.Ecrans
                 for (int n = 0; n < 400; n++)
                 {
                     if (C.UserMatch() == null) { if (!C.Advance()) C.SimRest(); continue; }
-                    r = C.SimRest();
+                    if (Drapeau("-decisions"))
+                    {
+                        // P15 : série jouée avec un temps mort, une consigne et un recadrage, pour le bloc « Vos décisions »
+                        var sd = new SerieDirecte(C); sd.Commencer();
+                        for (int i = 0; i < 60 && !sd.G.Done; i++) { sd.Pas(); sd.Bord.Ignorer(); }
+                        var pl = sd.G.S[0].Pl; sd.Consigne(pl[0].P.Id, "def"); sd.Recadrer(pl[pl.Count - 1].P.Id);
+                        sd.TempsMort(sd.G.Sc[0] < sd.G.Sc[1] ? "pousser" : "calmer");
+                        sd.SimulerFin(); r = sd.Terminer();
+                    }
+                    else r = C.SimRest();
                     if (voulu == null || (voulu == "g") == r.Gagne) break;
                 }
+                // -onglet analyse (P17) : l'onglet Analyse du bilan ; -manche n : une manche (1, 2…) au lieu de la série entière
+                BilanSerie.Onglet = Arg("-onglet") == "analyse" ? "analyse" : "resume";
+                BilanSerie.MancheSel = int.TryParse(Arg("-manche"), out var mn) ? mn - 1 : -1;
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
+            }
+            else if (ecran == "rapport")
+            {
+                // rapport sur l'adversaire avant la prochaine série (P17) ; -analyste n : niveau de l'analyste du club (fiabilité)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                if (int.TryParse(Arg("-analyste"), out var an) && C.U().Staff != null)
+                {
+                    var st = C.GenStaff("analyst", an); st.Team = C.S.User; C.U().Staff.Analyst = st.Id;
+                }
+                Afficher(new RapportAdversaire(() => new Bureau()));
             }
             else if (ecran == "match" || ecran == "direct")
             {
@@ -437,6 +545,28 @@ namespace Kickdrive.Ecrans
                 if (o == "fin" && dd != null) { dd.SimulerFin(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
                 if (o == "live") MatchDirect.Regarder();
+            }
+            else if (ecran == "direct")
+            {
+                // P15 : le direct interactif en cours de manche (-pas n événements joués), avec -moment (moment clé, -sens pour|contre),
+                // -tm (fenêtre du temps mort), -consigne (consignes individuelles et recadrage), -mc (vitesse « moments clés »)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                var dd = MatchDirect.Serie(C);
+                MatchDirect.Choisir(Arg("-vue") != "2d", "tv", -1);
+                Afficher(new MatchDirect());
+                if (dd != null)
+                {
+                    MatchDirect.Regarder();
+                    int pas = int.TryParse(Arg("-pas"), out var np) ? np : 45;
+                    for (int i = 0; i < pas && !dd.G.Done; i++) { dd.Pas(); dd.Bord.Ignorer(); }
+                    if (Drapeau("-consigne")) { var pl = dd.G.S[0].Pl; dd.Consigne(pl[0].P.Id, "def"); if (pl.Count > 1) dd.Recadrer(pl[1].P.Id); }
+                    if (Drapeau("-mc")) MatchDirect.MomentsCles = true;
+                    if (Drapeau("-moment")) dd.Bord.ForcerMoment(Arg("-sens") ?? "contre");
+                    else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
+                    Afficher(new MatchDirect(), false);
+                }
             }
             else if (ecran == "reglages")
             {
@@ -473,6 +603,18 @@ namespace Kickdrive.Ecrans
             ScreenCapture.CaptureScreenshot(fichier);
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+
+        /// <summary>Captures : un joueur avec qui une négociation s'ouvre (laissée ouverte) : club, agent, libre ou prolong ; null sinon.</summary>
+        string CibleNego(string o)
+        {
+            var S = C.S; var u = C.U(); bool prol = o == "prolong";
+            IEnumerable<Kickdrive.Coeur.Moteur.Joueur> l = prol ? u.Starters.Select(C.Pl)
+                : o == "libre" ? S.Players.Valeurs().Where(p => p.Team == null && p.Age >= 18)
+                : S.Players.Valeurs().Where(p => p.Team != null && p.Team != S.User && p.Region == u.Region && Carriere.Value(p) * 1.5 < (S.Budget ?? 0));
+            foreach (var p in l.Where(p => p != null).OrderByDescending(p => Kickdrive.Coeur.Moteur.MoteurMatch.Ovr(p)).Take(40))
+                if (C.OuvrirNego(p.Id, prol).Ok) return p.Id;
+            return null;
         }
 
         /// <summary>Captures : joue -saisons n saisons entières (ou <paramref name="defaut"/>), jusqu'à la semaine 0 de la saison suivante.</summary>

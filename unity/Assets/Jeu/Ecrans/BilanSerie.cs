@@ -15,7 +15,14 @@ namespace Kickdrive.Ecrans
         readonly Func<Ecran> retour;
         public BilanSerie(SerieJouee serie, Func<Ecran> retour) { r = serie; this.retour = retour; }
 
-        public void Continuer() => Jeu.I.Afficher(retour());
+        /// <summary>Onglet affiché (P17) : « resume » (pourquoi, P3) ou « analyse » (comment on a joué), et la manche analysée (-1 = série).</summary>
+        public static string Onglet = "resume";
+        public static int MancheSel = -1;
+        bool construit;
+
+        public void Continuer() { Onglet = "resume"; MancheSel = -1; Jeu.I.Afficher(retour()); }
+
+        void Voir(string o) { Onglet = o; Rafraichir(); }
 
         public override VisualElement Construire()
         {
@@ -36,6 +43,25 @@ namespace Kickdrive.Ecrans
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
             var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+
+            // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------
+            var og = El(ec, "seg", "an-onglets");
+            Button bo = null;
+            foreach (var k in new[] { "resume", "analyse" })
+            {
+                var kk = k; var b = B(og, T("u.an.onglet." + k), () => Voir(kk), "seg-b");
+                if (Onglet == k) { b.AddToClassList("on"); bo = b; }
+            }
+            if (Onglet == "analyse")
+            {
+                AnalyseVue.Construire(ec, r, MancheSel, i => { MancheSel = i; Rafraichir(); });
+                var f = BasDePage(ec);
+                if (construit && bo != null) f = bo;
+                f.schedule.Execute(() => f.Focus()).StartingIn(60);
+                construit = true;
+                Regie.Cascade(racine);
+                return racine;
+            }
 
             // ---------- les raisons, manche par manche ----------
             var tt = El(ec, "ligne", "pq-tete");
@@ -58,15 +84,30 @@ namespace Kickdrive.Ecrans
                 Raisons(c, g, x.Evs, r.Tac);
             }
 
+            // ---------- P15 : ce que vous avez décidé en direct ----------
+            if (r.Decisions.Count > 0)
+            {
+                var cd = El(ec, "carte", "dx-bilan");
+                Regie.Titre(cd, T("u.dx.bilan"));
+                Decisions(cd, r.Decisions, true);
+            }
+
+            var go = BasDePage(ec);
+            if (construit && bo != null) go = bo;
+            go.schedule.Execute(() => go.Focus()).StartingIn(60);
+
+            if (r.Gagne && !construit) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
+            construit = true;
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        Button BasDePage(VisualElement ec)
+        {
             var bas = El(ec, "ligne", "pq-bas");
             Sp(bas);
             B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
-            var go = B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
-            go.schedule.Execute(() => go.Focus()).StartingIn(60);
-
-            if (r.Gagne) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
-            Regie.Cascade(racine);
-            return racine;
+            return B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
         }
 
         /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
@@ -80,6 +121,42 @@ namespace Kickdrive.Ecrans
                 var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
                 if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
                 L(tx, Texte(ra, tac), "petit", "rx-txt");
+            }
+        }
+
+        /// <summary>Les décisions prises en direct (P15), une ligne chacune : « Votre temps mort à 1-2 a renversé la manche ».</summary>
+        internal static void Decisions(VisualElement c, System.Collections.Generic.IEnumerable<DecisionDirect> ds, bool manche)
+        {
+            foreach (var x in ds)
+            {
+                var l = El(c, "ligne-haut", "dx-bl", x.Type == "tm" || x.Type == "mc" ? (x.Gagnee ? "g" : "p") : "n");
+                if (manche) L(l, T("u.dx.manche", ("n", x.Manche)).ToUpperInvariant(), "tiny", "dx-bl-m");
+                var col = El(l, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1;
+                L(col, Phrase(x), "petit", "rx-txt");
+                if ((x.Type == "tm" || x.Type == "mc") && x.Finie) L(col, T("u.dx.phrase.n", ("p", x.Pour), ("c", x.Contre)), "tiny", "mute");
+            }
+        }
+
+        /// <summary>Le texte d'une décision (clés u.dx.*).</summary>
+        internal static string Phrase(DecisionDirect x)
+        {
+            string nom = x.Nom ?? "";
+            switch (x.Type)
+            {
+                case "tm":
+                    {
+                        string q = T("u.dx.q.tm", ("c", T("u.dx.ch." + x.Choix).ToLowerInvariant()));
+                        return x.Finie ? T("u.dx.phrase", ("q", q), ("a", x.A), ("b", x.B), ("v", T("u.dx.v." + x.Verdict))) : q;
+                    }
+                case "mc":
+                    {
+                        string q = T("u.dx.q.mc", ("c", T("u.dx.ch." + x.Choix, ("j", nom))));
+                        return x.Finie ? T("u.dx.phrase", ("q", q), ("a", x.A), ("b", x.B), ("v", T("u.dx.v." + x.Verdict))) : q;
+                    }
+                case "rec":
+                    return T("u.dx.phrase.j", ("q", T("u.dx.q.rec", ("j", nom))), ("a", x.A), ("b", x.B), ("j", nom), ("r", T("u.dx.rec." + x.Reaction)));
+                default:
+                    return T("u.dx.phrase.cj", ("q", T("u.dx.q.cj", ("j", nom), ("c", T("u.dx.cons." + x.Choix + ".l")))), ("a", x.A), ("b", x.B), ("r", T("u.dx.cons.r." + x.Reaction)));
             }
         }
 

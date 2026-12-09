@@ -20,6 +20,9 @@ namespace Kickdrive.Coeur.Moteur
         public double? Sortie, Entree;
         /// <summary>Note de la manche (x.rt), calculée par PostGame.</summary>
         public double Rt;
+        /// <summary>Consigne individuelle du direct (P15) : multiplicateurs des poids de rôle, dans l'ordre de Manche.TABLES
+        /// (progression, tir, duel, démo, arrêt). null = aucune consigne : le moteur tire exactement comme avant.</summary>
+        public double[] Poids;
     }
 
     /// <summary>Une équipe sur le terrain (side).</summary>
@@ -76,6 +79,8 @@ namespace Kickdrive.Coeur.Moteur
         const double DEMO_K = .95, DEMO_P = .85, DEMO_DUR = 1.5, STAT_CADRE = .42;
         static readonly double[] STAT_AST = { .8, .5 };
         public const double RESSERRE = .55;
+        /// <summary>Indices de EnJeu.Poids (P15).</summary>
+        public const int PROG = 0, TIR = 1, DUEL = 2, DEMO = 3, ARRET = 4;
 
         readonly MoteurMatch M;
         readonly Hasard H;
@@ -158,7 +163,8 @@ namespace Kickdrive.Coeur.Moteur
 
         EnJeu PickW(List<EnJeu> arr, Dictionary<string, double> w)
         {
-            double W(EnJeu x) => w.TryGetValue(x.Role ?? "", out var v) && v != 0 ? v : 1;
+            int t = w == PROG_W ? PROG : w == SHOT_W ? TIR : w == CHAL_W ? DUEL : w == DEMO_W ? DEMO : ARRET;
+            double W(EnJeu x) { double b = w.TryGetValue(x.Role ?? "", out var v) && v != 0 ? v : 1; return x.Poids == null ? b : b * x.Poids[t]; }
             double tot = 0;
             foreach (var x in arr) tot += W(x);
             double r = H.Rnd() * tot;
@@ -317,7 +323,7 @@ namespace Kickdrive.Coeur.Moteur
             EnJeu Gard()
             {
                 if (alD.Count < 2) return kp;
-                var w = alD.Select(x => (SAVE_W.TryGetValue(x.Role ?? "", out var v) ? v : 1) * x.A[Attr.Def] * (x == kp ? 1.2 : 1)).ToList();
+                var w = alD.Select(x => (SAVE_W.TryGetValue(x.Role ?? "", out var v) ? v : 1) * x.A[Attr.Def] * (x == kp ? 1.2 : 1) * (x.Poids == null ? 1 : x.Poids[ARRET])).ToList();
                 double tot = 0; foreach (var v in w) tot += v;
                 double r = Vr() * tot;
                 for (int i = 0; i < alD.Count; i++) { r -= w[i]; if (r <= 0) return alD[i]; }
