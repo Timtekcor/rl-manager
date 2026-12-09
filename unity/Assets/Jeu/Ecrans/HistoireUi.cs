@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
             l.Add(Visage(C, r, 44)); l[0].style.marginRight = 16;
             // jury 9 (n° 54) : 500 px vides entre le libellé et le chiffre : le texte prend ~55 % de la ligne, le chiffre suit dans sa
             // colonne (calée à gauche), l'état reste à droite
-            var tx = El(l, "col"); tx.style.flexGrow = 0; tx.style.flexShrink = 1; tx.style.flexBasis = Length.Percent(55);
+            var tx = El(l, "col"); tx.style.flexGrow = 0; tx.style.flexShrink = 1; tx.style.flexBasis = Length.Percent(46); // jury 10 : 280 px vides entre libellé et chiffre à 55 %
             L(tx, Carriere.NomRecord(r.Cle), "gras", "lc-wrap");
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
@@ -126,6 +126,9 @@ namespace Kickdrive.Ecrans
             var vc = El(l, "col", "lc-record-vc", "ea-rec-vc");
             L(vc, Valeur(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);
+            // jury 10 (n° 71) : « 144 buts » sans contexte : un record de carrière n'a pas de compte de manches (le cœur ne garde que
+            // celles de la saison) ; on dit au moins ce qu'il cumule
+            if (gp == "" && r.Cle != null && r.Cle.EndsWith("_carriere")) gp = T("u.ea.hi.cumul");
             if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");
             // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
             var meta = El(l, "col", "ea-rec-meta");

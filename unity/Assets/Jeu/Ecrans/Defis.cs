@@ -330,7 +330,9 @@ namespace Kickdrive.Ecrans
                 c = CouleurDifficulte(difficulte); pickingMode = PickingMode.Ignore; AddToClassList("ea-df-bandeau");
                 generateVisualContent += mgc =>
                 {
-                    var r = contentRect; if (r.width < 2) return;
+                    // jury 10 (n° 58) : le bandeau finissait 14 px avant le bord droit de la carte : contentRect retire le padding
+                    // (0 16 px) ; on peint toute la boîte de l'élément
+                    var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width) || r.width < 2) return;
                     var fond = new Color(.07f, .09f, .14f, 1);
                     Dessin.Degrade(mgc, r, Color.Lerp(fond, c, .10f), Color.Lerp(fond, c, .26f), Color.Lerp(fond, c, .12f), fond);
                     Dessin.HaloDans(mgc, r, new Vector2(r.width * .82f, r.height * .35f), r.width * .5f, r.height * 1.1f, Dessin.A(c, .22f));
