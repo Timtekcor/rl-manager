@@ -58,3 +58,12 @@ Grille de notation d'une interface AAA de jeu de gestion sportive (note sur 10 ;
 | | **Moyenne** | **6,1** | | **8,4** |
 
 Reste pour 10/10 : animation d'entrée de l'accueil (révélation de l'image, 400 ms), chiffres tabulaires garantis (la police n'a peut-être pas de chiffres à chasse fixe : vérifier ou réserver la largeur partout), une vraie photo d'équipe dessinée dans la tuile Carrière (voitures du club), transitions de plan du direct (volet) unifiées avec le score, et la vérification à 1280×720 de la barre d'outils du direct.
+
+## Passe AAA 2 (branche `aaa-ui`, 9 déc. 2026) : retours du jury à l'aveugle (6/10)
+
+- **Fin de série (bug de données)** : le carton « Homme du match » cumulait la série (5 buts sur 3 manches, note moyenne, 2 MVP de manche) pendant que le panneau de droite montrait la manche 3 seule (1 but, MVP Lumis59, démos 0–0 contre 0/4 sur la série). Les chiffres étaient justes mais de deux sources différentes sans intitulé. Le panneau a maintenant deux vues, « Série » (par défaut : cumuls de `Diffusion.Stats`, tableau cumulé, homme du match marqué HDM par `Diffusion.Elire`, les sources du carton télé) et « Manche n » (l'ancien panneau) ; le carton dit « HOMME DU MATCH · SÉRIE ».
+- **« Ember Team » au classement** : un vrai autre club (noms tirés préfixe + suffixe, `Monde.cs`, seul le nom complet est unique). Le club du joueur porte « VOUS » au classement du Bureau et de la Compétition.
+- **Tailles de panneau** : `Jeu.TaillePanneau` pose `panneau-court` (< 900 px logiques de haut) et `panneau-etroit` (< 1600 de large) sur la racine ; 1280×720 donne environ 1490×840. Règles dans `Kickdrive.uss` et `Interface.uss` (accueil, Bureau, direct, frise de la Compétition).
+- **Visualisations (Painter2D, `Graphes.cs`)** : `MiniCourbe` (pouls du Bureau, attrait des marques), `BarresForme` (forme récente), `BarreFourchette` (niveau estimé au Recrutement), `Touche` (icônes de touches Q/E, LT/RT, LB/RB selon `Jeu.ManetteActive`). Le pouls garde 6 relevés hebdomadaires dans `Partie.Autres["pouls"]` (affichage seulement).
+- **Écrans creux** : Compétition › Tournoi (forme, frise du parcours de la saison, classement court, rivaux à surveiller) ; Messages (en-tête riche, joueurs et clubs cités cliquables, panneau ajusté au contenu, médaillons au lieu des lettres) ; Commercial (emplacements du maillot, attrait et courbe des fans).
+- **Accueil** : la tuile Carrière affiche `Kickdrive.Spectacle.Vitrine.Image` (stade en direct) dès qu'elle existe, sinon le dessin ; filigrane « JOUER » retiré.

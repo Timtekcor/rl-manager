@@ -1557,3 +1557,98 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 
 /* 1280×720 : l’échelle est plafonnée à 0,86 ; le petit texte passe à 14 px pour rester à 12 px réels */
 .ecran-petit .tiny { font-size: 14px; }
+
+/* ---------- passe AAA 2 : navigation, icônes de touches, mini-graphes ---------- */
+/* pastille des non-lus dans le flux, après « BUREAU » : plus rien ne chevauche le mot, quelle que soit la largeur du nombre */
+.onglet.rub > .pastille { position: relative; top: 0; right: 0; margin-left: 8px; }
+/* icônes de touches dessinées (Touche) : Q/E, LT/RT, LB/RB */
+.touche { height: 24px; min-width: 24px; padding: 0 6px 2px 6px; margin: 0 6px; align-items: center; justify-content: center; flex-shrink: 0; }
+.touche.manette { height: 22px; padding: 1px 6px 0 6px; }
+.touche-l { font-size: 12px; color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; padding: 0; margin: 0; -unity-text-align: middle-center; letter-spacing: 0.5px; }
+.onglets > .touche { margin: 0 8px; }
+.mini-courbe, .barres-forme { margin: 0 6px; }
+.barre-fourchette { min-width: 80px; }
+/* accueil : vitrine 3D dans la tuile Carrière (Accueil.Vitrine3D), plein cadre sous le libellé */
+.tuile .tu-vitrine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* badges des petites tuiles en haut à droite : en 720p celui des Défis (NOUVEAU) tombait sur le pictogramme, en haut à gauche */
+.tuile .tu-badge { left: auto; right: 20px; }
+.tuile.big .tu-badge { left: 40px; right: auto; }
+/* panneau étroit (1280×720 et moins) : titres de tuiles plus petits et marges serrées, « Paramètres » tient sur une ligne */
+.panneau-etroit .tuile .tu-lbl { padding: 16px 16px 18px 18px; }
+.panneau-etroit .tuile .tu-t { font-size: 20px; letter-spacing: 0; }
+.panneau-etroit .tuile .tu-s { font-size: 13px; }
+.panneau-etroit .tuile .tu-ic { width: 38px; height: 38px; margin-bottom: 10px; }
+.panneau-etroit .tuile.big .tu-lbl { padding: 24px 32px 28px 32px; }
+.panneau-etroit .tuile.big .tu-t { font-size: 48px; }
+.panneau-court .tuiles { margin-top: 16px; }
+.panneau-court .tuile .tu-ic { margin-bottom: 8px; }
+/* direct en panneau étroit (1280×720) : la barre d'outils tient sur une rangée (Capture passait sous Temps mort) :
+   colonne de droite plus mince, groupes plus serrés, Capture en icône seule (info-bulle) */
+.panneau-etroit .md-cote { width: 360px; padding: 14px; }
+.panneau-etroit .md-g { margin-right: 12px; }
+.panneau-etroit .md-ctl-direct { flex-wrap: nowrap; }
+.panneau-etroit .md-ctl-direct > .md-g2 { margin-left: 10px; padding-left: 10px; }
+.panneau-etroit .md-ctl-direct > .md-g2 > .seg > .seg-b { padding: 0 8px; min-width: 36px; font-size: 13px; }
+.panneau-etroit .md-ctl-direct > .dx-tm { margin-right: 6px; padding: 0 12px; }
+.panneau-etroit .md-capture { padding: 0 10px; min-width: 40px; }
+.panneau-etroit .md-capture-t { display: none; }
+/* Bureau, pouls de l'équipe : mini-courbes des dernières semaines, flèche de tendance, VOUS au classement */
+.b-kp-h { align-items: center; }
+.b-kp-d { font-size: 12px; margin-left: 6px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.b-kp > .mini-courbe { margin: 6px 0 0 0; }
+.b-j-courbe { margin: 0 12px 0 0; }
+.b-tendance { margin: 0 0 4px 2px; }
+.b-vous { margin-left: 8px; font-size: 10px; }
+/* Recrutement : fourchette de niveau dessinée et radar d'attributs dans l'aperçu */
+.rx-fz { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.45); }
+.rx-fz > .ligne { align-items: center; margin-bottom: 6px; }
+.rx-fz-g { margin: 4px 0 0 0; }
+.rx-fz-g > .tiny { font-size: 11px; opacity: 0.7; }
+.rx-radar { justify-content: center; margin-top: 8px; }
+.rx-radar-v { margin-top: 10px; white-space: normal; }
+/* Compétition › Tournoi (passe AAA 2) : forme dans la carte, frise du parcours, classement court, rivaux */
+.cx-next { flex-direction: column; }
+.cx-forme { position: absolute; right: 120px; top: 28px; align-items: flex-end; }
+.cx-frise { padding-bottom: 12px; }
+.cx-piste { margin-top: 8px; height: 104px; }
+.cx-piste-l { position: absolute; top: 33px; height: 3px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.10); }
+.cx-piste-f { height: 3px; border-radius: 2px; background-color: var(--club); }
+.cx-jalons { flex-direction: row; flex-grow: 1; }
+.cx-jalon { flex-grow: 1; flex-basis: 0; align-items: center; }
+.cx-jalon-p { height: 22px; font-size: 13px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 6px 0; -unity-text-align: lower-center; }
+.cx-jalon-p.or { color: #ffc53d; }
+.cx-jalon.on > .cx-jalon-p { color: var(--club); }
+.cx-point { width: 14px; height: 14px; border-radius: 7px; background-color: var(--s3); border-width: 2px; border-color: rgba(255, 255, 255, 0.25); }
+.cx-jalon.passe > .cx-point { background-color: var(--club); border-color: var(--club); opacity: 0.7; }
+.cx-jalon.on > .cx-point { width: 20px; height: 20px; border-radius: 10px; margin: -3px 0; background-color: var(--bg); border-width: 4px; border-color: var(--club); }
+.cx-jalon.lan > .cx-point { border-radius: 2px; rotate: 45deg; }
+.cx-jalon.gros > .cx-point { width: 18px; height: 18px; margin: -2px 0; }
+.cx-jalon-n { margin-top: 10px; font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: nowrap; }
+.cx-jalon.passe > .cx-jalon-n { color: var(--mute); }
+.cx-jalon-s { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.cx-mcl { padding: 6px 8px; border-radius: 8px; align-items: center; }
+.cx-mcl.me { background-color: rgba(255, 138, 31, 0.10); }
+.cx-mcl-r { width: 28px; }
+.cx-mcl-b { flex-grow: 1; height: 6px; margin: 0 12px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.06); }
+.cx-mcl-bf { height: 6px; border-radius: 3px; background-color: #2f80ff; }
+.cx-mcl.me .cx-mcl-bf { background-color: var(--club); }
+.cx-mcl-v { width: 44px; -unity-text-align: middle-right; }
+.cx-riv { align-items: center; padding: 10px 4px; border-bottom-width: 1px; border-color: var(--line); }
+.cx-riv-nv { align-items: center; min-width: 110px; }
+.panneau-etroit .cx-jalon-n { font-size: 11px; }
+.panneau-etroit .cx-jalon-s { display: none; }
+/* Messages, panneau de lecture (passe AAA 2) : ajusté au contenu (plus de grand vide), en-tête riche, cités cliquables */
+.ms-lect { height: auto; max-height: 100%; align-self: flex-start; padding: 28px 32px 22px 32px; }
+.ms-lect.vide { height: 100%; align-self: stretch; }
+.ms-tete { align-items: center; }
+.ms-tete-n { margin-left: 18px; }
+.ms-exp { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ms-titre { margin-top: 22px; font-size: 28px; white-space: normal; }
+.ms-cites { flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.ms-cite { flex-direction: row; align-items: center; padding: 6px 12px 6px 6px; margin: 0 8px 8px 0; border-radius: 22px; background-color: rgba(8, 11, 17, 0.5); border-width: 1px; border-color: var(--line); transition-property: border-color, translate; transition-duration: 150ms; }
+.ms-cite:hover, .ms-cite:focus { border-color: var(--club); translate: 0 -1px; }
+.ms-corps { margin-top: 14px; font-size: 18px; max-width: 900px; }
+.ms-act { margin-top: 22px; flex-wrap: wrap; }
+/* fin de série : choix Série / Manche n en tête du panneau de droite */
+.md-vue-seg { margin-bottom: 14px; flex-shrink: 0; }
+.md-vue-seg > .seg-b { min-height: 34px; font-size: 14px; }

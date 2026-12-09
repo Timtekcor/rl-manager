@@ -80,12 +80,125 @@ namespace Kickdrive.Ecrans
             L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
             L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
             L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
+            // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
+            var fz = El(h, "col", "cx-forme");
+            L(fz, T("bur.forme").ToUpperInvariant(), "tiny");
+            var fl = El(fz, "ligne"); fl.style.alignItems = Align.Center; fl.style.marginTop = 6;
+            if (S.Form != null && S.Form.Count > 0) { fl.Add(new BarresForme(S.Form, 5, 32)); L(fl, Bilan(S.Form), "petit", "gras").style.marginLeft = 10; }
+            else L(fl, T("bur.aucunmatch"), "petit", "mute");
+            Parcours(ec, C);
+            var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
+            MiniClassement(El(g2, "carte", "cx-g2"), C, u);
+            Rivaux(El(g2, "carte", "cx-d1"), C, u);
             if (S.LastEvent != null)
             {
                 var c = El(ec, "carte"); c.style.marginTop = 16;
                 Regie.Titre(c, T("sai.dernier", ("e", Regie.Epreuve(S.LastEvent.Name))));
                 Tableau(c, C, S.LastEvent.Br, null);
             }
+        }
+
+        static string Bilan(List<string> forme)
+        {
+            var l = forme.Take(5).ToList();
+            return T("u.cx.bilan", ("v", l.Count(x => x == "V")), ("d", l.Count(x => x != "V")));
+        }
+
+        /// <summary>
+        /// Parcours de la saison en frise : chaque épreuve du calendrier est un jalon sur une ligne (passées éteintes avec votre place,
+        /// la prochaine à la couleur du club, LAN marquées d'un losange). Un clic ouvre le calendrier.
+        /// </summary>
+        static void Parcours(VisualElement ec, Carriere C)
+        {
+            var S = C.S;
+            var ets = C.CalendrierSaison().Where(x => x.Ev != null).ToList();
+            if (ets.Count == 0) return;
+            var c = El(ec, "carte", "cx-frise"); c.style.marginTop = 16;
+            var t = Regie.Titre(c, T("u.cx.parcours"));
+            B(t, T("u.cx.calendrier") + "  →", () => { Vue = "calendrier"; Jeu.I.Afficher(new Competition(), false); }, "lien");
+            var piste = El(c, "cx-piste");
+            var ligne = El(piste, "cx-piste-l"); // trait continu derrière les jalons, du centre du premier au centre du dernier
+            ligne.style.left = ligne.style.right = Length.Percent(50f / ets.Count);
+            var faite = El(ligne, "cx-piste-f");
+            int iProchain = ets.FindIndex(x => !x.Passee);
+            faite.style.width = Length.Percent(iProchain < 0 ? 100 : ets.Count <= 1 ? 0 : 100f * iProchain / (ets.Count - 1));
+            var rang = El(piste, "cx-jalons");
+            for (int i = 0; i < ets.Count; i++)
+            {
+                var x = ets[i];
+                var j = El(rang, "cx-jalon");
+                if (x.Passee) j.AddToClassList("passe"); if (i == iProchain) j.AddToClassList("on"); if (x.Lan) j.AddToClassList("lan");
+                if (x.Ev == "major" || x.Ev == "worlds") j.AddToClassList("gros");
+                var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
+                L(j, mien != null ? Place(mien.Place) : x.Passee ? "–" : i == iProchain ? "▶" : "", "cx-jalon-p", mien != null && mien.Place == 1 ? "or" : "");
+                El(j, "cx-point");
+                L(j, T(x.NomCle, ("n", x.N)), "cx-jalon-n");
+                L(j, T("sai.semaine", ("n", x.Semaine + 1)), "cx-jalon-s");
+            }
+        }
+
+        static string Place(int p) => p == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", p));
+
+        /// <summary>Classement du circuit de la région, en court : le haut, la ligne de qualification, votre club.</summary>
+        static void MiniClassement(VisualElement c, Carriere C, Equipe u)
+        {
+            var S = C.S; bool split = ClSplit ?? S.Week < 17;
+            var t = Regie.Titre(c, T("u.cir.cl.titre", ("r", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+            B(t, T("u.cx.complet") + "  →", () => { Vue = "classement"; Jeu.I.Afficher(new Competition(), false); }, "lien");
+            var ls = C.ClassementCircuit(u.Region, split);
+            if (ls.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            int q = ls.Count(x => x.Qualifie);
+            var moi = ls.FirstOrDefault(x => x.EstJoueur);
+            var vus = ls.Take(6).ToList();
+            if (moi != null && !vus.Contains(moi)) vus.Add(moi);
+            double max = Math.Max(1, ls.Max(x => split ? x.PtsSplit : x.PtsCircuit));
+            LigneCircuit avant = null;
+            foreach (var x in vus)
+            {
+                if (avant != null && x.Rang > avant.Rang + 1) L(c, "···", "tiny", "mute").style.unityTextAlign = TextAnchor.MiddleCenter;
+                var tm = C.Team(x.Equipe);
+                var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me"); if (x.Qualifie) l.AddToClassList("qualif");
+                L(l, x.Rang.ToString(), "gras", "cx-mcl-r");
+                if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
+                var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
+                if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
+                double pts = split ? x.PtsSplit : x.PtsCircuit;
+                var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
+                L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
+                if (x.Rang == q && q < ls.Count) { var ql = El(c, "ligne", "cx-qline"); El(ql, "cx-qline-t"); L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l"); El(ql, "cx-qline-t"); }
+                avant = x;
+            }
+        }
+
+        /// <summary>
+        /// Les rivaux à surveiller : les clubs juste devant et juste derrière vous au classement de la région, avec leur niveau estimé
+        /// (même règle que le Bureau : « ? » tant que vos recruteurs les connaissent mal) et le rapport de l'analyste.
+        /// </summary>
+        static void Rivaux(VisualElement c, Carriere C, Equipe u)
+        {
+            var S = C.S; bool split = ClSplit ?? S.Week < 17;
+            Regie.Titre(c, T("u.cx.rivaux"));
+            var ls = C.ClassementCircuit(u.Region, split);
+            int i = ls.FindIndex(x => x.EstJoueur);
+            var rv = new List<LigneCircuit>();
+            if (i >= 0) { for (int k = Math.Max(0, i - 2); k <= Math.Min(ls.Count - 1, i + 1); k++) if (k != i) rv.Add(ls[k]); }
+            else rv.AddRange(ls.Take(3));
+            if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            int nous = C.M.TeamOvr(u);
+            foreach (var x in rv)
+            {
+                var tm = C.Team(x.Equipe); if (tm == null) continue;
+                var l = El(c, "ligne", "cx-riv");
+                l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 44));
+                var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
+                L(n, tm.Name, "gras");
+                L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
+                var est = Bureau.EstTeam(C, tm);
+                var nv = El(l, "col", "cx-riv-nv");
+                if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
+                else { L(nv, "?", "ovr", "o3"); L(nv, T("u.cx.inconnu"), "tiny"); }
+            }
+            L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>

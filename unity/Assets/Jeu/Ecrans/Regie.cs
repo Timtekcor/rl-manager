@@ -129,6 +129,7 @@ namespace Kickdrive.Ecrans
 
             // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");
+            nav.Add(new Touche(null, "LB")); // rubrique précédente / suivante à la manette (cachées au clavier : touches 1 à 5)
             int nl = S.Inbox.Count(m => !m.Read);
             int ra = RubDe(actif);
             for (int i = 0; i < RUBS.Length; i++)
@@ -147,6 +148,7 @@ namespace Kickdrive.Ecrans
                 var bs = OngletIc(nav, "squad", T("u.onglet.social").ToUpperInvariant(), () => { if (actif != "social") j.Afficher(Social()); });
                 if (actif == "social") bs.AddToClassList("on");
             }
+            nav.Add(new Touche(null, "RB"));
             Sp(ent);
             var bud = El(ent, "puce-kpi");
             L(bud, T("u.bur.budget"), "tiny");
@@ -173,7 +175,7 @@ namespace Kickdrive.Ecrans
             var ss = RUBS[ra].ss;
             if (ss.Length < 2) return;
             var so = El(sous, "ligne", "sous-o");
-            L(so, "Q", "kbd");
+            so.Add(new Touche("Q", "LT")); // icônes de touches dessinées, Q/E au clavier, LT/RT à la manette (Jeu.Update)
             foreach (var cle in ss)
             {
                 var k = cle;
@@ -182,7 +184,7 @@ namespace Kickdrive.Ecrans
                 if (Ecran(k) == null) b.AddToClassList("plus-tard");
                 if (k == "msg" && nl > 0) b.text += "  " + nl;
             }
-            L(so, "E", "kbd");
+            so.Add(new Touche("E", "RT"));
         }
 
         /// <summary>Entrée en cascade des cartes d'un écran.</summary>

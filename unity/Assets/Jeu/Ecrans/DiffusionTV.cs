@@ -407,7 +407,7 @@ namespace Kickdrive.Ecrans
             var c = El(scene, "ligne", "tv-hdm", h.Cote == 0 ? "b" : "o");
             c.Add(new Portrait(h.P.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 112, h.P.Id));
             var col = El(c, "col", "tv-hdm-c");
-            L(col, T("u.tv.hdm").ToUpperInvariant(), "tv-e-sur");
+            L(col, (T("u.tv.hdm") + " · " + T("u.md.serie")).ToUpperInvariant(), "tv-e-sur"); // cumuls de la série, comme le panneau « Série »
             L(col, h.P.Nom, "tv-hdm-n");
             var eq = El(col, "ligne", "tv-hdm-eq");
             eq.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 22));

@@ -298,7 +298,7 @@ namespace Kickdrive.Ecrans
             Vues(d);
             Sp(ctl);
             var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
-            cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t");
+            cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t"); cap.tooltip = T("partage.capture.bouton"); // en 720p, l'icône seule
             finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
@@ -803,17 +803,25 @@ namespace Kickdrive.Ecrans
             banniere.AddToClassList(fini ? (d.Wa > d.Wb ? "b" : "o") : "n");
             banniere.style.display = DisplayStyle.Flex;
 
-            Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
-            var kp = El(cote, "kpis", "md-kpis");
-            double pos = g.Pt[0] / Math.Max(1, g.Pt[0] + g.Pt[1]);
-            foreach (var (v, n) in new[] { ($"{g.Shots[0]}–{g.Shots[1]}", T("u.md.tirs")), (Math.Round(pos * 100) + " %", T("u.md.possession")), ($"{g.Dm[0]}–{g.Dm[1]}", T("u.md.demos")) })
-            { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
-            var pq = El(cote, "col", "md-pq");
-            L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
-            BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
-            var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
-            if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
-            Stats(cote, g, d);
+            if (fini)
+            {
+                // fin de série : une seule source par vue, intitulée. « Série » (par défaut) : cumuls des manches, comme le carton
+                // de l'homme du match et les stats télé de la série ; « Manche n » : la dernière manche seule (avant, le panneau
+                // montrait la manche 3 sous un carton qui parlait de toute la série : 5 buts contre 1, deux MVP, démos 0–0 contre 0/4)
+                var segV = El(cote, "seg", "md-vue-seg");
+                var vueC = El(cote, "col");
+                Button bS = null, bM = null;
+                void Montrer(bool serie)
+                {
+                    vueSerie = serie; vueC.Clear();
+                    bS.EnableInClassList("on", serie); bM.EnableInClassList("on", !serie);
+                    if (serie) ApresSerie(vueC, d); else ApresManche(vueC, d, g, x0);
+                }
+                bS = B(segV, T("u.md.vue.serie"), () => Montrer(true), "seg-b");
+                bM = B(segV, T("u.md.mancheN", ("n", d.Games.Count)), () => Montrer(false), "seg-b");
+                Montrer(vueSerie);
+            }
+            else ApresManche(cote, d, g, x0);
             if (!fini)
             {
                 consJ = El(cote, "col"); consJ.style.marginTop = 18; ConsJoueurs(d);
@@ -833,6 +841,81 @@ namespace Kickdrive.Ecrans
                 B(ctl, T("u.md.simfin"), () => { d.SimulerFin(); Fin(d); }, "btn", "g");
                 b.schedule.Execute(() => b.Focus()).StartingIn(60);
             }
+        }
+
+        /// <summary>Vue de fin de série affichée (série par défaut ; le choix reste le temps de la session).</summary>
+        static bool vueSerie = true;
+        /// <summary>Captures : vue de fin de série imposée (-manche : la dernière manche).</summary>
+        internal static bool VueSerie { set => vueSerie = value; }
+
+        /// <summary>Après une manche : titre, chiffres, pourquoi gagné ou perdu, décisions et tableau des joueurs de cette manche.</summary>
+        static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0)
+        {
+            Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
+            var kp = El(cote, "kpis", "md-kpis");
+            double pos = g.Pt[0] / Math.Max(1, g.Pt[0] + g.Pt[1]);
+            foreach (var (v, n) in new[] { ($"{g.Shots[0]}–{g.Shots[1]}", T("u.md.tirs")), (Math.Round(pos * 100) + " %", T("u.md.possession")), ($"{g.Dm[0]}–{g.Dm[1]}", T("u.md.demos")) })
+            { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
+            var pq = El(cote, "col", "md-pq");
+            L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
+            BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
+            var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
+            if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
+            Stats(cote, g, d);
+        }
+
+        /// <summary>
+        /// Fin de série, vue « Série » : les cumuls de toutes les manches (tirs, possession, démos par Diffusion.Stats, la source des
+        /// stats télé), le tableau des joueurs cumulé (buts, passes, arrêts, tirs, démos, note moyenne) et l'homme du match marqué
+        /// (Diffusion.Elire, la source du carton télé).
+        /// </summary>
+        static void ApresSerie(VisualElement cote, SerieDirecte d)
+        {
+            var manches = d.Manches.Where(m => m?.G != null).ToList();
+            Regie.Titre(cote, T("u.md.serieres", ("a", d.Wa), ("b", d.Wb), ("n", manches.Count)));
+            var st = Diffusion.Stats(manches);
+            double V(string cle, int c) { var x = st.FirstOrDefault(s => s.Cle == cle); return x == null ? 0 : c == 0 ? x.A : x.B; }
+            var kp = El(cote, "kpis", "md-kpis");
+            foreach (var (v, n) in new[] { ($"{V("tirs", 0)}–{V("tirs", 1)}", T("u.md.tirs")), (V("possession", 0) + " %", T("u.md.possession")), ($"{V("demos", 0)}–{V("demos", 1)}", T("u.md.demos")) })
+            { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
+            // le carton de l'homme du match et ce tableau viennent des mêmes manches
+            var hdm = Diffusion.Elire(manches.Select(m => m.G).ToList(), d.Wa > d.Wb ? 0 : 1);
+            var t = El(cote, "col", "md-stats"); t.style.marginTop = 16;
+            L(t, T("u.md.cumul", ("n", manches.Count)), "tiny", "mute");
+            var en = El(t, "ligne", "md-sl", "md-se");
+            var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
+            foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
+            L(en, T("u.md.moy"), "tiny", "md-num", "md-note");
+            for (int i = 0; i < 2; i++)
+            {
+                L(t, (i == 0 ? d.U.Name : d.O.Name).ToUpperInvariant(), "tiny", i == 0 ? "md-cb" : "md-co").style.marginTop = 8;
+                // cumul par joueur, dans l'ordre d'apparition (titulaires d'abord)
+                var ordre = new List<string>(); var cumul = new Dictionary<string, (Joueur p, int g, int a, int s, int sh, int dm, double rt, int n, int mvp)>();
+                foreach (var m in manches)
+                {
+                    var sd = m.G.S[i];
+                    foreach (var x in sd.Pl.Concat(sd.Sortis))
+                    {
+                        if (x?.P == null) continue;
+                        if (!cumul.TryGetValue(x.P.Id, out var c)) { ordre.Add(x.P.Id); c = (x.P, 0, 0, 0, 0, 0, 0, 0, 0); }
+                        cumul[x.P.Id] = (c.p, c.g + x.St.G, c.a + x.St.As, c.s + x.St.Sv, c.sh + x.St.Sh, c.dm + x.St.Dm, c.rt + x.Rt, c.n + 1, c.mvp + (m.G.Mvp == x ? 1 : 0));
+                    }
+                }
+                foreach (var id in ordre)
+                {
+                    var c = cumul[id];
+                    var l = El(t, "ligne", "md-sl");
+                    var n = El(l, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    L(n, c.p.Nom, "petit", "gras");
+                    if (hdm != null && hdm.P.Id == id) L(n, T("u.md.hdm.court"), "tag", "md-mvp").style.marginLeft = 6;
+                    if (c.mvp > 0) L(n, T("u.md.mvpx", ("n", c.mvp)), "tiny").style.marginLeft = 6;
+                    foreach (var v in new[] { c.g, c.a, c.s, c.sh, c.dm }) L(l, v.ToString(), "petit", "md-num");
+                    double moy = c.rt / Math.Max(1, c.n);
+                    var r = L(l, AnalyseVue.Dec(moy), "petit", "md-num", "md-note", "gras");
+                    if (moy >= 7.5) r.AddToClassList("good"); else if (moy < 5.5) r.AddToClassList("bad");
+                }
+            }
+            L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 10;
         }
 
         static void Stats(VisualElement c, Manche g, SerieDirecte d)

@@ -100,3 +100,7 @@
 .tv-a-pleinair .md-bug { border-top-color: #ff6f91; }
 .tv-a-finale .md-bug { border-top-color: #e8c467; }
 .glyphe-a { align-self: center; }
+/* passe AAA 2 : l'angle du ralenti et « Passer » ne se touchent plus (ralenti-1) : même hauteur, 16 px d'écart, un peu plus bas que RALENTI */
+.tv-ral { top: 154px; }
+.tv-ral-a { min-height: 36px; padding: 0 14px; -unity-text-align: middle-left; border-width: 1px; border-color: rgba(255, 255, 255, 0.10); }
+.tv-ral > .tv-passer { margin-left: 16px; min-height: 36px; }
