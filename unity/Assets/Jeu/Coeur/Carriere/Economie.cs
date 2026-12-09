@@ -126,7 +126,7 @@ namespace Kickdrive.Coeur.Carriere
 
         /* ---------- argent du club (#268) ---------- */
         public const double SKEUR = 50000;
-        public static double MGAIN(bool won, int gw) => (won ? 1200 : 500) + gw * 200; // 9 déc. : payé aussi en simulant (#445), donc divisé par 3 pour garder le budget dans les bornes
+        public static double MGAIN(bool won, int gw) => (won ? 900 : 400) + gw * 150; // 9 déc. : payé aussi en simulant (#445), donc divisé par 3 ; puis ×0,75 avec les revenus des lots A–D (sponsors P20, mercato P13) pour rester dans les bornes
 
         public bool Payer(double c, string label) { if (S.Budget < c) return false; S.Budget -= c; FinLog(label, -c); return true; }
         public void Debiter(double c, string label) { S.Budget -= c; FinLog(label, -c); }
