@@ -59,7 +59,7 @@ namespace Kickdrive.Ecrans
                 foreach (var s in cles)
                 {
                     string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    Composants.BarreComparaison(bs, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), true, EcC.Bleu, EcC.Orange);
+                    EcC.Comparaison(bs, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent); // passe 10 : possession sur 0–100
                 }
             }
 
@@ -97,11 +97,13 @@ namespace Kickdrive.Ecrans
                 if (i % 3 == 0) c.AddToClassList("ec-pq-bord"); // passe 7 : la 3e carte d'une rangée touche le bord droit de la grille
                 var ch = El(c, "ligne");
                 L(ch, T("u.pq.manche", ("n", i)).ToUpperInvariant(), "b-surtitre");
+                // passe 10 (jury 9, n° 26) : le MVP sur la ligne du titre (une ligne de moins : la première raison tient entière)
+                if (g.Mvp != null) L(ch, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "t-legende", "mute", "ec-pq-mvp");
                 Sp(ch);
                 if (g.Ot) L(ch, "OT", "tag").style.marginRight = 8;
                 L(ch, $"{g.Sc[0]} – {g.Sc[1]}", "pq-sc", gagne ? "g" : "p");
-                if (g.Mvp != null) L(c, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "tiny").style.marginTop = 2;
-                Raisons(c, g, x.Evs, r.Tac);
+                // passe 10 (jury 9, n° 27) : la cause n° 1 (« 3/3 manches où elle a pesé ») vient en premier dans chaque manche où elle compte
+                Raisons(c, g, x.Evs, r.Tac, causeUne);
             }
 
             // ---------- P15 : ce que vous avez décidé en direct ----------
@@ -128,12 +130,17 @@ namespace Kickdrive.Ecrans
         /// Jury 5 : les 9 raisons avaient toutes le même poids. La cause qui revient le plus souvent dans la série (contre vous si la
         /// série est perdue, pour vous si elle est gagnée) passe en tête, en grand, avec le nombre de manches où elle a pesé.
         /// </summary>
+        /// <summary>Facteur de la cause n° 1 de la série (Pourquoi.Facteurs, clé K), placé en tête des raisons de chaque manche.</summary>
+        string causeUne;
+
         void CauseUne(VisualElement ec)
         {
+            causeUne = null;
             var toutes = r.Manches.SelectMany((x, i) => Pourquoi.Raisons(x.G, x.Evs).Select(ra => (ra, i))).Where(z => z.ra.Bon == r.Gagne).ToList();
             if (toutes.Count == 0) return;
             var top = toutes.GroupBy(z => z.ra.F.K).OrderByDescending(gp => gp.Select(z => z.i).Distinct().Count()).ThenBy(gp => gp.Min(z => z.i)).First();
             int n = top.Select(z => z.i).Distinct().Count();
+            causeUne = top.Key;
             // passe 9 (jury 8, n° 57) : la cause n° 1 parle de toute la série (« 3/3 manches ») : ses chiffres sont donc ceux de la
             // série entière, comme le cumul de fin de série, et non ceux de la première manche où elle a pesé (52 contre 67 en
             // manche 1, 40 contre 72 sur la série). Boost et possession : Diffusion.Stats (la source du cumul) ; comptes : sommes.
@@ -174,10 +181,12 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
-        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac)
+        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac, string enTete = null)
         {
             bool gagne = g.Sc[0] > g.Sc[1];
-            foreach (var ra in Pourquoi.Raisons(g, evs))
+            var ras = Pourquoi.Raisons(g, evs).ToList();
+            if (enTete != null) ras = ras.OrderBy(ra => ra.F.K == enTete ? 0 : 1).ToList(); // tri stable : le reste garde son ordre
+            foreach (var ra in ras)
             {
                 var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
                 l.Add(new IconePq(ra.F.Icone, ra.Bon));

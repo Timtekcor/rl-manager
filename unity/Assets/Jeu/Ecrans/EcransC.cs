@@ -88,6 +88,25 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /* ---------- passe 10 (jury 9, n° 25) : comparaison d'une part (possession) ---------- */
+        /// <summary>Composants.BarreComparaison, mais une stat en pourcentage (possession) est dessinée sur une échelle de 0 à 100 :
+        /// 39 % remplit 39 % de sa piste (avant : 64 %, barres normalisées sur le plus grand des deux).</summary>
+        public static VisualElement Comparaison(VisualElement parent, string libelle, double a, double b, string texteA, string texteB, bool pourcent,
+            bool plusEstMieux = true)
+        {
+            var l = Composants.BarreComparaison(parent, libelle, a, b, texteA, texteB, plusEstMieux, Bleu, Orange);
+            if (pourcent)
+            {
+                var bs = l.Query(className: "ds-cmp-b").ToList();
+                if (bs.Count == 2)
+                {
+                    bs[0].style.width = Length.Percent(Mathf.Clamp((float)a, 0, 100));
+                    bs[1].style.width = Length.Percent(Mathf.Clamp((float)b, 0, 100));
+                }
+            }
+            return l;
+        }
+
         /* ---------- passe 10 : icône propre au direct ---------- */
         /// <summary>Bulle de parole (« Recadrer » : on parle au joueur), ajoutée au jeu d'icônes au premier usage (pas dans Icones.cs, commun).</summary>
         public static string IconeBulle

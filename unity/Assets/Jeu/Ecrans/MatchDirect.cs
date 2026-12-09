@@ -1425,8 +1425,7 @@ namespace Kickdrive.Ecrans
             {
                 if (s.Cle == "buts") continue; // le score est dans le titre
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                Composants.BarreComparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Cle != "demos_subies",
-                    EcC.Bleu, EcC.Orange);
+                EcC.Comparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent, s.Cle != "demos_subies"); // passe 10 : possession sur 0–100
             }
         }
 

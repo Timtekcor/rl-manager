@@ -490,3 +490,4 @@
 /* ---------- passe 10 (jury 9, n° 74) : Boutique, aperçu plus compact (l'aide du bas n'est plus coupée) ---------- */
 .sk-ap .sk-v { padding: 14px 0 10px 0; margin: 4px 0 6px 0; }
 .ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
+.ec-pq-mvp { margin: 0 0 0 12px; }
