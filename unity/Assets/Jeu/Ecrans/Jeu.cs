@@ -454,7 +454,13 @@ namespace Kickdrive.Ecrans
                 if (r != null) { Afficher(new BilanSerie(r, ensuite)); return; }
                 S = C.S;
                 if (C.UserMatch() != null || S.Season != s0 || S.Fired || S.Chomage != null) break;
-                if (S.Inbox.Any(m => NumMsg(m) >= n0 && Bureau.Important(m))) break;
+                // arrêt sur un message important : on l'ouvre directement, pour que le joueur le lise (testeur débutant : 22 messages sur 36 jamais ouverts)
+                var imp = S.Inbox.Where(m => NumMsg(m) >= n0 && Bureau.Important(m)).OrderByDescending(NumMsg).FirstOrDefault();
+                if (imp != null)
+                {
+                    Messages.Filtre = "tous"; Messages.Sel = imp.Id; imp.Read = true; Sauver();
+                    Afficher(new Messages(), false); return;
+                }
                 bool merc = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Merc;
                 if (merc && !merc0) break;
                 merc0 = merc;
