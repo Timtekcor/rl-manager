@@ -568,3 +568,7 @@
 .md-live .tv-entree.ec-faa-on { padding-bottom: 48px; }
 .tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
 .tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding-bottom: 20px; }
+
+/* ---------- passe 11 (jury 10, n° 66) : ombre portée du tiroir des consignes ---------- */
+.md-tiroir > .ec-tir-ombre { position: absolute; left: -24px; top: 0; bottom: 0; width: 24px; }
+.md-ral-on .ec-tir-ombre { display: none; }

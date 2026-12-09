@@ -458,7 +458,9 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>tacQuick : les cinq réglages du plan de jeu, modifiables sans quitter le match (pris en compte au pas suivant).</summary>
-        static void Consignes(VisualElement c, Equipe u)
+        /// <param name="compact">Tiroir du direct (passe 11, jury 10, n° 66 : tiroir coupé sur « Pression ») : l'effet de l'option
+        /// n'est écrit qu'en aperçu (survol, focus) ; l'option choisie garde son effet en infobulle.</param>
+        static void Consignes(VisualElement c, Equipe u, bool compact = false)
         {
             foreach (var (k, vals) in Tactique.TACK)
             {
@@ -478,7 +480,7 @@ namespace Kickdrive.Ecrans
                     string txt = DescConsigne(k, v);
                     aide.EnableInClassList("ec-apercu", apercu);
                     aide.text = apercu ? T("u.ec.tac.apercu", ("o", T($"tac.o.{k}.{v}")), ("d", txt)) : txt;
-                    aide.style.display = string.IsNullOrEmpty(txt) ? DisplayStyle.None : DisplayStyle.Flex;
+                    aide.style.display = string.IsNullOrEmpty(txt) || (compact && !apercu) ? DisplayStyle.None : DisplayStyle.Flex;
                 }
                 foreach (var v in vals)
                 {
@@ -540,6 +542,15 @@ namespace Kickdrive.Ecrans
             ctl.AddToClassList("md-ctl-direct");
             sceneM.Add(ctl);
             sceneM.Add(cote); cote.AddToClassList("md-tiroir");
+            // passe 11 (jury 10, n° 66) : ombre portée de 24 px sur le bord gauche du tiroir (la voiture n'est plus « coupée net »)
+            var omb = new VisualElement { pickingMode = PickingMode.Ignore }; omb.AddToClassList("ec-tir-ombre");
+            omb.generateVisualContent += mgc =>
+            {
+                var r = mgc.visualElement.contentRect; if (r.width < 1 || r.height < 1) return;
+                var n0 = new Color(0, 0, 0, 0); var n1 = new Color(0, 0, 0, .4f);
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, r.height), n0, n1, n1, n0);
+            };
+            cote.Add(omb);
             // passe 7 : le tiroir défile proprement : fondu de 32 px en bas (hors défilement) et marge sous le dernier bloc (« Pression » coupé)
             cote.contentContainer.style.paddingBottom = 40;
             var fondu = new VisualElement { pickingMode = PickingMode.Ignore }; fondu.AddToClassList("ec-tir-fondu");
@@ -611,8 +622,8 @@ namespace Kickdrive.Ecrans
             }
             ongCons.clicked += () => Onglet("cons"); ongFil.clicked += () => Onglet("fil");
             consJ = El(pCons, "col"); ConsJoueurs(d);
-            Regie.Titre(pCons, T("tac.plan")).style.marginTop = 24;
-            Consignes(pCons, d.U);
+            Regie.Titre(pCons, T("tac.plan")).style.marginTop = 16;
+            Consignes(pCons, d.U, true);
             feed = El(pFil, "col", "md-feed");
             // fil reconstruit dans l'ordre : événements de la manche et décisions prises (temps mort, consignes, recadrage)
             var vus = d.Feed.Where(x => !Rejeu.Contains(x)).ToList();
