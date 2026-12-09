@@ -1606,3 +1606,34 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .rx-fz-g > .tiny { font-size: 11px; opacity: 0.7; }
 .rx-radar { justify-content: center; margin-top: 8px; }
 .rx-radar-v { margin-top: 10px; white-space: normal; }
+/* Compétition › Tournoi (passe AAA 2) : forme dans la carte, frise du parcours, classement court, rivaux */
+.cx-next { flex-direction: column; }
+.cx-forme { position: absolute; right: 120px; top: 28px; align-items: flex-end; }
+.cx-frise { padding-bottom: 12px; }
+.cx-piste { margin-top: 8px; height: 104px; }
+.cx-piste-l { position: absolute; top: 33px; height: 3px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.10); }
+.cx-piste-f { height: 3px; border-radius: 2px; background-color: var(--club); }
+.cx-jalons { flex-direction: row; flex-grow: 1; }
+.cx-jalon { flex-grow: 1; flex-basis: 0; align-items: center; }
+.cx-jalon-p { height: 22px; font-size: 13px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 6px 0; -unity-text-align: lower-center; }
+.cx-jalon-p.or { color: #ffc53d; }
+.cx-jalon.on > .cx-jalon-p { color: var(--club); }
+.cx-point { width: 14px; height: 14px; border-radius: 7px; background-color: var(--s3); border-width: 2px; border-color: rgba(255, 255, 255, 0.25); }
+.cx-jalon.passe > .cx-point { background-color: var(--club); border-color: var(--club); opacity: 0.7; }
+.cx-jalon.on > .cx-point { width: 20px; height: 20px; border-radius: 10px; margin: -3px 0; background-color: var(--bg); border-width: 4px; border-color: var(--club); }
+.cx-jalon.lan > .cx-point { border-radius: 2px; rotate: 45deg; }
+.cx-jalon.gros > .cx-point { width: 18px; height: 18px; margin: -2px 0; }
+.cx-jalon-n { margin-top: 10px; font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: nowrap; }
+.cx-jalon.passe > .cx-jalon-n { color: var(--mute); }
+.cx-jalon-s { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.cx-mcl { padding: 6px 8px; border-radius: 8px; align-items: center; }
+.cx-mcl.me { background-color: rgba(255, 138, 31, 0.10); }
+.cx-mcl-r { width: 28px; }
+.cx-mcl-b { flex-grow: 1; height: 6px; margin: 0 12px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.06); }
+.cx-mcl-bf { height: 6px; border-radius: 3px; background-color: #2f80ff; }
+.cx-mcl.me .cx-mcl-bf { background-color: var(--club); }
+.cx-mcl-v { width: 44px; -unity-text-align: middle-right; }
+.cx-riv { align-items: center; padding: 10px 4px; border-bottom-width: 1px; border-color: var(--line); }
+.cx-riv-nv { align-items: center; min-width: 110px; }
+.panneau-etroit .cx-jalon-n { font-size: 11px; }
+.panneau-etroit .cx-jalon-s { display: none; }

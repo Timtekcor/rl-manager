@@ -3859,5 +3859,18 @@
   "u.bur.moral.courbe": "Moral des dernières semaines",
   "u.bur.vous": "VOUS",
   "u.rec.fourchette": "Niveau estimé",
-  "u.rec.radar.inconnu": "Profil d’attributs : visible à 40 % de connaissance (suivez le joueur ou envoyez un recruteur)."
+  "u.rec.radar.inconnu": "Profil d’attributs : visible à 40 % de connaissance (suivez le joueur ou envoyez un recruteur).",
+  "u.cx.bilan": "{v} V · {d} D sur les derniers matchs",
+  "u.cx.parcours": "Parcours de la saison",
+  "u.cx.calendrier": "Calendrier",
+  "u.cx.complet": "Classement complet",
+  "u.cx.place1": "1er",
+  "u.cx.place": "{n}e",
+  "u.cx.rivaux": "Rivaux à surveiller",
+  "u.cx.rang": "Rang {n} de la région · {p} pts",
+  "u.cx.plusfort": "plus fort que vous",
+  "u.cx.moinsfort": "moins fort que vous",
+  "u.cx.egal": "de votre niveau",
+  "u.cx.inconnu": "niveau inconnu",
+  "u.cx.rivaux.d": "Les clubs qui vous entourent au classement. Niveau estimé par vos recruteurs : suivez leurs joueurs pour l’affiner."
 }

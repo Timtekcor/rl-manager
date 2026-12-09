@@ -3859,5 +3859,18 @@
   "u.bur.moral.courbe": "Morale over the last weeks",
   "u.bur.vous": "YOU",
   "u.rec.fourchette": "Estimated level",
-  "u.rec.radar.inconnu": "Attribute profile: shown at 40% knowledge (follow the player or send a scout)."
+  "u.rec.radar.inconnu": "Attribute profile: shown at 40% knowledge (follow the player or send a scout).",
+  "u.cx.bilan": "{v} W · {d} L in recent matches",
+  "u.cx.parcours": "Season path",
+  "u.cx.calendrier": "Calendar",
+  "u.cx.complet": "Full standings",
+  "u.cx.place1": "1st",
+  "u.cx.place": "#{n}",
+  "u.cx.rivaux": "Rivals to watch",
+  "u.cx.rang": "Rank {n} in the region · {p} pts",
+  "u.cx.plusfort": "stronger than you",
+  "u.cx.moinsfort": "weaker than you",
+  "u.cx.egal": "on your level",
+  "u.cx.inconnu": "level unknown",
+  "u.cx.rivaux.d": "The clubs around you in the standings. Level estimated by your scouts: follow their players to sharpen it."
 }
