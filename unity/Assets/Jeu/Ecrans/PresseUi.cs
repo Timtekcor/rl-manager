@@ -1,0 +1,652 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>Logo d'un média inventé (P12) : pastille aux couleurs du média (classes USS pr-logo.m-&lt;clé&gt;) et monogramme.</summary>
+    public sealed class LogoMedia : VisualElement
+    {
+        public LogoMedia(string media, float taille)
+        {
+            AddToClassList("pr-logo"); AddToClassList("m-" + (media ?? "x"));
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            float r = Mathf.Max(4, taille * .22f);
+            style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
+            var l = new Label(Monogramme(Carriere.MediaNom(media))) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList("pr-logo-t"); l.style.fontSize = Mathf.Max(9, taille * .38f); Add(l);
+            pickingMode = PickingMode.Ignore;
+            tooltip = Carriere.MediaNom(media);
+        }
+
+        /// <summary>« Kickoff Daily » → KD, « Le Cercle Turbo » → CT : initiales des deux premiers mots en majuscule.</summary>
+        public static string Monogramme(string nom)
+        {
+            var m = (nom ?? "?").Split(' ').Where(x => x.Length > 0 && char.IsUpper(x[0]) && x != "Le" && x != "La").Take(2).Select(x => x[0]).ToArray();
+            return m.Length > 0 ? new string(m) : "?";
+        }
+
+        /// <summary>Clé du média d'après son nom (les posts gardent le nom de l'auteur).</summary>
+        public static string CleDe(string nom) { foreach (var m in Carriere.MEDIAS) if (m.nom == nom) return m.cle; return null; }
+    }
+
+    /// <summary>Micros de la conférence de presse, dessinés : trois micros qui convergent vers le pupitre, bonnettes aux couleurs du jeu.</summary>
+    public sealed class Micros : VisualElement
+    {
+        public Micros() { pickingMode = PickingMode.Ignore; AddToClassList("pr-micros"); generateVisualContent += Dessiner; }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; if (r.width < 2) return; var p = mgc.painter2D; float w = r.width, h = r.height;
+            var cols = new[] { Dessin.Bleu, (Color)new Color32(0xee, 0xf3, 0xfa, 0xff), Dessin.Club };
+            for (int i = 0; i < 3; i++)
+            {
+                float x0 = w * (.18f + .32f * i), ang = (i - 1) * .22f;
+                var bas = new Vector2(w * .5f + (i - 1) * w * .06f, h);
+                var tete = new Vector2(x0, h * .28f);
+                // tige
+                p.strokeColor = new Color(.55f, .6f, .7f, .9f); p.lineWidth = 3; p.lineCap = LineCap.Round;
+                p.BeginPath(); p.MoveTo(bas); p.LineTo(tete + new Vector2(0, h * .16f)); p.Stroke();
+                // bonnette du média (cube) puis grille du micro
+                var c = cols[i];
+                p.fillColor = Dessin.A(c, .95f);
+                p.BeginPath(); p.MoveTo(tete + new Vector2(-9, h * .1f)); p.LineTo(tete + new Vector2(9, h * .1f)); p.LineTo(tete + new Vector2(9, h * .22f)); p.LineTo(tete + new Vector2(-9, h * .22f)); p.ClosePath(); p.Fill();
+                p.fillColor = new Color(.13f, .16f, .21f, 1);
+                p.BeginPath(); p.Arc(tete, 9, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = 1;
+                p.BeginPath(); p.MoveTo(tete + new Vector2(-6, -2 + ang)); p.LineTo(tete + new Vector2(6, -2 - ang)); p.Stroke();
+                p.BeginPath(); p.MoveTo(tete + new Vector2(-6, 3)); p.LineTo(tete + new Vector2(6, 3)); p.Stroke();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Écrans de la presse (P12, #418, docs/GDD.md § 20) : logos des médias, fenêtre de conférence de presse, article, cartes du Bureau
+    /// et réponses aux messages « presse ». Le fil Flux est l'écran <see cref="Flux"/>.
+    /// </summary>
+    public static class PresseUi
+    {
+        /* ---------- petits morceaux ---------- */
+
+        /// <summary>Points signés : « +3 », « -1,5 » (virgule en français).</summary>
+        public static string Signe(double v)
+        {
+            string s = Math.Round(Math.Abs(v), 1).ToString("0.#", CultureInfo.InvariantCulture);
+            if (Langue.Code == "fr") s = s.Replace('.', ',');
+            return (v > 0 ? "+" : v < 0 ? "-" : "") + s;
+        }
+
+        /// <summary>1 234 → « 1,2 k » (j'aime, partages).</summary>
+        public static string Compte(int n) => n >= 1000 ? (Math.Round(n / 100.0) / 10).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', Langue.Code == "fr" ? ',' : '.') + " k" : n.ToString();
+
+        static (string c0, string c1, string sg) Couleurs(Carriere C, string club)
+        {
+            var e = club != null ? C.Team(club) : null;
+            return e != null ? (e.Col[0], e.Col[1], e.Short) : ("#3b4659", "#8e9bb1", "");
+        }
+
+        /// <summary>Écusson d'un club (ou pastille « libre »).</summary>
+        public static VisualElement Ecu(Carriere C, string club, float t)
+        {
+            var (c0, c1, sg) = Couleurs(C, club);
+            return new Ecusson(c0, c1, sg, t);
+        }
+
+        /// <summary>Apparition courte (200 ms) avec un délai, rien si les animations sont réduites (même règle que le vestiaire).</summary>
+        static void Apparaitre(VisualElement e, long delai) => VestiaireUi.Apparaitre(e, delai);
+
+        /// <summary>Focus différé sur un bouton de fenêtre (après celui que Fenetre donne au premier bouton, et après celui de l'écran du dessous).</summary>
+        internal static void Focus(VisualElement box, Button b) { if (b != null) box.schedule.Execute(() => b.Focus()).StartingIn(120); }
+
+        /* ---------- fenêtre de conférence de presse ---------- */
+
+        /// <summary>Dernière réponse donnée (affichée avec la relance du journaliste et les effets avant la question suivante).</summary>
+        static ReponsePresse derniere; static int derniereQ = -1; static string derniereConf;
+
+        /// <summary>Ouvre la conférence (en attente si confId est null). Une conférence finie se relit (questions et tons choisis).</summary>
+        public static void Conference(string confId = null)
+        {
+            var j = Jeu.I; var C = j.C;
+            var c = confId != null ? C.Conference(confId) : C.ConferenceEnAttente();
+            if (c == null || C.U() == null) { Fenetre.Fermer(); return; }
+            var box = Fenetre.Ouvrir(() => Conference(c.Id), "fen-pr-conf");
+            bool montrer = derniere != null && derniereConf == c.Id && derniereQ >= 0 && derniereQ < c.Q.Count;
+            int i = c.Q.FindIndex(q => q.Choix == null);
+
+            // tête : média, journaliste, épreuve, adversaire
+            var t = El(box, "ligne", "pr-conf-tete");
+            t.Add(new LogoMedia(c.Media, 52));
+            var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
+            L(tc, (T("presse.conf.titre") + " · " + T("presse.conf.ctx." + c.Contexte)).ToUpperInvariant(), "b-surtitre");
+            L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
+            L(tc, T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media))), "tiny");
+            if (c.Adv != null && C.Team(c.Adv) is Equipe adv)
+            {
+                var a = El(t, "ligne", "pr-conf-adv");
+                L(a, T("u.pr.conf.face"), "tiny");
+                a.Add(Ecu(C, adv.Id, 34));
+                L(a, adv.Name, "gras", "petit").style.marginLeft = 8;
+                if (C.EstRival(adv.Id)) L(a, T("u.pr.rival"), "tag", "etat-bad").style.marginLeft = 8;
+            }
+            B(t, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s").style.marginLeft = 12;
+
+            // la salle : mur des médias, micros, flashs discrets
+            Salle(box, C, c);
+
+            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("pr-conf-sv"); box.Add(sv);
+
+            // progression des questions
+            var pr = El(sv, "ligne", "pr-conf-pr");
+            for (int n = 0; n < c.Q.Count; n++)
+            {
+                var pip = El(pr, "cer-pip");
+                if (c.Q[n].Choix != null) pip.AddToClassList("fait");
+                if (n == (montrer ? derniereQ : i)) pip.AddToClassList("on");
+            }
+            int k = montrer ? derniereQ : i < 0 ? c.Q.Count - 1 : i;
+            L(pr, T("presse.conf.question", ("n", k + 1), ("m", c.Q.Count)), "tiny").style.marginLeft = 8;
+            Sp(pr);
+            L(pr, T("presse.conf.etat." + c.Etat), "tag", c.Etat == "attente" ? "etat-warn" : c.Etat == "manquee" ? "etat-bad" : "etat-good");
+
+            Button focus = null;
+            if (montrer)
+            {
+                var q = c.Q[derniereQ];
+                Question(sv, C, c, q, false);
+                Echange(sv, C, c, q, derniere);
+                var ac = El(sv, "ligne", "pr-conf-ac");
+                Sp(ac);
+                if (c.Etat == "attente" && i >= 0)
+                    focus = B(ac, T("u.pr.conf.suivante") + "  →", () => { derniere = null; Conference(c.Id); }, "go", "s");
+                else
+                {
+                    var art = ArticleDeConference(C, c);
+                    if (art != null) B(ac, T("u.pr.art.lire"), () => { derniere = null; Article(art.Id); }, "btn", "g", "s").style.marginRight = 8;
+                    focus = B(ac, T("u.pr.conf.quitter"), () => { derniere = null; Fenetre.Fermer(); }, "go", "s");
+                }
+            }
+            else if (c.Etat == "attente" && i >= 0)
+            {
+                var q = c.Q[i];
+                Question(sv, C, c, q, true);
+                L(sv, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
+                var g = El(sv, "pr-reps");
+                foreach (var ton in Carriere.TONS)
+                {
+                    var b = Choix(g, C, c, i, q, ton);
+                    if (focus == null) focus = b;
+                }
+                L(sv, T("u.pr.conf.aide"), "tiny", "mute").style.marginTop = 10;
+            }
+            else Resume(sv, C, c);
+            Focus(box, focus ?? box.Q<Button>());
+        }
+
+        /// <summary>La salle de presse : mur des médias en fond (logos répétés), micros sur le pupitre, flashs d'appareils photo.</summary>
+        static void Salle(VisualElement box, Carriere C, ConferencePresse c)
+        {
+            var s = El(box, "pr-salle");
+            var mur = El(s, "pr-mur"); mur.pickingMode = PickingMode.Ignore;
+            var u = C.U();
+            for (int n = 0; n < 24; n++)
+            {
+                VisualElement e = n % 3 == 1 ? Ecu(C, u.Id, 28) : new LogoMedia(n % 3 == 0 ? c.Media : Carriere.MEDIAS[(n / 3) % Carriere.MEDIAS.Length].cle, 26);
+                e.AddToClassList("pr-mur-l"); mur.Add(e);
+            }
+            s.Add(new Micros());
+            L(s, T("u.pr.conf.micro", ("c", u.Name)).ToUpperInvariant(), "pr-pupitre");
+            if (FondArene.Reduit) return;
+            var flashs = new List<VisualElement>();
+            var alea = new System.Random((c.Id ?? "").GetHashCode());
+            for (int n = 0; n < 7; n++)
+            {
+                var f = El(s, "pr-flash"); f.pickingMode = PickingMode.Ignore;
+                f.style.left = Length.Percent(4 + alea.Next(92)); f.style.top = Length.Percent(8 + alea.Next(70));
+                flashs.Add(f);
+            }
+            // un flash discret toutes les 0,6 à 1,4 s (120 ms allumé), seulement tant que la fenêtre est à l'écran
+            s.schedule.Execute(() =>
+            {
+                if (alea.NextDouble() < .45) return;
+                var f = flashs[alea.Next(flashs.Count)];
+                f.AddToClassList("on");
+                f.schedule.Execute(() => f.RemoveFromClassList("on")).StartingIn(120);
+            }).Every(600).StartingIn(400);
+        }
+
+        /// <summary>La question du journaliste en bulle (et le joueur visé, s'il y en a un).</summary>
+        static void Question(VisualElement parent, Carriere C, ConferencePresse c, QuestionPresse q, bool anim)
+        {
+            var z = El(parent, "ligne-haut", "pr-q");
+            z.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 56));
+            var col = El(z, "col", "pr-q-c");
+            var hd = El(col, "ligne");
+            L(hd, c.Journaliste, "gras", "petit");
+            L(hd, Carriere.MediaNom(c.Media), "tiny").style.marginLeft = 8;
+            var bulle = El(col, "pr-bulle", "pr-bulle-j");
+            L(bulle, Carriere.Rendu(q.Cle, q.Vals), "pr-bulle-t");
+            if (anim) Apparaitre(bulle, 60);
+            var p = q.Pid != null ? C.Pl(q.Pid) : null; var u = C.U();
+            if (p != null)
+            {
+                var v = El(col, "ligne", "pr-q-vise");
+                v.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 30, p.Id));
+                L(v, T("u.pr.conf.vise", ("j", p.Nom)), "petit").style.marginLeft = 8;
+                v.Add(new Humeur(p.Mor, 18) { style = { marginLeft = 8 } });
+                VestiaireUi.Archetype(v, Personnalites.De(p)).style.marginLeft = 8;
+            }
+        }
+
+        /// <summary>Risque d'un ton pour ce sujet, de 1 (faible) à 3 (élevé) : ce qui peut se retourner contre vous.</summary>
+        public static int Risque(string sujet, string ton, bool cible)
+        {
+            if (!Carriere.EFFETS_PRESSE.TryGetValue(sujet + "." + ton, out var e)) return 1;
+            int r = 0;
+            if (e.fans < 0) r++; if (e.proprio < 0) r++; if (e.eq < 0) r++; if (e.rel < 0) r++;
+            if (e.motiv >= 4) r++; if (e.riv >= 8) r++; if (e.place == 1) r++;
+            if (cible && ton == "piquant") r += 2;
+            return r >= 3 ? 3 : r >= 1 ? 2 : 1;
+        }
+
+        /// <summary>Un bouton de réponse : ton, risque, ce qu'il provoque d'habitude (bulle) et un aperçu des effets.</summary>
+        static Button Choix(VisualElement g, Carriere C, ConferencePresse c, int i, QuestionPresse q, string ton)
+        {
+            var b = B(g, "", () => Repondre(c.Id, i, ton), "pr-rep", "t-" + ton);
+            var h = El(b, "ligne");
+            L(h, T("presse.ton." + ton), "pr-rep-ton");
+            Sp(h);
+            int rq = Risque(q.Sujet, ton, q.Pid != null);
+            L(h, T("u.pr.risque." + rq), "tag", rq == 3 ? "etat-bad" : rq == 2 ? "etat-warn" : "etat-good");
+            var bulle = El(b, "pr-rep-bulle");
+            L(bulle, T("presse.ton." + ton + ".d"), "tiny", "pr-rep-d");
+            var ap = El(b, "ligne", "pr-apercu");
+            if (Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e))
+            {
+                void Puce(string texte, double v) { if (v != 0) L(ap, (v > 0 ? "▲ " : "▼ ") + texte, "pr-puce", v > 0 ? "plus" : "moins"); }
+                Puce(T("u.pr.eff.fans"), e.fans);
+                Puce(T("u.pr.eff.proprio"), e.proprio);
+                Puce(T("u.pr.eff.groupe"), e.eq);
+                if (c.Adv != null && e.motiv > 0) L(ap, T("u.pr.eff.motiv"), "pr-puce", "moins");
+                if (c.Adv != null && e.riv > 0) L(ap, T("u.pr.eff.riv"), "pr-puce", "neutre");
+                if (e.place > 0) L(ap, T("u.pr.eff.promesse." + e.place), "pr-puce", "neutre");
+            }
+            if (ap.childCount == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "neutre");
+            return b;
+        }
+
+        /// <summary>Répond à la question i sur ce ton, puis rouvre la fenêtre avec la relance et les effets (aussi pour les captures).</summary>
+        public static void Repondre(string confId, int i, string ton)
+        {
+            var j = Jeu.I; var C = j.C;
+            var r = C.RepondreConference(confId, i, ton);
+            if (!r.Ok) { j.Toast(T(r.Raison)); return; }
+            derniere = r; derniereQ = i; derniereConf = confId;
+            j.Sauver();
+            // l'écran du dessous montre le moral et les fans à jour, puis la fenêtre revient avec la relance et les effets
+            j.Afficher(j.Courant, false);
+            Conference(confId);
+        }
+
+        /// <summary>Votre réponse, la relance du journaliste, puis les effets en pastilles qui apparaissent l'une après l'autre.</summary>
+        static void Echange(VisualElement parent, Carriere C, ConferencePresse c, QuestionPresse q, ReponsePresse r)
+        {
+            var u = C.U();
+            var v = El(parent, "ligne-haut", "pr-vous", "t-" + r.Ton);
+            var vc = El(v, "col", "pr-vous-c");
+            var vh = El(vc, "ligne"); vh.style.justifyContent = Justify.FlexEnd;
+            L(vh, T("presse.ton." + r.Ton), "tag", "pr-ton-tag");
+            L(vh, C.S.Man ?? T("u.pr.vous"), "gras", "petit").style.marginLeft = 8;
+            var bv = El(vc, "pr-bulle", "pr-bulle-v");
+            L(bv, Carriere.Rendu(r.Cle, q.Vals), "pr-bulle-t");
+            Apparaitre(bv, 40);
+            v.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 48) { style = { marginLeft = 12 } });
+
+            var jz = El(parent, "ligne-haut", "pr-q");
+            jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44));
+            var jc = El(jz, "col", "pr-q-c");
+            var bj = El(jc, "pr-bulle", "pr-bulle-j", "pr-relance");
+            L(bj, Carriere.Rendu(r.Reaction, q.Vals), "pr-bulle-t");
+            Apparaitre(bj, 200);
+
+            L(parent, T("u.pr.conf.effets").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
+            var ef = El(parent, "ligne", "pr-effets");
+            int n = 0;
+            void Eff(VisualElement e) { Apparaitre(e, 320 + 60 * n++); }
+            foreach (var pid in r.Moral.Cles)
+            {
+                var p = C.Pl(pid); if (p == null) continue; double d = r.Moral[pid];
+                var e = El(ef, "ligne", "pr-eff", d > 0 ? "plus" : "moins");
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 24, p.Id));
+                L(e, (d > 0 ? "▲ " : "▼ ") + T("presse.eff.moral", ("j", p.Nom), ("v", Signe(d))), "pr-eff-t");
+                Eff(e);
+            }
+            void Txt(string texte, double d) { var e = L(ef, (d > 0 ? "▲ " : d < 0 ? "▼ " : "") + texte, "pr-eff", "pr-eff-t", d > 0 ? "plus" : d < 0 ? "moins" : "neutre"); Eff(e); }
+            if (r.Fans != 0) Txt(T("presse.eff.fans", ("v", Signe(r.Fans))), r.Fans);
+            if (r.Proprio != 0) Txt(T("presse.eff.proprio", ("v", Signe(r.Proprio))), r.Proprio);
+            var adv = C.Team(c.Adv);
+            if (adv != null && r.Rivalite != 0) Txt(T("presse.eff.rivalite", ("a", adv.Name), ("v", Signe(r.Rivalite))), -r.Rivalite);
+            if (adv != null && r.Motivation > 0) Txt(T("presse.eff.motivation", ("a", adv.Name)), -1);
+            if (n == 0) Txt(T("p11.eff.rien"), 0);
+            if (r.Finie) L(parent, T("u.pr.conf.finie"), "petit", "mute").style.marginTop = 10;
+        }
+
+        /// <summary>Conférence finie ou manquée, relue depuis un message : chaque question et le ton choisi.</summary>
+        static void Resume(VisualElement parent, Carriere C, ConferencePresse c)
+        {
+            if (c.Etat == "manquee") { L(parent, T("u.pr.conf.manquee"), "petit", "warn").style.marginTop = 12; return; }
+            foreach (var q in c.Q)
+            {
+                var l = El(parent, "ligne-haut", "pr-res");
+                var col = El(l, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1;
+                L(col, Carriere.Rendu(q.Cle, q.Vals), "petit", "pr-txt");
+                if (q.Reponse != null) L(col, "« " + Carriere.Rendu(q.Reponse, q.Vals).Trim('«', '»', ' ', '"') + " »", "tiny", "pr-txt");
+                L(l, q.Choix != null ? T("presse.ton." + q.Choix) : T("u.pr.conf.sansrep"), "tag", "pr-ton-tag", "t-" + (q.Choix ?? "x")).style.marginLeft = 10;
+            }
+            var art = ArticleDeConference(C, c);
+            if (art != null)
+            {
+                var ac = El(parent, "ligne", "pr-conf-ac"); Sp(ac);
+                B(ac, T("u.pr.art.lire"), () => Article(art.Id), "btn", "s");
+            }
+        }
+
+        /// <summary>L'article publié à la fin de cette conférence (type conf_*, même semaine), s'il est encore gardé.</summary>
+        static ArticlePresse ArticleDeConference(Carriere C, ConferencePresse c) =>
+            c.Etat == "faite" ? C.Articles().FirstOrDefault(a => a.Type != null && a.Type.StartsWith("conf_") && a.S == c.S && a.W >= c.W && a.W <= c.W + 1) : null;
+
+        /* ---------- article ---------- */
+
+        /// <summary>Un article en pleine page : média, date, titre, chapeau, club concerné.</summary>
+        public static void Article(string id)
+        {
+            var C = Jeu.I.C; var a = C.ArticleDe(id);
+            if (a == null) { Jeu.I.Toast(T("u.pr.art.perdu")); return; }
+            var box = Fenetre.Ouvrir(null, "fen-pr-art");
+            var t = El(box, "ligne", "pr-art-tete");
+            t.Add(new LogoMedia(a.Media, 56));
+            var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
+            L(tc, Carriere.MediaNom(a.Media), "pr-art-media");
+            L(tc, T("u.pr.quand", ("s", a.S), ("n", a.W + 1)) + " · " + T("u.pr.art.type." + a.Type), "tiny");
+            if (a.Une) L(t, T("presse.une").ToUpperInvariant(), "tag", "pr-une").style.marginRight = 12;
+            B(t, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s");
+            El(box, "pr-art-filet");
+            var titre = L(box, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-art-titre");
+            var chap = L(box, Carriere.Rendu(a.Cle + ".c", a.Vals), "pr-art-chapeau");
+            Apparaitre(titre, 40); Apparaitre(chap, 120);
+            if (a.Club != null && C.Team(a.Club) is Equipe e)
+            {
+                var il = El(box, "ligne", "pr-art-club");
+                il.Add(Ecu(C, e.Id, 40));
+                L(il, e.Name, "gras").style.marginLeft = 10;
+                if (e.Id == C.S.User) L(il, T("u.cer.votreclub"), "tag", "on").style.marginLeft = 10;
+            }
+            L(box, T("u.pr.art.signe", ("m", Carriere.MediaNom(a.Media))), "tiny", "mute").style.marginTop = 16;
+        }
+
+        /* ---------- Bureau ---------- */
+
+        /// <summary>Bandeau « Vous êtes attendu en conférence de presse » (s'il y en a une en attente).</summary>
+        public static void BureauConference(VisualElement parent, Carriere C)
+        {
+            var c = C.ConferenceEnAttente(); if (c == null) return;
+            var e = El(parent, "carte", "pr-b-conf");
+            var ic = El(e, "pr-b-conf-i"); ic.Add(new Icone("micro", 30));
+            var col = El(e, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 14;
+            L(col, (T("presse.conf.titre") + " · " + T("presse.conf.ctx." + c.Contexte)).ToUpperInvariant(), "b-surtitre");
+            L(col, T("u.pr.conf.attendu", ("e", Regie.Epreuve(c.Event) ?? "")), "b-tt");
+            L(col, T("u.pr.conf.attendu.d", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)), ("n", c.Q.Count)), "mute", "petit");
+            e.Add(new LogoMedia(c.Media, 44) { style = { marginRight = 14 } });
+            B(e, T("u.pr.conf.entrer") + "  →", () => Conference(c.Id), "btn", "pr-conf-b");
+        }
+
+        /// <summary>Carte « À la une » : le dernier article à la une (titre, chapeau, média).</summary>
+        public static void BureauUne(VisualElement parent, Carriere C)
+        {
+            var a = C.Articles(une: true).FirstOrDefault(); if (a == null) return;
+            var c = El(parent, "carte", "pr-b-une"); c.style.marginTop = 16;
+            var t = Regie.Titre(c, T("presse.une").ToUpperInvariant());
+            L(t, T("u.pr.quand", ("s", a.S), ("n", a.W + 1)), "tiny");
+            var h = El(c, "ligne-haut");
+            h.Add(new LogoMedia(a.Media, 40));
+            var col = El(h, "col"); col.style.marginLeft = 12; col.style.flexShrink = 1; col.style.flexGrow = 1;
+            L(col, Carriere.MediaNom(a.Media), "tiny");
+            L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-une-t");
+            L(col, Carriere.Rendu(a.Cle + ".c", a.Vals), "mute", "petit", "pr-txt");
+            var ac = El(c, "ligne"); ac.style.marginTop = 10;
+            B(ac, T("u.pr.art.lire"), () => Article(a.Id), "btn", "s", "pr-une-b");
+            Sp(ac);
+            B(ac, T("onglet.flux") + "  →", () => Regie.Ouvrir("flux"), "lien");
+        }
+
+        /* ---------- messages « presse » ---------- */
+
+        /// <summary>Message de presse : conférence (Act.From == "conf") ou article à la une (Act.From == "article").</summary>
+        public static bool EstPresse(Message m) => m?.Act != null && m.Act.Type == "presse";
+
+        /// <summary>Conférence qui attend encore le manager.</summary>
+        public static bool Attend(Carriere C, Message m) => EstPresse(m) && m.Act.From == "conf" && C.Conference(m.Act.Pid)?.Etat == "attente";
+
+        /// <summary>Le média d'un message de presse (pour son logo).</summary>
+        public static string MediaDe(Carriere C, Message m) =>
+            !EstPresse(m) ? null : m.Act.From == "conf" ? C.Conference(m.Act.Pid)?.Media : C.ArticleDe(m.Act.Pid)?.Media;
+
+        /// <summary>Boutons d'un message de presse : entrer en conférence, la relire, ou lire l'article.</summary>
+        public static void Actions(VisualElement parent, Carriere C, Message m)
+        {
+            var z = El(parent, "ligne", "ms-offre", "pr-ms");
+            if (m.Act.From == "conf")
+            {
+                var c = C.Conference(m.Act.Pid);
+                var v = El(z, "col"); v.style.flexGrow = 1; v.style.flexShrink = 1;
+                if (c == null) { L(v, T("msg.traitee"), "tiny"); return; }
+                L(v, T("presse.conf.titre").ToUpperInvariant(), "tiny");
+                L(v, T("presse.conf.etat." + c.Etat), "gras");
+                if (c.Etat == "attente") B(z, T("u.pr.conf.entrer") + "  →", () => Conference(c.Id), "go", "s");
+                else B(z, T("u.pr.conf.relire"), () => Conference(c.Id), "btn", "g", "s");
+            }
+            else if (m.Act.From == "article")
+            {
+                var a = C.ArticleDe(m.Act.Pid);
+                if (a != null) z.Add(new LogoMedia(a.Media, 36) { style = { marginRight = 12 } });
+                var v = El(z, "col"); v.style.flexGrow = 1; v.style.flexShrink = 1;
+                L(v, T("presse.une").ToUpperInvariant(), "tiny");
+                L(v, a != null ? Carriere.MediaNom(a.Media) : T("u.pr.art.perdu"), "gras");
+                if (a != null) B(z, T("u.pr.art.lire"), () => Article(a.Id), "btn", "s");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Bureau › Flux (P12) : le fil du réseau social inventé « Flux » (fans, joueurs, médias, casters de Glint), filtres, humeur et attentes
+    /// des fans en mots, rivalités, rumeurs du mercato avec leur fiabilité et derniers articles. Rien ne se publie ailleurs que dans le jeu.
+    /// </summary>
+    public sealed class Flux : Ecran
+    {
+        /// <summary>Filtre du fil (tout, club, joueurs, medias) et nombre de posts affichés.</summary>
+        public static string Filtre = "tout";
+        static int nAff = 30;
+        static readonly string[] FILTRES = { "tout", "club", "joueurs", "medias" };
+
+        static List<PostFlux> Posts(Carriere C)
+        {
+            var l = C.Fil();
+            if (Filtre == "club") return l.Where(p => p.Club == C.S.User || (p.Pid != null && C.Pl(p.Pid)?.Team == C.S.User)).ToList();
+            if (Filtre == "joueurs") return l.Where(p => p.Auteur == "joueur").ToList();
+            if (Filtre == "medias") return l.Where(p => p.Auteur == "media" || p.Auteur == "journaliste" || p.Auteur == "caster").ToList();
+            return l;
+        }
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U();
+            var racine = El("col", "bureau");
+            racine.focusable = true;
+            Regie.Entete(racine, C, u, "flux");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+
+            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
+            var ti = El(pt, "ligne");
+            ti.Add(new Icone("flux", 30) { style = { marginRight = 10 } });
+            L(ti, T("onglet.flux"), "titre");
+            L(pt, T("u.pr.flux.d"), "mute", "petit");
+            var seg = El(ph, "seg", "pr-filtres");
+            var tous = C.Fil();
+            foreach (var f in FILTRES)
+            {
+                var ff = f;
+                var b = B(seg, T("u.pr.f." + f), () => { Filtre = ff; nAff = 30; j.Afficher(new Flux(), false); }, "seg-b");
+                if (Filtre == f) b.AddToClassList("on");
+            }
+
+            var g = El(ec, "ligne-haut", "pr-grille");
+            var fil = El(g, "col", "pr-fil");
+            PresseUi.BureauConference(fil, C);
+            var ps = Posts(C);
+            if (ps.Count == 0)
+            {
+                var v = El(fil, "carte", "pr-vide");
+                v.Add(new Icone("flux", 40));
+                L(v, tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"), "mute");
+            }
+            int n = 0;
+            foreach (var p in ps.Take(nAff)) Post(fil, C, p, n++);
+            if (ps.Count > nAff) B(fil, T("u.pr.plus", ("n", ps.Count - nAff)), () => { nAff += 30; j.Afficher(new Flux(), false); }, "btn", "g", "pr-plus");
+
+            var cote = El(g, "col", "pr-cote");
+            Ambiance(cote, C);
+            Rivalites(cote, C);
+            Rumeurs(cote, C);
+            Articles(cote, C);
+
+            // haut/bas depuis la page : premier bouton ; entre les posts, la navigation choisit le voisin et fait défiler (NavManette)
+            NavManette.Liste(racine, d => false);
+            racine.schedule.Execute(() => { if (!Fenetre.Ouverte) (NavManette.SousOngletActif(racine) ?? (VisualElement)racine).Focus(); }).StartingIn(30);
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        /// <summary>Un post : visage ou logo, nom, @pseudo, badge certifié, rôle de l'auteur, texte, j'aime, partages et ton (couleur + mot).</summary>
+        static void Post(VisualElement parent, Carriere C, PostFlux p, int rang)
+        {
+            var joueur = p.Pid != null ? C.Pl(p.Pid) : null;
+            var b = B(parent, "", joueur != null ? () => FicheJoueur.Ouvrir(joueur.Id) : (Action)null, "pr-post", "ton-" + (p.Ton ?? "neu"));
+            if (p.Club != null && p.Club == C.S.User) b.AddToClassList("me");
+            b.Add(Avatar(C, p, joueur, 48));
+            var col = El(b, "col", "pr-post-c");
+            var h = El(col, "ligne", "pr-post-h");
+            L(h, p.Nom, "gras", "pr-nom");
+            if (p.Certifie) { var ce = L(h, "✓", "pr-certif"); ce.tooltip = T("presse.certifie"); }
+            L(h, p.Handle, "tiny", "pr-handle");
+            Sp(h);
+            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
+            var r = El(col, "ligne", "pr-post-r");
+            L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
+            if (p.Club != null && C.Team(p.Club) is Equipe e)
+            {
+                r.Add(PresseUi.Ecu(C, e.Id, 16) );
+                L(r, e.Name, "tiny").style.marginLeft = 5;
+            }
+            L(col, Carriere.Rendu(p.Cle, p.Vals), "pr-texte");
+            var f = El(col, "ligne", "pr-post-f");
+            var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));
+            var lp = El(f, "ligne", "pr-stat"); lp.Add(new Icone("partage", 16)); L(lp, PresseUi.Compte(p.Partages), "pr-stat-n"); lp.tooltip = T("presse.partages", ("n", p.Partages));
+            Sp(f);
+            L(f, T("u.pr.ton." + (p.Ton ?? "neu")), "tag", "pr-ton");
+            if (rang < 8) VestiaireUi.Apparaitre(b, 40 + 40 * rang);
+        }
+
+        /// <summary>Joueur : son visage ; média : son logo ; caster : initiales et badge Glint ; fan : initiales aux couleurs de son club.</summary>
+        static VisualElement Avatar(Carriere C, PostFlux p, Joueur joueur, float t)
+        {
+            if (p.Auteur == "media" || p.Auteur == "journaliste")
+            {
+                var m = LogoMedia.CleDe(p.Nom);
+                if (m != null) return new LogoMedia(m, t);
+            }
+            if (p.Auteur == "club" && p.Club != null) return PresseUi.Ecu(C, p.Club, t);
+            var eq = joueur != null ? C.Team(joueur.Team) : p.Club != null ? C.Team(p.Club) : null;
+            string c0 = eq?.Col[0] ?? "#3b4659", c1 = eq?.Col[1] ?? "#8e9bb1";
+            var a = El("pr-av"); a.style.width = t; a.style.height = t;
+            a.Add(new Portrait(p.Nom, c0, c1, t, joueur?.Id));
+            if (p.Auteur == "caster") L(a, "G", "pr-glint").tooltip = T("presse.auteur.caster");
+            return a;
+        }
+
+        /// <summary>Humeur et attentes des fans : visage et mot, crans et mot.</summary>
+        static void Ambiance(VisualElement cote, Carriere C)
+        {
+            var P = C.Presse();
+            var c = El(cote, "carte", "pr-amb");
+            Regie.Titre(c, T("u.pr.fans").ToUpperInvariant());
+            var l1 = El(c, "ligne", "pr-jauge");
+            var hu = new Humeur(P.Fans, 34); hu.tooltip = T(C.HumeurFansCle()); l1.Add(hu);
+            var c1 = El(l1, "col"); c1.style.flexGrow = 1; c1.style.marginLeft = 12;
+            var t1 = El(c1, "ligne"); L(t1, T("presse.fans"), "tiny"); Sp(t1); L(t1, T(C.HumeurFansCle()), "gras");
+            c1.Add(new Barre(P.Fans, Humeur.Couleur(Humeur.Niveau(P.Fans))));
+            var l2 = El(c, "ligne", "pr-jauge");
+            var crans = El(l2, "pr-att"); int na = C.AttentesCle()[C.AttentesCle().Length - 1] - '0';
+            for (int i = 1; i <= 5; i++) { var k = El(crans, "pr-att-c"); k.style.height = 8 + 5 * i; if (i <= na) k.AddToClassList("on"); }
+            var c2 = El(l2, "col"); c2.style.flexGrow = 1; c2.style.marginLeft = 12;
+            var t2 = El(c2, "ligne"); L(t2, T("presse.att"), "tiny"); Sp(t2); L(t2, T(C.AttentesCle()), "gras");
+            L(c2, T("u.pr.att.d." + na), "tiny", "mute", "pr-txt");
+        }
+
+        static void Rivalites(VisualElement cote, Carriere C)
+        {
+            var c = El(cote, "carte", "pr-riv"); c.style.marginTop = 16;
+            Regie.Titre(c, T("presse.riv").ToUpperInvariant());
+            var l = C.Rivalites();
+            if (l.Count == 0) { L(c, T("u.pr.riv.aucune"), "mute", "petit", "pr-txt"); return; }
+            foreach (var (club, r) in l.Take(4))
+            {
+                var e = C.Team(club); if (e == null) continue;
+                var li = El(c, "ligne", "pr-riv-l");
+                li.Add(PresseUi.Ecu(C, club, 40));
+                var col = El(li, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 10;
+                L(col, e.Name, "gras", "petit");
+                L(col, T("presse.riv.bilan", ("v", r.Victoires), ("d", r.Defaites)) + " · " + T("presse.riv.nee", ("n", r.Nee)), "tiny");
+                col.Add(new Barre(r.Score, Regie.Mauvais));
+            }
+        }
+
+        /// <summary>Rumeurs actives du mercato (seule source) : joueur, clubs, fiabilité (crans et mot), média.</summary>
+        static void Rumeurs(VisualElement cote, Carriere C)
+        {
+            var c = El(cote, "carte", "pr-rum"); c.style.marginTop = 16;
+            var t = Regie.Titre(c, T("u.pr.rumeurs").ToUpperInvariant());
+            var l = C.RumeursActives();
+            L(t, l.Count.ToString(), "b-cpt");
+            if (l.Count == 0) { L(c, T("u.pr.rum.aucune"), "mute", "petit", "pr-txt"); return; }
+            foreach (var r in l.Take(5)) MercatoUi.LigneRumeur(c, C, r, true);
+            B(c, T("u.mc.v.rumeurs") + "  →", () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }, "lien").style.alignSelf = Align.FlexEnd;
+        }
+
+        static void Articles(VisualElement cote, Carriere C)
+        {
+            var l = C.Articles(max: 5);
+            if (l.Count == 0) return;
+            var c = El(cote, "carte", "pr-arts"); c.style.marginTop = 16;
+            Regie.Titre(c, T("presse.articles").ToUpperInvariant());
+            foreach (var a in l)
+            {
+                var id = a.Id;
+                var b = B(c, "", () => PresseUi.Article(id), "pr-art-l");
+                b.Add(new LogoMedia(a.Media, 28));
+                var col = El(b, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 10;
+                L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "petit", "gras", "pr-txt");
+                L(col, Carriere.MediaNom(a.Media) + " · " + T("u.pr.quand", ("s", a.S), ("n", a.W + 1)), "tiny");
+                if (a.Une) L(b, T("presse.une"), "tag", "pr-une").style.marginLeft = 6;
+            }
+        }
+    }
+}

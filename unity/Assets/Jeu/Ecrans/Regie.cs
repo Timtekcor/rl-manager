@@ -31,7 +31,7 @@ namespace Kickdrive.Ecrans
         /// <summary>RUBS de js/ecrans/base.js (#149) : 5 rubriques (clé, icône, sous-onglets). « Sauvegarde » (opt) reste le bouton Paramètres de l'en-tête.</summary>
         public static readonly (string k, string ic, string[] ss)[] RUBS =
         {
-            ("bureau", "home", new[] { "home", "msg" }), ("equipe", "squad", new[] { "squad", "tac", "train", "staff" }),
+            ("bureau", "home", new[] { "home", "msg", "flux" }), ("equipe", "squad", new[] { "squad", "tac", "train", "staff" }),
             ("mercato", "rec", new[] { "rec", "ctr" }), ("saison", "comp", new[] { "comp", "world" }), ("club", "fin", new[] { "fin", "inst", "shop", "dealer" }),
         };
 
@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
-            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : (Ecran)null;
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : cle == "flux" ? new Flux() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
