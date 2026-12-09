@@ -4255,5 +4255,7 @@
   "u.eb.ac.inconnu": "Too little known",
   "u.eb.ac.cote": "Rating {n}",
   "u.eb.ac.titres.n": "Amateur titles",
-  "u.eb.ac.promo.age": "Promotion possible at {n}: {j} is {a}."
+  "u.eb.ac.promo.age": "Promotion possible at {n}: {j} is {a}.",
+  "u.eb.rec.v.suivis": "Followed",
+  "u.eb.rec.radar.court": "Attribute profile visible from 40% knowledge."
 }

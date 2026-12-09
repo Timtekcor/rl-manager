@@ -365,3 +365,13 @@
 .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 40%; min-width: 40%; margin-bottom: 12px; }
 /* voile des tiroirs : 72 % (jury 8, le même que les fenêtres) */
 .fen-voile.eb-tiroir { background-color: rgba(8, 11, 17, 0.72); }
+
+/* Recrutement : vues avec pastille de compteur, connaissance en jauge simple de 60 px, rôles et nationalités lisibles */
+.seg > .seg-b.eb-seg-n { flex-direction: row; align-items: center; justify-content: center; }
+.eb-seg-n-t { margin: 0; padding: 0; white-space: nowrap; -unity-text-align: middle-center; }
+.eb-rx-kj { width: 60px; height: 6px; flex-shrink: 0; border-radius: 2px; background-color: rgba(255, 255, 255, 0.12); }
+.eb-rx-kj-i { height: 100%; border-radius: 2px; background-color: var(--blue); }
+.eb-rx-tr .tag { font-size: var(--t-legende); letter-spacing: 0; padding: 2px 8px; }
+.eb-rx-nat { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.rx-radar-v { color: var(--mute); margin-top: 12px; }
+.rx-ap > .eb-sx-kpis { margin-top: 14px; }

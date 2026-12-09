@@ -52,10 +52,13 @@ namespace Kickdrive.Ecrans
             var seg = El(ph, "seg", "mc-vues");
             if (Vue == "contrats") seg.style.display = DisplayStyle.None;
             int nr = C.RumeursMercato().Count;
-            foreach (var (k, n) in new[] { ("recherche", T("rec.v.recherche")), ("suivis", T("rec.v.suivis", ("n", S.Watch.Count))), ("reseau", T("rec.v.reseau")),
-                ("rumeurs", T("u.mc.v.rumeurs") + (nr > 0 ? " (" + nr + ")" : "")), ("journal", T("u.mc.v.journal")) })
+            // jury 8 : plus de compteurs entre parenthèses (« Suivis (0) ») : la pastille de compteur des filtres, seulement quand il y a quelque chose
+            foreach (var (k, n, c) in new[] { ("recherche", T("rec.v.recherche"), 0), ("suivis", T("u.eb.rec.v.suivis"), S.Watch.Count), ("reseau", T("rec.v.reseau"), 0),
+                ("rumeurs", T("u.mc.v.rumeurs"), nr), ("journal", T("u.mc.v.journal"), 0) })
             {
-                var b = B(seg, n, () => { Vue = k; negId = null; j.Afficher(new Recrutement(), false); }, "seg-b");
+                var b = B(seg, "", () => { Vue = k; negId = null; j.Afficher(new Recrutement(), false); }, "seg-b", "eb-seg-n");
+                L(b, n, "eb-seg-n-t");
+                if (c > 0) L(b, Composants.Tab(c.ToString()), "ms-n");
                 if (Vue == k) b.AddToClassList("on");
             }
 
@@ -160,7 +163,7 @@ namespace Kickdrive.Ecrans
             n.Add(new Portrait(p.Nom, c0, c1, Medaillon.S, p.Id));
             var nn = El(n, "ligne"); nn.style.marginLeft = 10; nn.style.flexShrink = 1; nn.style.minWidth = 0; nn.style.alignItems = Align.Center;
             Composants.Ellipse(L(nn, p.Nom, "gras"));
-            L(nn, p.Nat, "t-legende").style.marginLeft = 6;
+            L(nn, p.Nat, "t-legende", "eb-rx-nat").style.marginLeft = 6;
             if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(nn, T("rec.suivi"), "tag").style.marginLeft = 6;
             L(Eb.Cellule(b, 56, true), Composants.Tab(p.Age.ToString()), "t-num");
             RoleTag(Eb.Cellule(b, 150), p.Role);
@@ -171,8 +174,9 @@ namespace Kickdrive.Ecrans
             var oc = Eb.Cellule(b, 130);
             var (lo, hi) = Fourchette(C, p);
             // jury 7 : une fourchette dont le haut est rogné à 99 ne dit rien (« 91–99 … 81–99 ») : on écrit ce qu'on sait, « ≥ 91 »
-            L(oc, Composants.Tab(TexteNiveau(lo, hi)), "t-num", "eb-rx-niv", lo == hi ? Obc(lo) : "x").style.width = 64;
-            var bf = new BarreFourchette(lo, hi, lo == hi ? Dessin.Club : Dessin.Bleu, 8); bf.style.width = 48; oc.Add(bf);
+            // jury 8 : la barre de fourchette de 48 px collée à la jauge de connaissance faisait une seule ligne de traits illisible :
+            // le niveau seul dans sa colonne (la fourchette dessinée reste dans le panneau de droite et en infobulle)
+            L(oc, Composants.Tab(TexteNiveau(lo, hi)), "t-num", "eb-rx-niv", lo == hi ? Obc(lo) : "x");
             oc.tooltip = BulleNiveau(lo, hi);
             double kn = C.Know(p.Id);
             if (pot)
@@ -181,8 +185,8 @@ namespace Kickdrive.Ecrans
                 var et = L(Eb.Cellule(b, 100), st == null ? "—" : Etoiles(st), "rx-et"); if (st == null) { et.AddToClassList("rx-inconnu"); et.tooltip = T("u.eb.rec.pot.inc"); }
             }
             var kc = Eb.Cellule(b, 130);
-            // jury 7 : jauge lisible de 5 crans de 8 px et le pourcentage, même à 0 % (plus de traits de 50 px ni d'œil de 12 px)
-            Eb.Crans5(kc, kn);
+            // jury 8 : une jauge simple de 60 px et le pourcentage (les 5 crans se lisaient comme des carrés)
+            var kj = El(kc, "eb-rx-kj"); var kji = El(kj, "eb-rx-kj-i"); kji.style.width = Length.Percent((float)Math.Max(0, Math.Min(100, kn)));
             var kl = L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num", "eb-rx-kp"); if (kn < 1) kl.AddToClassList("eb-rx-k0");
             kc.tooltip = kn < 1 ? T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d") : T(kn < 30 ? "rec.k.mal" : kn < 70 ? "rec.k.assez" : "rec.k.bien");
             if (val)
@@ -231,7 +235,7 @@ namespace Kickdrive.Ecrans
             var c = El(d, "carte", "rx-ap");
             if (p == null) { c.AddToClassList("vide"); L(c, T("rec.selection"), "mute"); return; }
             var t = p.Team != null ? C.Team(p.Team) : null; double k = C.Know(p.Id); bool suivi = S.Watch.Contains(p.Id);
-            c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1"));
+            c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 0f)); // jury 8 : plus de rayures sur « 24 ans · CA » ni sur « Fiche complète »
             var h = El(c, "ligne", "rx-h");
             // le visage du joueur, comme dans la liste (la silhouette « ZE » ne disait pas qui c'était)
             h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, p.Id));
@@ -259,14 +263,7 @@ namespace Kickdrive.Ecrans
             B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
             foreach (var b in act.Children()) { b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.whiteSpace = WhiteSpace.NoWrap; }
 
-            FourchetteVue(c, C, p);
-            // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
-            if (k >= 40)
-            {
-                var rd = El(c, "ligne", "rx-radar");
-                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
-            }
-            else L(c, T("u.rec.radar.inconnu"), "tiny", "mute", "rx-radar-v");
+            // jury 8 : POTENTIEL et VALEUR étaient coupés en bas du panneau : ils passent juste sous les actions, avant la fourchette
             // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
             var stt = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
             var stE = StarsEst(C, p);
@@ -275,6 +272,14 @@ namespace Kickdrive.Ecrans
             if (stE == null) Eb.Verrou(kpot);
             if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
             else Eb.Verrou(Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc")));
+            FourchetteVue(c, C, p);
+            // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
+            if (k >= 40)
+            {
+                var rd = El(c, "ligne", "rx-radar");
+                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
+            }
+            else L(c, T("u.eb.rec.radar.court"), "t-legende", "rx-radar-v").style.whiteSpace = WhiteSpace.Normal;
             var kh = El(c, "ligne"); kh.style.marginTop = 14;
             L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
             Eb.Jauge(c, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));

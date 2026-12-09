@@ -4255,5 +4255,7 @@
   "u.eb.ac.inconnu": "Trop peu connu",
   "u.eb.ac.cote": "Cote {n}",
   "u.eb.ac.titres.n": "Titres amateurs",
-  "u.eb.ac.promo.age": "Promotion possible à {n} ans : {j} en a {a}."
+  "u.eb.ac.promo.age": "Promotion possible à {n} ans : {j} en a {a}.",
+  "u.eb.rec.v.suivis": "Suivis",
+  "u.eb.rec.radar.court": "Profil d’attributs visible dès 40 % de connaissance."
 }
