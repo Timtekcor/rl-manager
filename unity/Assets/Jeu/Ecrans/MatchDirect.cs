@@ -799,6 +799,25 @@ namespace Kickdrive.Ecrans
                             else if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && y > posNoms[b].y && y - posNoms[b].y < hb / 2 + 56) k = b;
                         }
                         if (k < 0) break;
+                        // passe 11 (jury 10, n° 63 : « Keven » et « Oxyey » empilés à 720p, la voiture cachée) : d'abord DE CÔTÉ, du
+                        // côté de sa voiture, à hauteur égale, si la place est libre et que la plaque reste au-dessus de sa voiture
+                        // (décalage d'au plus sa largeur) ; sinon elle monte comme avant
+                        if (essai == 0)
+                        {
+                            float wk = LargeurNom(posNoms[k].i), sens = x >= posNoms[k].x ? 1 : -1;
+                            float xs = posNoms[k].x + sens * ((wa + wk) / 2 + 8);
+                            if (Mathf.Abs(xs - x) <= wa && xs - wa / 2 >= 4 && xs + wa / 2 <= r.width - 4)
+                            {
+                                bool libre = true;
+                                for (int b = 0; b < a && libre; b++)
+                                {
+                                    if (posNoms[b].y < -9000) continue;
+                                    float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
+                                    if (Mathf.Abs(posNoms[b].x - xs) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (ha + hb) / 2 + 3) libre = false;
+                                }
+                                if (libre) { x = xs; y = posNoms[k].y; break; }
+                            }
+                        }
                         y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
                         if (y0 - y > 2 * ha + 8) { trop = true; break; }
                     }
@@ -1370,12 +1389,13 @@ namespace Kickdrive.Ecrans
         static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0)
         {
             Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
-            Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
-            // passe 7 : le tableau des joueurs juste sous les chiffres, entièrement visible sans défiler ; les raisons ensuite
-            Stats(cote, g, d);
-            var pq = El(cote, "col", "md-pq"); pq.style.marginTop = 16;
+            // passe 11 (jury 10, n° 38) : « Pourquoi vous avez perdu » restait sous le pli sur les trois captures : la cause en tête
+            // du panneau, puis les chiffres et le tableau des joueurs
+            var pq = El(cote, "col", "md-pq", "ec-pq-haut");
             L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
             BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
+            Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
+            Stats(cote, g, d);
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
         }

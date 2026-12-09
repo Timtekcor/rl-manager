@@ -512,3 +512,16 @@
 .ec-sk-vi.ec-sk-vi-3d { background-color: #161a22; border-width: 1px; border-color: var(--line); }
 .sk-ap .sk-v.ec-sk-v3d { height: 190px; padding: 0; margin: 4px 0 8px 0; background-color: #161a22; border-width: 1px; border-color: var(--line); }
 .ec-sk-ac > .ec-sk-pq { margin: 0 0 10px 0; }
+
+/* ---------- passe 11 (jury 10, n° 5 et 20) : « Pas encore observé par vos recruteurs » passe à la ligne au lieu de déborder ---------- */
+.cx-riv .ec-est { flex-shrink: 1; }
+.cx-riv .ec-est-t { white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 35) : actions décisives, colonne heure fixe et 12 px avant l'action ---------- */
+.ec-hdm-act { width: 310px; }
+.ec-hdm-act-q { width: 104px; margin: 0 12px 0 0; white-space: nowrap; -unity-text-align: middle-left; }
+
+/* ---------- passe 11 (jury 10, n° 37-39) : fin de manche, marges de 40 px, carte HDM calée sur le cadre, cause en tête ---------- */
+.md.md-post { padding-left: 48px; padding-right: 48px; }
+.md-post .tv-hdm.ec-hdm { left: 0; bottom: 0; border-radius: 0 12px 0 8px; }
+.md-pq.ec-pq-haut { margin: 8px 0 8px 0; }
