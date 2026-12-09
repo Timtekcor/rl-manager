@@ -183,7 +183,6 @@ namespace Kickdrive.Coeur.Carriere
                         if (star != null && Ovr(star) > Ovr(weak) + 5 && t.Budget > fee)
                         {
                             t.Budget -= fee; o.Budget += fee; Release(weak); Sign(star, t, Ask(star), S.Season + H.Ri(1, 2));
-                            PresseTransfert(star.Id, o.Id, t.Id, fee);
                             NewsMonde($"Transfert : {star.Nom} rejoint {t.Name}", $"{o.Name} cède son joueur pour {Eur(fee)}.");
                         }
                     }

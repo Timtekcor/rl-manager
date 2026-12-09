@@ -396,6 +396,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "vest") is JsonObjet ve) S.Vest = LireVest(ve);
             if (Obj(o, "merc") is JsonObjet me) S.Merc = EtatMercato.DepuisJson(me);
             if (Obj(o, "presse") is JsonObjet pr) S.Presse = EtatPresse.DepuisJson(pr);
+            Carriere.RumeursPresseVersMercato(S);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
             return S;

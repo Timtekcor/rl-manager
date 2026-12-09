@@ -13,7 +13,7 @@ namespace Kickdrive.Coeur.Carriere
          journaliste inventé, 3 tons de réponse (confiant, prudent, piquant) aux effets différents selon le caractère (P11).
        - Fil « Flux » (réseau inventé) : posts de fans, de joueurs, de journalistes, de casters, avec j'aime et partages inventés.
          C'est un flux à consulter : seules les conférences et quelques articles « à la une » arrivent dans la boîte.
-       - Rumeurs (API pour le mercato P13), articles générés par modèles, rivalités entre clubs, humeur et attentes des fans.
+       - Rumeurs : celles du mercato P13 (seule source), publiées sur Flux par PresseMercato.cs ; articles générés par modèles, rivalités entre clubs, humeur et attentes des fans.
        - Hasard : un générateur dérivé (EtatPresse.Graine, semaine, sujet), jamais H : les tirages du monde ne bougent pas.
        - Tout est borné : FIL_MAX posts, ARTICLES_MAX articles, RUMEURS_MAX rumeurs, CONFS_MAX conférences dans la sauvegarde.
        Textes : un post ou un article garde sa clé de modèle et ses valeurs ; l'écran l'affiche dans la langue choisie avec
@@ -40,7 +40,8 @@ namespace Kickdrive.Coeur.Carriere
         public Ordre<string> Vals = new Ordre<string>();
     }
 
-    /// <summary>Rumeur de mercato : Type interet, offre, depart, prolongation ; Etat active, confirmee, dementie, expiree.</summary>
+    /// <summary>Ancienne rumeur de P12, gardée pour relire les sauvegardes d'avant le lien presse–mercato : elle est versée dans
+    /// S.Merc.Rumeurs au chargement (Carriere.RumeursPresseVersMercato) et la liste EtatPresse.Rumeurs reste vide ensuite.</summary>
     public sealed class Rumeur
     {
         public string Id, Pid, Nom, Club, Vers, Type, Media, Etat = "active";
@@ -269,7 +270,7 @@ namespace Kickdrive.Coeur.Carriere
         {
             ["victoire.fan"] = 10, ["defaite.fan"] = 10, ["exploit.fan"] = 8, ["exploit.caster"] = 8, ["victoire.joueur"] = 8, ["defaite.joueur"] = 8, ["defaite.star"] = 8,
             ["titre.fan"] = 8, ["titre.joueur"] = 8, ["finale.fan"] = 8, ["monde.caster"] = 8, ["transfert.media"] = 8, ["trophee.media"] = 8, ["promesse.media"] = 8,
-            ["rumeur.interet"] = 8, ["rumeur.offre"] = 8, ["rumeur.depart"] = 8, ["rumeur.prolongation"] = 8, ["rivalite.fan"] = 8,
+            ["signature.media"] = 8, ["rumeur.interet"] = 8, ["rumeur.offre"] = 8, ["rumeur.depart"] = 8, ["rumeur.prolongation"] = 8, ["rivalite.fan"] = 8,
             ["conf.confiant"] = 8, ["conf.prudent"] = 8, ["conf.piquant"] = 8, ["conf.absent"] = 8, ["humeur.haut"] = 8, ["humeur.bas"] = 8,
             ["joueur.hype"] = 8, ["joueur.boude"] = 8, ["top10.caster"] = 8, ["jeune.fan"] = 8, ["adversaire.joueur"] = 8, ["article.media"] = 8,
         };
@@ -623,58 +624,51 @@ namespace Kickdrive.Coeur.Carriere
         }
 
         /* =================================================================================================================
-           Rumeurs (API du mercato P13)
+           Rumeurs : la source de vérité est le mercato P13 (S.Merc.Rumeurs, RumeurMercato). La presse les publie sur Flux par son
+           écoute du mercato (PresseMercato.cs) ; ces méthodes gardent l'API de P12 pour les écrans, les conférences et les tests.
            ================================================================================================================= */
-        public static readonly string[] TYPES_RUMEUR = { "interet", "offre", "depart", "prolongation" };
-        public const int RUMEUR_DUREE = 6;
+        /// <summary>Types qu'accepte PublierRumeur (ceux de RumeurMercato, sauf « super » qui n'est créée que par le mercato).</summary>
+        public static readonly string[] TYPES_RUMEUR = { "interet", "offre", "depart", "prolongation", "transfert", "star", "clause", "jeune" };
 
         /// <summary>Publie une rumeur sur un joueur (type de TYPES_RUMEUR ; vers = club intéressé, ou son club pour une prolongation).
-        /// Fiabilité : celle du média si −1. Une rumeur active identique (joueur, club, type) est rafraîchie au lieu d'être doublée.
-        /// Publie un post Flux du média. Rend null si le joueur n'existe pas.</summary>
-        public Rumeur PublierRumeur(string pid, string vers, string type = "interet", int fiabilite = -1, string media = null)
+        /// Elle entre dans le mercato (RumeurMercato) et la presse la publie sur Flux. Fiabilité : celle du média si −1.
+        /// Une rumeur active identique (joueur, club, type) est rafraîchie au lieu d'être doublée. Rend null si le joueur n'existe pas.</summary>
+        public RumeurMercato PublierRumeur(string pid, string vers, string type = "interet", int fiabilite = -1, string media = null)
         {
             var p = Pl(pid); if (p == null || !TYPES_RUMEUR.Contains(type)) return null;
-            var P = Presse();
-            var vieille = P.Rumeurs.FirstOrDefault(r => r.Etat == "active" && r.Pid == pid && r.Vers == vers && r.Type == type);
-            if (vieille != null) { vieille.S = S.Season; vieille.W = S.Week; return vieille; }
-            var h = Alea("rum", SemAbs, pid, vers ?? "", type, P.Nid);
+            var h = Alea("rum", SemAbs, pid, vers ?? "", type, Presse().Nid);
             media = media ?? MediaAuHasard(h);
             int f = fiabilite >= 0 ? (int)Clamp(fiabilite, 0, 100) : (int)Clamp(MediaFiab(media) + (h.Rnd() - .5) * 20, 5, 95);
-            var r = new Rumeur { Id = NouvelId("r"), S = S.Season, W = S.Week, Pid = pid, Nom = p.Nom, Club = p.Team, Vers = vers, Type = type, Media = media, Fiabilite = f };
-            P.Rumeurs.Insert(0, r);
-            if (P.Rumeurs.Count > RUMEURS_MAX) P.Rumeurs.RemoveRange(RUMEURS_MAX, P.Rumeurs.Count - RUMEURS_MAX);
-            string clubNom = Team(p.Team)?.Name ?? Langue.TxFr("coeur.presse.libre");
-            Post("rumeur." + type, h, DeMedia(media), "neu", p.Team == S.User ? 2 : 1, V(("j", p.Nom), ("c", clubNom), ("d", Team(vers)?.Name ?? clubNom), ("m", MediaNom(media))), p.Team);
-            // un ambitieux du club regarde ailleurs quand un plus grand club le veut
-            var u = U(); var t = Team(vers);
-            if (u != null && p.Team == S.User && (type == "interet" || type == "offre") && t != null && t.Rep > u.Rep && Personnalites.De(p).Ambition >= 14)
-                p.Mor = Clamp(p.Mor - 2, 5, 100);
-            return r;
+            return NouvelleRumeur(type, p, Team(vers), Team(p.Team), f, p.Team != null && p.Team == S.User, h, media);
         }
 
         /// <summary>Rumeurs sur un joueur, la plus récente en premier (actives seulement par défaut).</summary>
-        public List<Rumeur> RumeursSurJoueur(string pid, bool actives = true) =>
-            S.Presse == null ? new List<Rumeur>() : S.Presse.Rumeurs.Where(r => r.Pid == pid && (!actives || r.Etat == "active")).ToList();
+        public List<RumeurMercato> RumeursSurJoueur(string pid, bool actives = true) =>
+            S.Merc == null ? new List<RumeurMercato>() : S.Merc.Rumeurs.Where(r => r.Pid == pid && (!actives || r.Etat == "active")).Reverse().ToList();
 
-        /// <summary>Toutes les rumeurs actives, la plus récente en premier.</summary>
-        public List<Rumeur> RumeursActives() => S.Presse == null ? new List<Rumeur>() : S.Presse.Rumeurs.Where(r => r.Etat == "active").ToList();
+        /// <summary>Toutes les rumeurs actives, la plus récente en premier (comme RumeursMercato()).</summary>
+        public List<RumeurMercato> RumeursActives() => RumeursMercato();
 
         /// <summary>Clôt une rumeur : confirmée (le transfert ou la prolongation a eu lieu) ou démentie.</summary>
         public bool ResoudreRumeur(string id, bool confirmee)
         {
-            var r = S.Presse?.Rumeurs.FirstOrDefault(x => x.Id == id && x.Etat == "active"); if (r == null) return false;
+            var r = S.Merc?.Rumeurs.FirstOrDefault(x => x.Id == id && x.Etat == "active"); if (r == null) return false;
             r.Etat = confirmee ? "confirmee" : "dementie"; return true;
         }
 
-        /// <summary>Un transfert a eu lieu (ordinateur ou mercato P13) : post d'un média, rumeurs confirmées, rivalité si le club du joueur est concerné.</summary>
+        /// <summary>
+        /// Un transfert a eu lieu : post d'un média, rivalité si le club du joueur est concerné. Appelée une fois par ligne du journal
+        /// du mercato, par l'écoute de la presse (PresseMercato) : ne pas l'appeler à côté d'un mouvement journalisé (double post).
+        /// Montant nul (agent libre, pépite, échange) : post « signature » sans montant. Les rumeurs sont tranchées par le mercato.
+        /// </summary>
         public void PresseTransfert(string pid, string de, string vers, double montant)
         {
             if (S.User == null) return;
-            var p = Pl(pid); var P = Presse();
-            foreach (var r in P.Rumeurs.Where(x => x.Etat == "active" && x.Pid == pid)) r.Etat = r.Vers == vers ? "confirmee" : "dementie";
+            var p = Pl(pid);
             var h = Alea("transf", SemAbs, pid, vers ?? "");
-            Post("transfert.media", h, DeMedia(MediaAuHasard(h)), "neu", vers == S.User || de == S.User ? 2 : 1,
-                V(("j", p?.Nom ?? pid), ("c", Team(vers)?.Name ?? Langue.TxFr("coeur.presse.libre")), ("d", Team(de)?.Name ?? Langue.TxFr("coeur.presse.libre")), ("f", Eur(montant))), vers);
+            string libre = Langue.TxFr("coeur.presse.libre");
+            Post(montant > 0 ? "transfert.media" : "signature.media", h, DeMedia(MediaAuHasard(h)), "neu", vers == S.User || de == S.User ? 2 : 1,
+                V(("j", p?.Nom ?? pid), ("c", Team(vers)?.Name ?? libre), ("d", Team(de)?.Name ?? libre), ("f", montant > 0 ? Eur(montant) : null)), vers);
             if (de == S.User && vers != null) { Riv(vers).Transferts++; RivaliteMonte(vers, 10, h); }
             else if (vers == S.User && de != null) { Riv(de).Transferts++; RivaliteMonte(de, 8, h); }
         }

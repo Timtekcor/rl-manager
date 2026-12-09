@@ -83,10 +83,16 @@ namespace Kickdrive.Coeur.Carriere
         public AnnonceOfficielle Annonce;
     }
 
-    /// <summary>Rumeur du mercato. Type : transfert, star, clause, jeune, interet (un de vos joueurs). Etat : active, confirmee, dementie.</summary>
+    /// <summary>
+    /// Rumeur de transfert : la seule source de vérité (écran du mercato, fil Flux et conférences de presse P12 la lisent).
+    /// Type : transfert, star, clause, jeune, offre, super, interet (un club veut un de vos joueurs), depart (votre joueur veut partir,
+    /// une fois par saison), prolongation (Vers = votre club). Etat : active, confirmee, dementie.
+    /// </summary>
     public sealed class RumeurMercato
     {
         public string Id, Type, Pid, Joueur, Vers, De, Etat = "active", Cle;
+        /// <summary>Média qui l'a sortie (clé de Carriere.MEDIAS, choisie par la presse selon la fiabilité) ; null dans une vieille sauvegarde.</summary>
+        public string Media;
         public int S, W;
         /// <summary>Fiabilité de la source, 0 à 100 (texte p13.fiab.1 à 3 via FiabCle). Les rumeurs plausibles se réalisent souvent.</summary>
         public int Fiab;
@@ -185,6 +191,7 @@ namespace Kickdrive.Coeur.Carriere
             foreach (var r in e.Rumeurs)
             {
                 var j = new JsonObjet(); j["id"] = T(r.Id); j["type"] = T(r.Type); j["pid"] = T(r.Pid); j["j"] = T(r.Joueur); j["vers"] = T(r.Vers); j["de"] = T(r.De); j["etat"] = T(r.Etat); j["k"] = T(r.Cle);
+                if (r.Media != null) j["m"] = T(r.Media);
                 j["s"] = N(r.S); j["w"] = N(r.W); j["f"] = N(r.Fiab); j["club"] = JsonNoeud.De(r.Club); rm.Add(j);
             }
             o["rum"] = rm;
@@ -226,7 +233,7 @@ namespace Kickdrive.Coeur.Carriere
             foreach (var j in Tab(o, "rum"))
                 e.Rumeurs.Add(new RumeurMercato
                 {
-                    Id = Txt(j, "id"), Type = Txt(j, "type"), Pid = Txt(j, "pid"), Joueur = Txt(j, "j"), Vers = Txt(j, "vers"), De = Txt(j, "de"), Etat = Txt(j, "etat") ?? "active", Cle = Txt(j, "k"),
+                    Id = Txt(j, "id"), Type = Txt(j, "type"), Pid = Txt(j, "pid"), Joueur = Txt(j, "j"), Vers = Txt(j, "vers"), De = Txt(j, "de"), Etat = Txt(j, "etat") ?? "active", Cle = Txt(j, "k"), Media = Txt(j, "m"),
                     S = Ent(j, "s"), W = Ent(j, "w"), Fiab = Ent(j, "f"), Club = Vrai(j, "club"),
                 });
             foreach (var j in Tab(o, "jour"))
@@ -637,6 +644,7 @@ namespace Kickdrive.Coeur.Carriere
             bool majeur = club || Ovr(p) >= MAJEUR_NOTE || fee >= MAJEUR_FEE;
             var l = new LigneJournal { S = S.Season, W = Math.Min(S.Week, CAL.Length - 1), Pid = p.Id, Joueur = p.Nom, De = de, Vers = vers, Type = type, Fee = fee, Sal = sal, Dur = dur, Majeur = majeur, Derniere = derniere };
             M_.Journal.Add(l); if (M_.Journal.Count > EtatMercato.MAX_JOURNAL) M_.Journal.RemoveAt(0);
+            TrancherRumeurs(p.Id, de, vers, type);
             AnnonceOfficielle a = null;
             if (majeur)
             {
@@ -894,7 +902,7 @@ namespace Kickdrive.Coeur.Carriere
                 bool pousse = VeutPartir(p.Id) || (Agents.PousseAuDepart(ag, p, u) && h.Rnd() < .35);
                 if (!pousse) continue;
                 if (S.Inbox.Any(m => m.Act != null && m.Act.Type == "offer" && m.Act.Done != true && m.Act.Pid == p.Id)) continue;
-                var rum = Merc().Rumeurs.FirstOrDefault(r => r.Etat == "active" && r.Club && r.Pid == p.Id);
+                var rum = Merc().Rumeurs.FirstOrDefault(r => r.Etat == "active" && r.Club && r.Pid == p.Id && r.Vers != S.User);
                 var b = rum != null ? Team(rum.Vers) : null;
                 if (b == null || b.Budget < v * .8)
                     b = S.Teams.Valeurs().Where(t => t.Id != S.User && t.Rep >= u.Rep - 5 && t.Budget >= v * .8)
@@ -940,7 +948,9 @@ namespace Kickdrive.Coeur.Carriere
             foreach (var r in M_.Rumeurs.Where(x => x.Etat == "active"))
             {
                 var p = Pl(r.Pid);
-                r.Etat = p != null && p.Team == r.Vers ? "confirmee" : "dementie";
+                // une prolongation se confirme à la signature (Enregistrer) ; un départ, dès que le joueur a quitté le club
+                r.Etat = r.Type == "prolongation" ? "dementie" : r.Type == "depart" ? (p != null && p.Team != r.De ? "confirmee" : "dementie")
+                    : p != null && p.Team == r.Vers ? "confirmee" : "dementie";
             }
             int tot = M_.Journal.Count(l => Fen(l) == Fenetre && l.Type != "libre" && l.Type != "prolong");
             int der = M_.Journal.Count(l => Fen(l) == Fenetre && l.Derniere && l.Type != "prolong");
@@ -951,15 +961,31 @@ namespace Kickdrive.Coeur.Carriere
 
         /* =========================================== rumeurs =========================================== */
 
-        RumeurMercato NouvelleRumeur(string type, Joueur p, Equipe vers, Equipe de, int fiab, bool club, Hasard h)
+        /// <summary>
+        /// Crée une rumeur et la passe aux écouteurs (la presse la publie sur Flux). Une rumeur active identique (joueur, club, type)
+        /// est rafraîchie au lieu d'être doublée, sans nouvel écho. Media : imposé (sinon la presse le choisit selon la fiabilité).
+        /// </summary>
+        RumeurMercato NouvelleRumeur(string type, Joueur p, Equipe vers, Equipe de, int fiab, bool club, Hasard h, string media = null)
         {
             var M_ = Merc();
+            var vieille = M_.Rumeurs.FirstOrDefault(x => x.Etat == "active" && x.Pid == p.Id && x.Vers == vers?.Id && x.Type == type);
+            if (vieille != null) { vieille.S = S.Season; vieille.W = Math.Min(S.Week, CAL.Length - 1); return vieille; }
             int v = 1 + (int)Math.Floor(h.Rnd() * 3);
-            var r = new RumeurMercato { Id = "r" + M_.Nid++, Type = type, Pid = p.Id, Joueur = p.Nom, Vers = vers?.Id, De = de?.Id ?? p.Team, S = S.Season, W = Math.Min(S.Week, CAL.Length - 1), Fiab = fiab, Club = club, Cle = $"p13.rum.{type}.{v}" };
+            var r = new RumeurMercato { Id = "r" + M_.Nid++, Type = type, Pid = p.Id, Joueur = p.Nom, Vers = vers?.Id, De = de?.Id ?? p.Team, S = S.Season, W = Math.Min(S.Week, CAL.Length - 1), Fiab = fiab, Club = club, Cle = $"p13.rum.{type}.{v}", Media = media };
             if (type == "super") r.Etat = "confirmee";
             M_.Rumeurs.Add(r); if (M_.Rumeurs.Count > EtatMercato.MAX_RUMEURS) M_.Rumeurs.RemoveAt(0);
             foreach (var e in EcouteursMercato) e.Rumeur(r);
             return r;
+        }
+
+        /// <summary>Un mouvement a eu lieu (Enregistrer) : les rumeurs actives sur ce joueur sont confirmées ou démenties.</summary>
+        void TrancherRumeurs(string pid, string de, string vers, string type)
+        {
+            foreach (var r in Merc().Rumeurs.Where(x => x.Etat == "active" && x.Pid == pid))
+            {
+                if (type == "prolong") r.Etat = r.Type == "prolongation" ? "confirmee" : "dementie";
+                else r.Etat = r.Type == "depart" ? (de == r.De && vers != r.De ? "confirmee" : "dementie") : r.Vers == vers ? "confirmee" : "dementie";
+            }
         }
 
         /// <summary>3 à 6 rumeurs par semaine de mercato (et la semaine d'avant) : 65 % plausibles (fiabilité 55–90), le reste de l'intox (15–60).</summary>
@@ -991,11 +1017,13 @@ namespace Kickdrive.Coeur.Carriere
             if (u == null || S.Fired || u.Roster.Count == 0) return;
             var cible = u.Roster.Select(Pl).Where(q => q != null).OrderByDescending(q => VeutPartir(q.Id) ? 1 : 0).ThenByDescending(Value).First();
             if (!VeutPartir(cible.Id) && h.Rnd() >= .35) return;
-            if (Merc().Rumeurs.Any(r => r.Etat == "active" && r.Club && r.Pid == cible.Id)) return;
+            if (Merc().Rumeurs.Any(r => r.Etat == "active" && r.Club && r.Pid == cible.Id && r.Vers != S.User)) return;
             var b = S.Teams.Valeurs().Where(t => t.Id != S.User && t.Rep >= u.Rep - 5 && t.Budget >= Value(cible) * .8).OrderByDescending(t => t.Rep).ThenBy(t => t.Id, StringComparer.Ordinal).Take(5).ToList();
             if (b.Count == 0) return;
             var club = b[(int)Math.Floor(h.Rnd() * b.Count)];
-            NouvelleRumeur("interet", cible, club, u, VeutPartir(cible.Id) ? 80 : 50, true, h);
+            // celui qui veut partir (P11) : la presse sort l'histoire du départ, une seule fois par saison ; ensuite, ce sont des clubs intéressés
+            bool depart = VeutPartir(cible.Id) && !Merc().Rumeurs.Any(r => r.Type == "depart" && r.Pid == cible.Id && r.S == S.Season);
+            NouvelleRumeur(depart ? "depart" : "interet", cible, club, u, VeutPartir(cible.Id) ? 80 : 50, true, h);
             NewsAdd(Langue.TxFr("coeur.p13.rumeur.t", ("c", club.Name), ("j", cible.Nom)), Langue.TxFr("coeur.p13.rumeur.1", ("c", club.Name), ("j", cible.Nom)));
         }
 
