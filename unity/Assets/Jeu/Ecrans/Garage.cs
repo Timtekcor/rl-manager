@@ -454,7 +454,9 @@ namespace Kickdrive.Ecrans
                 {
                     if (Attr.Groupes[k] != g) continue;
                     var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) e.AddToClassList("eb-attr-k");
-                    if (cles.Contains(k)) { var pt = L(e, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle", "eb-attr-pt"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
+                    // jury 9 : les barres des lignes CLÉ commençaient 40 px plus loin : la pastille vit dans une colonne fixe, vide ailleurs
+                    var slot = El(e, "ligne", "eb-attr-slot");
+                    if (cles.Contains(k)) { var pt = L(slot, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     L(e, NOMS_ATTR[k], "attr-n");
                     e.Add(new Barre(sel.A[k] * 5, Dessin.Club));
                     var v = L(e, Math.Round(sel.A[k]).ToString(), "kv-n"); v.style.color = Vc(sel.A[k]);
@@ -508,16 +510,21 @@ namespace Kickdrive.Ecrans
             var l = El(c, "ligne"); l.style.marginTop = 10; l.style.flexWrap = Wrap.Wrap;
             // jury 8 : une barre par paire (la carte était à moitié vide) et un conseil exact : la synergie compte les rôles différents
             // du trio (MoteurMatch.TrioSyn : trois rôles +12, deux +4, un seul −10), on dit donc quels rôles sont en double
-            l.style.flexDirection = FlexDirection.Column;
-            foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
+            // jury 9 : la colonne était centrée (align-items de .ligne) : les paires faisaient la largeur de leur texte, sans barre,
+            // au milieu de 360 px de vide. Colonne étirée, portraits de la paire, et la décomposition du total sous les paires.
+            l.style.flexDirection = FlexDirection.Column; l.style.alignItems = Align.Stretch;
+            var d = Eb.Synergie(C, u);
+            var parId = st.GroupBy(p => p.Nom).ToDictionary(g => g.Key, g => g.First());
+            foreach (var (a, b, ch) in d.Paires)
             {
-                if (a >= st.Count || b >= st.Count) continue;
-                double ch = st[a].Chem.TryGetValue(st[b].Id, out var x) ? x : 15;
                 var pl = El(l, "ligne", "eb-syn-p");
-                Composants.Ellipse(L(pl, st[a].Nom + " – " + st[b].Nom, "t-legende", "t-fort", "eb-syn-n"));
+                var pp = El(pl, "ligne", "eb-syn-pp");
+                foreach (var nm in new[] { a, b }) if (parId.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
+                Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
                 var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
-                L(pl, Composants.Tab(Math.Round(ch).ToString()), "t-num", "eb-syn-v");
+                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
             }
+            var fz = Eb.SynergieFormule(c, d); if (fz != null) fz.style.marginTop = 10;
             var roles = st.Select(p => u.RoleDe(p.Id) ?? p.Role).ToList();
             var dbl = roles.GroupBy(x => x).Where(g => g.Count() > 1).ToList();
             var cs = El(c, "ligne", "eb-syn-cons");

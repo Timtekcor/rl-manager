@@ -416,3 +416,64 @@
 .eb-mc-rep > .mc-apres { margin-top: 12px; white-space: normal; }
 /* Staff · marché : panneau détail plus large (le contexte « ▲ +13 face au poste vide » tient sur une ligne) */
 .eb-sx-marche > .rx-d { width: 500px; }
+
+/* =====================================================================================================================
+   Passe 10 · finition (jury 9).
+   ===================================================================================================================== */
+
+/* Staff · marché : le panneau détail prend la hauteur du tableau, défile entre l'en-tête et un pied fixe (« Embaucher » toujours
+   visible), deux KPI seulement ; « Nouveau poste » à la place d'un écart contre un poste vacant ; régions suivies des recruteurs */
+.eb-sx-marche { align-items: stretch; }
+.eb-sx-marche > .rx-d { min-height: 560px; }
+.eb-sx-marche > .rx-d > .eb-sx-ap { flex-grow: 1; padding-bottom: 16px; }
+.eb-sx-apsv { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-sx-apsv .eb-sx-kpis { margin-top: 14px; }
+.eb-sx-apsv .eb-sx-kpis > .ds-kpi { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.eb-sx-apsv .ds-kpi-note { white-space: normal; }
+.eb-sx-pied { flex-shrink: 0; align-items: center; margin-top: 8px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+.eb-sx-pied-t { margin-left: 12px; color: var(--mute); white-space: nowrap; }
+.eb-sx-nouveau { color: var(--bleu-t); white-space: nowrap; -unity-text-align: middle-right; }
+.eb-sx-age { margin: 6px 0 4px 0; }
+.eb-sx-regs { flex-wrap: wrap; margin-top: 10px; }
+.eb-sx-regs > .tag { margin: 0 6px 6px 0; font-size: var(--t-legende); letter-spacing: 0; padding: 2px 8px; }
+.tag.eb-sx-reg-on { background-color: rgba(47, 128, 255, 0.20); border-color: var(--blue); color: var(--ink); }
+.tag.eb-sx-reg-off { background-color: var(--s2); color: var(--mute); }
+
+/* Académie : l'écran se replie à gauche du tiroir (la ScrollView elle-même, plus son conteneur interne), voile léger */
+.eb-ac.eb-ac-tiroir > .ecran { margin-right: 656px; }
+.fen-voile.eb-tiroir.eb-voile-leger { background-color: rgba(8, 11, 17, 0.38); }
+.eb-ac-sur { color: var(--mute); letter-spacing: 1px; }
+.eb-ac-fiche .eb-ac-attr-n { font-size: var(--t-legende); }
+
+/* Tactique et Garage : ententes par paire, décomposition de la synergie, alerte de rôles en double */
+.eb-syn-sur { color: var(--mute); margin-bottom: 4px; }
+.eb-syn-formule { margin-top: 8px; color: var(--mute); }
+.eb-alerte-roles { align-items: flex-start; padding: 8px 10px; border-radius: 4px; background-color: rgba(255, 197, 61, 0.10); border-left-width: 2px; border-color: var(--warn); }
+.eb-alerte-i { width: 20px; height: 20px; border-radius: 10px; background-color: var(--warn); color: #10131a; -unity-text-align: middle-center; margin-right: 8px; flex-shrink: 0;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-legende); padding: 0; }
+.eb-alerte-t { color: var(--ink); }
+.seg.eb-seg-32 > .seg-b.eb-seg-seul { flex-grow: 0; flex-basis: 47%; }
+.eb-syn-p { align-self: stretch; min-height: 36px; }
+.eb-syn-pp { width: 64px; flex-shrink: 0; }
+.eb-syn-po { margin-right: -8px; border-width: 2px; border-color: var(--s2); border-radius: 14px; }
+.eb-syn-n { width: 180px; }
+
+/* Garage · cartes : la pastille CLÉ dans une colonne fixe, les barres de toutes les lignes partent du même x */
+.eb-attr-slot { width: 44px; flex-shrink: 0; }
+.eb-attr > .eb-attr-pt { margin-right: 0; }
+
+/* Recrutement : personne d'observé (colonne masquée, explication), colonnes réparties */
+.eb-rx-obs { align-items: center; margin: 0 0 8px 0; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 2px; border-color: var(--blue); }
+.eb-rx-obs-t { flex-grow: 1; color: var(--ink); margin-left: 10px; }
+.lien.eb-rx-obs-l { margin-left: 12px; }
+.eb-rx-k0 { color: var(--mute); white-space: nowrap; }
+
+/* Négociation : pied d'actions fixe sous la colonne droite, fil de discussion à la hauteur de ses messages */
+.eb-mc-pied { flex-shrink: 0; padding-top: 10px; border-top-width: 1px; border-color: var(--line); margin-top: 6px; }
+.eb-mc-pied-a { margin-top: 0; }
+.eb-mc-pied-a > .go { white-space: nowrap; margin-bottom: 8px; }
+.eb-mc-pied-l { align-items: center; }
+.eb-mc-pied-l { margin: 0 -4px; }
+.eb-mc-pied-l > .btn { flex-grow: 1; flex-basis: 0; white-space: nowrap; margin: 0 4px; }
+.mc-actions-l.eb-mc-pied-a { align-items: center; }
+.mc-dial { flex-grow: 0; flex-shrink: 1; flex-basis: auto; max-height: 300px; min-height: 96px; }

@@ -29,6 +29,17 @@ namespace Kickdrive.Ecrans
         /// Jury 8 : UNE seule note par membre du staff, celle qui compte à son poste : la compétence, ou le jugement pour un recruteur.
         /// C'est elle que montrent la carte d'un poste vacant (« meilleur libre »), la colonne Note du marché, son tri et l'écart.
         /// </summary>
+        /// <summary>
+        /// Jury 9 : l'écart d'un candidat à un poste vacant se calculait contre un 4/20 invisible : un poste vacant (ou un recruteur
+        /// quand vous n'en avez aucun) affiche « Nouveau poste » à la place d'un écart.
+        /// </summary>
+        static bool PosteVacant(Carriere C, Staff s)
+        {
+            var u = C.U();
+            if (s.Role != "scout") return C.StaffOf(s.Role) == null;
+            return !u.Staff.Scouts.Any(id => C.S.Staff.Ou(id) != null);
+        }
+
         static int NotePoste(Staff s) => s == null ? 0 : s.Role == "scout" ? s.Judge : s.Skill;
 
         static readonly string[] POSTES = { "coach", "assistant", "analyst", "psy" };
@@ -97,7 +108,7 @@ namespace Kickdrive.Ecrans
             bool jug = Filtre == "scout";
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 0), new Eb.Colonne(ColNote(), 130, "skill", true) };
             if (jug) cols.Add(new Eb.Colonne(T("stf.competence"), 130, "comp", true));
-            cols.Add(new Eb.Colonne(T("u.eb.stf.gain"), 100, "gain", true)); cols.Add(new Eb.Colonne(T("gar.salaire"), 100, "sal", true)); cols.Add(new Eb.Colonne(T("trn.c.age"), 64, "age", true));
+            cols.Add(new Eb.Colonne(T("u.eb.stf.gain"), 124, "gain", true)); cols.Add(new Eb.Colonne(T("gar.salaire"), 100, "sal", true)); cols.Add(new Eb.Colonne(T("trn.c.age"), 64, "age", true));
             if (Tri == "jug") Tri = "skill";
             Eb.EnTete(t, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "sal" && k != "age"; } j.Afficher(new Encadrement(), false); });
             var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -135,9 +146,10 @@ namespace Kickdrive.Ecrans
                 var jc = Eb.Cellule(l, 130, true);
                 L(jc, Composants.Tab(s.Skill.ToString()), "t-num", "eb-sk").style.color = Vc(s.Skill); L(jc, "/20", "t-legende").style.marginLeft = 2;
             }
-            var gc = Eb.Cellule(l, 100, true);
+            var gc = Eb.Cellule(l, 124, true);
             double gn = Gain(C, s);
-            Composants.Delta(gc, gn, (gn > 0 ? "+" : gn < 0 ? "−" : "±") + Math.Abs(gn), true).tooltip = s.Role == "scout" ? T("u.eb.stf.gain.rec2") : T("u.eb.stf.gain.d");
+            if (PosteVacant(C, s)) { var nv = L(gc, T("u.eb.stf.nouveau"), "t-legende", "eb-sx-nouveau"); nv.tooltip = T("u.eb.stf.nouveau.d"); }
+            else Composants.Delta(gc, gn, (gn > 0 ? "+" : gn < 0 ? "−" : "±") + Math.Abs(gn), true).tooltip = s.Role == "scout" ? T("u.eb.stf.gain.rec2") : T("u.eb.stf.gain.d");
             Eb.Montant(Eb.Cellule(l, 100, true), s.Sal);
             L(Eb.Cellule(l, 64, true), Composants.Tab(s.Age.ToString()), "t-num");
         }
@@ -155,7 +167,7 @@ namespace Kickdrive.Ecrans
                 .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
             if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 0), new Eb.Colonne(T("u.eb.stf.note"), 130, null, true),
-                new Eb.Colonne(T("u.eb.stf.gain"), 100, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true) };
+                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true) };
             Eb.EnTete(c, cols, null, false, null);
             foreach (var s in top)
             {
@@ -171,6 +183,15 @@ namespace Kickdrive.Ecrans
             int n = u.Staff.Scouts.Count;
             L(c, T("u.eb.stf.rec.t2", ("n", n)).ToUpperInvariant(), "t-surtitre");
             L(c, T("u.eb.stf.rec.d"), "t-legende", "eb-sx-bilan-d");
+            // jury 9 : carte à moitié vide : la couverture des régions (un recruteur par région suivie, les autres sans regard)
+            var regs = El(c, "ligne", "eb-sx-regs");
+            var suivies = u.Staff.Scouts.Select(id => C.S.Staff.Ou(id)).Where(x => x != null).GroupBy(x => x.Reg).ToDictionary(g => g.Key ?? "", g => g.Max(x => x.Judge));
+            foreach (var rg in Carriere.REG)
+            {
+                bool on = suivies.TryGetValue(rg.Cle, out var jg);
+                var pr = L(regs, on ? rg.Cle + " · " + jg + "/20" : rg.Cle, "tag", on ? "eb-sx-reg-on" : "eb-sx-reg-off");
+                pr.tooltip = on ? T("u.eb.stf.reg.on", ("r", LotC.Region(rg.Cle)), ("n", jg)) : T("u.eb.stf.reg.off", ("r", LotC.Region(rg.Cle)));
+            }
             double masse = 0;
             foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
             foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
@@ -197,7 +218,7 @@ namespace Kickdrive.Ecrans
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "t-surtitre", "eb-sx-role");
             Composants.Ellipse(L(n, s != null ? s.Name : T("stf.vacant"), "gras", "sx-nom"));
-            L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + T("stf.imp." + r) : T("stf.imp." + r), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + Eb.ImpStaff(r) : Eb.ImpStaff(r), "t-legende").style.whiteSpace = WhiteSpace.Normal;
             var bas = El(c, "ligne", "eb-sx-bas"); bas.style.marginTop = 10;
             if (s != null)
             {
@@ -221,61 +242,81 @@ namespace Kickdrive.Ecrans
 
         static void Apercu(VisualElement d, Carriere C, Equipe u, Staff sel)
         {
-            var c = El(d, "carte", "rx-ap");
+            var c = El(d, "carte", "rx-ap", "eb-sx-ap");
             if (sel == null) { c.AddToClassList("vide"); Composants.EtatVide(c, "staff", T("stf.personne")); return; }
             var now = sel.Role != "scout" ? C.StaffOf(sel.Role) : null;
+            bool vacant = PosteVacant(C, sel);
             c.Add(new FondBandeau(Medaillon.N0, "#121925", 0f)); // jury 8 : plus de rayures sur le nom (aucune barre oblique : x0 = 0)
             var h = El(c, "ligne", "rx-h");
             h.Add(new Portrait(sel.Name, Medaillon.N0, Medaillon.N1, 84, sel.Id));
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexGrow = 1; hn.style.flexShrink = 1;
             L(hn, RoleNom(sel.Role).ToUpperInvariant(), "t-surtitre", "eb-sx-role");
             Composants.Ellipse(L(hn, sel.Name, "titre-2"));
-            L(hn, T("gar.ans", ("n", sel.Age)) + " · " + T("stf.imp." + sel.Role), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-            // jury 5 : « Poste vacant / Poste actuel » ne voulait rien dire en KPI : la comparaison chiffrée avec le titulaire du poste
-            var kp = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
+            L(hn, T("gar.ans", ("n", sel.Age)) + " · " + Eb.ImpStaff(sel.Role), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            // jury 9 : le panneau défile entre l'en-tête et un pied fixe : « Embaucher » est toujours visible (il était coupé en bas)
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("eb-sx-apsv"); c.Add(sv);
+            // jury 9 : trois KPI dans 500 px coupaient « COMPÉTEN… » et cassaient « recruteur / s » : deux KPI seulement (la note du
+            // poste et le salaire) ; la compétence d'un recruteur passe dans la comparaison, le nombre de recruteurs dans la phrase du bas
+            var kp = El(sv, "ligne", "eb-kpis", "eb-sx-kpis");
             if (sel.Role == "scout")
+                Composants.Kpi(kp, sel.Judge.ToString(), T("stf.jugement"), unite: "/20", note: T("u.eb.stf.jug.court"));
+            else if (now != null)
             {
-                Composants.Kpi(kp, sel.Judge.ToString(), T("stf.jugement"), unite: "/20", note: T("u.eb.stf.jug.d"));
-                Composants.Kpi(kp, sel.Skill.ToString(), T("stf.competence"), unite: "/20", note: T("rec.nrec", ("n", u.Staff.Scouts.Count)));
-            }
-            else
-            {
-                int ref0 = now?.Skill ?? 4; int dg = sel.Skill - ref0;
+                int dg = sel.Skill - now.Skill;
                 Composants.Kpi(kp, sel.Skill.ToString(), T("stf.competence"), unite: "/20", delta: dg,
-                    deltaTexte: (dg > 0 ? "+" : dg < 0 ? "−" : "") + Math.Abs(dg) + " " + (now != null ? T("u.eb.stf.vs", ("j", now.Name)) : T("u.eb.stf.vsvide")));
+                    deltaTexte: (dg > 0 ? "+" : dg < 0 ? "−" : "") + Math.Abs(dg) + " " + T("u.eb.stf.vs", ("j", now.Name)));
             }
-            var (sv, su) = Eb.Unite(Carriere.Keur(sel.Sal));
+            else Composants.Kpi(kp, sel.Skill.ToString(), T("stf.competence"), unite: "/20", note: T("u.eb.stf.nouveau"));
+            var (svv, su) = Eb.Unite(Carriere.Keur(sel.Sal));
             double ds = sel.Sal - (now?.Sal ?? 0);
-            Composants.Kpi(kp, sv, T("u.eb.stf.salmois"), unite: su, delta: now != null ? ds : (double?)null, hausseBonne: false,
+            Composants.Kpi(kp, svv, T("u.eb.stf.salmois"), unite: su, delta: now != null ? ds : (double?)null, hausseBonne: false,
                 deltaTexte: now != null ? (ds > 0 ? "+" : ds < 0 ? "−" : "") + Carriere.Keur(Math.Abs(ds)) + " " + T("u.eb.stf.vs", ("j", now.Name)) : null,
                 note: now == null ? T("u.eb.stf.licenc2", ("c", Carriere.Keur(sel.Sal))) : null).tooltip = Carriere.Eur(sel.Sal);
             string info; string cls = null;
             if (sel.Role != "scout") info = now != null ? T("stf.remplacerait", ("j", now.Name), ("d", (sel.Skill >= now.Skill ? "+" : "") + (sel.Skill - now.Skill)), ("n", now.Name)) : T("stf.libre");
             else if (u.Staff.Scouts.Count >= 3) { info = T("stf.3rec"); cls = "bad"; }
-            else info = T("stf.nrec", ("n", u.Staff.Scouts.Count));
-            Profil(c, C, u, sel, now);
-            var li = L(c, info, "t-legende", "rx-txt"); li.style.marginTop = 12; if (cls != null) li.AddToClassList(cls);
+            else info = T("u.eb.stf.nrec", ("n", u.Staff.Scouts.Count));
+            Profil(sv, C, u, sel, now, vacant);
+            var li = L(sv, info, "t-legende", "rx-txt"); li.style.marginTop = 12; li.style.whiteSpace = WhiteSpace.Normal; if (cls != null) li.AddToClassList(cls);
+            var pied = El(c, "ligne", "eb-sx-pied");
             var sid = sel.Id;
-            var b = Eb.Fixe(B(c, T("stf.embaucher"), () => Embaucher(C, u, sid), "go")); b.style.marginTop = 14; b.style.alignSelf = Align.FlexStart;
+            var b = Eb.Fixe(B(pied, T("stf.embaucher"), () => Embaucher(C, u, sid), "go"));
             if (sel.Role == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
+            L(pied, Carriere.Keur(sel.Sal) + " " + T("u.eb.stf.parmois"), "t-legende", "eb-sx-pied-t");
         }
 
         /// <summary>
-        /// Jury 8 (panneau détail trop court) : le profil du candidat face au titulaire du poste (ou au poste vide, 4/20) en barres
-        /// miroir, puis son rang sur le marché à son poste et ce que coûtera un renvoi futur.
+        /// Jury 8 (panneau détail trop court) : le profil du candidat face au titulaire du poste en barres miroir, puis son rang sur le
+        /// marché à son poste et ce que coûtera un renvoi futur. Jury 9 : face à un poste vacant, plus de barres contre un 4/20 invisible :
+        /// « Nouveau poste » et le candidat seul ; l'âge en texte (une barre d'âge ne voulait rien dire).
         /// </summary>
-        static void Profil(VisualElement c, Carriere C, Equipe u, Staff sel, Staff now)
+        static void Profil(VisualElement c, Carriere C, Equipe u, Staff sel, Staff now, bool vacant)
         {
             var z = El(c, "col", "eb-sx-profil");
             Staff refS = now;
             if (sel.Role == "scout") foreach (var id in u.Staff.Scouts) { var x = C.S.Staff.Ou(id); if (x != null && (refS == null || x.Judge > refS.Judge)) refS = x; }
-            string nomRef = refS != null ? refS.Name : T("stf.vacant");
-            Composants.Section(z, T("u.eb.stf.profil", ("j", nomRef)));
             var cA = Composants.CouleurClub(u.Id);
-            Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS?.Skill ?? 4, sel.Skill + "/20", (refS?.Skill ?? 4) + "/20", true, cA);
-            if (sel.Role == "scout") Composants.BarreComparaison(z, T("stf.jugement"), sel.Judge, refS?.Judge ?? 4, sel.Judge + "/20", (refS?.Judge ?? 4) + "/20", true, cA);
-            Composants.BarreComparaison(z, T("u.eb.stf.salmois"), sel.Sal, refS?.Sal ?? 0, Carriere.Keur(sel.Sal), refS != null ? Carriere.Keur(refS.Sal) : "—", false, cA);
-            Composants.BarreComparaison(z, T("trn.c.age"), sel.Age, refS?.Age ?? 0, sel.Age.ToString(), refS != null ? refS.Age.ToString() : "—", false, cA);
+            if (refS != null && !vacant)
+            {
+                Composants.Section(z, T("u.eb.stf.profil", ("j", refS.Name)));
+                if (sel.Role == "scout") Composants.BarreComparaison(z, T("stf.jugement"), sel.Judge, refS.Judge, sel.Judge + "/20", refS.Judge + "/20", true, cA);
+                Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS.Skill, sel.Skill + "/20", refS.Skill + "/20", true, cA);
+                Composants.BarreComparaison(z, T("u.eb.stf.salmois"), sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cA);
+                var la = El(z, "ligne", "eb-sx-age");
+                L(la, T("trn.c.age"), "t-legende"); Sp(la);
+                L(la, T("u.eb.stf.ages", ("a", sel.Age), ("b", refS.Age), ("j", refS.Name)), "t-legende", "t-fort");
+            }
+            else
+            {
+                Composants.Section(z, T("u.eb.stf.nouveau"));
+                var ln0 = L(z, T(sel.Role == "scout" ? "u.eb.stf.nouveau.rec" : "u.eb.stf.nouveau.poste", ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende");
+                ln0.style.whiteSpace = WhiteSpace.Normal;
+                if (sel.Role == "scout")
+                {
+                    var lc = El(z, "ligne", "eb-sx-age"); L(lc, T("stf.competence"), "t-legende"); Sp(lc); L(lc, sel.Skill + "/20", "t-legende", "t-fort");
+                }
+            }
             var meme = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == sel.Role).ToList();
             int rang = 1 + meme.Count(x => NotePoste(x) > NotePoste(sel));
             var ln = El(z, "ligne", "eb-sx-rang-l");
