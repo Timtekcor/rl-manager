@@ -54,8 +54,12 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, pris.ToString(), T("u.com.k.empl"), unite: "/ " + places,
                 note: pris < places ? T(offres.Count > 0 ? "u.ec.com.libres.o" : "u.ec.com.libres", ("n", places - pris)) : T("u.ec.com.complet"));
             var hf = C.Club().Hist ?? new List<double>();
-            Composants.Kpi(kp, Math.Round(C.Attrait() * 100).ToString(), T("u.com.k.attrait"), unite: "%",
-                serie: hf.Count >= 2 ? hf.Skip(Math.Max(0, hf.Count - 8)).ToList() : null, note: T("u.com.k.attrait.d"));
+            // passe 9 (jury 8, n° 45) : « Attrait 97 % » se lisait comme une note sur 100, invraisemblable pour un club de réputation
+            // 20. C.Attrait() est un COEFFICIENT sur les offres des marques (0,7 à 1,4 ; 1 = un club de votre rang) : on affiche
+            // l'écart signé (−3 %), sa couleur, et l'échelle en infobulle
+            var ka = Composants.Kpi(kp, AttraitTexte(C.Attrait()), T("u.com.k.attrait"),
+                serie: hf.Count >= 2 ? hf.Skip(Math.Max(0, hf.Count - 8)).ToList() : null, note: T("u.ec.com.attrait.n"));
+            ka.tooltip = T("u.ec.com.attrait.d");
             double hu = C.HumeurFans();
             // passe 8 (jury 7, n° 55) : l'humeur en badge (Enthousiastes / Partagés / Mécontents) puis sa conséquence, sans « = » en tête
             var kh = Composants.Kpi(kp, Math.Round(hu).ToString(), T("u.com.k.humeur"), unite: "/ 100",
@@ -76,7 +80,15 @@ namespace Kickdrive.Ecrans
             var d = El(rx, "col", "lc-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
             if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
-            foreach (var o in offres) Offre(oc, C, o, Rafraichir);
+            // passe 9 (jury 8, n° 47) : « 3 propositions » annoncées, deux visibles et la deuxième coupée : la liste défile dans sa
+            // carte (fondu bas et barre fine automatiques, FonduDefilement), sa hauteur tient dans l'écran
+            VisualElement lo = oc;
+            if (offres.Count > 2)
+            {
+                var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                sv.AddToClassList("ec-com-offres"); oc.Add(sv); lo = sv;
+            }
+            foreach (var o in offres) Offre(lo, C, o, Rafraichir);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             var ag = LotC.Carte(d, T("u.com.agence"));
             L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
@@ -127,6 +139,13 @@ namespace Kickdrive.Ecrans
             return e;
         }
 
+        /// <summary>Passe 9 : l'attrait (coefficient des offres, 1 = club de votre rang) en écart signé : « −3 % », « +12 % », « ±0 % ».</summary>
+        static string AttraitTexte(double a)
+        {
+            int p = (int)Math.Round((a - 1) * 100);
+            return (p > 0 ? "+" : p < 0 ? "−" : "±") + Math.Abs(p) + " %";
+        }
+
         /// <summary>Attrait pour les marques : la courbe de la base de fans (une valeur par semaine) et ce qui le fait monter.</summary>
         static void Attrait(VisualElement col, Carriere C)
         {
@@ -134,7 +153,7 @@ namespace Kickdrive.Ecrans
             var c = LotC.Carte(col, T("u.com.attrait"));
             var l = El(c, "ligne", "com-attrait");
             var v = El(l, "col"); v.style.minWidth = 160;
-            L(v, Math.Round(C.Attrait() * 100) + " %", "chiffre");
+            L(v, AttraitTexte(C.Attrait()), "chiffre", C.Attrait() >= 1.005 ? "good" : C.Attrait() <= .995 ? "bad" : "chiffre").tooltip = T("u.ec.com.attrait.d");
             L(v, T("u.com.k.attrait"), "tiny");
             L(v, T("u.com.fans", ("n", Carriere.Milliers((long)Math.Round(e.Taille)))), "petit").style.marginTop = 8;
             var h = e.Hist ?? new List<double>();
@@ -184,7 +203,8 @@ namespace Kickdrive.Ecrans
             // jury 3 : « Exclusif » à côté du nom de la marque (toujours au même endroit), plus dans la ligne des montants où il passait à la ligne
             var nm = El(tx, "ligne"); L(nm, o.Marque, "gras");
             if (o.Excl) L(nm, T("u.com.exclusif"), "tag").style.marginLeft = 8;
-            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny", "lc-wrap");
+            var cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
+            L(tx, cat, "tiny", "ec-com-cat").tooltip = cat; // passe 9 : une ligne (le nom complet en infobulle), la carte perd 18 px
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
             var k = El(l, "ligne", "lc-sp-l");

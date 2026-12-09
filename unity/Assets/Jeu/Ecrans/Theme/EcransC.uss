@@ -412,3 +412,15 @@
 .ec-degrade-bas { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; }
 /* finances : axe des semaines sous la courbe */
 .ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
+/* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
+.ec-com-offres { max-height: 420px; flex-shrink: 0; }
+.ec-com-offres .lc-offre-sp { margin-right: 8px; }
+.lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
+.lc-offre-sp .lc-sp-l { margin-top: 6px; }
+.lc-offre-sp .lc-actions { margin-top: 8px; }
+.ec-com-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
+.com-empl .com-case-p { margin-bottom: 6px; }
+.com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
+.com-empl .com-case-n { margin-top: 4px; }
+.com-empl .lc-wrap, .com-empl .ec-com-ligue { white-space: normal; -unity-text-align: middle-center; }
