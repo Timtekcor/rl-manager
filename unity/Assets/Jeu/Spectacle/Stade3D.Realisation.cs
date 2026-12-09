@@ -37,6 +37,43 @@ namespace Kickdrive.Spectacle
             if (phase < 0) ledMat.SetColor("_EmissionColor", Color.white);
         }
 
+        /// <summary>
+        /// Préchauffage au lancement du jeu (saccade de 865 ms au début de l'entrée des équipes en qualité Haut) : construit le stade
+        /// et ses effets, puis le rend une fois hors écran sous plusieurs angles, effets allumés (voitures, flammes, étincelles, fumée,
+        /// faisceaux), dans une image au même anticrénelage que le match. Unity compile alors les shaders et leurs variantes (ombres,
+        /// SMAA, bloom) et crée les textures du rendu pendant le chargement, et plus à la première image du direct. Rien n'est visible.
+        /// </summary>
+        public void Prechauffer()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || (Pret && L != null)) return;
+            if (!Pret) Construire();
+            racine.SetActive(true);
+            bool camAvant = cam.enabled; cam.enabled = false;
+            int w0 = demW, h0 = demH;
+            Taille(480, 270);
+            if (Qualite.Niveau != Qualite.Bas) CreerEffets();
+            if (faisceaux != null) faisceaux.SetActive(true);
+            for (int i = 0; i < 6; i++) { voitures[i].gameObject.SetActive(true); flammes[i].gameObject.SetActive(true); voitures[i].localPosition = new Vector3(-30 + i * 12, 0, (i % 2) * 8 - 4); }
+            if (fumee != null) fumee.Emit(4);
+            var ep = new ParticleSystem.EmitParams { position = new Vector3(0, 2, 0), startSize = .5f, startLifetime = .5f, startColor = Color.white };
+            eclats.Emit(ep, 4);
+            // vue d'ensemble, plan d'équipe (voitures de près) et caméra de diffusion
+            var plans = new[] { (new Vector3(0, 46, -110), 46f), (new Vector3(-12, 3.4f, 6), 46f), (new Vector3(0, 44, -FZ - 64), 36f) };
+            foreach (var (pos, fov) in plans)
+            {
+                cam.transform.localPosition = pos; cam.fieldOfView = fov;
+                cam.transform.LookAt(transform.TransformPoint(Vector3.up * 2));
+                cam.Render();
+            }
+            for (int i = 0; i < 6; i++) { flammes[i].gameObject.SetActive(false); trainees[i].Clear(); }
+            eclats.Clear(true);
+            if (fumee != null) fumee.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (faisceaux != null) faisceaux.SetActive(false);
+            racine.SetActive(false);
+            cam.enabled = camAvant;
+            Taille(w0, h0);
+        }
+
         /// <summary>Faisceaux et fumée, construits au premier show lumière (jamais en qualité Bas).</summary>
         void CreerEffets()
         {

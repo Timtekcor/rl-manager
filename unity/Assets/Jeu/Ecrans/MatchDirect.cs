@@ -117,8 +117,11 @@ namespace Kickdrive.Ecrans
             var sc = etape == "live" && d.G != null ? ScoreAvantRejeu(d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
             scA = L(bug, sc[0].ToString(), "md-bs");
             var bc = El(bug, "col", "md-bc");
-            horloge = L(bc, etape == "post" ? T("u.md.fin") : "5:00", "md-clk");
-            horlogeS = L(bc, etape == "live" ? "" : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
+            // l'écran se reconstruit en pleine manche (moment clé, temps mort, changement de vue) : l'horloge reprend le temps de jeu,
+            // celui d'avant le but rejoué s'il y en a un (comme le score), et non 5:00
+            double tj = etape == "live" && d.G != null ? (Rejeu.Count > 0 ? Rejeu.Peek().T : d.G.T) : 0;
+            horloge = L(bc, etape == "post" ? T("u.md.fin") : tj > 300 ? "+" + Temps(tj - 300) : Temps(300 - tj), "md-clk");
+            horlogeS = L(bc, etape == "live" ? (d.G != null && d.G.Ot && tj > 300 ? T("u.md.prol") : "") : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
             scB = L(bug, sc[1].ToString(), "md-bs");
             L(bug, o.Short, "md-bt", "o");
             Elan(scene, u, o);
@@ -142,7 +145,7 @@ namespace Kickdrive.Ecrans
             lec.Demo += (_, __) => Sons.I?.Boum(.7f);
             tv = new DiffusionTV(scene, lec, d, etape);
             ctl = El(gauche, "ligne", "md-ctl");
-            var cs = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; cs.AddToClassList("carte"); cs.AddToClassList("md-cote"); corps.Add(cs);
+            var cs = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; cs.AddToClassList("carte"); cs.AddToClassList("md-cote"); corps.Add(cs);
             cote = cs;
 
             if (etape == "live" && d.G != null) Direct(d);
@@ -285,6 +288,14 @@ namespace Kickdrive.Ecrans
                 Ligne(e);
             }
             while (kd < dec.Count) LigneDecision(dec[kd++]);
+            // rien encore (entrée des équipes, avant l'engagement) : le duo de casters lance l'avant-match au lieu d'un fil vide
+            if (feed.childCount == 0)
+            {
+                var at = El(feed, "ligne-haut", "md-fl", "md-attente");
+                L(at, "", "md-tm");
+                L(at, Typo(T(d.Games.Count == 0 ? "u.md.attente" : "u.md.attente.n", ("c", DiffusionTV.Nom(false)), ("a", DiffusionTV.Nom(true)),
+                    ("u", d.U.Name), ("o", d.O.Name), ("n", d.Bo), ("m", d.Games.Count + 1))), "petit", "rx-txt").style.flexShrink = 1;
+            }
             Regie.Titre(cote, T("u.md.consignesdirect")).style.marginTop = 18;
             Consignes(cote, d.U);
             if (ev != null) Hud(ev);
@@ -363,8 +374,18 @@ namespace Kickdrive.Ecrans
                 for (int a = 0; a < n; a++)
                 {
                     var (i, x, y) = posNoms[a];
-                    for (int b = 0; b < a; b++)
-                        if (Mathf.Abs(posNoms[b].x - x) < 84 && posNoms[b].y - y < 15) y = posNoms[b].y - 15;
+                    // largeur estimée des deux pseudos (12 px, gras : ~8 px par lettre) et hauteur d'une ligne (20 px) ;
+                    // on remonte tant qu'un pseudo déjà placé chevauche (plan serré du ralenti : voitures collées)
+                    float wa = noms3D[i].text.Length * 8f;
+                    for (bool bouge = true; bouge;)
+                    {
+                        bouge = false;
+                        for (int b = 0; b < a; b++)
+                        {
+                            float wb = noms3D[posNoms[b].i].text.Length * 8f;
+                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < 20) { y = posNoms[b].y - 20; bouge = true; }
+                        }
+                    }
                     posNoms[a] = (i, x, y);
                     var l = noms3D[i];
                     l.style.left = x; l.style.top = y;
@@ -484,6 +505,7 @@ namespace Kickdrive.Ecrans
                 var t = L(col, x.Txt, "petit", "rx-txt");
                 if (x.Consultant) { t.AddToClassList("md-an"); t.text = Typo(DiffusionTV.Nom(true).ToUpperInvariant() + " · " + x.Txt); }
             }
+            feed.Q(className: "md-attente")?.RemoveFromHierarchy();
             feed.Insert(0, l);
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);
         }
@@ -598,6 +620,7 @@ namespace Kickdrive.Ecrans
         void LigneDecision(DecisionDirect x)
         {
             if (feed == null) return;
+            feed.Q(className: "md-attente")?.RemoveFromHierarchy();
             var l = El("ligne-haut", "md-fl", "dx-fl");
             L(l, Temps(300 - Math.Min(300, x.T)), "md-tm");
             var t = L(l, BilanSerie.Phrase(x), "petit", "rx-txt"); t.style.flexShrink = 1; t.style.flexGrow = 1;
@@ -744,7 +767,7 @@ namespace Kickdrive.Ecrans
                     else if (x.Entree != null) L(n, T("u.md.entre"), "tiny").style.marginLeft = 6;
                     if (g.Mvp == x) L(n, "MVP", "tag", "md-mvp").style.marginLeft = 6;
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
-                    var r = L(l, x.Rt.ToString("0.0"), "petit", "md-num", "gras");
+                    var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "gras");
                     if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
                 }
             }

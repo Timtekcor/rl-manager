@@ -65,7 +65,7 @@ namespace Kickdrive.Ecrans
             L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
             var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), "go", "s", "lc-chercher");
             b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
-            if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny").style.marginTop = 6; }
+            if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny", "lc-wrap").style.marginTop = 6; }
         }
 
         void Contrat(VisualElement g, Carriere C, ContratSponsor c)
@@ -161,13 +161,17 @@ namespace Kickdrive.Ecrans
         {
             var l = El(g, "ligne", "lc-row", "lc-crea");
             var av = El(l, "lc-crea-av", "s-" + c.Style); L(av, c.Nom.Substring(0, 1).ToUpperInvariant(), "lc-crea-i");
-            var tx = El(l, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            // textes à la ligne dans leur colonne, le bouton garde sa place à droite (les chiffres passaient dessous)
+            var tx = El(l, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0; tx.style.marginRight = 10;
             var t1 = El(tx, "ligne"); L(t1, c.Nom, "gras"); L(t1, T("p20.style." + c.Style), "tag").style.marginLeft = 8;
-            L(tx, T("u.com.abonnes", ("n", Carriere.Milliers((long)c.Audience))) + " · " + T("u.com.rev", ("f", Carriere.Keur(C.RevenuCreateur(c)))) + " · " + T("u.com.fans.sem", ("n", Math.Round(C.FansCreateur(c)))), "tiny");
-            L(tx, T("u.com.sal", ("f", Carriere.Keur(c.Sal))) + " · " + T("u.com.fiab", ("n", c.Fiab)), "tiny", c.Fiab < 55 ? "bad" : "mute");
+            L(tx, T("u.com.abonnes", ("n", Carriere.Milliers((long)c.Audience))) + " · " + T("u.com.rev", ("f", Carriere.Keur(C.RevenuCreateur(c)))), "tiny", "lc-wrap");
+            L(tx, T("u.com.fans.sem", ("n", Math.Round(C.FansCreateur(c)))) + " · " + T("u.com.sal", ("f", Carriere.Keur(c.Sal))), "tiny", "lc-wrap");
+            L(tx, T("u.com.fiab", ("n", c.Fiab)), "tiny", "lc-wrap", c.Fiab < 55 ? "bad" : "mute");
             var id = c.Id;
-            if (signe) LotC.Confirmer(l, T("u.com.separer", ("f", Carriere.Keur(c.Sal * 4))), () => LotC.Res(C.LibererCreateur(id), Rafraichir));
-            else B(l, T("u.com.recruter", ("f", Carriere.Keur(c.Sal * 2))), () => LotC.Res(C.RecruterCreateur(id), Rafraichir), "btn", "s");
+            Button b;
+            if (signe) b = LotC.Confirmer(l, T("u.com.separer", ("f", Carriere.Keur(c.Sal * 4))), () => LotC.Res(C.LibererCreateur(id), Rafraichir));
+            else b = B(l, T("u.com.recruter", ("f", Carriere.Keur(c.Sal * 2))), () => LotC.Res(C.RecruterCreateur(id), Rafraichir), "btn", "s");
+            b.style.flexShrink = 0;
         }
 
         /* ---------- fans ---------- */
@@ -185,7 +189,7 @@ namespace Kickdrive.Ecrans
             var g = LotC.Carte(rx, T("u.com.courbe"), null, "lc-g");
             var hist = C.FansHistorique();
             if (hist.Count < 2) L(g, T("u.com.courbe.vide"), "petit", "mute");
-            else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170));
+            else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170, null, null, .2, x => Carriere.Milliers((long)Math.Round(x))));
             var rg = LotC.Carte(rx, T("u.com.regions"), null, "lc-d");
             var par = C.FansParRegion(); double tot = Math.Max(1, par.Sum(x => x.fans));
             foreach (var (reg, f) in par.Take(7))

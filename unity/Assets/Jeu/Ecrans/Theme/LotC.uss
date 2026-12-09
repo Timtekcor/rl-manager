@@ -1,7 +1,22 @@
 /* Kickdrive Manager · écrans du lot C : Académie (P18), Carrière (P19), Club commercial (P20), Histoire (P21).
    Mêmes variables que Kickdrive.uss : aucune couleur d'état en dur (bon / moyen / mauvais suivent le mode daltonien en code). */
 
+/* ---------- boutons désactivés (tout le thème) : lisibles, gris sur gris, plus jamais orange sur orange ---------- */
+.go:disabled { background-color: var(--s3); color: var(--mute); border-width: 1px; border-color: var(--line); opacity: 1; translate: 0 0; }
+.btn:disabled { opacity: 1; color: var(--mute); background-color: rgba(255, 255, 255, 0.02); border-color: rgba(255, 255, 255, 0.06); }
+
 /* ---------- commun ---------- */
+/* blocs directs de la page : jamais écrasés par le défilement (sinon leur contenu déborde de la carte) */
+.lc-tete, .lc-duo, .lc-kpis, .lc-carte, .lc-hero, .lc-vide { flex-shrink: 0; }
+/* sélecteurs du lot C : un peu d'air entre les choix (« 1 saison · 2 saisons », « Non · Oui ») */
+.lc-seg { align-self: flex-start; }
+.lc-seg > .seg-b { flex-grow: 0; padding: 0 14px; margin: 0 1px; }
+/* texte qui revient à la ligne plutôt que d'être coupé */
+.lc-wrap { white-space: normal; flex-shrink: 1; min-width: 0; }
+/* rangée dont les cartes prennent toutes la même hauteur */
+.lc-duo.lc-etire { align-items: stretch; }
+/* lignes de détail des listes : un cran au-dessus de .tiny (lisibles en 1280×720, où l'interface est réduite d'un tiers) */
+.lc-row .tiny, .lc-mission .tiny, .lc-rapport .tiny, .lc-crea .tiny, .lc-jeune .tiny, .lc-kv .tiny { font-size: 13px; letter-spacing: 0.5px; }
 .lc-tete { margin-bottom: 14px; flex-wrap: wrap; }
 .lc-vues { flex-wrap: wrap; flex-shrink: 0; margin-top: 6px; }
 .lc-vues > .seg-b { flex-grow: 0; padding: 0 16px; }
@@ -45,7 +60,9 @@
 .btn.lc-pas { width: 44px; padding: 0; -unity-text-align: middle-center; font-size: 20px; }
 .lc-nego-rep { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background-color: var(--s3); border-left-width: 3px; border-left-color: var(--warn); white-space: normal; }
 .lc-fiche-info { margin-top: 12px; }
-.lc-attrs { margin-top: 12px; }
+.fi-attrs.lc-attrs, .lc-attrs { margin-top: 12px; flex-grow: 0; flex-basis: auto; flex-shrink: 0; }
+.lc-attrs > .fi-col { flex-basis: 0; flex-grow: 1; min-width: 0; }
+.lc-fiche-corps > * { flex-shrink: 0; }
 .lc-fiche-act { padding: 0 0 24px 0; }
 
 /* ---------- académie ---------- */
@@ -53,10 +70,11 @@
 .lc-cand { padding: 8px 4px; }
 .lc-apercu { margin-bottom: 16px; }
 .lc-pot { margin: 10px 0 6px 0; }
-.lc-prog > .seg-b { font-size: 13px; }
+.lc-prog, .lc-reg, .lc-cats { align-self: stretch; }
+.lc-prog > .seg-b { font-size: 13px; flex-grow: 1; padding: 0 6px; }
 .lc-mission { padding: 10px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
 .lc-reg { margin-top: 8px; }
-.lc-reg > .seg-b { min-height: 32px; font-size: 13px; padding: 0 4px; }
+.lc-reg > .seg-b { min-height: 32px; font-size: 13px; padding: 0 4px; flex-grow: 1; }
 .gx-l.lc-rapport { padding: 8px 10px; }
 .gx-l.lc-rapport.nl { border-left-width: 3px; border-left-color: var(--blue); }
 .tag.lc-rang-cuivre { color: #d98a4e; }
@@ -113,14 +131,14 @@
 .lc-crea-av.s-freestyle { background-color: #7a3fb0; }
 .lc-crea-av.s-vlog { background-color: #2c8a5a; }
 .lc-crea-i { color: #ffffff; font-size: 18px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.lc-streams > .seg-b { width: 40px; flex-grow: 0; min-height: 32px; }
+.lc-streams > .seg-b { width: 40px; flex-grow: 0; min-height: 32px; padding: 0; }
 .lc-pieces { flex-wrap: wrap; margin-bottom: 16px; }
 .lc-piece { width: 280px; min-height: 230px; margin: 0 16px 16px 0; }
 .lc-piece-d { margin-top: 8px; white-space: normal; }
 .lc-chercher { margin-bottom: 4px; }
 
 /* ---------- histoire ---------- */
-.lc-cats > .seg-b { font-size: 14px; }
+.lc-cats > .seg-b { font-size: 14px; flex-grow: 1; }
 .lc-record { padding: 10px 6px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
 .lc-record.frais { border-left-width: 3px; border-left-color: var(--warn); }
 .lc-record-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--warn); margin-left: 12px; }
@@ -138,6 +156,7 @@
 .lc-or { color: var(--warn); font-size: 18px; }
 .lc-arch { min-width: 0; }
 .lc-msg { margin-top: 12px; }
+.lc-msg-ctx { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background-color: rgba(0, 0, 0, 0.18); border-width: 1px; border-color: var(--line); max-width: 640px; }
 
 /* ---------- 1280×720 et texte grand ---------- */
 .texte-grand .lc-d { width: 360px; }

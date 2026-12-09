@@ -67,7 +67,9 @@ namespace Kickdrive.Ecrans
             var l = El(c, "ligne", "lc-record");
             var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, Carriere.NomRecord(r.Cle), "gras");
-            L(tx, T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub ?? "—"), ("s", r.S)), "tiny");
+            // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
+            bool seul = r.NomClub == null || r.NomClub == r.Nom;
+            L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
             if (r.PrecNom != null) L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
             var v = L(l, Carriere.ValeurRecord(r), "lc-record-v");
             if (r.S == C.S.Season) { l.AddToClassList("frais"); L(l, T("u.hi.saison"), "tag", "on").style.marginLeft = 10; }
@@ -148,9 +150,9 @@ namespace Kickdrive.Ecrans
                 int s = x.S;
                 var b = B(g, "", () => { Saison = s; Rafraichir(); }, "gx-l", "lc-saison-b");
                 if (x == a) b.AddToClassList("on");
-                var tx = El(b, "col"); tx.style.flexGrow = 1;
+                var tx = El(b, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0;
                 L(tx, T("u.hi.saison.n", ("s", x.S), ("a", x.Annee)), "gras");
-                L(tx, x.ChampionNom != null ? T("u.hi.champion", ("c", x.ChampionNom)) : "—", "tiny");
+                L(tx, x.ChampionNom != null ? T("u.hi.champion", ("c", x.ChampionNom)) : "—", "tiny", "lc-wrap");
                 if (x.Parcours?.Resultats.Any(r => r.V == 1) == true) L(b, "★", "lc-or");
             }
             var d = El(rx, "col", "lc-arch"); d.style.flexGrow = 1;
@@ -193,7 +195,17 @@ namespace Kickdrive.Ecrans
             if (a.Classement.Count > 0)
             {
                 var cl = LotC.Carte(d2, T("leg.classement"));
-                int n = 0; foreach (var x in a.Classement) { var l = El(cl, "ligne", "lc-row"); if (a.Parcours != null && x.Nom == a.Parcours.NomClub) l.AddToClassList("me"); L(l, (++n).ToString(), "lc-rang"); L(l, x.Nom, "petit").style.flexGrow = 1; L(l, T("u.ac.pts", ("n", (int)x.V)), "gras"); }
+                // les 8 premiers, puis votre club à son vrai rang (« … » s'il est plus loin) : la ligne n'est pas le rang
+                int n = 0;
+                foreach (var x in a.Classement)
+                {
+                    n++;
+                    bool moi = a.Parcours != null && x.Nom == a.Parcours.NomClub;
+                    int rang = moi && a.Parcours.Rang > 0 ? a.Parcours.Rang : n;
+                    if (rang > n) L(cl, "…", "tiny", "mute").style.marginLeft = 8;
+                    var l = El(cl, "ligne", "lc-row"); if (moi) l.AddToClassList("me");
+                    L(l, rang.ToString(), "lc-rang"); L(l, x.Nom, "petit").style.flexGrow = 1; L(l, T("u.ac.pts", ("n", (int)x.V)), "gras");
+                }
             }
             if (a.Meilleurs.Count > 0)
             {
@@ -347,7 +359,7 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Stat(VisualElement st, string v, string n) { var s = El(st, "col", "cer-stat"); L(s, v, "cer-stat-v"); L(s, n, "tiny"); }
+        static void Stat(VisualElement st, string v, string n) { var s = El(st, "col", "cer-stat"); L(s, v, "cer-stat-v"); L(s, n.ToUpperInvariant(), "tiny"); }
 
         static void Animer(VisualElement carte)
         {

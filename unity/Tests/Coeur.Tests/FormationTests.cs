@@ -367,5 +367,26 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(derives.Average(), Is.InRange(-6, 6));
             Assert.That(pentes.Average(), Is.InRange(-1, .75), "le monde ne monte plus vite à la fin");
         }
+
+        /// <summary>
+        /// Défaut du lot C : le message « une pépite » du recruteur ne partait jamais (il ne visait que le tout premier rapport sur un
+        /// prospect, encore trop flou pour 3,5 étoiles). Il part maintenant au premier rapport convaincu, une fois par prospect ; et les
+        /// messages du lot C gardent leur joueur, leur club et leur indemnité dans la sauvegarde (sinon on ne peut plus y répondre).
+        /// </summary>
+        [TestCase(42), TestCase(1234)]
+        public void MessageDuRecruteurEtSauvegardeDesActions(long graine)
+        {
+            var c = Nouvelle(graine);
+            Jouer(c, () => c.S.Season >= 4 || c.S.Inbox.Any(m => m.Act?.Type == "detect"));
+            var msgs = c.S.Inbox.Where(m => m.Act?.Type == "detect").ToList();
+            Assert.That(msgs.Count, Is.GreaterThan(0), "un rapport convaincu finit par arriver en message");
+            Assert.That(msgs.Select(m => m.Act.Pid).Distinct().Count(), Is.EqualTo(msgs.Count), "un message par prospect");
+            var m0 = msgs[0];
+            m0.Act.Fee = 12500;
+            var S2 = Sauvegarde.Lire(Sauvegarde.Ecrire(c.S));
+            var m2 = S2.Inbox.First(m => m.Id == m0.Id);
+            Assert.That(m2.Act.Type, Is.EqualTo("detect"));
+            Assert.That(m2.Act.Pid, Is.EqualTo(m0.Act.Pid)); Assert.That(m2.Act.From, Is.EqualTo(m0.Act.From)); Assert.That(m2.Act.Fee, Is.EqualTo(12500));
+        }
     }
 }

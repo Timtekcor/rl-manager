@@ -73,7 +73,7 @@ namespace Kickdrive.Ecrans
             {
                 if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
                 var en = El(g, "ligne", "lc-en");
-                L(en, T("stf.nom"), "tiny").style.flexGrow = 1;
+                L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1;
                 Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 70); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
@@ -109,7 +109,8 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t, "tiny"); l.style.width = w; }
+        /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny"); l.style.width = w; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -172,6 +173,7 @@ namespace Kickdrive.Ecrans
             if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
             else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
             LotC.Confirmer(act2, T("u.ac.liberer"), () => LotC.Res(C.LibererJeune(id), "u.ac.libere", Rafraichir));
+            foreach (var x in act.Children().Concat(act2.Children())) x.style.marginRight = 8;
             L(c, y.Pret == null ? T("u.ac.pret.d") : T("u.ac.rappel.d"), "tiny", "mute").style.marginTop = 8;
         }
 
@@ -187,7 +189,7 @@ namespace Kickdrive.Ecrans
         void Detection(VisualElement ec, Carriere C, Equipe u)
         {
             var S = C.S; var d = C.Academie().Det;
-            var haut = El(ec, "ligne-haut", "lc-duo");
+            var haut = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // les missions prennent la hauteur des rapports : pas de trou sous la carte
 
             // missions des recruteurs : une région chacun
             var rc = LotC.Carte(haut, T("u.ac.missions"), T("u.ac.missions.n", ("n", u.Staff.Scouts.Count)), "lc-g");
@@ -229,7 +231,7 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
-            Col(en, "#", 36); L(en, T("stf.nom"), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 90); Col(en, T("gar.potentiel"), 90); Col(en, "", 76);
+            Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 90); Col(en, T("gar.potentiel"), 90); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(15).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
@@ -438,7 +440,7 @@ namespace Kickdrive.Ecrans
             L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
             var pt = El(hn, "ligne"); pt.style.marginTop = 6; pt.Add(new EtoilesFourchette(est, 18)); L(pt, LotC.Etoiles(est), "petit").style.marginLeft = 8;
             B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer");
-            corps = El(sv, "fi-corps");
+            corps = El(sv, "fi-corps", "lc-fiche-corps");
             // caractère (P11) en mots
             if (know >= 25) VestiaireUi.Archetype(corps, Personnalites.De(p));
             return box;

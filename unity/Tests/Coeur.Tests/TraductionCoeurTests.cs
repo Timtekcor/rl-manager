@@ -87,5 +87,27 @@ namespace Kickdrive.Coeur.Tests
             }
             Assert.That(n, Is.GreaterThan(150));
         }
+
+        /// <summary>Élision française devant voyelle : « de Ember » → « d’Ember » dans les modèles, avec Langue.De/Le, et l'anglais reconnaît toujours le texte.</summary>
+        [Test]
+        public void ElisionDevantVoyelle()
+        {
+            Langue.Choisir("fr");
+            string fr = Langue.Tx("coeur.presse.art.serie.3.t", ("c", "Ember Collective"), ("n", 4));
+            Assert.That(fr, Is.EqualTo("La série d’Ember Collective grimpe à 4"));
+            Assert.That(Langue.Tx("coeur.presse.art.serie.3.t", ("c", "Cyclone"), ("n", 4)), Is.EqualTo("La série de Cyclone grimpe à 4"));
+            Assert.That(Langue.Tx("coeur.presse.art.serie.3.t", ("c", "Hexito"), ("n", 4)), Does.Contain("de Hexito"), "h : pas d'élision");
+            Assert.That(Langue.Tx("coeur.presse.art.serie.3.t", ("c", "Yanis"), ("n", 4)), Does.Contain("de Yanis"), "y : pas d'élision");
+            Assert.That(Langue.De("Oxyey"), Is.EqualTo("d’Oxyey"));
+            Assert.That(Langue.Le("Ember"), Is.EqualTo("l’Ember"));
+            Assert.That(Langue.De("Pixel"), Is.EqualTo("de Pixel"));
+            // le cœur écrit en français (élidé) : l'anglais retrouve le modèle et le nom entier
+            Langue.Choisir("en");
+            string en = Langue.Coeur(fr, out bool reconnu);
+            Assert.That(reconnu, Is.True, en);
+            Assert.That(en, Does.Contain("Ember Collective"));
+            Assert.That(Langue.De("Oxyey"), Is.EqualTo("de Oxyey"), "en anglais, rien n'est élidé");
+            Assert.That(Langue.Tx("coeur.presse.art.serie.3.t", ("c", "Ember"), ("n", 4)), Does.Not.Contain("’Ember"));
+        }
     }
 }

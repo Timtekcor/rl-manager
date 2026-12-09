@@ -79,7 +79,7 @@ namespace Kickdrive.Ecrans
             var g = LotC.Carte(rx, T("u.mg.courbe"), null, "lc-g");
             var pts = e?.Courbe.Select(x => x.Rep).ToList() ?? new List<double>();
             pts.Add(C.ReputationManager());
-            g.Add(new CourbeLotC(pts, Dessin.Club, 0, 170, 0, 100));
+            g.Add(new CourbeLotC(pts, Dessin.Club, 0, 170, 0, 100, 0, x => Math.Round(x).ToString()));
             var bas = El(g, "ligne"); L(bas, T("u.mg.courbe.d"), "tiny").style.flexGrow = 1;
             for (int i = 1; i <= 7; i++) { var pal = L(bas, T("mgr.rep." + i), "tiny", "lc-palier"); if ("mgr.rep." + i == C.ReputationManagerCle()) pal.AddToClassList("on"); }
 
@@ -87,7 +87,9 @@ namespace Kickdrive.Ecrans
             var ct = LotC.Carte(d, T("u.mg.contrat"));
             if (S.Contrat != null)
             {
-                LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
+                // fin de contrat : pendant la prolongation proposée (début de saison), l'ancien contrat est fini, pas « saison 1 » en saison 2
+                if (S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season) LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.mg.contrat.attente"), "warn");
+                else LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
                 LotC.Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
             }
             if (S.Board != null)
@@ -218,7 +220,7 @@ namespace Kickdrive.Ecrans
                 var l = El(cl, "ligne", "lc-row"); if (p.Fin == 0) l.AddToClassList("me");
                 l.Add(LotC.Ecu(C, p.Club, 24));
                 L(l, p.Nom, "gras").style.flexGrow = 1; l[1].style.marginLeft = 8;
-                L(l, p.Debut + (p.Fin == 0 ? " →" : p.Fin != p.Debut ? "–" + p.Fin : ""), "petit").style.width = 90;
+                L(l, p.Fin == 0 ? T("u.mg.c.depuis", ("s", p.Debut)) : p.Fin != p.Debut ? T("u.mg.c.de_a", ("a", p.Debut), ("b", p.Fin)) : T("u.mg.c.une", ("s", p.Debut)), "petit").style.width = 90;
                 L(l, p.V + "–" + p.D, "petit").style.width = 70;
                 L(l, p.Titres.ToString(), "gras").style.width = 60;
                 L(l, p.ObjN > 0 ? p.ObjOk + "/" + p.ObjN : "—", "petit").style.width = 70;
@@ -293,7 +295,8 @@ namespace Kickdrive.Ecrans
             }
 
             var d = El(rx, "col", "lc-d");
-            var cn = LotC.Carte(d, T("u.mg.nations"), T("u.mg.nations.d", ("n", Carriere.NATIONS_COUPE)));
+            var cn = LotC.Carte(d, T("u.mg.nations"));
+            L(cn, T("u.mg.nations.d", ("n", Carriere.NATIONS_COUPE)), "tiny", "lc-wrap").style.marginBottom = 6;
             foreach (var n in C.ClassementNations().Take(10))
             {
                 var l = El(cn, "ligne", "lc-row"); if (sel != null && n.Code == sel.Nat) l.AddToClassList("me");
@@ -343,8 +346,8 @@ namespace Kickdrive.Ecrans
                 var l = El(g, "ligne", "lc-row");
                 L(l, (++n).ToString(), "lc-rang");
                 l.Add(LotC.Ecu(C, m.Club, 22));
-                var tx = El(l, "col"); tx.style.marginLeft = 8; tx.style.flexGrow = 1;
-                L(tx, m.Nom, "gras"); L(tx, C.Team(m.Club)?.Name ?? T("u.mg.sansposte"), "tiny");
+                var tx = El(l, "col"); tx.style.marginLeft = 8; tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0;
+                L(tx, m.Nom, "gras"); L(tx, C.Team(m.Club)?.Name ?? T("u.mg.sansposte"), "tiny", "lc-wrap");
                 L(l, T("u.mg.titres.n", ("n", m.Titres)), "tiny").style.width = 80;
                 L(l, Math.Round(m.Rep).ToString(), "gras").style.width = 40;
             }
@@ -356,7 +359,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(d, "ligne", "lc-row");
                 L(l, T("u.ac.saison", ("s", m.S)), "tiny").style.width = 80;
-                L(l, T("mgr.mouv." + m.Type, ("m", m.Nom), ("d", C.Team(m.De)?.Name ?? "—"), ("v", C.Team(m.Vers)?.Name ?? "—")), "petit").style.flexShrink = 1;
+                L(l, T("mgr.mouv." + m.Type, ("m", m.Nom), ("d", C.Team(m.De)?.Name ?? "—"), ("v", C.Team(m.Vers)?.Name ?? "—")), "petit", "lc-wrap");
             }
         }
 

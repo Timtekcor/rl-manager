@@ -202,7 +202,7 @@ namespace Kickdrive.Ecrans
             int m0 = Math.Max(0, Array.FindIndex(Carriere.MEDIAS, m => m.cle == c.Media)), k = 0;
             for (int n = 0; n < 24; n++)
             {
-                VisualElement e = n % 3 == 1 ? Ecu(C, u.Id, 28) : new LogoMedia(Carriere.MEDIAS[(m0 + k++) % Carriere.MEDIAS.Length].cle, 26);
+                VisualElement e = n % 3 == 1 ? Ecu(C, u.Id, 28) : new LogoMedia(Carriere.MEDIAS[(m0 + k++) % Carriere.MEDIAS.Length].cle, 30);
                 e.AddToClassList("pr-mur-l"); mur.Add(e);
             }
             s.Add(new Micros());
@@ -650,7 +650,8 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-rum"); c.style.marginTop = 16;
             var t = Regie.Titre(c, T("u.pr.rumeurs").ToUpperInvariant());
             var l = C.RumeursActives();
-            L(t, l.Count.ToString(), "b-cpt");
+            // compteur seulement s'il y a des rumeurs : une pastille orange « 0 » attirait l'œil pour rien
+            if (l.Count > 0) L(t, l.Count.ToString(), "b-cpt");
             if (l.Count == 0) { L(c, T("u.pr.rum.aucune"), "mute", "petit", "pr-txt"); return; }
             foreach (var r in l.Take(5)) MercatoUi.LigneRumeur(c, C, r, true);
             B(c, T("u.mc.v.rumeurs") + "  →", () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }, "lien").style.alignSelf = Align.FlexEnd;
