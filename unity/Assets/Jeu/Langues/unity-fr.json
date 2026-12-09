@@ -3899,5 +3899,8 @@
   "u.com.attrait.d": "L’attrait monte avec la base de fans et leur humeur : de meilleurs résultats et du contenu font venir des marques plus généreuses.",
   "u.bur.dans.1": "Semaine prochaine",
   "u.bur.dans.n": "Dans {n} semaines",
-  "u.tv.nonobs": "non observé"
+  "u.tv.nonobs": "non observé",
+  "u.rec.nonobs": "Non observé",
+  "u.cx.zero": "Aucun point marqué pour l’instant : le classement prend forme au premier tournoi ({e}, semaine {s}).",
+  "u.cx.zero.court": "Aucun point marqué pour l’instant : le classement prend forme au premier tournoi."
 }
