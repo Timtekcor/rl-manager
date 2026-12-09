@@ -297,6 +297,46 @@ namespace Kickdrive.Ecrans
             return kpi;
         }
 
+        /* ---------- passe 8 (jury 7) ---------- */
+
+        /// <summary>
+        /// Tiroir de fiche à droite (fiche joueur, jeune de l'académie) : posé SOUS la barre de navigation (jury 7 : il coupait
+        /// « SOCIAL » et le bouton Profil), voile plus sombre sur l'écran du dessous, fondu en bas de sa zone qui défile.
+        /// </summary>
+        public static void Tiroir(VisualElement box)
+        {
+            var v = box?.parent; if (v == null) return;
+            v.AddToClassList("fen-droite"); v.AddToClassList("eb-tiroir");
+            box.AddToClassList("eb-tiroir-box");
+            v.RegisterCallback<GeometryChangedEvent>(_ => SousNav(v));
+            box.schedule.Execute(() => FonduDefilement.Poser(box)).StartingIn(0);
+        }
+
+        static void SousNav(VisualElement v)
+        {
+            var ent = v.panel?.visualTree?.Query(className: "entete").Where(e => e.resolvedStyle.display != DisplayStyle.None && e.worldBound.height > 0).First();
+            if (ent == null) return;
+            float y = ent.worldBound.yMax - v.worldBound.y;
+            if (float.IsNaN(y) || y < 0 || y > v.worldBound.height * .5f) return;
+            if (Math.Abs(v.resolvedStyle.paddingTop - y) > .5f) v.style.paddingTop = y;
+        }
+
+        /// <summary>Forme récente en mots ; « pas encore de match » tant que ni le club ni le joueur n'ont joué (jury 7 : « Forme correcte » sans match).</summary>
+        public static string FormeTexte(Carriere C, Joueur p)
+        {
+            bool rien = (C?.S?.Form == null || C.S.Form.Count == 0) && (p?.Ss == null || p.Ss.Gp == 0);
+            return rien ? T("u.eb.forme.aucun") : T(Personnalites.FormeCle(C.FormeRecente(p.Id)));
+        }
+
+        /// <summary>Nom d'attribut court pour les colonnes étroites (« Méca. avancées »), le nom complet en infobulle.</summary>
+        public static Label NomAttr(VisualElement parent, int a, params string[] classes)
+        {
+            string k = Attr.Cles[a], plein = T("u.attr." + k);
+            var l = L(parent, Langue.Existe("u.eb.attr.court." + k) ? T("u.eb.attr.court." + k) : plein, classes);
+            l.tooltip = plein;
+            return l;
+        }
+
         /* ---------- comparaison au poste ---------- */
 
         /// <summary>

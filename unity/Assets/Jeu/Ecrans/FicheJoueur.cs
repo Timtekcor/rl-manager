@@ -38,7 +38,7 @@ namespace Kickdrive.Ecrans
             string c0 = t?.Col[0] ?? "#3b4659", c1 = t?.Col[1] ?? "#8e9bb1";
 
             var box = Fenetre.Ouvrir(() => Ouvrir(id), "fen-fiche");
-            box.parent.AddToClassList("fen-droite");
+            Eb.Tiroir(box); // jury 7 : sous la barre de navigation, voile plus sombre, fondu en bas
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("fi-sv"); box.Add(sv);
 
@@ -59,9 +59,10 @@ namespace Kickdrive.Ecrans
             L(hn, p.Nom, "fi-nom");
             var ri = El(hn, "ligne", "fi-ri");
             L(ri, Regie.Role(role), "tag", "r-" + role);
-            L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat + " (" + p.Region + ") · ", "petit").style.marginLeft = 8;
+            L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat + " (" + p.Region + ")", "petit").style.marginLeft = 8;
+            // jury 7 : les étoiles sur leur propre ligne (plus de point médian collé), comme dans le Recrutement
             var est = Garage.StarsEst(C, p);
-            var le = L(ri, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles"); le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");
+            var le = L(hn, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles", "eb-fi-etoiles"); le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");
             var nv = El(h, "col", "fi-niv");
             Niveau(nv, C, p, mine ? u.RoleDe(id) : null, mine);
             L(nv, T("fen.niveau"), "t-legende").style.marginTop = 4;
@@ -91,7 +92,8 @@ namespace Kickdrive.Ecrans
                 string rs = null;
                 if (t != null) { var sal = t.Roster.Select(C.Pl).Where(x => x?.Ct != null).Select(x => x.Ct.Sal).ToList(); if (sal.Count > 1) rs = T("u.eb.fi.salrang", ("r", Eb.RangTexte(Eb.Rang(sal, p.Ct.Sal), sal.Count))); }
                 var (sv1, su) = Eb.Unite(Carriere.Keur(p.Ct.Sal));
-                Composants.Kpi(kp, sv1, T("u.eb.fi.salaire"), unite: su, rang: rs, note: T("u.eb.fi.fin", ("s", p.Ct.End))).tooltip = Carriere.Eur(p.Ct.Sal);
+                // jury 7 : un seul contexte d'une ligne par carte ; le rang du salaire passe en infobulle
+                Composants.Kpi(kp, sv1, T("u.eb.fi.salaire"), unite: su, note: T("u.eb.fi.fin2", ("s", p.Ct.End))).tooltip = Carriere.Eur(p.Ct.Sal) + (rs != null ? " · " + rs : "");
             }
             else Composants.Kpi(kp, "—", T("u.eb.fi.salaire"), note: T("fen.sanscontrat"));
             if (mine)
@@ -101,7 +103,8 @@ namespace Kickdrive.Ecrans
                     serie: sm.Count >= 2 ? sm : null, note: sm.Count < 2 ? T(Personnalites.HumeurCle(p.Mor)) : null);
                 var sf = Eb.Serie(C, id, "f");
                 Composants.Kpi(kp, Math.Round(100 - p.Fat).ToString(), T("fen.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? (df >= 0 ? "+" : "−") + Math.Abs(Math.Round(df)) : null,
-                    serie: sf.Count >= 2 ? sf : null, note: sf.Count < 2 ? T(Personnalites.FormeCle(C.FormeRecente(id))) : null);
+                    serie: sf.Count >= 2 ? sf : null,
+                    rang: sf.Count < 2 ? Eb.RangTexte(Eb.Rang(u.Roster.Select(C.Pl).Where(x => x != null).Select(x => 100 - x.Fat), 100 - p.Fat), u.Roster.Count) : null);
             }
             else Composants.Kpi(kp, Math.Round(k).ToString(), T("fen.connaissance"), unite: "%", note: T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"));
 

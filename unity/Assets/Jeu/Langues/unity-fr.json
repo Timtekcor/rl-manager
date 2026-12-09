@@ -4182,5 +4182,10 @@
   "u.eb.stf.gain.rec2": "Jugement gagné (ou perdu) par rapport à votre meilleur recruteur",
   "u.eb.stf.cand": "Meilleures recrues possibles",
   "u.eb.stf.cand.vide": "Personne sur le marché ne ferait mieux que votre staff actuel.",
-  "u.eb.stf.rec.t2": "{n} {n|recruteur|recruteurs} sur 3 possibles"
+  "u.eb.stf.rec.t2": "{n} {n|recruteur|recruteurs} sur 3 possibles",
+  "u.eb.forme.aucun": "Pas encore de match",
+  "u.eb.fi.fin2": "Jusqu’en saison {s}",
+  "u.eb.ac.cerne": "Cerné",
+  "u.eb.attr.court.fla": "Méca. avancées",
+  "u.eb.attr.court.vit": "Vitesse d’exéc."
 }

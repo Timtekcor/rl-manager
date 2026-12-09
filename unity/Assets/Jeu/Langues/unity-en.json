@@ -4182,5 +4182,10 @@
   "u.eb.stf.gain.rec2": "Judgement gained (or lost) compared with your best scout",
   "u.eb.stf.cand": "Best possible hires",
   "u.eb.stf.cand.vide": "No one on the market would beat your current staff.",
-  "u.eb.stf.rec.t2": "{n} {n|scout|scouts} out of 3 possible"
+  "u.eb.stf.rec.t2": "{n} {n|scout|scouts} out of 3 possible",
+  "u.eb.forme.aucun": "No match yet",
+  "u.eb.fi.fin2": "Until season {s}",
+  "u.eb.ac.cerne": "Assessed",
+  "u.eb.attr.court.fla": "Adv. mechanics",
+  "u.eb.attr.court.vit": "Speed of play"
 }

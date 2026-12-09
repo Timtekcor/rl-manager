@@ -243,3 +243,18 @@
 .eb-sx-cand > .ds-section { margin-bottom: 4px; }
 .eb-sx-marche { margin-top: 4px; }
 .eb-sx-sv { max-height: 540px; }
+
+/* Tiroirs (fiche joueur, jeune de l'académie) : sous la barre de navigation, voile plus sombre, liseré gauche net */
+.fen-voile.eb-tiroir { background-color: rgba(4, 6, 10, 0.80); flex-direction: column; }
+.fen-voile.eb-tiroir > .fen-box.eb-tiroir-box { height: auto; max-height: none; flex-grow: 1; border-left-width: 1px; border-left-color: rgba(255, 255, 255, 0.16);
+    border-top-width: 1px; border-top-color: var(--line); }
+.eb-fi-etoiles { color: var(--warn); letter-spacing: 1px; margin-top: 4px; }
+.eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Académie : rangée de KPI sur toute la largeur, cartes à liseré droit (plus de « parenthèse » orange), mot en texte normal */
+.eb-ac .lc-kpis { margin-right: -12px; }
+.eb-ac .lc-kpis > .kpi { flex-grow: 1; flex-basis: 0; min-width: 0; max-width: none; }
+.eb-ac .kpi, .eb-ac-fiche .kpi { border-left-width: 0; border-radius: 8px; border-top-width: 1px; border-top-color: var(--lis-haut); background-color: var(--s2); }
+.eb-ac .kpi.eb-ac-mot > .kpi-v { font-size: var(--t-titre); padding: 8px 0 6px 0; }
+.eb-ac-fiche .fi-kpis > .kpi > .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-ac-fiche .fi-l-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
