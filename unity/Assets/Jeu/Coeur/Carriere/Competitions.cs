@@ -230,7 +230,7 @@ namespace Kickdrive.Coeur.Carriere
             var m = UserMatch(); if (m == null) return null;
             var u = U(); var o = Team(m.A == S.User ? m.B : m.A);
             int bo = BoFor(S.Event.Br, S.Event.Br.Rounds.Count - 1), need = (bo + 1) / 2;
-            var ctx = new ContexteMatch { Lan = S.Event.Lan };
+            var ctx = new ContexteMatch { Lan = S.Event.Lan, N = S.Event.N ?? 3 }; // 2c2 / 1c1 aussi quand on simule depuis le Bureau
             var r = new SerieJouee { Adv = o, Event = S.Event.Name, Bo = bo, Tac = new Tactique { Style = u.Tac.Style, Kick = u.Tac.Kick, Tempo = u.Tac.Tempo, Press = u.Tac.Press, Boost = u.Tac.Boost, Demo = u.Tac.Demo } };
             while (r.Wa < need && r.Wb < need)
             {
@@ -244,6 +244,7 @@ namespace Kickdrive.Coeur.Carriere
                 M.AiAdjust(o, g.Sc[1] < g.Sc[0]);
             }
             M.SeriesAfter(u, o, r.Wa > r.Wb);
+            GainSerie(r.Wa > r.Wb, r.Wa, o); // gain du match, comme une série regardée (SerieDirecte.Terminer)
             bool uA = m.A == S.User;
             m.Wa = uA ? r.Wa : r.Wb; m.Wb = uA ? r.Wb : r.Wa; m.W = r.Wa > r.Wb ? S.User : o.Id;
             ProgressEvent();
