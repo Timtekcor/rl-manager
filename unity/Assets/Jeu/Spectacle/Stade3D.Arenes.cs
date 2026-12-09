@@ -447,6 +447,8 @@ namespace Kickdrive.Spectacle
             // couronne de projecteurs sous le toit : contre-jour depuis le fond et les côtés, face depuis le côté de la caméra
             Projecteurs(d, T, new[] { new Vector3(-60, 36, 80), new Vector3(-20, 37, 82), new Vector3(40, 40, -82), new Vector3(-100, 36, 10),
                 new Vector3(60, 36, 80), new Vector3(20, 37, 82), new Vector3(-40, 40, -82), new Vector3(100, 36, 10) }, new Color(.95f, .97f, 1f), .17f);
+            // passe 2 : hiérarchie plus nette (terrain éclairé par les projecteurs, cuvette plus sombre) : la lumière d'ensemble baisse un peu
+            d.SolProjos = .55f;
 
             // pyrotechnie : flammes au bord de l'anneau bas (côté opposé et derrière les buts), éclairs orange
             d.JetsType = 2;
