@@ -216,3 +216,24 @@
 
 /* ralenti plein écran (passe AAA 4) : l'en-tête et les commandes disparaissent, l'image 3D prend toute la hauteur */
 .md-ral-racine .md-haut, .md-ral-racine .md-ctl { display: none; }
+
+/* ---------- jury 4 : le direct est une diffusion ---------- */
+/* plus de barre d'application au-dessus du score TV : le score porte clubs, série et manche, l'étiquette EN DIRECT l'épreuve */
+.md-live > .md-haut { display: none; }
+/* retour au tournoi en tête de la barre de commandes, boutons de fin de manche à sa droite */
+.md-scene > .md-ctl-direct > .md-quitter { min-height: 36px; height: 36px; min-width: 40px; padding: 0 12px; margin: 0 8px 0 0; font-size: 18px; }
+.md-scene > .md-ctl-direct > .md-haut-act { margin: 0 4px 0 8px; padding-right: 8px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.md-scene > .md-ctl-direct > .md-haut-act > .btn { min-height: 36px; height: 36px; font-size: 14px; }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-haut-act > .btn { padding: 0 10px; font-size: 13px; }
+/* barre qui s'efface après 3 s sans souris ni clavier (MatchDirect.MajBarre) ; jauges et commentaire descendent à sa place */
+.md-scene > .md-ctl.md-ctl-direct { transition-property: opacity, translate; transition-duration: 0.4s, 0.4s; transition-timing-function: ease-out-cubic; }
+.md-scene.md-ctl-cache > .md-ctl-direct { opacity: 0; translate: 0 100%; }
+.md-live .md-boosts { transition-property: bottom; transition-duration: 0.4s; transition-timing-function: ease-out-cubic; }
+.md-live .tv-duo { transition-property: opacity, translate, bottom; transition-duration: 0.28s, 0.28s, 0.4s; }
+.md-scene.md-ctl-cache > .md-boosts { bottom: 18px; }
+.md-scene.md-ctl-cache > .tv-duo { bottom: 18px; }
+.anim-reduites .md-scene > .md-ctl.md-ctl-direct, .anim-reduites .md-live .md-boosts { transition-duration: 0s; }
+/* élan : un fin liseré sous la ligne de la série, sans le mot « ÉLAN » (le score TV ne paraît plus creux) */
+.md-live .md-bug .dx-elan-t { display: none; }
+.md-live .md-bug > .dx-elan { margin-top: 6px; }
+.md-live .md-bug .dx-elan-b { height: 4px; border-radius: 2px; }

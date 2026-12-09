@@ -212,6 +212,9 @@ namespace Kickdrive.Ecrans
             lec.But += (_, __) => Sons.I?.But();
             lec.Demo += (_, __) => Sons.I?.Boum(.7f);
             tv = new DiffusionTV(scene, lec, d, etape);
+            // jury 4 : l'épreuve (dans l'en-tête de l'application, retiré en direct) passe sur l'étiquette « EN DIRECT » de la diffusion
+            if (enDirect && scene.Q<Label>(className: "tv-live-t") is Label lt)
+                lt.text += $" · {Regie.Epreuve(S.Event.Name)} · BO{d.Bo}".ToUpperInvariant();
             ctl = El(gauche, "ligne", "md-ctl");
             var cs = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; cs.AddToClassList("carte"); cs.AddToClassList("md-cote"); corps.Add(cs);
             cote = cs;
@@ -232,6 +235,47 @@ namespace Kickdrive.Ecrans
         }
 
         void Quitter() { Jeu.I.Afficher(new Competition()); }
+
+        /* ---------- jury 4 : barre de commandes qui s'efface comme celle d'un lecteur vidéo ---------- */
+        float barreVue = -1;
+        Vector2 sourisAvant = new Vector2(-1, -1);
+        const float BARRE_DELAI = 3f;
+        /// <summary>
+        /// En direct, la barre de commandes s'estompe (et les jauges et le commentaire descendent) après 3 s sans souris, clavier ni
+        /// manette ; elle revient au premier mouvement. Elle reste tant que le tiroir des consignes est ouvert, qu'une fenêtre est
+        /// ouverte, que la souris la survole ou que le focus (manette) est sur un de ses boutons.
+        /// </summary>
+        void MajBarre(float now)
+        {
+            if (sceneM == null || ctl == null || etape != "live" || !ctl.ClassListContains("md-ctl-direct") || barreVue < 0) return;
+            bool actif = false, survol = false;
+            var ms = UnityEngine.InputSystem.Mouse.current;
+            if (ms != null)
+            {
+                var pos = ms.position.ReadValue();
+                if (sourisAvant.x >= 0 && (pos - sourisAvant).sqrMagnitude > 4f) actif = true;
+                sourisAvant = pos;
+                if (ms.leftButton.isPressed || ms.rightButton.isPressed || ms.scroll.ReadValue().sqrMagnitude > 0) actif = true;
+                if (ctl.panel != null)
+                {
+                    var pp = RuntimePanelUtils.ScreenToPanel(ctl.panel, new Vector2(pos.x, Screen.height - pos.y));
+                    var wb = ctl.worldBound; wb.yMin -= 24; // un peu au-dessus de la barre : elle revient avant que la souris l'atteigne
+                    survol = wb.Contains(pp);
+                }
+            }
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.anyKey.isPressed) actif = true;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null && (pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonWest.isPressed || pad.buttonNorth.isPressed
+                || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed || pad.startButton.isPressed || pad.selectButton.isPressed
+                || pad.leftTrigger.ReadValue() > .3f || pad.rightTrigger.ReadValue() > .3f || pad.dpad.ReadValue().sqrMagnitude > .25f
+                || pad.leftStick.ReadValue().sqrMagnitude > .09f || pad.rightStick.ReadValue().sqrMagnitude > .09f)) actif = true;
+            var f = ctl.focusController?.focusedElement as VisualElement;
+            bool garder = survol || TiroirOuvert || Fenetre.Ouverte || fen != null || (f != null && ctl.Contains(f));
+            if (actif || garder) barreVue = now;
+            bool cache = now - barreVue > BARRE_DELAI;
+            if (sceneM.ClassListContains("md-ctl-cache") != cache) sceneM.EnableInClassList("md-ctl-cache", cache);
+        }
 
         /* ---------- passe AAA 3 : tiroir des consignes, jauges de boost en surimpression ---------- */
         Button tiroirBtn;
@@ -427,6 +471,12 @@ namespace Kickdrive.Ecrans
             tiroirBtn.tooltip = T("u.md.tiroir.d");
             finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
+            // jury 4 : en direct, plus de barre d'application au-dessus du score TV (qui porte déjà clubs, série et manche) : le retour
+            // au tournoi ouvre la barre de commandes, « Finir la manche » et « Résultat immédiat » la ferment (avant Capture et Consignes)
+            var ret = B(ctl, "←", Quitter, "btn", "g", "s", "md-quitter"); ret.tooltip = T("u.md.tournoi");
+            ctl.Insert(0, ret);
+            ctl.Insert(ctl.IndexOf(cap), actH);
+            barreVue = Time.unscaledTime;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
             var ong = El(cote, "ligne", "md-ong");
             var pCons = El(cote, "col", "md-ong-p"); var pFil = El(cote, "col", "md-ong-p");
@@ -533,6 +583,7 @@ namespace Kickdrive.Ecrans
             clip?.Tick(now);
             if (clipBtn != null) { bool v = clip.Disponible(now); if (v != (clipBtn.style.display == DisplayStyle.Flex)) clipBtn.style.display = v ? DisplayStyle.Flex : DisplayStyle.None; }
             Ambiance();
+            MajBarre(now);
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
