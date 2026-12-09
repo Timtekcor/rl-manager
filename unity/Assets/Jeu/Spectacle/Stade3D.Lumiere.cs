@@ -133,6 +133,14 @@ namespace Kickdrive.Spectacle
                 sondeSol.enabled = n == Qualite.Haut;
                 sondeSolT = -99;
             }
+            // passe AAA 5 : Haut se voit au sol (gazon un peu lustré : il prend les reflets de la sonde du sol) et dans le bloom
+            // (diffusion plus courte : halos serrés autour des sources, image plus nette)
+            if (gazonMat != null)
+            {
+                if (gazonLisse < 0) gazonLisse = gazonMat.GetFloat("_Smoothness");
+                gazonMat.SetFloat("_Smoothness", n == Qualite.Haut ? Mathf.Min(.5f, gazonLisse + .1f) : gazonLisse);
+            }
+            if (bloom != null) bloom.scatter.Override(n == Qualite.Haut ? .52f : .62f);
             ReliefGazon(n != Qualite.Bas);
             ombreDist = -1;
         }
@@ -195,8 +203,9 @@ namespace Kickdrive.Spectacle
             // cascade couvre le sujet, les suivantes le reste du terrain (les tribunes ne portent pas d'ombre)
             float dc = Vector3.Distance(cam.transform.localPosition, cible);
             float sd = Mathf.Round(Mathf.Clamp(dc + 75, 100, n == Qualite.Bas ? 200 : 220) / 10) * 10;
-            float s0 = Mathf.Round(Mathf.Clamp((dc + 12) / sd, .1f, .7f) * 50) / 50;
-            var split = new Vector3(s0, s0 + (1 - s0) * .4f, s0 + (1 - s0) * .72f);
+            // passe AAA 5 : en Haut, première cascade serrée sur le sujet (ombres des voitures plus fines et plus nettes)
+            float s0 = Mathf.Round(Mathf.Clamp((dc + (n == Qualite.Haut ? 4 : 12)) / sd, .08f, .7f) * 50) / 50;
+            var split = n == Qualite.Haut ? new Vector3(s0, s0 + (1 - s0) * .25f, s0 + (1 - s0) * .6f) : new Vector3(s0, s0 + (1 - s0) * .4f, s0 + (1 - s0) * .72f);
             if (sd != ombreDist || split != ombreSplit)
             {
                 ombreDist = sd; ombreSplit = split;
@@ -241,6 +250,7 @@ namespace Kickdrive.Spectacle
         /* ---------- gazon : relief et voile de brins ---------- */
 
         Material gazonMat, brinsMat;
+        float gazonLisse = -1;
         Mesh gazonMaillage;
         GameObject brins;
         Texture2D texGazonRelief;

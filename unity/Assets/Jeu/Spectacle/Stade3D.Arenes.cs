@@ -65,6 +65,8 @@ namespace Kickdrive.Spectacle
             public Light[] Projos; public float[] ProjosForce; public float SolProjos = .62f;
             // passe 2 : faisceau additif discret de chaque projecteur (faux volumétrique), allumé avec sa lumière, jamais en Bas
             public GameObject[] Cones;
+            /// <summary>Passe AAA 5 : matériau des faisceaux et sa couleur (alpha selon la qualité : nettement visibles en Haut).</summary>
+            public Material ConeM; public Color ConeC;
         }
 
         readonly Dictionary<string, Decor> decors = new Dictionary<string, Decor>();
@@ -522,6 +524,7 @@ namespace Kickdrive.Spectacle
             d.Projos = new Light[pos.Length]; d.ProjosForce = new float[pos.Length]; d.Cones = new GameObject[pos.Length];
             var boitiers = new Lot(); var lentilles = new Lot();
             var faisceau = Lum(Additif, new Color(c.r, c.g, c.b, .028f)); faisceau.SetTexture(ID_MAP, TextureFaisceau());
+            d.ConeM = faisceau; d.ConeC = new Color(c.r, c.g, c.b, 1);
             for (int i = 0; i < pos.Length; i++)
             {
                 var p = pos[i];
@@ -735,6 +738,9 @@ namespace Kickdrive.Spectacle
                     l.intensity = decor.ProjosForce[i] * (haut ? 1 : 2);
                     if (decor.Cones != null && i < decor.Cones.Length && decor.Cones[i] != null) decor.Cones[i].SetActive(l.enabled);
                 }
+            // passe AAA 5 (jury n°4 : « Haut se distingue à peine du Bas ») : en Haut, les faisceaux des projecteurs deviennent de vrais
+            // cônes de lumière (additifs, trois plans croisés : coût négligeable) ; en Moyen ils restent un voile discret
+            if (decor.ConeM != null) { var cc = decor.ConeC; cc.a = haut ? .075f : .028f; decor.ConeM.SetColor("_BaseColor", cc); }
             if (soleil != null) soleil.intensity = decor.SolForce * (avecProjos ? decor.SolProjos : 1);
             decor.Public.Densite(Qualite.Niveau);
         }
