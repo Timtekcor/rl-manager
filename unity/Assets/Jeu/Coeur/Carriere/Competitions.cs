@@ -245,6 +245,7 @@ namespace Kickdrive.Coeur.Carriere
                 M.AiAdjust(o, g.Sc[1] < g.Sc[0]);
             }
             M.SeriesAfter(u, o, r.Wa > r.Wb);
+            GainSerie(r.Wa > r.Wb, r.Wa, o); // gain du match, comme une série regardée (SerieDirecte.Terminer)
             bool uA = m.A == S.User;
             m.Wa = uA ? r.Wa : r.Wb; m.Wb = uA ? r.Wb : r.Wa; m.W = r.Wa > r.Wb ? S.User : o.Id;
             ProgressEvent();
