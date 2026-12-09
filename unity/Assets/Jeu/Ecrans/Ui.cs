@@ -48,8 +48,12 @@ namespace Kickdrive.Ecrans
             b.RemoveFromClassList("unity-button");
             b.RemoveFromClassList("unity-text-element");
             foreach (var c in classes) b.AddToClassList(c);
+            b.RegisterCallback(Survol); // P26 : petit son au survol (limité par Sons : pas de rafale sur une liste)
             return b;
         }
+
+        /// <summary>Son de survol d'un bouton actif (délégué unique : aucune allocation par bouton).</summary>
+        static readonly EventCallback<PointerEnterEvent> Survol = e => { if (e.currentTarget is VisualElement v && v.enabledInHierarchy) Kickdrive.Spectacle.Sons.Ui("survol"); };
 
         public static Button B(VisualElement parent, string texte, Action action, params string[] classes) { var b = B(texte, action, classes); parent.Add(b); return b; }
 

@@ -639,7 +639,7 @@ namespace Kickdrive.Ecrans
             if (r.Issue == "contre" && nego.Etape == "club") fee = Math.Min(j.C.S.Budget ?? 0, nego.FeeDemande);
             j.Sauver();
             j.Afficher(j.Courant, false); // l'écran du dessous (budget, effectif) à jour
-            if (r.Issue == "signee" && r.Annonce != null) { var id = r.Annonce.Id; Affiche(id, () => Fenetre_()); return; }
+            if (r.Issue == "signee" && r.Annonce != null) { var id = r.Annonce.Id; Kickdrive.Spectacle.Sons.Ui("recompense"); Affiche(id, () => Fenetre_()); return; } // P26 : son de la signature
             Fenetre_();
         }
     }

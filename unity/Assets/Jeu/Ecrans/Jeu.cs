@@ -97,6 +97,7 @@ namespace Kickdrive.Ecrans
             ecranVu = new Vector2Int(Screen.width, Screen.height);
             racine?.EnableInClassList("daltonien", Regie.Daltonien);
             racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
+            racine?.EnableInClassList("anim-reduites", FondArene.Reduit); // P26 : plus aucune transition d'interface
         }
 
         void OnDestroy() { var ps = GetComponent<UIDocument>()?.panelSettings; if (ps != null && echelleBase > 0) ps.scale = echelleBase; }
@@ -146,9 +147,10 @@ namespace Kickdrive.Ecrans
             // P15 : T ou Y demande un temps mort pendant le direct
             bool tempsMort = (!saisie && kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
             if (tempsMort && !Fenetre.Ouverte && courant is MatchDirect md) md.OuvrirTempsMort();
-            else if (retour && Fenetre.Ouverte) Fenetre.Fermer();
+            else if (retour && Fenetre.Ouverte) { Spectacle.Sons.Ui("retour"); Fenetre.Fermer(); }
             else if (retour)
             {
+                Spectacle.Sons.Ui("retour");
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
                 else if (courant is RapportAdversaire ra) ra.Retour();
@@ -183,12 +185,15 @@ namespace Kickdrive.Ecrans
             racine.Clear(); racine.style.flexGrow = 1;
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);
             toast = new Label(); toast.AddToClassList("toast"); toast.pickingMode = PickingMode.Ignore; racine.Add(toast);
+            // P26 : petit son quand les flèches ou la croix déplacent le focus (le survol de la souris est dans Ui.B)
+            racine.RegisterCallback<NavigationMoveEvent>(_ => Spectacle.Sons.Ui("survol"), TrickleDown.TrickleDown);
             Accessibilite();
 
             if (Autopilote.Dossier != null)
             {
                 NouveauMonde(long.TryParse(Arg("-graine"), out var ga) ? ga : 11);
                 Afficher(new Accueil());
+                MiseEnScene.Auto = false; // l'autopilote visite les mises en scène lui-même (MisesEnSceneVisite)
                 gameObject.AddComponent<Autopilote>();
                 return;
             }
@@ -261,6 +266,7 @@ namespace Kickdrive.Ecrans
             if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation || e is DefisEcran || e is ResultatDefi)) e = new SansClub();
             courant = e;
             Fenetre.Fermer();
+            var actifAvant = Regie.Actif; // P26 : sens du glissement d'entrée (sous-onglet à gauche ou à droite)
             Regie.Actif = null;
             scene.Clear();
             VisualElement v;
@@ -272,14 +278,18 @@ namespace Kickdrive.Ecrans
             // Premiers pas du Bureau : l'étape de cet écran est faite
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
-            if (animer && !FondArene.Reduit) { v.AddToClassList("entree"); v.schedule.Execute(() => v.AddToClassList("vu")).StartingIn(20); }
+            // P26 : entrée de l'écran (le contenu sous l'en-tête de la carrière), cartes en cascade, puis les moments clés mis en scène
+            if (animer) { Anim.Entree(v, actifAvant, Regie.Actif); Regie.Cascade(v); }
+            if (C?.S != null) MiseEnScene.Observer(C);
         }
 
         /// <summary>Retire tout de suite l'avis court en cours (un avis d'enregistrement le remplace).</summary>
         public void CacherToast() { toast?.RemoveFromClassList("vu"); }
 
-        public void Toast(string texte)
+        /// <summary>Avis court en bas de l'écran ; <paramref name="son"/> : « notif » (par défaut), « erreur » pour un refus, null sans son.</summary>
+        public void Toast(string texte, string son = "notif")
         {
+            if (son != null && !modeCapture) Kickdrive.Spectacle.Sons.Ui(son);
             ((Label)toast).text = texte; toast.AddToClassList("vu");
             toast.schedule.Execute(() => toast.RemoveFromClassList("vu")).StartingIn(2200);
         }
@@ -297,7 +307,7 @@ namespace Kickdrive.Ecrans
 
         void DemarrerCapture(string fichier)
         {
-            modeCapture = true;
+            modeCapture = true; MiseEnScene.Auto = false;
             // P23 : les fichiers à partager vont à côté de la capture (jamais dans le dossier Images du joueur)
             Partage.DossierForce = Path.GetDirectoryName(Path.GetFullPath(fichier));
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
@@ -460,6 +470,14 @@ namespace Kickdrive.Ecrans
                 Afficher(new Garage(), false);
                 if (Arg("-onglet") == "reponse") VestiaireUi.Derniere = C.Convoquer(Garage.Sel, Arg("-sujet") ?? "feliciter");
                 VestiaireUi.Convoquer(Garage.Sel, () => FicheJoueur.Ouvrir(Garage.Sel));
+            }
+            else if (ecran == "moment")
+            {
+                // P26 : mise en scène d'un moment clé par-dessus le Bureau ; -onglet signature|titre|promotion|licenciement|record (signature par défaut)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                Afficher(new Bureau(), false);
+                MiseEnScene.Montrer(MiseEnScene.Exemple(C, Arg("-onglet") ?? "signature"));
             }
             else if (ecran == "ceremonie")
             {

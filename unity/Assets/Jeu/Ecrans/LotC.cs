@@ -23,7 +23,8 @@ namespace Kickdrive.Ecrans
         public static bool Res(bool ok, string cle, (string, object)[] vals, Action apres = null)
         {
             var j = Jeu.I;
-            if (!string.IsNullOrEmpty(cle) && Langue.Existe(cle)) j.Toast(T(cle, vals ?? new (string, object)[0]));
+            if (!string.IsNullOrEmpty(cle) && Langue.Existe(cle)) j.Toast(T(cle, vals ?? new (string, object)[0]), ok ? "notif" : "erreur");
+            else if (!ok) Kickdrive.Spectacle.Sons.Ui("erreur");
             if (ok) { j.Sauver(); apres?.Invoke(); }
             return ok;
         }

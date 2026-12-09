@@ -18,6 +18,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Ouvre une fenêtre vide et renvoie sa boîte ; <paramref name="refaire"/> la reconstruit après un clic qui change l'état.</summary>
         public static VisualElement Ouvrir(Action refaire = null, params string[] classes)
         {
+            bool deja = Ouverte; // reconstruite après un clic : pas de nouvelle entrée
             Fermer();
             rouvrir = refaire;
             voile = El("fen-voile");
@@ -26,6 +27,8 @@ namespace Kickdrive.Ecrans
             foreach (var c in classes) box.AddToClassList(c);
             var cq = Jeu.I.Calque; cq.Insert(Math.Max(0, cq.childCount - 1), voile); // sous la bulle d'info (dernier enfant)
             box.schedule.Execute(() => box.Q<Button>()?.Focus()).StartingIn(30);
+            // P26 : entrée en fondu, la boîte monte de quelques pixels et grandit à peine (200 ms, Theme/Interface.uss)
+            if (!deja && !FondArene.Reduit) { var v = voile; v.AddToClassList("fen-entree"); v.schedule.Execute(() => v.AddToClassList("vu")).StartingIn(16); }
             return box;
         }
 

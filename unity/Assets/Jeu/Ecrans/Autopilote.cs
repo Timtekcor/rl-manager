@@ -149,6 +149,7 @@ namespace Kickdrive.Ecrans
 
             // chaque rubrique de la Régie, avec ses sous-onglets
             yield return Rubriques();
+            yield return MisesEnSceneVisite();
 
             // la saison entière
             bool matchVu = false, sauvegardeTestee = false, vestVu = false, rapportVu = false, confVue = false; int garde = 0, bilans = 0;
@@ -303,6 +304,29 @@ namespace Kickdrive.Ecrans
             if (J.Courant is CeremonieHof) Erreur("B ne passe pas la cérémonie du Hall of Fame");
             else if (J.C.CeremonieHallOfFame() != null) Erreur("cérémonie du Hall of Fame passée mais pas marquée comme vue");
             else Ecrire($"cérémonie du Hall of Fame : {n} étape(s), B l'a passée → {Ecran}");
+        }
+
+        /// <summary>P26 : chaque mise en scène (signature, titre, promotion, licenciement, record) par-dessus le Bureau : capture, puis A continue
+        /// (une seule fenêtre ouverte à la fois, la suivante arrive), et B ferme la dernière.</summary>
+        IEnumerator MisesEnSceneVisite()
+        {
+            if (!(J.Courant is Bureau)) { J.Afficher(new Bureau()); yield return Attendre(.4f); }
+            foreach (var g in MiseEnScene.GENRES) MiseEnScene.Montrer(MiseEnScene.Exemple(J.C, g));
+            for (int k = 0; k < MiseEnScene.GENRES.Length; k++)
+            {
+                var m = MiseEnScene.Courant;
+                if (m == null || !Fenetre.Ouverte) { Erreur($"mise en scène {k + 1} : la fenêtre ne s'est pas ouverte"); yield break; }
+                yield return Attendre(.5f);
+                yield return Capturer("moment-" + m.Genre);
+                if (k < MiseEnScene.GENRES.Length - 1)
+                {
+                    yield return Cliquer(Go(), "mise en scène · suivant", k % 2 == 0 ? Voie.Manette : Voie.Clavier);
+                    if (MiseEnScene.Courant == m) Erreur("« Suivant » ne passe pas à la mise en scène suivante");
+                }
+            }
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.4f); parVoie[Voie.Manette]++;
+            if (Fenetre.Ouverte) Erreur("B ne ferme pas la mise en scène");
+            else Ecrire($"mises en scène : {MiseEnScene.GENRES.Length} genres vus, B a fermé la dernière → {Ecran}");
         }
 
         /// <summary>P17 : l'onglet Analyse du bilan de série (série entière puis une manche), puis retour au résumé.</summary>

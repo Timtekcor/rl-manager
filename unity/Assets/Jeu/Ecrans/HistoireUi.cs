@@ -206,13 +206,19 @@ namespace Kickdrive.Ecrans
                     int rang = moi && a.Parcours.Rang > 0 ? a.Parcours.Rang : n;
                     if (rang > n) L(cl, "…", "tiny", "mute").style.marginLeft = 8;
                     var l = El(cl, "ligne", "lc-row"); if (moi) l.AddToClassList("me");
-                    L(l, rang.ToString(), "lc-rang"); L(l, x.Nom, "petit").style.flexGrow = 1; L(l, T("u.ac.pts", ("n", (int)x.V)), "gras");
+                    L(l, rang.ToString(), "lc-rang"); l.Add(Medaillon.Club(Medaillon.ClubParNom(x.Nom), Medaillon.XS, x.Nom)); // P26 : blason
+                    var nx = L(l, x.Nom, "petit"); nx.style.flexGrow = 1; nx.style.marginLeft = 8; L(l, T("u.ac.pts", ("n", (int)x.V)), "gras");
                 }
             }
             if (a.Meilleurs.Count > 0)
             {
                 var mb = LotC.Carte(d2, T("leg.meilleurs"));
-                foreach (var x in a.Meilleurs) { var l = El(mb, "ligne", "lc-row"); L(l, x.Nom, "gras").style.flexGrow = 1; L(l, x.Club ?? "", "tiny"); }
+                foreach (var x in a.Meilleurs)
+                {
+                    var l = El(mb, "ligne", "lc-row");
+                    l.Add(Medaillon.Personne(x.Nom, Medaillon.ClubParNom(x.Club), Medaillon.S)); // P26 : initiales sur la couleur du club
+                    var nx = L(l, x.Nom, "gras"); nx.style.flexGrow = 1; nx.style.marginLeft = 8; L(l, x.Club ?? "", "tiny");
+                }
             }
             if (a.Transferts.Count > 0)
             {

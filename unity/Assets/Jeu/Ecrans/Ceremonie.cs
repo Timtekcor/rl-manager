@@ -97,6 +97,7 @@ namespace Kickdrive.Ecrans
                 else if (k == "top10") Groupe(carte, C, t.Top10, false);
                 else Champion(carte, C);
                 Animer(carte);
+                if (k == "champion" || k == "mvp") Kickdrive.Spectacle.Sons.Ui("recompense"); // P26 : sons des mises en scène
             }
 
             var bas = El(racine, "ligne", "cer-bas");
@@ -118,7 +119,7 @@ namespace Kickdrive.Ecrans
         static string Titre(string k) => k == "mvp" ? T("circuit.tr.mvp") : k == "rev" ? T("circuit.tr.rev") : k == "man" ? T("circuit.tr.man") : k == "type" ? T("circuit.tr.type") : k == "top10" ? T("circuit.tr.top10") : T("circuit.tr.champion");
 
         /// <summary>Révélation : la carte arrive, puis le nom, puis les détails (200 à 250 ms, cascades de 40 à 120 ms) ; rien si les animations sont réduites.</summary>
-        static void Animer(VisualElement carte)
+        internal static void Animer(VisualElement carte)
         {
             int n = 0;
             foreach (var e in carte.Children().ToList())

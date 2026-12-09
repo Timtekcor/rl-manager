@@ -166,6 +166,8 @@ namespace Kickdrive.Ecrans
             var sous = El(racine, "sous");
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("rub." + RUBS[ra].k).ToUpperInvariant(), "ariane-r"); L(ar, " · " + T("onglet." + actif).ToUpperInvariant(), "ariane-o");
+            // P26 : un écran = une question (docs/UI-AUDIT.md) : la question à laquelle l'écran répond, à côté du fil d'Ariane
+            if (Langue.Existe("u.q." + actif)) L(sous, T("u.q." + actif), "question");
             Sp(sous);
             var ss = RUBS[ra].ss;
             if (ss.Length < 2) return;
@@ -189,7 +191,9 @@ namespace Kickdrive.Ecrans
             int k = 0;
             foreach (var carte in racine.Query(className: "carte").ToList())
             {
-                carte.AddToClassList("cascade"); int d = 60 + 45 * k++;
+                // P26 : 40 ms puis 35 ms par carte, au plus 8 pas (une longue liste n'attend pas : 320 ms au plus)
+                if (carte.ClassListContains("cascade")) continue;
+                carte.AddToClassList("cascade"); int d = Anim.CASCADE_0 + Anim.CASCADE_PAS * Math.Min(k++, Anim.CASCADE_MAX);
                 carte.schedule.Execute(() => carte.AddToClassList("vu")).StartingIn(d);
             }
         }

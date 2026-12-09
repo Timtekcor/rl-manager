@@ -190,13 +190,21 @@ namespace Kickdrive.Ecrans
             m.Act.Done = true; m.Read = true; j.Sauver(); j.Afficher(new Messages(), false);
         }
 
-        /// <summary>Le visage du joueur pour un message de vestiaire, sinon la pastille de la rubrique.</summary>
+        /// <summary>
+        /// P26 : un visage ou un blason pour chaque message : le joueur qui écrit ou dont on parle (avec l'écusson du club qui fait l'offre),
+        /// le média, le membre du staff qui signe (analyste, entraîneur, recruteur), le club pour le propriétaire ; sinon la pastille de la rubrique.
+        /// </summary>
         static void Visage(VisualElement p, Carriere C, Message m, (string de, Color couleur, string cat) w, float t)
         {
             if (PresseUi.MediaDe(C, m) is string media) { p.Add(new LogoMedia(media, t)); return; }
-            var j = m.Act != null && m.Act.Type == "vest" ? C.Pl(m.Act.Pid) : null; var u = C.U();
-            if (j == null || u == null) { Pastille(p, w.couleur, w.cat, t); return; }
-            p.Add(new Portrait(j.Nom, u.Col[0], u.Col[1], t, j.Id));
+            var j = m.Act?.Pid != null ? C.Pl(m.Act.Pid) : null;
+            if (j != null) { var v = Medaillon.Joueur(j.Id, t); p.Add(m.Act.From != null && m.Act.From != C.S.User ? Medaillon.AvecClub(v, m.Act.From, t) : v); return; }
+            if (m.Act?.From != null && C.Team(m.Act.From) != null) { p.Add(Medaillon.Club(m.Act.From, t)); return; }
+            if (w.de == "Propriétaire" && C.U() != null) { p.Add(Medaillon.Club(C.S.User, t)); return; }
+            var role = w.de == "Analyste" ? "analyst" : w.de == "Préparateur" || w.de == "Coach" ? "coach" : w.de == "Recruteur" ? "scout" : null;
+            var s = role != null ? C.S.Staff.Valeurs().FirstOrDefault(x => x.Team == C.S.User && x.Role == role) : null;
+            if (s != null) { p.Add(Medaillon.Staff(s.Id, t)); return; }
+            Pastille(p, w.couleur, w.cat, t);
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t)

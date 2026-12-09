@@ -179,7 +179,7 @@ namespace Kickdrive.Ecrans
                     if (Spectacle.Qualite.Niveau == q) b.AddToClassList("on");
                 }
             });
-            Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Afficher(this, false); }));
+            Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             // accessibilité (#413)
             Ligne(c, T("u.opt.taille"), T("u.opt.taille.d"), g =>
             {
@@ -209,7 +209,20 @@ namespace Kickdrive.Ecrans
                     if (Mathf.RoundToInt(Spectacle.Sons.Volume * 100) == p) b.AddToClassList("on");
                 }
             });
-            Ligne(cs, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); j.Afficher(this, false); }));
+            // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
+            var ci = El(ec, "carte", "opt-c"); ci.style.marginTop = 14;
+            Regie.Titre(ci, T("u.opt.interface").ToUpperInvariant());
+            Ligne(ci, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); }));
+            Ligne(ci, T("u.opt.volui"), T("u.opt.volui.d"), g =>
+            {
+                var seg = El(g, "seg"); seg.style.width = 300; seg.SetEnabled(Spectacle.Sons.Interface && Spectacle.Sons.Actif);
+                foreach (var pc in new[] { 25, 50, 75, 100 })
+                {
+                    var p = pc;
+                    var b = B(seg, p + " %", () => { Spectacle.Sons.ReglerUi(p / 100f); Spectacle.Sons.Ui("notif"); j.Afficher(this, false); }, "seg-b");
+                    if (Mathf.RoundToInt(Spectacle.Sons.VolumeUi * 100) == p) b.AddToClassList("on");
+                }
+            });
             // P23 : images et clips à partager (fichiers locaux seulement)
             var cp = El(ec, "carte", "opt-c"); cp.style.marginTop = 14;
             Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", Partage.Dossier)), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s"));
