@@ -81,7 +81,7 @@ namespace Kickdrive.Spectacle
 
         /// <summary>
         /// Réglages du stade selon le niveau de qualité (P8) : résolution de rendu et MSAA de l'image (Taille), anticrénelage d'après-rendu,
-        /// ombres douces ou nettes, bloom plein ou allégé. Haut garde le rendu d'origine.
+        /// ombres douces ou nettes, bloom plein ou allégé. Lumière, reflets du sol et gazon par niveau : QualiteLumiere (Stade3D.Lumiere.cs).
         /// </summary>
         void AppliquerQualite()
         {
@@ -90,10 +90,11 @@ namespace Kickdrive.Spectacle
             camDonnees.antialiasing = n == Qualite.Bas ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             camDonnees.antialiasingQuality = n == Qualite.Haut ? AntialiasingQuality.High : AntialiasingQuality.Medium;
             soleil.shadows = n == Qualite.Bas ? LightShadows.Hard : LightShadows.Soft;
-            // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin) ; l'URP change avec le niveau
+            // ombres des voitures et du ballon : distance et cascades suivent ensuite le cadrage (MajLumiere) ; carte d'ombre 1024 /
+            // 1 cascade en Bas, 2048 / 2 en Moyen, 4096 / 4 en Haut (Assets/Settings/*_RPAsset) ; l'URP change avec le niveau
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
-                urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+                urp.shadowDistance = n == Qualite.Bas ? 200 : 220;
                 // passe 2 (jury : « Bas très flou ») : la résolution réduite n'est plus agrandie en bilinéaire par l'interface, mais
                 // par URP avec FSR 1 (reconstruction des contours + netteté RCAS), dans la texture du stade à la taille de l'écran ;
                 // même nombre de pixels ombrés qu'avant, une passe plein écran de plus (bon marché, même sur un GPU intégré)
@@ -121,7 +122,8 @@ namespace Kickdrive.Spectacle
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
             ActiverArene(clubA, clubB);
-            // livrée après l'arène : la peinture compense l'étalonnage de l'arène choisie (PeintureCompensee)
+            Etalonner();
+            // livrée après l'arène et son étalonnage : la peinture compense l'étalonnage de l'arène choisie (PeintureCompensee)
             Livree(0, clubA, finA); Livree(1, clubB, finB);
             Taille(w, h);
             racine.SetActive(true); cam.enabled = true;
@@ -276,7 +278,9 @@ namespace Kickdrive.Spectacle
             // vignette légère et ronde (cadre « caméra de diffusion », pas un tunnel)
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(.24f); vg.smoothness.Override(.38f); vg.rounded.Override(false);
             // noirs un peu plus profonds et légèrement froids (contraste de stade de nuit), sans toucher aux hautes lumières
-            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(.985f, 1f, 1.03f, -.018f));
+            lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(.985f, 1f, 1.03f, -.018f));
+            // ombres / tons moyens / hautes lumières : étalonnage par arène (Stade3D.Lumiere.cs, Etalonner)
+            smh = prof.Add<ShadowsMidtonesHighlights>(true);
             reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
             vol.sharedProfile = prof;
 
@@ -294,9 +298,13 @@ namespace Kickdrive.Spectacle
             Boite("Parvis", R, new Vector3(0, -.06f, 0), new Vector3(420, .1f, 420), Mat(new Color32(0x0a, 0x0d, 0x14, 0xff), .15f));
             var oct = Octogone(FX, FZ);
             // gazon synthétique : peu brillant (un léger lustre sous les projecteurs), toute la matière est dans la texture
-            Forme("Terrain", R, Polygone(oct, 0, true), Mat(Color.white, .24f, 0, null, TextureGazon()));
+            // passe 3 : relief (touffes, sens de tonte, lignes) et voile de brins en Moyen et Haut (Stade3D.Lumiere.cs, ReliefGazon)
+            gazonMaillage = Polygone(oct, 0, true);
+            gazonMat = Mat(Color.white, .24f, 0, null, TextureGazon());
+            Forme("Terrain", R, gazonMaillage, gazonMat);
             var abords = Octogone(FX + 4, FZ + 4);
-            Forme("Abords", R, Polygone(abords, -.02f, false), Mat(new Color32(0x10, 0x16, 0x20, 0xff), .4f));
+            // bord du terrain en résine sombre lustrée : il reflète bandeaux et liserés (sonde du sol en Haut)
+            Forme("Abords", R, Polygone(abords, -.02f, false), Mat(new Color32(0x0e, 0x13, 0x1c, 0xff), .68f, .1f));
 
             // murs vitrés, liserés lumineux bleu / orange de chaque côté
             var verre = Lum(Transparent, new Color(.45f, .65f, 1f, .028f));
@@ -330,7 +338,7 @@ namespace Kickdrive.Spectacle
             plateau.SetTexture("_EmissionMap", texPast);
             var halo = Lum(Additif, new Color(1, .68f, .22f, .2f));
             var disquePast = DisqueUV(1.18f, 32);
-            foreach (var (x, z) in new[] { (-.75f, -.82f), (-.75f, .82f), (.75f, -.82f), (.75f, .82f), (0f, -.9f), (0f, .9f), (-.95f, 0f), (.95f, 0f) })
+            foreach (var (x, z) in PASTILLES)
             {
                 var pg = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pg.GetComponent<Collider>());
                 pg.name = "Pastille"; pg.layer = COUCHE; pg.transform.SetParent(R, false); pg.transform.localPosition = new Vector3(x * FX, .06f, z * FZ); pg.transform.localScale = new Vector3(2.7f, .06f, 2.7f);
@@ -341,6 +349,8 @@ namespace Kickdrive.Spectacle
 
             // les trois arènes (tribunes, public animé, bandeaux, écrans, lumières : Stade3D.Arenes.cs et Stade3D.Public.cs)
             ConstruireArenes(R);
+            // lumières des LED, sonde du sol (Stade3D.Lumiere.cs)
+            ConstruireLumiere(R);
 
             // voitures et ballon
             for (int i = 0; i < 6; i++) Voiture(R, i);
@@ -375,6 +385,8 @@ namespace Kickdrive.Spectacle
             racine.SetActive(false);
             Pret = true;
             AppliquerQualite();
+            // relief du gazon fait pendant le chargement (préchauffage), pas à la première image du match
+            ReliefGazon(Qualite.Niveau != Qualite.Bas);
         }
 
         static void SetCouche(GameObject g) { g.layer = COUCHE; foreach (Transform t in g.transform) SetCouche(t.gameObject); }
@@ -561,6 +573,9 @@ namespace Kickdrive.Spectacle
 
         /* ---------- maillages et textures faits par le code ---------- */
 
+        /// <summary>Places des pastilles de boost (fractions de FX, FZ).</summary>
+        static readonly (float, float)[] PASTILLES = { (-.75f, -.82f), (-.75f, .82f), (.75f, -.82f), (.75f, .82f), (0f, -.9f), (0f, .9f), (-.95f, 0f), (.95f, 0f) };
+
         static Texture2D texFilet;
         /// <summary>Largeur d'une maille hexagonale du filet (m, d'un plat à l'autre) ; la texture en montre 2 × 2 en largeur.</summary>
         const float MAILLE = .5f;
@@ -705,6 +720,7 @@ namespace Kickdrive.Spectacle
             const int W = 2048, H = 1640, G = 8;
             var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 16, filterMode = FilterMode.Trilinear, name = "Gazon" };
             var px = new Color32[W * H];
+            var lignes = gazonLignes = new byte[W * H];
             Color g0 = new Color32(0x1a, 0x58, 0x30, 0xff), g1 = new Color32(0x22, 0x6a, 0x3a, 0xff), use = new Color(.34f, .42f, .22f);
             // termes séparables (x, y), calculés une fois par colonne et par ligne
             var fxA = new float[W]; var poolX = new float[W]; var useX = new float[W]; var bandeX = new float[W];
@@ -742,8 +758,11 @@ namespace Kickdrive.Spectacle
                     c = Color.Lerp(c, fx < 0 ? EQ[0] : EQ[1], .03f);
                     float u = Mathf.Clamp01(useX[x] * useY[y]) * (.55f + l);
                     c = Color.Lerp(c, use, Mathf.Clamp01(u) * .22f);
-                    float pool = .84f + .22f * poolX[x] * poolY[y];
-                    float k = pool * (1 + l * .09f) * (1 + fibre * .11f);
+                    // passe 3 : flaque des projecteurs plus marquée (centre plus clair, bords plus sombres), variations lentes plus
+                    // visibles (teinte et valeur : un gazon vivant, pas une moquette)
+                    float pool = .78f + .3f * poolX[x] * poolY[y];
+                    c = Color.Lerp(c, l > 0 ? new Color(.16f, .36f, .17f) : new Color(.12f, .34f, .24f), Mathf.Abs(l) * .35f);
+                    float k = pool * (1 + l * .14f) * (1 + fibre * .11f);
                     px[y * W + x] = new Color(c.r * k, c.g * k, c.b * k, 1);
                 }
             }
@@ -752,6 +771,8 @@ namespace Kickdrive.Spectacle
             {
                 if (a <= 0) return;
                 var o = (Color)px[yy * W + xx]; px[yy * W + xx] = Color.Lerp(o, new Color(c.r, c.g, c.b, 1), a * c.a);
+                // couverture des lignes, pour leur relief (Stade3D.Lumiere.cs)
+                byte b = (byte)(Mathf.Clamp01(a) * 255); if (b > lignes[yy * W + xx]) lignes[yy * W + xx] = b;
             }
             // trait (a → b, coordonnées terrain −1..1), demi-largeur e en pixels, couverture exacte au pixel
             void Trait(Vector2 fa, Vector2 fb, float e, Color c)
@@ -784,6 +805,19 @@ namespace Kickdrive.Spectacle
                 for (int yy = Mathf.Max(0, (int)(C.y - r - 2)); yy <= Mathf.Min(H - 1, (int)(C.y + r + 2)); yy++)
                     for (int xx = Mathf.Max(0, (int)(C.x - r - 2)); xx <= Mathf.Min(W - 1, (int)(C.x + r + 2)); xx++)
                         Peindre(xx, yy, Mathf.Clamp01(r + .5f - Vector2.Distance(new Vector2(xx + .5f, yy + .5f), C)), c);
+            }
+            // usure autour des pastilles de boost (passages répétés) : anneau plus terne et jaunâtre, plus marqué près du socle
+            foreach (var (bx, bz) in PASTILLES)
+            {
+                Vector2 C = Px(new Vector2(bx, bz)); float rm = 5.2f * W / (2 * FX);
+                for (int yy = Mathf.Max(0, (int)(C.y - rm)); yy <= Mathf.Min(H - 1, (int)(C.y + rm)); yy++)
+                    for (int xx = Mathf.Max(0, (int)(C.x - rm)); xx <= Mathf.Min(W - 1, (int)(C.x + rm)); xx++)
+                    {
+                        float d = Vector2.Distance(new Vector2(xx + .5f, yy + .5f), C) / rm;
+                        if (d >= 1) continue;
+                        float a = Mathf.SmoothStep(0, 1, 1 - d) * .32f;
+                        var o = (Color)px[yy * W + xx]; px[yy * W + xx] = Color.Lerp(o, new Color(o.r * .9f + .045f, o.g * .82f + .03f, o.b * .7f, 1), a);
+                    }
             }
             // 20 px par mètre : bord du terrain 0,4 m, autres lignes 0,3 m (lisibles depuis la caméra de diffusion)
             var blanc = new Color(.93f, .95f, .93f, .92f); var doux = new Color(.9f, .93f, .9f, .62f);
@@ -910,10 +944,12 @@ namespace Kickdrive.Spectacle
             if (!Realiser(now, dt, bw)) CameraDuMatch(dt, bw);
             // après toutes les caméras (match, entrée, ralenti) : l'écran géant ne passe jamais sous le bandeau du score TV
             MasquerEcrans();
+            // ombres adaptées au cadrage, lumières des LED, sonde du sol (Stade3D.Lumiere.cs)
+            MajLumiere(now);
         }
 
         // CameraDuMatch et DansLesCoins : Stade3D.Camera.cs
 
-        void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; if (Rt != null) Rt.Release(); }
+        void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; Qualite.Change -= QualiteLumiere; if (Rt != null) Rt.Release(); }
     }
 }
