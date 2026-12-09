@@ -102,7 +102,7 @@ namespace Kickdrive.Coeur.Carriere
             if (type == "open") sb.Open = Math.Min(sb.Open, place);
             if (type == "major") { sb.Maj = true; sb.MajP = Math.Min(sb.MajP ?? 99, place); if (place == 1) sb.Mwin = true; }
             if (type == "worlds") { sb.Wq = true; if (place == 1) sb.Wwin = true; }
-            ObjVerifier(); ClubResultat(type, place); // P20
+            ObjVerifier(); ClubResultat(type, place); ManagerResultat(type, name, place); // P20, P19
             if (place == 1) { S.Troph.Add($"{name} · saison {S.Season}"); S.Board.Conf = Clamp(S.Board.Conf + (EvFmt(type) != null ? 3 : type == "open" ? 8 : 20), 0, 100); }
             else if (place <= 4) S.Board.Conf = Clamp(S.Board.Conf + 3, 0, 100);
         }
