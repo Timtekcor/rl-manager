@@ -70,7 +70,7 @@ namespace Kickdrive.Spectacle
         // tableau d'affichage et effets du but
         int scoreA, scoreB, scoreVu = -1, butEquipe = -1;
         bool ralentiVu;
-        float butT = -99, jetsFin = -1, prochaineSalve, momentT = -99, momentForce;
+        float areneButT = -99, jetsFin = -1, prochaineSalve, momentT = -99, momentForce;
         bool ledTeinte;
 
         // réglages d'avant le stade (rendus aux menus à la sortie du match)
@@ -621,7 +621,7 @@ namespace Kickdrive.Spectacle
             if (!decors.TryGetValue(cle ?? "", out var d)) d = decors[Arenes.Studio];
             foreach (var x in decors.Values) if (x != d) x.Racine.SetActive(false);
             decor = d; d.Racine.SetActive(true);
-            scoreA = scoreB = 0; scoreVu = -1; butEquipe = -1; butT = -99; jetsFin = -1; momentT = -99;
+            scoreA = scoreB = 0; scoreVu = -1; butEquipe = -1; areneButT = -99; jetsFin = -1; momentT = -99;
             d.Jets.Clear(true);
             AppliquerRendu(d);
             d.Public.Preparer(Remplissage, Ferveur, clubA0, clubB0);
@@ -685,7 +685,7 @@ namespace Kickdrive.Spectacle
         {
             if (cote < 0 || decor == null) return;
             float now = Time.unscaledTime;
-            butEquipe = cote; butT = now;
+            butEquipe = cote; areneButT = now;
             jetsFin = now + (decor.JetsType == 1 ? .5f : 1.4f); prochaineSalve = now;
             decor.Public.But(cote, now);
         }
@@ -696,7 +696,7 @@ namespace Kickdrive.Spectacle
         {
             var d = decor; if (d == null) return;
             bool reduit = AnimReduites;
-            float tb = now - butT; bool fete = tb >= 0 && tb < 7;
+            float tb = now - areneButT; bool fete = tb >= 0 && tb < 7;
             var eqc = butEquipe >= 0 ? EQ[butEquipe] : Color.white;
             float pouls = fete ? Mathf.Clamp01(1 - (tb - 3.5f) / 3.5f) * (reduit ? 1 : .65f + .35f * Mathf.Abs(Mathf.Sin(tb * 6))) : 0;
 
