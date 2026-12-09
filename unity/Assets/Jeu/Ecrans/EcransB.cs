@@ -328,6 +328,15 @@ namespace Kickdrive.Ecrans
             return rien ? T("u.eb.forme.aucun") : T(Personnalites.FormeCle(C.FormeRecente(p.Id)));
         }
 
+        /// <summary>Jauge de 5 crans (8 px de haut) pour une valeur de 0 à 100 (connaissance) : lisible d'un coup d'œil, même vide.</summary>
+        public static VisualElement Crans5(VisualElement parent, double v)
+        {
+            var z = El(parent, "ligne", "eb-crans5");
+            int n = v <= 0 ? 0 : Math.Max(1, (int)Math.Round(Math.Min(100, v) / 20));
+            for (int i = 0; i < 5; i++) El(z, "eb-cran5", i < n ? "on" : "off");
+            return z;
+        }
+
         /// <summary>Nom d'attribut court pour les colonnes étroites (« Méca. avancées »), le nom complet en infobulle.</summary>
         public static Label NomAttr(VisualElement parent, int a, params string[] classes)
         {

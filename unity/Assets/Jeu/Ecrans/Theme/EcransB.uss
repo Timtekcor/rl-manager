@@ -258,3 +258,17 @@
 .eb-ac .kpi.eb-ac-mot > .kpi-v { font-size: var(--t-titre); padding: 8px 0 6px 0; }
 .eb-ac-fiche .fi-kpis > .kpi > .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eb-ac-fiche .fi-l-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+
+/* Recrutement : connaissance en 5 crans + pourcentage, badge de niveau sur fond plein, actions, panneau défilant */
+.eb-crans5 { flex-shrink: 0; align-items: center; }
+.eb-cran5 { width: 10px; height: 8px; margin-right: 2px; border-radius: 2px; }
+.eb-cran5.on { background-color: var(--blue); }
+.eb-cran5.off { background-color: rgba(255, 255, 255, 0.12); }
+.eb-rx-kp { margin-left: 8px; color: var(--ink); white-space: nowrap; }
+.eb-rx-kp.eb-rx-k0 { color: var(--mute); }
+.rx-fourchette.eb-rx-badge { background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); border-radius: 4px; white-space: nowrap; }
+.go.eb-rx-go { margin-top: 12px; align-self: stretch; white-space: nowrap; }
+.eb-rx-act { margin-top: 8px; flex-wrap: nowrap; }
+.eb-rx .rx-t { height: 500px; }
+.eb-rx-apsv { max-height: 688px; }
+.eb-rx-apsv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container > .rx-ap { flex-shrink: 0; }

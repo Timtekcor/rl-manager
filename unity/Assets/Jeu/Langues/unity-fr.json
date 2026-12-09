@@ -4187,5 +4187,7 @@
   "u.eb.fi.fin2": "Jusqu’en saison {s}",
   "u.eb.ac.cerne": "Cerné",
   "u.eb.attr.court.fla": "Méca. avancées",
-  "u.eb.attr.court.vit": "Vitesse d’exéc."
+  "u.eb.attr.court.vit": "Vitesse d’exéc.",
+  "u.eb.rec.fleches": "flèches haut et bas pour parcourir la liste.",
+  "u.eb.rec.niv.min": "Niveau estimé à {a} ou plus : vos recruteurs ne savent pas encore fixer de plafond"
 }
