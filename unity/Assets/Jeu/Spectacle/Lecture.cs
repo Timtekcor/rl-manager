@@ -159,7 +159,7 @@ namespace Kickdrive.Spectacle
                     float e = now - rpA; int k = 0;
                     while (k < rpN - 1 && e >= Duree(rpPremier + k)) { e -= Duree(rpPremier + k); k++; }
                     var p = PLANS[rpPremier + k];
-                    if (RalentiAngle != rpPremier + k) { RalentiAngle = rpPremier + k; AngleChange?.Invoke(RalentiAngle); }
+                    if (RalentiAngle != rpPremier + k) { RalentiAngle = rpPremier + k; foreach (var v in V) v.ox = v.oy = 0; AngleChange?.Invoke(RalentiAngle); }
                     rpV = p.v; Rejouer(rpBut - p.src + e * p.v);
                     // les images enregistrées sont déjà séparées ; on garde la séparation entre deux images interpolées
                     for (int q = 0; q < 6; q++) { V[q].x += V[q].ox; V[q].y += V[q].oy; }

@@ -218,8 +218,12 @@ namespace Kickdrive.Spectacle
             foreach (float sg in new[] { -1f, 1f })
             {
                 // 21° (au lieu de 18,3°) : hors de la zone du score TV dans la caméra de diffusion centrée (5e vérification)
-                float ae = sg * 21f * Mathf.Deg2Rad;
-                TableauEcran(d, T, new Vector3(Mathf.Sin(ae) * (rayon - 1.8f), 20.5f, cz + Mathf.Cos(ae) * (rayon - 1.8f)), sg * 21f, 28, 14, cadre);
+                // passe AAA 4 (jury n°3 : « écrans géants coupés par le cadre » dans les plans larges, après-match) : à 21° et 20,5 m
+                // de haut (28 × 14 m), ils tombaient sur les bords et le haut de l'image ; à 16°, 17,5 m et 24 × 12 m, ils restent
+                // entiers dans le plan large (x de 26 à 50 m, hors du logo du mur à ±17 m et de la zone du score) ; s'ils touchent
+                // encore le score TV, MasquerEcrans les éteint comme avant
+                float ae = sg * 16f * Mathf.Deg2Rad;
+                TableauEcran(d, T, new Vector3(Mathf.Sin(ae) * (rayon - 1.8f), 17.5f, cz + Mathf.Cos(ae) * (rayon - 1.8f)), sg * 16f, 24, 12, cadre);
             }
 
             // ponts lumineux au-dessus du terrain, lyres accrochées dessous
