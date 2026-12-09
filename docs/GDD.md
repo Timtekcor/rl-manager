@@ -13,7 +13,7 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 
 **Boucle courte (une semaine)** : lire ses messages → régler l'entraînement et la tactique → recruter ou vendre → jouer ou simuler le tournoi de la semaine → voir les conséquences (forme, moral, argent, réputation).
 
-**Boucle de saison** : 21 semaines (`CAL` dans `js/carriere/donnees.js`) : intersaison, 6 Opens régionaux 3c3, un Open 2c2 et un Open 1c1, 2 Majors, un mercato, l'été, le Mondial, la fin de saison (bilan, objectifs, contrats, retraites, progression).
+**Boucle de saison** : 21 semaines (`CAL`), le **Circuit Kickdrive** (§9) : intersaison, split de printemps (3 Opens régionaux, Open 2c2, Major de printemps en LAN), mercato, split d'été (3 Opens, Open 1c1, Major d'été en LAN), l'été, le Mondial, la fin de saison (trophées, bilan, objectifs, contrats, retraites, progression).
 
 **Boucle longue (une carrière)** : le manager signe dans un club, remplit (ou non) les objectifs du propriétaire, prolonge son contrat ou est licencié, peut prendre un autre poste, vise le titre mondial.
 
@@ -78,8 +78,24 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 
 ## 9. Compétitions
 
-- Opens régionaux à 16 ou 8 équipes en élimination directe, Majors et Mondial internationaux ; points RLCS (`PTS`) et places qualificatives par région (`QUOTA` : Europe 5, Amérique du Nord 4, Amérique du Sud 2, MENA 2, autres 1).
-- Opens 2c2 et 1c1 : prix et réputation, pas de points.
+Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/Circuit.cs`). La saison garde ses 21 semaines et ses 11 tournois : le circuit leur donne une structure, des lieux et une fin de saison.
+
+| Semaines | Phase | Épreuves |
+|---|---|---|
+| 0–1 | Intersaison | mercato |
+| 2–8 | **Split de printemps** | Open 1, Open 2, Open 3 (régionaux, en ligne), Open 2c2 (semaine 7), **Major de printemps** (semaine 8, LAN) |
+| 9–16 | **Split d'été** | mercato (9), Open 4, Open 5, Open 1c1 (13), Open 6, **Major d'été** (semaine 16, LAN) |
+| 17–19 | Route vers le Mondial | été (17–18), **Mondial** (semaine 19, LAN) |
+| 20 | Fin de saison | trophées, bilan, mercato |
+
+- **Opens régionaux** (qualifs) : 16 ou 8 équipes de la région en élimination directe, en ligne, choisies sur les points du split ; le club du joueur y est toujours.
+- **Points** (`PTS`) : chaque Open et chaque Major rapporte des points de split (`Pts.Sp`, remis à zéro après le Major) et des points de circuit (`Pts.Ss`, cumulés sur la saison). Opens 2c2 et 1c1 : prix et réputation, pas de points.
+- **Majors** : 16 équipes en LAN, qualifiées sur les points du split avec des places par région (`QUOTA` : Europe 5, Amérique du Nord 4, Amérique du Sud 2, MENA 2, autres 1). **Mondial** : 16 équipes en LAN, mêmes places par région, sur les points du circuit.
+- **LAN** : une ville hôte par LAN, tirée chaque saison (plus souvent en Europe et en Amérique du Nord), salle de 7 000 à 14 000 places pour un Major, 16 000 à 24 000 pour le Mondial. Le public et l'ambiance montent avec les tours et quand une équipe de la région hôte est encore là (servira au match 3D). Villes réelles et génériques, aucun nom d'événement réel.
+- **Classement mondial des joueurs** (top 10, en direct) : note sur 100 = 40 % stats par manche (buts, passes, arrêts, tirs, MVP de manche, pondérées par la force de la région), 35 % résultats de l'équipe (points du circuit pondérés par la région, Majors et Mondial), 25 % niveau du joueur ; au moins 6 manches jouées.
+- **Trophées de fin de saison** (début de la nouvelle saison, un message) : champion du monde (vainqueur du Mondial), MVP (1er du classement mondial), révélation (meilleur joueur de 20 ans ou moins), meilleur manager (club qui dépasse le plus son rang attendu d'après sa réputation de début de saison, parmi les 16 meilleurs ; managers inventés pour l'ordinateur), équipe-type (3 meilleurs joueurs de 3 clubs différents), top 10 mondial. Effets sur le club du joueur : moral +12 (MVP), +10 (révélation), +6 (équipe-type) ; confiance du propriétaire +5 (meilleur manager). Aucun prix en argent : l'économie ne change pas.
+- **Palmarès** : chaque saison (Majors et Mondial avec vainqueur, finaliste, ville et public ; tous les trophées) est gardée dans la sauvegarde (clé `circuit`), pour l'histoire du club et les légendes (P21).
+- **Sauvegarde d'avant P14** : si elle est chargée en cours de saison, cette saison finit à l'ancien format (« Major 1 », « Major 2 », pas de trophées) et le circuit commence à la saison suivante ; chargée en début de saison (semaines 0 à 2), le circuit commence tout de suite.
 - Le joueur peut regarder le match en 3D, le suivre en résumé ou le simuler ; « Finir la manche » est bloqué 30 s au début de chaque manche.
 - État : **Solide**.
 

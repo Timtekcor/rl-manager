@@ -124,9 +124,9 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>startEvent : début d'un tournoi de la semaine.</summary>
         void StartEvent(Semaine info)
         {
-            EnsureRoster();
+            EnsureRoster(); Circuit();
             string type = info.Ev;
-            string name = EvFmt(type) != null ? info.L : type == "open" ? $"Open {info.N}" : type == "major" ? $"Major {info.N}" : "Mondial";
+            string name = NomEpreuve(info);
             bool lan = !IsOpen(type);
             if (IsOpen(type))
             {
@@ -150,7 +150,7 @@ namespace Kickdrive.Coeur.Carriere
                     SimAll(br, lan); FinishEvent(true);
                     NewsMonde($"Pas de {name} cette fois", $"{U().Name} n’est pas qualifiée pour le {name}. Vous pouvez suivre les résultats dans l’onglet Compétition.");
                 }
-                else NewsAdd($"Qualifiés pour le {name} !", $"{U().Name} fait partie des 16 meilleures équipes du monde pour ce {name}. La pression d’une LAN pèse sur le sang-froid de vos joueurs.");
+                else NewsAdd($"Qualifiés pour le {name} !", $"{U().Name} fait partie des 16 meilleures équipes du monde pour ce {name}. La pression d’une LAN pèse sur le sang-froid de vos joueurs." + PhraseLieu(info));
             }
             BilanDebut();
         }
@@ -162,6 +162,7 @@ namespace Kickdrive.Coeur.Carriere
             if (!silent || up != 0)
                 NewsAdd($"{e.Name} : {wt.Name} s’impose", $"{wt.Name} bat {Team(f.W == f.A ? f.B : f.A).Name} {Math.Max(f.Wa, f.Wb)}-{Math.Min(f.Wa, f.Wb)} en finale."
                     + (up != 0 ? $" {U().Name} termine {PlTxt(up).ToLowerInvariant()} et gagne {Eur(PRIZE[e.Type][PlIdx(up)] * (IsOpen(e.Type) && e.Br.R == 3 ? .6 : 1))}." : ""));
+            CircuitEpreuveFinie(e, pls);
             if (e.Type == "major") foreach (var t in S.Teams.Valeurs()) t.Pts.Sp = 0;
             BilanFin(e);
             S.LastEvent = new DernierTournoi { Name = e.Name, Br = e.Br, Type = e.Type }; S.Event = null;

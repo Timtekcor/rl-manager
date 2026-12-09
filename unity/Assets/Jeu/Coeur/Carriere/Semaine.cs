@@ -204,6 +204,7 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>newSeason : bilan, réputation, vieillissement, retraites, contrats, jeunes, nouvel objectif.</summary>
         void NewSeason()
         {
+            CircuitFinSaison();
             var u = U(); var sb = S.Sb; var o = S.Board.Obj;
             bool ok = ObjAtteint(o, sb); var bilan = ObjBilan(o, sb);
             var B = BilanSaisonDebut(ok, bilan);
@@ -323,7 +324,7 @@ namespace Kickdrive.Coeur.Carriere
             S.Budget = t.Budget;
             S.Board = new Conseil { Conf = Clamp(opts.Conf ?? 60, 15, 70), Obj = ObjFor(t) }; S.Board.C0 = S.Board.Conf;
             S.Contrat = opts.Contrat ?? new ContratManager { Dur = t.Rep < 30 ? 1 : 2, Sal = SalMgr(t.Rep), S = S.Season };
-            S.Sb = new SaisonBilan();
+            S.Sb = new SaisonBilan(); CircuitCreer();
             NewsAdd($"Bienvenue chez {t.Name}", $"{(S.Contrat != null ? $"Contrat signé : {S.Contrat.Dur} saison{(S.Contrat.Dur > 1 ? "s" : "")}, {Virgule(S.Contrat.Sal)} k€ par mois. " : "")}Le propriétaire vous confie l’équipe. Objectif de la saison : « {S.Board.Obj.Text} ». Le budget est de {Eur(S.Budget.Value)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.");
             NewsAdd("Conseil de votre entraîneur", "Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.");
             var guide = new JsonObjet(); guide["done"] = new JsonObjet(); S.Autres["guide"] = guide;

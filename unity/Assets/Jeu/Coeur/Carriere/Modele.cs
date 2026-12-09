@@ -182,6 +182,8 @@ namespace Kickdrive.Coeur.Carriere
         public Ordre<int> Camp;
         /// <summary>Compos du joueur en 2c2 / 1c1 (S.picks).</summary>
         public Dictionary<int, List<string>> Picks;
+        /// <summary>Circuit Kickdrive (P14) : villes des LAN, épreuves de la saison, palmarès ; null dans une sauvegarde d'avant P14.</summary>
+        public EtatCircuit Circuit;
         /// <summary>Vestiaire (P11) : relations avec le manager, promesses, événements ; null tant que la carrière n'en a pas eu besoin.</summary>
         public Vestiaire Vest;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
