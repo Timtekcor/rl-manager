@@ -223,6 +223,58 @@ namespace Kickdrive.Ecrans
             return o;
         }
 
+        /// <summary>
+        /// LE bouton segmenté (choix exclusif dans un écran : vue, filtre, réglage) : style .seg unique, sélection à la couleur
+        /// d'accent du thème (fond --club 14 %, liseré --club, texte --ink), comme les onglets et les pastilles de filtre ;
+        /// gauche/droite passent d'un choix à l'autre à la manette (NavManette.Segments). Rend le conteneur .seg.
+        /// </summary>
+        public static VisualElement Segmente(VisualElement parent, IList<string> noms, int actif, Action<int> choix, params string[] classes)
+        {
+            var s = El("seg");
+            foreach (var c in classes) s.AddToClassList(c);
+            for (int i = 0; i < noms.Count; i++)
+            {
+                int ii = i;
+                var b = B(s, noms[i], () => { if (ii != actif) choix?.Invoke(ii); }, "seg-b");
+                if (i == actif) b.AddToClassList("on");
+            }
+            parent?.Add(s);
+            return s;
+        }
+
+        /// <summary>
+        /// Zone qui défile verticalement, SIGNALÉE : fondu en bas tant qu'il reste du contenu (en haut une fois défilé), barre fine à
+        /// droite, jamais de barre horizontale ni de barre native. Rend la ScrollView (ajouter le contenu dedans).
+        /// Les ScrollView verticales existantes le reçoivent aussi automatiquement (FonduDefilement.Poser) ; Defiler(sv) le force.
+        /// </summary>
+        public static ScrollView Defilement(VisualElement parent, params string[] classes)
+        {
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("ds-defil");
+            foreach (var c in classes) sv.AddToClassList(c);
+            parent?.Add(sv);
+            return FonduDefilement.Sur(sv);
+        }
+
+        /// <summary>Pose le signal de défilement sur une ScrollView existante (barres natives masquées).</summary>
+        public static ScrollView Defiler(ScrollView sv)
+        {
+            if (sv == null) return null;
+            sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            return FonduDefilement.Sur(sv);
+        }
+
+        /// <summary>
+        /// Rangée de cartes de même hauteur et de même largeur, alignées en haut, 16 px entre elles (classe .ds-rangee) : y mettre
+        /// des El(..., "carte") ; une carte qui doit compter double reçoit la classe .ds-x2.
+        /// </summary>
+        public static VisualElement Rangee(VisualElement parent, params string[] classes)
+        {
+            var r = El(parent, "ds-rangee");
+            foreach (var c in classes) r.AddToClassList(c);
+            return r;
+        }
+
         /* ---------- états des contrôles ---------- */
 
         /// <summary>

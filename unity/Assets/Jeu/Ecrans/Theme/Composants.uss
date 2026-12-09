@@ -103,3 +103,42 @@
 .anim-reduites .ds-cliquable, .anim-reduites .ds-onglet, .anim-reduites .ds-onglets-ind, .anim-reduites .ds-sortie, .anim-reduites .ds-jauge-r,
 .anim-reduites .entree, .anim-reduites .cascade, .anim-reduites .compteur { transition-duration: 0s; }
 .anim-reduites .ds-cliquable:hover { translate: 0 0; }
+
+/* ---------- passe finition 8 (jury 7, transversal 3 et 4) : UN état « sélectionné » pour tous les choix ----------
+   Couleur d'accent du thème (--club) : fond à 14 %, liseré --club, texte --ink (playbook §2.5). Onglets de niveau 2 (sous-menu)
+   en pilule, onglets de niveau 3 (Composants.Onglets) soulignés, segments (Composants.Segmente / .seg) et pastilles de filtre :
+   même accent. Les règles ci-dessous l'emportent sur les anciennes couleurs (gris --s4, bleu, vert, couleur de rôle). */
+.seg > .seg-b { border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.seg > .seg-b.on, .seg > .seg-b.on:hover { background-color: rgba(255, 138, 31, 0.14); border-color: var(--club); color: var(--ink); }
+.seg > .seg-b.on > .seg-ic-t, .md-seg-ic > .seg-b.seg-ic.on > .seg-ic-t { color: var(--ink); }
+.seg > .seg-b.on > .icone, .md-seg-ic > .seg-b.seg-ic.on > .icone { color: var(--club); }
+.md-seg-ic > .seg-b.seg-ic.on { background-color: rgba(255, 138, 31, 0.14); border-width: 1px; border-color: var(--club); }
+.onglet.sous-b.on, .onglet.sous-b.on:hover { color: var(--ink); background-color: rgba(255, 138, 31, 0.14); border-color: var(--club); border-bottom-width: 1px; border-radius: 999px; }
+.ds-onglet.on { color: var(--ink); }
+.ds-onglet.on > .ds-onglet-n { background-color: var(--club); color: #10131a; }
+.tx-roles > .tx-role.on, .tx-roles > .tx-role.on.r-PM, .tx-roles > .tx-role.on.r-FI, .tx-roles > .tx-role.on.r-AN, .tx-roles > .tx-role.on.r-EL, .tx-roles > .tx-role.on.r-PO {
+    background-color: rgba(255, 138, 31, 0.14); border-width: 1px; border-color: var(--club); color: var(--ink); }
+.tag.on { background-color: rgba(255, 138, 31, 0.14); color: var(--ink); border-width: 1px; border-color: var(--club); }
+
+/* ---------- défilement signalé (Defilement.cs : fondu haut/bas + barre fine, dessinés en C#) ---------- */
+.ds-defil { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.ds-defil > .unity-scroll-view__horizontal-scroller, .ds-defil .unity-scroll-view__horizontal-scroller { display: none; }
+.fondu-defil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* ---------- rangée de cartes de même hauteur (Composants.Rangee) : même largeur, alignées en haut, 16 px entre elles ---------- */
+.ds-rangee { flex-direction: row; align-items: stretch; margin-right: -16px; margin-bottom: 16px; }
+.ds-rangee > * { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-right: 16px; margin-bottom: 0; justify-content: flex-start; }
+.ds-rangee > .ds-x2 { flex-grow: 2; }
+.panneau-etroit .ds-rangee > * { margin-right: 12px; }
+.panneau-etroit .ds-rangee { margin-right: -12px; }
+
+/* ---------- barre du haut (Regie.Entete) à 1280×720 : nom du club et semaine entiers ---------- */
+.ent-phase { padding: 0; margin: 0; }
+.panneau-etroit .entete .onglet.rub > .icone { display: none; }
+.panneau-etroit .entete .onglet.rub { padding: 8px 10px; }
+.panneau-etroit .ent-phase { display: none; }
+.panneau-etroit .entete > .puce-kpi { margin-left: 14px; }
+.panneau-etroit .entete > .pf-entete { margin-left: 10px; }
+.entete > .col > .ent-info { flex-direction: row; overflow: hidden; }
+.entete > .col > .ent-info > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
+.entete > .col > .ent-info > .ent-phase { flex-shrink: 2; }

@@ -127,10 +127,16 @@ namespace Kickdrive.Ecrans
             NavManette.Segments(racine);
             var ent = El(racine, "entete");
             ent.Add(Profil.EcussonDe(C, u, 46));
-            var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
-            L(en, u.Name, "titre-2").style.marginBottom = 0;
+            var en = El(ent, "col", "ent-id"); en.style.marginLeft = 12; en.style.marginRight = 24;
+            // passe finition 8 (jury 7, n° 24) : à 1280×720 le nom et la semaine restent entiers (icônes des rubriques et nom de
+            // la phase masqués par Composants.uss, .panneau-etroit) ; le texte complet reste en infobulle si un nom très long cède
+            var nom = L(en, u.Name, "titre-2"); nom.style.marginBottom = 0; nom.tooltip = u.Name;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", NumSemaine(S))) + " · " + Semaine(info.L), "tiny");
+            var li = El(en, "ent-info");
+            string sem = T("u.bur.semaine", ("s", S.Season), ("w", NumSemaine(S))), phase = Semaine(info.L);
+            L(li, sem, "tiny");
+            if (!string.IsNullOrEmpty(phase)) L(li, " · " + phase, "tiny", "ent-phase");
+            li.tooltip = sem + (string.IsNullOrEmpty(phase) ? "" : " · " + phase);
 
             // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");
