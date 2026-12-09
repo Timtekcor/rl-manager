@@ -146,6 +146,15 @@ namespace Kickdrive.Ecrans
             }
 
             Monde(g);
+            // jury 8 : colonne gauche vide sous 680 px : la suite du parcours en trois repères (club, offre, signature)
+            var suite = El(g, "col", "ea-crea-suite");
+            L(suite, T("u.ea.crea.suite").ToUpperInvariant(), "t-surtitre");
+            for (int k = 2; k <= 4; k++)
+            {
+                var r = El(suite, "ligne", "ea-crea-suite-l");
+                L(r, k.ToString(), "ea-crea-suite-n");
+                L(r, T("u.ea.crea.suite." + k), "t-legende", "t-retour").style.flexShrink = 1;
+            }
 
             // licence de manager : un héros (blason de 96 px, nom en titre d'écran), surtitre en capitales
             var lic = El(dc, "licence", "ea-licence");
@@ -203,8 +212,11 @@ namespace Kickdrive.Ecrans
             if (options.Count <= 1)
             {
                 foreach (var b in new[] { moins, plus }) { b.SetEnabled(false); b.AddToClassList("ds-off"); b.AddToClassList("ea-chev-off"); b.tooltip = T("u.ea.crea.monde.seul"); }
-                var cad = new Icone("cadenas", 16); cad.AddToClassList("ea-crea-cad"); cad.tooltip = T("u.ea.crea.monde.seul"); n.Insert(0, cad);
                 l.tooltip = T("u.ea.crea.monde.seul");
+                // jury 8 : le cadenas seul dans le coin ne disait rien : la raison écrite sous le sélecteur, cadenas en tête de ligne
+                var why = El(g, "ligne", "ea-crea-why");
+                var cad = new Icone("cadenas", 16); cad.AddToClassList("ea-crea-why-i"); why.Add(cad);
+                L(why, T("u.ea.crea.monde.seul"), "t-legende", "t-retour").style.flexShrink = 1;
             }
         }
 

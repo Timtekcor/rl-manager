@@ -298,3 +298,13 @@
 /* passe 9 (jury 8, n° 61) : relevé des écritures sous les KPI de la partie en cours */
 .ea-sv-infos { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.45); }
 .ea-sv-info { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
+/* passe 9 (jury 8, n° 79) : numéros des scénarios lisibles (≥ 3:1), colonne de droite au bas de la grille */
+.ea-df-num { color: rgba(255, 255, 255, 0.62); }
+.ea-df-pr-b { margin-top: 6px; }
+/* passe 9 (jury 8) : Création, raison du monde unique sous le sélecteur et repères de la suite */
+.ea-crea-why { align-items: flex-start; margin-top: 6px; }
+.ea-crea-why-i { color: var(--mute); margin: 2px 8px 0 2px; flex-shrink: 0; }
+.ea-crea-suite { margin-top: 22px; padding: 14px 16px; border-radius: 8px; border-width: 1px; border-color: var(--line); background-color: rgba(8, 11, 17, 0.35); }
+.ea-crea-suite-l { align-items: center; margin-top: 8px; }
+.ea-crea-suite-n { width: 24px; height: 24px; border-radius: 999px; margin-right: 10px; flex-shrink: 0; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center; padding: 0;
+    font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }

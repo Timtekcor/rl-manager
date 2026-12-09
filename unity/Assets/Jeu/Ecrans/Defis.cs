@@ -262,7 +262,7 @@ namespace Kickdrive.Ecrans
             }, "go"); lancer.style.marginTop = 10;
             NavManette.SortieChamp(champ, lancer, go);
             if (erreur != null) L(cc, T("u.df.err." + erreur), "petit", "bad").style.marginTop = 8;
-            var mc = El(d2, "carte"); mc.style.marginTop = 16;
+            var mc = El(d2, "carte"); mc.style.marginTop = 12; // jury 8 (n° 79) : la colonne finit au bas de la grille
             Regie.Titre(mc, T("u.df.medailles"));
             int n = Carriere.SCENARIOS.Sum(x => R.De(x.Id)?.Medaille ?? 0);
             var lm = El(mc, "ligne");
@@ -281,7 +281,7 @@ namespace Kickdrive.Ecrans
                 .Where(x => (R.De(Carriere.SCENARIOS[x].Id)?.Medaille ?? 0) < 3)
                 .OrderBy(x => R.De(Carriere.SCENARIOS[x].Id) != null ? 1 : 0).ThenBy(x => Carriere.SCENARIOS[x].Difficulte).ThenBy(x => x)
                 .Select(x => (int?)x).FirstOrDefault();
-            var pc = El(d2, "carte", "ea-df-prochain"); pc.style.marginTop = 16;
+            var pc = El(d2, "carte", "ea-df-prochain"); pc.style.marginTop = 12;
             Regie.Titre(pc, T("u.ea.df.prochain"));
             if (prochain == null) { Composants.EtatVide(pc, "defi", T("u.ea.df.toutor")); return; }
             int kp = prochain.Value; var dp = Carriere.SCENARIOS[kp]; var rp = R.De(dp.Id);
