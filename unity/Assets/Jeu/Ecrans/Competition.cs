@@ -152,6 +152,14 @@ namespace Kickdrive.Ecrans
             var vus = ls.Take(6).ToList();
             if (moi != null && !vus.Contains(moi)) vus.Add(moi);
             double max = Math.Max(1, ls.Max(x => split ? x.PtsSplit : x.PtsCircuit));
+            // jury 4 : en début de saison, six barres vides et des « 0 » faisaient un écran mort : sans aucun point, pas de barres,
+            // une phrase dit quand le classement prendra forme
+            bool vide = ls.All(x => (split ? x.PtsSplit : x.PtsCircuit) <= 0);
+            if (vide)
+            {
+                var nx = Bureau.NextInfo(S);
+                L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero");
+            }
             LigneCircuit avant = null;
             foreach (var x in vus)
             {
@@ -163,8 +171,12 @@ namespace Kickdrive.Ecrans
                 var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
                 if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
                 double pts = split ? x.PtsSplit : x.PtsCircuit;
-                var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
-                L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
+                if (vide) { Sp(l); L(l, "—", "petit", "cx-mcl-v", "rx-inconnu"); }
+                else
+                {
+                    var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
+                    L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
+                }
                 if (x.Rang == q && q < ls.Count) { var ql = El(c, "ligne", "cx-qline"); El(ql, "cx-qline-t"); L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l"); El(ql, "cx-qline-t"); }
                 avant = x;
             }
@@ -196,7 +208,7 @@ namespace Kickdrive.Ecrans
                 var est = Bureau.EstTeam(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
                 if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
-                else { L(nv, "?", "ovr", "o3"); L(nv, T("u.cx.inconnu"), "tiny"); }
+                else { L(nv, "—", "ovr", "o4"); L(nv, T("u.tv.nonobs"), "tiny", "rx-inconnu"); }
             }
             L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
         }

@@ -148,7 +148,7 @@ namespace Kickdrive.Ecrans
                 var tg = El(haut, "col");
                 // surtitre et titre parlent de la même épreuve : la semaine du prochain match (avant : l'épreuve de la semaine en cours,
                 // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
-                L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
+                L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", Regie.NumSemaine(S)))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
                 L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
                 Sp(haut);
@@ -157,7 +157,8 @@ namespace Kickdrive.Ecrans
                     int wks = n.Value.w - S.Week;
                     var cd = El(haut, "col"); cd.style.alignItems = Align.FlexEnd;
                     L(cd, T("bur.coupenvoi"), "tiny");
-                    L(cd, wks == 0 ? T("bur.cettesemmaj") : T("bur.jmoins", ("n", wks * 7)), "b-decompte", wks == 0 ? "chaud" : "froid");
+                    // jury 4 : « J-7 » sous « semaine 3 » à côté de « semaine 2 » se lisait comme trois dates différentes : le décompte est en semaines
+                    L(cd, wks == 0 ? T("bur.cettesemmaj") : wks == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", wks)), "b-decompte", wks == 0 ? "chaud" : "froid");
                 }
                 var bas = El(h, "ligne"); bas.style.marginTop = 18;
                 bas.Add(Profil.EcussonDe(C, u, 64));
@@ -389,11 +390,14 @@ namespace Kickdrive.Ecrans
             var c = El(col, "carte");
             Regie.Titre(c, T("bur.classement", ("r", Coeur.Carriere.Carriere.Reg(u.Region)?.Nom ?? u.Region)));
             int moi = rows.FindIndex(t => t.Id == S.User);
-            for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u);
-            if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u); }
+            // jury 4 : avant le premier point, une colonne de « 0 » ne dit rien : « — » et une phrase sur le premier tournoi
+            bool vide = rows.All(t => t.Pts.Ss <= 0);
+            if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); }
+            for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
+            if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u, vide); }
         }
 
-        static void Ligne(VisualElement c, Equipe t, int i, Equipe u)
+        static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)
         {
             var l = El(c, "b-rang"); if (t.Id == u.Id) l.AddToClassList("moi");
             L(l, (i + 1).ToString(), "b-rn");
@@ -403,7 +407,7 @@ namespace Kickdrive.Ecrans
             if (t.Id == u.Id) L(l, T("u.bur.vous"), "tag", "on", "b-vous");
             int d = rkPrev.TryGetValue(t.Id, out var av) ? av - (i + 1) : 0;
             L(l, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "", "b-mv", d > 0 ? "good" : "bad");
-            L(l, Coeur.Carriere.Carriere.NombreJs(t.Pts.Ss), "b-pts");
+            var pts = L(l, vide ? "—" : Coeur.Carriere.Carriere.NombreJs(t.Pts.Ss), "b-pts"); if (vide) pts.AddToClassList("rx-inconnu");
         }
 
         /* ---------- objectif du propriétaire (objCarte) ---------- */

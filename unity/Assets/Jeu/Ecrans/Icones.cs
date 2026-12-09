@@ -42,6 +42,20 @@ namespace Kickdrive.Ecrans
             // match en direct : capture d'écran (appareil photo)
             ["photo"] = "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8.5 7l1.5-3h4l1.5 3\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>",
             ["micro"] = "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7\"/>",
+            // jury 4 : pictogrammes des consignes du direct (tiroir) : consignes individuelles, niveaux (1 à 3 barres), styles d'attaque
+            ["c-libre"] = "<circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M12 3v4M12 17v4M3 12h4M17 12h4M10 5l2-2 2 2M10 19l2 2 2-2M5 10l-2 2 2 2M19 10l2 2-2 2\"/>",
+            ["c-att"] = "<path d=\"M12 20V5M6 11l6-6 6 6M4 21h16\"/>",
+            ["c-def"] = "<path d=\"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z\"/>",
+            ["c-demo"] = "<path d=\"M13 2L5 13h6l-1 9 8-11h-6z\"/>",
+            ["c-rec"] = "<path d=\"M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6M20.5 7a7 7 0 0 1 0 10\"/>",
+            ["niv0"] = "<path d=\"M6 20v-5\"/><path d=\"M12 20v-1M18 20v-1\"/>",
+            ["niv1"] = "<path d=\"M6 20v-5M12 20v-9\"/><path d=\"M18 20v-1\"/>",
+            ["niv2"] = "<path d=\"M6 20v-5M12 20v-9M18 20v-14\"/>",
+            ["s-pass"] = "<circle cx=\"5\" cy=\"18\" r=\"2\"/><circle cx=\"12\" cy=\"6\" r=\"2\"/><circle cx=\"19\" cy=\"18\" r=\"2\"/><path d=\"M6.5 16l4.5-8M13 8l4.5 8\"/>",
+            ["s-solo"] = "<circle cx=\"6\" cy=\"18\" r=\"2\"/><path d=\"M7.5 16.5c3-1 2-6 5-7s4 2 6.5-4M16 5.5h3.5V9\"/>",
+            ["s-mix"] = "<path d=\"M4 8h12l-3-3M20 16H8l3 3\"/>",
+            ["s-aer"] = "<path d=\"M4 20c2-9 5-12 8-12s6 3 8 12\"/><circle cx=\"12\" cy=\"5\" r=\"2\"/>",
+            ["s-long"] = "<circle cx=\"5\" cy=\"18\" r=\"2\"/><path d=\"M7 16L19 5M14 5h5v5\"/>",
         };
 
         readonly string svg;

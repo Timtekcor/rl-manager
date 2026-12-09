@@ -83,6 +83,8 @@
 .md-lb-bas > .tv-ral > .tv-passer { margin-left: 0; min-height: 36px; }
 /* pendant le ralenti : plus de jauges, commentaire, barre, élan, pastille « en direct », bandeau d'action ni tiroir */
 .md-ral-on > .md-boosts, .md-ral-on > .tv-duo, .md-ral-on > .md-ctl-direct, .md-ral-on > .tv-live, .md-ral-on > .md-ban, .md-ral-on > .md-cast, .md-ral-on > .md-tiroir, .md-ral-on .dx-elan { display: none; }
+/* jury 4 : le score TV aussi (un morceau dépassait sous la bande noire du haut en affichant le score d'avant le but) */
+.md-ral-on > .md-bug { display: none; }
 /* le clip du ralenti, à gauche de « Passer » dans la bande du bas */
 .md-ral-on > .md-clip { top: auto; bottom: 2.6%; right: 170px; }
 
@@ -173,7 +175,7 @@
 .panneau-etroit .md-tir-on > .md-boosts.r { right: 376px; }
 
 /* ---------- jury 3 : titre d'après-match sur un panneau (plus posé sur les bandes et les écrans géants du stade) ---------- */
-.md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 44px 24px; align-items: center; }
+.md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 56px 24px; align-items: center; }
 .md-tpost-s { font-size: 14px; letter-spacing: 3px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; }
 .md-tpost-t { font-size: 46px; letter-spacing: 5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; white-space: nowrap; }
 .md-tpost.gagne .md-tpost-t { color: #9cc6ff; }
@@ -216,3 +218,46 @@
 
 /* ralenti plein écran (passe AAA 4) : l'en-tête et les commandes disparaissent, l'image 3D prend toute la hauteur */
 .md-ral-racine .md-haut, .md-ral-racine .md-ctl { display: none; }
+
+/* ---------- jury 4 : le direct est une diffusion ---------- */
+/* plus de barre d'application au-dessus du score TV : le score porte clubs, série et manche, l'étiquette EN DIRECT l'épreuve */
+.md-live > .md-haut { display: none; }
+/* retour au tournoi en tête de la barre de commandes, boutons de fin de manche à sa droite */
+.md-scene > .md-ctl-direct > .md-quitter { min-height: 36px; height: 36px; min-width: 40px; padding: 0 12px; margin: 0 8px 0 0; font-size: 18px; }
+.md-scene > .md-ctl-direct > .md-haut-act { margin: 0 4px 0 8px; padding-right: 8px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.md-scene > .md-ctl-direct > .md-haut-act > .btn { min-height: 36px; height: 36px; font-size: 14px; }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-haut-act > .btn { padding: 0 10px; font-size: 13px; }
+/* barre qui s'efface après 3 s sans souris ni clavier (MatchDirect.MajBarre) ; jauges et commentaire descendent à sa place */
+.md-scene > .md-ctl.md-ctl-direct { transition-property: opacity, translate; transition-duration: 0.4s, 0.4s; transition-timing-function: ease-out-cubic; }
+.md-scene.md-ctl-cache > .md-ctl-direct { opacity: 0; translate: 0 100%; }
+.md-live .md-boosts { transition-property: bottom; transition-duration: 0.4s; transition-timing-function: ease-out-cubic; }
+.md-live .tv-duo { transition-property: opacity, translate, bottom; transition-duration: 0.28s, 0.28s, 0.4s; }
+.md-scene.md-ctl-cache > .md-boosts { bottom: 18px; }
+.md-scene.md-ctl-cache > .tv-duo { bottom: 18px; }
+.anim-reduites .md-scene > .md-ctl.md-ctl-direct, .anim-reduites .md-live .md-boosts { transition-duration: 0s; }
+/* élan : un fin liseré sous la ligne de la série, sans le mot « ÉLAN » (le score TV ne paraît plus creux) */
+.md-live .md-bug .dx-elan-t { display: none; }
+.md-live .md-bug > .dx-elan { margin-top: 6px; }
+.md-live .md-bug .dx-elan-b { height: 4px; border-radius: 2px; }
+
+/* ---------- jury 4 : consignes lisibles (pictogrammes, choix courant à la couleur du camp, groupes) ---------- */
+.md-seg-ic > .seg-b.seg-ic { flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 4px 6px 3px 6px; }
+.md-tiroir .md-seg-ic > .seg-b.seg-ic { min-height: 46px; padding: 4px 6px 3px 6px; }
+.seg-ic > .icone { margin-bottom: 2px; color: var(--mute); }
+.seg-ic-t { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-center; white-space: nowrap; color: var(--mute); }
+.seg-ic:hover > .seg-ic-t, .seg-ic:hover > .icone { color: var(--ink); }
+/* choix courant : fond et liseré bleu (votre camp), texte et pictogramme blancs */
+.md-seg-ic > .seg-b.seg-ic.on { background-color: rgba(61, 140, 255, 0.24); border-width: 1px; border-color: #3d8cff; }
+.md-seg-ic > .seg-ic.on > .seg-ic-t { color: #ffffff; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.md-seg-ic > .seg-ic.on > .icone { color: #9cc6ff; }
+.md-seg-ic > .seg-ic.dx-rec > .icone, .md-seg-ic > .seg-ic.dx-rec > .seg-ic-t { color: var(--warn); }
+/* chaque joueur et chaque réglage du plan de jeu : une carte, liseré à gauche */
+.dx-cj { padding: 8px 10px 10px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(61, 140, 255, 0.7); }
+.md-cgrp { margin-top: 8px; padding: 8px 10px 8px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(255, 255, 255, 0.14); }
+.md-cgrp-t { letter-spacing: 1.5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-cgrp-d { margin-top: 6px; white-space: normal; font-size: 11px; }
+/* jury 4 : tiroir ouvert, le bandeau du commentaire se range entre les jauges de gauche et celles de droite (décalées à gauche
+   du tiroir) au lieu de passer sous les jauges orange */
+.md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 600px; width: auto; min-width: 0; max-width: none; translate: 0 14px; }
+.md-live .md-scene.md-tir-on > .tv-duo.on { translate: 0 0; }
+.panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 560px; }

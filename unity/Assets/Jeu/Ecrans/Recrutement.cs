@@ -152,9 +152,15 @@ namespace Kickdrive.Ecrans
             if (t != null) { tc.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 18)); L(tc, t.Name, "petit").style.marginLeft = 6; }
             else L(tc, T("rec.libre"), "petit", "good");
             var oc = El(b, "ligne"); oc.style.width = 80; Niveau(oc, C, p, true);
-            var et = L(b, Etoiles(StarsEst(C, p)), "rx-et"); et.style.width = 96;
-            var k = L(b, Math.Round(C.Know(p.Id)) + " %", "petit"); k.style.width = 70;
-            var v = L(b, C.Know(p.Id) >= 20 ? Carriere.Keur(Carriere.Value(p)) : "?", "petit"); v.style.width = 90;
+            // jury 4 : plus de colonnes de « ? » et de « 0 % » : un état explicite (« — » en gris, « Non observé »), et la
+            // connaissance en mini-jauge à côté de son pourcentage
+            double kn = C.Know(p.Id);
+            var st = StarsEst(C, p);
+            var et = L(b, st == null ? "—" : Etoiles(st), "rx-et"); et.style.width = 96; if (st == null) et.AddToClassList("rx-inconnu");
+            var kc = El(b, "ligne", "rx-k"); kc.style.width = 70;
+            if (kn < 1) L(kc, T("u.rec.nonobs"), "tiny", "rx-inconnu");
+            else { var jb = new Barre(kn, Dessin.Bleu); jb.AddToClassList("rx-k-b"); kc.Add(jb); L(kc, Math.Round(kn) + " %", "tiny").style.marginLeft = 6; }
+            var v = L(b, kn >= 20 ? Carriere.Keur(Carriere.Value(p)) : "—", "petit"); v.style.width = 90; if (kn < 20) v.AddToClassList("rx-inconnu");
         }
 
         void Filtres(VisualElement c)
@@ -230,7 +236,10 @@ namespace Kickdrive.Ecrans
             }
             else L(c, T("u.rec.radar.inconnu"), "tiny", "mute", "rx-radar-v");
             var stt = El(c, "ligne", "rx-stats");
-            foreach (var (n, v, cls) in new[] { (T("gar.potentiel"), Etoiles(StarsEst(C, p)), "etoiles"), (T("rec.connaissance"), Math.Round(k) + " %", ""), (T("rec.valeur"), k >= 20 ? Carriere.Keur(Carriere.Value(p)) : "?", "") })
+            var stE = StarsEst(C, p);
+            foreach (var (n, v, cls) in new[] { (T("gar.potentiel"), stE == null ? "—" : Etoiles(stE), stE == null ? "rx-inconnu" : "etoiles"),
+                (T("rec.connaissance"), k < 1 ? T("u.rec.nonobs") : Math.Round(k) + " %", k < 1 ? "rx-inconnu-t" : ""),
+                (T("rec.valeur"), k >= 20 ? Carriere.Keur(Carriere.Value(p)) : "—", k >= 20 ? "" : "rx-inconnu") })
             {
                 var s = El(stt, "col", "rx-s");
                 var lv = L(s, v, "gx-v"); if (cls != "") lv.AddToClassList(cls);

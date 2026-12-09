@@ -15,6 +15,11 @@ namespace Kickdrive.Ecrans
     {
         public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
         public static string Role(string r) => r != null && ROLES.ContainsKey(r) ? T("u.role." + r) : r;
+        /// <summary>
+        /// Jury 4 : numéro de la semaine EN COURS tel qu'il s'affiche partout (en-tête, bureau, accueil, saison, sauvegardes) :
+        /// S.Week compte à partir de 0, l'affichage à partir de 1. Seule source : ne pas réécrire « S.Week + 1 » ailleurs.
+        /// </summary>
+        public static int NumSemaine(Partie S) => (S?.Week ?? 0) + 1;
         /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
         public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
         /// <summary>Nom d'une épreuve tel que le cœur l'écrit (S.Event.Name, S.Hist[].Name, palmarès : « Major de printemps », « Open 2c2 »…), traduit.</summary>
@@ -125,7 +130,7 @@ namespace Kickdrive.Ecrans
             var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
             L(en, u.Name, "titre-2").style.marginBottom = 0;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + Semaine(info.L), "tiny");
+            L(en, T("u.bur.semaine", ("s", S.Season), ("w", NumSemaine(S))) + " · " + Semaine(info.L), "tiny");
 
             // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");

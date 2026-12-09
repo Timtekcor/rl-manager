@@ -115,6 +115,9 @@ namespace Kickdrive.Ecrans
         /// de la scène ; vide quand le bandeau est caché (entrée des équipes). Le conteneur .md-bug fait toute la largeur : on prend
         /// ses enfants.
         /// </summary>
+        /// <summary>Recalcule la zone du score TV (le ralenti le masque, puis le rend).</summary>
+        public void MajZoneScore() => ZoneScore();
+
         void ZoneScore()
         {
             var st = Stade3D.I; if (st == null || scene.panel == null) return;
@@ -343,7 +346,8 @@ namespace Kickdrive.Ecrans
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
                 var nvx = Niveau(C, t);
-                if (nvx is int nvi) Note(nv, nvi); else L(nv, "?", "ovr");
+                // jury 4 : le « ? » de l'adversaire mal connu s'écrivait en noir sans fond (invisible) : pastille neutre et « non observé »
+                if (nvx is int nvi) Note(nv, nvi); else { L(nv, "?", "ovr", "o4"); L(nv, T("u.tv.nonobs"), "tiny").style.marginLeft = 8; }
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)

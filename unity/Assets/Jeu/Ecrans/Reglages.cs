@@ -88,7 +88,7 @@ namespace Kickdrive.Ecrans
 
             if (svSel == "cur")
             {
-                Stats(ap, (S.Season.ToString(), T("sai.saisoncol")), ((S.Week + 1).ToString(), T("u.sv.semaine")), (Carriere.Keur(S.Budget ?? 0), T("fin.solde")));
+                Stats(ap, (S.Season.ToString(), T("sai.saisoncol")), (Regie.NumSemaine(S).ToString(), T("u.sv.semaine")), (Carriere.Keur(S.Budget ?? 0), T("fin.solde")));
                 L(ap, T("u.sv.auto"), "petit", "mute").style.marginTop = 12;
                 Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); }, true);
                 Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/')), false);
@@ -99,7 +99,7 @@ namespace Kickdrive.Ecrans
                 string f = Jeu.Fichier + ".secours"; Partie sec = null;
                 try { if (File.Exists(f)) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
                 if (sec == null) { L(ap, T("u.sv.sec.aucune"), "petit", "mute").style.marginTop = 12; return; }
-                Stats(ap, (sec.Season.ToString(), T("sai.saisoncol")), ((sec.Week + 1).ToString(), T("u.sv.semaine")), (Carriere.Keur(sec.Budget ?? 0), T("fin.solde")));
+                Stats(ap, (sec.Season.ToString(), T("sai.saisoncol")), (Regie.NumSemaine(sec).ToString(), T("u.sv.semaine")), (Carriere.Keur(sec.Budget ?? 0), T("fin.solde")));
                 L(ap, T("u.sv.sec.p"), "petit", "mute").style.marginTop = 12;
                 Gros(ap, arme == "sec" ? T("u.sv.sec.confirmer") : T("u.sv.sec.btn"), () =>
                 {
