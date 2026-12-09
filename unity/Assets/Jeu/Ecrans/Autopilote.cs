@@ -873,6 +873,7 @@ namespace Kickdrive.Ecrans
             string ecran = Ecran;
             bool recu = false; Action marque = () => recu = true;
             b.clicked += marque;
+            if (v == Voie.Souris && FermerCalques(b)) { yield return null; yield return null; if (b.panel == null) { Ecrire($"bouton retiré en fermant un calque : « {quoi} » sur {Ecran}"); yield break; } }
             var sv = b.GetFirstAncestorOfType<ScrollView>();
             if (sv != null && sv.panel != null) { sv.ScrollTo(b); yield return null; yield return null; }
             if (v == Voie.Souris)
@@ -900,13 +901,46 @@ namespace Kickdrive.Ecrans
                 // fenêtre sans focus (un autre programme au premier plan) : UI Toolkit ignore alors les clics et les touches,
                 // même virtuels ; c'est une limite de l'outil, pas un défaut du jeu, donc pas compté comme erreur
                 if (!Application.isFocused) { replisSansFocus++; Ecrire($"{v} sans effet sur « {quoi} » ({ecran}), fenêtre sans focus (limite de l'outil) : repli par NavigationSubmitEvent"); }
-                else Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent");
+                else
+                {
+                    // ce qui reçoit vraiment le clic à cet endroit : un calque posé par-dessus, ou le bouton hors de la zone visible
+                    string dessus = "";
+                    if (v == Voie.Souris && b.panel != null)
+                    {
+                        var pick = b.panel.Pick(b.worldBound.center);
+                        if (pick != b && (pick == null || !b.Contains(pick))) dessus = " ; sous le pointeur : " + Chemin(pick);
+                    }
+                    Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent{dessus}");
+                }
                 using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
                 yield return null;
             }
             parVoie[v]++;
             Ecrire($"{ecran} · {v} · {quoi}{(J.Courant?.GetType().Name != ecran ? " → " + Ecran : "")}");
             yield return Attendre(.35f);
+        }
+
+        /// <summary>Un menu déroulant ou une fenêtre laissés ouverts par un clic précédent recouvrent la cible : un joueur les fermerait
+        /// d'abord (clic à côté, Échap). On les ferme donc avant de cliquer ailleurs, sinon le clic est « mangé » par le calque.</summary>
+        bool FermerCalques(Button b)
+        {
+            bool ferme = false;
+            var arbre = b.panel?.visualTree; if (arbre == null) return false;
+            foreach (var d in arbre.Query(className: "unity-base-dropdown").ToList())
+                if (!d.Contains(b)) { d.RemoveFromHierarchy(); ferme = true; }
+            if (Fenetre.Ouverte && !EnFenetre(b)) { Fenetre.Fermer(); ferme = true; }
+            return ferme;
+        }
+
+        static bool EnFenetre(VisualElement e) { for (var x = e; x != null; x = x.parent) if (x.ClassListContains("fen-box")) return true; return false; }
+
+        static string Chemin(VisualElement e)
+        {
+            if (e == null) return "rien";
+            var l = new List<string>();
+            for (var x = e; x != null && l.Count < 4; x = x.parent)
+                l.Add(x.GetType().Name + (x.GetClasses().Any() ? "." + string.Join(".", x.GetClasses()) : "") + (string.IsNullOrEmpty(x.name) ? "" : "#" + x.name));
+            return string.Join(" < ", l);
         }
 
         IEnumerator Touche(Key k)
