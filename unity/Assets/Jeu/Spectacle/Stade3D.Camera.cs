@@ -185,7 +185,7 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>
-        /// Poursuite : derrière la voiture, sur la droite qui va du ballon à la voiture (cap lissé), à 16 m et 6 m de haut ; visée devant
+        /// Poursuite : derrière la voiture, sur la droite qui va du ballon à la voiture (cap lissé), à 14,5 m et 5,4 m de haut ; visée devant
         /// la voiture, qui remonte quand le ballon est haut. La voiture reste au tiers bas de l'image, le ballon au-dessus d'elle.
         /// </summary>
         void CamPoursuite(int k, Vector3 bw, float dt, out Vector3 pos, out Vector3 voulu, out float fov)
@@ -195,16 +195,18 @@ namespace Kickdrive.Spectacle
             var vb = bw - v; vb.y = 0;
             float d = vb.magnitude;
             var avant = new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a));
-            // ballon tout près (ou dessus) : le cap vers le ballon tourne trop vite, on reprend celui de la voiture
+            // ballon tout près (ou dessus) : le cap vers le ballon tournerait d'un coup ; on garde le cap (ballon collé), ou l'on
+            // mêle celui de la voiture quand le ballon est devant elle (jamais derrière : le ballon passerait entre caméra et voiture)
             var dir = d > 4 ? vb / d : avant;
-            if (d > 4 && d < 9) dir = Vector3.Slerp(avant, dir, (d - 4) / 5f);
+            if (d > 4 && d < 9 && Vector3.Dot(vb, avant) > 0) dir = Vector3.Slerp(avant, dir, (d - 4) / 5f);
             float voulu0 = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            lacet = couper ? voulu0 : Mathf.LerpAngle(lacet, voulu0, 1 - Mathf.Exp(-dt * 4.5f));
+            if (couper) lacet = voulu0;
+            else if (d > 4) lacet = Mathf.LerpAngle(lacet, voulu0, 1 - Mathf.Exp(-dt * 4.5f));
             float r = lacet * Mathf.Deg2Rad;
             var cap = new Vector3(Mathf.Sin(r), 0, Mathf.Cos(r));
             float vit = Mathf.Clamp01(c.s / Mathf.Max(.1f, 1.6f * L.Vitesse));
-            float dist = 16f + vit * 1.5f;
-            pos = v - cap * dist + Vector3.up * (6f + hauteur[k] * .6f);
+            float dist = 14.5f + vit * 1.5f;
+            pos = v - cap * dist + Vector3.up * (5.4f + hauteur[k] * .6f);
             // reste dans l'arène : derrière une voiture collée à son mur, la caméra passait derrière le mur et l'image restait vide (QA #367)
             pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2);
             pos = DansLesCoins(pos);

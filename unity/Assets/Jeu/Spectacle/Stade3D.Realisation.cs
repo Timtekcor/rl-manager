@@ -313,7 +313,7 @@ namespace Kickdrive.Spectacle
         {
             if (objectifPret || racine == null) return;
             objectifPret = true;
-            var vol = racine.GetComponentInChildren<Volume>();
+            var vol = racine.GetComponentInChildren<Volume>(true);
             var prof = vol != null ? vol.sharedProfile : null;
             if (prof == null) return;
             if (!prof.TryGet(out pdc)) pdc = prof.Add<DepthOfField>(true);
