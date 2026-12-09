@@ -39,9 +39,14 @@
 .md-live .md-boosts.l { left: 16px; }
 .md-live .md-boosts.r { right: 16px; align-items: flex-end; }
 .md-bb { width: 100%; margin-top: 6px; padding: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
-.md-bb-n { font-size: 12px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; margin-bottom: 2px; }
+.md-bb-l { justify-content: space-between; margin-bottom: 3px; }
+.md-boosts.r .md-bb-l { flex-direction: row-reverse; }
+.md-bb-n { font-size: 13px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; margin: 0; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.md-bb-v { font-size: 13px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0 4px; min-width: 30px; -unity-text-align: middle-center; border-radius: 3px; background-color: rgba(5, 7, 12, 0.72); }
+.md-bb.b .md-bb-v { color: #9cc6ff; }
+.md-bb.o .md-bb-v { color: #ffc184; }
 .md-boosts.r .md-bb-n { -unity-text-align: middle-right; }
-.md-bb-b { height: 4px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.65); overflow: hidden; }
+.md-bb-b { height: 6px; border-radius: 3px; background-color: rgba(5, 7, 12, 0.72); overflow: hidden; }
 .md-bb-f { height: 100%; width: 0; transition-property: width; transition-duration: 250ms; transition-timing-function: ease-out-cubic; }
 .md-bb.b .md-bb-f { background-color: #3d8cff; }
 .md-bb.o .md-bb-f { background-color: #ff9233; }
@@ -114,7 +119,8 @@
 
 /* icônes de touches : un peu plus hautes, la queue du Q ne se coupe plus */
 .touche { height: 26px; padding: 0 7px 3px 7px; }
-.touche-l { font-size: 13px; }
+/* jury 3 : le Q de Barlow se lisait « 0 » ; Chakra Petch (Q anguleux à queue sortante, bien distinct du zéro) un peu plus grand */
+.touche-l { font-size: 14px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0; }
 
 /* ---------- petits textes : 12 px au moins en 1600×900 (jury 2, point 11) ---------- */
 .md-bug .dx-elan-n { font-size: 12px; }
@@ -165,3 +171,29 @@
 /* tiroir ouvert : les jauges de droite passent à gauche du tiroir */
 .md-tir-on > .md-boosts.r { right: 416px; }
 .panneau-etroit .md-tir-on > .md-boosts.r { right: 376px; }
+
+/* ---------- jury 3 : titre d'après-match sur un panneau (plus posé sur les bandes et les écrans géants du stade) ---------- */
+.md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 44px 24px; align-items: center; }
+.md-tpost-s { font-size: 14px; letter-spacing: 3px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; }
+.md-tpost-t { font-size: 46px; letter-spacing: 5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; white-space: nowrap; }
+.md-tpost.gagne .md-tpost-t { color: #9cc6ff; }
+.md-tpost.perdu .md-tpost-t { color: #ffb15c; }
+.md-tpost-d { font-size: 15px; color: #c3cbda; margin: 6px 0 0 0; }
+.panneau-etroit .md-tpost-t { font-size: 38px; letter-spacing: 3px; }
+/* le score n'est écrit qu'une fois : plus de boîtes Série / Manche dans l'en-tête après la manche ni en direct (le score TV les porte) */
+.md-post > .md-haut .md-hs, .md-live > .md-haut .md-hs { display: none; }
+
+/* ---------- jury 3 : score TV, une seule barre de diffusion ---------- */
+/* écusson du club sur un cadre au liseré du camp joué (bleu à gauche, orange à droite) */
+.tv-ecu-c { justify-content: center; align-items: center; padding: 0 2px; border-bottom-width: 3px; }
+.tv-ecu-c.b { border-color: #3d8cff; background-color: rgba(61, 140, 255, 0.16); border-top-left-radius: 6px; margin-right: 6px; }
+.tv-ecu-c.o { border-color: #ff9233; background-color: rgba(255, 146, 51, 0.16); border-top-right-radius: 6px; margin-left: 6px; }
+.tv-ecu-c > .tv-ecu { margin: 0 8px; }
+/* série et manche dans le score : points des manches gagnées de chaque côté */
+.md-bug-serie { justify-content: center; align-items: center; margin-top: 6px; }
+.md-bug-st { font-size: 12px; letter-spacing: 2px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 12px; }
+.md-pts { flex-direction: row; align-items: center; }
+.md-pt { width: 14px; height: 5px; margin: 0 2px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.14); }
+.md-pts.b > .md-pt.on { background-color: #3d8cff; }
+.md-pts.o > .md-pt.on { background-color: #ff9233; }
+.tv-entree-on .md-bug-serie { display: none; }

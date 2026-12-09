@@ -108,7 +108,7 @@ namespace Kickdrive.Ecrans
         void Lecture(VisualElement c, Carriere C, Message m)
         {
             var j = Jeu.I; var S = C.S; var w = Bureau.MsgWho(m);
-            c.Add(new FondBandeau(ColHex(w.couleur), "#121925"));
+            c.Add(new FondBandeau(ColHex(w.couleur), "#121925", .6f));   // jury 3 : barres au milieu, plus sous la date
             // en-tête riche (passe AAA 2) : grand médaillon de l'expéditeur, son nom et sa rubrique, la date ; puis le titre,
             // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
             var tete = El(c, "ligne", "ms-tete");

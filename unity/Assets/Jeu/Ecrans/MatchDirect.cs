@@ -167,6 +167,21 @@ namespace Kickdrive.Ecrans
             horlogeS = L(bc, etape == "live" ? (d.G != null && d.G.Ot && tj > 300 ? T("u.md.prol") : "") : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
             scB = L(bug, sc[1].ToString(), "md-bs");
             L(bug, o.Short, "md-bt", "o");
+            // jury 3 : en direct, la série et la manche sont dans le score TV (points des manches gagnées de chaque côté), plus
+            // dans l'en-tête : une seule barre de score de diffusion
+            if (enDirect)
+            {
+                var rs = El(plaque, "ligne", "md-bug-serie"); rs.pickingMode = PickingMode.Ignore;
+                int besoin = d.Bo / 2 + 1;
+                void Points(int gagnees, string cote)
+                {
+                    var pp = El(rs, "ligne", "md-pts", cote); pp.pickingMode = PickingMode.Ignore;
+                    for (int k = 0; k < besoin; k++) { var p = El(pp, "md-pt"); p.pickingMode = PickingMode.Ignore; if (k < gagnees) p.AddToClassList("on"); }
+                }
+                Points(d.Wa, "b");
+                L(rs, T("u.md.bug.serie", ("n", nm), ("m", d.Bo), ("a", d.Wa), ("b", d.Wb)), "md-bug-st").pickingMode = PickingMode.Ignore;
+                Points(d.Wb, "o");
+            }
             Elan(plaque, u, o);
             // après la manche : l'image du stade passe sous un voile sombre, la seule mise en scène du score est le titre (.md-post)
             if (etape == "post" && image3D != null) { var vp = new VisualElement { pickingMode = PickingMode.Ignore }; vp.AddToClassList("md-voile-post"); scene.Insert(scene.IndexOf(image3D) + 1, vp); }
@@ -258,7 +273,8 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Jauges de boost : une ligne fine par joueur (pseudo, barre de 4 px) dans les coins bas de l'image, mises à jour sans être reconstruites.</summary>
         readonly VisualElement[] jaugeL = new VisualElement[6], jaugeF = new VisualElement[6];
-        readonly Label[] jaugeN = new Label[6];
+        readonly Label[] jaugeN = new Label[6], jaugeV = new Label[6];
+        readonly int[] jaugeVu = { -1, -1, -1, -1, -1, -1 };
 
         void Jauges(VisualElement scene)
         {
@@ -266,7 +282,10 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < 6; i++)
             {
                 var l = El(i < 3 ? boostG : boostD, "col", "md-bb", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore;
-                jaugeN[i] = L(l, "", "md-bb-n"); jaugeN[i].pickingMode = PickingMode.Ignore;
+                // jury 3 : pseudo et valeur du boost sur la même ligne (côté terrain pour la valeur), barre de 6 px
+                var lt = El(l, "ligne", "md-bb-l"); lt.pickingMode = PickingMode.Ignore;
+                jaugeN[i] = L(lt, "", "md-bb-n"); jaugeN[i].pickingMode = PickingMode.Ignore;
+                jaugeV[i] = L(lt, "", "md-bb-v"); jaugeV[i].pickingMode = PickingMode.Ignore;
                 var b = El(l, "md-bb-b"); b.pickingMode = PickingMode.Ignore;
                 jaugeF[i] = El(b, "md-bb-f"); jaugeF[i].pickingMode = PickingMode.Ignore;
                 l.style.display = DisplayStyle.None; jaugeL[i] = l;
@@ -521,7 +540,7 @@ namespace Kickdrive.Ecrans
                 // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
                 // collée à sa voiture
                 // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
-                var st3 = Stade3D.I; bool coupe = lec.Ralenti || DiffusionTV.EntreeEnCours || (banniere != null && banniere.style.display == DisplayStyle.Flex);
+                var st3 = Stade3D.I; bool coupe = lec.Ralenti || DiffusionTV.EntreeEnCours || etape == "post" || (banniere != null && banniere.style.display == DisplayStyle.Flex);
                 int nCaches = coupe ? 0 : Caches();
                 var ib = image3D.worldBound;
                 int n = 0;
@@ -649,6 +668,8 @@ namespace Kickdrive.Ecrans
                     if (jaugeN[i].text != q.Name) jaugeN[i].text = q.Name;
                     float v = q.Vis ? Mathf.Clamp((float)q.Boost, 0, 100) : 0;
                     jaugeF[i].style.width = Length.Percent(v);
+                    int vi = Mathf.RoundToInt(v);
+                    if (jaugeV[i] != null && jaugeVu[i] != vi) { jaugeVu[i] = vi; jaugeV[i].text = vi.ToString(); }
                     jaugeL[i].EnableInClassList("vide", v < 12);
                 }
             if (e.Kind == "goal" || e.Kind == "demo")
@@ -929,14 +950,60 @@ namespace Kickdrive.Ecrans
         }
 
         /* ---------- après la manche ---------- */
+        /// <summary>
+        /// Jury 3 : titre d'après-match sur un vrai panneau (dégradé sombre opaque en haut de l'image, liseré à la couleur du résultat),
+        /// le score écrit une seule fois et toujours dit pour ce qu'il est : fin de série (score de la série, puis la dernière manche,
+        /// celle des écrans géants du stade) ou fin de manche (score de la manche avec les sigles, puis la série).
+        /// </summary>
+        void TitrePost(SerieDirecte d, Manche g, bool fini)
+        {
+            if (sceneM == null) return;
+            bool gagne = fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1];
+            var tp = new VisualElement { pickingMode = PickingMode.Ignore }; tp.AddToClassList("md-tpost");
+            tp.AddToClassList(gagne ? "gagne" : "perdu");
+            Color acc = gagne ? new Color32(0x3d, 0x8c, 0xff, 0xff) : new Color32(0xff, 0x92, 0x33, 0xff);
+            tp.generateVisualContent += mgc =>
+            {
+                var r = new Rect(0, 0, mgc.visualElement.layout.width, mgc.visualElement.layout.height);
+                if (float.IsNaN(r.width) || r.width < 4 || r.height < 4) return;
+                var n = new Color(0.02f, 0.03f, 0.05f, 1);
+                float hp = r.height * .72f;
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), Dessin.A(n, .94f), Dessin.A(n, .94f), Dessin.A(n, .86f), Dessin.A(n, .86f));
+                Dessin.Degrade(mgc, new Rect(0, hp, r.width, r.height - hp), Dessin.A(n, .86f), Dessin.A(n, .86f), Dessin.A(n, 0), Dessin.A(n, 0));
+                // liseré du résultat sous le titre, plein au centre et qui s'efface sur les côtés
+                float y = hp - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
+                Dessin.Degrade(mgc, new Rect(cx - lw, y, lw, 3), Dessin.A(acc, 0), acc, acc, Dessin.A(acc, 0));
+                Dessin.Degrade(mgc, new Rect(cx, y, lw, 3), acc, Dessin.A(acc, 0), Dessin.A(acc, 0), acc);
+            };
+            string sur, grand, sous;
+            if (fini)
+            {
+                sur = T("u.md.serie").ToUpperInvariant() + " · BO" + d.Bo;
+                grand = (gagne ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant() + $"   {d.Wa} – {d.Wb}";
+                sous = T("u.md.post.der", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1]));
+            }
+            else
+            {
+                sur = T("u.md.finmanche", ("n", d.Games.Count));
+                grand = $"{d.U.Short}   {g.Sc[0]} – {g.Sc[1]}   {d.O.Short}";
+                sous = T("u.md.post.serie", ("a", d.Wa), ("b", d.Wb), ("n", d.Bo));
+            }
+            L(tp, sur, "md-tpost-s").pickingMode = PickingMode.Ignore;
+            L(tp, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
+            L(tp, sous, "md-tpost-d").pickingMode = PickingMode.Ignore;
+            int i = image3D != null ? sceneM.IndexOf(image3D) : -1;
+            var vp = sceneM.Q(className: "md-voile-post");
+            if (vp != null) i = sceneM.IndexOf(vp);
+            sceneM.Insert(Math.Max(0, i + 1), tp);
+            banniere.style.display = DisplayStyle.None;
+        }
+
         void Apres(SerieDirecte d)
         {
             var g = d.Last; var x0 = d.Manches.Last();
             bool fini = d.Finie;
             lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
-            banniere.text = fini ? (d.Wa > d.Wb ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant() + $"   {d.Wa} – {d.Wb}" : T("u.md.finmanche", ("n", d.Games.Count)) + $"   {g.Sc[0]} – {g.Sc[1]}";
-            banniere.AddToClassList(fini ? (d.Wa > d.Wb ? "b" : "o") : "n");
-            banniere.style.display = DisplayStyle.Flex;
+            TitrePost(d, g, fini);
 
             if (fini)
             {
@@ -965,7 +1032,7 @@ namespace Kickdrive.Ecrans
 
             if (fini)
             {
-                L(ctl, (d.Wa > d.Wb ? T("u.md.serieg") : T("u.md.seriep")) + $" {d.Wa}–{d.Wb}", "md-res", d.Wa > d.Wb ? "good" : "bad");
+                L(ctl, d.Wa > d.Wb ? T("u.md.serieg") : T("u.md.seriep"), "md-res", d.Wa > d.Wb ? "good" : "bad");   // le score est dans le titre
                 Sp(ctl);
                 var b = B(ctl, T("u.md.suite") + "  →", () => Fin(d), "go");
                 b.schedule.Execute(() => b.Focus()).StartingIn(60);

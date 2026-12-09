@@ -93,7 +93,10 @@ namespace Kickdrive.Ecrans
                 var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
                 // écussons dans la rangée du score (la plaque .md-bug porte aussi la barre d'élan dessous)
                 var rang = bug.Q(className: "md-bug-r") ?? bug;
-                rang.Insert(0, ea); rang.Add(eb);
+                // jury 3 : chaque écusson garde ses couleurs de club, posé sur un cadre au liseré de la couleur du camp joué
+                // (bleu, orange) : on voit d'un coup d'œil quel club joue quelle couleur sur le terrain
+                VisualElement Cadre(VisualElement e, string camp) { var c = new VisualElement { pickingMode = PickingMode.Ignore }; c.AddToClassList("tv-ecu-c"); c.AddToClassList(camp); c.Add(e); return c; }
+                rang.Insert(0, Cadre(ea, "b")); rang.Add(Cadre(eb, "o"));
                 // l'écran géant de l'arène ne doit jamais passer sous le score (Stade3D.MasquerEcrans) : zone du bandeau et de l'élan
                 bug.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
                 scene.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
