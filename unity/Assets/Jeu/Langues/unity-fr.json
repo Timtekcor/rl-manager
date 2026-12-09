@@ -4030,7 +4030,7 @@
   "u.eb.stf.jug.na": "Le jugement ne compte que pour les recruteurs",
   "u.eb.stf.jug.d": "Précision de ses rapports sur les joueurs",
   "u.eb.stf.vs": "par rapport à {j}",
-  "u.eb.stf.vsvide": "par rapport au poste vide",
+  "u.eb.stf.vsvide": "face au poste vide",
   "u.eb.stf.salmois": "Salaire",
   "u.eb.stf.licenc": "Le renvoyer coûtera un mois de salaire ({c})",
   "u.eb.stf.meilleur": "Meilleur libre : {n}/20 pour {s}/mois",

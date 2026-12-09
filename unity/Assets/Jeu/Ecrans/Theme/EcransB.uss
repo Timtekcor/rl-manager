@@ -414,3 +414,5 @@
 .mc-droite-sv > .unity-scroll-view__content-viewport { flex-grow: 1; }
 .mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { min-height: 100%; }
 .eb-mc-rep > .mc-apres { margin-top: 12px; white-space: normal; }
+/* Staff · marché : panneau détail plus large (le contexte « ▲ +13 face au poste vide » tient sur une ligne) */
+.eb-sx-marche > .rx-d { width: 500px; }
