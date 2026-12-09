@@ -1006,7 +1006,7 @@ namespace Kickdrive.Ecrans
                     foreach (var v in new[] { c.g, c.a, c.s, c.sh, c.dm }) L(l, v.ToString(), "petit", "md-num");
                     double moy = c.rt / Math.Max(1, c.n);
                     var r = L(l, AnalyseVue.Dec(moy), "petit", "md-num", "md-note", "gras");
-                    if (moy >= 7.5) r.AddToClassList("good"); else if (moy < 5.5) r.AddToClassList("bad");
+                    NoteMatch(r, moy);
                 }
             }
             L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 10;
@@ -1035,7 +1035,7 @@ namespace Kickdrive.Ecrans
                     if (g.Mvp == x) L(bd, "MVP", "tag", "md-mvp");
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
                     var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
-                    if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
+                    NoteMatch(r, x.Rt);
                 }
             }
         }

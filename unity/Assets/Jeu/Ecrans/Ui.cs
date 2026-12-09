@@ -63,5 +63,19 @@ namespace Kickdrive.Ecrans
         public static string Obc(int o) => o >= 85 ? "o1" : o >= 72 ? "o2" : "o3";
 
         public static Label Note(VisualElement parent, int o) { var l = L(parent, o.ToString(), "ovr", Obc(o)); return l; }
+
+        /// <summary>
+        /// Passe AAA 3 : échelle fixe des notes de match (sur 10), la même partout (tableaux des joueurs, homme du match) :
+        /// 8 et plus or, 7 et plus vert, 5,5 et plus neutre, en dessous rouge. Même logique que les niveaux (Obc) : or l'élite,
+        /// vert le bon, neutre le reste ; le bleu reste la couleur de votre équipe, jamais celle d'une note.
+        /// </summary>
+        public static string ClasseNote(double note) => note >= 8 ? "n-top" : note >= 7 ? "n-bon" : note >= 5.5 ? "n-moy" : "n-faible";
+
+        /// <summary>Colore une note de match selon l'échelle fixe (ClasseNote).</summary>
+        public static Label NoteMatch(Label l, double note)
+        {
+            foreach (var c in new[] { "n-top", "n-bon", "n-moy", "n-faible", "good", "bad" }) l.RemoveFromClassList(c);
+            l.AddToClassList("note-m"); l.AddToClassList(ClasseNote(note)); return l;
+        }
     }
 }

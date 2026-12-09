@@ -112,3 +112,26 @@
 /* icônes de touches : un peu plus hautes, la queue du Q ne se coupe plus */
 .touche { height: 26px; padding: 0 7px 3px 7px; }
 .touche-l { font-size: 13px; }
+
+/* ---------- petits textes : 12 px au moins en 1600×900 (jury 2, point 11) ---------- */
+.md-bug .dx-elan-n { font-size: 12px; }
+.b-vous { font-size: 12px; }
+.rx-fz-g > .tiny { font-size: 12px; }
+.cx-jalon-s { font-size: 12px; }
+
+/* ---------- couleurs (jury 2, point 12) ---------- */
+/* une seule couleur de lien : l'accent du club (plus de cyan en troisième accent) */
+.lien { color: var(--club); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.lien:hover, .lien:focus { color: var(--ink); }
+/* « Refuser » : texte rouge clair sur un fond neutre (plus de rouge sur rouge), le rouge ne remplit qu'au survol */
+.btn.rouge { background-color: rgba(255, 255, 255, 0.05); color: #ff8197; border-color: rgba(255, 77, 106, 0.45); }
+.btn.rouge:hover, .btn.rouge:focus { background-color: rgba(255, 77, 106, 0.18); color: var(--ink); border-color: var(--bad); }
+/* échelle fixe des notes de match (Ui.ClasseNote) : or, vert, neutre, rouge */
+.note-m.n-top { color: #ffc53d; }
+.note-m.n-bon { color: #2fd17c; }
+.note-m.n-moy { color: var(--ink); }
+.note-m.n-faible { color: #ff6b84; }
+.daltonien .note-m.n-bon { color: #4fa3ff; }
+.daltonien .note-m.n-faible { color: #e67e22; }
+/* niveaux (Obc) : or l'élite, vert le bon, ardoise le reste ; le bleu est la couleur de votre équipe, pas celle d'une note */
+.ovr.o3 { background-color: #3a4660; color: var(--ink); }

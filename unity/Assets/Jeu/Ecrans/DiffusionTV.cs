@@ -426,7 +426,7 @@ namespace Kickdrive.Ecrans
             foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
             { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
             var nt = El(col, "ligne", "tv-hdm-nt");
-            L(nt, T("u.tv.hdm.note"), "tiny"); L(nt, AnalyseVue.Dec(h.Note), "tv-st-v", h.Note >= 7.5 ? "good" : "n").style.marginLeft = 8;
+            L(nt, T("u.tv.hdm.note"), "tiny"); NoteMatch(L(nt, AnalyseVue.Dec(h.Note), "tv-st-v"), h.Note).style.marginLeft = 8;
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
             var st = El(scene, "col", "tv-stats", "serie");
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
