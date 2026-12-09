@@ -421,3 +421,6 @@
 .fen-pr-conf .pr-rep-bulle { margin-top: 6px; padding: 6px 10px; }
 .fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 4px 4px 0; padding: 1px 6px; letter-spacing: 0; }
 .fen-pr-conf .pr-apercu.ea-pr-apercu { padding: 0 4px; }
+
+/* jury 11 (n° 65) : Accueil, l'écusson du club était coupé par les chevrons orange et bleus du décor : plaque sombre derrière lui */
+.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 16px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
