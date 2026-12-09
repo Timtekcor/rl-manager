@@ -106,7 +106,7 @@ namespace Kickdrive.Ecrans
                     Composants.Cliquable(b, () => { Sel = id; j.Afficher(this, false); });
                     Composants.Choisir(b, x.Id == Sel);
                     var vi = El(b, "ec-sk-vi"); vi.style.backgroundColor = Dessin.A(Dessin.Couleur(x.C0, Dessin.Club), .14f);
-                    var vo = new Voiture(-1, x.C0, x.C1, 150); vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
+                    var vo = new Voiture(Voiture.CarrosserieDeFinition(x.Tier), x.C0, x.C1, 150, x.Tier); // passe 10 : silhouette et reflet de la finition vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
                     var nl = El(b, "ligne", "ec-sk-nl");
                     var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; nl.Add(ecu);
                     L(nl, x.N, "t-corps", "t-fort", "ec-sk-n").pickingMode = PickingMode.Ignore; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
@@ -125,7 +125,8 @@ namespace Kickdrive.Ecrans
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
             L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
             L(hn, k.N.ToUpperInvariant(), "titre-2");
-            var vit = El(ap, "sk-v"); vit.Add(new Voiture(-1, k.C0, k.C1, 360)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
+            // passe 10 : aperçu de 300 px, l'aide du bas tient dans le panneau
+            var vit = El(ap, "sk-v"); vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
             // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)
             var etv = El(ap, "ligne", "ec-sk-etat"); Etat(etv, k, own, eq); if (etv.childCount == 0) etv.style.display = DisplayStyle.None;
             var ac = El(ap, "col", "ec-sk-ac");
@@ -286,12 +287,17 @@ namespace Kickdrive.Ecrans
              new[] { .55f, .7f, .25f, .9f, -.2f, 1.02f, -.7f, .98f, -1.2f, .86f, -1.55f, .8f }, .62f, -1.5f, 1.2f, .52f, "#15181c"),
         };
 
-        readonly int i; readonly Color a, b;
+        readonly int i, fin; readonly Color a, b;
         readonly float vw, vh;
 
-        public Voiture(int carrosserie, string col0, string col1, float largeur)
+        /// <summary>Passe 10 (jury 9, n° 74) : silhouette d'une livrée de la Boutique selon sa finition (0 chrome : GT basse,
+        /// 1 perle : coupé, 2 satin : break surélevé), au lieu de la même voiture pour les 23 livrées.</summary>
+        public static int CarrosserieDeFinition(int tier) => tier == 0 ? 2 : tier == 1 ? 0 : 1;
+
+        /// <param name="finition">Finition de la livrée (0 chrome, 1 perle, 2 satin) : reflet dessiné sur la caisse ; −1 : aucun.</param>
+        public Voiture(int carrosserie, string col0, string col1, float largeur, int finition = -1)
         {
-            i = carrosserie; a = Dessin.Couleur(col0, Dessin.Club); b = Dessin.Couleur(col1, Dessin.Bleu);
+            i = carrosserie; fin = finition; a = Dessin.Couleur(col0, Dessin.Club); b = Dessin.Couleur(col1, Dessin.Bleu);
             vw = i < 0 ? 200 : 220; vh = i < 0 ? 84 : 96;
             style.width = largeur; style.height = largeur * vh / vw; style.flexShrink = 0; pickingMode = PickingMode.Ignore;
             generateVisualContent += Dessiner;
@@ -358,6 +364,19 @@ namespace Kickdrive.Ecrans
             Ellipse(110, 80, 98, 5, new Color(0, 0, 0, .4f));
             Forme(Profil(v.c, v.cb), Sombre, Trait, 1);
             Forme(Profil(v.b, v.yb), a, Trait, 1.2f);
+            // reflet de la finition le long du haut de la caisse : chrome net et brillant, perle large et doux, satin à peine
+            if (fin >= 0 && fin <= 2)
+            {
+                float al = fin == 0 ? .8f : fin == 1 ? .38f : .14f, lw = fin == 0 ? 2.2f : fin == 1 ? 5f : 3f, dy = fin == 1 ? .09f : .06f;
+                p.BeginPath();
+                for (int n = 2; n < v.b.Length - 2; n += 2)
+                {
+                    var q = P(X(v.b[n]), Y(v.b[n + 1] - dy));
+                    if (n == 2) p.MoveTo(q); else p.LineTo(q);
+                }
+                p.strokeColor = new Color(1, 1, 1, al); p.lineWidth = lw * k; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round; p.Stroke(); p.lineCap = LineCap.Butt;
+                if (fin == 0) Ligne(X(v.b[2]) + 6, Y(v.yb + .3f), X(v.b[2]) + 40, Y(v.yb + .3f), new Color(1, 1, 1, .55f), 1.6f, LineCap.Round);
+            }
             Ligne(X(v.b[0] - .1f), Y(v.yb + .14f), X(v.b[v.b.Length - 2] + .1f), Y(v.yb + .14f), b, 4);
             Ligne(X(v.wx - v.wc), Y(v.wy), X(v.wx - v.wc) + v.wc * 100, Y(v.wy), b, 4, LineCap.Round);
             Ligne(X(v.wx - v.wc * .4f), Y(v.wy), X(v.wx - v.wc * .4f), Y(v.wy - .34f), Sombre, 3);

@@ -139,6 +139,8 @@ namespace Kickdrive.Ecrans
             var ti = El(haut, "col"); ti.style.marginLeft = 16;
             L(ti, $"{Regie.Epreuve(S.Event.Name)} · BO{d.Bo}{(S.Event.Lan ? " · LAN" : "")}", "tiny");
             var vs = El(ti, "ligne"); L(vs, u.Name, "md-eq"); L(vs, "vs", "md-vs", "mute"); L(vs, o.Name, "md-eq");
+            // passe 10 (jury 9, n° 23) : après la manche, la question de l'écran comme sur les écrans de gestion
+            if (etape == "post" && d.Last != null) L(haut, T(d.Finie ? "u.ec.md.q.serie" : "u.ec.md.q.manche"), "question", "ec-md-q");
             Sp(haut);
             // en direct : « Finir la manche » et « Résultat immédiat » (on quitte le direct) rangés ici, loin des réglages de la réalisation
             actH = El(haut, "ligne", "md-haut-act");
@@ -497,6 +499,8 @@ namespace Kickdrive.Ecrans
         /// <summary>Effet d'une option précise du plan de jeu (u.ec.tac.k.v), à défaut la description générale du réglage.</summary>
         static string DescConsigne(string k, string v)
         {
+            // passe 10 (jury 9, n° 66) : une seule phrase par option, celle de l'écran Tactique (u.eb.tac), la nôtre à défaut
+            if (Langue.Existe($"u.eb.tac.{k}.{v}")) return T($"u.eb.tac.{k}.{v}");
             string cle = $"u.ec.tac.{k}.{v}";
             if (Langue.Existe(cle)) return T(cle);
             return Langue.Existe("tac.dd." + k) ? T("tac.dd." + k) : "";
@@ -789,6 +793,9 @@ namespace Kickdrive.Ecrans
                             if (posNoms[b].y < -9000) continue; // plaque cachée
                             float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
                             if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (ha + hb) / 2 + 3) k = b;
+                            // passe 10 (jury 9, n° 63) : une plaque posée JUSTE SOUS une autre (moins de 56 px) tombe sur la voiture de
+                            // l'autre (Oxyey et arcux66 sur la voiture orange) : même traitement qu'un chevauchement (elle monte, ou se cache)
+                            else if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && y > posNoms[b].y && y - posNoms[b].y < hb / 2 + 56) k = b;
                         }
                         if (k < 0) break;
                         y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
@@ -1145,11 +1152,16 @@ namespace Kickdrive.Ecrans
                 if (d.G != null)
                 {
                     Button rb = null;
-                    rb = BoutonIcone(seg, "msg", /* passe 9 (jury 8, n° 66) : bulle de parole (on parle au joueur), plus le haut-parleur */ T("u.dx.recadrer"), () =>
+                    // passe 10 (jury 9, n° 64) : l'icône « msg » était une enveloppe : vraie bulle de parole (on parle au joueur,
+                    // « Have a word » en anglais) ; le bouton passe sur la ligne du nom : une rangée de moins par joueur, le tiroir
+                    // montre le plan de jeu en entier (Pression n'est plus coupé)
+                    rb = B(h, "", () =>
                     {
                         var x = d.Recadrer(pid); if (x == null) return;
                         Reaction(rea, T("u.dx.rec." + x.Reaction), x.Reaction); rb.SetEnabled(false); LigneDecision(x); Jeu.I.Sauver();
-                    }); rb.AddToClassList("dx-rec");
+                    }, "btn", "s", "g", "dx-rec", "ec-rec");
+                    rb.Add(new Icone(EcC.IconeBulle, 16)); L(rb, T("u.dx.recadrer"), "ec-rec-t").pickingMode = PickingMode.Ignore;
+                    rb.tooltip = T("u.dx.recadrer");
                     rb.SetEnabled(d.Bord != null && !d.Bord.Recadres.Contains(pid) && !d.G.Done);
                 }
             }
@@ -1227,13 +1239,17 @@ namespace Kickdrive.Ecrans
                 // transparaissait derrière le titre. Le panneau est désormais opaque jusqu'au liseré, posé 12 px SOUS le sous-titre
                 // mesuré, puis s'efface en 40 px
                 float bas = sousL != null && !float.IsNaN(sousL.layout.yMax) && sousL.layout.yMax > 0 ? sousL.layout.yMax : r.height * .72f;
-                float hp = Mathf.Min(bas + 12, r.height - 4);
+                // passe 10 (jury 9, n° 20) : deux mini-tableaux « U 5 » du stade (écrans géants vus de loin, illisibles) flottaient
+                // juste sous le liseré : la plaque reste opaque 52 px de plus (padding bas de .md-tpost, Theme/EcransC.uss) et les
+                // couvre ; le liseré reste 12 px sous le sous-titre
+                float lis = Mathf.Min(bas + 12, r.height - 4);
+                float hp = Mathf.Min(bas + 64, r.height - 4);
                 // jury 5 (bug) : « DÉFAITE 0 – 3 » se superposait encore au mot du décor 3D et aux sigles des écrans géants (image HDR
                 // du stade : 3 % de transparence suffisaient à les laisser passer). Plaque TOTALEMENT opaque jusqu'au liseré, fondu court.
                 Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), n, n, n, n);
-                Dessin.Degrade(mgc, new Rect(0, hp, r.width, Mathf.Min(24, r.height - hp)), n, n, Dessin.A(n, 0), Dessin.A(n, 0));
+                Dessin.Degrade(mgc, new Rect(0, hp, r.width, Mathf.Min(40, r.height - hp)), n, n, Dessin.A(n, 0), Dessin.A(n, 0));
                 // liseré du résultat sous le titre, plein au centre et qui s'efface sur les côtés
-                float y = hp - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
+                float y = lis - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
                 Dessin.Degrade(mgc, new Rect(cx - lw, y, lw, 3), Dessin.A(acc, 0), acc, acc, Dessin.A(acc, 0));
                 Dessin.Degrade(mgc, new Rect(cx, y, lw, 3), acc, Dessin.A(acc, 0), Dessin.A(acc, 0), acc);
             };
@@ -1409,8 +1425,7 @@ namespace Kickdrive.Ecrans
             {
                 if (s.Cle == "buts") continue; // le score est dans le titre
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                Composants.BarreComparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Cle != "demos_subies",
-                    EcC.Bleu, EcC.Orange);
+                EcC.Comparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent, s.Cle != "demos_subies"); // passe 10 : possession sur 0–100
             }
         }
 

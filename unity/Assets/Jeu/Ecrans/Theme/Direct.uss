@@ -283,3 +283,19 @@
 .ec-dx-reg > .md-g2 > .seg > .seg-b { min-height: 36px; padding: 0 14px; min-width: 48px; font-size: var(--t-corps); flex-grow: 0; }
 .md-scene.md-ctl-cache > .ec-dx-reg { display: none; }
 .anim-reduites .ec-dx-regb-ch { transition-duration: 0s; }
+
+/* ---------- passe 10 (jury 9, n° 6, 21, 23) : fin de manche et de série ---------- */
+/* marges de 40 px comme les écrans de gestion (22 px avant) */
+.md.md-post { padding-left: 40px; padding-right: 40px; }
+/* la colonne de droite tient dans l'écran et défile avec le fondu commun (les causes n'étaient plus coupées à 900 px sans signal) */
+.md-post > .md-corps { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; align-items: stretch; }
+.md-post .md-cote { align-self: stretch; flex-shrink: 1; min-height: 0; }
+.md-post .md-g { align-self: stretch; }
+.ec-md-q { align-self: center; margin-left: 24px; }
+
+/* passe 10 (jury 9, n° 64) : « Recadrer » sur la ligne du joueur, bulle de parole ; n° 65 : encart du consultant à 24 px du bloc BOOST (EcransC.uss, .md-tir-on > .tv-duo) */
+.btn.ec-rec { flex-direction: row; align-items: center; min-height: 28px; height: 28px; padding: 0 10px; margin-left: 8px; flex-shrink: 0; }
+.btn.ec-rec > .icone { color: var(--warn); margin-right: 6px; }
+.ec-rec-t { font-size: var(--t-legende); color: var(--warn); margin: 0; padding: 0; white-space: nowrap; }
+.btn.ec-rec:disabled > .icone, .btn.ec-rec:disabled > .ec-rec-t { color: var(--mute); }
+.dx-cj .dx-rea { flex-shrink: 1; white-space: normal; -unity-text-align: middle-right; }

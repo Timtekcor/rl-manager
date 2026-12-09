@@ -163,15 +163,15 @@ namespace Kickdrive.Ecrans
             EcC.Marque(ent, o, 1, 22).style.marginLeft = 8;
             var q0 = a.Eq[0]; var q1 = a.Eq[1];
             string Pc(double v) => Math.Round(v * 100) + " %";
-            Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true);
-            Ligne(ch, T("u.an.c.terr"), q0.PartTerritoire, 1 - q0.PartTerritoire, Pc(q0.PartTerritoire), Pc(q1.PartTerritoire), true);
+            Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true, true);
+            Ligne(ch, T("u.an.c.terr"), q0.PartTerritoire, 1 - q0.PartTerritoire, Pc(q0.PartTerritoire), Pc(q1.PartTerritoire), true, true);
             Ligne(ch, T("u.an.c.tirs"), q0.Tirs, q1.Tirs, $"{q0.Tirs} ({q0.Cadres})", $"{q1.Tirs} ({q1.Cadres})", true);
             Ligne(ch, T("u.an.c.xg"), q0.Xg, q1.Xg, Dec(q0.Xg), Dec(q1.Xg), true);
             Ligne(ch, T("u.an.c.occ"), q0.Occasions, q1.Occasions, q0.Occasions + (q0.GrossesOcc > 0 ? $" ({q0.GrossesOcc})" : ""), q1.Occasions + (q1.GrossesOcc > 0 ? $" ({q1.GrossesOcc})" : ""), true);
             Ligne(ch, T("u.an.c.duels"), q0.DuelsG, q1.DuelsG, q0.DuelsG.ToString(), q1.DuelsG.ToString(), true);
             Ligne(ch, T("u.an.c.boost"), q0.BoostMoy, q1.BoostMoy, Math.Round(q0.BoostMoy).ToString(), Math.Round(q1.BoostMoy).ToString(), true);
-            Ligne(ch, T("u.an.c.sec"), q0.PartASec, q1.PartASec, Pc(q0.PartASec), Pc(q1.PartASec), false);
-            if (a.Np >= 2 && Math.Max(q0.PartSansCouverture, q1.PartSansCouverture) > .02) Ligne(ch, T("u.an.c.couv"), q0.PartSansCouverture, q1.PartSansCouverture, Pc(q0.PartSansCouverture), Pc(q1.PartSansCouverture), false);
+            Ligne(ch, T("u.an.c.sec"), q0.PartASec, q1.PartASec, Pc(q0.PartASec), Pc(q1.PartASec), false, true);
+            if (a.Np >= 2 && Math.Max(q0.PartSansCouverture, q1.PartSansCouverture) > .02) Ligne(ch, T("u.an.c.couv"), q0.PartSansCouverture, q1.PartSansCouverture, Pc(q0.PartSansCouverture), Pc(q1.PartSansCouverture), false, true);
             L(ch, T("u.an.c.note"), "tiny", "mute").style.marginTop = 10;
 
             // joueur par joueur : où, quel rôle dans la rotation, boost, duels, tirs
@@ -206,9 +206,11 @@ namespace Kickdrive.Ecrans
         /// Une ligne de comparaison (passe interface 6) : barres en miroir qui partent du centre (Composants.BarreComparaison), aux
         /// couleurs des deux clubs, la valeur gagnante en gras.
         /// </summary>
-        static void Ligne(VisualElement c, string nom, double a, double b, string ta, string tb, bool plusEstMieux)
+        static void Ligne(VisualElement c, string nom, double a, double b, string ta, string tb, bool plusEstMieux, bool part = false)
         {
-            Composants.BarreComparaison(c, nom, a, b, ta, tb, plusEstMieux, ca, cb).AddToClassList("ec-an-cmp");
+            var l = Composants.BarreComparaison(c, nom, a, b, ta, tb, plusEstMieux, ca, cb); l.AddToClassList("ec-an-cmp");
+            // passe 10 (jury 9, n° 25) : une part (possession, territoire…) se dessine sur 0–100 %, pas normalisée sur le max
+            if (part) { var bs = l.Query(className: "ds-cmp-b").ToList(); if (bs.Count == 2) { bs[0].style.width = Length.Percent(Mathf.Clamp01((float)a) * 100); bs[1].style.width = Length.Percent(Mathf.Clamp01((float)b) * 100); } }
         }
 
         static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t, int cote)

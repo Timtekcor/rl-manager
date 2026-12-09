@@ -306,6 +306,9 @@ namespace Kickdrive.Ecrans
             Stade3D.I?.Entree(plan, duo.Lan);
             entreeCorps.Clear();
             var c = El(entreeCorps, "col", "tv-carte");
+            // passe 10 (jury 9, n° 67) : bande noire de 150 px sous le face-à-face (le mur proche du stade, sans lumière) : le
+            // panneau du face-à-face est ancré en bas de l'image, sur un sol en dégradé plus haut (EcransC.uss, .ec-faa-on)
+            entree.EnableInClassList("ec-faa-on", plan >= 3);
             if (plan == 0)
             {
                 var (titre, sous, _) = Lieu();
@@ -342,7 +345,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Niveau d'équipe, même définition qu'au bilan de la série et au Bureau : le vrai pour votre équipe (rôles compris),
         /// l'estimation de vos recruteurs pour l'adversaire (null s'il est trop mal connu : « ? »).</summary>
-        static int? Niveau(Carriere C, Equipe t) => EcC.Niveau(C, t); // passe 9 : un seul chiffre par semaine (EcC.Niveau)
+        static int Niveau(Carriere C, Equipe t) => EcC.Niveau(C, t); // passe 10 : niveau public, un seul chiffre pour la série (EcC.Niveau)
 
         void FaceAFace(VisualElement c)
         {
@@ -360,16 +363,10 @@ namespace Kickdrive.Ecrans
                 EcC.PuceCamp(k, cote).AddToClassList("ec-faa-camp");
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
-                var nvx = Niveau(C, t);
-                // jury 4 : le « ? » de l'adversaire mal connu s'écrivait en noir sans fond (invisible) : pastille neutre et « non observé »
-                // jury 5 : niveau en grand ; l'adversaire mal connu prend un badge « œil barré » au lieu d'un texte gris
-                if (nvx is int nvi) Composants.PastilleNote(nv, nvi, true);
-                else
-                {
-                    // passe 8 (jury 7, n° 116) : « ? » dans la même case que le « 68 » d'en face, « non observé » en légende à côté
-                    var q = L(nv, "?", "ds-note", "ds-note-g", "ec-nonobs-q"); q.tooltip = T("u.ec.nonobs.d");
-                    var bd = El(nv, "ligne", "ec-nonobs-l"); bd.Add(new Icone("oeil-barre", 16)); L(bd, T("u.tv.nonobs"), "t-legende", "ec-nonobs-t"); bd.tooltip = T("u.ec.nonobs.d");
-                }
+                // passe 10 (jury 9, n° 2) : le niveau public (EcC.Niveau), le même chiffre qu'au Bureau, à la Compétition et au bilan ;
+                // pour l'adversaire, l'estimation de vos recruteurs en légende à côté (« non observé » s'ils le connaissent mal)
+                Composants.PastilleNote(nv, Niveau(C, t), true);
+                var le = EcC.LigneEstimation(k, C, t); le.AddToClassList("ec-faa-est"); if (t.Id == C.S.User) le.style.visibility = Visibility.Hidden; // même hauteur des deux côtés
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)
@@ -495,6 +492,28 @@ namespace Kickdrive.Ecrans
             var cart = El(nt, "ligne", "ec-hdm-cart");
             L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
             if (h.Mvp > 0) L(nt, T("u.ec.hdm.mvp", ("n", h.Mvp)), "t-legende", "ec-hdm-mvp").style.marginLeft = 12;
+            // passe 10 (jury 9, n° 22) : 380 px vides à droite des notes : ses actions décisives de la série (buts et passes
+            // décisives, manche et minute, score d'après), les trois dernières au plus ; rien qui répète le tableau de droite
+            var actions = new List<(int m, Evenement e, bool but)>();
+            for (int mi = 0; mi < d.Manches.Count; mi++)
+                foreach (var e in d.Manches[mi]?.Evs ?? new List<Evenement>())
+                {
+                    if (e == null || e.Kind != "goal" || e.Goal != h.Cote) continue;
+                    if (e.Act?.P != null && e.Act.P.Id == h.P.Id) actions.Add((mi + 1, e, true));
+                    else if (e.Assist?.P != null && e.Assist.P.Id == h.P.Id) actions.Add((mi + 1, e, false));
+                }
+            var ac = El(c, "col", "ec-hdm-act");
+            L(ac, T("u.ec.hdm.act").ToUpperInvariant(), "tv-e-sur", "ec-hdm-act-t");
+            if (actions.Count == 0) L(ac, T("u.ec.hdm.act.zero"), "t-legende", "ec-hdm-act-v");
+            foreach (var (m, e, but) in actions.Skip(Math.Max(0, actions.Count - 3)))
+            {
+                var l = El(ac, "ligne", "ec-hdm-act-l");
+                double tj = e.T; int sec = (int)Math.Max(0, Math.Round(tj > 300 ? tj - 300 : 300 - tj));
+                L(l, T("u.ec.hdm.act.m", ("n", m)) + " · " + (tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}", "t-legende", "t-num", "ec-hdm-act-q");
+                L(l, T(but ? "u.ec.hdm.act.but" : "u.ec.hdm.act.passe"), "t-corps", "t-fort", "ec-hdm-act-k");
+                if (e.Sc != null && e.Sc.Length >= 2) L(l, $"{e.Sc[0]} – {e.Sc[1]}", "t-num", "ec-hdm-act-sc");
+            }
+            if (actions.Count > 3) L(ac, T("u.ec.hdm.act.plus", ("n", actions.Count - 3)), "t-legende", "ec-hdm-act-v");
             // passe 8 (jury 7, n° 69) : plus de plaque « Statistiques de la série » ici : les mêmes chiffres sont dans la colonne de
             // droite (vue Série). Le carton de l'homme du match est seul sur l'image.
             c.AddToClassList("ec-hdm");

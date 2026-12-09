@@ -77,9 +77,12 @@ namespace Kickdrive.Ecrans
             }
             var n = Bureau.NextInfo(S);
             var h = El(ec, "carte", "cx-next");
-            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
+            // passe 10 (jury 9, transversal n° 4) : les barres obliques traversaient les cases de forme (sans texte, donc pas vues
+            // comme obstacle) : elles se posent dans le vide du milieu du héros, entre les enjeux et la forme
+            h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));
             L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
-            L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
+            // passe 10 (jury 9, n° 51) : le nom officiel de l'épreuve, le même que la frise du parcours (« Major de printemps », pas « Major 1 »)
+            L(h, n != null ? NomOfficiel(n.Value.i) : T("bur.finsaison"), "b-geant");
             L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
             // passe 9 (jury 8, n° 73) : 1 000 px de vide entre « Open 1 » et la forme : ce que l'épreuve rapporte au vainqueur (points
             // du circuit et prime, tables du cœur PTS et PRIZE), au centre du héros
@@ -91,6 +94,18 @@ namespace Kickdrive.Ecrans
                 double pts = Carriere.PTS.TryGetValue(ev, out var pp) ? pp[0] : 0;
                 Enjeu(pts > 0 ? T("u.ec.cx.pts", ("n", pts)) : T("u.ec.cx.pts0"), T("u.ec.cx.pts.l"), T("u.ec.cx.pts.d"));
                 Enjeu(T("u.ec.cx.prime", ("v", Carriere.Keur(Carriere.PRIZE[ev][0]))), T("u.ec.cx.prime.l"), T("u.ec.cx.prime.d", ("v", Carriere.Keur(Carriere.PRIZE[ev][Carriere.PRIZE[ev].Length - 1]))));
+                // passe 10 (jury 9, n° 52) : 330 px vides dans le héros : le favori de la région (même règle qu'au Bureau : niveau
+                // public, EcC.Niveau), l'adversaire à surveiller dans l'épreuve
+                var fav = S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => EcC.Niveau(C, t)).FirstOrDefault();
+                if (fav != null)
+                {
+                    var fb = El(h, "ligne", "ec-cx-favb");
+                    L(fb, T("u.ea.bur.fav"), "t-legende", "mute", "ec-cx-fav-t");
+                    fb.Add(new Ecusson(fav.Col[0], fav.Col.Length > 1 ? fav.Col[1] : null, "", 22));
+                    L(fb, fav.Name, "t-corps", "t-fort", "ec-cx-fav-n");
+                    Composants.PastilleNote(fb, EcC.Niveau(C, fav));
+                    fb.tooltip = T("u.ec.cx.niv.d");
+                }
             }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
             var fz = El(h, "col", "cx-forme");
@@ -114,6 +129,10 @@ namespace Kickdrive.Ecrans
                 Tableau(c, C, S.LastEvent.Br, null);
             }
         }
+
+        /// <summary>Nom officiel d'une épreuve du calendrier (celui du cœur au lancement : Carriere.NOM_MAJOR1…), traduit.</summary>
+        static string NomOfficiel(Semaine i) =>
+            i.Ev == "major" ? Regie.Epreuve(i.N == 1 ? Carriere.NOM_MAJOR1 : Carriere.NOM_MAJOR2) : i.Ev == "worlds" ? Regie.Epreuve(Carriere.NOM_MONDIAL) : Regie.Semaine(i.L);
 
         static string Bilan(List<string> forme)
         {
@@ -181,7 +200,7 @@ namespace Kickdrive.Ecrans
                 L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
                 // passe 8 (jury 7, n° 96-97) : les favoris sont rangés par NIVEAU D'ÉQUIPE, la même mesure (C.M.TeamOvr) que le
                 // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
-                int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : C.M.TeamOvr(t); }
+                int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : EcC.Niveau(C, t); } // passe 10 : niveau public (EcC.Niveau)
                 var fav = ls.OrderByDescending(Niv).ToList();
                 vus = fav.Take(5).ToList();
                 if (moi != null && !vus.Contains(moi)) vus.Add(moi);
@@ -189,7 +208,8 @@ namespace Kickdrive.Ecrans
                 {
                     var tm = C.Team(x.Equipe); int nv = Niv(x);
                     var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
-                    L(l, (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
+                    // passe 10 (jury 9, n° 34) : rang écrit comme au Bureau (« 1er, 2e, 2e » : ex-aequo au même rang, Bureau.RangNiveau)
+                    L(l, tm != null ? Bureau.Place(Bureau.RangNiveau(C, tm).rang) : (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
                     var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
                     if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
@@ -244,17 +264,14 @@ namespace Kickdrive.Ecrans
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
                 L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
-                var est = EcC.Niveau(C, tm);
+                // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, même chiffre qu'au Bureau et au bilan), l'estimation de vos
+                // recruteurs en complément
+                int e = EcC.Niveau(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
-                if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
-                else
-                {
-                    // jury 5 : « non observé » en badge œil barré, avec l'action qui le lève (rapport de l'analyste)
-                    var bd = El(nv, "ligne", "ec-nonobs"); bd.Add(new Icone("oeil-barre", 18)); L(bd, T("u.tv.nonobs"), "ec-nonobs-t");
-                    bd.tooltip = T("u.ec.nonobs.d");
-                }
+                L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
+                EcC.LigneEstimation(n, C, tm);
             }
-            L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
+            L(c, T("u.ec.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>
@@ -588,7 +605,7 @@ namespace Kickdrive.Ecrans
             var rx = El(ec, "ligne-haut");
             var c = El(rx, "carte", "rx-g");
             var en = El(c, "tr-ligne");
-            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("sai.reputation"), 110); Col(en, T("sai.niveauest"), 120); Col(en, T("sai.points"), 90); Col(en, T("sai.trio"), 130);
+            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("sai.reputation"), 110); Col(en, T("u.ec.niv"), 120); Col(en, T("sai.points"), 90); Col(en, T("sai.trio"), 130);
             for (int i = 0; i < ts.Count; i++)
             {
                 var x = ts[i]; var id = x.Id;
@@ -599,8 +616,8 @@ namespace Kickdrive.Ecrans
                 n.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 26)); var nl = L(n, x.Name, "gras"); nl.style.marginLeft = 10;
                 if (x.Id == S.User) nl.AddToClassList("club");
                 L(l, Math.Round(x.Rep).ToString(), "petit").style.width = 110;
-                var est = x.Id == S.User ? C.M.TeamOvr(x) : EcC.Niveau(C, x);
-                L(l, est?.ToString() ?? "?", "gx-v", "petit-v").style.width = 120;
+                var est = EcC.Niveau(C, x); // passe 10 : niveau public
+                L(l, est.ToString(), "gx-v", "petit-v").style.width = 120;
                 L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 90;
                 var tr = El(l, "ligne"); tr.style.width = 130;
                 foreach (var pid in x.Starters) { var p = C.Pl(pid); if (p != null) { var po = new Portrait(p.Nom, x.Col[0], x.Col[1], 26, p.Id); po.style.marginRight = 4; tr.Add(po); } }
@@ -615,11 +632,12 @@ namespace Kickdrive.Ecrans
             L(hn, (Carriere.Reg(sel.Region)?.Nom ?? sel.Region).ToUpperInvariant(), "b-surtitre");
             L(hn, sel.Name, "titre-2");
             var st = El(ap, "ligne", "rx-stats");
-            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : EcC.Niveau(C, sel);
-            foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("sai.niveauest"), e?.ToString() ?? "?"), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
+            var e = EcC.Niveau(C, sel); // passe 10 : niveau public, l'estimation des recruteurs dessous
+            foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("u.ec.niv"), e.ToString()), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
             {
                 var s = El(st, "col", "rx-s"); L(s, v, "gx-v"); L(s, nm, "tiny");
             }
+            if (sel.Id != S.User) EcC.LigneEstimation(ap, C, sel).style.marginTop = 6;
             L(ap, T("sai.trio").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
             foreach (var pid in sel.Starters)
             {

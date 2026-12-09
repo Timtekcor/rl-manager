@@ -86,11 +86,16 @@ namespace Kickdrive.Ecrans
             // à 0/20 on lit déjà les 4 étapes à franchir ; les niveaux construits remplissent les crans de gauche à droite
             var pb = El(kn, "ligne", "ec-in-crans");
             int nb = Math.Max(1, Carriere.INST.Length), parB = Math.Max(1, tot / nb);
+            // passe 10 (jury 9, n° 73 bis) : « 4 segments qui ne disent pas ce qu'ils comptent » : chaque cran porte le pictogramme
+            // de SON bâtiment et se remplit de SES niveaux (avant : remplissage global de gauche à droite)
             for (int b = 0; b < nb; b++)
             {
-                var cr = El(pb, "ec-in-cran"); if (b == nb - 1) cr.style.marginRight = 0;
-                int dans = Math.Max(0, Math.Min(parB, faits - b * parB));
-                var v = El(cr, "ec-in-prog-v"); v.style.width = Length.Percent(dans * 100f / parB);
+                var itb = Carriere.INST[b]; int nvb = C.InstNiv(itb.K);
+                var cc = El(pb, "ligne", "ec-in-cran-c"); if (b == nb - 1) cc.style.marginRight = 0;
+                cc.Add(new Icone(Picto(itb.K), 16));
+                var cr = El(cc, "ec-in-cran"); cr.style.marginRight = 0;
+                var v = El(cr, "ec-in-prog-v"); v.style.width = Length.Percent(Math.Min(parB, nvb) * 100f / parB);
+                cc.tooltip = T("u.ins." + itb.K + ".n") + " · " + T("u.ec.in.niv", ("n", nvb), ("m", Carriere.INST_MAX));
             }
             pb.tooltip = T("u.ec.in.crans", ("n", nb), ("m", parB));
             var g = El(ec, "in-grille");

@@ -281,7 +281,7 @@
 .md-live .tv-duo { width: 40%; max-width: 600px; min-width: 440px; }
 .tv-duo-n { letter-spacing: 1.5px; }
 /* tiroir ouvert : le bandeau s'arrête à 56 px des jauges de boost de droite */
-.md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
+.md-live .md-scene.md-tir-on > .tv-duo { left: 224px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
 .panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 600px; }
 /* jauges de boost : en-tête BOOST en 14 px réels, chiffre à chasse fixe dans une case de 32 px */
 .ec-boost-t { font-size: var(--t-legende); letter-spacing: 1.5px; }
@@ -418,7 +418,7 @@
 .lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
 .lc-offre-sp .lc-sp-l { margin-top: 6px; }
 .lc-offre-sp .lc-actions { margin-top: 8px; }
-.ec-com-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.ec-com-cat { white-space: normal; margin: 6px 0 0 0; color: var(--mute); }
 .com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
 .com-empl .com-case-p { margin-bottom: 6px; }
 .com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
@@ -456,3 +456,54 @@
 .ec-cx-enjeu > .t-legende { margin: 2px 0 0 0; padding: 0; }
 .panneau-etroit .ec-cx-enjeux { left: 32%; }
 .panneau-etroit .ec-cx-enjeu { min-width: 120px; margin-right: 12px; }
+
+/* ---------- passe 10 (jury 9, n° 2) : estimation des recruteurs en complément du niveau public ---------- */
+.ec-est { align-items: center; margin-top: 2px; flex-shrink: 0; }
+.ec-est > .icone { color: var(--mute); margin-right: 4px; }
+.ec-est-t { color: var(--mute); margin: 0; white-space: nowrap; }
+.b-camp > .ec-est { justify-content: center; margin-top: 4px; }
+.ec-faa-est { justify-content: center; margin-top: -4px; margin-bottom: 4px; }
+
+/* ---------- passe 10 (jury 9, n° 20-23) : fin de manche ---------- */
+/* plaque du titre opaque plus bas : les mini-tableaux du stade (« U 5 ») sont couverts */
+.md-post .md-tpost { padding-bottom: 104px; }
+/* homme du match : actions décisives dans la place libre à droite des notes */
+.ec-hdm-act { flex-shrink: 0; width: 280px; margin-left: 20px; padding-left: 20px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.08); align-self: stretch; justify-content: center; }
+.ec-hdm-act-t { margin: 0 0 8px 0; }
+.ec-hdm-act-l { align-items: center; height: 32px; }
+.ec-hdm-act-q { width: 78px; color: var(--mute); margin: 0; flex-shrink: 0; }
+.ec-hdm-act-k { flex-grow: 1; margin: 0; white-space: nowrap; }
+.ec-hdm-act-sc { margin: 0; color: var(--ink); -unity-text-align: middle-right; }
+.ec-hdm-act-v { color: var(--mute); margin: 4px 0 0 0; white-space: normal; }
+.panneau-etroit .ec-hdm-act { display: none; }
+
+/* ---------- passe 10 (jury 9, n° 44-46) : Commercial ---------- */
+.com-empl > .com-case { min-height: 104px; }
+.ec-com-aide { margin-top: 10px; color: var(--mute); white-space: normal; }
+
+/* ---------- passe 10 (jury 9, n° 67) : entrée des équipes, face-à-face ancré en bas (plus de bande noire dessous) ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .ec-degrade-bas { height: 62%; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 28px; }
+
+/* ---------- passe 10 (jury 9, n° 74) : Boutique, aperçu plus compact (l'aide du bas n'est plus coupée) ---------- */
+.sk-ap .sk-v { padding: 14px 0 10px 0; margin: 4px 0 6px 0; }
+.ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
+.ec-pq-mvp { margin: 0 0 0 12px; }
+
+/* ---------- passe 10 : Installations, un cran par bâtiment avec son pictogramme ---------- */
+.ec-in-cran-c { flex-grow: 1; flex-basis: 0; align-items: center; margin-right: 10px; }
+.ec-in-cran-c > .icone { color: var(--mute); margin-right: 6px; }
+
+/* ---------- passe 10 (jury 9, n° 52) : Compétition, le favori de la région sous les enjeux du héros ---------- */
+.ec-cx-favb { position: absolute; left: 36%; top: 104px; align-items: center; padding: 6px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); }
+.ec-cx-fav-t { margin: 0 10px 0 0; }
+.ec-cx-fav-n { margin: 0 10px 0 8px; white-space: nowrap; }
+.panneau-etroit .ec-cx-favb { left: 32%; }
+
+/* ---------- passe 10 (jury 9, but) : bande du buteur plus large, le détail respire (« passe de Lumux · EMB 1 – 0 CYC ») ---------- */
+.ec-but-bande { min-width: 460px; }
+.ec-but-txt { padding: 10px 24px 12px 16px; }
+.ec-but-det { white-space: nowrap; }
+.ec-but.petit .ec-but-det { white-space: normal; }

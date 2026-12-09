@@ -32,15 +32,92 @@ namespace Kickdrive.Ecrans
         // (Carriere.ApresSerie), et le bilan recalculait donc un autre chiffre que celui vu avant le match. Le premier niveau lu
         // dans une semaine est gardé jusqu'à la semaine suivante : entrée des équipes, Compétition et bilan montrent le même chiffre
         // (ou le même « ? »), et la nouvelle estimation arrive avec la semaine suivante, comme au Bureau.
+        // Passe 10 (jury 9, n° 2) : « Cyclone 86 au Bureau et à la Compétition, 82 au bilan, non observé à l'entrée des équipes ».
+        // RÈGLE UNIQUE : le chiffre affiché partout est le NIVEAU PUBLIC de l'équipe (MoteurMatch.TeamOvr, celui du classement par
+        // niveau, connu de tous) ; l'estimation de vos recruteurs (Bureau.EstTeam, « non observé » si trop mal connue) ne vient
+        // qu'en complément, libellée comme telle (LigneEstimation). Les deux sont figés pour la série à venir (même clé du Bureau
+        // la semaine d'avant au bilan) : l'entraînement de la semaine et la série elle-même ne changent pas le chiffre en route.
         static readonly System.Collections.Generic.Dictionary<string, int?> niveaux = new System.Collections.Generic.Dictionary<string, int?>();
-        public static int? Niveau(Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
+
+        /// <summary>Semaine de la prochaine série (ou de la série en cours) : la clé du chiffre figé.</summary>
+        static int CleSerie(Kickdrive.Coeur.Carriere.Partie S)
+        {
+            var cal = Kickdrive.Coeur.Carriere.Carriere.CAL;
+            for (int w = Math.Max(0, S.Week); w < cal.Length; w++) if (Kickdrive.Coeur.Carriere.Carriere.Wk(w).Ev != null) return w;
+            return S.Week;
+        }
+
+        static int? Fige(string quoi, Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t, Func<int?> calcul)
+        {
+            string k = quoi + "|" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(C) + "|" + t.Id + "|" + C.S.Season + "|" + CleSerie(C.S);
+            if (niveaux.TryGetValue(k, out var v)) return v;
+            if (niveaux.Count > 512) niveaux.Clear();
+            v = calcul(); niveaux[k] = v; return v;
+        }
+
+        /// <summary>Niveau public d'une équipe (classement par niveau) : le seul chiffre affiché comme « Niveau » sur tous les écrans.
+        /// Votre club : son niveau du moment (comme le Pouls du Bureau).</summary>
+        public static int Niveau(Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
+        {
+            if (C == null || t == null) return 0;
+            if (t.Id == C.S.User) return C.M.TeamOvr(t);
+            return Fige("pub", C, t, () => C.M.TeamOvr(t)) ?? 0;
+        }
+
+        /// <summary>Estimation de vos recruteurs (null : « non observé ») ; complément seulement, jamais à la place du niveau.</summary>
+        public static int? Estimation(Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
         {
             if (C == null || t == null) return null;
             if (t.Id == C.S.User) return C.M.TeamOvr(t);
-            string k = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(C) + "|" + t.Id + "|" + C.S.Season + "|" + C.S.Week;
-            if (niveaux.TryGetValue(k, out var v)) return v;
-            if (niveaux.Count > 256) niveaux.Clear();
-            v = Bureau.EstTeam(C, t); niveaux[k] = v; return v;
+            return Fige("est", C, t, () => Bureau.EstTeam(C, t));
+        }
+
+        /// <summary>Ligne de complément « Vos recruteurs : 82 » ou « œil barré · non observé », en légende.</summary>
+        public static VisualElement LigneEstimation(VisualElement parent, Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
+        {
+            var l = new VisualElement { pickingMode = PickingMode.Position }; l.AddToClassList("ligne"); l.AddToClassList("ec-est");
+            var e = Estimation(C, t);
+            if (e is int v) { var x = new Label(T("u.ec.est", ("n", v))); x.AddToClassList("t-legende"); x.AddToClassList("ec-est-t"); l.Add(x); l.tooltip = T("u.ec.est.d"); }
+            else
+            {
+                l.Add(new Icone("oeil-barre", 14));
+                var x = new Label(T("u.ec.est.non")); x.AddToClassList("t-legende"); x.AddToClassList("ec-est-t"); l.Add(x);
+                l.tooltip = T("u.ec.nonobs.d");
+            }
+            parent?.Add(l);
+            return l;
+        }
+
+        /* ---------- passe 10 (jury 9, n° 25) : comparaison d'une part (possession) ---------- */
+        /// <summary>Composants.BarreComparaison, mais une stat en pourcentage (possession) est dessinée sur une échelle de 0 à 100 :
+        /// 39 % remplit 39 % de sa piste (avant : 64 %, barres normalisées sur le plus grand des deux).</summary>
+        public static VisualElement Comparaison(VisualElement parent, string libelle, double a, double b, string texteA, string texteB, bool pourcent,
+            bool plusEstMieux = true)
+        {
+            var l = Composants.BarreComparaison(parent, libelle, a, b, texteA, texteB, plusEstMieux, Bleu, Orange);
+            if (pourcent)
+            {
+                var bs = l.Query(className: "ds-cmp-b").ToList();
+                if (bs.Count == 2)
+                {
+                    bs[0].style.width = Length.Percent(Mathf.Clamp((float)a, 0, 100));
+                    bs[1].style.width = Length.Percent(Mathf.Clamp((float)b, 0, 100));
+                }
+            }
+            return l;
+        }
+
+        /* ---------- passe 10 : icône propre au direct ---------- */
+        /// <summary>Bulle de parole (« Recadrer » : on parle au joueur), ajoutée au jeu d'icônes au premier usage (pas dans Icones.cs, commun).</summary>
+        public static string IconeBulle
+        {
+            get
+            {
+                const string k = "ec-bulle";
+                if (!Icone.ICON.ContainsKey(k))
+                    Icone.ICON[k] = "<path d=\"M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z\"/><path d=\"M12 8v4M12 14.5v.5\"/>";
+                return k;
+            }
         }
 
         /* ---------- passe 8 : le lien club ↔ camp ---------- */
