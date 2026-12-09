@@ -476,6 +476,35 @@ namespace Kickdrive.Ecrans
                 .ThenByDescending(id => MoteurMatch.Ovr(C.Pl(id), u.RoleDe(id)))
                 .ThenBy(id => C.Pl(id).Nom, StringComparer.Ordinal).ToList();
 
+        /* ---------- passe 11 (jury 10) : mise en page compacte (1280×720) ---------- */
+
+        /// <summary>Dernier état mesuré : l'écran suivant se construit d'emblée à la bonne taille (pas de saut à l'ouverture).</summary>
+        public static bool EstCompact;
+        /// <summary>Hauteur logique du panneau sous laquelle les écrans d'équipe passent en compact (1280×720 donne environ 840).</summary>
+        public const float SEUIL_COMPACT = 880;
+
+        /// <summary>
+        /// Classe locale « eb-compact » sur la racine d'un écran quand la hauteur réelle du panneau est sous <see cref="SEUIL_COMPACT"/>
+        /// (mesurée à chaque GeometryChangedEvent) ; <paramref name="change"/> reçoit le nouvel état pour ce que le style ne peut pas
+        /// faire (taille d'un radar ou d'un portrait dessinés). En attendant la classe racine commune de l'expert A.
+        /// </summary>
+        public static void Compact(VisualElement racine, Action<bool> change = null)
+        {
+            if (racine == null) return;
+            racine.EnableInClassList("eb-compact", EstCompact);
+            racine.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float h = racine.panel?.visualTree?.layout.height ?? 0;
+                if (float.IsNaN(h) || h <= 0) h = e.newRect.height;
+                if (float.IsNaN(h) || h <= 0) return;
+                bool c = h < SEUIL_COMPACT;
+                EstCompact = c;
+                if (c == racine.ClassListContains("eb-compact")) return;
+                racine.EnableInClassList("eb-compact", c);
+                change?.Invoke(c);
+            });
+        }
+
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
         public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);
 
@@ -598,21 +627,43 @@ namespace Kickdrive.Ecrans
     public sealed class RadarEb : VisualElement
     {
         const float ECART = 12, LIB_H = 22;
-        readonly double[] v; readonly Color col; readonly float taille, marge; float k;
+        readonly double[] v; readonly Color col; float taille, marge; float k;
+        readonly List<Label> libs = new List<Label>();
 
         public RadarEb(double[] valeurs, string[] axes, Color c, float taille = 260, float margeLaterale = 120)
         {
-            v = valeurs; col = c; this.taille = taille; marge = margeLaterale; k = FondArene.Reduit ? 1 : 0;
+            v = valeurs; col = c; k = FondArene.Reduit ? 1 : 0;
             AddToClassList("eb-radar");
-            style.width = taille + 2 * marge; style.height = taille; style.flexShrink = 0;
+            style.flexShrink = 0;
             generateVisualContent += Dessiner;
-            int n = axes.Length; float R = Rayon, cx = marge + taille / 2, cy = taille / 2;
+            foreach (var ax in axes)
+            {
+                var l = new Label(ax); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
+                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
+                libs.Add(l); Add(l);
+            }
+            Taille(taille, margeLaterale);
+            if (k < 1)
+            {
+                float t0 = -1;
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+            }
+        }
+
+        /// <summary>
+        /// Change la taille du radar (passe 11 : mise en page compacte à 1280×720) : carré de <paramref name="t"/> px, marges
+        /// latérales de <paramref name="m"/> px pour les libellés, replacés autour du cercle.
+        /// </summary>
+        public void Taille(float t, float m)
+        {
+            taille = t; marge = m;
+            style.width = taille + 2 * marge; style.height = taille;
+            int n = libs.Count; float R = Rayon, cx = marge + taille / 2, cy = taille / 2;
             for (int i = 0; i < n; i++)
             {
+                var l = libs[i];
                 float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
                 float px = cx + cs * (R + ECART), py = cy + sn * (R + ECART);
-                var l = new Label(axes[i]); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
-                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
                 if (Mathf.Abs(cs) < .2f)
                 {
                     // sommet du haut ou du bas : centré, au-dessus ou au-dessous
@@ -621,13 +672,8 @@ namespace Kickdrive.Ecrans
                 }
                 else if (cs > 0) { l.style.left = px; l.style.width = taille + 2 * marge - px - 4; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleLeft; }
                 else { float w = px - 4; l.style.left = 4; l.style.width = w; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleRight; }
-                Add(l);
             }
-            if (k < 1)
-            {
-                float t0 = -1;
-                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
-            }
+            MarkDirtyRepaint();
         }
 
         /// <summary>Rayon du cercle extérieur : la place des libellés du haut et du bas est réservée dans le carré.</summary>

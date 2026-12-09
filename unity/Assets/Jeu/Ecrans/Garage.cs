@@ -32,8 +32,10 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "eb-gar");
             racine.focusable = true;
+            // jury 10 : à 1280×720 la moitié du contenu passait sous le pli : mise en page compacte mesurée sur la hauteur réelle
+            Eb.Compact(racine, c => { radar?.Taille(c ? RADAR_C : RADAR, c ? RADAR_MC : RADAR_M); if (portrait != null) { portrait.style.width = c ? PORTRAIT_C : PORTRAIT; portrait.style.height = c ? PORTRAIT_C : PORTRAIT; } });
             Regie.Entete(racine, C, u, "squad");
             Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -46,7 +48,7 @@ namespace Kickdrive.Ecrans
             if (!ps.Any(p => p.Id == Sel)) Sel = (st.FirstOrDefault() ?? ps.FirstOrDefault())?.Id;
             var sel = Sel != null ? C.Pl(Sel) : null;
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var ph = El(ec, "ligne", "eb-gar-tete");
             var pt = El(ph, "col"); pt.style.flexGrow = 1;
             L(pt, T("gar.titre"), "titre");
             L(pt, Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"), "mute", "petit");
@@ -160,7 +162,8 @@ namespace Kickdrive.Ecrans
             heros.Add(new FondBandeau(c0, c1, .62f));
             var cadre = El(heros, "eb-gc-portrait");
             cadre.style.borderBottomColor = Composants.CouleurClub(u.Id);
-            cadre.Add(new Portrait(sel.Nom, c0, c1, 152, sel.Id, true));
+            bool cp = Eb.EstCompact;
+            portrait = new Portrait(sel.Nom, c0, c1, cp ? PORTRAIT_C : PORTRAIT, sel.Id, true); cadre.Add(portrait);
             var id = El(heros, "col", "eb-gc-id");
             L(id, ((tit ? T("tac.titulaire") : T("gar.remplacant")) + " · " + u.Name).ToUpperInvariant(), "t-surtitre", "eb-gc-sur");
             Composants.Ellipse(L(id, sel.Nom, "t-ecran", "eb-gc-nom"));
@@ -203,7 +206,9 @@ namespace Kickdrive.Ecrans
             var pr = El(c, "gx-profil", "eb-gc-radar");
             var A = sel.A;
             // jury 7 : radar dans un carré de 260 px, libellés à 12 px du cercle et alignés vers l'extérieur (plus de chevauchement)
-            pr.Add(new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), 260, 130));
+            // jury 10 : « Défense » passait sous le pli à 900 px : radar de 220 px (168 en compact), toujours entier
+            radar = new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), cp ? RADAR_C : RADAR, cp ? RADAR_MC : RADAR_M);
+            pr.Add(radar);
             pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
 
             // actions : la fiche, la convocation, le palier d'amélioration (progression et prix)
@@ -237,6 +242,10 @@ namespace Kickdrive.Ecrans
                 }
             }
         }
+
+        /// <summary>Radar et portrait du centre, redimensionnés en mise en page compacte (Eb.Compact).</summary>
+        RadarEb radar; Portrait portrait;
+        const float RADAR = 220, RADAR_M = 120, RADAR_C = 168, RADAR_MC = 112, PORTRAIT = 140, PORTRAIT_C = 100;
 
         static string Ecrit(double d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.Abs(Math.Round(d)) + " " + T("u.eb.sem");
 
@@ -447,6 +456,7 @@ namespace Kickdrive.Ecrans
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
             L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            lg.tooltip = T("u.eb.gar.cles.d", ("r", Regie.Role(r))); // jury 10 : règle sur une ou deux lignes, la nuance en infobulle
             foreach (var g in new[] { "m", "j", "x" })
             {
                 // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
