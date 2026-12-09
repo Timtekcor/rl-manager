@@ -75,14 +75,16 @@ namespace Kickdrive.Spectacle
             int team = i < 3 ? 0 : 1;
             if (pneuM == null)
             {
-                pneuM = Mat(new Color32(0x0c, 0x0c, 0x0e, 0xff), .18f, 0);
-                janteM = Mat(new Color32(0x9a, 0xa0, 0xaa, 0xff), .82f, .95f);
+                pneuM = Mat(new Color32(0x10, 0x10, 0x12, 0xff), .3f, 0);
+                janteM = Mat(new Color32(0xa4, 0xaa, 0xb4, 0xff), .86f, 1f);
                 pharesM = Mat(Color.white, .5f, 0, new Color(4, 4, 3.6f));
                 feuxM = Mat(Color.red, .5f, 0, new Color(3, .2f, .2f));
                 echapM = Mat(new Color(1, .5f, .2f), .4f, 0, new Color(3.2f, 1.3f, .35f));
             }
             if (accent[team] == null) { accent[team] = Mat(new Color(.85f, .87f, .9f), .6f, .3f); LivreeAccent(team, club.GetColor("_BaseColor")); }
-            var carbone = Mat(new Color32(0x1a, 0x1c, 0x21, 0xff), .7f, .35f);
+            // carbone sergé (texture en UV métriques des modèles) sous un vernis : lisse, un peu métallique, la trame accroche la lumière
+            var carbone = Mat(new Color32(0x2a, 0x2d, 0x34, 0xff), .82f, .4f, null, TextureCarbone());
+            carbone.SetTextureScale("_BaseMap", new Vector2(CARBONE, CARBONE));
             matsVoiture[i] = new[] { corps, club, clubL, noir, vitre, neon, accent[team], carbone };
             instances[i] = new Dictionary<int, GameObject>();
             rouesDe[i] = new Transform[MODELES.Length + 1][];

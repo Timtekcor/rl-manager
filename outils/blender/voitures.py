@@ -709,6 +709,67 @@ def nettoyer(o):
     bm.free()
 
 
+def uv_metres(o):
+    """UV en mètres par projection sur la face dominante (boîte) : le stade y pose le carbone sergé et les paillettes de la
+    peinture (Stade3D.Effets.cs, TextureCarbone / TexturePaillettes, répétées par mètre)."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        a, b = ((1, 2), (0, 2), (0, 1))[ax]
+        for l in f.loops:
+            l[uv].uv = (l.vert.co[a], l.vert.co[b])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def apercu_finition():
+    """Rendus de contrôle seulement (après l'export) : peinture vernie à paillettes, carbone sergé, comme les matériaux du stade."""
+    import numpy as np
+    N, S = 64, 8
+    px = np.zeros((N, N, 4), np.float32)
+    for y in range(N):
+        for x in range(N):
+            cx, cy = x // S, y // S
+            horiz = ((cx + cy) & 3) < 2
+            f = ((y % S) + .5) / S if horiz else ((x % S) + .5) / S
+            k = (1 if horiz else .72) * (.62 + .38 * math.sin(f * math.pi))
+            px[y, x] = (k, k, k, 1)
+    img = bpy.data.images.new("Carbone", N, N)
+    img.pixels[:] = px.ravel().tolist()
+    for nom in ("Carrosserie", "Club", "Accent"):
+        b = bpy.data.materials[nom].node_tree.nodes["Principled BSDF"]
+        b.inputs["Roughness"].default_value = .14
+        b.inputs["Metallic"].default_value = .55
+        b.inputs["Coat Weight"].default_value = 1
+        b.inputs["Coat Roughness"].default_value = .03
+    m = bpy.data.materials["Carbone"]
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    t.interpolation = "Linear"
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (3.5, 3.5, 1)
+    uvn = nt.nodes.new("ShaderNodeUVMap")
+    nt.links.new(uvn.outputs["UV"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+    mix = nt.nodes.new("ShaderNodeMixRGB")
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Fac"].default_value = 1
+    mix.inputs["Color1"].default_value = (.026, .028, .034, 1)
+    nt.links.new(t.outputs["Color"], mix.inputs["Color2"])
+    nt.links.new(mix.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = .2
+    b.inputs["Metallic"].default_value = .4
+    b.inputs["Coat Weight"].default_value = 1
+    b.inputs["Coat Roughness"].default_value = .03
+    j = bpy.data.materials["Jante"].node_tree.nodes["Principled BSDF"]
+    j.inputs["Roughness"].default_value = .14
+
+
 def triangles(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
@@ -770,6 +831,7 @@ def exporter(nom):
         objs = [coque] + roues
         for o in objs:
             nettoyer(o)
+            uv_metres(o)
         bilan[d] = (triangles(coque), sum(triangles(r) for r in roues))
     chemin = os.path.join(SORTIE, "Voiture_%s.fbx" % nom.capitalize())
     bpy.ops.export_scene.fbx(filepath=chemin, use_selection=False, object_types={"MESH", "EMPTY"}, apply_unit_scale=True,
@@ -781,6 +843,7 @@ def exporter(nom):
     print("BILAN %s : LOD0 %d tris (coque %d + roues %d), LOD1 %d tris (coque %d + roues %d), taille %s, %s" % (
         nom, sum(bilan[0]), bilan[0][0], bilan[0][1], sum(bilan[1]), bilan[1][0], bilan[1][1], taille, chemin))
     if RENDUS:
+        apercu_finition()
         cam = studio()
         lod1 = [o for o in scene().objects if o.name.endswith("LOD1")]
         for o in lod1:
@@ -805,6 +868,7 @@ def alignement():
         for o in scene().objects:
             if o not in avant and o.parent is None:
                 o.location.x += (k - 2.5) * 3.2
+    apercu_finition()
     cam = studio()
     scene().render.resolution_x, scene().render.resolution_y = 1600, 600
     rendre(cam, (3, 22, 8), os.path.join(RENDUS, "alignement.png"), 30, (0, 0, .6))
