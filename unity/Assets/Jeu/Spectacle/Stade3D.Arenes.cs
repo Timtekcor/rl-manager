@@ -61,6 +61,8 @@ namespace Kickdrive.Spectacle
             // projecteurs (lot A) : spots sans ombre qui font la hiérarchie de lumière (terrain plus clair que les tribunes, reflets
             // multiples sur les carrosseries) ; en Moyen et Haut seulement, la lumière principale baisse d'autant (SolProjos)
             public Light[] Projos; public float[] ProjosForce; public float SolProjos = .62f;
+            // passe 2 : faisceau additif discret de chaque projecteur (faux volumétrique), allumé avec sa lumière, jamais en Bas
+            public GameObject[] Cones;
         }
 
         readonly Dictionary<string, Decor> decors = new Dictionary<string, Decor>();
@@ -365,7 +367,7 @@ namespace Kickdrive.Spectacle
             var projos = new List<Vector3>();
             foreach (var (sx, sz) in new[] { (-1f, 1f), (1f, -1f), (1f, 1f), (-1f, -1f) })
                 foreach (float k in new[] { -4f, 4f }) projos.Add(new Vector3(sx * 104 + k, 60, sz * 86));
-            Projecteurs(d, T, projos.ToArray(), new Color(1f, .9f, .76f), .13f);
+            Projecteurs(d, T, projos.ToArray(), new Color(1f, .9f, .76f), .13f, false);
             d.SolProjos = .8f;
 
             // confettis aux couleurs de l'équipe qui marque, tirés du bord des tribunes
@@ -424,7 +426,7 @@ namespace Kickdrive.Spectacle
             d.RubanRepos = new Color(.5f, .7f, 1.6f); d.RubanVitesse = .06f;
             Piece("Ruban", T, ruban, d.Ruban);
             Piece("Toit", T, toit, Mat(new Color(.05f, .055f, .07f), .35f, .3f));
-            Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(3f, 3f, 2.8f)));
+            Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(2.2f, 2.2f, 2.05f)));
 
             // deux écrans géants dans l'anneau du haut, face à la caméra de diffusion, de part et d'autre du score du bandeau TV
             var cadre = new Lot();
@@ -494,19 +496,56 @@ namespace Kickdrive.Spectacle
         /// pour donner l'éclairement <paramref name="e"/> à leur point visé (intensité = e × distance², l'atténuation d'URP en 1/d²).
         /// Ils font la flaque de lumière du terrain (plus clair au centre que les tribunes) et les reflets multiples sur les
         /// carrosseries. Éteints en Bas ; en Moyen un sur deux (ordre choisi pour rester équilibré), deux fois plus fort.
+        /// Passe 2 (jury : « points blancs flottants ») : chaque spot est une vraie rampe modélisée (barre, étrier, trois têtes
+        /// sombres à lentille lumineuse, orientées vers le point visé), avec un faisceau additif très discret (plans croisés en
+        /// dégradé, comme les lyres) qui part des lentilles : la lumière du terrain a une source visible et cohérente.
+        /// <paramref name="corps"/> faux : la rampe existe déjà dans le décor (mâts du plein air), seul le faisceau est ajouté.
         /// </summary>
-        void Projecteurs(Decor d, Transform T, Vector3[] pos, Color c, float e)
+        void Projecteurs(Decor d, Transform T, Vector3[] pos, Color c, float e, bool corps = true)
         {
-            d.Projos = new Light[pos.Length]; d.ProjosForce = new float[pos.Length];
+            d.Projos = new Light[pos.Length]; d.ProjosForce = new float[pos.Length]; d.Cones = new GameObject[pos.Length];
+            var boitiers = new Lot(); var lentilles = new Lot();
+            var faisceau = Lum(Additif, new Color(c.r, c.g, c.b, .028f)); faisceau.SetTexture(ID_MAP, TextureFaisceau());
             for (int i = 0; i < pos.Length; i++)
             {
                 var p = pos[i];
                 var vise = new Vector3(p.x * .32f, 0, p.z * .22f);
-                var g = Groupe("Projecteur", T); g.transform.localPosition = p; g.transform.localRotation = Quaternion.LookRotation(vise - p);
+                var rot = Quaternion.LookRotation(vise - p);
+                var g = Groupe("Projecteur", T); g.transform.localPosition = p; g.transform.localRotation = rot;
                 var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.range = 320; l.spotAngle = 70; l.innerSpotAngle = 24;
                 l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.renderMode = LightRenderMode.ForcePixel; l.enabled = false;
                 d.ProjosForce[i] = e * (vise - p).sqrMagnitude; l.intensity = d.ProjosForce[i];
                 d.Projos[i] = l;
+                // la rampe : barre horizontale en travers du faisceau, trois têtes orientées vers le point visé
+                var lat = Vector3.Cross(Vector3.up, rot * Vector3.forward); if (lat.sqrMagnitude < 1e-4f) lat = Vector3.right; lat.Normalize();
+                var rotBarre = Quaternion.LookRotation(lat);
+                if (corps)
+                {
+                    boitiers.Boite(p + Vector3.up * .9f, new Vector3(.25f, .25f, 7.4f), rotBarre);
+                    boitiers.Boite(p + Vector3.up * .45f, new Vector3(.18f, .9f, .18f), Quaternion.identity);
+                }
+                for (int k = -1; k <= 1; k++)
+                {
+                    var tete = p + lat * (k * 2.4f);
+                    if (corps)
+                    {
+                        boitiers.Boite(tete - rot * Vector3.forward * .35f, new Vector3(1.5f, 1.5f, 1.1f), rot);
+                        boitiers.Boite(tete + Vector3.up * .55f, new Vector3(.12f, .8f, .12f), Quaternion.identity);
+                        // lentille (un peu en retrait de la face avant : visible de face, pas de côté)
+                        var f = tete + rot * Vector3.forward * .2f; Vector3 ax = rot * Vector3.right * .58f, ay = rot * Vector3.up * .58f;
+                        lentilles.Quad(f - ax - ay, f + ax - ay, f + ax + ay, f - ax + ay, rot * Vector3.forward);
+                    }
+                }
+                // faisceau : du projecteur vers le point visé, s'arrête avant le sol (pas de raccord visible sur le terrain)
+                float lg = Vector3.Distance(vise, p) * .82f;
+                var cone = Forme("Faisceau du projecteur", T, MaillageFaisceau(lg, 1.6f, lg * .3f), faisceau);
+                cone.transform.localPosition = p; cone.transform.localRotation = rot; cone.SetActive(false);
+                d.Cones[i] = cone;
+            }
+            if (corps)
+            {
+                Piece("Rampes de projecteurs", T, boitiers, Mat(new Color(.05f, .05f, .06f), .55f, .6f));
+                Piece("Lentilles", T, lentilles, Mat(Color.white, .9f, 0, new Color(c.r, c.g, c.b) * 2.6f));
             }
         }
 
@@ -556,9 +595,19 @@ namespace Kickdrive.Spectacle
                 toit.Quad(W(i, d0, y0), W(i + 1, d0, y0), W(i + 1, d1, y1), W(i, d1, y1), Vector3.down);
                 toit.Quad(W(i, d0, y0 + 1.4f), W(i + 1, d0, y0 + 1.4f), W(i + 1, d1, y1 + 1.4f), W(i, d1, y1 + 1.4f), Vector3.up);
                 toit.Quad(W(i, d0, y0), W(i + 1, d0, y0), W(i + 1, d0, y0 + 1.4f), W(i, d0, y0 + 1.4f), -new Vector3(N[i].x, 0, N[i].y));
-                var a = W(i, d0 + .6f, y0 - .25f); var b = W(i + 1, d0 + .6f, y0 - .25f);
-                float l = Vector3.Distance(a, b); int n = Mathf.Max(1, Mathf.RoundToInt(l / 5));
-                for (int k = 0; k < n; k++) couronne.Boite(Vector3.Lerp(a, b, (k + .5f) / n), new Vector3(1.5f, .5f, 1.5f), Quaternion.identity);
+                // passe 2 : des projecteurs (boîtier sombre et lentille tournée vers le terrain), plus des pavés blancs (« points flottants »)
+                var a = W(i, d0 + .6f, y0 - .7f); var b = W(i + 1, d0 + .6f, y0 - .7f);
+                float l = Vector3.Distance(a, b); int n = Mathf.Max(1, Mathf.RoundToInt(l / 6));
+                var dedans = -new Vector3(N[i].x, 0, N[i].y);
+                var rot = Quaternion.LookRotation((dedans + Vector3.down * 1.1f).normalized, Vector3.up);
+                for (int k = 0; k < n; k++)
+                {
+                    var c = Vector3.Lerp(a, b, (k + .5f) / n);
+                    toit.Boite(c + Vector3.up * .45f, new Vector3(.15f, .6f, .15f), Quaternion.identity);
+                    toit.Boite(c - rot * Vector3.forward * .3f, new Vector3(1.2f, 1.2f, .9f), rot);
+                    var f = c + rot * Vector3.forward * .17f; Vector3 ax = rot * Vector3.right * .46f, ay = rot * Vector3.up * .46f;
+                    couronne.Quad(f - ax - ay, f + ax - ay, f + ax + ay, f - ax + ay, rot * Vector3.forward);
+                }
             }
         }
 
@@ -750,6 +799,7 @@ namespace Kickdrive.Spectacle
                     var l = decor.Projos[i]; if (l == null) continue;
                     l.enabled = avecProjos && (haut || i % 2 == 0);
                     l.intensity = decor.ProjosForce[i] * (haut ? 1 : 2);
+                    if (decor.Cones != null && i < decor.Cones.Length && decor.Cones[i] != null) decor.Cones[i].SetActive(l.enabled);
                 }
             if (soleil != null) soleil.intensity = decor.SolForce * (avecProjos ? decor.SolProjos : 1);
             decor.Public.Densite(Qualite.Niveau);
