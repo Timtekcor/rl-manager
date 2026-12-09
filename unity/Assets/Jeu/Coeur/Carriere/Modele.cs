@@ -43,6 +43,8 @@ namespace Kickdrive.Coeur.Carriere
         public int End;
         /// <summary>Clauses (P4) : indemnité en mois de salaire, part des gains en % ; absentes pour l'ordinateur.</summary>
         public int? Ind, Part;
+        /// <summary>Clause libératoire en € (P13) : 0 = aucune, null = jamais négociée (l'ordinateur en déduit une, voir ClauseDe).</summary>
+        public double? Clause;
     }
 
     public sealed class Points { public double Sp, Ss; }
@@ -186,6 +188,8 @@ namespace Kickdrive.Coeur.Carriere
         public EtatCircuit Circuit;
         /// <summary>Vestiaire (P11) : relations avec le manager, promesses, événements ; null tant que la carrière n'en a pas eu besoin.</summary>
         public Vestiaire Vest;
+        /// <summary>Mercato (P13) : négociations, rumeurs, journal des transferts, annonces ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public EtatMercato Merc;
         /// <summary>Presse et fil Flux (P12) : posts, articles, rumeurs, conférences, rivalités, fans ; null tant que la carrière n'en a pas eu besoin.</summary>
         public EtatPresse Presse;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
