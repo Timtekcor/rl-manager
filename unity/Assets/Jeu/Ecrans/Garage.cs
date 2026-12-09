@@ -328,7 +328,7 @@ namespace Kickdrive.Ecrans
             foreach (var p in tries)
             {
                 var id = p.Id; var r = u.RoleDe(p.Id) ?? p.Role;
-                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "eb-tr");
+                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "eb-tr", "gx-trb");
                 if (id == Sel) Composants.Choisir(b, true);
                 var n = El(b, "ligne", "eb-td-nom");
                 n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.S, p.Id));

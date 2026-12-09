@@ -156,3 +156,4 @@
 .eb-mc-ecart.warn { color: var(--warn); }
 .mc-rang-v .eb-step-pas { display: none; }
 .mc-rang-v .mc-step-v { min-width: 120px; }
+.eb-vide-c { flex-grow: 0; }
