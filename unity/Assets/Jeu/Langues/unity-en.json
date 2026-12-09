@@ -1247,5 +1247,7 @@
   "u.cer.passes": "Assists",
   "u.cer.mvpm": "Player of the match",
   "u.cer.age": "Age",
-  "u.cer.finale": "Beaten in the final: {e}"
+  "u.cer.finale": "Beaten in the final: {e}",
+  "u.bur.unesemaine": "One week",
+  "u.bur.continuer.d": "Advances to the next decision: a match, an offer, an important message or the transfer window."
 }

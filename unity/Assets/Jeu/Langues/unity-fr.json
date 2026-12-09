@@ -1247,5 +1247,7 @@
   "u.cer.passes": "Passes déc.",
   "u.cer.mvpm": "Hommes du match",
   "u.cer.age": "Âge",
-  "u.cer.finale": "Battu en finale : {e}"
+  "u.cer.finale": "Battu en finale : {e}",
+  "u.bur.unesemaine": "Une semaine",
+  "u.bur.continuer.d": "Avance jusqu'à la prochaine décision : un match, une offre, un message important ou le mercato."
 }

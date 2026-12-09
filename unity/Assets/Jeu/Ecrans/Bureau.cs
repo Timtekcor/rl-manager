@@ -159,12 +159,20 @@ namespace Kickdrive.Ecrans
 
         static int BoActuel(Partie S) => Coeur.Carriere.Carriere.BoFor(S.Event.Br, S.Event.Br.Rounds.Count - 1);
 
+        /// <summary>Bouton principal : « Continuer » jusqu'à la prochaine décision (P27) ; à côté, une seule semaine.</summary>
         void Go(VisualElement p, string texte)
         {
             var j = Jeu.I;
-            var b = B(p, texte + "  →", () => j.AvancerPuis(() => Ceremonie.Ou(() => new Bureau())), "go", "b-go");
+            B(p, T("u.bur.unesemaine"), () => j.AvancerPuis(() => Ceremonie.Ou(() => new Bureau())), "btn", "g").style.marginRight = 12;
+            var b = B(p, texte + "  →", () => j.Continuer(() => Ceremonie.Ou(() => new Bureau())), "go", "b-go");
+            b.tooltip = T("u.bur.continuer.d");
             b.schedule.Execute(() => b.Focus()).StartingIn(50);
         }
+
+        static readonly Regex RX_IMPORTANT = new Regex("Objectif de saison|Bilan de mi-saison|Ultimatum|licencié|Trésorerie|Contrats en fin|burn-out|Qualifiés pour|nouvel objectif|quitte le club|prend sa retraite|prolonger votre contrat|Contrat prolongé|Vous quittez|non renouvelé|L’académie promeut");
+        /// <summary>Message qui arrête « Continuer » : une offre ou un contrat à traiter, ou une nouvelle du propriétaire ou de l'effectif.</summary>
+        internal static bool Important(Message m) =>
+            m.Monde != true && ((m.Act != null && m.Act.Done != true && (m.Act.Type == "offer" || m.Act.Type == "mgrCtr")) || RX_IMPORTANT.IsMatch(m.Title ?? ""));
 
         static void Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
         {
