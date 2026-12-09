@@ -1,0 +1,37 @@
+/* Passe interface 6, mission A (accueil, création, bureau, messages, conférence, profil, réglages, défis, carrière, cérémonie,
+   histoire, flux) : styles propres à ces écrans, préfixe « ea- ». Variables du système de design seulement (Kickdrive.uss) :
+   tailles --t-*, surfaces --s1..--s4, rayons 2/4/8/999, durées du playbook. Composants C# : Ecrans/EcransA.cs. */
+
+/* ---------- commun : colonnes, carte d'action, bouton à pictogramme ---------- */
+.ea-opt-cols { flex-direction: row; align-items: flex-start; }
+.ea-col { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.ea-col-d { margin-right: 0; }
+.ea-grille2 { flex-direction: row; flex-wrap: wrap; margin-right: -16px; }
+.ea-action { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 40%; min-width: 0; min-height: 88px; margin: 0 16px 16px 0; padding: 16px 20px; border-radius: 8px; }
+.ea-action-ic { width: 56px; height: 56px; border-radius: 8px; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 16px;
+    background-color: var(--s3); border-width: 1px; border-color: var(--line); color: var(--ink); }
+.ea-action.ds-choisi .ea-action-ic { color: var(--club); border-color: rgba(255, 138, 31, 0.45); }
+.ea-action-t { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-danger .ea-action-ic { color: var(--bad); }
+.ea-btn-ic { flex-direction: row; align-items: center; flex-shrink: 0; }
+.ea-btn-ic > .icone { margin-right: 8px; }
+.ea-attention { color: var(--warn); white-space: normal; }
+
+/* ---------- Paramètres ---------- */
+.ea-opt-tete { align-items: flex-end; margin-bottom: 24px; }
+.ea-opt-onglets { margin: 0 16px 0 24px; flex-shrink: 0; border-bottom-width: 0; }
+.ea-opt-retour { flex-shrink: 0; }
+.ea-opt-g { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.ea-opt-d { width: 520px; flex-shrink: 0; padding: 24px; }
+.ea-kpis { flex-direction: row; margin: 16px -16px 0 0; }
+.ea-fichiers { padding: 16px 20px; }
+.ea-fichier { align-items: center; min-height: 56px; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
+.ea-fichier > .icone { color: var(--mute); margin-right: 16px; }
+.ea-fichier-n { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-fichier-q { width: 160px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--mute); }
+.ea-fichier-t { width: 88px; flex-shrink: 0; color: var(--ink); }
+.ea-chemin { align-items: center; margin-top: 12px; }
+.ea-chemin > .t-legende { margin-right: 16px; }
+.ea-opt-carte { padding: 16px 20px 4px 20px; margin-bottom: 16px; }
+.ea-opt-ct { align-items: center; }
+.ea-opt-ci { color: var(--mute); margin: 0 12px 12px 0; }
