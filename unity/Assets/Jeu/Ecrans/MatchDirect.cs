@@ -524,6 +524,16 @@ namespace Kickdrive.Ecrans
             ctl.AddToClassList("md-ctl-direct");
             sceneM.Add(ctl);
             sceneM.Add(cote); cote.AddToClassList("md-tiroir");
+            // passe 7 : le tiroir défile proprement : fondu de 32 px en bas (hors défilement) et marge sous le dernier bloc (« Pression » coupé)
+            cote.contentContainer.style.paddingBottom = 40;
+            var fondu = new VisualElement { pickingMode = PickingMode.Ignore }; fondu.AddToClassList("ec-tir-fondu");
+            fondu.generateVisualContent += mgc =>
+            {
+                var r = mgc.visualElement.contentRect; if (r.width < 1 || r.height < 1) return;
+                Color n = new Color32(0x08, 0x0b, 0x11, 0xee);
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, r.height), Dessin.A(n, 0), Dessin.A(n, 0), n, n);
+            };
+            cote.hierarchy.Add(fondu);
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
             tmBtn.style.marginRight = 6; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");

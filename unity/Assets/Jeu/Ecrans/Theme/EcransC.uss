@@ -302,3 +302,4 @@
 
 /* ---------- Compétition (passe 7) ---------- */
 .cx-mcl > .ec-cx-rep { flex-grow: 0; flex-shrink: 0; width: 120px; margin: 0 12px; }
+.ec-tir-fondu { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; }
