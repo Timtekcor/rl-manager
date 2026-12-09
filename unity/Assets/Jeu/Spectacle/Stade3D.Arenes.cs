@@ -564,7 +564,7 @@ namespace Kickdrive.Spectacle
 
         /* ---------- tribunes : contour et gradins ---------- */
 
-        struct Siege { public Vector3 Pos; public float Angle; }
+        struct Siege { public Vector3 Pos; public float Angle; public int Rang; }
 
         static void Ajout(List<Vector2> P, List<Vector2> N, Vector2 p, Vector2 n)
         {
@@ -651,7 +651,7 @@ namespace Kickdrive.Spectacle
                     while (reste <= l)
                     {
                         var p = Vector3.Lerp(a, b, reste / l);
-                        if (sansSiege == null || !sansSiege(new Vector2(p.x, p.z))) sieges.Add(new Siege { Pos = p, Angle = Mathf.Atan2(p.z, p.x) });
+                        if (sansSiege == null || !sansSiege(new Vector2(p.x, p.z))) sieges.Add(new Siege { Pos = p, Angle = Mathf.Atan2(p.z, p.x), Rang = r });
                         reste += esp;
                     }
                     reste -= l;
