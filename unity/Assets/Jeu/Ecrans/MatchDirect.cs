@@ -64,7 +64,7 @@ namespace Kickdrive.Ecrans
             var haut = El(racine, "ligne", "md-haut");
             B(haut, "←  " + T("u.md.tournoi"), Quitter, "btn", "g", "s");
             var ti = El(haut, "col"); ti.style.marginLeft = 16;
-            L(ti, $"{S.Event.Name} · BO{d.Bo}{(S.Event.Lan ? " · LAN" : "")}", "tiny");
+            L(ti, $"{Regie.Epreuve(S.Event.Name)} · BO{d.Bo}{(S.Event.Lan ? " · LAN" : "")}", "tiny");
             var vs = El(ti, "ligne"); L(vs, u.Name, "md-eq"); L(vs, "vs", "md-vs", "mute"); L(vs, o.Name, "md-eq");
             Sp(haut);
             Boite(haut, T("u.md.serie"), $"{d.Wa} – {d.Wb}");

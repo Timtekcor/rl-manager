@@ -54,6 +54,13 @@ namespace Kickdrive.Ecrans
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
+            // promesse de temps de jeu à un joueur qui n'est pas titulaire cette semaine (P11)
+            foreach (var (pp, pr) in VestiaireUi.PromessesEnDanger(C, u))
+            {
+                var al = El(ec, "ligne", "vs-alerte");
+                L(al, "!", "vs-alerte-i");
+                L(al, T("u.p11.alerte", ("j", pp.Nom), ("p", VestiaireUi.PromTexte(pr)), ("s", VestiaireUi.PromSuivi(pr))), "petit", "vs-txt").style.flexGrow = 1;
+            }
             if (Vue == "list")
             {
                 Liste(ec, C, u, ps);
@@ -119,8 +126,11 @@ namespace Kickdrive.Ecrans
             else { b.AddToClassList("gx-drag"); Glisser(b, C, u, p); }
             b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38, p.Id));
             var n = El(b, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
-            L(n, p.Nom, "gras");
+            var nl = El(n, "ligne");
+            L(nl, p.Nom, "gras");
+            if (C.PromesseDe(p.Id) != null) L(nl, T("u.p11.promis"), "tag", "vs-prom-p").style.marginLeft = 6;
             L(n, Regie.Role(r) + " · " + T("gar.ans", ("n", p.Age)), "tiny").style.whiteSpace = WhiteSpace.Normal; // #369 : un long rôle passe à la ligne
+            var hu = new Humeur(p.Mor, 20); hu.style.marginRight = 8; b.Add(hu);
             var m = El(b, "gx-m");
             m.Add(new Barre(p.Mor, Dessin.Bleu)); m.Add(new Barre(100 - p.Fat, Regie.Bon));
             Note(b, MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
@@ -140,6 +150,13 @@ namespace Kickdrive.Ecrans
             var id = El(c, "ligne"); id.style.justifyContent = Justify.Center;
             L(id, Regie.Role(r), "tag", "r-" + r);
             L(id, T("gar.ans", ("n", sel.Age)) + " · " + sel.Nat, "petit").style.marginLeft = 8;
+            // portrait court (P11) : caractère, humeur et relation en mots
+            var ca = El(c, "ligne", "vs-court");
+            VestiaireUi.Archetype(ca, Personnalites.De(sel));
+            ca.Add(new Humeur(sel.Mor, 20)); ca[ca.childCount - 1].style.marginLeft = 10;
+            L(ca, T(Personnalites.HumeurCle(sel.Mor)), "petit").style.marginLeft = 6;
+            L(ca, "· " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "petit", "mute").style.marginLeft = 6;
+            VestiaireUi.Badges(c, C, sel).style.alignSelf = Align.Center;
 
             var bande = El(c, "gx-bande");
             var etoiles = StarsEst(C, sel);
@@ -155,7 +172,8 @@ namespace Kickdrive.Ecrans
 
             // amélioration
             var am = El(c, "ligne"); am.style.justifyContent = Justify.Center; am.style.marginTop = 14;
-            B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "g", "s", "gx-fiche").style.marginRight = 12;
+            B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "g", "s", "gx-fiche").style.marginRight = 8;
+            B(am, T("p11.convoquer"), () => VestiaireUi.Convoquer(sel.Id), "btn", "g", "s", "vs-convoquer").style.marginRight = 12;
             var pips = El(am, "pips");
             for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < (sel.Upg ?? 0)) pi.AddToClassList("on"); }
             double cout = C.UpgCost(sel);
