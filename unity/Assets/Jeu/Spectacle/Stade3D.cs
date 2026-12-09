@@ -348,10 +348,13 @@ namespace Kickdrive.Spectacle
             balle = bgo.transform;
             traineeBalle = bgo.AddComponent<TrailRenderer>();
             // traînée du ballon : ruban étroit au bord adouci (texture en dégradé), qui ne fait plus un cône clair vu de derrière une voiture
-            var tbm = Lum(Additif, Color.white); tbm.SetTexture("_BaseMap", TextureTrainee());
-            traineeBalle.sharedMaterial = tbm; traineeBalle.time = .28f; traineeBalle.startWidth = 1.1f; traineeBalle.endWidth = 0;
-            traineeBalle.startColor = new Color(1, 1, 1, .32f); traineeBalle.endColor = new Color(1, 1, 1, 0); traineeBalle.shadowCastingMode = ShadowCastingMode.Off;
-            traineeBalle.minVertexDistance = .4f;
+            // passe 3 : ruban blanc chaud au-dessus du seuil du bloom (lueur), qui n'apparaît qu'au-delà d'une certaine vitesse
+            // (largeur, durée et intensité suivent la vitesse : MajTraineeBalle, Stade3D.Ballon.cs)
+            var tbm = Lum(Additif, new Color(1.8f, 1.62f, 1.36f)); tbm.SetTexture("_BaseMap", TextureTrainee());
+            traineeBalle.sharedMaterial = tbm; traineeBalle.time = .28f; traineeBalle.startWidth = 1.5f; traineeBalle.endWidth = 0;
+            traineeBalle.widthCurve = new AnimationCurve(new Keyframe(0, 1), new Keyframe(.25f, .7f), new Keyframe(1, 0));
+            traineeBalle.startColor = new Color(1, .93f, .8f, 0); traineeBalle.endColor = new Color(1, .85f, .62f, 0); traineeBalle.shadowCastingMode = ShadowCastingMode.Off;
+            traineeBalle.minVertexDistance = .4f; traineeBalle.numCapVertices = 2; traineeBalle.emitting = false;
 
             // étincelles (démos et buts)
             var pgo = new GameObject("Étincelles"); pgo.layer = COUCHE; pgo.transform.SetParent(R, false);
@@ -865,14 +868,15 @@ namespace Kickdrive.Spectacle
             float now = Time.unscaledTime, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             var bw = Monde(L.Balle.x, L.Balle.y, BR + L.Z * 46);
             balle.gameObject.SetActive(!L.CacheBalle);
+            var dep = Vector3.zero;
             if (!L.CacheBalle)
             {
                 var avant = balle.localPosition;
                 balle.localPosition = bw;
-                var dep = bw - avant;
+                dep = bw - avant;
                 if (dep.sqrMagnitude > .0001f) balle.Rotate(Vector3.Cross(Vector3.up, dep).normalized, dep.magnitude / BR * Mathf.Rad2Deg, Space.World);
             }
-            traineeBalle.emitting = !L.CacheBalle && L.Avance(now) < 1;
+            MajTraineeBalle(dep, !L.CacheBalle, dt, now);   // selon la vitesse : Stade3D.Ballon.cs
 
             for (int i = 0; i < 6; i++)
             {
