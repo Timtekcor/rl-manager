@@ -214,3 +214,20 @@
 .ec-boost-t { font-size: var(--t-etiq); letter-spacing: 2px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 2px 0; padding: 0 6px; align-self: flex-start; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
 .md-boosts.r > .ec-boost-t { align-self: flex-end; }
 .md-seg-ic > .seg-b.seg-ic { min-height: 52px; }
+
+/* ================= PASSE 7 (finition) ================= */
+/* bouton à libellé enfant (EcC.Bouton) : largeur = son texte, jamais en colonne, jamais à la ligne */
+.ec-bt { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
+.ec-bt-t { margin: 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
+
+/* ---------- Boutique (passe 7) ---------- */
+/* grille qui remplit sa largeur : 6 vignettes par rangée (15,6 % + 1 % de gouttière), noms sur deux lignes */
+.ec-sk-grille > .ec-sk-tuile { width: 15.6%; margin: 0 1% 12px 0; min-width: 0; }
+.ec-sk-vi { height: 84px; }
+.ec-sk-nl { align-items: flex-start; }
+.ec-sk-n { white-space: normal; flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; }
+.ec-sk-ach > .t-legende { flex-shrink: 1; min-width: 0; }
+.ec-sk-etat { margin: 4px 0 8px 0; }
+.ec-sk-ac { align-items: stretch; }
+.ec-sk-ac > .ec-sk-b { width: 100%; min-height: 44px; margin: 0 0 8px 0; }
+.ec-sk-portee { white-space: normal; margin-top: 4px; }
