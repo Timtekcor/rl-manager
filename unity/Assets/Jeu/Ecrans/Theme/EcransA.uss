@@ -69,3 +69,18 @@
 .ea-lic-t { margin-left: 20px; flex-shrink: 1; min-width: 0; }
 .ea-licence .lic-nom { margin: 2px 0 2px 0; }
 .crea .champ-l { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* ---------- Accueil : chiffres vivants de la carrière, titres des tuiles sur une même ligne de base ---------- */
+.ea-acc-kpis { margin-top: 12px; justify-content: flex-end; }
+.ea-acc-kpi { margin-left: 8px; padding: 8px 12px; min-width: 88px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.10); border-top-color: rgba(255, 255, 255, 0.16); }
+.ea-acc-kpi > .t-titre { padding: 0; white-space: nowrap; }
+.ea-acc-kpi > .t-legende { padding: 0; white-space: nowrap; }
+.ea-acc-kpi > .ds-delta { margin-top: 2px; }
+.ea-acc-forme { flex-direction: row; align-items: center; min-height: 32px; }
+.ea-acc-fm { width: 22px; height: 22px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-etiq); color: #10131a;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
+.ea-acc-fm.v { background-color: var(--victoire); }
+.ea-acc-fm.d { background-color: var(--defaite); }
+/* un titre sur une ligne s'aligne sur la seconde ligne des titres longs (« Éditeur de monde ») : icônes, titres et légendes alignés */
+.tuiles-col .tuile .tu-t { min-height: 60px; -unity-text-align: lower-left; }
+.tuiles-col .tuile.big .tu-t { min-height: 0; -unity-text-align: upper-left; }

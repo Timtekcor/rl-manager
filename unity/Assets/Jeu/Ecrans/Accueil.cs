@@ -66,15 +66,24 @@ namespace Kickdrive.Ecrans
                         L(lv, o.Name, "tu-prochain-n").pickingMode = PickingMode.Ignore;
                         L(pm, Regie.Epreuve(S.Event.Name), "tu-prochain-e").pickingMode = PickingMode.Ignore;
                     }
-                    // jury 4 : résumé de la carrière sous le prochain match (rang dans la région, budget)
+                    // passe interface 6 (jury 5 : « un hub vivant ») : trois chiffres de la carrière sous le prochain match, chacun avec
+                    // son contexte : rang dans la région (« 15e/16 »), budget et sa variation depuis la semaine d'avant, forme (5 derniers)
                     var reg = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
                     int rang = reg.FindIndex(t => t.Id == S.User) + 1;
+                    var kp = El(bloc, "ligne", "ea-acc-kpis"); kp.pickingMode = PickingMode.Ignore;
                     if (rang > 0)
-                    {
-                        var rs = L(bloc, T("u.acc.resume", ("r", rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang))),
-                            ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region), ("b", Carriere.Keur(S.Budget ?? 0))), "tu-resume");
-                        rs.pickingMode = PickingMode.Ignore;
-                    }
+                        Chiffre(kp, rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang)), T("u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)), null);
+                    double bud = S.Budget ?? 0;
+                    var hist = S.Fin?.Hist;
+                    double? avant = hist != null && hist.Count >= 2 ? hist[hist.Count - 2].B : (double?)null;
+                    var cb = Chiffre(kp, Carriere.Keur(bud), T("fin.solde"), null);
+                    if (avant.HasValue && System.Math.Abs(bud - avant.Value) >= 1)
+                        Composants.Delta(cb, bud - avant.Value, Carriere.Keur(System.Math.Abs(bud - avant.Value))).pickingMode = PickingMode.Ignore;
+                    var cf = Chiffre(kp, null, T("bur.forme"), null);
+                    var form = (S.Form ?? new System.Collections.Generic.List<string>()).Take(5).ToList();
+                    var fl = El(cf, "ligne", "ea-acc-forme"); fl.pickingMode = PickingMode.Ignore; cf.Insert(0, fl);
+                    if (form.Count == 0) L(fl, T("u.ea.acc.forme0"), "t-corps", "t-fort").pickingMode = PickingMode.Ignore;
+                    foreach (var r in form) { var x = L(fl, r, "ea-acc-fm", r == "V" ? "v" : "d"); x.pickingMode = PickingMode.Ignore; x.tooltip = r == "V" ? T("u.ea.acc.v") : T("u.ea.acc.d"); }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }
             }
@@ -391,6 +400,16 @@ namespace Kickdrive.Ecrans
                     if (png != null) Object.Destroy(png);
                 }
             }
+        }
+
+        /// <summary>Petit chiffre de la tuile Carrière (valeur en Chakra, légende dessous), sur une plaque sombre lisible sur la vitrine.</summary>
+        static VisualElement Chiffre(VisualElement parent, string valeur, string legende, string infobulle)
+        {
+            var c = El(parent, "col", "ea-acc-kpi"); c.pickingMode = PickingMode.Ignore;
+            if (valeur != null) L(c, Composants.Tab(valeur), "t-titre").pickingMode = PickingMode.Ignore;
+            L(c, legende, "t-legende").pickingMode = PickingMode.Ignore;
+            if (infobulle != null) c.tooltip = infobulle;
+            return c;
         }
 
         static void Logo(VisualElement parent)

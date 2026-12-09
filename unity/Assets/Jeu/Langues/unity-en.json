@@ -3938,5 +3938,9 @@
   "u.ea.crea.lic.d": "Rookie licence · season 1",
   "u.ea.crea.monde.prec": "Previous world",
   "u.ea.crea.monde.suiv": "Next world",
-  "u.ea.crea.monde.seul": "Only one world available: add a pack to the Packs folder (World editor)."
+  "u.ea.crea.monde.seul": "Only one world available: add a pack to the Packs folder (World editor).",
+  "u.ea.acc.rang": "of {n} · {reg}",
+  "u.ea.acc.forme0": "To come",
+  "u.ea.acc.v": "Win",
+  "u.ea.acc.d": "Loss"
 }
