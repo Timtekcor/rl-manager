@@ -218,6 +218,8 @@ namespace Kickdrive.Ecrans
             var aff = El(box, "mc-affiche");
             aff.Add(new FondAffiche(c0, c1));
             var fil = new Ecusson(c0, c1, club?.Short ?? "", 560); fil.AddToClassList("mc-aff-filigrane"); fil.pickingMode = PickingMode.Ignore; aff.Add(fil);
+            // filigrane sans sigle : les lettres géantes (« EMB ») touchaient le « L » d'OFFICIEL ; l'écusson seul suffit
+            var sigle = fil.Q<Label>(); if (sigle != null) sigle.style.display = DisplayStyle.None;
 
             var corps = El(aff, "ligne", "mc-aff-corps");
             var vis = El(corps, "col", "mc-aff-visage");
@@ -360,7 +362,10 @@ namespace Kickdrive.Ecrans
             Dialogue(g, C, p);
             // étape club : ce qui suit, pour que le joueur sache que le contrat se négocie ensuite avec l'agent
             if (etape == "club") L(g, T("u.mc.apres.club", ("j", p.Nom)), "tiny", "mute", "pr-txt", "mc-apres");
-            var d = El(corps, "col", "mc-droite");
+            // colonne droite : défile dans la fenêtre si l'écran est trop bas (la fenêtre ne dépasse jamais l'écran)
+            var dc = El(corps, "col", "mc-droite");
+            var d = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            d.AddToClassList("mc-droite-sv"); dc.Add(d);
             Button focus;
             if (etape == "club") focus = FormClub(d, C, p);
             else if (etape == "joueur") focus = FormAgent(d, C, p);
@@ -426,14 +431,16 @@ namespace Kickdrive.Ecrans
         /// <summary>Historique des tours : vous à droite, l'agent ou le club à gauche, avec les termes en pastilles.</summary>
         static void Dialogue(VisualElement g, Carriere C, Joueur p)
         {
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("mc-dial"); g.Add(sv);
             var ag = Agents.Par(nego.Agent);
             VisualElement der = null; int n = 0;
             foreach (var tr in nego.Tours)
             {
                 bool vous = tr.Qui == "vous";
-                var l = El(sv, "ligne-haut", "mc-tour", vous ? "vous" : tr.Qui);
+                // classe préfixée « q- » : « club » seul est la tuile 25 % de l'écran de création (.club { width: 25% }),
+                // c'est elle qui rétrécissait la ligne et serrait la bulle du club à quelques caractères
+                var l = El(sv, "ligne-haut", "mc-tour", "q-" + tr.Qui);
                 if (!vous) l.Add(tr.Qui == "club" ? PresseUi.Ecu(C, nego.Club, 34) : new Portrait(ag?.Nom ?? T("u.mc.famille"), "#3b4659", "#8e9bb1", 34));
                 var col = El(l, "col", "mc-tour-c");
                 L(col, vous ? T("u.pr.vous") : tr.Qui == "club" ? C.Team(nego.Club)?.Name ?? "" : ag?.Nom ?? T("u.mc.famille"), "tiny");

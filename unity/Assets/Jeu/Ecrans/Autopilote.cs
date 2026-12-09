@@ -739,7 +739,7 @@ namespace Kickdrive.Ecrans
                 yield return Capturer("match-entree");
                 yield return Attendre(3.2f);
                 yield return Capturer("match-entree-equipe");
-                yield return Cliquer(Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy), "passer l'entrée des équipes", Voie.Manette);
+                yield return Cliquer(Racine.Query<Button>(className: "tv-passer-e").ToList().FirstOrDefault(b => b.enabledInHierarchy), "passer l'entrée des équipes", Voie.Manette);
                 if (DiffusionTV.EntreeEnCours) Erreur("l'entrée des équipes ne se passe pas");
             }
             yield return Attendre(3f);
@@ -801,7 +801,7 @@ namespace Kickdrive.Ecrans
             if (DiffusionTV.AngleRalenti < 1) { Erreur("le ralenti n'a pas changé d'angle"); yield break; }
             yield return Attendre(1.2f);
             yield return Capturer("match-ralenti-angle2");
-            var passer = Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy);
+            var passer = Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy && !b.ClassListContains("tv-passer-e") && b.resolvedStyle.display != DisplayStyle.None && b.parent?.resolvedStyle.display != DisplayStyle.None);
             yield return Cliquer(passer, "passer le ralenti", Voie.Clavier);
             yield return Attendre(.8f);
             if (DiffusionTV.AngleRalenti >= 0) Erreur("le ralenti ne se passe pas");
@@ -830,12 +830,16 @@ namespace Kickdrive.Ecrans
             yield return Capturer("match-consignes");
             // moments clés seulement : on attend un moment clé (au plus 40 s), sinon on en déclenche un pour vérifier la fenêtre
             yield return Cliquer(Boutons().FirstOrDefault(b => b.text == T("u.dx.v.mc")), "vitesse moments clés", Voie.Souris);
-            float fin = Time.realtimeSinceStartup + 40;
+            // 12 s au plus : à cette vitesse la manche peut finir avant un moment naturel (« moment clé non vérifié »)
+            float fin = Time.realtimeSinceStartup + 12;
             while (Time.realtimeSinceStartup < fin && !Fenetre.Ouverte && J.Courant is MatchDirect && MatchDirect.Etape == "live") yield return Attendre(.25f);
             if (!Fenetre.Ouverte && MatchDirect.Etape == "live" && d.Bord != null)
             {
-                Ecrire("pas de moment clé naturel en 40 s : moment clé déclenché pour le test");
-                d.Bord.ForcerMoment(); yield return Attendre(.8f);
+                Ecrire("pas de moment clé naturel en 12 s : moment clé déclenché pour le test");
+                d.Bord.ForcerMoment();
+                // la fenêtre s'ouvre à la fin de l'action en cours
+                float f2 = Time.realtimeSinceStartup + 6;
+                while (Time.realtimeSinceStartup < f2 && !Fenetre.Ouverte && MatchDirect.Etape == "live") yield return Attendre(.2f);
             }
             if (!Fenetre.Ouverte) { Ecrire("moment clé non vérifié (manche finie avant)"); yield break; }
             var mc = Boutons().Where(b => b.ClassListContains("dx-ch")).ToList();

@@ -64,13 +64,53 @@ namespace Kickdrive.Coeur.Commun
                     if (j < s.Length && s[j] == '}' && j > i + 1)
                     {
                         string nom = s.Substring(i + 1, j - i - 1); bool fait = false;
-                        foreach (var (k, v) in valeurs) if (k == nom && v != null) { sb.Append(v is double dv ? Kickdrive.Coeur.Commun.JsonNombre.EnTexte(dv) : v.ToString()); fait = true; break; }
+                        foreach (var (k, v) in valeurs)
+                            if (k == nom && v != null)
+                            {
+                                string val = v is double dv ? Kickdrive.Coeur.Commun.JsonNombre.EnTexte(dv) : v.ToString();
+                                if (code == "fr") Elider(sb, val);
+                                sb.Append(val); fait = true; break;
+                            }
                         if (fait) { i = j; continue; }
                     }
                 }
                 sb.Append(s[i]);
             }
             return sb.ToString();
+        }
+
+        /* ---------- élision française ---------- */
+        /// <summary>Mots qui s'élident devant une voyelle : « de Ember » → « d’Ember », « le Oxyey » → « l’Oxyey », « que Ember » → « qu’Ember ».</summary>
+        static readonly string[] ELIDES = { "de", "le", "que", "De", "Le", "Que" };
+
+        /// <summary>Vrai si le mot commence par une voyelle (h et y exclus : « de Hexito », « de Yanis » ne s'élident pas).</summary>
+        public static bool Voyelle(string mot) => !string.IsNullOrEmpty(mot) && "AEIOUaeiouÀÂÄÆÉÈÊËÎÏÔÖŒÙÛÜàâäæéèêëîïôöœùûü".IndexOf(mot[0]) >= 0;
+
+        /// <summary>« de » + nom, élidé devant une voyelle (en français) : De("Ember") → « d’Ember », De("Cyclone") → « de Cyclone ».</summary>
+        public static string De(string nom) => Mot("de", nom);
+        /// <summary>« le » + nom, élidé devant une voyelle (en français) : Le("Ember") → « l’Ember ».</summary>
+        public static string Le(string nom) => Mot("le", nom);
+
+        /// <summary>Le mot suivi du nom, élidé (« d’ », « l’ », « qu’ ») si le nom commence par une voyelle et que la langue est le français.</summary>
+        public static string Mot(string mot, string nom) => Code == "fr" && Voyelle(nom) && System.Array.IndexOf(ELIDES, mot) >= 0
+            ? mot.Substring(0, mot.Length - 1) + "’" + nom : mot + " " + nom;
+
+        /// <summary>Dans un modèle français, « de {c} » devient « d’Ember » quand la valeur commence par une voyelle (le texte avant est déjà écrit).</summary>
+        static void Elider(StringBuilder sb, string val)
+        {
+            int n = sb.Length;
+            if (n < 3 || sb[n - 1] != ' ' || !Voyelle(val)) return;
+            foreach (var m in ELIDES)
+            {
+                int d = n - 1 - m.Length;
+                if (d < 0) continue;
+                bool ok = true;
+                for (int i = 0; i < m.Length && ok; i++) ok = sb[d + i] == m[i];
+                // le mot entier seulement : début du texte ou après une espace, une apostrophe, un guillemet ou une parenthèse
+                if (!ok || d > 0 && !(char.IsWhiteSpace(sb[d - 1]) || "«(\"’'".IndexOf(sb[d - 1]) >= 0)) continue;
+                sb.Length = n - 2; sb.Append('’');
+                return;
+            }
         }
 
         static bool Nombre(object v, out double x)
@@ -111,7 +151,7 @@ namespace Kickdrive.Coeur.Commun
                 var rx = new StringBuilder("^"); var noms = new List<string>(); int lettres = 0, i = 0;
                 foreach (System.Text.RegularExpressions.Match m in PLACE.Matches(f))
                 {
-                    string lit = f.Substring(i, m.Index - i); rx.Append(Regex.Escape(lit)); lettres += lit.Length;
+                    string lit = f.Substring(i, m.Index - i); rx.Append(ElisionRx(lit)); lettres += lit.Length;
                     string n = m.Groups[1].Value;
                     // une valeur ne traverse ni « · » ni une fin de phrase
                     if (noms.Contains(n)) rx.Append(@"\k<" + n + ">"); else { rx.Append("(?<" + n + @">(?:(?!\. )[^·])*?)"); noms.Add(n); }
@@ -122,6 +162,19 @@ namespace Kickdrive.Coeur.Commun
             }
             // les ajouts en fin de texte (« coeur.suf.* » : « {a}, danger ! », « {a} (passe de {b}) »…) d'abord, puis le modèle le plus précis
             modeles = modeles.OrderByDescending(m => m.Cle.StartsWith(PREFIXE + "suf.", System.StringComparison.Ordinal)).ThenByDescending(m => m.Lettres).ToList();
+        }
+
+        /// <summary>Morceau de modèle avant une valeur : « de » final reconnu aussi élidé (« d’Ember »), de même « le » et « que ».</summary>
+        static string ElisionRx(string lit)
+        {
+            foreach (var m in ELIDES)
+            {
+                if (!lit.EndsWith(m + " ", System.StringComparison.Ordinal)) continue;
+                int d = lit.Length - m.Length - 1;
+                if (d > 0 && !(char.IsWhiteSpace(lit[d - 1]) || "«(\"’'".IndexOf(lit[d - 1]) >= 0)) continue;
+                return Regex.Escape(lit.Substring(0, d)) + "(?:" + m + " |" + m.Substring(0, m.Length - 1) + "’)";
+            }
+            return Regex.Escape(lit);
         }
 
         /// <summary>Texte écrit en français par le cœur (message, objectif, ligne de finances, action du match), dans la langue choisie.</summary>

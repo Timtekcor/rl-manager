@@ -195,7 +195,8 @@ namespace Kickdrive.Ecrans
             var t = p.Team != null ? C.Team(p.Team) : null; double k = C.Know(p.Id); bool suivi = S.Watch.Contains(p.Id);
             c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1"));
             var h = El(c, "ligne", "rx-h");
-            var bu = new Buste(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, Teinte(p)); h.Add(bu);
+            // le visage du joueur, comme dans la liste (la silhouette « ZE » ne disait pas qui c'était)
+            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, p.Id));
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.flexShrink = 1; hn.style.marginLeft = 12;
             var cl = El(hn, "ligne");
             if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6; }
@@ -368,7 +369,5 @@ namespace Kickdrive.Ecrans
             int f = (int)Math.Floor(s.Value); bool demi = s.Value - f > 0;
             return new string('★', f) + (demi ? "½" : "") + new string('☆', 5 - f - (demi ? 1 : 0));
         }
-
-        static int Teinte(Joueur p) { int h = 0; foreach (var ch in p.Id ?? "") h = h * 31 + ch; return Math.Abs(h) % 5; }
     }
 }
