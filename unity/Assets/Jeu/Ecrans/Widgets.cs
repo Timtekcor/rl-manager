@@ -117,7 +117,10 @@ namespace Kickdrive.Ecrans
                 plein = true; style.overflow = Overflow.Hidden;
                 // sans club : couleurs par défaut de face() (#3b4659, #1f2735)
                 bool neutre = col0 == "#3b4659" && col1 == "#8e9bb1";
-                var v = new VisageDessine(id, Hex(c0), neutre ? "#1f2735" : Hex(c1)); v.AddToClassList("plein"); Add(v);
+                // l'avatar dessiné ne reste que pour un visage réglé par le joueur (FenetreVisage) ; sinon portrait de diffusion
+                // dessiné (PortraitDessine), le même pour tout le monde sans photo : pros, jeunes de l'académie, légendes
+                VisualElement v = VisageDessine.Regle(id) ? new VisageDessine(id, Hex(c0), neutre ? "#1f2735" : Hex(c1)) : new PortraitDessine(id, c0, c1);
+                v.AddToClassList("plein"); Add(v);
                 if (!carre) { anneauDessus = true; var anneau = new VisualElement { pickingMode = PickingMode.Ignore }; anneau.AddToClassList("plein"); anneau.generateVisualContent += Anneau; Add(anneau); }
                 return;
             }

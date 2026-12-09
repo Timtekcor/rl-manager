@@ -29,13 +29,15 @@ namespace Kickdrive.Ecrans
         public static int De(string id)
         {
             var S = Jeu.I?.C?.S;
-            if (S == null || string.IsNullOrEmpty(id) || !(S.Players.Contient(id) || S.Staff.Contient(id))) return 0;
+            if (S == null || string.IsNullOrEmpty(id)) return 0;
+            // une légende partie à la retraite garde sa photo tant qu'elle n'a pas été rendue à un nouveau joueur
+            if (S.Autres.Get("vis") is JsonObjet V0 && V0.Get(id) is JsonNombre garde) return garde.Entier;
+            if (!Vivant(S, id)) return 0;
             if (!(S.Autres.Get("vis") is JsonObjet V)) { V = new JsonObjet(); S.Autres["vis"] = V; }
-            if (V.Get(id) is JsonNombre deja) return deja.Entier;
             var pris = Pris(V);
             if (pris.Count >= N)
             {
-                foreach (var k in new List<string>(V.Cles)) if (!S.Players.Contient(k) && !S.Staff.Contient(k)) V.Retirer(k);
+                foreach (var k in new List<string>(V.Cles)) if (!Vivant(S, k)) V.Retirer(k);
                 pris = Pris(V);
             }
             long h = Hsh("v" + id);
@@ -45,6 +47,14 @@ namespace Kickdrive.Ecrans
                 if (!pris.Contains(n)) { V[id] = JsonNoeud.De(n); return n; }
             }
             return 0;
+        }
+
+        /// <summary>Peut recevoir une photo : joueur, membre du staff, ou jeune de votre académie (même système de portrait partout).</summary>
+        static bool Vivant(Kickdrive.Coeur.Carriere.Partie S, string id)
+        {
+            if (S.Players.Contient(id) || S.Staff.Contient(id)) return true;
+            var C = Jeu.I?.C;
+            return C != null && C.S == S && S.User != null && C.EstJeuneAcademie(id);
         }
 
         static HashSet<int> Pris(JsonObjet V)

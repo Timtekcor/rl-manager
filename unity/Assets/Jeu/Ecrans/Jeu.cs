@@ -94,6 +94,7 @@ namespace Kickdrive.Ecrans
             bool petit = k < ECHELLE_MIN;
             if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille] * (petit ? ECHELLE_MIN / k : 1f); }
             racine?.EnableInClassList("ecran-petit", petit);
+            racine?.EnableInClassList("ecran-etroit", Screen.width < Screen.height * 1.45f); // fenêtre presque carrée (4:3, 5:4, 1:1)
             ecranVu = new Vector2Int(Screen.width, Screen.height);
             racine?.EnableInClassList("daltonien", Regie.Daltonien);
             racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
@@ -827,7 +828,8 @@ namespace Kickdrive.Ecrans
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
-                if (Arg("-onglet") is string o) Reglages.Onglet = o;
+                // -onglet sauvegarde|affichage|credits|interface (interface : l'onglet Affichage, défilé jusqu'à la catégorie Interface)
+                if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
                 Afficher(new Reglages(() => new Bureau()));
             }
             else Afficher(new Accueil());

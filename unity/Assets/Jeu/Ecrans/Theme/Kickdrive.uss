@@ -303,9 +303,15 @@
 .b-decompte.chaud { color: var(--club); }
 .b-decompte.froid { color: var(--ink); }
 .b-vs { flex-direction: row; align-items: center; justify-content: space-around; margin: 10px 0; }
-.b-camp { align-items: center; width: 320px; }
+.b-camp { align-items: center; width: 320px; flex-shrink: 1; min-width: 180px; }
 .b-equipe { font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); margin: 8px 0 2px 0; -unity-text-align: middle-center; white-space: normal; }
-.b-cote { align-items: center; width: 320px; }
+.b-cote { align-items: center; width: 320px; flex-shrink: 1; min-width: 160px; }
+/* fenêtre presque carrée (5e vérification) : le nom du club ne se casse plus lettre par lettre */
+.ecran-petit .b-equipe, .ecran-etroit .b-equipe { font-size: 20px; }
+.ecran-etroit .b-pct { font-size: 48px; }
+.ecran-etroit .b-camp, .ecran-etroit .b-cote { width: 220px; }
+.entete > .col > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entete > .col { min-width: 120px; }
 .b-pct { font-size: 64px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); color: var(--ink); margin: -4px 0 4px 0; }
 .b-go { font-size: 20px; padding: 14px 30px; }
 
