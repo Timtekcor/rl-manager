@@ -126,7 +126,7 @@ namespace Kickdrive.Coeur.Carriere
             o.Base = CoutSaison(fixe, t4, ti);
             e.Offres.Add(o);
             var m = NewsAdd(TxC("coeur.p20.sp.offre.t", ("a", marque)),
-                TxC(place == "maillot" ? "coeur.p20.sp.offre.maillot" : "coeur.p20.sp.offre.part", ("a", marque), ("b", TxC("coeur.p20.cat." + cat.cat)), ("c", Eur(fixe)), ("d", d)),
+                TxC((place == "maillot" ? "coeur.p20.sp.offre.maillot" : "coeur.p20.sp.offre.part") + (d == 1 ? ".1" : ""), ("a", marque), ("b", TxC("coeur.p20.cat." + cat.cat)), ("c", Eur(fixe)), ("d", d)),
                 new ActionMessage { Type = "sponsor", Pid = o.Id });
             o.Msg = m.Id;
             return o;
@@ -332,7 +332,7 @@ namespace Kickdrive.Coeur.Carriere
                     };
                     o.Base = CoutSaison(o.Fixe, o.Top4, o.Titre);
                     e.Offres.Add(o);
-                    o.Msg = NewsAdd(TxC("coeur.p20.sp.prolonge.t", ("a", c.Marque)), TxC("coeur.p20.sp.prolonge.d", ("a", c.Marque), ("c", Eur(o.Fixe)), ("d", o.Duree)),
+                    o.Msg = NewsAdd(TxC("coeur.p20.sp.prolonge.t", ("a", c.Marque)), TxC(o.Duree == 1 ? "coeur.p20.sp.prolonge.d.1" : "coeur.p20.sp.prolonge.d", ("a", c.Marque), ("c", Eur(o.Fixe)), ("d", o.Duree)),
                         new ActionMessage { Type = "sponsor", Pid = o.Id }).Id;
                 }
                 else NewsAdd(TxC("coeur.p20.sp.fin.t", ("a", c.Marque)), TxC("coeur.p20.sp.fin.d", ("a", c.Marque)));
