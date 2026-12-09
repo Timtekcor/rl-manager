@@ -100,16 +100,18 @@ namespace Kickdrive.Ecrans
             L(c, T("u.ins." + it.K + ".d"), "t-legende").style.marginBottom = 12;
             var eff = El(c, "ligne", "in-eff");
             var a = El(eff, "in-e"); L(a, T("ins.auj"), "tiny"); L(a, Effet(it.K, l), "gras");
-            if (!max) { var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, Effet(it.K, l + 1), "gras", "good"); }
+            // passe 7 : flèche entre aujourd'hui et le niveau suivant, gain en vert avec sa forme (▲)
+            if (!max) { L(eff, "→", "ec-in-fleche"); var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, "▲ " + Effet(it.K, l + 1), "gras", "good"); }
             var bas = El(c, "ligne"); bas.style.marginTop = 14; bas.style.alignItems = Align.Center;
             if (max) L(bas, T("ins.max"), "tag", "etat-good");
             else
             {
-                var bt = B(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), reco == it.K ? "go" : "btn");
-                if (!ok) Composants.Desactiver(bt, T("u.ins.manque", ("c", Carriere.Keur(Math.Round(cout - (S.Budget ?? 0))))));
+                // passe 7 : les deux styles (principal pour le palier recommandé, secondaire sinon) à la même hauteur, sur une ligne
+                EcC.Bouton(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), ok,
+                    T("u.ins.manque", ("c", Carriere.Keur(Math.Round(cout - (S.Budget ?? 0))))), reco == it.K ? "go" : "btn", "ec-in-bt");
             }
             Sp(bas);
-            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "tiny");
+            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");
         }
 
         void Construire(Carriere C, Installation it)

@@ -90,19 +90,10 @@ namespace Kickdrive.Ecrans
             var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
             var g = El(c, "ligne", "com-empl");
             var maillot = actifs.Where(x => x.Place == "maillot").OrderBy(x => x.Ligue ? 1 : 0).FirstOrDefault(); // le contrat de la ligue tient la place tant qu'aucune marque ne la prend
-            Case(g, C, maillot, T("p20.place.maillot"), offres, true);
+            // passe 7 (jury 6) : quatre cases de même taille, une par emplacement (maillot, puis chaque place de partenaire, prise ou libre)
+            Case(g, C, maillot, T("p20.place.maillot"), offres, false);
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
-            foreach (var pa in parts.Take(Carriere.PARTENAIRES_MAX)) Case(g, C, pa, T("p20.place.partenaire"), offres, false);
-            // jury 5 : les emplacements libres identiques prenaient une rangée entière : une seule case compacte qui les compte
-            int libres = Carriere.PARTENAIRES_MAX - Math.Min(parts.Count, Carriere.PARTENAIRES_MAX);
-            if (libres > 0)
-            {
-                var e = El(g, "col", "com-case", "libre", "ec-com-libres");
-                L(e, T("p20.place.partenaire").ToUpperInvariant(), "tiny", "com-case-p");
-                var rl = El(e, "ligne", "ec-com-slots"); for (int i = 0; i < libres; i++) El(rl, "ec-com-slot");
-                L(e, T("u.ec.com.nlibres", ("n", libres)), "gras", "com-case-n");
-                L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
-            }
+            for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
         }
 

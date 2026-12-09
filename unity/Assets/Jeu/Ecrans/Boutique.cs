@@ -71,7 +71,10 @@ namespace Kickdrive.Ecrans
             // du KPI (plus de paragraphe de 1 300 px), et l'achat de crédits fermé affiché comme désactivé (cadenas, raison)
             var kp = El(ec, "ligne", "ec-sk-kpis");
             double cr = Credits(sh);
-            var k1 = Composants.Kpi(kp, Composants.Tab(((int)cr).ToString("N0")), T("u.shop.kcredits"), note: T("u.ec.sk.cr", ("n", (int)(cr / SKCR))));
+            // passe 7 : valeur en texte simple (le libellé du KPI n'est pas en texte enrichi : « <mspace=…> » s'affichait brut)
+            int ncr = (int)(cr / SKCR);
+            var k1 = Composants.Kpi(kp, ((int)cr).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")), T("u.shop.kcredits"),
+                note: ncr > 0 ? T("u.ec.sk.cr", ("n", ncr)) : T("u.ec.sk.cr0", ("p", CrTxt(SKCR))));
             k1.tooltip = T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR)));
             Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"), note: T("u.ec.sk.eur", ("n", (int)(cash / Math.Max(1, Carriere.SKEUR)))));
             var k3 = Composants.Kpi(kp, own.Count.ToString(), T("u.shop.possedees"), unite: "/ " + SKINS.Length,
@@ -79,8 +82,7 @@ namespace Kickdrive.Ecrans
             k3.AddToClassList("dernier");
             var ach = El(ec, "ligne", "ec-sk-ach");
             L(ach, T("u.shop.originales"), "t-legende").style.flexGrow = 1;
-            var fb = B(ach, T("u.shop.ferme"), null, "btn", "s", "sk-ferme");
-            Composants.Desactiver(fb, T("u.ec.sk.ferme.d"));
+            EcC.Bouton(ach, T("u.shop.ferme"), null, false, T("u.ec.sk.ferme.d"), "btn", "s", "sk-ferme");
 
             if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
             var k = SKINS.First(x => x.Id == Sel);
@@ -102,7 +104,7 @@ namespace Kickdrive.Ecrans
                     var vo = new Voiture(-1, x.C0, x.C1, 150); vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
                     var nl = El(b, "ligne", "ec-sk-nl");
                     var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; nl.Add(ecu);
-                    Composants.Ellipse(L(nl, x.N, "t-corps", "t-fort", "ec-sk-n")).pickingMode = PickingMode.Ignore;
+                    L(nl, x.N, "t-corps", "t-fort", "ec-sk-n").pickingMode = PickingMode.Ignore; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
                     var et = El(b, "ligne", "ec-sk-et");
                     if (eq == x.Id) L(et, "✓ " + T("u.shop.equipee"), "tag", "etat-good");
                     else if (own.Contains(x.Id)) L(et, T("u.shop.possedee"), "tag");
@@ -119,23 +121,24 @@ namespace Kickdrive.Ecrans
             L(hn, T("u.shop.livree", ("f", T("u.shop.fin." + k.Tier)), ("t", T("u.shop.tier." + k.Tier))).ToUpperInvariant(), "b-surtitre");
             L(hn, k.N.ToUpperInvariant(), "titre-2");
             var vit = El(ap, "sk-v"); vit.Add(new Voiture(-1, k.C0, k.C1, 360)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
-            var ac = El(ap, "ligne", "sk-ac"); ac.style.flexWrap = Wrap.Wrap;
-            Etat(ac, k, own, eq); Sp(ac);
+            // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)
+            var etv = El(ap, "ligne", "ec-sk-etat"); Etat(etv, k, own, eq); if (etv.childCount == 0) etv.style.display = DisplayStyle.None;
+            var ac = El(ap, "col", "ec-sk-ac");
             if (own.Contains(k.Id))
             {
                 bool on = eq == k.Id;
-                B(ac, on ? T("u.shop.retirer") : T("u.shop.equiper"), () => { SH(C)["eq"] = JsonNoeud.De(on ? null : k.Id); j.Sauver(); j.Afficher(this, false); }, on ? new[] { "btn", "g", "sk-b" } : new[] { "go", "s", "sk-b" });
+                EcC.Bouton(ac, on ? T("u.shop.retirer") : T("u.shop.equiper"), () => { SH(C)["eq"] = JsonNoeud.De(on ? null : k.Id); j.Sauver(); j.Afficher(this, false); }, on ? new[] { "btn", "g", "ec-sk-b" } : new[] { "go", "ec-sk-b" });
             }
             else
             {
                 // jury 5 : deux boutons « Acheter » qui disent avec quoi ; celui qui n'est pas possible est désactivé avec la raison
                 bool okE = cash >= Carriere.SKEUR, okC = Credits(sh) >= SKCR;
-                var be = B(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE ? "go" : "btn", "s", "sk-b", "sk-eur");
-                if (!okE) Composants.Desactiver(be, T("u.ins.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))));
-                var bc = B(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC && !okE ? "go" : "btn", "s", "sk-b", "sk-cr"); bc.style.marginLeft = 8;
-                if (!okC) Composants.Desactiver(bc, T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))));
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
+                    T("u.ins.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
+                    T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
             }
-            L(ap, T("u.shop.portee"), "tiny", "mute").style.marginTop = 10;
+            L(ap, T("u.shop.portee"), "t-legende", "mute", "ec-sk-portee");
             Regie.Cascade(racine);
             return racine;
         }
