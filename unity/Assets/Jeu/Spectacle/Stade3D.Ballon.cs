@@ -5,10 +5,12 @@ namespace Kickdrive.Spectacle
 {
     /// <summary>
     /// Le ballon du match, dessiné pour le jeu (aucun ballon réel ni d'un autre jeu) : six panneaux bombés (cube « gonflé » en
-    /// sphère) en trois tons (perle, graphite, acier : chaque coin montre les trois, la rotation se lit), coutures creusées (carte de normales faite par le code),
-    /// un liseré lumineux discret le long des coutures et un hexagone en relief au centre des panneaux perle et acier.
-    /// Matériau mat satiné à albédo modéré : il ne sature plus sous les projecteurs ni dans le bloom (l'ancienne sphère blanche
-    /// à 92 % d'albédo et émissive cramait). Rayon 0,5 dans le maillage : l'échelle BR × 2 du stade reste la même.
+    /// sphère) en trois tons clairs (perle, argent bleuté, argent : chaque coin montre les trois, la rotation se lit sans casser
+    /// la lecture d'ensemble), coutures fines et sombres creusées (carte de normales faite par le code), un liseré lumineux blanc
+    /// chaud discret le long des coutures et un hexagone en relief au centre des panneaux. Passe 2 (jury : le ballon graphite se
+    /// perdait dans les arènes sombres) : c'est l'objet le plus clair de l'image, albédo haut (~0,7 en linéaire sur la perle)
+    /// mais sans blanc pur ni émission forte (l'ancienne sphère blanche à 92 % et émissive cramait dans le bloom), lissé moyen,
+    /// et une très légère lueur de fond qui l'empêche de tomber au noir dans l'ombre. Rayon 0,5 dans le maillage : l'échelle BR × 2 du stade reste la même.
     /// </summary>
     public sealed partial class Stade3D
     {
@@ -31,8 +33,9 @@ namespace Kickdrive.Spectacle
             var r = g.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.On;
             TexturesBallon();
-            // couleur à 1 : l'albédo est dans la texture (perle 62 %, acier 34 %, graphite 12 %, en sRGB) ; lissé moyen, sans métal
-            var m = Mat(Color.white, .58f, 0, new Color(.55f, .85f, 1.25f), texBallon);
+            // couleur à 1 : l'albédo est dans la texture (perle 86 %, argent bleuté 76 %, argent 62 %, en sRGB) ; lissé moyen, sans
+            // métal ; lueur blanc chaud (liseré des coutures et fond très léger, voir la texture de lueur)
+            var m = Mat(Color.white, .55f, 0, new Color(1.05f, .93f, .76f), texBallon);
             m.name = "Ballon";
             m.SetTexture("_EmissionMap", texBallonLueur);
             if (texBallonNormales != null)
@@ -112,13 +115,13 @@ namespace Kickdrive.Spectacle
             const int T = BALLON_T, W = T * 3, H = T * 2;
             var col = new Color32[W * H]; var lum = new Color32[W * H]; var nor = new Color32[W * H];
             var haut = new float[W * H];
-            const float GORGE = .045f, LISERE = .085f, LARG_LISERE = .012f;
+            const float GORGE = .028f, LISERE = .062f, LARG_LISERE = .01f;
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
                     int f = (y / T) * 3 + x / T;
-                    // trois tons par paires de faces opposées (±X perle, ±Y graphite, ±Z acier) : chaque coin montre les trois,
-                    // la rotation se lit sous tous les angles
+                    // trois tons clairs par paires de faces opposées (±X perle, ±Y argent, ±Z argent bleuté) : chaque coin montre
+                    // les trois, la rotation se lit sous tous les angles avec un contraste modéré (le ballon reste un seul objet clair)
                     int ton = f / 2;
                     bool clair = ton != 1;
                     float a = ((x % T) + .5f) / T * 2 - 1, b = ((y % T) + .5f) / T * 2 - 1;
@@ -134,16 +137,18 @@ namespace Kickdrive.Spectacle
                     // grain d'accroche : alvéoles hexagonales très fines (relief seul, se fond au loin dans les mipmaps)
                     h -= .05f * Mathf.SmoothStep(.3f, 0, Alveole(a * 14, b * 14)) * Mathf.SmoothStep(GORGE, GORGE * 2, d);
                     haut[y * W + x] = h;
-                    // couleur : panneaux clairs (gris perle, pas blanc pur) ou graphite ; gorge plus sombre ; grain léger
-                    float bruit = (Hache(x, y) - .5f) * .03f;
-                    Color c = ton == 0 ? new Color(.62f, .64f, .68f) : ton == 1 ? new Color(.11f, .12f, .14f) : new Color(.3f, .34f, .4f);
-                    if (clair && Mathf.Abs(hex) < .025f) c *= .72f;
-                    c = Color.Lerp(new Color(.06f, .065f, .075f), c, Mathf.SmoothStep(.25f, 1, h));
+                    // couleur : perle (pas blanc pur), argent, argent bleuté ; couture fine presque noire ; grain léger
+                    float bruit = (Hache(x, y) - .5f) * .025f;
+                    Color c = ton == 0 ? new Color(.86f, .865f, .88f) : ton == 1 ? new Color(.6f, .62f, .66f) : new Color(.74f, .77f, .82f);
+                    if (clair && Mathf.Abs(hex) < .025f) c *= .84f;
+                    c = Color.Lerp(new Color(.045f, .05f, .06f), c, Mathf.SmoothStep(.25f, 1, h));
                     c.r += bruit; c.g += bruit; c.b += bruit;
                     col[y * W + x] = c;
                     // liseré : filet lumineux fin, parallèle à la couture, adouci aux bords
                     float l = Mathf.Clamp01(1 - Mathf.Abs(d - LISERE) / LARG_LISERE);
-                    byte bl = (byte)(l * l * (3 - 2 * l) * 255);
+                    // fond : 20 % en sRGB (≈ 3 % en linéaire) de lueur sur les panneaux (pas dans la couture), le ballon ne s'éteint pas dans l'ombre d'une voiture
+                    float fond = .2f * Mathf.SmoothStep(GORGE, GORGE * 2, d);
+                    byte bl = (byte)(Mathf.Max(l * l * (3 - 2 * l), fond) * 255);
                     lum[y * W + x] = new Color32(bl, bl, bl, 255);
                 }
             // normales depuis le relief (différences centrées, sans franchir le bord d'une case)
