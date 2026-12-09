@@ -143,6 +143,25 @@ namespace Kickdrive.Ecrans
             };
             // sous le libellé et le badge : juste au-dessus du dessin
             int i = art != null ? big.IndexOf(art) + 1 : 0;
+            // image clé de la Carrière (capture du jeu, Resources/Accueil/carriere.jpg) : toujours posée au-dessus du dessin, sous la
+            // vitrine 3D ; la tuile n'est plus jamais noire, même si la vitrine ne rend rien (qualité Haut sur certaines cartes)
+            var cle = Resources.Load<Texture2D>("Accueil/carriere");
+            if (cle != null)
+            {
+                var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
+                big.Insert(i, ic); i++;
+                var vc = new VisualElement { pickingMode = PickingMode.Ignore };
+                vc.style.position = Position.Absolute; vc.style.left = 0; vc.style.top = 0; vc.style.right = 0; vc.style.bottom = 0;
+                vc.generateVisualContent += mgc =>
+                {
+                    var r = mgc.visualElement.contentRect; if (r.width < 2) return;
+                    var n = new Color(0.03f, 0.04f, 0.07f, 1);
+                    Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .78f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
+                    Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
+                };
+                big.Insert(i, vc); i++;
+            }
             big.Insert(i, img); big.Insert(i + 1, voile);
             // jury 4 : la tuile restait NOIRE. Cause : la vérification de clarté lisait directement la texture du stade, qui a de
             // l'anticrénelage (MSAA en Moyen et Haut) ; AsyncGPUReadback refuse une texture MSAA (req.hasError), et l'erreur était prise
