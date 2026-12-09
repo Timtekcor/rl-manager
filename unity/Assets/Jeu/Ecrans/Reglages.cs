@@ -95,6 +95,14 @@ namespace Kickdrive.Ecrans
             if (svSel == "cur")
             {
                 Stats(ap, S, Jeu.Fichier);
+                // jury 8 (n° 61) : 270 px de vide sous la carte : le relevé des écritures (dernière, taille, prochaine, copie de secours)
+                var inf = El(ap, "col", "ea-sv-infos");
+                FileInfo fc = null, fs = null;
+                try { fc = new FileInfo(Jeu.Fichier); if (!fc.Exists) fc = null; fs = new FileInfo(Jeu.Fichier + ".secours"); if (!fs.Exists) fs = null; } catch { fc = fs = null; }
+                Info(inf, T("u.ea.sv.i.derniere"), fc != null ? EcransA.IlYA(fc.LastWriteTime) : T("u.ea.sv.i.pasencore"));
+                Info(inf, T("u.ea.sv.i.taille"), fc != null ? EcransA.Taille(fc.Length) : "—");
+                Info(inf, T("u.ea.sv.i.prochaine"), T("u.ea.sv.i.prochaine.v", ("w", Regie.NumSemaine(S) + 1)));
+                Info(inf, T("u.sv.sec"), fs != null ? EcransA.IlYA(fs.LastWriteTime) : T("u.ea.sv.absent"));
                 L(ap, T("u.sv.auto"), "t-legende", "t-retour").style.marginTop = 16;
                 Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); j.Afficher(this, false); }, true);
                 Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')), false);
@@ -180,7 +188,18 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(s, S.Season.ToString(), T("sai.saisoncol"), note: T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))));
             string quand = null;
             try { if (File.Exists(fichier)) quand = T("u.ea.sv.ecrit", ("q", EcransA.IlYA(File.GetLastWriteTime(fichier)))); } catch { }
-            Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: quand ?? (fichier == Jeu.Fichier ? T("u.ea.sv.encours") : T("u.ea.sv.pasecrit")));
+            // jury 8 (n° 60) : le contexte du solde parle du solde (sa date), plus de la sauvegarde ; la date d'écriture du fichier passe
+            // sous la saison
+            var ks = s.childCount > 0 ? s[s.childCount - 1] : null;
+            if (quand != null && ks?.Q<Label>(className: "ds-kpi-note") is Label kn) kn.text = Typo(T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))) + " · " + quand);
+            Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: T("u.ea.sv.solde.sem", ("w", Regie.NumSemaine(S))));
+        }
+
+        static void Info(VisualElement p, string nom, string val)
+        {
+            var r = El(p, "ligne", "ea-sv-info");
+            L(r, nom, "t-legende", "mute").style.flexGrow = 1;
+            L(r, val, "t-legende", "t-fort");
         }
 
         static Button Gros(VisualElement ap, string t, Action a, bool go)

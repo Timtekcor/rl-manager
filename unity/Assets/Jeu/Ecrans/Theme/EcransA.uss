@@ -295,3 +295,6 @@
 .ea-band-fav { align-items: center; margin-top: 10px; }
 .ea-band-fav > * { margin-left: 8px; }
 .b-tendance.t-retour { white-space: normal; }
+/* passe 9 (jury 8, n° 61) : relevé des écritures sous les KPI de la partie en cours */
+.ea-sv-infos { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.45); }
+.ea-sv-info { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
