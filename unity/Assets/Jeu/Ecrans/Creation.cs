@@ -177,6 +177,20 @@ namespace Kickdrive.Ecrans
             }
             var nx = Bureau.NextInfo(C.S);
             if (nx != null) Ligne(lic, T("u.ea.crea.l.tournoi"), T("u.ea.crea.tournoi", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)));
+            // jury 9 (n° 70) : 180 px vides sous « Premier tournoi » : les trois favoris de la région (écusson, nom, niveau d'équipe,
+            // le même chiffre qu'au Bureau), ceux qu'il faudra aller chercher
+            if (dansReg.Count >= 3)
+            {
+                var fv = El(lic, "col", "ea-lic-fav");
+                Composants.Section(fv, T("u.ea.crea.favoris"));
+                foreach (var x in dansReg.OrderByDescending(x => C.M.TeamOvr(x)).Take(3))
+                {
+                    var r = El(fv, "ligne", "ea-lic-fav-l");
+                    r.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 28));
+                    var nm = Composants.Ellipse(L(r, x.Name, "t-corps")); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.marginLeft = 10;
+                    Composants.PastilleNote(r, C.M.TeamOvr(x));
+                }
+            }
             Nav(p, 0, 2, T("u.crea.choisir"));
         }
 

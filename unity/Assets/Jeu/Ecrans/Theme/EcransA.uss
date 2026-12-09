@@ -73,6 +73,8 @@
 .ea-lic-tete { align-items: center; margin-bottom: 8px; }
 .ea-lic-t { margin-left: 20px; flex-shrink: 1; min-width: 0; }
 .ea-licence .lic-nom { margin: 2px 0 2px 0; }
+.ea-lic-fav { margin-top: 18px; }
+.ea-lic-fav-l { align-items: center; padding: 6px 0; }
 .crea .champ-l { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 
 /* ---------- Accueil : chiffres vivants de la carrière, titres des tuiles sur une même ligne de base ---------- */
