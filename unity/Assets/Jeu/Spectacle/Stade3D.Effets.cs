@@ -158,11 +158,12 @@ namespace Kickdrive.Spectacle
         /* ---------- chaque image ---------- */
 
         /// <summary>Flamme, traînée et braises d'une voiture qui boost.</summary>
-        void Boost(int i, bool vite, float now, float dt)
+        void Boost(int i, bool vite, float now, float dt, bool trainee = true)
         {
             var f = flammes[i];
             if (f.gameObject.activeSelf != vite) { f.gameObject.SetActive(vite); boostDepuis[i] = now; }
-            trainees[i].emitting = vite;
+            trainees[i].emitting = vite && trainee;
+            if (!trainee && trainees[i].positionCount > 0) trainees[i].Clear();
             if (!vite) return;
             // allumage : la flamme jaillit (plus longue la première demi-seconde), puis scintille
             float jaillit = 1 + .5f * Mathf.Clamp01(1 - (now - boostDepuis[i]) * 2);
@@ -170,7 +171,7 @@ namespace Kickdrive.Spectacle
             float l = (.8f + .45f * Mathf.PerlinNoise(i * 5.1f, now * 17)) * jaillit;
             var fs = new Vector3(s, s, l);
             for (int k = 0; k < echapN[i]; k++) flammesN[i][k].localScale = fs;
-            if (boostPs == null || AnimReduites) return;
+            if (boostPs == null || AnimReduites || !trainee) return;
             braises[i] += dt * Particules(70);
             int n = (int)braises[i];
             if (n <= 0) return;

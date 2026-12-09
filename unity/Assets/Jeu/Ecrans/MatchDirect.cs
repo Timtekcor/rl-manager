@@ -337,6 +337,8 @@ namespace Kickdrive.Ecrans
                 var lieu = Jeu.I.C?.LieuEnCours();
                 st.Arene = Arenes.EnCours(Jeu.I.C); st.Remplissage = (float)Arenes.Remplissage(lieu); st.Ferveur = (float)Arenes.Ferveur(lieu);
                 st.Activer(lec, w, h, ca, Club(D?.O), fa);
+                // écran géant de l'arène : le score du bandeau (Activer le remet à 0–0 ; l'écran se reconstruit en pleine série)
+                int.TryParse(scA?.text, out var sa); int.TryParse(scB?.text, out var sb); st.Tableau(sa, sb);
             }
             else st.Taille(w, h);
             image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);

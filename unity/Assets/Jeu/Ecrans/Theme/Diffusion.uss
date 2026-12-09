@@ -89,3 +89,11 @@
 
 /* pendant l'entrée des équipes : l'habillage du match laisse la place aux cartons (le titre ne chevauche plus la pastille « en direct ») */
 .tv-entree-on > .md-bug, .tv-entree-on > .dx-elan, .tv-entree-on > .md-boosts, .tv-entree-on > .tv-live, .tv-entree-on > .tv-duo, .tv-entree-on > .md-cast { display: none; }
+
+/* habillage selon l'arène du match (DiffusionTV.Habillage) : même couleur que les filets de son écran géant (Stade3D.Arenes, Decor.Accent) */
+.tv-a-studio .tv-live, .tv-a-pleinair .tv-live, .tv-a-finale .tv-live { border-bottom-width: 2px; }
+.tv-a-studio .md-bc, .tv-a-pleinair .md-bc, .tv-a-finale .md-bc { border-bottom-width: 3px; }
+.tv-a-studio .tv-live, .tv-a-studio .md-bc { border-color: #b05cff; }
+.tv-a-pleinair .tv-live, .tv-a-pleinair .md-bc { border-color: #ff6f91; }
+.tv-a-finale .tv-live, .tv-a-finale .md-bc { border-color: #e8c467; }
+.glyphe-a { align-self: center; }

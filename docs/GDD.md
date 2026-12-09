@@ -606,6 +606,7 @@ Code : `unity/Assets/Jeu/Coeur/Carriere/PackMonde.cs` (format, validation, copie
 - Les joueurs du pack signent dans leur club (salaire demandé, contrat de 1 à 3 saisons) ; un club qui a moins de 3 joueurs du pack garde des joueurs générés du club remplacé pour en avoir 3, les autres quittent le monde. Un joueur sans club devient agent libre de sa région. `remplacerLibres` : les agents libres générés partent.
 - Ce que le pack ne dit pas est tiré par un hasard dérivé (graine du monde + identifiant) : attributs manquants (autour de la moyenne des attributs donnés, selon le rôle), potentiel (moyenne des attributs + 0,5 par année avant le pic), caractère, pic de forme, entente. Le hasard principal ne bouge pas. Un joueur généré qui porte le pseudo d'un joueur du pack en change.
 - Livrée : la couleur de carrosserie habille les voitures du club en match (à la place de la couleur du club) ; le motif est gardé avec la carrière (rendu 3D du motif : avec P25).
+- Match 3D : quand les deux clubs ont des couleurs bien distinctes, la couleur de chaque club (ou de sa livrée) habille la carrosserie et le côté se lit aux bandes, filets lumineux, néons et halo au sol (bleu / orange) ; si les couleurs sont proches, inversées (club bleu côté orange et l'inverse) ou inconnues, repli : carrosserie bleue / orange et couleur du club sur les bandes (`Stade3D.ClubDomine`).
 - Sans pack, rien ne change (testé) ; `SaisonBornesTests` tourne sans pack.
 
 ### Écrans

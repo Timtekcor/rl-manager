@@ -93,25 +93,36 @@ namespace Kickdrive.Ecrans
                 var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
                 bug.Insert(0, ea); bug.Add(eb);
             }
+            // habillage aux couleurs de l'arène du match (studio violet, plein air rose couchant, finale or), comme son écran géant
+            scene.AddToClassList("tv-a-" + Arene());
             if (etape != "live") return;
             var live = El(scene, "ligne", "tv-live"); live.pickingMode = PickingMode.Ignore;
             El(live, "tv-live-p");
             L(live, T("u.tv.direct").ToUpperInvariant() + " · " + Lieu().ligne, "tv-live-t");
         }
 
-        /// <summary>Ville et salle (LAN, lieu du Circuit P14) ou studio (en ligne) : (titre, sous-titre, ligne courte).</summary>
+        /// <summary>Arène du match 3D : celle de l'épreuve, ou celle imposée par la ligne de commande (captures), comme Stade3D.</summary>
+        string Arene() => Stade3D.AreneForcee ?? Arenes.EnCours(C);
+
+        /// <summary>
+        /// Ville et salle (LAN, lieu du Circuit P14) ou studio (en ligne) : (titre, sous-titre, ligne courte). Le nom suit l'arène
+        /// montrée : arène en plein air et grand dôme de la finale ont leur nom, avec ou sans ville ; le studio Glint reste celui des Opens.
+        /// </summary>
         (string titre, string sous, string ligne) Lieu()
         {
             var l = C.LieuEnCours();
+            string a = Arene();
             if (l != null && l.Lan && l.Ville != null)
             {
                 string v = Langue.Existe(l.VilleCle) ? T(l.VilleCle) : l.VilleNom ?? l.Ville;
                 int h = 0; foreach (char ch in l.Ville) h += ch;
-                string salle = T("u.tv.salle." + h % 4, ("v", v));
+                string salle = a == Arenes.Studio ? T("u.tv.salle." + h % 4, ("v", v)) : T("u.tv.salle." + a, ("v", v));
                 string pub = T("u.tv.public", ("n", l.Public.ToString("N0", CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-US"))));
                 return (v, salle + " · " + pub, salle);
             }
-            return (T("u.tv.studio"), T("u.tv.studio.d", ("e", Regie.Epreuve(C.S.Event?.Name ?? ""))), T("u.tv.studio"));
+            string ep = Regie.Epreuve(C.S.Event?.Name ?? "");
+            if (a != Arenes.Studio) return (T("u.tv.arene." + a), T("u.tv.arene.d", ("e", ep)), T("u.tv.arene." + a));
+            return (T("u.tv.studio"), T("u.tv.studio.d", ("e", ep)), T("u.tv.studio"));
         }
 
         /* ---------- en direct : bandeau du duo, ralenti, volet ---------- */
@@ -125,7 +136,7 @@ namespace Kickdrive.Ecrans
             ralB = El(scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
             angleL = L(ralB, "", "tv-ral-a");
             passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "g", "s", "tv-passer");
-            L(passerRal, T("u.tv.passer"), "tv-passer-t"); L(passerRal, "A", "cer-kbd");
+            L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
 
             volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
             if (FondArene.Reduit) volet.AddToClassList("r");
@@ -227,7 +238,7 @@ namespace Kickdrive.Ecrans
             Sp(haut);
             // classe à part : le « Passer » du ralenti (caché, mais présent) porte aussi tv-passer
             var passer = passerE = B(haut, "", FinEntree, "btn", "g", "s", "tv-passer", "tv-passer-e");
-            L(passer, T("u.tv.passer"), "tv-passer-t"); L(passer, "A", "cer-kbd");
+            L(passer, T("u.tv.passer"), "tv-passer-t"); passer.Add(new GlypheA());
             passer.schedule.Execute(() => passer.Focus()).StartingIn(60);
             entreeCorps = El(entree, "col", "tv-e-corps");
         }
@@ -382,6 +393,31 @@ namespace Kickdrive.Ecrans
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
             Barres(st, Diffusion.Stats(d.Manches).Where(s => s.Cle != "buts").ToList());
             Reveler(c); Reveler(st);
+        }
+    }
+
+    /// <summary>
+    /// Glyphe du bouton A de la manette, dessiné (cercle plein et lettre en traits) : il ne dépend d'aucune police, la case restait
+    /// vide quand la lettre manquait (plein air, 4e vérification). Couleurs du thème, sans logo ni couleur d'un fabricant.
+    /// </summary>
+    public sealed class GlypheA : VisualElement
+    {
+        public GlypheA()
+        {
+            AddToClassList("glyphe-a"); pickingMode = PickingMode.Ignore;
+            style.width = 20; style.height = 20; style.flexShrink = 0; style.marginLeft = 10;
+            generateVisualContent += Dessiner;
+        }
+
+        static void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = mgc.visualElement.contentRect; float d = Mathf.Min(r.width, r.height); if (d <= 0) return;
+            var c = new Vector2(r.width / 2, r.height / 2); var p = mgc.painter2D;
+            p.fillColor = new Color(.86f, .89f, .95f); p.BeginPath(); p.Arc(c, d / 2, 0, 360); p.Fill();
+            p.strokeColor = new Color32(0x10, 0x13, 0x1a, 0xff); p.lineWidth = Mathf.Max(1.6f, d * .11f); p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+            float h = d * .27f, w = d * .2f;
+            p.BeginPath(); p.MoveTo(c + new Vector2(-w, h)); p.LineTo(c + new Vector2(0, -h)); p.LineTo(c + new Vector2(w, h)); p.Stroke();
+            p.BeginPath(); p.MoveTo(c + new Vector2(-w * .55f, h * .3f)); p.LineTo(c + new Vector2(w * .55f, h * .3f)); p.Stroke();
         }
     }
 }
