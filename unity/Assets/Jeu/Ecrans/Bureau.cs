@@ -180,7 +180,7 @@ namespace Kickdrive.Ecrans
                 // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
                 L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", Regie.NumSemaine(S)))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
-                var ph = L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute", "ea-band-phrase"); ph.tooltip = ph.text;
+                var phr = L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute", "ea-band-phrase"); phr.tooltip = phr.text;
                 Sp(haut);
                 if (n != null)
                 {
