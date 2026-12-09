@@ -34,6 +34,8 @@ namespace Kickdrive.Ecrans
             {
                 var ao = racine.Q<Label>(className: "ariane-o"); if (ao != null) ao.text = " · " + T("u.ec.pq.ariane").ToUpperInvariant();
                 var q = racine.Q<Label>(className: "question"); if (q != null) q.text = T(r.Gagne ? "u.ec.pq.q.g" : "u.ec.pq.q.p");
+                // passe 11 (jury 10, n° 54) : « Régie » n'est plus en surbrillance sur le bilan (le fil d'Ariane dit « Bilan de série »)
+                foreach (var sb in racine.Query(className: "sous-b").ToList()) sb.RemoveFromClassList("on");
             }
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
@@ -103,7 +105,9 @@ namespace Kickdrive.Ecrans
                 if (g.Ot) L(ch, "OT", "tag").style.marginRight = 8;
                 L(ch, $"{g.Sc[0]} – {g.Sc[1]}", "pq-sc", gagne ? "g" : "p");
                 // passe 10 (jury 9, n° 27) : la cause n° 1 (« 3/3 manches où elle a pesé ») vient en premier dans chaque manche où elle compte
-                Raisons(c, g, x.Evs, r.Tac, causeUne);
+                // passe 11 (jury 10, n° 53) : la cause n° 1 était répétée mot pour mot dans les trois manches : ici, une ligne chiffrée
+                // (« Cause n° 1 · 52 contre 67 »), puis les AUTRES raisons de la manche en entier
+                RaisonsManche(c, g, x.Evs);
             }
 
             // ---------- P15 : ce que vous avez décidé en direct ----------
@@ -169,6 +173,28 @@ namespace Kickdrive.Ecrans
             if (s != null) { c.N["a"] = s.A; c.N["b"] = s.B; }
             else if (sk != null) { c.N["a"] = Math.Round(fs.Average(f => f.N["a"])); c.N["b"] = Math.Round(fs.Average(f => f.N["b"])); }
             return c;
+        }
+
+        void RaisonsManche(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs)
+        {
+            bool gagne = g.Sc[0] > g.Sc[1];
+            foreach (var ra in Pourquoi.Raisons(g, evs).OrderBy(z => z.F.K == causeUne ? 0 : 1))
+            {
+                if (ra.F.K == causeUne)
+                {
+                    var rl = El(c, "ligne", "ec-pq-rappel", ra.Bon ? "bon" : "mal");
+                    var ic = new IconePq(ra.F.Icone, ra.Bon); ic.AddToClassList("ec-pq-rappel-i"); rl.Add(ic);
+                    bool chiffres = ra.F.N.ContainsKey("a") && ra.F.N.ContainsKey("b");
+                    L(rl, chiffres ? T("u.ec.pq.rappel.n", ("a", Math.Round(ra.F.N["a"])), ("b", Math.Round(ra.F.N["b"]))) : T("u.ec.pq.rappel"), "t-legende", "t-fort", "ec-pq-rappel-t");
+                    rl.tooltip = Texte(ra, r.Tac);
+                    continue;
+                }
+                var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
+                l.Add(new IconePq(ra.F.Icone, ra.Bon));
+                var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
+                if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
+                L(tx, Texte(ra, r.Tac), "petit", "rx-txt");
+            }
         }
 
         Button BasDePage(VisualElement racine)

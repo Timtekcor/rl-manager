@@ -558,3 +558,13 @@
 .ec-in-act { flex-shrink: 0; width: 38%; margin-left: 10px; align-items: stretch; }
 .ec-in-act > .ec-in-bt { margin: 0; }
 .ec-in-act > .ec-in-ent { margin: 4px 0 0 0; -unity-text-align: upper-center; }
+
+/* ---------- passe 11 (jury 10, n° 53) : bilan, rappel chiffré de la cause n° 1 dans chaque manche ---------- */
+.ec-pq-rappel { align-items: center; margin: 10px 0 2px 0; padding: 6px 10px; border-radius: 4px; background-color: var(--s1); }
+.ec-pq-rappel-i { width: 24px; height: 24px; flex-shrink: 0; }
+.ec-pq-rappel-t { margin: 0 0 0 10px; white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 67) : entrée des équipes, face-à-face à 40 px du bas, coins bas arrondis ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 48px; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding-bottom: 20px; }
