@@ -118,9 +118,10 @@ namespace Kickdrive.Coeur.Carriere
                 var ex = u.Roster.Select(Pl).Where(p => p.Ct.End <= S.Season).ToList();
                 if (ex.Count > 0) NewsAdd("Contrats en fin de saison", $"{string.Join(", ", ex.Select(p => p.Nom))} {(ex.Count > 1 ? "arrivent" : "arrive")} en fin de contrat à la fin de la saison. Prolongez depuis la fiche du joueur.");
             }
-            if (info.Merc) AiMarket();
+            if (info.Merc) { var avMerc = MercatoAvant(); AiMarket(); MercatoApres(avMerc); }
             if (S.Week % 2 == 0 && H.Rnd() < .35) RandomEvent();
             VestiaireSemaine();
+            MercatoSemaine();
         }
 
         static double Chem(Joueur p, string autre) => p.Chem.TryGetValue(autre, out var v) ? v : 15;
@@ -182,7 +183,6 @@ namespace Kickdrive.Coeur.Carriere
                         if (star != null && Ovr(star) > Ovr(weak) + 5 && t.Budget > fee)
                         {
                             t.Budget -= fee; o.Budget += fee; Release(weak); Sign(star, t, Ask(star), S.Season + H.Ri(1, 2));
-                            PresseTransfert(star.Id, o.Id, t.Id, fee);
                             NewsMonde($"Transfert : {star.Nom} rejoint {t.Name}", $"{o.Name} cède son joueur pour {Eur(fee)}.");
                         }
                     }

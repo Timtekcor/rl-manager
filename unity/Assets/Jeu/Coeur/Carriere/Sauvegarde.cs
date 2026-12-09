@@ -74,6 +74,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Picks != null) { var p = new JsonObjet(); foreach (var kv in S.Picks) p[kv.Key.ToString()] = Textes(kv.Value); o["picks"] = p; }
             if (S.Circuit != null) o["circuit"] = EtatCircuit.EnJson(S.Circuit);
             if (S.Vest != null) o["vest"] = VestJson(S.Vest);
+            if (S.Merc != null) o["merc"] = EtatMercato.EnJson(S.Merc);
             if (S.Presse != null) o["presse"] = EtatPresse.EnJson(S.Presse);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
@@ -126,6 +127,7 @@ namespace Kickdrive.Coeur.Carriere
                 var c = new JsonObjet(); c["sal"] = N(p.Ct.Sal); c["end"] = N(p.Ct.End);
                 if (p.Ct.Ind.HasValue) c["ind"] = N(p.Ct.Ind.Value);
                 if (p.Ct.Part.HasValue) c["part"] = N(p.Ct.Part.Value);
+                if (p.Ct.Clause.HasValue) c["cl"] = N(p.Ct.Clause.Value);
                 o["ct"] = c;
             }
             o["mor"] = N(p.Mor); o["fat"] = N(p.Fat); o["pop"] = N(p.Pop);
@@ -278,7 +280,7 @@ namespace Kickdrive.Coeur.Carriere
         static readonly HashSet<string> CONNUS = new HashSet<string>
         {
             "v", "season", "year", "week", "teams", "players", "staff", "know", "watch", "inbox", "fin", "board", "event", "hist", "troph", "nid", "names", "user", "man",
-            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "presse",
+            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "merc", "presse",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -392,7 +394,9 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "picks") is JsonObjet pk) { S.Picks = new Dictionary<int, List<string>>(); foreach (var k in pk.Cles) S.Picks[int.Parse(k)] = Liste(pk, k); }
             if (Obj(o, "circuit") is JsonObjet ci) S.Circuit = EtatCircuit.DepuisJson(ci);
             if (Obj(o, "vest") is JsonObjet ve) S.Vest = LireVest(ve);
+            if (Obj(o, "merc") is JsonObjet me) S.Merc = EtatMercato.DepuisJson(me);
             if (Obj(o, "presse") is JsonObjet pr) S.Presse = EtatPresse.DepuisJson(pr);
+            Carriere.RumeursPresseVersMercato(S);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
             return S;
@@ -426,7 +430,7 @@ namespace Kickdrive.Coeur.Carriere
                 Team = Txt(o, "team"), Mor = Nb(o, "mor"), Fat = Nb(o, "fat"), Pop = Nb(o, "pop"), Vh = EntOu(o, "vh"), Upg = EntOu(o, "upg"), UpgS = EntOu(o, "upgS"),
             };
             if (Obj(o, "a") is JsonObjet a) for (int k = 0; k < Attr.Nombre; k++) p.A[k] = Nb(a, Attr.Cles[k]);
-            if (Obj(o, "ct") is JsonObjet c) p.Ct = new ContratJoueur { Sal = Nb(c, "sal"), End = Ent(c, "end"), Ind = EntOu(c, "ind"), Part = EntOu(c, "part") };
+            if (Obj(o, "ct") is JsonObjet c) p.Ct = new ContratJoueur { Sal = Nb(c, "sal"), End = Ent(c, "end"), Ind = EntOu(c, "ind"), Part = EntOu(c, "part"), Clause = Present(c, "cl") ? (double?)Nb(c, "cl") : null };
             if (Obj(o, "chem") is JsonObjet ch) foreach (var k in ch.Cles) p.Chem[k] = Nb(ch, k);
             if (Present(o, "nz")) { var nz = o.Get("nz").Tableau; for (int k = 0; k < Attr.Nombre && k < nz.Count; k++) p.Nz[k] = nz[k].Nombre; }
             p.Ss = LireSs(Obj(o, "ss"));
