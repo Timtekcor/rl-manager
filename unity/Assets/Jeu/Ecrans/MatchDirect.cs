@@ -550,8 +550,8 @@ namespace Kickdrive.Ecrans
                     if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
-                        // pleine opacité jusqu'à 45 m, 35 % au-delà de 110 m
-                        nomsA[i] = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(45f, 110f, dist));
+                        // jury 3 : pleine opacité jusqu'à 35 m, 40 % au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
+                        nomsA[i] = Mathf.Lerp(1f, .4f, Mathf.InverseLerp(35f, 60f, dist));
                         posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
@@ -675,7 +675,12 @@ namespace Kickdrive.Ecrans
             if (e.Kind == "goal" || e.Kind == "demo")
             {
                 string nom = e.Act?.P?.Nom ?? "";
-                banniere.text = e.Kind == "goal" ? T("u.md.but") + "  " + nom : T("u.md.demo") + " · " + nom;
+                // jury 3 : bandeau de but à la couleur du camp qui marque, entrée en volet, buteur puis passeur en dessous
+                string passe = e.Kind == "goal" && e.Assist?.P != null && e.Assist != e.Act ? e.Assist.P.Nom : null;
+                banniere.text = e.Kind == "goal" ? T("u.md.but") + "  " + nom + (passe != null ? "\n<size=38%>" + T("u.md.but.passe", ("j", passe)).ToUpperInvariant() + "</size>" : "")
+                    : T("u.md.demo") + " · " + nom;
+                banniere.RemoveFromClassList("vu");
+                if (FondArene.Reduit) banniere.AddToClassList("vu"); else banniere.schedule.Execute(() => banniere.AddToClassList("vu")).StartingIn(16);
                 banniere.EnableInClassList("b", e.Kind == "goal" && e.Goal == 0);
                 banniere.EnableInClassList("o", e.Kind == "goal" && e.Goal == 1);
                 banniere.EnableInClassList("n", e.Kind == "demo");

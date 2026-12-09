@@ -205,3 +205,11 @@
 .panneau-etroit .cx-jalon-n { font-size: 12px; }
 .md-badges > .tag { font-size: 12px; min-height: 18px; }
 .lc-match > .ligne { opacity: 0.85; }
+
+/* ---------- jury 3 : bandeau « BUT » en volet, plein à la couleur du camp qui marque ---------- */
+.md-live .md-ban { top: 38%; padding: 12px 14px 14px 14px; border-width: 0; translate: -100% 0; opacity: 0; transition-property: translate, opacity; transition-duration: 0.26s; transition-timing-function: ease-out-cubic; }
+.md-live .md-ban.vu { translate: 0 0; opacity: 1; }
+.md-live .md-ban.b { background-color: rgba(30, 92, 200, 0.94); color: #ffffff; border-top-width: 3px; border-bottom-width: 3px; border-color: #9cc6ff; }
+.md-live .md-ban.o { background-color: rgba(214, 108, 18, 0.94); color: #ffffff; border-top-width: 3px; border-bottom-width: 3px; border-color: #ffc184; }
+.md-live .md-ban.n { background-color: rgba(8, 11, 17, 0.9); }
+.anim-reduites .md-live .md-ban { transition-duration: 0s; }

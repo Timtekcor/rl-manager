@@ -240,6 +240,7 @@
   "u.md.finirN": "Finish the game ({n}s)",
   "u.md.but": "GOAL!",
   "u.md.demo": "DEMO",
+  "u.md.but.passe": "assist {j}",
   "u.md.attente": "{c} and {a} are on air: {u} against {o}, best of {n}. Kickoff right after the team walkout.",
   "u.md.attente.n": "Game {m}: {c} and {a} are back on air. Kickoff in a moment.",
   "u.md.direct": "Live commentary",

@@ -240,6 +240,7 @@
   "u.md.finirN": "Finir la manche ({n} s)",
   "u.md.but": "BUT !",
   "u.md.demo": "DÉMO",
+  "u.md.but.passe": "passe de {j}",
   "u.md.attente": "{c} et {a} sont à l’antenne : {u} contre {o}, au meilleur des {n} manches. Engagement juste après l’entrée des équipes.",
   "u.md.attente.n": "Manche {m} : {c} et {a} reprennent l’antenne. Engagement dans un instant.",
   "u.md.direct": "Commentaire en direct",
