@@ -42,7 +42,7 @@ namespace Kickdrive.Ecrans
         public const float VOILE = .965f;
 
         /// <summary>Opacité du voile derrière un tiroir latéral (espace linéaire : 0,55 ≈ 30 % d'assombrissement perçu).</summary>
-        public const float VOILE_TIROIR = .55f;
+        public const float VOILE_TIROIR = .62f; // jury 10 (transversal 3) : le dessous restait à pleine luminosité à .55
 
         /// <summary>
         /// Décale le contenu du voile sous la barre de navigation de l'écran (classe « entete »), avec 16 px d'air.
@@ -73,6 +73,23 @@ namespace Kickdrive.Ecrans
             }
             var voileCoul = new UnityEngine.Color(4 / 255f, 6 / 255f, 10 / 255f, VOILE_TIROIR);
             if (v.style.backgroundColor.value != voileCoul) v.style.backgroundColor = voileCoul;
+            // jury 10 (transversal 3) : bord gauche du tiroir sans ombre : une ombre portée de 24 px (40 % au bord) dessinée sur le
+            // voile, collée au bord gauche de la boîte (pas de box-shadow en UI Toolkit)
+            if (!v.ClassListContains("ds-ombre-tiroir"))
+            {
+                v.AddToClassList("ds-ombre-tiroir");
+                v.generateVisualContent += mgc =>
+                {
+                    foreach (var b in v.Children())
+                    {
+                        if (!b.ClassListContains("fen-box")) continue;
+                        var l = b.layout; if (float.IsNaN(l.width) || l.width < 2) continue;
+                        var noir = new UnityEngine.Color(0, 0, 0, 0);
+                        Dessin.Degrade(mgc, new UnityEngine.Rect(l.xMin - 24, l.yMin, 24, l.height), noir, Dessin.A(noir, .4f), Dessin.A(noir, .4f), noir);
+                    }
+                };
+                foreach (var b in v.Children()) b.RegisterCallback<GeometryChangedEvent>(_ => v.MarkDirtyRepaint());
+            }
             foreach (var box in v.Children())
             {
                 if (!box.ClassListContains("fen-box")) continue;
