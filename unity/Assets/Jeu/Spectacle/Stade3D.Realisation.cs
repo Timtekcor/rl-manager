@@ -174,11 +174,13 @@ namespace Kickdrive.Spectacle
         /// <summary>Caméra de l'entrée ou du ralenti, à la place de celle du match ; faux s'il n'y en a pas.</summary>
         bool Realiser(float now, float dt, Vector3 bw)
         {
+            // vitrine de l'accueil (Stade3D.Vitrine.cs) : sa caméra ; un match qui a pris le stade y met fin
+            if (vitrine) { if (L == lecVitrine) { CamVitrine(now, dt); return true; } FinVitrine(); }
             Vector3 pos, voulu; float fov; bool entree = PlanEntree >= 0;
             if (entree) CamEntree(AnimReduites ? 0 : now - planDebut, out pos, out voulu, out fov);
             else if (L.Ralenti && L.RalentiAngle >= 0)
             {
-                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; angleDebut = now; }
+                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; angleDebut = now; ralCote = bw.z >= 0 ? -1 : 1; }
                 CamRalenti(bw, out pos, out voulu, out fov);
             }
             else { if (special) { special = false; couper = true; angleVu = -1; BloomCamBut(false); } return false; }
@@ -214,6 +216,8 @@ namespace Kickdrive.Spectacle
 
         bool bloomBut;
         float angleDebut;
+        /// <summary>Caméra du but : coin de la cage où elle se place (−1 / 1 en z), opposé au côté d'où vient le ballon au début du plan.</summary>
+        float ralCote = 1;
 
         /// <summary>Bloom de l'arène, réduit de moitié et plus sélectif pendant la caméra du but.</summary>
         void BloomCamBut(bool but)
@@ -283,8 +287,17 @@ namespace Kickdrive.Spectacle
                 case 1:
                     pos = new Vector3(Mathf.Clamp(bw.x - sgn * 9, -FX + 3, FX - 3), 3.2f, -FZ + 3.5f); voulu = bw; fov = 34 - t * .8f; break;
                 case 2:
-                    pos = new Vector3(sgn * (FX + GD - 1.6f), 2.4f, Mathf.Clamp(bw.z * .25f, -GW + 1.5f, GW - 1.5f));
-                    voulu = Vector3.Lerp(bw, new Vector3(0, 2, 0), .1f); fov = 58; break;
+                {
+                    // caméra du but (passe 2, jury : « ballon énorme au premier plan ») : dans le coin haut du fond de la cage, sous la
+                    // barre, du côté opposé à l'arrivée du ballon ; le ballon entre en diagonale à ~10 m au lieu de foncer dans l'objectif.
+                    // S'il s'approche quand même à moins de ~11 m, la visée glisse vers le jeu et la focale s'ouvre : il sort du cadre
+                    // par le côté au lieu de le remplir.
+                    pos = new Vector3(sgn * (FX + GD - 1.5f), GH - 1.4f, ralCote * (GW - 1.6f));
+                    float d = Vector3.Distance(pos, bw), pres = Mathf.Clamp01((11f - d) / 5f);
+                    var jeu = new Vector3(sgn * (FX - 16f), 2.2f, bw.z * .5f);
+                    voulu = Vector3.Lerp(Vector3.Lerp(bw, new Vector3(0, 2, 0), .1f), jeu, pres * .6f);
+                    fov = Mathf.Lerp(54f, 64f, pres); break;
+                }
                 default:
                 {
                     int k = L.Buteur;
