@@ -218,31 +218,39 @@ namespace Kickdrive.Ecrans
                 var col = c > .6f ? Dessin.A(acc, lum) : new Color(.75f, .82f, 1f, lum * .8f);
                 Dessin.Degrade(mgc, new Rect(x, y, 2, 2), col, col, col, col);
             }
+            // rampes de projecteurs : deux grappes de points blancs avec leur halo (on lit « stade » au premier coup d'œil)
+            foreach (var (rx, ry) in new[] { (vx - w * .24f, h * .07f), (vx + w * .22f, h * .04f) })
+            {
+                Halo(mgc, new Vector2(rx + 14, ry + 6), w * .07f, h * .07f, new Color(1, .96f, .88f, .35f));
+                for (int i = 0; i < 5; i++) for (int k = 0; k < 2; k++)
+                    { var lc = new Color(1, .97f, .9f, .95f); Dessin.Degrade(mgc, new Rect(rx + i * 7, ry + k * 7, 4, 4), lc, lc, lc, lc); }
+            }
             // faisceaux des projecteurs (lents, calmes)
             float s1 = Mathf.Sin(t * .31f) * .06f, s2 = Mathf.Sin(t * .27f + 2) * .06f;
-            Dessin.Triangle(mgc, new Vector2(w * .30f, -4), new Vector2(vx - w * (.10f + s1), h * .95f), new Vector2(vx + w * (.04f - s1), h * .95f), new Color(1, 1, 1, .07f), Color.clear, Color.clear);
-            Dessin.Triangle(mgc, new Vector2(w * .97f, -4), new Vector2(vx - w * (.02f + s2), h * .95f), new Vector2(vx + w * (.12f - s2), h * .95f), Dessin.A(acc, .08f), Color.clear, Color.clear);
+            Dessin.Triangle(mgc, new Vector2(vx - w * .24f + 14, h * .07f + 4), new Vector2(vx - w * (.10f + s1), h * .95f), new Vector2(vx + w * (.04f - s1), h * .95f), new Color(1, 1, 1, .07f), Color.clear, Color.clear);
+            Dessin.Triangle(mgc, new Vector2(vx + w * .22f + 14, h * .04f + 4), new Vector2(vx - w * (.02f + s2), h * .95f), new Vector2(vx + w * (.12f - s2), h * .95f), Dessin.A(acc, .08f), Color.clear, Color.clear);
             // pelouse en perspective : X ∈ [-1, 1] (largeur), Z ∈ [1, 4] (profondeur) ; point de fuite (vx, hz)
-            Vector2 Pr(float X, float Z) => new Vector2(vx + X * w * .62f / Z, hz + h * .66f / Z);
-            var gaz1 = new Color32(0x0d, 0x24, 0x22, 0xff); var gaz0 = new Color32(0x06, 0x10, 0x10, 0xff);
+            // f = 0 au fond (sous le bandeau LED), 1 au premier plan : la pelouse part du pied des tribunes
+            Vector2 Pr(float X, float Z) { float f = (1f / Z - .25f) / .75f; return new Vector2(vx + X * w * (.30f + .55f * f), hz + h * .80f * f); }
+            var gaz1 = new Color32(0x12, 0x34, 0x2e, 0xff); var gaz0 = new Color32(0x07, 0x14, 0x13, 0xff);
             // bandes de tonte (alternées) sur toute la profondeur
             for (int k = 0; k < 8; k++)
             {
                 float z0 = 4 - k * 3f / 8f, z1 = 4 - (k + 1) * 3f / 8f;
-                var ca = k % 2 == 0 ? (Color)gaz1 : Color.Lerp(gaz1, gaz0, .35f);
-                Quad(mgc, Pr(-1.6f, z0), Pr(1.6f, z0), Pr(1.6f, z1), Pr(-1.6f, z1), Color.Lerp(ca, gaz0, .5f), ca);
+                var ca = k % 2 == 0 ? (Color)gaz1 : Color.Lerp(gaz1, gaz0, .45f);
+                Quad(mgc, Pr(-1.6f, z0), Pr(1.6f, z0), Pr(1.6f, z1), Pr(-1.6f, z1), Color.Lerp(ca, gaz0, .55f), ca);
             }
             // flaque de lumière des projecteurs sur la pelouse
-            var bal = Pr(.06f, 2.05f);
+            var bal = Pr(.06f, 2.45f);
             Halo(mgc, bal + new Vector2(0, h * .03f), w * .30f, h * .12f, new Color(.85f, .95f, 1f, .16f));
             // lignes : touches, ligne médiane, rond central
-            p.strokeColor = new Color(1, 1, 1, .30f); p.lineWidth = Mathf.Max(1.5f, h * .006f); p.lineCap = LineCap.Round;
+            p.strokeColor = new Color(1, 1, 1, .42f); p.lineWidth = Mathf.Max(1.5f, h * .006f); p.lineCap = LineCap.Round;
             p.BeginPath(); p.MoveTo(Pr(-1, 4)); p.LineTo(Pr(-1, 1)); p.Stroke();
             p.BeginPath(); p.MoveTo(Pr(1, 4)); p.LineTo(Pr(1, 1)); p.Stroke();
             p.BeginPath(); p.MoveTo(Pr(-1, 4)); p.LineTo(Pr(1, 4)); p.Stroke();
-            p.BeginPath(); p.MoveTo(Pr(-1, 2.2f)); p.LineTo(Pr(1, 2.2f)); p.Stroke();
+            p.BeginPath(); p.MoveTo(Pr(-1, 2.5f)); p.LineTo(Pr(1, 2.5f)); p.Stroke();
             p.BeginPath();
-            for (int k = 0; k <= 48; k++) { float a = k / 48f * Mathf.PI * 2; var v = Pr(Mathf.Cos(a) * .32f, 2.2f + Mathf.Sin(a) * .42f); if (k == 0) p.MoveTo(v); else p.LineTo(v); }
+            for (int k = 0; k <= 48; k++) { float a = k / 48f * Mathf.PI * 2; var v = Pr(Mathf.Cos(a) * .30f, 2.5f + Mathf.Sin(a) * .55f); if (k == 0) p.MoveTo(v); else p.LineTo(v); }
             p.Stroke();
             // bandeau LED au pied des tribunes : couleur du club, segments qui défilent
             float lh = Mathf.Max(4, h * .022f);
