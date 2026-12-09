@@ -233,6 +233,7 @@ namespace Kickdrive.Spectacle
                 rd.shadowCastingMode = bas ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 (bas ? lod1 : lod0).Add(rd);
             }
+            Sportive(v, m);
             // deux niveaux de détail : le détaillé de près, le léger dans la vue de diffusion lointaine (jamais caché)
             if (lod1.Count > 0)
             {
@@ -242,6 +243,36 @@ namespace Kickdrive.Spectacle
                 lg.RecalculateBounds();
             }
             return m;
+        }
+
+        /// <summary>Échelle du modèle (passe AAA 5, jury n°4 : « voitures jouets ») : un peu plus grandes que le gabarit du FBX.</summary>
+        const float ECHELLE_VOITURE = 1.08f;
+        /// <summary>Roues : diamètre (+6 %) et voie (+5 %) ; caisse abaissée de 2,5 cm (repère de la voiture, mètres).</summary>
+        const float ROUE_K = 1.06f, VOIE_K = 1.05f, CAISSE_BAS = .025f;
+
+        /// <summary>
+        /// Assise « sport » sans refaire les FBX (présentation seulement) : modèle un peu agrandi, roues plus grandes (le centre monte
+        /// d'autant : le pneu touche toujours le sol) et plus écartées, caisse un peu plus basse. Tout se fait dans le repère de la
+        /// voiture (x à droite, y en haut), quel que soit l'axe d'import du FBX ; une seule fois par instance.
+        /// </summary>
+        static void Sportive(Transform v, GameObject m)
+        {
+            m.transform.localScale = m.transform.localScale * ECHELLE_VOITURE;
+            foreach (var t in m.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == m.transform) continue;
+                if (t.name.StartsWith("Roue", StringComparison.Ordinal))
+                {
+                    var p = v.InverseTransformPoint(t.position);
+                    // centre de la roue à hauteur de son rayon : le rayon grandit, le centre monte d'autant
+                    if (p.y > .05f && p.y < 1.5f) p.y *= ROUE_K;
+                    p.x *= VOIE_K;
+                    t.position = v.TransformPoint(p);
+                    t.localScale = t.localScale * ROUE_K;
+                }
+                else if (t.name.StartsWith("Carrosserie", StringComparison.Ordinal))
+                    t.position -= v.up * CAISSE_BAS;
+            }
         }
 
         /// <summary>Matériau du stade pour un masque du modèle (nom du matériau Blender).</summary>
