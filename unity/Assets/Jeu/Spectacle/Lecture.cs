@@ -63,6 +63,8 @@ namespace Kickdrive.Spectacle
         public event Action Volet;
         /// <summary>Index de la voiture qui a marqué le dernier but (−1 inconnue), pour la caméra derrière le buteur.</summary>
         public int Buteur = -1;
+        /// <summary>Premier angle du ralenti d'un but (0 d'habitude ; les captures -angle n commencent à l'angle n).</summary>
+        public int PremierAngle;
         /// <summary>Le ralenti suit les buts (coupé à la vitesse ×4, comme dans le navigateur).</summary>
         public bool AvecRalenti = true;
         /// <summary>Début et fin du ralenti, pour un fondu à l'écran.</summary>
@@ -211,7 +213,7 @@ namespace Kickdrive.Spectacle
                 ButA = -1; CacheBalle = true;
                 Enregistrer(now);
                 But?.Invoke(ButCote, new Vector2(ButCote == 0 ? 1.02f : -1.02f, Balle.y));
-                if (AvecRalenti && Vitesse < 4 && recN > 20) LancerRalenti(now, 1.3f, Vitesse < 2 ? 3 : 1);
+                if (AvecRalenti && Vitesse < 4 && recN > 20) LancerRalenti(now, 1.3f, Vitesse < 2 ? 3 : 1, PremierAngle);
             }
         }
 

@@ -483,7 +483,10 @@ namespace Kickdrive.Coeur.Carriere
             double seuil = n.Ancre;
             var h = DesM("nego", pid, n.Debut, n.Tour);
             double sc = ScoreContrat(p, o, n.Prolong, ag) + (h.Rnd() - .5) * .1;
-            if (sc >= seuil) return Conclure(n, p, o, ag);
+            // une offre au moins aussi bonne que la dernière demande de l'agent est toujours acceptée (avant : le bruit et le seuil
+            // pouvaient faire rompre l'agent sur sa propre demande)
+            bool demandeTenue = n.Demande != null && ScoreContrat(p, o, n.Prolong, ag) >= ScoreContrat(p, n.Demande, n.Prolong, ag) - 1e-9;
+            if (sc >= seuil || demandeTenue) return Conclure(n, p, o, ag);
             bool insulte = sc < seuil - INSULTE;
             n.Patience -= insulte ? 2 : 1;
             if (n.Patience <= 0)

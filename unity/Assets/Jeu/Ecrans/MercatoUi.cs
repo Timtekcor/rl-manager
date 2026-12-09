@@ -341,12 +341,14 @@ namespace Kickdrive.Ecrans
             if (!nego.Prolong && Carriere.IsImport(p, u)) L(hl, T("u.mc.importe"), "tag", "etat-warn").style.marginLeft = 8;
             var et = El(h, "ligne", "mc-etapes");
             var etapes = new List<string>(); if (nego.Club != null) etapes.Add("club"); etapes.Add("joueur"); etapes.Add("signee");
-            int ie = etape == "rompue" ? -1 : etapes.IndexOf(etape);
+            // rompue : l'étape où les discussions ont cassé reste en avant, marquée d'une croix
+            bool rompue = etape == "rompue";
+            int ie = etapes.IndexOf(rompue ? (nego.Tours.LastOrDefault()?.Qui == "club" ? "club" : "joueur") : etape);
             for (int i = 0; i < etapes.Count; i++)
             {
                 var e = El(et, "ligne", "mc-etape");
-                if (i < ie || etape == "signee") e.AddToClassList("fait"); else if (i == ie) e.AddToClassList("on");
-                L(e, i < ie || etape == "signee" ? "✓" : (i + 1).ToString(), "mc-etape-i");
+                if (i < ie || etape == "signee") e.AddToClassList("fait"); else if (i == ie) e.AddToClassList(rompue ? "rompu" : "on");
+                L(e, i < ie || etape == "signee" ? "✓" : i == ie && rompue ? "✕" : (i + 1).ToString(), "mc-etape-i");
                 L(e, T("u.mc.etape." + etapes[i]), "mc-etape-t");
             }
             B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s").style.marginLeft = 12;
@@ -355,6 +357,8 @@ namespace Kickdrive.Ecrans
             var g = El(corps, "col", "mc-gauche");
             Interlocuteur(g, C, p);
             Dialogue(g, C, p);
+            // étape club : ce qui suit, pour que le joueur sache que le contrat se négocie ensuite avec l'agent
+            if (etape == "club") L(g, T("u.mc.apres.club", ("j", p.Nom)), "tiny", "mute", "pr-txt", "mc-apres");
             var d = El(corps, "col", "mc-droite");
             Button focus;
             if (etape == "club") focus = FormClub(d, C, p);
@@ -412,7 +416,8 @@ namespace Kickdrive.Ecrans
             int ferme = C.S.Merc != null ? Math.Max(1, C.S.Merc.Fermees.Ou(p.Id, C.SemAbs) - C.SemAbs) : 1;
             return new (string, object)[]
             {
-                ("j", p.Nom), ("c", C.Team(nego.Club)?.Name ?? ""), ("e", Carriere.Eur(tr.Offre?.Fee ?? 0)), ("s", Carriere.Eur(tr.Offre?.Sal ?? 0)),
+                // mêmes montants que les pastilles des termes (format court k€)
+                ("j", p.Nom), ("c", C.Team(nego.Club)?.Name ?? ""), ("e", Carriere.Keur(tr.Offre?.Fee ?? 0)), ("s", Carriere.Keur(tr.Offre?.Sal ?? 0)),
                 ("n", tr.Cle == "p13.nego.rompue" ? ferme : nego.Patience), ("f", p.Ct?.End ?? C.S.Season), ("m", nego.PatienceMax),
             };
         }
