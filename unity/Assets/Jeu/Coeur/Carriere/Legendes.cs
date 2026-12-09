@@ -32,6 +32,8 @@ namespace Kickdrive.Coeur.Carriere
         public double Val, Prec;
         /// <summary>Saison, semaine et année où il a été établi ; Battu : nombre de fois où il est tombé.</summary>
         public int S, W, Annee, Battu;
+        /// <summary>Manches jouées par le détenteur pour l'établir (stats de saison de la scène internationale), 0 sinon.</summary>
+        public int Gp;
         /// <summary>Le plus petit gagne (plus jeune vainqueur).</summary>
         public bool Bas;
     }
@@ -145,6 +147,7 @@ namespace Kickdrive.Coeur.Carriere
             JL.T(o, "club", r.Club); JL.T(o, "nc", r.NomClub); JL.T(o, "det", r.Detail); JL.T(o, "pn", r.PrecNom); JL.T(o, "pc", r.PrecClub);
             o["v"] = JL.N(r.Val); o["p"] = JL.N(r.Prec); o["s"] = JL.N(r.S); o["w"] = JL.N(r.W); o["an"] = JL.N(r.Annee); o["b"] = JL.N(r.Battu);
             if (r.Bas) o["bas"] = JsonNoeud.De(true);
+            if (r.Gp > 0) o["gp"] = JL.N(r.Gp);
             return o;
         }
 
@@ -152,7 +155,7 @@ namespace Kickdrive.Coeur.Carriere
         {
             Cle = JL.Txt(o, "cle"), Cat = JL.Txt(o, "cat"), Unite = JL.Txt(o, "u"), Portee = JL.Txt(o, "po"), Pid = JL.Txt(o, "pid"), Nom = JL.Txt(o, "nom"),
             Club = JL.Txt(o, "club"), NomClub = JL.Txt(o, "nc"), Detail = JL.Txt(o, "det"), PrecNom = JL.Txt(o, "pn"), PrecClub = JL.Txt(o, "pc"),
-            Val = JL.Nb(o, "v"), Prec = JL.Nb(o, "p"), S = JL.Ent(o, "s"), W = JL.Ent(o, "w"), Annee = JL.Ent(o, "an"), Battu = JL.Ent(o, "b"), Bas = JL.Vrai(o, "bas"),
+            Val = JL.Nb(o, "v"), Prec = JL.Nb(o, "p"), S = JL.Ent(o, "s"), W = JL.Ent(o, "w"), Annee = JL.Ent(o, "an"), Battu = JL.Ent(o, "b"), Bas = JL.Vrai(o, "bas"), Gp = JL.Ent(o, "gp"),
         };
 
         /// <summary>Carnet en tableau compact : 15 nombres, 3 textes, puis les 6 nombres de la scène internationale.</summary>
@@ -286,7 +289,7 @@ namespace Kickdrive.Coeur.Carriere
         /* ---------- records ---------- */
         /// <summary>Propose une valeur pour un record ; vrai s'il tombe (ou s'installe). Un record d'une saison passée battu par un autre
         /// détenteur est annoncé (post Flux, article à la une si le club du joueur est concerné), une fois par détenteur et par saison.</summary>
-        bool Proposer(string cle, double val, string pid, string nom, string club, bool annoncer, string portee = null, string detail = null, string nomClub = null)
+        bool Proposer(string cle, double val, string pid, string nom, string club, bool annoncer, string portee = null, string detail = null, string nomClub = null, int gp = 0)
         {
             var d = DefRecord(cle); var L = Legendes();
             if (!d.bas && val <= 0) return false;
@@ -298,12 +301,12 @@ namespace Kickdrive.Coeur.Carriere
             string nc = nomClub ?? Team(club)?.Name;
             if (meme && r.S == S.Season)
             {
-                r.Val = val; r.W = Math.Min(S.Week, CAL.Length - 1); r.NomClub = nc ?? r.NomClub; r.Club = club ?? r.Club; r.Detail = detail ?? r.Detail;
+                r.Val = val; r.W = Math.Min(S.Week, CAL.Length - 1); r.NomClub = nc ?? r.NomClub; r.Club = club ?? r.Club; r.Detail = detail ?? r.Detail; r.Gp = gp;
                 return true;
             }
             var n = new RecordLegende
             {
-                Cle = cle, Cat = d.cat, Unite = d.unite, Bas = d.bas, Portee = portee, Pid = pid, Nom = nom, Club = club, NomClub = nc, Detail = detail,
+                Cle = cle, Cat = d.cat, Unite = d.unite, Bas = d.bas, Portee = portee, Pid = pid, Nom = nom, Club = club, NomClub = nc, Detail = detail, Gp = gp,
                 Val = val, S = S.Season, W = Math.Min(S.Week, CAL.Length - 1), Annee = S.Year,
                 Prec = r?.Val ?? 0, PrecNom = r?.Nom, PrecClub = r?.NomClub, Battu = r == null ? 0 : r.Battu + 1,
             };
@@ -357,6 +360,8 @@ namespace Kickdrive.Coeur.Carriere
         public static string NomRecord(string cle) => Langue.Tx("coeur.leg.rec." + cle);
         /// <summary>Valeur d'un record avec son unité, dans la langue choisie (« 41 buts », « 17 ans », « 250 000 € »).</summary>
         public static string ValeurRecord(RecordLegende r) => r == null ? "" : Langue.Tx("leg.u." + r.Unite, ("v", ValeurBrute(r)));
+        /// <summary>Contexte d'un record de saison (« en 58 manches · 1,53 par manche »), vide s'il n'a pas de manches.</summary>
+        public static string MancheRecord(RecordLegende r) => r == null || r.Gp <= 0 ? "" : Langue.Tx("leg.manches", ("n", r.Gp), ("m", Langue.Nombre(r.Val / r.Gp, 2)));
 
         /// <summary>Chaque semaine (fin de Advance) : records de saison et de carrière en direct.</summary>
         void LegendesSemaine()
@@ -372,20 +377,22 @@ namespace Kickdrive.Coeur.Carriere
         void RecordsDuMoment(bool annoncer)
         {
             var actifs = S.Players.Valeurs().Where(p => p.Team != null && S.Teams.Contient(p.Team)).OrderBy(p => p.Id, StringComparer.Ordinal).ToList();
-            void Meilleur(string cle, Func<Joueur, double> f, IEnumerable<Joueur> l, string portee = null)
+            void Meilleur(string cle, Func<Joueur, double> f, IEnumerable<Joueur> l, string portee = null, Func<Joueur, int> gp = null)
             {
                 Joueur b = null; double bv = 0;
                 foreach (var p in l) { double v = f(p); if (v > bv) { bv = v; b = p; } }
-                if (b != null) Proposer(cle, bv, b.Id, b.Nom, b.Team, annoncer, portee);
+                if (b != null) Proposer(cle, bv, b.Id, b.Nom, b.Team, annoncer, portee, null, null, gp?.Invoke(b) ?? 0);
             }
             // stats de joueur : scène internationale seulement (Majors et Mondial, 3c3) ; titres : Majors et Mondiaux (GDD § 21)
             Carnet K(Joueur p) => Legendes().Carnets.Ou(p.Id);
-            Meilleur("j.buts_saison", p => K(p)?.IG ?? 0, actifs); Meilleur("j.passes_saison", p => K(p)?.IAs ?? 0, actifs);
-            Meilleur("j.arrets_saison", p => K(p)?.ISv ?? 0, actifs); Meilleur("j.mvp_saison", p => K(p)?.IMvp ?? 0, actifs);
+            // avec les manches jouées : « 89 buts en 58 manches » se lit (1,5 par manche), « 89 buts » seul paraît énorme (5e vérification)
+            int Gp(Joueur p) => K(p)?.IGp ?? 0;
+            Meilleur("j.buts_saison", p => K(p)?.IG ?? 0, actifs, null, Gp); Meilleur("j.passes_saison", p => K(p)?.IAs ?? 0, actifs, null, Gp);
+            Meilleur("j.arrets_saison", p => K(p)?.ISv ?? 0, actifs, null, Gp); Meilleur("j.mvp_saison", p => K(p)?.IMvp ?? 0, actifs, null, Gp);
             Meilleur("j.buts_carriere", p => K(p)?.IGc ?? 0, actifs); Meilleur("j.titres_carriere", p => (K(p)?.Maj ?? 0) + (K(p)?.Mon ?? 0), actifs);
             Meilleur("j.note", p => Ovr(p), actifs);
             var u = U();
-            Meilleur("c.buts_saison", p => K(p)?.IG ?? 0, actifs.Where(p => p.Team == S.User), S.User);
+            Meilleur("c.buts_saison", p => K(p)?.IG ?? 0, actifs.Where(p => p.Team == S.User), S.User, Gp);
             Proposer("c.points", u.Pts.Ss, null, u.Name, u.Id, annoncer, S.User);
             Proposer("c.titres_saison", S.Hist.Count(x => x.S == S.Season && x.Place == 1), null, u.Name, u.Id, annoncer, S.User);
             var top = S.Teams.Valeurs().OrderByDescending(t => t.Pts.Ss).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault();

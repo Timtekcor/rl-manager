@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "com");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -75,8 +75,8 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(c.Ligue ? T("p20.ligue") : c.Marque, c.Ligue ? "ligue" : c.Cat, 44));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, c.Ligue ? T("p20.ligue") : c.Marque, "titre-2");
-            L(tx, T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny");
-            var dr = El(h, "col"); dr.style.alignItems = Align.FlexEnd;
+            L(tx, T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny", "lc-wrap");
+            var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(C.FixeDe(c)), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
             if (c.Ligue) { L(l, T("u.com.ligue.d"), "tiny", "mute").style.marginTop = 6; return; }
             var k = El(l, "ligne", "lc-sp-l");
@@ -105,8 +105,8 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(o.Marque, o.Cat, 40));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, o.Marque, "gras");
-            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny");
-            var dr = El(h, "col"); dr.style.alignItems = Align.FlexEnd;
+            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny", "lc-wrap");
+            var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
             var k = El(l, "ligne", "lc-sp-l");
             L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;

@@ -92,6 +92,10 @@ namespace Kickdrive.Ecrans
                 var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 36); ea.AddToClassList("tv-ecu");
                 var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
                 bug.Insert(0, ea); bug.Add(eb);
+                // l'écran géant de l'arène ne doit jamais passer sous le score (Stade3D.MasquerEcrans) : zone du bandeau et de l'élan
+                bug.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
+                scene.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
+                scene.Q(className: "dx-elan")?.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
             }
             // habillage aux couleurs de l'arène du match (studio violet, plein air rose couchant, finale or), comme son écran géant
             scene.AddToClassList("tv-a-" + Arene());
@@ -99,6 +103,28 @@ namespace Kickdrive.Ecrans
             var live = El(scene, "ligne", "tv-live"); live.pickingMode = PickingMode.Ignore;
             El(live, "tv-live-p");
             L(live, T("u.tv.direct").ToUpperInvariant() + " · " + Lieu().ligne, "tv-live-t");
+        }
+
+        /// <summary>
+        /// Donne au stade la zone de l'image couverte par le score TV (écussons, noms, score, horloge) et la barre d'élan, en fraction
+        /// de la scène ; vide quand le bandeau est caché (entrée des équipes). Le conteneur .md-bug fait toute la largeur : on prend
+        /// ses enfants.
+        /// </summary>
+        void ZoneScore()
+        {
+            var st = Stade3D.I; if (st == null || scene.panel == null) return;
+            var s = scene.worldBound; if (s.width < 1 || s.height < 1) return;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            void Ajouter(VisualElement e)
+            {
+                if (e == null || e.resolvedStyle.display == DisplayStyle.None) return;
+                var r = e.worldBound; if (r.width < 1 || r.height < 1) return;
+                x0 = Mathf.Min(x0, r.xMin); y0 = Mathf.Min(y0, r.yMin); x1 = Mathf.Max(x1, r.xMax); y1 = Mathf.Max(y1, r.yMax);
+            }
+            var bug = scene.Q(className: "md-bug");
+            if (bug != null && bug.resolvedStyle.display != DisplayStyle.None) foreach (var c in bug.Children()) Ajouter(c);
+            Ajouter(scene.Q(className: "dx-elan"));
+            st.ZoneScore = x1 <= x0 ? Rect.zero : new Rect((x0 - s.xMin) / s.width, (y0 - s.yMin) / s.height, (x1 - x0) / s.width, (y1 - y0) / s.height);
         }
 
         /// <summary>Arène du match 3D : celle de l'épreuve, ou celle imposée par la ligne de commande (captures), comme Stade3D.</summary>
@@ -135,7 +161,8 @@ namespace Kickdrive.Ecrans
 
             ralB = El(scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
             angleL = L(ralB, "", "tv-ral-a");
-            passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "g", "s", "tv-passer");
+            // fond opaque (bouton plein, pas « g ») : le texte blanc restait illisible sur l'image claire de la caméra du but (5e vérification)
+            passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "s", "tv-passer");
             L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
 
             volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
@@ -237,7 +264,7 @@ namespace Kickdrive.Ecrans
             L(haut, T("u.tv.entree").ToUpperInvariant(), "tv-e-sur");
             Sp(haut);
             // classe à part : le « Passer » du ralenti (caché, mais présent) porte aussi tv-passer
-            var passer = passerE = B(haut, "", FinEntree, "btn", "g", "s", "tv-passer", "tv-passer-e");
+            var passer = passerE = B(haut, "", FinEntree, "btn", "s", "tv-passer", "tv-passer-e");   // fond opaque : lisible sur les bandes rayées de la finale
             L(passer, T("u.tv.passer"), "tv-passer-t"); passer.Add(new GlypheA());
             passer.schedule.Execute(() => passer.Focus()).StartingIn(60);
             entreeCorps = El(entree, "col", "tv-e-corps");

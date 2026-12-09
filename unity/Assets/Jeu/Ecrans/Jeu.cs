@@ -94,6 +94,7 @@ namespace Kickdrive.Ecrans
             bool petit = k < ECHELLE_MIN;
             if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille] * (petit ? ECHELLE_MIN / k : 1f); }
             racine?.EnableInClassList("ecran-petit", petit);
+            racine?.EnableInClassList("ecran-etroit", Screen.width < Screen.height * 1.45f); // fenêtre presque carrée (4:3, 5:4, 1:1)
             ecranVu = new Vector2Int(Screen.width, Screen.height);
             racine?.EnableInClassList("daltonien", Regie.Daltonien);
             racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
@@ -454,7 +455,7 @@ namespace Kickdrive.Ecrans
                     // lot C : -onglet mgrOffre|sponsor (créés tout de suite), acad|detect|mgrNat|createur (semaines jouées jusqu'au premier) ;
                     // ces messages suivent des choix du joueur (un créateur recruté, un jeune qui perce, une réputation de sélectionneur) :
                     // la capture prépare ces conditions, sinon une carrière sans décisions ne les reçoit jamais
-                    if (mt == "mgrOffre") C.Approcher(ClubPourOffre());
+                    if (mt == "mgrOffre") { ReputationPourOffre(); C.Approcher(ClubPourOffre()); }
                     else if (mt == "sponsor") { C.S.Budget = Math.Max(C.S.Budget ?? 0, 10000); C.ChercherSponsors(); }
                     else
                     {
@@ -615,7 +616,7 @@ namespace Kickdrive.Ecrans
                 if (o == "offres" || o == "entretien")
                 {
                     // une approche d'un club voisin, comme en semaine 6 (capture seulement : rien n'est sauvegardé)
-                    var of = C.Approcher(ClubPourOffre());
+                    ReputationPourOffre(); var of = C.Approcher(ClubPourOffre());
                     if (o == "entretien" && of != null) C.RepondreApproche(of.Id, true);
                     CarriereEcran.Vue = "offres"; Afficher(new CarriereEcran());
                     if (o == "entretien" && of != null) CarriereUi.Entretien(of.Id, null);
@@ -623,7 +624,11 @@ namespace Kickdrive.Ecrans
                 else
                 {
                     if (o == "selection" && C.SelectionDuManager() == null && C.ClassementNations().FirstOrDefault(n => n.Code == C.Pl(C.U().Roster[0])?.Nat) is NationInfo ni)
-                        C.Mgr().Sel = new Selection { Nat = ni.Code, Saison = C.ProchaineCoupe(), Attente = Drapeau("-attente") };
+                    {
+                        // un sélectionneur a la réputation que la fédération demande (le cœur refuse sinon)
+                        C.Mgr().Rep = Math.Max(C.Mgr().Rep, C.RepPourDiriger(ni.Code));
+                        C.NommerSelection(ni.Code, C.ProchaineCoupe(), Drapeau("-attente"));
+                    }
                     CarriereEcran.Vue = o; Afficher(new CarriereEcran());
                 }
             }
@@ -823,7 +828,8 @@ namespace Kickdrive.Ecrans
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
-                if (Arg("-onglet") is string o) Reglages.Onglet = o;
+                // -onglet sauvegarde|affichage|credits|interface (interface : l'onglet Affichage, défilé jusqu'à la catégorie Interface)
+                if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
                 Afficher(new Reglages(() => new Bureau()));
             }
             else Afficher(new Accueil());
@@ -951,6 +957,9 @@ namespace Kickdrive.Ecrans
         /// Captures : un club qui pourrait vraiment approcher ce manager (comme ClubInteresse : pas plus de 15 points au-dessus de sa
         /// réputation, pas nettement plus petit que son club), sinon le plus modeste de la région : jamais un club de 85 pour un manager de 9.
         /// </summary>
+        /// <summary>Captures d'offres : un manager assez connu pour être approché (le cœur refuse sous Carriere.REP_OFFRES).</summary>
+        void ReputationPourOffre() { if (C.Mgr() is EtatManager em) em.Rep = Math.Max(em.Rep, Carriere.REP_OFFRES + 5); }
+
         Kickdrive.Coeur.Moteur.Equipe ClubPourOffre()
         {
             var u = C.U(); double rep = C.ReputationManager();

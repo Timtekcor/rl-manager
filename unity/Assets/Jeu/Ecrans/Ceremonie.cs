@@ -152,14 +152,19 @@ namespace Kickdrive.Ecrans
             if (j.Role != null) L(eq, Regie.Role(j.Role), "tag", "r-" + j.Role).style.marginLeft = 10;
             var st = El(carte, "ligne", "cer-stats");
             Stat(st, j.Rang.ToString(), T("u.cer.rang"));
-            Stat(st, j.G.ToString(), T("u.cer.buts"));
-            Stat(st, j.As.ToString(), T("u.cer.passes"));
-            Stat(st, j.Mvp.ToString(), T("u.cer.mvpm"));
+            // stats de saison lues comme sur un site de stats d'e-sport : manches jouées et moyennes par manche (les totaux de
+            // 150 manches et plus, Opens compris, ne parlent à personne) ; mêmes définitions que la fiche joueur
+            Stat(st, j.Gp.ToString(), T("u.cer.manches"));
+            Stat(st, ParManche(j.G, j.Gp), T("u.cer.butsm"));
+            Stat(st, ParManche(j.As, j.Gp), T("u.cer.passesm"));
             Stat(st, rev ? T("fen.ans", ("n", j.Age)) : Math.Round(j.Score).ToString(), rev ? T("u.cer.age") : T("circuit.top.score"));
             Mien(carte, C, j.Equipe);
         }
 
-        static void Stat(VisualElement st, string v, string n) { var s = El(st, "col", "cer-stat"); L(s, v, "cer-stat-v"); L(s, n, "tiny"); }
+        /// <summary>Moyenne par manche à deux décimales (« 1,48 »), séparateur décimal de la langue.</summary>
+        public static string ParManche(int n, int gp) => gp <= 0 ? "—" : Langue.Nombre(n / (double)gp, 2);
+
+        internal static void Stat(VisualElement st, string v, string n) { var s = El(st, "col", "cer-stat"); L(s, v, "cer-stat-v"); L(s, n, "tiny"); }
 
         static void Manager(VisualElement carte, Carriere C, ManagerPrime m)
         {

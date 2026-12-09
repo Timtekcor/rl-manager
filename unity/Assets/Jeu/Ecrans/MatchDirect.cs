@@ -54,6 +54,8 @@ namespace Kickdrive.Ecrans
         public static void Choisir(bool en3D, string vue, int k) { vue3D = en3D; camVue = vue; camVoiture = k; }
         Terrain2D terrain;
         VisualElement image3D;
+        /// <summary>Cadre de l'image du match (3D ou de haut) : les fenêtres Temps mort et Moment clé s'y centrent.</summary>
+        VisualElement sceneM;
         readonly Label[] noms3D = new Label[6];
         readonly (int i, float x, float y)[] posNoms = new (int, float, float)[6];
         /// <summary>Du plus bas à l'écran au plus haut.</summary>
@@ -100,7 +102,7 @@ namespace Kickdrive.Ecrans
             // ---------- scène et côté ----------
             var corps = El(racine, "ligne-haut", "md-corps");
             var gauche = El(corps, "col", "md-g");
-            var scene = El(gauche, "md-scene");
+            var scene = sceneM = El(gauche, "md-scene");
             lec.Vitesse = vitesse;
             var st = Stade3D.I;
             if (vue3D && st != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -269,7 +271,7 @@ namespace Kickdrive.Ecrans
             var C = Jeu.I.C;
             var s0 = d.G.S[0].Pl.Select(x => x.P.Nom).ToList(); var s1 = d.G.S[1].Pl.Select(x => x.P.Nom).ToList();
             lec.Placer(ev?.Pos ?? Lecture.Engagement(s0, s1));
-            ctl.style.flexWrap = Wrap.Wrap;
+            ctl.style.flexWrap = Wrap.Wrap; ctl.AddToClassList("md-ctl-direct"); // hauteur réservée pour deux rangées : la barre ne saute plus
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
             tmBtn.style.marginRight = 16; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");
@@ -606,6 +608,7 @@ namespace Kickdrive.Ecrans
         {
             var box = Fenetre.Ouvrir(null, "dx-fen");
             box.parent.AddToClassList("dx-voile");
+            DansLaScene(box);
             L(box, titre.ToUpperInvariant(), "b-surtitre", "dx-titre");
             L(box, question, "titre-2", "dx-q");
             var g = d.G; double el = d.ElanDirect?.V ?? 0;
@@ -613,6 +616,21 @@ namespace Kickdrive.Ecrans
             El(box, "ligne", "dx-choix");
             box.schedule.Execute(() => box.AddToClassList("on")).StartingIn(16);
             return box;
+        }
+
+        /// <summary>
+        /// 5e vérification : centrée sur tout l'écran, la fenêtre (980 px) débordait du cadre 3D d'environ 25 px sur la colonne de
+        /// droite. Le voile garde tout l'écran mais ses marges ramènent la fenêtre au centre du cadre du match, sans en dépasser.
+        /// </summary>
+        void DansLaScene(VisualElement box)
+        {
+            var voile = box.parent; var cq = Jeu.I.Calque;
+            if (voile == null || sceneM?.panel == null || cq == null) return;
+            Rect r = sceneM.worldBound, c = cq.worldBound;
+            if (r.width < 320 || r.height < 240 || c.width < 1) return;
+            voile.style.paddingLeft = Mathf.Max(0, r.xMin - c.xMin); voile.style.paddingRight = Mathf.Max(0, c.xMax - r.xMax);
+            voile.style.paddingTop = Mathf.Max(0, r.yMin - c.yMin); voile.style.paddingBottom = Mathf.Max(0, c.yMax - r.yMax);
+            box.style.maxWidth = r.width - 32; box.style.maxHeight = r.height - 16;
         }
 
         void Choix(VisualElement box, SerieDirecte d, string cle, string titre, string desc, string attendu)
@@ -799,7 +817,7 @@ namespace Kickdrive.Ecrans
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
-            L(en, T("u.md.note"), "tiny", "md-num");
+            L(en, T("u.md.note"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
             {
                 var sd = g.S[i];
@@ -813,7 +831,7 @@ namespace Kickdrive.Ecrans
                     else if (x.Entree != null) L(n, T("u.md.entre"), "tiny").style.marginLeft = 6;
                     if (g.Mvp == x) L(n, "MVP", "tag", "md-mvp").style.marginLeft = 6;
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
-                    var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "gras");
+                    var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
                     if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
                 }
             }

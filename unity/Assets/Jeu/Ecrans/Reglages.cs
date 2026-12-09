@@ -15,6 +15,8 @@ namespace Kickdrive.Ecrans
     public sealed class Reglages : Ecran
     {
         public static string Onglet = "sauvegarde";
+        /// <summary>Captures : partie de l'onglet à amener à l'écran (« interface » : la catégorie Interface, sous la ligne de flottaison).</summary>
+        public static string Viser;
         /// <summary>Choix de la colonne Sauvegarde (UI.svSel) et licence ouverte dans Crédits.</summary>
         static string svSel = "cur", licence;
         readonly Func<Ecran> retour;
@@ -214,6 +216,13 @@ namespace Kickdrive.Ecrans
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
             var ci = El(ec, "carte", "opt-c"); ci.style.marginTop = 14;
             Regie.Titre(ci, T("u.opt.interface").ToUpperInvariant());
+            if (Viser == "interface" && ec is ScrollView sv)
+            {
+                // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas
+                Viser = null;
+                void Aller(GeometryChangedEvent _) { ci.UnregisterCallback<GeometryChangedEvent>(Aller); sv.ScrollTo(ci); }
+                ci.RegisterCallback<GeometryChangedEvent>(Aller);
+            }
             Ligne(ci, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); }));
             Ligne(ci, T("u.opt.volui"), T("u.opt.volui.d"), g =>
             {

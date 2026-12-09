@@ -18,15 +18,19 @@
 /* lignes de détail des listes : un cran au-dessus de .tiny (lisibles en 1280×720, où l'interface est réduite d'un tiers) */
 .lc-row .tiny, .lc-mission .tiny, .lc-rapport .tiny, .lc-crea .tiny, .lc-jeune .tiny, .lc-kv .tiny { font-size: 13px; letter-spacing: 0.5px; }
 .lc-tete { margin-bottom: 14px; flex-wrap: wrap; }
-.lc-vues { flex-wrap: wrap; flex-shrink: 0; margin-top: 6px; }
-.lc-vues > .seg-b { flex-grow: 0; padding: 0 16px; }
+/* les vues d'un écran restent sur une ligne (5e vérification : Carrière, Histoire, Commercial sur deux lignes en 720p) ; c'est
+   le sélecteur entier qui passe sous le titre quand la place manque (.lc-tete en flex-wrap) */
+.lc-vues { flex-wrap: nowrap; flex-shrink: 0; margin-top: 6px; }
+.lc-vues > .seg-b { flex-grow: 0; padding: 0 14px; }
 .lc-duo { margin-bottom: 16px; }
 .lc-g { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
 .lc-d { width: 400px; flex-shrink: 0; }
 .lc-d > .carte { margin-bottom: 16px; }
 .lc-carte { margin-bottom: 16px; }
 .lc-duo > .lc-g > .carte { margin-bottom: 16px; }
-.lc-kpis { margin-top: 0; }
+.lc-kpis { margin-top: 0; flex-wrap: wrap; }
+/* une étiquette d'un seul mot (CONNAISSANCE, OBJECTIFS) ne se coupe pas : la tuile garde sa largeur, la rangée passe à la ligne */
+.lc-kpis > .kpi { min-width: 128px; margin-bottom: 8px; }
 .lc-accent { border-left-width: 3px; border-left-color: var(--club); }
 .lc-en { padding: 0 10px 4px 10px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
 .lc-row { padding: 7px 4px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
@@ -141,6 +145,8 @@
 .lc-cats > .seg-b { font-size: 14px; flex-grow: 1; }
 .lc-record { padding: 10px 6px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
 .lc-record.frais { border-left-width: 3px; border-left-color: var(--warn); }
+.lc-record-vc { align-items: flex-end; flex-shrink: 0; margin-left: 12px; }
+.lc-record-gp { margin-top: 2px; -unity-text-align: middle-right; }
 .lc-record-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--warn); margin-left: 12px; }
 .lc-promo { margin: 8px 0 10px 0; }
 .lc-hof { flex-wrap: wrap; }
@@ -162,3 +168,7 @@
 .texte-grand .lc-d { width: 360px; }
 .texte-grand .lc-leg { width: 320px; }
 .texte-grand .lc-piece { width: 250px; }
+
+/* Commercial : le montant et « par semaine » ne se coupent pas et ne collent pas au sous-titre (« opérateur télécompar semaine ») */
+.lc-sp-montant { align-items: flex-end; flex-shrink: 0; margin-left: 16px; min-width: 96px; }
+.lc-sp-montant > .tiny { white-space: nowrap; -unity-text-align: middle-right; }

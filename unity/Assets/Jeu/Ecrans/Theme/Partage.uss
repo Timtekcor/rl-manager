@@ -32,7 +32,7 @@
 .pc-tete-t { margin-left: 32px; flex-shrink: 1; }
 .pc-sur { font-size: 22px; letter-spacing: 5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pc-club { font-size: 64px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 4px 0; white-space: nowrap; }
-.pc-sous { font-size: 26px; color: var(--mute); }
+.pc-sous { font-size: 26px; color: var(--mute); white-space: normal; }
 .pc-note { align-items: center; justify-content: center; }
 .pc-note-a { width: 148px; height: 148px; border-radius: 74px; border-width: 8px; align-items: center; justify-content: center; background-color: rgba(8, 11, 17, 0.6); margin-bottom: 10px; }
 .pc-note-n { align-items: flex-end; }
@@ -73,3 +73,7 @@
 .pc-pied { align-items: center; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.12); padding-top: 8px; }
 .pc-marque { font-size: 24px; letter-spacing: 5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pc-slogan { font-size: 22px; color: var(--mute); }
+
+/* 5e vérification : « NOTE DU MANAGER » coupée sous l'anneau, « manager Autopilo… » coupé dans l'en-tête */
+.pc-note > .pc-etiq { white-space: normal; -unity-text-align: middle-center; letter-spacing: 2px; font-size: 20px; max-width: 220px; }
+.pc-tete-t { min-width: 0; }

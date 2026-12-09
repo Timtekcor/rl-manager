@@ -133,9 +133,11 @@ namespace Kickdrive.Coeur.Carriere
 
         public RecordDefi De(string cle) => Par.Ou(cle);
 
-        /// <summary>Propose un résultat ; vrai s'il bat le record (médaille plus haute, ou même médaille et meilleur score).</summary>
+        /// <summary>Propose un résultat ; vrai s'il bat le record (médaille plus haute, ou même médaille et meilleur score). Un défi
+        /// perdu (aucune médaille) n'est jamais un record, même le premier essai (5e vérification : « Nouveau record » sur une défaite).</summary>
         public bool Proposer(string cle, int medaille, double score, bool moinsMieux, string code)
         {
+            if (medaille <= 0) return false;
             var r = Par.Ou(cle);
             bool mieux = r == null || medaille > r.Medaille || (medaille == r.Medaille && (moinsMieux ? score < r.Score : score > r.Score));
             if (mieux) Par[cle] = new RecordDefi { Medaille = medaille, Score = score, Code = code };

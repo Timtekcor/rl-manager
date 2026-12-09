@@ -21,6 +21,8 @@ namespace Kickdrive.Spectacle
     /// Lisibilité (4e vérification : « bruit de points ») : silhouettes à taille humaine un peu exagérée (1 × 2 m), contour sombre
     /// qui les détache des gradins, gestes amples (rebond, bras qui battent), et spectateurs dessinés du fond vers la caméra de
     /// diffusion (ordre fixé une fois, sans tri par image) pour que les bords adoucis ne se mélangent pas dans le désordre.
+    /// 5e vérification (« encore du bruit de points ») : supporters groupés en blocs par camp, maillots surtout aux couleurs des
+    /// clubs et neutres sombres (presque plus de blanc pur ni de teintes vives au hasard), visages moins clairs.
     /// </summary>
     public sealed partial class Stade3D
     {
@@ -108,7 +110,11 @@ namespace Kickdrive.Spectacle
                 {
                     if (h.Val() >= prob) continue;
                     float x = siege[s].x / 70f;
-                    float pb = Mathf.Clamp01(.42f - x * .3f), po = Mathf.Clamp01(.42f + x * .3f), r = h.Val();
+                    // 5e vérification (« bruit de points ») : les camps forment des blocs de supporters (bruit lent sur ~20 m, comme
+                    // des tribunes de virage), au lieu d'un tirage par place qui mélangeait toutes les couleurs place à place
+                    var sp = siege[s];
+                    float bloc = Mathf.Clamp01((Mathf.PerlinNoise(sp.x * .05f + 3.1f, (sp.z + sp.y * .6f) * .05f + 7.7f) - .5f) * 2.4f + .5f);
+                    float pb = Mathf.Clamp01(.42f - x * .3f), po = Mathf.Clamp01(.42f + x * .3f), r = Mathf.Lerp(h.Val(), bloc, .7f);
                     byte c = r < pb ? (byte)0 : r < pb + po ? (byte)1 : (byte)2;
                     var col = c == 0 ? Maillot(h, clubA, EQ[0]) : c == 1 ? Maillot(h, clubB, EQ[1]) : Maillot(h, Color.Lerp(clubA, clubB, h.Val()) * .6f, new Color(.5f, .5f, .55f));
                     idx[n] = s; camp[n] = c; allure[n] = (byte)(h.Val() < .5f ? 0 : 1); phase[n] = h.Val() * 6.283f; hasard[n] = h.Val();
@@ -254,7 +260,8 @@ namespace Kickdrive.Spectacle
                             if (bord <= 0) continue;
                             Color c = new Color(1, 1, 1);
                             if (jambes > corps) c = new Color(.3f, .3f, .34f);
-                            if (tete > 0) c = Color.Lerp(c, new Color(.95f, .84f, .74f), tete);
+                            // visage moins clair que le maillot : de loin, des têtes très claires faisaient un semis de points
+                            if (tete > 0) c = Color.Lerp(c, new Color(.74f, .62f, .52f), tete);
                             if (cheveux > 0) c = Color.Lerp(c, al == 0 ? new Color(.2f, .15f, .12f) : new Color(.28f, .2f, .14f), cheveux);
                             // ombre douce en bas du maillot, lumière en haut : un peu de volume
                             c *= Mathf.Lerp(.78f, 1.05f, Mathf.Clamp01((fy - ty0) / (ty1 - ty0 + 1)));

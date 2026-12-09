@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "hist");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -54,13 +54,14 @@ namespace Kickdrive.Ecrans
             L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
             // derniers records tombés
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
-            var rc = C.RecordsRecents(8);
+            var rc = C.RecordsRecents(6);
             if (rc.Count == 0) L(d, T("u.hi.recents.vide"), "petit", "mute");
             foreach (var r in rc)
             {
                 var l = El(d, "col", "lc-row");
                 L(l, Carriere.NomRecord(r.Cle), "gras", "petit", "lc-wrap");
-                L(l, T("u.hi.battu", ("j", r.Nom), ("v", Carriere.ValeurRecord(r)), ("s", r.S)), "tiny");
+                string gp = Carriere.MancheRecord(r);
+                L(l, T("u.hi.battu", ("j", r.Nom), ("v", Carriere.ValeurRecord(r) + (gp != "" ? " (" + gp + ")" : "")), ("s", r.S)), "tiny", "lc-wrap");
             }
         }
 
@@ -73,7 +74,10 @@ namespace Kickdrive.Ecrans
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
             L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
             if (r.PrecNom != null) L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
-            var v = L(l, Carriere.ValeurRecord(r), "lc-record-v");
+            var vc = El(l, "col", "lc-record-vc");
+            L(vc, Carriere.ValeurRecord(r), "lc-record-v");
+            string gp = Carriere.MancheRecord(r);
+            if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");
             if (r.S == C.S.Season) { l.AddToClassList("frais"); L(l, T("u.hi.saison"), "tag", "on").style.marginLeft = 10; }
             if (r.Battu > 0) L(l, T("u.hi.battu.n", ("n", r.Battu)), "tiny").style.marginLeft = 10;
         }
@@ -96,7 +100,7 @@ namespace Kickdrive.Ecrans
                 var gr = El(ec, "ligne-haut", "lc-hof");
                 foreach (var l in g) CarteLegende(gr, C, l);
             }
-            var rt = C.Retraites().Where(x => !x.Hof).Take(12).ToList();
+            var rt = C.Retraites().Where(x => !x.Hof).Take(8).ToList();
             var hm = LotC.Carte(ec, T("u.hi.hommages"));
             if (rt.Count == 0) L(hm, T("u.hi.hommages.vide"), "petit", "mute");
             foreach (var l in rt) Hommage(hm, C, l);
@@ -120,7 +124,7 @@ namespace Kickdrive.Ecrans
                 r.Add(new Barre(v / m * 100, Dessin.Club));
                 L(r, LotC.Dec(v), "tiny").style.width = 34; r[2].style.marginLeft = 6;
             }
-            L(c, T("u.hi.palmares", ("s", l.Saisons), ("t", l.Titres), ("m", l.Majors), ("w", l.Mondiaux), ("g", l.G)), "petit").style.marginTop = 6;
+            L(c, T("u.hi.palmares", ("s", l.Saisons), ("m", l.Majors), ("w", l.Mondiaux), ("g", l.G), ("gp", l.Gp)), "petit").style.marginTop = 6;
             if (l.Citation != null) L(c, Carriere.CitationTexte(l), "lc-citation");
             if (l.Numero > 0 && l.NomClubLegende != null) L(c, T("leg.maillot", ("n", l.Numero)) + " · " + l.NomClubLegende, "tag", "on").style.alignSelf = Align.FlexStart;
             if (l.StaffRole != null) L(c, T("leg.devenu", ("t", T("leg.role." + l.StaffRole))), "tiny", "good").style.marginTop = 4;
@@ -338,10 +342,11 @@ namespace Kickdrive.Ecrans
             L(eq, (l.NomClubPrincipal ?? l.NomClub ?? "") + " · " + Regie.Role(l.Role) + " · " + LotC.Pays(l.Nat), "petit").style.marginLeft = 8;
             var st = El(carte, "ligne", "cer-stats");
             Stat(st, Math.Round(l.Note).ToString(), T("u.hi.cer.note"));
-            Stat(st, l.Titres.ToString(), T("u.mg.k.titres"));
-            Stat(st, l.Majors + " · " + l.Mondiaux, T("u.mg.k.majors"));
+            // mêmes définitions que les records (GDD § 21) : les titres d'un joueur sont ses Majors et Mondiaux (les Opens régionaux,
+            // jusqu'à 8 par saison, faisaient « 14 titres » à côté de « 2 · 1 ») ; les buts se lisent par manche, comme à la cérémonie
+            Stat(st, l.Majors + " · " + l.Mondiaux, T("u.hi.cer.titresm"));
             Stat(st, l.Saisons.ToString(), T("u.mg.k.saisons"));
-            Stat(st, l.G.ToString(), T("u.cer.buts"));
+            Stat(st, Ceremonie.ParManche(l.G, l.Gp), T("u.hi.cer.butsm"));
             if (l.Citation != null) L(carte, Carriere.CitationTexte(l), "cer-sous", "lc-citation-g");
             if (l.ClubLegende == C.S.User) L(carte, T("u.cer.votreclub"), "tag", "on", "cer-mien");
             Animer(carte);

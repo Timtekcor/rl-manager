@@ -332,7 +332,7 @@ namespace Kickdrive.Ecrans
         static void Saison(VisualElement corps, Joueur sel)
         {
             var g = El(corps, "gx-stats");
-            foreach (var (n, v) in new[] { (T("sai.manches"), sel.Ss.Gp), (T("gar.buts"), sel.Ss.G), (T("gar.passes"), sel.Ss.As), (T("gar.arrets"), sel.Ss.Sv), ("MVP", sel.Ss.Mvp), (T("gar.titres"), sel.Car.T) })
+            foreach (var (n, v) in new[] { (T("sai.manches"), sel.Ss.Gp), (T("gar.buts"), sel.Ss.G), (T("gar.passes"), sel.Ss.As), (T("gar.arrets"), sel.Ss.Sv), ("MVP", sel.Ss.Mvp), (T("u.gar.trophees"), sel.Car.T) })
             {
                 var e = El(g, "gx-stat"); L(e, v.ToString(), "gx-v"); L(e, n, "tiny");
             }

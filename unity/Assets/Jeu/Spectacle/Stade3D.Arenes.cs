@@ -49,6 +49,7 @@ namespace Kickdrive.Spectacle
             public Foule Public;
             // écran du score
             public Material Ecran; public Texture2D EcranTex; public Color32[] EcranPx; public float EcranForce = 1.6f;
+            public readonly List<Renderer> Ecrans = new List<Renderer>();
             // couleur d'habillage de l'arène (filets de l'écran du score ; la même que l'habillage TV, Diffusion.uss .tv-a-*)
             public Color32 Accent = new Color32(200, 205, 220, 255);
             // mur LED (studio) ou ruban LED entre les anneaux (finale)
@@ -123,7 +124,7 @@ namespace Kickdrive.Spectacle
             var rot = Quaternion.Euler(0, yaw, 0);
             Vector3 dx = rot * Vector3.right * (l / 2), dy = Vector3.up * (h / 2), av = rot * Vector3.back;
             q.Quad(pos - dx - dy, pos + dx - dy, pos + dx + dy, pos - dx + dy, av, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1));
-            Piece("Écran", p, q, d.Ecran);
+            d.Ecrans.Add(Piece("Écran", p, q, d.Ecran).GetComponent<Renderer>());
             cadre.Boite(pos - av * .5f, new Vector3(l + 1.6f, h + 1.6f, .8f), rot);
             if (premier) PeindreEcran(d, 0, 0, false, -1);
         }
@@ -201,8 +202,9 @@ namespace Kickdrive.Spectacle
             // deux écrans du score sur le mur LED, de part et d'autre du centre (le centre du haut de l'image est au score du bandeau TV)
             foreach (float sg in new[] { -1f, 1f })
             {
-                float ae = sg * 18.3f * Mathf.Deg2Rad;
-                TableauEcran(d, T, new Vector3(Mathf.Sin(ae) * (rayon - 1.8f), 20.5f, cz + Mathf.Cos(ae) * (rayon - 1.8f)), sg * 18.3f, 28, 14, cadre);
+                // 21° (au lieu de 18,3°) : hors de la zone du score TV dans la caméra de diffusion centrée (5e vérification)
+                float ae = sg * 21f * Mathf.Deg2Rad;
+                TableauEcran(d, T, new Vector3(Mathf.Sin(ae) * (rayon - 1.8f), 20.5f, cz + Mathf.Cos(ae) * (rayon - 1.8f)), sg * 21f, 28, 14, cadre);
             }
 
             // ponts lumineux au-dessus du terrain, lyres accrochées dessous
@@ -413,7 +415,9 @@ namespace Kickdrive.Spectacle
             // deux écrans géants dans l'anneau du haut, face à la caméra de diffusion, de part et d'autre du score du bandeau TV
             var cadre = new Lot();
             d.EcranForce = 1.7f;
-            foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 44, 23.4f, B + 14.4f), 0, 36, 15.6f, cadre);
+            // écartés et un peu moins larges (bord intérieur à 37 m du centre au lieu de 26) : hors de la zone du score quand la
+            // caméra de diffusion est centrée ; quand elle suit le jeu d'un côté, l'écran qui passe sous le score s'éteint (MasquerEcrans)
+            foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 52, 23.4f, B + 14.4f), 0, 30, 14f, cadre);
             Piece("Cadre", T, cadre, Mat(new Color(.03f, .03f, .04f), .5f, .4f));
 
             d.LyreRepos = new Color(.6f, .75f, 1f, .04f);
@@ -442,20 +446,14 @@ namespace Kickdrive.Spectacle
 
         /* ---------- éléments communs ---------- */
 
-        /// <summary>Lyres : faisceaux en cône (sommet opaque, bout transparent) qui balaient la salle ; une seule matière par arène.</summary>
+        /// <summary>
+        /// Lyres : faisceaux volumétriques doux (plans croisés en dégradé, MaillageFaisceau) qui balaient la salle ; une seule matière
+        /// par arène. 5e vérification : l'ancien cône à 12 faces se lisait en triangles plats aux arêtes franches.
+        /// </summary>
         void Lyres(Decor d, Transform T, Vector3[] pos, float longueur, float rayon)
         {
-            var cone = new Lot();
-            const int S = 12;
-            for (int i = 0; i < S; i++)
-            {
-                float a0 = i * Mathf.PI * 2 / S, a1 = (i + 1) * Mathf.PI * 2 / S;
-                var b0 = new Vector3(Mathf.Cos(a0) * rayon, Mathf.Sin(a0) * rayon, longueur); var b1 = new Vector3(Mathf.Cos(a1) * rayon, Mathf.Sin(a1) * rayon, longueur);
-                var o0 = new Vector3(Mathf.Cos(a0) * .25f, Mathf.Sin(a0) * .25f, 0); var o1 = new Vector3(Mathf.Cos(a1) * .25f, Mathf.Sin(a1) * .25f, 0);
-                cone.QuadCouleurs(o0, o1, b1, b0, new Vector3(Mathf.Cos((a0 + a1) / 2), Mathf.Sin((a0 + a1) / 2), 0), new Color(1, 1, 1, 1), new Color(1, 1, 1, 1), new Color(1, 1, 1, 0), new Color(1, 1, 1, 0));
-            }
-            var mesh = cone.Maillage("Faisceau");
-            d.LyreMat = Lum(Additif, d.LyreRepos);
+            var mesh = MaillageFaisceau(longueur, .5f, rayon * 1.5f);
+            d.LyreMat = Lum(Additif, d.LyreRepos); d.LyreMat.SetTexture(ID_MAP, TextureFaisceau());
             d.Lyres = new Transform[pos.Length]; d.LyresBase = new Vector2[pos.Length];
             var corps = new Lot();
             for (int i = 0; i < pos.Length; i++)
@@ -636,6 +634,7 @@ namespace Kickdrive.Spectacle
             if (!decors.TryGetValue(cle ?? "", out var d)) d = decors[Arenes.Studio];
             foreach (var x in decors.Values) if (x != d) x.Racine.SetActive(false);
             decor = d; d.Racine.SetActive(true);
+            foreach (var r in d.Ecrans) r.enabled = true;
             scoreA = scoreB = 0; scoreVu = -1; butEquipe = -1; areneButT = -99; jetsFin = -1; momentT = -99;
             d.Jets.Clear(true);
             AppliquerRendu(d);
@@ -705,6 +704,51 @@ namespace Kickdrive.Spectacle
             if (decor.Lyres != null) foreach (var t in decor.Lyres) t.gameObject.SetActive(!bas);
             if (decor.Eclairs != null) foreach (var l in decor.Eclairs) { l.intensity = 0; l.enabled = false; }   // rallumés par MajArene selon la qualité
             decor.Public.Densite(Qualite.Niveau);
+        }
+
+        /* ---------- écran géant et bandeau du score TV ---------- */
+
+        /// <summary>
+        /// Zone du bandeau du score TV dans l'image (0 à 1, origine en haut à gauche ; vide = pas de bandeau), donnée par l'habillage
+        /// TV (Ecrans/DiffusionTV.cs) quand sa mise en page change.
+        /// </summary>
+        public Rect ZoneScore;
+
+        /// <summary>
+        /// 5e vérification : l'écran géant passait encore derrière le score TV (caméra de diffusion en studio et en finale, ralenti en
+        /// caméra latérale). À chaque image, après toutes les caméras, un écran dont l'image touche la zone du bandeau est éteint (son
+        /// cadre sombre reste) ; rallumé quand il en sort avec une marge, pour ne pas clignoter au bord. Aucune allocation.
+        /// </summary>
+        void MasquerEcrans()
+        {
+            var d = decor; if (d == null || cam == null) return;
+            bool zone = ZoneScore.width > 0 && ZoneScore.height > 0;
+            for (int k = 0; k < d.Ecrans.Count; k++)
+            {
+                var r = d.Ecrans[k];
+                bool cache = zone && DansLaZone(r.bounds, r.enabled ? .01f : .03f);
+                if (r.enabled == cache) r.enabled = !cache;
+            }
+        }
+
+        /// <summary>Le rectangle de l'image d'une boîte (ses 8 coins devant la caméra) touche-t-il la zone du score, agrandie de la marge ?</summary>
+        bool DansLaZone(Bounds b, float marge)
+        {
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            bool devant = false;
+            var c = b.center; var e = b.extents;
+            for (int i = 0; i < 8; i++)
+            {
+                var p = new Vector3(c.x + ((i & 1) == 0 ? -e.x : e.x), c.y + ((i & 2) == 0 ? -e.y : e.y), c.z + ((i & 4) == 0 ? -e.z : e.z));
+                var v = cam.WorldToViewportPoint(p);
+                if (v.z <= 0) continue;
+                devant = true;
+                float y = 1 - v.y;
+                if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+            if (!devant) return false;
+            var z = ZoneScore;
+            return x1 > z.xMin - marge && x0 < z.xMax + marge && y1 > z.yMin - marge && y0 < z.yMax + marge;
         }
 
         /* ---------- événements du match ---------- */
@@ -1079,15 +1123,19 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>Couleur de maillot : celle d'un des deux clubs, celle de son côté (bleu ou orange), ou une couleur neutre.</summary>
+        /// <summary>
+        /// Maillot d'un spectateur : 45 % couleur du club (nuancée), 17 % couleur du côté, le reste en neutres sombres, gris moyens
+        /// et quelques teintes sourdes. Peu de blanc et pas de couleurs vives au hasard : la foule se lit par masses de couleur.
+        /// </summary>
         static Color Maillot(Hasard01 h, Color club, Color cote)
         {
             float r = h.Val();
-            if (r < .3f) return Color.Lerp(club, Color.white, h.Val() * .25f) * (.8f + h.Val() * .2f);
-            if (r < .5f) return Color.Lerp(cote, Color.white, h.Val() * .3f) * (.75f + h.Val() * .25f);
+            if (r < .45f) return Color.Lerp(club, Color.white, h.Val() * .15f) * (.72f + h.Val() * .23f);
+            if (r < .62f) return Color.Lerp(cote, Color.white, h.Val() * .15f) * (.66f + h.Val() * .22f);
             float g = h.Val();
-            return g < .3f ? Color.HSVToRGB(.6f + h.Val() * .1f, .1f, .1f + h.Val() * .2f)
-                : g < .55f ? Color.HSVToRGB(0, 0, .75f + h.Val() * .2f)
-                : Color.HSVToRGB(h.Val(), .35f + h.Val() * .3f, .35f + h.Val() * .4f);
+            return g < .55f ? Color.HSVToRGB(.6f + h.Val() * .1f, .15f, .12f + h.Val() * .18f)
+                : g < .78f ? Color.HSVToRGB(0, 0, .42f + h.Val() * .2f)
+                : Color.HSVToRGB(h.Val(), .25f + h.Val() * .2f, .3f + h.Val() * .25f);
         }
 
         /// <summary>Petit générateur pseudo-aléatoire déterministe (0 à 1) pour le décor et le public : jamais de hasard global.</summary>

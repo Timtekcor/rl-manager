@@ -26,7 +26,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U(); var e = C.Academie();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "acad");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -110,7 +110,8 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny"); l.style.width = w; l.style.flexShrink = 0; }
+        /// <summary>En-tête de colonne : largeur fixe, une marge à droite (deux en-têtes ne se collent jamais : « CONNAISSANCEPOTENTIEL »).</summary>
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -210,7 +211,7 @@ namespace Kickdrive.Ecrans
 
             // rapports des recruteurs
             var rp = LotC.Carte(haut, T("u.ac.rapports"), null, "lc-d");
-            var rapports = C.Rapports().Take(8).ToList();
+            var rapports = C.Rapports().Take(5).ToList();
             if (rapports.Count == 0) LotC.Vide(rp, "msg", T("u.ac.rapports.vide"), T("u.ac.rapports.vide.d"));
             foreach (var r in rapports)
             {
@@ -231,8 +232,8 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
-            Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 90); Col(en, T("gar.potentiel"), 90); Col(en, "", 76);
-            var lad = C.ClassementAmateurEnLigne(RegClassement).Take(15).ToList();
+            Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
+            var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
             foreach (var x in lad)
@@ -244,8 +245,8 @@ namespace Kickdrive.Ecrans
                 L(nm, x.Nom, "gras"); L(nm, T("fen.ans", ("n", x.Age)) + " · " + Regie.Role(x.Role) + " · " + x.Reg + (x.Club != null ? " · " + (C.Team(x.Club)?.Name ?? "") : ""), "tiny");
                 var rg = El(l, "ligne"); rg.style.width = 90; L(rg, T("p18.rang." + Carriere.RangDe(x.Cote)), "tag", "lc-rang-" + Carriere.RangDe(x.Cote));
                 L(l, x.Cote.ToString(), "petit").style.width = 54;
-                var kn = El(l, "ligne"); kn.style.width = 90; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 10;
-                var pt = El(l, "ligne"); pt.style.width = 90;
+                var kn = El(l, "ligne"); kn.style.width = 118; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 18;
+                var pt = El(l, "ligne"); pt.style.width = 104;
                 if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "?", "mute");
                 var ac = El(l, "ligne"); ac.style.width = 76; ac.style.justifyContent = Justify.FlexEnd;
                 B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");

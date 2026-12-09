@@ -12,6 +12,63 @@ namespace Kickdrive.Ecrans
     /// dessiné, ou initiales sur la couleur de son club) ; un club a son écusson (sigle sur ses deux couleurs) ; sans club connu, des
     /// initiales sur fond neutre. Toujours dessinés par le jeu (docs/JURIDIQUE.md) : jamais de logo ni de photo réels.
     /// </summary>
+    /// <summary>
+    /// Portrait dessiné quand il n'y a pas de photo libre (5e vérification : les avatars dessinés « emoji » de l'Académie et du Hall
+    /// of Fame juraient à côté des photos) : un portrait de profil de diffusion, sans traits du visage, comme une photo d'équipe pas
+    /// encore prise : fond aux couleurs du club, maillot du club avec col, cou et tête au teint tiré de l'id, cheveux (coupe tirée de
+    /// l'id). Procédural, stable d'une partie à l'autre, jamais de visage caricatural.
+    /// </summary>
+    public sealed class PortraitDessine : VisualElement
+    {
+        static readonly Color[] PEAU = { Hex("#f1cfb4"), Hex("#e2b493"), Hex("#c99673"), Hex("#a9764f"), Hex("#7f5235"), Hex("#583824") };
+        static readonly Color[] CHEVEUX = { Hex("#16161a"), Hex("#2b1d15"), Hex("#4d3020"), Hex("#7a5130"), Hex("#b8915c"), Hex("#d9d3c4") };
+        readonly Color fond, maillot, col, peau, cheveux;
+        readonly int coupe; readonly float tete, epaules;
+
+        static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
+
+        public PortraitDessine(string id, Color c0, Color c1)
+        {
+            pickingMode = PickingMode.Ignore;
+            uint x = Visages.Hsh("pd" + (id ?? "")); if (x == 0) x = 7;
+            uint Tirer(uint n) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x % n; }
+            peau = PEAU[Tirer((uint)PEAU.Length)]; cheveux = CHEVEUX[Tirer((uint)CHEVEUX.Length)];
+            coupe = (int)Tirer(4); tete = 15 + Tirer(4); epaules = 34 + Tirer(6);
+            fond = Color.Lerp(c1, Dessin.Fond0, .62f); maillot = c0; col = Color.Lerp(c1, Color.white, .25f);
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext m)
+        {
+            var r = contentRect; float k = Mathf.Min(r.width, r.height) / 100f; if (k <= 0) return;
+            var o = new Vector2(r.x + (r.width - 100 * k) / 2, r.y + (r.height - 100 * k) / 2);
+            Vector2 P(float a, float b) => o + new Vector2(a, b) * k;
+            var p = m.painter2D;
+            p.fillColor = fond; p.BeginPath(); p.MoveTo(P(0, 0)); p.LineTo(P(100, 0)); p.LineTo(P(100, 100)); p.LineTo(P(0, 100)); p.ClosePath(); p.Fill();
+            // halo derrière la tête (lumière de studio)
+            p.fillColor = new Color(1, 1, 1, .06f); p.BeginPath(); p.Arc(P(50, 46), 34 * k, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            // cou
+            var cou = Color.Lerp(peau, Color.black, .18f);
+            p.fillColor = cou; p.BeginPath(); p.MoveTo(P(43, 52)); p.LineTo(P(57, 52)); p.LineTo(P(58, 74)); p.LineTo(P(42, 74)); p.ClosePath(); p.Fill();
+            // maillot et col
+            float e = epaules;
+            p.fillColor = maillot; p.BeginPath(); p.MoveTo(P(50 - e - 8, 104)); p.BezierCurveTo(P(50 - e - 6, 80), P(50 - e + 6, 70), P(50, 70)); p.BezierCurveTo(P(50 + e - 6, 70), P(50 + e + 6, 80), P(50 + e + 8, 104)); p.ClosePath(); p.Fill();
+            p.strokeColor = col; p.lineWidth = 3.2f * k; p.BeginPath(); p.MoveTo(P(41, 70.5f)); p.LineTo(P(50, 81)); p.LineTo(P(59, 70.5f)); p.Stroke();
+            p.fillColor = new Color(0, 0, 0, .18f); p.BeginPath(); p.MoveTo(P(50 - e - 8, 104)); p.BezierCurveTo(P(50 - e - 6, 86), P(50 - e, 80), P(50 - e + 8, 79)); p.LineTo(P(50 - e + 10, 104)); p.ClosePath(); p.Fill();
+            // tête (ovale : deux arcs) et cheveux
+            float t = tete;
+            p.fillColor = peau; p.BeginPath(); p.Arc(P(50, 40), t * k, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.BeginPath(); p.Arc(P(50, 46), (t - 2) * k, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.fillColor = new Color(0, 0, 0, .10f); p.BeginPath(); p.Arc(P(50, 46), (t - 2) * k, Angle.Degrees(20), Angle.Degrees(160)); p.Fill();
+            p.fillColor = cheveux;
+            if (coupe == 0) { p.BeginPath(); p.Arc(P(50, 39), (t + 1) * k, Angle.Degrees(180), Angle.Degrees(360)); p.ClosePath(); p.Fill(); }
+            else if (coupe == 1) { p.BeginPath(); p.Arc(P(50, 40), (t + 1.5f) * k, Angle.Degrees(160), Angle.Degrees(380)); p.ClosePath(); p.Fill(); }
+            else if (coupe == 2) { p.BeginPath(); p.Arc(P(50, 37), (t - 1) * k, Angle.Degrees(190), Angle.Degrees(350)); p.ClosePath(); p.Fill(); }
+            else { p.BeginPath(); p.Arc(P(50, 38), (t + 2) * k, Angle.Degrees(150), Angle.Degrees(390)); p.LineTo(P(50 + t + 1, 58)); p.LineTo(P(50 - t - 1, 58)); p.ClosePath(); p.Fill();
+                   p.fillColor = peau; p.BeginPath(); p.Arc(P(50, 46), (t - 4) * k, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
+        }
+    }
+
     public static class Medaillon
     {
         /// <summary>Tailles communes : ligne dense (XS), ligne de liste (S), liste aérée (M), en-tête d'aperçu (L), fiche (XL).</summary>

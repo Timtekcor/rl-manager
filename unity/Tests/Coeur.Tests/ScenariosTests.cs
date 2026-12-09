@@ -241,6 +241,8 @@ namespace Kickdrive.Coeur.Tests
         public void RecordsLocaux()
         {
             var R = new RecordsDefis();
+            Assert.That(R.Proposer("premier", 0, 40, false, "KD-0"), Is.False, "un défi perdu n'est pas un record, même au premier essai");
+            Assert.That(R.De("premier"), Is.Null);
             Assert.That(R.Proposer("premier", 1, 40, false, "KD-A"), Is.True);
             Assert.That(R.Proposer("premier", 1, 30, false, "KD-B"), Is.False);
             Assert.That(R.Proposer("premier", 1, 50, false, "KD-C"), Is.True);
