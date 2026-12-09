@@ -3872,5 +3872,9 @@
   "u.cx.moinsfort": "moins fort que vous",
   "u.cx.egal": "de votre niveau",
   "u.cx.inconnu": "niveau inconnu",
-  "u.cx.rivaux.d": "Les clubs qui vous entourent au classement. Niveau estimé par vos recruteurs : suivez leurs joueurs pour l’affiner."
+  "u.cx.rivaux.d": "Les clubs qui vous entourent au classement. Niveau estimé par vos recruteurs : suivez leurs joueurs pour l’affiner.",
+  "u.msg.concerne": "Concerne",
+  "u.msg.club": "Club · {r}",
+  "u.msg.fiche": "Fiche de {j}",
+  "u.msg.suivi": "{j} est suivi par vos recruteurs."
 }

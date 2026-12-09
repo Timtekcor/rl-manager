@@ -1637,3 +1637,15 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .cx-riv-nv { align-items: center; min-width: 110px; }
 .panneau-etroit .cx-jalon-n { font-size: 11px; }
 .panneau-etroit .cx-jalon-s { display: none; }
+/* Messages, panneau de lecture (passe AAA 2) : ajusté au contenu (plus de grand vide), en-tête riche, cités cliquables */
+.ms-lect { height: auto; max-height: 100%; align-self: flex-start; padding: 28px 32px 22px 32px; }
+.ms-lect.vide { height: 100%; align-self: stretch; }
+.ms-tete { align-items: center; }
+.ms-tete-n { margin-left: 18px; }
+.ms-exp { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ms-titre { margin-top: 22px; font-size: 28px; white-space: normal; }
+.ms-cites { flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.ms-cite { flex-direction: row; align-items: center; padding: 6px 12px 6px 6px; margin: 0 8px 8px 0; border-radius: 22px; background-color: rgba(8, 11, 17, 0.5); border-width: 1px; border-color: var(--line); transition-property: border-color, translate; transition-duration: 150ms; }
+.ms-cite:hover, .ms-cite:focus { border-color: var(--club); translate: 0 -1px; }
+.ms-corps { margin-top: 14px; font-size: 18px; max-width: 900px; }
+.ms-act { margin-top: 22px; flex-wrap: wrap; }

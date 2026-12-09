@@ -3872,5 +3872,9 @@
   "u.cx.moinsfort": "weaker than you",
   "u.cx.egal": "on your level",
   "u.cx.inconnu": "level unknown",
-  "u.cx.rivaux.d": "The clubs around you in the standings. Level estimated by your scouts: follow their players to sharpen it."
+  "u.cx.rivaux.d": "The clubs around you in the standings. Level estimated by your scouts: follow their players to sharpen it.",
+  "u.msg.concerne": "About",
+  "u.msg.club": "Club · {r}",
+  "u.msg.fiche": "{j}’s profile",
+  "u.msg.suivi": "Your scouts are now following {j}."
 }
