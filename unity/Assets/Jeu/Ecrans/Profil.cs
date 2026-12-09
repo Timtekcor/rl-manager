@@ -150,7 +150,12 @@ namespace Kickdrive.Ecrans
             Composants.Section(sv, T("u.pf.ecu")).AddToClassList("pf-l");
             if (u == null) { L(sv, T("u.pf.ecu.sans"), "t-legende", "t-retour"); return; }
             var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t && S.Teams.Contient(t.V) ? t.V : "";
-            var fict = S.Teams.Cles.Select(k => S.Teams.Ou(k)).Where(x => x.Id != u.Id && x.Region == u.Region).OrderByDescending(x => x.Rep).Take(8).ToList();
+            // jury 7 (n° 104 et 105) : un club au même sigle que le vôtre (« EMB » d'Ember Team) faisait un second écusson « EMB » :
+            // écarté ; et 9 clubs plus l'écusson d'origine remplissent deux rangées de 5 (plus de case vide)
+            var fict = S.Teams.Cles.Select(k => S.Teams.Ou(k))
+                .Where(x => x.Id != u.Id && x.Region == u.Region && !string.Equals(x.Short, u.Short, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => x.Rep).Take(9).ToList();
+            if (cur != "" && !fict.Any(x => x.Id == cur) && S.Teams.Ou(cur) is Equipe choisi) { if (fict.Count >= 9) fict.RemoveAt(fict.Count - 1); fict.Add(choisi); }
             var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             void Bouton(string id, Equipe e, string nom)
             {

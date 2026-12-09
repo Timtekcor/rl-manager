@@ -142,3 +142,6 @@
 .entete > .col > .ent-info { flex-direction: row; overflow: hidden; }
 .entete > .col > .ent-info > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
 .entete > .col > .ent-info > .ent-phase { flex-shrink: 2; }
+
+/* ---------- fenêtres et tiroirs (jury 7, n° 106 et §5) : voile plus dense, l'écran du dessous ne se lit plus ---------- */
+.fen-voile { background-color: rgba(4, 6, 10, 0.84); }
