@@ -83,7 +83,7 @@ namespace Kickdrive.Ecrans
             if (PackDemo != null && C.S.Pack == null && !Jeu.I.CarriereEnCours) Jeu.I.MondeAvecPack(PackDemo);
             var racine = El("plein");
             var fond = new FondArene(); racine.Add(fond);
-            var geant = L(racine, T("u.crea.titre"), "acc-geant"); geant.pickingMode = PickingMode.Ignore;
+            // passe interface 6 (jury : le filigrane « CARRIÈRE » passait sous le bord de la fenêtre) : plus de mot géant
             var crea = El(racine, "crea");
             var box = El(crea, "verre", "crea-box");
 
@@ -99,7 +99,11 @@ namespace Kickdrive.Ecrans
                 int k = i + 1; VisualElement e;
                 if (k < Etape && !signe) e = B(et, "", () => Aller(k), "et"); else e = El(et, "et");
                 e.AddToClassList(k < Etape ? "fait" : k == Etape ? "on" : "a-venir");
-                L(e, k.ToString(), "et-n"); L(e, noms[i], "et-l");
+                // étape faite : coche ; chaque étape dit son état sous son nom (fait, en cours, à venir)
+                L(e, k < Etape ? "✓" : k.ToString(), "et-n");
+                var tx = El(e, "col", "ea-crea-et-t"); tx.style.flexShrink = 1; tx.style.minWidth = 0;
+                Composants.Ellipse(L(tx, noms[i], "et-l"));
+                L(tx, T(k < Etape ? "u.ea.crea.fait" : k == Etape ? "u.ea.crea.encours" : "u.ea.crea.avenir"), "t-legende", "ea-crea-et-e");
             }
 
             var corps = El(box, "crea-corps");
@@ -127,8 +131,8 @@ namespace Kickdrive.Ecrans
 
         void Etape1(VisualElement p)
         {
-            var dc = El(p, "deux-col");
-            var g = El(dc, "col");
+            var dc = El(p, "deux-col", "ea-crea-dc");
+            var g = El(dc, "col", "ea-crea-g"); // jury 7 (n° 103) : formulaire centré dans la hauteur de la licence
             L(g, T("u.crea.qui"), "titre");
             L(g, T("u.crea.qui.d"), "mute");
             L(g, T("u.crea.nom"), "champ-l").style.marginTop = 18;
@@ -142,15 +146,54 @@ namespace Kickdrive.Ecrans
             }
 
             Monde(g);
+            // jury 8 : colonne gauche vide sous 680 px : la suite du parcours en trois repères (club, offre, signature)
+            var suite = El(g, "col", "ea-crea-suite");
+            L(suite, T("u.ea.crea.suite").ToUpperInvariant(), "t-surtitre");
+            for (int k = 2; k <= 4; k++)
+            {
+                var r = El(suite, "ligne", "ea-crea-suite-l");
+                L(r, k.ToString(), "ea-crea-suite-n");
+                L(r, T("u.ea.crea.suite." + k), "t-legende", "t-retour").style.flexShrink = 1;
+            }
 
-            var lic = El(dc, "licence");
-            var lh = El(lic, "ligne"); lh.Add(new Ecusson("#2f80ff", "#151c28", "", 56)); Sp(lh); L(lh, T("u.crea.licence"), "tiny");
-            var ln = L(lic, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
+            // licence de manager : un héros (blason de 96 px, nom en titre d'écran), surtitre en capitales
+            var lic = El(dc, "licence", "ea-licence");
+            var lh = El(lic, "ligne", "ea-lic-tete"); lh.Add(new Ecusson("#2f80ff", "#151c28", "", 96));
+            var lt = El(lh, "col", "ea-lic-t");
+            L(lt, T("u.crea.licence").ToUpperInvariant(), "t-surtitre");
+            var ln = L(lt, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
+            L(lt, T("u.ea.crea.lic.d"), "t-legende");
             champ.RegisterValueChangedCallback(e => { man = e.newValue; ln.text = string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man; });
             Ligne(lic, T("u.crea.l.region"), T("u.reg." + reg));
             Ligne(lic, T("u.crea.l.exp"), T("u.crea.debutant"));
             Ligne(lic, T("u.crea.l.monde"), C.S.Pack != null ? C.S.Pack.Nom : T("u.crea.monde.origine"));
-            var rr = Ligne(lic, T("u.crea.l.rep"), ""); rr.Remove(rr[1]); var et = new Etoiles(1, 5, 16); rr.Add(et);
+            var rr = Ligne(lic, T("u.crea.l.rep"), ""); rr.Remove(rr[1]); var et = new Etoiles(1, 5, 16); rr.Add(et); rr.AddToClassList("ea-cc-centre");
+            // jury 6 : la moitié droite était vide sous la licence : aperçu de la région choisie (clubs, niveau, premier tournoi)
+            var dansReg = C.S.Teams.Valeurs().Where(x => x.Region == reg).ToList();
+            if (dansReg.Count > 0)
+            {
+                Ligne(lic, T("u.ea.crea.l.clubs"), dansReg.Count.ToString());
+                Ligne(lic, T("u.ea.crea.l.niveau"), T("u.ea.crea.niveau", ("a", dansReg.Min(x => C.M.TeamOvr(x))), ("b", dansReg.Max(x => C.M.TeamOvr(x)))));
+            }
+            var nx = Bureau.NextInfo(C.S);
+            if (nx != null) Ligne(lic, T("u.ea.crea.l.tournoi"), T("u.ea.crea.tournoi", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)));
+            // jury 9 (n° 70) : 180 px vides sous « Premier tournoi » : les trois favoris de la région (écusson, nom, niveau d'équipe,
+            // le même chiffre qu'au Bureau), ceux qu'il faudra aller chercher
+            if (dansReg.Count >= 3)
+            {
+                var fv = El(lic, "col", "ea-lic-fav");
+                Composants.Section(fv, T("u.ea.crea.favoris"));
+                foreach (var x in dansReg.OrderByDescending(x => C.M.TeamOvr(x)).Take(3))
+                {
+                    var r = El(fv, "ligne", "ea-lic-fav-l");
+                    r.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 28));
+                    var nm = Composants.Ellipse(L(r, x.Name, "t-corps")); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.marginLeft = 10;
+                    // jury 10 (n° 31) : 81 ici, 86 au Bureau : même source (TeamOvr), mais avant le mercato des IA ; la date est écrite
+                    Composants.PastilleNote(r, C.M.TeamOvr(x)); r.tooltip = T("u.ea.crea.niveau.bulle");
+                }
+                // jury 11 (n° 41) : 81 ici et 86 au Bureau restait contradictoire avec la seule infobulle : l'écart est écrit sous la liste
+                L(fv, T("u.ea.crea.niveau.mercato"), "t-legende", "t-retour", "ea-lic-merc");
+            }
             Nav(p, 0, 2, T("u.crea.choisir"));
         }
 
@@ -173,13 +216,25 @@ namespace Kickdrive.Ecrans
             }
             L(g, T("u.crea.monde"), "champ-l").style.marginTop = 18;
             var l = El(g, "ligne", "crea-monde");
-            var moins = B(l, "◀", () => Choisir(-1), "btn", "g", "s");
+            // jury 6 : les pictos « ◀ ▶ » n'existaient pas dans la police (illisibles) : chevrons dessinés de 20 px
+            EcransA.Icones();
+            var moins = B(l, "", () => Choisir(-1), "btn", "g", "s", "ea-chev"); moins.Add(new Icone("ea-chev-g", 20));
             var n = El(l, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10; n.style.marginRight = 10;
             var pc = options[i];
             L(n, pc == null ? T("u.crea.monde.origine") : pc.Nom, "gras");
             L(n, pc == null ? T("u.crea.monde.origine.d") : T("u.crea.monde.pack", ("c", pc.Clubs.Count), ("j", pc.Joueurs.Count)), "tiny");
-            var plus = B(l, "▶", () => Choisir(1), "btn", "g", "s");
-            moins.SetEnabled(options.Count > 1); plus.SetEnabled(options.Count > 1);
+            var plus = B(l, "", () => Choisir(1), "btn", "g", "s", "ea-chev"); plus.Add(new Icone("ea-chev-d", 20));
+            moins.tooltip = T("u.ea.crea.monde.prec"); plus.tooltip = T("u.ea.crea.monde.suiv");
+            // jury 7 (n° 102) : chevron seul (plus de cadenas collé au chevron dans 34 px) ; le cadenas va sur le monde lui-même
+            if (options.Count <= 1)
+            {
+                foreach (var b in new[] { moins, plus }) { b.SetEnabled(false); b.AddToClassList("ds-off"); b.AddToClassList("ea-chev-off"); b.tooltip = T("u.ea.crea.monde.seul"); }
+                l.tooltip = T("u.ea.crea.monde.seul");
+                // jury 8 : le cadenas seul dans le coin ne disait rien : la raison écrite sous le sélecteur, cadenas en tête de ligne
+                var why = El(g, "ligne", "ea-crea-why");
+                var cad = new Icone("cadenas", 16); cad.AddToClassList("ea-crea-why-i"); why.Add(cad);
+                L(why, T("u.ea.crea.monde.seul"), "t-legende", "t-retour").style.flexShrink = 1;
+            }
         }
 
         /// <summary>Texte en gras (texte enrichi d'UI Toolkit) ; les chevrons tapés par le joueur sont neutralisés.</summary>

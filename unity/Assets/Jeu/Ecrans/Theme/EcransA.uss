@@ -1,0 +1,426 @@
+/* Passe interface 6, mission A (accueil, création, bureau, messages, conférence, profil, réglages, défis, carrière, cérémonie,
+   histoire, flux) : styles propres à ces écrans, préfixe « ea- ». Variables du système de design seulement (Kickdrive.uss) :
+   tailles --t-*, surfaces --s1..--s4, rayons 2/4/8/999, durées du playbook. Composants C# : Ecrans/EcransA.cs. */
+
+/* ---------- commun : colonnes, carte d'action, bouton à pictogramme ---------- */
+.ea-opt-cols { flex-direction: row; align-items: flex-start; }
+.ea-col { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.ea-col-d { margin-right: 0; }
+.ea-grille2 { flex-direction: row; flex-wrap: wrap; margin-right: -16px; }
+.ea-action { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 40%; min-width: 0; min-height: 88px; margin: 0 16px 16px 0; padding: 16px 20px; border-radius: 8px; }
+.ea-action-ic { width: 56px; height: 56px; border-radius: 8px; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 16px;
+    background-color: var(--s3); border-width: 1px; border-color: var(--line); color: var(--ink); }
+.ea-action.ds-choisi .ea-action-ic { color: var(--club); border-color: rgba(255, 138, 31, 0.45); }
+.ea-action-t { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-danger .ea-action-ic { color: var(--bad); }
+.ea-btn-ic { flex-direction: row; align-items: center; flex-shrink: 0; }
+.ea-btn-ic > .icone { margin-right: 8px; }
+.ea-attention { color: var(--warn); white-space: normal; }
+
+/* ---------- Paramètres ---------- */
+.ea-opt-tete { align-items: flex-end; margin-bottom: 24px; }
+.ea-opt-onglets { margin: 0 16px 0 24px; flex-shrink: 0; border-bottom-width: 0; }
+.ea-opt-retour { flex-shrink: 0; }
+.ea-opt-g { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.ea-opt-d { width: 520px; flex-shrink: 0; padding: 24px; }
+.ea-kpis { flex-direction: row; margin: 16px -16px 0 0; }
+.ea-fichiers { padding: 16px 20px; }
+/* jury 9 (n° 73) : 110 px de vide sous les fichiers : la colonne gauche s'étire à la hauteur du panneau de droite, la carte des fichiers
+   prend le reste */
+.ea-opt-cols.ea-opt-sv { align-items: stretch; }
+.ea-opt-sv > .ea-opt-g > .ea-fichiers { flex-grow: 1; }
+.ea-opt-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
+.ea-fichier { align-items: center; min-height: 56px; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
+.ea-fichier > .icone { color: var(--mute); margin-right: 16px; }
+.ea-fichier-n { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-fichier-q { width: 160px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--mute); }
+.ea-fichier-t { width: 88px; flex-shrink: 0; color: var(--ink); }
+.ea-chemin { align-items: center; margin-top: 12px; }
+.ea-chemin > .t-legende { margin-right: 16px; }
+.ea-opt-carte { padding: 16px 20px 4px 20px; margin-bottom: 16px; }
+.ea-opt-ct { align-items: center; }
+.ea-opt-ci { color: var(--mute); margin: 0 12px 12px 0; }
+
+/* ---------- Défis : grille 4 × 2 illustrée, difficulté lisible, progression des médailles ---------- */
+.ea-df-grille { margin-top: 0; margin-right: -16px; }
+.df-carte.ea-df-carte { width: auto; flex-grow: 1; flex-basis: 22%; min-width: 0; min-height: 232px; margin: 0 16px 16px 0; padding: 0; border-radius: 8px; overflow: hidden; }
+.df-carte.ea-df-carte:hover { border-color: rgba(255, 255, 255, 0.18); }
+.ea-df-bandeau { height: 80px; flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 16px; }
+.ea-df-ic { margin-left: 4px; }
+.ea-df-num { font-size: var(--t-titre); color: rgba(255, 255, 255, 0.35); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-df-corps { padding: 12px 16px 16px 16px; flex-grow: 1; }
+.ea-df-corps > .df-carte-t { margin: 0 0 2px 0; }
+.ea-df-diff { flex-direction: row; align-items: center; margin: 12px 0; }
+.ea-df-pt { width: 10px; height: 10px; border-radius: 999px; margin-right: 4px; background-color: var(--s4); }
+.ea-df-badge { margin-left: 8px; padding: 0 8px; border-radius: 2px; border-width: 1px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-df-pied { align-items: center; margin-top: 4px; }
+.ea-barre { height: 6px; border-radius: 2px; background-color: var(--s4); margin-top: 12px; }
+.ea-barre-r { height: 100%; border-radius: 2px; background-color: var(--warn); }
+
+/* ---------- Profil : grilles de 5 colonnes (noms entiers ou infobulle), KPI à contexte ---------- */
+.ea-pf-grille { margin-right: -12px; }
+.pf-b.ea-pf-b { width: auto; flex-grow: 1; flex-basis: 17%; min-width: 0; height: 104px; margin: 0 12px 12px 0; padding: 8px; border-radius: 8px; }
+.pf-b.ea-pf-b > .pf-bn { max-width: 100%; margin-top: 8px; -unity-text-align: middle-center; }
+.ea-kpis.pf-kpis { margin: 0 -16px 0 0; }
+
+/* ---------- Création de carrière : étapes avec leur état, licence héros ---------- */
+.crea-et > .et { padding: 8px 12px; }
+.ea-crea-et-e { padding: 0; }
+.crea-et > .et.on .ea-crea-et-e { color: var(--club); }
+.crea-et > .et > .ea-crea-et-t > .et-l { font-size: var(--t-corps); white-space: nowrap; }
+.crea-et > .et.on > .ea-crea-et-t > .et-l, .crea-et > .et.fait > .ea-crea-et-t > .et-l { color: var(--ink); }
+.ea-licence { padding: 24px; border-radius: 8px; }
+.ea-lic-tete { align-items: center; margin-bottom: 8px; }
+.ea-lic-t { margin-left: 20px; flex-shrink: 1; min-width: 0; }
+.ea-licence .lic-nom { margin: 2px 0 2px 0; }
+.ea-lic-fav { margin-top: 18px; }
+.ea-lic-fav-l { align-items: center; padding: 6px 0; }
+.crea .champ-l { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* ---------- Accueil : chiffres vivants de la carrière, titres des tuiles sur une même ligne de base ---------- */
+.ea-acc-kpis { margin-top: 12px; justify-content: flex-end; }
+.ea-acc-kpi { margin-left: 8px; padding: 8px 12px; min-width: 88px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.10); border-top-color: rgba(255, 255, 255, 0.16); }
+.ea-acc-kpi > .t-titre { padding: 0; white-space: nowrap; }
+.ea-acc-kpi > .t-legende { padding: 0; white-space: nowrap; }
+.ea-acc-kpi > .ds-delta { margin-top: 2px; }
+.ea-acc-forme { flex-direction: row; align-items: center; min-height: 32px; }
+.ea-acc-fm { width: 22px; height: 22px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-etiq); color: #10131a;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
+.ea-acc-fm.v { background-color: var(--victoire); }
+.ea-acc-fm.d { background-color: var(--defaite); }
+/* un titre sur une ligne s'aligne sur la seconde ligne des titres longs (« Éditeur de monde ») : icônes, titres et légendes alignés */
+.tuiles-col .tuile .tu-t { min-height: 60px; -unity-text-align: lower-left; }
+.tuiles-col .tuile.big .tu-t { min-height: 0; -unity-text-align: upper-left; }
+
+/* ---------- Bureau · Régie : guide replié, pouls à contexte, un seul héros ---------- */
+.b-guide.ea-guide { flex-direction: row; align-items: center; min-height: 56px; padding: 8px 20px; }
+.ea-guide-t { width: 260px; flex-shrink: 0; margin-right: 24px; }
+.ea-guide-pr { align-items: center; }
+.ea-guide-b { flex-grow: 1; margin-top: 0; }
+.ea-guide-s { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-right: 16px; }
+.b-kpis.ea-kpis { margin: 0 0 4px 0; flex-wrap: nowrap; }
+.b-kpis.ea-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.ea-pal-warn { border-left-width: 3px; border-left-color: var(--warn); }
+.ea-pal-bad { border-left-width: 3px; border-left-color: var(--bad); }
+.ea-pal-bad .ds-kpi-note { color: var(--bad); }
+.ea-pal-warn .ds-kpi-note { color: var(--warn); }
+/* le décompte (« Semaine prochaine ») passe en métadonnée : l'épreuve est le seul héros du bandeau */
+.b-bandeau .b-decompte { font-size: var(--t-titre); }
+
+/* ---------- Messages : non-lu = point + gras (le liseré orange reste à la sélection), fil des actus, dates relatives ---------- */
+.ms-l.nl { border-left-color: rgba(0, 0, 0, 0); }
+.ms-l.nl.on { border-left-color: var(--club); }
+.ea-ms-point { width: 8px; height: 8px; border-radius: 999px; background-color: var(--club); margin-right: 8px; flex-shrink: 0; }
+.ea-ms-point.lu { background-color: rgba(0, 0, 0, 0); }
+.ms-l.nl .ms-t { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; color: var(--ink); }
+.ms-l .ms-t { font-size: var(--t-corps); }
+.ea-ms-date { margin-left: 8px; flex-shrink: 0; white-space: nowrap; }
+.ea-ms-fil-i { width: 36px; height: 36px; margin-left: 16px; border-radius: 999px; align-items: center; justify-content: center; background-color: var(--s3); color: var(--mute); flex-shrink: 0; }
+.ea-ms-vide { padding: 12px 8px; flex-grow: 0; }
+.ms-cite .petit { font-size: var(--t-corps); }
+
+/* ---------- Conférence de presse : voile dense, rangée de 5 médias en médaillons de 48 px, effets lisibles ---------- */
+.fen-voile.ea-voile-dense { background-color: rgba(8, 11, 17, 0.86); }
+.pr-salle.ea-pr-salle { height: auto; min-height: 0; padding: 12px 24px; flex-direction: column; align-items: stretch; }
+.ea-pr-rang { justify-content: center; }
+.ea-pr-media { width: 128px; align-items: center; margin: 0 8px; padding: 8px 4px; border-radius: 8px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.ea-pr-media > .t-legende { margin-top: 6px; max-width: 120px; -unity-text-align: middle-center; }
+.ea-pr-media.ea-pr-pose { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.16); }
+.ea-pr-media.ea-pr-pose > .t-legende { color: var(--ink); }
+.ea-pr-pose-t { color: var(--warn); margin-top: 2px; }
+.ea-pr-pupitre { justify-content: center; align-items: center; margin-top: 8px; }
+.pr-puce.ea-pr-puce { font-size: var(--t-legende); padding: 2px 8px; border-radius: 999px; }
+.fen-pr-conf .pr-eff { font-size: var(--t-legende); }
+
+/* ---------- Flux : avatars générés, tons en liseré seulement, compteurs lisibles, états vides ---------- */
+.ea-avatar { align-items: center; justify-content: center; }
+.ea-avatar-i { color: rgba(255, 255, 255, 0.92); }
+.pr-fil .pr-post, .pr-fil .pr-post.me, .pr-fil .pr-post.ton-neg { background-color: var(--s2); }
+.pr-fil .pr-post:hover { background-color: var(--s3); }
+.pr-fil .pr-post.me { border-top-color: rgba(255, 138, 31, 0.35); }
+.pr-stat-n { font-size: var(--t-legende); }
+.pr-stat > .icone { width: 18px; height: 18px; }
+.ea-vide-court { padding: 12px 8px; flex-grow: 0; }
+.ea-vide-court > .ds-vide-i { width: 32px; height: 32px; }
+
+/* ---------- filtres en pastilles (3e niveau de navigation) ---------- */
+.ea-filtres { flex-wrap: wrap; }
+.ea-filtre { flex-direction: row; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 999px; background-color: var(--s2);
+    border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); transition-property: background-color, border-color, color; transition-duration: 150ms; }
+.ea-filtre:hover { background-color: var(--s3); color: var(--ink); }
+.ea-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
+.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+
+/* ---------- Histoire : visages des détenteurs, frise des records récents ---------- */
+.ea-rec-ic { border-radius: 999px; background-color: var(--s3); align-items: center; justify-content: center; color: var(--warn); flex-shrink: 0; }
+.ea-frise { border-left-width: 2px; border-color: var(--line); margin-left: 6px; padding-left: 16px; }
+.ea-frise-s { align-items: center; margin: 8px 0 8px -23px; }
+.ea-frise-pt { width: 12px; height: 12px; border-radius: 999px; background-color: var(--warn); border-width: 2px; border-color: var(--s2); margin-right: 12px; }
+.ea-frise-l { align-items: center; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
+.ea-frise-v { color: var(--warn); padding: 0; white-space: nowrap; }
+
+/* ---------- Carrière (passe 7) : un seul chiffre de réputation, lien vers le message de prolongation ---------- */
+.ea-mg-lien { align-self: flex-end; margin: 0 0 6px 0; padding: 4px 0; }
+.ea-mg-chiffre-l { white-space: nowrap; }
+.lc-hero .chiffre.good { color: var(--good); }
+.lc-hero .chiffre.bad { color: var(--bad); }
+
+/* ---------- Paramètres (passe 7) ---------- */
+.ea-opt-droite { flex-shrink: 0; align-items: center; align-self: center; }
+.ea-opt-droite > .ea-opt-onglets { margin: 0 16px 0 24px; }
+.ea-opt-ld { flex-shrink: 0; align-items: center; }
+
+/* ---------- Bureau · Régie (passe 7) : pouls en 4 colonnes égales (2 × 2 quand c'est étroit), classement sans tirets ---------- */
+.b-kpis.ea-kpis.ea-pouls-k { flex-wrap: wrap; align-items: stretch; margin-right: -8px; }
+.b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 8px 8px 0; padding: 14px 14px; }
+.b-kpis.ea-kpis.ea-pouls-2x2 > .ds-kpi { flex-basis: 40%; }
+/* jury 9 (n° 33) : version dense (720p) : 4 KPI sur une ligne au lieu du 2 × 2 */
+.b-kpis.ea-kpis.ea-pouls-dense { flex-wrap: nowrap; margin-right: -6px; }
+.b-kpis.ea-kpis.ea-pouls-dense > .ds-kpi { margin: 0 6px 8px 0; padding: 10px 10px; }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-l { letter-spacing: 0.5px; }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-v { font-size: var(--t-titre); }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-ctx { flex-wrap: wrap; margin-top: 2px; }
+.ea-pouls-dense .ds-kpi-sp { display: none; }
+.ea-fav-t { margin: 4px 0 6px 8px; }
+.ea-fav > .ds-note { margin-left: 8px; }
+
+/* ---------- Accueil (passe 7) : chiffres de la carrière sur une plaque opaque, dans la rangée de l'action (bas de la tuile) ---------- */
+.ea-acc-rangee { align-items: flex-end; flex-wrap: wrap; margin-top: 24px; }
+.ea-acc-rangee > .tu-cta { margin-top: 0; align-self: flex-end; }
+.ea-acc-kpis-bas { margin: 0; align-items: stretch; padding: 6px; border-radius: 8px; flex-shrink: 0;
+    background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); }
+.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 3px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
+.ea-acc-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+
+/* ---------- Création (passe 7) : cadre fermé en bas, colonnes de même hauteur, chevrons dessinés ---------- */
+.crea-box { border-bottom-color: rgba(255, 255, 255, 0.10); }
+.ea-crea-dc { align-items: stretch; }
+.ea-cc-centre { align-items: center; }
+.btn.ea-chev { width: 40px; min-width: 40px; padding: 0; align-items: center; justify-content: center; }
+
+/* ---------- Messages (passe 7) : sujet sur 2 lignes au plus, date en haut à droite, badge contrasté, « À répondre » entier ---------- */
+.ea-ms-h { align-items: flex-start; }
+.ms-l .ms-t.ea-ms-t2 { white-space: normal; text-overflow: clip; max-height: 46px; overflow: hidden; }
+.ea-ms-cat { padding: 1px 6px; border-radius: 2px; flex-shrink: 0; }
+.ea-ms-de { margin-left: 8px; flex-shrink: 1; min-width: 0; }
+.ea-ms-arep { margin-left: 8px; flex-shrink: 0; white-space: nowrap; color: var(--warn); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* ---------- Conférence (passe 7) : étiquette « En direct » dans sa vignette, pastilles d'effet compactes, cartes de réponse pleines ---------- */
+.ea-pr-pose-t { white-space: nowrap; }
+.pr-rep > .pr-rep-bulle { flex-grow: 1; }
+.pr-puce.ea-pr-puce { padding: 1px 6px; margin: 0 4px 4px 0; white-space: nowrap; letter-spacing: 0; }
+
+/* ---------- Profil (passe 7) : grilles de 5 colonnes fixes sur toutes les rangées, jamais de défilement horizontal ---------- */
+.ea-pf-cell { width: 20%; padding: 0 12px 12px 0; flex-shrink: 0; }
+.ea-pf-cell > .pf-b.ea-pf-b { flex-grow: 0; flex-basis: auto; width: auto; margin: 0; }
+
+/* ---------- Défis (passe 7) : bandeau sur toute la largeur de la carte, prochain défi conseillé dans la colonne de droite ---------- */
+.ea-df-bandeau { align-self: stretch; width: auto; margin: 0; }
+.ea-df-pr-l { align-items: center; margin-bottom: 8px; }
+.ea-df-pr-t { margin-left: 12px; flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-df-pr-b { align-self: flex-start; margin-top: 12px; }
+
+/* ---------- Histoire (passe 7) : colonne d'état fixe à droite des records, valeurs alignées ---------- */
+.ea-rec-meta { width: 96px; flex-shrink: 0; margin-left: 16px; align-items: flex-end; justify-content: center; }
+.ea-rec-meta > Label { white-space: nowrap; margin: 2px 0; }
+
+/* ---------- Flux (passe 7) : état vide sur une ligne (pictogramme à gauche, phrase à droite) ---------- */
+.ds-vide.ea-vide-ligne { flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 4px; }
+.ds-vide.ea-vide-ligne > .ds-vide-i { margin: 0 12px 0 0; flex-shrink: 0; }
+.ds-vide.ea-vide-ligne > .ds-vide-t { -unity-text-align: middle-left; flex-shrink: 1; min-width: 0; margin: 0; }
+
+/* ---------- Sans club (passe 7) : rien ne sort des cartes d'offre ---------- */
+.ch-offre { overflow: hidden; }
+
+/* ---------- passe finition 8 (jury 7) ---------- */
+/* Accueil : pastille « En cours » lisible (fond --s3, point d'accent, 14 px réels) */
+.ea-encours { flex-direction: row; align-items: center; padding: 4px 12px 4px 10px; border-radius: 999px; background-color: var(--s3); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); }
+.ea-encours-p { width: 8px; height: 8px; border-radius: 4px; background-color: var(--club); margin-right: 8px; }
+.ea-encours > Label { padding: 0; margin: 0; color: var(--ink); }
+/* Bureau · Régie : forme vide (5 cases et la première série), filet de saut du classement, niveau libellé des titulaires */
+.ea-forme-vide { align-items: center; }
+.fm.ea-fm-vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+.ea-forme-l { margin-left: 8px; padding: 0; color: var(--ink); }
+.ea-saut { align-items: center; margin: 6px 0; min-height: 22px; }
+/* jury 9 (n° 35) : le filet ne se voyait pas (16 % mélangé en linéaire) : filet plein, plus clair */
+.ea-saut-f { flex-grow: 1; flex-basis: 0; min-width: 24px; height: 1px; border-width: 0; background-color: #3a4352; }
+.ea-saut-t { margin: 0 10px; padding: 0; color: var(--mute); }
+.ea-j-niv { align-items: center; margin-left: 8px; flex-shrink: 0; }
+.ea-j-niv > .t-legende { padding: 0; margin-bottom: 2px; }
+.ea-pouls-k .ds-kpi-rang { margin-left: 0; padding-left: 0; }
+.ea-pouls-k .ds-kpi-ctx { flex-wrap: nowrap; }
+.ea-band-bas { margin-top: 18px; align-items: center; }
+.panneau-court .ea-band-bas { margin-top: 8px; }
+.panneau-court .b-bandeau .mute { margin-bottom: 0; }
+/* Bureau · Carrière */
+.ea-mg-anneau { align-items: center; flex-shrink: 0; }
+.ea-mg-anneau-l { margin-top: 4px; padding: 0; -unity-text-align: middle-center; white-space: nowrap; }
+.ea-mg-courbe-bas { align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.ea-mg-paliers { flex-shrink: 0; }
+.ea-kv { align-items: flex-start; justify-content: space-between; }
+.ea-kv > .ea-kv-n { flex-shrink: 0; flex-grow: 0; margin-right: 16px; white-space: nowrap; }
+.ea-kv > .ea-kv-v { flex-shrink: 1; flex-grow: 1; min-width: 0; white-space: normal; -unity-text-align: upper-right; }
+.ea-etire { flex-grow: 1; }
+.lc-hero .chiffre.mute { color: var(--mute); }
+.btn.ea-contour-rouge { background-color: rgba(0, 0, 0, 0); color: var(--bad); border-width: 1px; border-color: var(--bad); }
+.btn.ea-contour-rouge:hover, .btn.ea-contour-rouge:focus { background-color: rgba(255, 77, 106, 0.12); color: var(--ink); }
+.btn.ea-contour-rouge.lc-arme { background-color: var(--bad); color: #10131a; }
+/* Bureau · Messages : lignes de même hauteur (titre sur 2 lignes au plus, centré), fil des actus au même gabarit */
+.ms-liste .ms-l { height: 96px; min-height: 96px; flex-shrink: 0; padding-top: 10px; padding-bottom: 10px; }
+.ea-ms-fil > .col > .ea-ms-h > .t-fort { padding: 0; }
+.ms-liste .ms-l.on { background-color: rgba(255, 138, 31, 0.12); border-color: rgba(255, 138, 31, 0.35); border-left-color: var(--club); }
+/* jury 9 (n° 37) : la ligne choisie sortait orange franc (12 % d'orange mélangé en LINÉAIRE ≈ 38 % perçu) et le titre orange s'y
+   perdait : fond --s2 à peine chauffé (opaque, donc sans mélange), titre et textes en --ink */
+.ms-liste .ms-l.on, .ms-liste .ms-l.on:hover, .ms-liste .ms-l.on:focus { background-color: #2a221e; }
+.ms-liste .ms-l.on .ms-t, .ms-liste .ms-l.on .ea-ms-de, .ms-liste .ms-l.on .ea-ms-date { color: var(--ink); }
+/* Création : formulaire centré dans la hauteur, sélecteur de monde à un seul choix (chevrons éteints, cadenas sur le monde) */
+.ea-crea-g { justify-content: center; }
+.btn.ea-chev.ea-chev-off { opacity: 1; color: var(--mute); background-color: rgba(0, 0, 0, 0); border-color: var(--line); }
+.btn.ea-chev.ea-chev-off > .icone { opacity: 0.45; }
+.ea-crea-cad { position: absolute; right: 0; top: 2px; color: var(--mute); }
+/* Paramètres : onglets et Retour sur la même ligne de base (jury 7, n° 81) */
+.ea-opt-droite > .ds-onglets { margin-bottom: 0; align-self: flex-start; }
+.ea-opt-droite > .ea-opt-retour { align-self: flex-start; margin-top: 4px; margin-bottom: 0; min-height: 36px; height: 36px; }
+/* Défis : en-tête standard (fil d'Ariane et question sous la barre du logo) */
+.sous.ea-df-sous { margin: 0 0 12px 0; padding: 0 0 10px 0; }
+.ea-df-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
+.ea-df-h1 { margin: 0 0 12px 0; }
+.ea-df-sous > .question { margin-left: 16px; }
+.df-titre { margin: 0 0 0 24px; }
+.lc-record { min-height: 72px; } /* jury 11 (n° 42) : deux lignes de texte, 6 records au-dessus du pli */
+/* jury 9 (n° 54) : la valeur du record suit le libellé (colonne à ~55 %), plus 500 px de vide entre les deux */
+.lc-record-vc.ea-rec-vc { flex-grow: 1; align-items: flex-start; margin-left: 24px; }
+.ea-rec-vc > .lc-record-v { margin-left: 0; }
+.ea-rec-vc > .lc-record-gp { -unity-text-align: middle-left; }
+/* Conférence : pastilles d'effet une par ligne, espacées (jury 7, n° 107 et 108) */
+.pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; margin-top: 10px; }
+.ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 0 8px 0; padding: 2px 10px; white-space: nowrap; }
+
+/* passe 9 (jury 8) : courbe de réputation du manager (CarriereUi.CourbeReputation) et carte Contrat */
+.ea-mg-courbe { margin-top: 4px; }
+.ea-mg-c-grad { color: var(--mute); padding: 0; }
+.ea-mg-c-pal { color: rgba(142, 155, 177, 0.70); padding: 0; letter-spacing: 1px; }
+.ea-mg-c-pal.on { color: var(--ink); } /* jury 10 (n° 9) : plus d’orange, confondu avec la courbe */
+.ea-mg-c-val { color: var(--ink); padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-mg-c-val.on { color: var(--club); }
+.ea-mg-c-axe { color: var(--mute); padding: 0; }
+.ea-mg-prolong { align-items: center; margin: 2px 0 10px 0; }
+.ea-mg-prolong > .ea-mg-lien { margin: 0; }
+.ea-mg-obj { flex-direction: column; align-items: flex-start; }
+.ea-mg-obj > Label { margin-bottom: 2px; }
+.tag.ea-tag-warn { background-color: rgba(255, 197, 61, 0.14); color: var(--warn); border-width: 1px; border-color: rgba(255, 197, 61, 0.55); }
+/* passe 9 (jury 8, n° 35 et 36) : lignes de messages de même hauteur (sujet sur une ligne), pastille de rubrique unique */
+.ms-liste .ms-l { height: 76px; min-height: 76px; }
+.ms-l .ms-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ea-ms-bas { align-items: center; }
+.ea-ms-cat { border-width: 1px; padding: 1px 6px; }
+/* passe 9 (jury 8, n° 30 à 33) : Bureau · Régie */
+.ea-tache-resume { white-space: normal; }
+.ea-tache-tout { margin: 0 4px 0 0; padding: 2px 6px; color: var(--club); }
+.ea-band-fav { align-items: center; margin-top: 10px; }
+.ea-band-fav > * { margin-left: 8px; }
+.b-tendance.t-retour { white-space: normal; }
+/* passe 9 (jury 8, n° 61) : relevé des écritures sous les KPI de la partie en cours */
+.ea-sv-infos { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.45); }
+.ea-sv-info { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
+/* passe 9 (jury 8, n° 79) : numéros des scénarios lisibles (≥ 3:1), colonne de droite au bas de la grille */
+.ea-df-num { color: rgba(255, 255, 255, 0.62); }
+.ea-df-pr-b { margin-top: 6px; }
+/* passe 9 (jury 8) : Création, raison du monde unique sous le sélecteur et repères de la suite */
+.ea-crea-why { align-items: flex-start; margin-top: 6px; }
+.ea-crea-why-i { color: var(--mute); margin: 2px 8px 0 2px; flex-shrink: 0; }
+.ea-crea-suite { margin-top: 22px; padding: 14px 16px; border-radius: 8px; border-width: 1px; border-color: var(--line); background-color: rgba(8, 11, 17, 0.35); }
+.ea-crea-suite-l { align-items: center; margin-top: 8px; }
+.ea-crea-suite-n { width: 24px; height: 24px; border-radius: 999px; margin-right: 10px; flex-shrink: 0; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center; padding: 0;
+    font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* passe 9 (jury 8, n° 68) : sous-titre de la tuile Carrière lisible sur le décor 3D */
+.tu-s.ea-acc-sous { align-self: flex-start; padding: 4px 10px; border-radius: 4px; background-color: rgba(6, 8, 12, 0.90); }
+
+/* ---------- Conférence (jury 9, n° conférence : effets de « Piquant » coupés en bas) : salle plus basse, cartes et pastilles
+   resserrées, pour que les trois effets tiennent au-dessus du bas de la fenêtre à 1600×900 ---------- */
+.fen-pr-conf .pr-salle.ea-pr-salle { padding: 6px 24px 8px 24px; }
+.fen-pr-conf .ea-pr-media { padding: 4px 4px; }
+.fen-pr-conf .ea-pr-media > .t-legende { margin-top: 3px; }
+.fen-pr-conf .ea-pr-pupitre { margin-top: 2px; }
+.fen-pr-conf .pr-conf-tete { padding: 14px 24px 10px 24px; }
+.fen-pr-conf .pr-conf-pr { margin-bottom: 6px; }
+.fen-pr-conf .pr-rep { padding: 12px 14px; }
+.fen-pr-conf .pr-rep-bulle { margin-top: 8px; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu { margin-top: 8px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 0 4px 0; padding: 1px 10px; }
+
+/* ---------- passe 11 (jury 10, n° 2 et 33) : Bureau · Régie en mise en page compacte (1280×720, Composants.uss .compact) ----------
+   héros sur une rangée (épreuve et décompte à gauche, forme et boutons à droite, écusson masqué), guide sur une ligne, grille
+   plus haute : les 3 titulaires du Pouls et le classement jusqu'à votre ligne tiennent au-dessus du pli. */
+.compact .b-bandeau.ea-band-semaine { flex-direction: row; align-items: center; min-height: 0; padding: 12px 20px; }
+.compact .b-bandeau.ea-band-semaine > .ligne-haut { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
+.compact .b-bandeau.ea-band-semaine > .ligne-haut > .col { flex-shrink: 1; min-width: 0; }
+.compact .b-bandeau.ea-band-semaine .b-geant { font-size: var(--t-ecran); margin: 0; }
+.compact .b-bandeau.ea-band-semaine .b-decompte { font-size: var(--t-corps); }
+.compact .b-bandeau.ea-band-semaine .ea-band-fav { margin-top: 4px; }
+/* jury 11 (n° 15) : à 720p la phrase était ellipsée et « Favori » la chevauchait (la colonne de droite rétrécissait et son
+   contenu, calé à droite, débordait à gauche) : colonne de droite jamais rétrécie, phrase entière sur deux lignes au plus */
+.compact .ea-band-phrase { white-space: normal; font-size: var(--t-legende); max-width: 520px; }
+.compact .b-bandeau.ea-band-semaine > .ligne-haut > .ea-band-cd { flex-shrink: 0; margin-left: 16px; }
+.compact .b-bandeau.ea-band-semaine > .ea-band-bas { margin: 0 0 0 24px; flex-shrink: 0; }
+.compact .ea-band-ecu { display: none; }
+.compact .ea-band-bas > .col { margin-left: 0; }
+.compact .b-bandeau .b-go { font-size: var(--t-corps); padding: 8px 20px; }
+.compact .b-guide.ea-guide { min-height: 0; padding: 6px 16px; margin-top: 10px; }
+.compact .bureau .b-grille { margin-top: 10px; }
+.compact .bureau .b-tendance { display: none; }
+.compact .bureau .b-joueur { padding: 4px 8px; margin-top: 6px; }
+.compact .bureau .b-tache { padding: 8px 12px; margin-bottom: 8px; }
+.compact .bureau .b-rang { padding: 4px 8px; }
+.compact .bureau .ea-fav-t { margin: 2px 0 2px 8px; }
+.compact .bureau .ea-saut { margin: 2px 0; }
+.compact .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
+.compact .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
+.ea-mg-tacite { margin: 4px 0 8px 0; color: var(--mute); }
+.pr-logo.ea-logo-redac { background-color: #24506e; border-color: rgba(120, 200, 255, 0.45); } /* jury 10 (n° 73) : logo de la rédaction (Messages) */
+/* jury 10 (n° 51 et 52) : effets d'une réponse en ligne, au même retrait (12 px) que le texte de la bulle */
+.fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0 12px; margin-top: 8px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 6px 6px 0; padding: 1px 8px; }
+.fen-pr-conf .pr-reps { align-items: stretch; }
+.pf-b.ea-pf-b { height: 84px; padding: 6px; } /* jury 10 (n° 44) : grilles plus basses, les noms des écussons au-dessus du pli */
+.fen-profil > .fen-tete { margin-bottom: 4px; }
+.ea-cred .opt-l { height: 80px; min-height: 80px; }
+.ea-cred .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* jury 11 (n° 17) : Bureau à 900 px, les lignes du Pouls font ≈ 56 px (au lieu de 90) : Keven, Lynek et Lumux au-dessus du pli ;
+   l'écusson du héros (déjà dans la barre du haut) laisse sa hauteur au contenu */
+.bureau .b-joueur { padding: 6px 10px; margin-top: 6px; }
+.bureau .b-joueur .kv { margin: 0; }
+.bureau .ea-band-ecu { display: none; }
+.bureau .ea-band-bas > .col { margin-left: 0; }
+
+/* jury 11 (n° 41, 66) : Création, l'écart avec le Bureau écrit sous les favoris ; lignes de la licence resserrées et bouton final
+   à 40 px du bas du cadre */
+.ea-lic-merc { margin-top: 6px; color: var(--mute); white-space: normal; }
+.ea-licence .cc-l { padding: 5px 0; }
+.ea-lic-fav { margin-top: 12px; }
+.ea-lic-fav-l { padding: 4px 0; }
+.crea-box .crea-nav { margin-bottom: 18px; }
+
+/* jury 11 (n° 56) : Carrière, leviers de réputation sous un journal court */
+.ea-mg-leviers { margin-top: 16px; }
+.ea-mg-lev-t { margin: 8px 0 6px 0; }
+.ea-mg-lev { flex-wrap: wrap; }
+.ea-mg-lev > .tag { margin: 0 8px 8px 0; }
+.ea-mg-lev-good { color: var(--good); border-color: rgba(46, 204, 113, 0.45); }
+.ea-mg-lev-bad { color: var(--bad); border-color: rgba(255, 84, 84, 0.45); }
+
+/* jury 11 (n° 69) : Profil, pseudo à droite du logo ; la barre fine se loge dans une gouttière, à distance du bouton Fermer */
+.pf-tete > .ea-pf-pseudo { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 40px; }
+.ea-pf-pseudo > .pf-l { margin-top: 0; }
+.fen-profil > .pf-sv { margin-top: 12px; padding-right: 16px; }
+
+/* jury 11 (n° 71) : Conférence, les pastilles d'effet tiennent dans la carte, au-dessus du bas de la fenêtre (≈ 60 px gagnés) */
+.fen-pr-conf .pr-conf-tete { padding: 12px 24px 8px 24px; }
+.fen-pr-conf .pr-conf-sv { padding-top: 10px; }
+.fen-pr-conf .pr-rep-bulle { margin-top: 6px; padding: 6px 10px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 4px 4px 0; padding: 1px 6px; letter-spacing: 0; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu { padding: 0 4px; }
+
+/* jury 11 (n° 65) : Accueil, l'écusson du club était coupé par les chevrons orange et bleus du décor : plaque sombre derrière lui */
+.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 16px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }

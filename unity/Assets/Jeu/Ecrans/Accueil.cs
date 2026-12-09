@@ -1,3 +1,4 @@
+using System.Linq;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
@@ -32,19 +33,23 @@ namespace Kickdrive.Ecrans
             puce.Add(Profil.LogoImage(Profil.Logo, 34));
             var pn = El(puce, "col"); pn.style.marginLeft = 10;
             L(pn, Profil.Ps != "" ? Profil.Ps : j.CarriereEnCours && !string.IsNullOrEmpty(j.C.S.Man) ? j.C.S.Man : T("acc.manager")).AddToClassList("gras");
-            L(pn, Profil.W + Profil.Lo > 0 ? T("acc.bilan", ("w", Profil.W), ("l", Profil.Lo)) : T("acc.aucun"), "tiny");
+            // jury 6 : « Aucun match joué » alors qu'une carrière tourne : le club et la saison en cours à la place
+            L(pn, Profil.W + Profil.Lo > 0 ? T("acc.bilan", ("w", Profil.W), ("l", Profil.Lo))
+                : j.CarriereEnCours && j.C.U() != null ? T("u.ea.acc.mgr.club", ("c", j.C.U().Name), ("s", j.C.S.Season)) : T("u.ea.acc.mgr.neuf"), "tiny"); // jury 7 (n° 85) : sans carrière, plus « Aucun match joué » seul
 
             var tuiles = El(acc, "tuiles");
             // P22 : la colonne de gauche porte la carrière et, dessous, les défis (défi de la semaine mis en avant)
             var gauche = El(tuiles, "tuiles-col"); gauche.style.flexGrow = 1.25f;
             var big = Tuile(gauche, "big", ArtTuile.Sujet.Carriere, Dessin.Club,
                 u != null ? T("acc.car.cont") : T("acc.car"),
-                u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", j.C.S.Week + 1)) : T("acc.car.neuf"),
+                u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", Regie.NumSemaine(j.C.S))) : T("acc.car.neuf"),
                 () => { if (Jeu.I.CarriereEnCours) j.Afficher(new Bureau()); else j.Afficher(new Creation()); },
                 u != null ? T("acc.encours") : null);
             big.style.flexGrow = 2.2f;
             // la seule action principale de l'écran : écrite sur l'image de la Carrière, à la couleur du club
-            var cta = El(big.Q(className: "tu-lbl"), "ligne", "tu-cta");
+            // passe 7 : rangée du bas de la tuile = l'action à gauche, les chiffres de la carrière à droite (même ligne, jamais sur l'image)
+            var rangee = El(big.Q(className: "tu-lbl"), "ligne", "ea-acc-rangee"); rangee.pickingMode = PickingMode.Ignore;
+            var cta = El(rangee, "ligne", "tu-cta");
             L(cta, u != null ? T("u.acc.cta.cont") : T("u.acc.cta.neuf"), "tu-cta-t"); L(cta, "→", "tu-cta-f");
             if (u != null)
             {
@@ -64,6 +69,37 @@ namespace Kickdrive.Ecrans
                         var eo = new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 26); eo.pickingMode = PickingMode.Ignore; lv.Add(eo);
                         L(lv, o.Name, "tu-prochain-n").pickingMode = PickingMode.Ignore;
                         L(pm, Regie.Epreuve(S.Event.Name), "tu-prochain-e").pickingMode = PickingMode.Ignore;
+                    }
+                    // passe interface 6 (jury 5 : « un hub vivant ») : trois chiffres de la carrière sous le prochain match, chacun avec
+                    // son contexte : rang dans la région (« 15e/16 »), budget et sa variation depuis la semaine d'avant, forme (5 derniers)
+                    // passe 7 (jury 6) : avant le premier point, le rang « au classement » n'est que l'ordre de réputation : rang de NIVEAU
+                    // jury 8 (n° 67) : une seule source et une seule écriture pour le rang (Bureau.RangClub, Bureau.Place)
+                    var (rang, nreg, sansPoints) = Bureau.RangClub(C, u);
+                    // jury 6 : plus posés sur la voiture en haut à droite, mais sur une plaque opaque en bas de la tuile, à la même hauteur
+                    Sp(rangee).pickingMode = PickingMode.Ignore;
+                    var kp = El(rangee, "ligne", "ea-acc-kpis", "ea-acc-kpis-bas"); kp.pickingMode = PickingMode.Ignore;
+                    if (rang > 0)
+                        // jury 7 (n° 86) : « 10e » sur « niveau · sur 16 » se lisait mal : la valeur dit le rang ET le total, la légende ce qu'on classe
+                        Chiffre(kp, Bureau.Place(rang, nreg),
+                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", nreg), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)),
+                            T(sansPoints ? "u.ea.acc.rang.niv.d" : "u.ea.acc.rang.d", ("n", nreg), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
+                    double bud = S.Budget ?? 0;
+                    var hist = S.Fin?.Hist;
+                    double? avant = hist != null && hist.Count >= 2 ? hist[hist.Count - 2].B : (double?)null;
+                    var cb = Chiffre(kp, Carriere.Keur(bud), T("fin.solde"), null);
+                    if (avant.HasValue && System.Math.Abs(bud - avant.Value) >= 1)
+                        Composants.Delta(cb, bud - avant.Value, Carriere.Keur(System.Math.Abs(bud - avant.Value))).pickingMode = PickingMode.Ignore;
+                    var cf = Chiffre(kp, null, T("bur.forme"), null);
+                    // jury 8 (transversal 4) : le composant commun de forme ; sans série, la légende du KPI dit quand vient la première
+                    var fl = Composants.Forme(null, S.Form, ""); cf.Insert(0, fl); fl.AddToClassList("ea-acc-forme");
+                    if (S.Form == null || S.Form.Count == 0)
+                    {
+                        // jury 9 : état vide propre (plaque « À venir ») ; la légende dit quand vient la première série
+                        // jury 10 (n° 56) : la phrase écrasait la plaque (« Forme · 1re série… » au-dessus de « Forme récente ») : la plaque
+                        // dit quand vient la première série, la légende reste « Forme récente », comme au Bureau
+                        var nx = Bureau.NextInfo(S);
+                        if (fl.Q<Label>(className: "ds-forme-l") is Label av)
+                            av.text = nx != null ? Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1))) : T("u.ds.forme.avenir");
                     }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }
@@ -98,6 +134,26 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
+        /// <summary>Image clé de la tuile Carrière (Resources/Accueil/carriere.jpg) avec un voile sombre franc côté titre.</summary>
+        static void ImageCle(Button big, Texture2D cle)
+        {
+            var art = big.Q<ArtTuile>();
+            int i = art != null ? big.IndexOf(art) + 1 : 0;
+            var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+            ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
+            big.Insert(i, ic);
+            // jury 9 (n° 68) : « Continuer la carrière » s'écrivait sur la voiture bleue du décor. L'image glisse de 24 % vers la droite
+            // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
+            // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
+            // le titre, il s'ouvre entre 34 % et 80 % de la largeur ; bas assombri sous les chiffres.
+            // jury 10 (n° 55) : l'étiquette « Lynek » (cuite dans l'image) touchait encore le « e » final : 34 % au lieu de 24 %, et le
+            // voile s'ouvre plus loin (40 % à 84 %)
+            ic.style.left = Length.Percent(34); ic.style.right = Length.Percent(-34);
+            var n = new Color(0.03f, 0.04f, 0.07f, 1);
+            big.Insert(i + 1, Composants.Voile(n, true, .9f, .40f, .84f));
+            big.Insert(i + 2, Composants.Voile(n, false, .75f, 0f, .5f));
+        }
+
         /// <summary>
         /// Vitrine 3D (le vrai stade du match rendu en direct par Kickdrive.Spectacle.Vitrine) dans la tuile Carrière : l'image remplace
         /// le dessin du stade dès qu'elle est prête (Vitrine.Image non nulle), avec un voile sombre côté texte pour garder le titre lisible ;
@@ -106,6 +162,10 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
+            // passe interface 7 : l'image clé (capture du jeu) remplace la vitrine 3D en direct quand elle existe. La vitrine restait
+            // noire en Haut sur certaines cartes (texture du stade à 0) et, en Bas, le titre de la tuile s'écrivait sur les voitures :
+            // une image fixe composée pour le titre est plus sûre et plus lisible, et l'accueil ne fait plus tourner le stade.
+            if (Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
             Color c1 = u != null ? Dessin.Couleur(u.Col[0], Dessin.Club) : Dessin.Club;
             Color c2 = u != null && u.Col.Length > 1 ? Dessin.Couleur(u.Col[1], Dessin.Bleu) : Dessin.Bleu;
             try { Kickdrive.Spectacle.Vitrine.Demarrer(c1, c2); } catch (System.Exception e) { Debug.LogException(e); }
@@ -122,55 +182,294 @@ namespace Kickdrive.Ecrans
                 Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .72f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
                 Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
             };
-            img.style.display = voile.style.display = DisplayStyle.None;
             // sous le libellé et le badge : juste au-dessus du dessin
             int i = art != null ? big.IndexOf(art) + 1 : 0;
+            // image clé de la Carrière (capture du jeu, Resources/Accueil/carriere.jpg) : toujours posée au-dessus du dessin, sous la
+            // vitrine 3D ; la tuile n'est plus jamais noire, même si la vitrine ne rend rien (qualité Haut sur certaines cartes)
+            var cle = Resources.Load<Texture2D>("Accueil/carriere");
+            if (cle != null)
+            {
+                var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
+                big.Insert(i, ic); i++;
+                var vc = new VisualElement { pickingMode = PickingMode.Ignore };
+                vc.style.position = Position.Absolute; vc.style.left = 0; vc.style.top = 0; vc.style.right = 0; vc.style.bottom = 0;
+                vc.generateVisualContent += mgc =>
+                {
+                    var r = mgc.visualElement.contentRect; if (r.width < 2) return;
+                    var n = new Color(0.03f, 0.04f, 0.07f, 1);
+                    Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .78f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
+                    Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
+                };
+                big.Insert(i, vc); i++;
+            }
             big.Insert(i, img); big.Insert(i + 1, voile);
-            // jury 3 : la tuile restait noire (image de la vitrine prête mais encore sombre, ou rendue noire). L'image ne remplace le
-            // dessin du stade qu'une fois vérifiée : une lecture de la texture (asynchrone, une seule fois si tout va bien) dit si
-            // elle est assez claire ; sinon on garde le dessin et on revérifie toutes les 3 s.
-            bool verifiee = false, enLecture = false; float prete = -1, prochaine = 0;
+            // jury 4 : la tuile restait NOIRE. Cause : la vérification de clarté lisait directement la texture du stade, qui a de
+            // l'anticrénelage (MSAA en Moyen et Haut) ; AsyncGPUReadback refuse une texture MSAA (req.hasError), et l'erreur était prise
+            // pour « vérifiée ». Jury 5 : encore NOIRE en Haut (noir pur 0,0,0 sur toute la tuile, dessin du stade caché). Une image du
+            // stade abîmée par des NaN ou des infinis (le rendu HDR d'URP les écrit 0 dans la texture 8 bits, et le bloom les étale à
+            // toute l'image) passait le contrôle de clarté le temps d'une bonne lecture, puis restait affichée plusieurs secondes.
+            // Désormais (passe interface 6) :
+            // - le dessin du stade (ArtTuile) reste TOUJOURS dessous ; la vitrine se pose par-dessus en fondu (classe « vu ») ;
+            // - l'accueil affiche sa propre copie résolue (sans MSAA) de la vitrine, et c'est cette copie, réduite à 32 × 18 et lue en
+            //   flottants (RGBAFloat quand la carte le permet), qu'il contrôle : NaN ou infini, noir dominant (plus de 55 % de pixels
+            //   à 0) ou image trop sombre = image refusée ;
+            // - pour s'afficher : deux lectures plausibles de suite ; affichée, elle est relue 4 fois par seconde et repart au premier
+            //   NaN ou infini, ou après 1,2 s de lectures refusées (le fondu au noir entre deux plans de la vitrine dure moins) ;
+            // - erreur de lecture, pas de lecture GPU possible, texture absente : la vitrine ne s'affiche pas (le dessin reste).
+            RenderTexture copie = null, mini = null;
+            bool vue = false, enLecture = false; int bonnes = 0; float prete = -1, prochaine = 0, mauvaiseDepuis = -1;
+            bool flottant = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat);
+            void Montrer(bool on)
+            {
+                if (vue == on) return;
+                vue = on; bonnes = 0; mauvaiseDepuis = -1;
+                img.EnableInClassList("vu", on); voile.EnableInClassList("vu", on);
+            }
+            void Liberer()
+            {
+                if (copie != null) { copie.Release(); Object.Destroy(copie); copie = null; }
+                if (mini != null) { mini.Release(); Object.Destroy(mini); mini = null; }
+                img.image = null;
+            }
+            img.RegisterCallback<DetachFromPanelEvent>(_ => { Montrer(false); Liberer(); prete = -1; Diag.Copie = null; });
             img.schedule.Execute(() =>
             {
                 Texture t = null;
                 try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
                 float now = Time.unscaledTime;
-                if (t == null) prete = -1;
-                else if (prete < 0) prete = now;
-                if (t != null && !verifiee && !enLecture && now - prete > 1.2f && now >= prochaine)
+                Diag.Vue = vue;
+                if (t == null || !SystemInfo.supportsAsyncGPUReadback) { prete = -1; Montrer(false); return; }
+                if (prete < 0) { prete = now; prochaine = now + .8f; }
+                try
                 {
-                    if (!SystemInfo.supportsAsyncGPUReadback) verifiee = true;
-                    else
+                    if (copie == null || copie.width != t.width || copie.height != t.height)
                     {
-                        enLecture = true;
-                        try
+                        if (copie != null) { copie.Release(); Object.Destroy(copie); }
+                        copie = new RenderTexture(t.width, t.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Vitrine de l'accueil" };
+                        copie.Create();
+                        img.image = copie;
+                    }
+                    Graphics.Blit(t, copie); // résout l'anticrénelage : une texture simple, que l'interface et la lecture GPU acceptent
+                    Diag.Source = t; Diag.Copie = copie;
+                    if (vue) img.MarkDirtyRepaint();
+                    if (!enLecture && now >= prochaine)
+                    {
+                        if (mini == null)
                         {
-                            UnityEngine.Rendering.AsyncGPUReadback.Request(t, 0, TextureFormat.RGBA32, req =>
-                            {
-                                enLecture = false;
-                                if (req.hasError) { verifiee = true; return; }
-                                if (Clarte(req.GetData<Color32>()) > .045f) verifiee = true;
-                                else prochaine = Time.unscaledTime + 3f;
-                            });
+                            mini = new RenderTexture(32, 18, 0, flottant ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32,
+                                flottant ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB) { name = "Vitrine (contrôle)" };
+                            mini.Create();
                         }
-                        catch (System.Exception) { enLecture = false; verifiee = true; }
+                        Graphics.Blit(copie, mini);
+                        enLecture = true;
+                        UnityEngine.Rendering.AsyncGPUReadback.Request(mini, 0, flottant ? TextureFormat.RGBAFloat : TextureFormat.RGBA32, req =>
+                        {
+                            enLecture = false;
+                            float ici = Time.unscaledTime;
+                            prochaine = ici + (vue ? .25f : .3f);
+                            if (img.panel == null) return; // accueil quitté entre-temps
+                            var a = req.hasError ? Analyse.Erreur : flottant ? Analyser(req.GetData<Color>()) : Analyser(req.GetData<Color32>());
+                            Diag.Derniere = a;
+                            if (a.Plausible)
+                            {
+                                mauvaiseDepuis = -1;
+                                if (!vue && ++bonnes >= 2) Montrer(true);
+                            }
+                            else
+                            {
+                                bonnes = 0;
+                                if (mauvaiseDepuis < 0) mauvaiseDepuis = ici;
+                                // NaN, infini ou erreur : tout de suite ; noir ou sombre : seulement s'il dure (fondu entre deux plans)
+                                if (!vue || a.Nan + a.Inf > 0 || req.hasError || ici - mauvaiseDepuis >= 1.2f) Montrer(false);
+                            }
+                        });
                     }
                 }
-                bool on = t != null && verifiee;
-                if (img.image != t) img.image = t;
-                var d = on ? DisplayStyle.Flex : DisplayStyle.None;
-                if (img.style.display != d) { img.style.display = d; voile.style.display = d; if (art != null) art.style.display = on ? DisplayStyle.None : DisplayStyle.Flex; }
-                if (on) img.MarkDirtyRepaint(); // image rendue en direct : redessinée à chaque passage
-            }).Every(33);
+                catch (System.Exception e) { enLecture = false; Montrer(false); prochaine = now + 3f; Debug.LogWarning("Vitrine de l'accueil : " + e.Message); }
+            }).Every(16);
         }
 
-        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 37 (assez pour dire « noire » ou non).</summary>
-        static float Clarte(Unity.Collections.NativeArray<Color32> px)
+        /// <summary>Résultat du contrôle d'une image de la vitrine (copie réduite à 32 × 18).</summary>
+        public struct Analyse
         {
-            if (!px.IsCreated || px.Length == 0) return 0;
+            /// <summary>Pixels NaN ou infinis (un canal suffit), pixels noirs (tous les canaux à moins de 1,5/255), nombre de pixels lus.</summary>
+            public int Nan, Inf, Noirs, N;
+            /// <summary>Clarté moyenne perçue (0 à 1, en sRGB), plus petite et plus grande valeur d'un canal (hors NaN et infinis).</summary>
+            public float Clarte, Min, Max;
+            public bool Lue;
+            public static Analyse Erreur => new Analyse { Lue = false };
+            public float PartNoire => N == 0 ? 1 : (float)Noirs / N;
+            /// <summary>Image montrable : lue, sans NaN ni infini, pas noire aux trois quarts, pas trop sombre.</summary>
+            public bool Plausible => Lue && N > 0 && Nan == 0 && Inf == 0 && PartNoire < .55f && Clarte > .035f;
+            public override string ToString() => !Lue ? "lecture en erreur"
+                : string.Format(System.Globalization.CultureInfo.InvariantCulture, "pixels {0} | NaN {1} | infinis {2} | noirs {3} ({4:0%}) | clarte {5:0.000} | min {6:0.0000} | max {7:0.0000} | plausible {8}",
+                    N, Nan, Inf, Noirs, PartNoire, Clarte, Min, Max, Plausible);
+        }
+
+        /// <summary>Contrôle d'une image lue en flottants linéaires (RGBAFloat) : NaN, infinis, noirs, clarté.</summary>
+        public static Analyse Analyser(Unity.Collections.NativeArray<Color> px)
+        {
+            var a = new Analyse { Lue = true, Min = float.MaxValue, Max = float.MinValue };
+            if (!px.IsCreated || px.Length == 0) return a;
             double s = 0; int n = 0;
-            for (int i = 0; i < px.Length; i += 37) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
-            return n == 0 ? 0 : (float)(s / n / 255.0);
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i]; a.N++;
+                if (float.IsNaN(c.r) || float.IsNaN(c.g) || float.IsNaN(c.b) || float.IsNaN(c.a)) { a.Nan++; continue; }
+                if (float.IsInfinity(c.r) || float.IsInfinity(c.g) || float.IsInfinity(c.b) || float.IsInfinity(c.a)) { a.Inf++; continue; }
+                float lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                a.Min = Mathf.Min(a.Min, lo); a.Max = Mathf.Max(a.Max, hi);
+                if (Mathf.LinearToGammaSpace(Mathf.Max(0, hi)) < 1.5f / 255) a.Noirs++;
+                s += Mathf.LinearToGammaSpace(Mathf.Clamp01(.2126f * c.r + .7152f * c.g + .0722f * c.b)); n++;
+            }
+            a.Clarte = n == 0 ? 0 : (float)(s / n);
+            if (a.Min > a.Max) a.Min = a.Max = 0;
+            return a;
+        }
+
+        /// <summary>Même contrôle sur une lecture 8 bits sRGB (carte sans texture flottante) : ni NaN ni infini possibles.</summary>
+        public static Analyse Analyser(Unity.Collections.NativeArray<Color32> px)
+        {
+            var a = new Analyse { Lue = true, Min = 1, Max = 0 };
+            if (!px.IsCreated || px.Length == 0) return a;
+            double s = 0;
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i]; a.N++;
+                int hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+                a.Min = Mathf.Min(a.Min, lo / 255f); a.Max = Mathf.Max(a.Max, hi / 255f);
+                if (hi <= 1) a.Noirs++;
+                s += (.2126 * c.r + .7152 * c.g + .0722 * c.b) / 255.0;
+            }
+            a.Clarte = (float)(s / a.N);
+            return a;
+        }
+
+        /// <summary>
+        /// Diagnostic de la vitrine (capture avec -diagvitrine, voir Jeu.cs) : dernier état vu par l'accueil, et écriture dans un dossier
+        /// de vitrine-source.png (texture du stade lue en flottants), vitrine-copie.png (la copie affichée) et vitrine-etat.txt.
+        /// </summary>
+        public static class Diag
+        {
+            public static Texture Source; public static RenderTexture Copie; public static bool Vue; public static Analyse Derniere;
+
+            /// <summary>Écrit le diagnostic dans <paramref name="dossier"/> ; vrai quand c'est fait (ou impossible : rien à attendre).</summary>
+            public static bool Ecrire(string dossier)
+            {
+                var txt = new System.Text.StringBuilder();
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                try
+                {
+                    System.IO.Directory.CreateDirectory(dossier);
+                    var st = Kickdrive.Spectacle.Stade3D.I;
+                    txt.AppendLine("qualite " + Kickdrive.Spectacle.Qualite.Cles[Kickdrive.Spectacle.Qualite.Niveau] + " | reglage Unity " + QualitySettings.names[QualitySettings.GetQualityLevel()]);
+                    txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
+                        + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
+                    txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + Derniere);
+                    txt.AppendLine("stade " + (st != null) + " | vitrine active " + (st != null && st.VitrineActive) + " | prete " + (st != null && st.VitrinePrete));
+                    var rt = Source as RenderTexture ?? st?.Rt;
+                    if (rt != null)
+                        txt.AppendLine(string.Format(inv, "texture du stade {0} : {1}x{2} | format {3} | graphicsFormat {4} | sRGB {5} | MSAA {6} | creee {7}",
+                            rt.name, rt.width, rt.height, rt.format, rt.graphicsFormat, rt.sRGB, rt.antiAliasing, rt.IsCreated()));
+                    // caméra qui rend dans la texture du stade et ses réglages URP (lus par réflexion : l'assemblée des écrans ne référence pas URP)
+                    foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if (rt == null || cam.targetTexture != rt) continue;
+                        txt.AppendLine("camera " + cam.name + " | active " + cam.enabled + " | allowHDR " + cam.allowHDR + " | allowMSAA " + cam.allowMSAA + " | fond " + cam.backgroundColor);
+                        foreach (var comp in cam.GetComponents<Component>())
+                            if (comp != null && comp.GetType().Name == "UniversalAdditionalCameraData")
+                                txt.AppendLine("  URP camera : " + Proprietes(comp, "stopNaN", "antialiasing", "renderPostProcessing", "dithering", "allowHDROutput", "renderShadows", "requiresColorOption", "requiresDepthOption"));
+                    }
+                    var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    if (rp != null) txt.AppendLine("URP asset " + rp.name + " : " + Proprietes(rp, "supportsHDR", "hdrColorBufferPrecision", "msaaSampleCount", "renderScale", "upscalingFilter", "colorGradingMode"));
+                    // source : la texture du stade copiée telle quelle dans une texture flottante (lue sur le CPU : NaN et infinis comptés)
+                    if (rt != null && rt.IsCreated())
+                    {
+                        var f = Lire(rt, true, out var a);
+                        txt.AppendLine("source (flottants, pleine taille) : " + a);
+                        Debug.Log("[diagvitrine] source : " + a);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, "vitrine-source.png"), f);
+                    }
+                    if (Copie != null && Copie.IsCreated())
+                    {
+                        var f = Lire(Copie, false, out var a);
+                        txt.AppendLine("copie affichee (8 bits sRGB) : " + a);
+                        Debug.Log("[diagvitrine] copie : " + a);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, "vitrine-copie.png"), f);
+                    }
+                    else txt.AppendLine("copie affichee : aucune (vitrine jamais prete)");
+                    txt.AppendLine("note : la texture du stade est en 8 bits ; un NaN du rendu HDR d'URP y est deja ecrit 0 (noir) : un grand nombre de pixels a 0 exact en est la trace.");
+                }
+                catch (System.Exception e) { txt.AppendLine("erreur : " + e); Debug.LogException(e); }
+                try { System.IO.File.WriteAllText(System.IO.Path.Combine(dossier, "vitrine-etat.txt"), txt.ToString()); } catch (System.Exception e) { Debug.LogException(e); }
+                Debug.Log("[diagvitrine]\n" + txt);
+                return true;
+            }
+
+            static string Proprietes(object o, params string[] noms)
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var n in noms)
+                {
+                    try { var p = o.GetType().GetProperty(n); if (p != null) sb.Append(n).Append(' ').Append(p.GetValue(o)).Append(" | "); }
+                    catch (System.Exception) { }
+                }
+                return sb.ToString();
+            }
+
+            /// <summary>Lit une texture de rendu sur le CPU (en flottants si possible) et rend son PNG ; <paramref name="a"/> : son contrôle.</summary>
+            static byte[] Lire(RenderTexture rt, bool enFlottants, out Analyse a)
+            {
+                bool fl = enFlottants && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat);
+                var tmp = RenderTexture.GetTemporary(rt.width, rt.height, 0, fl ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32,
+                    fl ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
+                var avant = RenderTexture.active;
+                Texture2D tex = null, png = null;
+                try
+                {
+                    Graphics.Blit(rt, tmp);
+                    RenderTexture.active = tmp;
+                    tex = new Texture2D(rt.width, rt.height, fl ? TextureFormat.RGBAFloat : TextureFormat.RGBA32, false, !fl);
+                    tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false); tex.Apply(false);
+                    if (fl)
+                    {
+                        var px = tex.GetPixelData<Color>(0);
+                        a = Analyser(px);
+                        // PNG lisible : NaN en magenta, infinis en cyan (pour les voir d'un coup d'œil), le reste en sRGB 8 bits
+                        png = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+                        var o = new Color32[px.Length];
+                        for (int i = 0; i < px.Length; i++)
+                        {
+                            var c = px[i];
+                            if (float.IsNaN(c.r) || float.IsNaN(c.g) || float.IsNaN(c.b)) o[i] = new Color32(255, 0, 255, 255);
+                            else if (float.IsInfinity(c.r) || float.IsInfinity(c.g) || float.IsInfinity(c.b)) o[i] = new Color32(0, 255, 255, 255);
+                            else o[i] = new Color(Mathf.LinearToGammaSpace(Mathf.Clamp01(c.r)), Mathf.LinearToGammaSpace(Mathf.Clamp01(c.g)), Mathf.LinearToGammaSpace(Mathf.Clamp01(c.b)), 1);
+                        }
+                        png.SetPixels32(o); png.Apply(false);
+                        return png.EncodeToPNG();
+                    }
+                    a = Analyser(tex.GetPixelData<Color32>(0));
+                    return tex.EncodeToPNG();
+                }
+                finally
+                {
+                    RenderTexture.active = avant;
+                    RenderTexture.ReleaseTemporary(tmp);
+                    if (tex != null) Object.Destroy(tex);
+                    if (png != null) Object.Destroy(png);
+                }
+            }
+        }
+
+        /// <summary>Petit chiffre de la tuile Carrière (valeur en Chakra, légende dessous), sur une plaque sombre lisible sur la vitrine.</summary>
+        static VisualElement Chiffre(VisualElement parent, string valeur, string legende, string infobulle)
+        {
+            var c = El(parent, "col", "ea-acc-kpi"); c.pickingMode = PickingMode.Ignore;
+            if (valeur != null) L(c, Composants.Tab(valeur), "t-titre").pickingMode = PickingMode.Ignore;
+            L(c, legende, "t-legende").pickingMode = PickingMode.Ignore;
+            if (infobulle != null) c.tooltip = infobulle;
+            return c;
         }
 
         static void Logo(VisualElement parent)
@@ -184,7 +483,13 @@ namespace Kickdrive.Ecrans
             var b = B(parent, "", action, "tuile");
             if (!string.IsNullOrEmpty(cls)) b.AddToClassList(cls);
             b.Add(new ArtTuile(art, accent));
-            if (badge != null) { var t = L(b, badge, "tag", "tu-badge"); if (art == ArtTuile.Sujet.Carriere) t.AddToClassList("on"); }
+            if (badge != null && art == ArtTuile.Sujet.Carriere)
+            {
+                // jury 7 (n° 88) : plus de 12 px orange sur orange : pastille --s3, point d'accent, texte en légende
+                var t = El(b, "tu-badge", "ea-encours"); t.pickingMode = PickingMode.Ignore;
+                El(t, "ea-encours-p").pickingMode = PickingMode.Ignore; L(t, badge, "t-legende", "t-fort").pickingMode = PickingMode.Ignore;
+            }
+            else if (badge != null) L(b, badge, "tag", "tu-badge");
             var lb = El(b, "tu-lbl");
             if (art != ArtTuile.Sujet.Carriere)
             {
@@ -193,7 +498,10 @@ namespace Kickdrive.Ecrans
                 ic.style.backgroundColor = Dessin.A(accent, .12f);
                 var i = new Icone(ArtTuile.Picto(art), 22); i.style.color = accent; ic.Add(i);
             }
-            L(lb, titre, "tu-t"); L(lb, sous, "tu-s");
+            L(lb, titre, "tu-t");
+            var ls = L(lb, sous, "tu-s");
+            // jury 8 (n° 68) : « Reprendre avec … » passait sur une voiture du décor : plaque sombre sous la phrase
+            if (art == ArtTuile.Sujet.Carriere) ls.AddToClassList("ea-acc-sous");
             return b;
         }
 

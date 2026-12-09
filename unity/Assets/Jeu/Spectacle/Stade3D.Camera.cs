@@ -19,11 +19,14 @@ namespace Kickdrive.Spectacle
         // passe 2 (jury : « un peu basse, trop près du but ») : rail plus près du mur (la plongée sur le jeu gagne ~1° sans que le
         // liseré du haut du mur entre dans l'image : la hauteur reste sous ses 20 m), qui suit moins le ballon vers les buts (la caméra
         // reste vers le milieu et regarde la cage de biais), focale un peu plus large au plus serré (ballon et un joueur de chaque camp)
-        const float RAIL_Y = 19f, RAIL_Z = -FZ - 17f;
+        // passe AAA 5 (jury n°4 : « voitures jouets, ~5 % de la largeur de l'image ») : rail plus bas (15 m) et plus près du mur
+        // (8 m derrière la vitre, devant la tribune proche qui commence à FZ + 8), focale plus serrée : les voitures font ~2× leur
+        // taille d'avant à l'écran, le ballon et la cage restent dans le cadre (FocaleDiffusion)
+        const float RAIL_Y = 15f, RAIL_Z = -FZ - 8f;
         // passe 3 (jury : « but à gauche avec beaucoup de mur vide ») : le rail suit davantage le jeu vers les buts (la cage est vue
         // moins de biais, le mur du fond et l'angle vide reculent), la visée descend un peu (moins de haut de mur au-dessus du jeu)
         const float RAIL_SUIVI = .75f, RAIL_X = 39f;
-        const float FOV_MIN = 23f, FOV_MAX = 42f;
+        const float FOV_MIN = 15f, FOV_MAX = 34f;
 
         Lecture lecCam;
         string vueAppliquee = "tv";
@@ -175,7 +178,7 @@ namespace Kickdrive.Spectacle
             visee = f;
             voulu = f;
             float loin = Mathf.Clamp01((f.z + FZ * .2f) / (FZ * 1.1f));
-            pos = new Vector3(Mathf.Clamp(f.x * RAIL_SUIVI, -RAIL_X, RAIL_X), RAIL_Y, RAIL_Z + loin * 8f);
+            pos = new Vector3(Mathf.Clamp(f.x * RAIL_SUIVI, -RAIL_X, RAIL_X), RAIL_Y, RAIL_Z + loin * 5.5f);
         }
 
         /// <summary>
@@ -224,9 +227,12 @@ namespace Kickdrive.Spectacle
         {
             int n = 0;
             cadre[n++] = bw; cadre[n++] = visee;
+            // passe AAA 5 : le plus proche joueur du ballon est toujours cadré ; celui de l'autre équipe seulement s'il est dans le
+            // duel (à moins de 22 m du ballon) : un défenseur resté loin n'ouvre plus le plan (les voitures restaient minuscules)
             int pa = PlusProche(0, bw), pb = PlusProche(1, bw);
-            if (pa >= 0) cadre[n++] = voitures[pa].localPosition + Vector3.up;
-            if (pb >= 0) cadre[n++] = voitures[pb].localPosition + Vector3.up;
+            float da = pa >= 0 ? Plat(voitures[pa].localPosition - bw) : float.MaxValue, db = pb >= 0 ? Plat(voitures[pb].localPosition - bw) : float.MaxValue;
+            if (pa >= 0 && (da <= db || da < 22 * 22)) cadre[n++] = voitures[pa].localPosition + Vector3.up;
+            if (pb >= 0 && (db < da || db < 22 * 22)) cadre[n++] = voitures[pb].localPosition + Vector3.up;
             // la cage n'entre dans le cadre que quand le ballon en approche vraiment, par sa bouche (pas son toit ni le mur au-dessus)
             if (Mathf.Abs(bw.x) > FX * .62f && !L.CacheBalle) cadre[n++] = new Vector3(Mathf.Sign(bw.x) * FX, GH * .3f, 0);
             var ct = cam.transform; float asp = Mathf.Max(.5f, cam.aspect), tv = 0;
@@ -235,14 +241,17 @@ namespace Kickdrive.Spectacle
                 var q = ct.InverseTransformPoint(transform.TransformPoint(cadre[i]));
                 if (q.z < 2) continue;
                 // marges : en hauteur l'image utile est ~66 % (bandeau du score, sous-titres), en largeur ~84 % (jauges de boost)
-                tv = Mathf.Max(tv, (Mathf.Abs(q.y) + 2.5f) / q.z / .66f, (Mathf.Abs(q.x) + 3f) / q.z / asp / .84f);
+                tv = Mathf.Max(tv, (Mathf.Abs(q.y) + 2f) / q.z / .66f, (Mathf.Abs(q.x) + 2.4f) / q.z / asp / .84f);
             }
             float fov = 2 * Mathf.Atan(tv) * Mathf.Rad2Deg;
             float vit = new Vector2(vitBalle.x, vitBalle.z).magnitude;
-            float min = FOV_MIN + Mathf.Clamp01(vit / 60f) * 7f;
+            float min = FOV_MIN + Mathf.Clamp01(vit / 60f) * 6f;
             if (L.CacheBalle && L.ButCote >= 0) { min = FOV_MIN - 3; fov = 0; }
             return Mathf.Clamp(Mathf.Max(fov, min), FOV_MIN - 3, FOV_MAX);
         }
+
+        /// <summary>Carré de la distance au sol (x, z).</summary>
+        static float Plat(Vector3 d) => d.x * d.x + d.z * d.z;
 
         /// <summary>
         /// Poursuite : derrière la voiture, sur la droite qui va du ballon à la voiture (cap lissé), à 14,5 m et 5,4 m de haut ; visée devant

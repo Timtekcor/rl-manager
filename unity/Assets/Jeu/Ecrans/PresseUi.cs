@@ -74,6 +74,10 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class PresseUi
     {
+        /// <summary>Texte d'un post, d'un article ou d'une question (Carriere.Rendu) avec l'élision française des épreuves (jury 11, n° 61 :
+        /// « champion du Major de printemps », pas « champion de Major de printemps »).</summary>
+        internal static string Rendu(string cle, Ordre<string> vals) => Composants.Elision(Carriere.Rendu(cle, vals));
+
         /* ---------- petits morceaux ---------- */
 
         /// <summary>Points signés : « +3 », « -1,5 » (virgule en français).</summary>
@@ -118,6 +122,8 @@ namespace Kickdrive.Ecrans
             var c = confId != null ? C.Conference(confId) : C.ConferenceEnAttente();
             if (c == null || C.U() == null) { Fenetre.Fermer(); return; }
             var box = Fenetre.Ouvrir(() => Conference(c.Id), "fen-pr-conf");
+            // passe interface 6 (jury 5 : « le bureau reste lisible derrière ») : voile plus dense pour la conférence
+            box.parent?.AddToClassList("ea-voile-dense");
             bool montrer = derniere != null && derniereConf == c.Id && derniereQ >= 0 && derniereQ < c.Q.Count;
             int i = c.Q.FindIndex(q => q.Choix == null);
 
@@ -127,7 +133,9 @@ namespace Kickdrive.Ecrans
             var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
             L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
-            L(tc, T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media))), "tiny");
+            // jury 11 (n° 71) : pastilles d'effet coupées par le bas de la fenêtre : « Questions de Jade Fontaine, Plein Boost » répétait le
+            // bloc de la question ; en infobulle du titre, la place revient aux cartes de réponse
+            tc.tooltip = T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)));
             if (c.Adv != null && C.Team(c.Adv) is Equipe adv)
             {
                 var a = El(t, "ligne", "pr-conf-adv");
@@ -191,52 +199,41 @@ namespace Kickdrive.Ecrans
             Focus(box, focus ?? box.Q<Button>());
         }
 
-        /// <summary>La salle de presse : mur des médias en fond (logos répétés), micros sur le pupitre, flashs d'appareils photo.</summary>
+        /// <summary>
+        /// La salle de presse (passe interface 6, jury 5 : plan de 24 logos de 28 px et étiquettes de 9 px qui se croisaient) :
+        /// une rangée de 5 médias présents en médaillons de 48 px avec leur nom, le média qui vous interroge en premier et marqué,
+        /// et le pupitre aux couleurs du club. Plus de flashs en boucle (rien ne bouge sur un écran de repos).
+        /// </summary>
         static void Salle(VisualElement box, Carriere C, ConferencePresse c)
         {
-            var s = El(box, "pr-salle");
-            var mur = El(s, "pr-mur"); mur.pickingMode = PickingMode.Ignore;
+            var s = El(box, "pr-salle", "ea-pr-salle");
             var u = C.U();
-            // mur des partenaires : écusson du club un logo sur trois, les médias en rotation (le média de la conférence d'abord) ;
-            // avant, le même logo clair revenait un sur trois et faisait des cases grises vides une fois estompé
-            int m0 = Math.Max(0, Array.FindIndex(Carriere.MEDIAS, m => m.cle == c.Media)), k = 0;
-            for (int n = 0; n < 24; n++)
+            int m0 = Math.Max(0, Array.FindIndex(Carriere.MEDIAS, m => m.cle == c.Media));
+            var rang = El(s, "ligne", "ea-pr-rang");
+            for (int n = 0; n < Math.Min(5, Carriere.MEDIAS.Length); n++)
             {
-                VisualElement e = n % 3 == 1 ? Ecu(C, u.Id, 28) : new LogoMedia(Carriere.MEDIAS[(m0 + k++) % Carriere.MEDIAS.Length].cle, 30);
-                e.AddToClassList("pr-mur-l"); mur.Add(e);
+                var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
+                var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
+                e.Add(new LogoMedia(md.cle, 40));
+                Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
+                if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
-            s.Add(new Micros());
-            L(s, T("u.pr.conf.micro", ("c", u.Name)).ToUpperInvariant(), "pr-pupitre");
-            if (FondArene.Reduit) return;
-            var flashs = new List<VisualElement>();
-            var alea = new System.Random((c.Id ?? "").GetHashCode());
-            for (int n = 0; n < 7; n++)
-            {
-                var f = El(s, "pr-flash"); f.pickingMode = PickingMode.Ignore;
-                f.style.left = Length.Percent(4 + alea.Next(92)); f.style.top = Length.Percent(8 + alea.Next(70));
-                flashs.Add(f);
-            }
-            // un flash discret toutes les 0,6 à 1,4 s (120 ms allumé), seulement tant que la fenêtre est à l'écran
-            s.schedule.Execute(() =>
-            {
-                if (alea.NextDouble() < .45) return;
-                var f = flashs[alea.Next(flashs.Count)];
-                f.AddToClassList("on");
-                f.schedule.Execute(() => f.RemoveFromClassList("on")).StartingIn(120);
-            }).Every(600).StartingIn(400);
+            var pup = El(s, "ligne", "ea-pr-pupitre");
+            pup.Add(Ecu(C, u.Id, 28));
+            L(pup, T("u.pr.conf.micro", ("c", u.Name)).ToUpperInvariant(), "t-surtitre").style.marginLeft = 10;
         }
 
         /// <summary>La question du journaliste en bulle (et le joueur visé, s'il y en a un).</summary>
         static void Question(VisualElement parent, Carriere C, ConferencePresse c, QuestionPresse q, bool anim)
         {
             var z = El(parent, "ligne-haut", "pr-q");
-            z.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 56));
+            z.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 56, "presse:" + c.Journaliste) /* jury 6 : un portrait dessiné, plus les initiales « Ja » */);
             var col = El(z, "col", "pr-q-c");
             var hd = El(col, "ligne");
             L(hd, c.Journaliste, "gras", "petit");
             L(hd, Carriere.MediaNom(c.Media), "tiny").style.marginLeft = 8;
             var bulle = El(col, "pr-bulle", "pr-bulle-j");
-            L(bulle, Carriere.Rendu(q.Cle, q.Vals), "pr-bulle-t");
+            L(bulle, PresseUi.Rendu(q.Cle, q.Vals), "pr-bulle-t");
             if (anim) Apparaitre(bulle, 60);
             var p = q.Pid != null ? C.Pl(q.Pid) : null; var u = C.U();
             if (p != null)
@@ -271,19 +268,30 @@ namespace Kickdrive.Ecrans
             L(h, T("u.pr.risque." + rq), "tag", rq == 3 ? "etat-bad" : rq == 2 ? "etat-warn" : "etat-good");
             var bulle = El(b, "pr-rep-bulle");
             L(bulle, T("presse.ton." + ton + ".d"), "tiny", "pr-rep-d");
-            var ap = El(b, "ligne", "pr-apercu");
-            if (Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e))
-            {
-                void Puce(string texte, double v) { if (v != 0) L(ap, (v > 0 ? "▲ " : "▼ ") + texte, "pr-puce", v > 0 ? "plus" : "moins"); }
-                Puce(T("u.pr.eff.fans"), e.fans);
-                Puce(T("u.pr.eff.proprio"), e.proprio);
-                Puce(T("u.pr.eff.groupe"), e.eq);
-                if (c.Adv != null && e.motiv > 0) L(ap, T("u.pr.eff.motiv"), "pr-puce", "moins");
-                if (c.Adv != null && e.riv > 0) L(ap, T("u.pr.eff.riv"), "pr-puce", "neutre");
-                if (e.place > 0) L(ap, T("u.pr.eff.promesse." + e.place), "pr-puce", "neutre");
-            }
-            if (ap.childCount == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "neutre");
+            // jury 7 (n° 107 et 108) : une pastille d'effet par ligne, 8 px d'écart, jamais collées ni coupées ; toutes les cartes
+            // réservent autant de lignes que la plus chargée : les blocs de texte ont la même hauteur, sans vide sous le plus court
+            var ap = El(b, "col", "pr-apercu", "ea-pr-apercu");
+            var mes = Effets(c, q, ton);
+            foreach (var (texte, cls) in mes) L(ap, texte, "pr-puce", "ea-pr-puce", cls);
+            if (mes.Count == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "ea-pr-puce", "neutre");
+            // jury 10 (n° 51) : le 3e effet de « Piquant » passait sous le pli : effets en ligne (retour à la ligne permis) ; les cartes
+            // de la rangée s'étirent à la même hauteur, la bulle prend le reste (plus de lignes cachées réservées)
             return b;
+        }
+
+        /// <summary>Aperçu des effets d'un ton (texte de la pastille, classe plus / moins / neutre).</summary>
+        static List<(string texte, string cls)> Effets(ConferencePresse c, QuestionPresse q, string ton)
+        {
+            var l = new List<(string, string)>();
+            if (!Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e)) return l;
+            void Puce(string texte, double v) { if (v != 0) l.Add(((v > 0 ? "▲ " : "▼ ") + texte + " " + Signe(v), v > 0 ? "plus" : "moins")); }
+            Puce(T("u.pr.eff.fans"), e.fans);
+            Puce(T("u.pr.eff.proprio"), e.proprio);
+            Puce(T("u.pr.eff.groupe"), e.eq);
+            if (c.Adv != null && e.motiv > 0) l.Add((T("u.pr.eff.motiv"), "moins"));
+            if (c.Adv != null && e.riv > 0) l.Add((T("u.pr.eff.riv"), "neutre"));
+            if (e.place > 0) l.Add((T("u.pr.eff.promesse." + e.place), "neutre"));
+            return l;
         }
 
         /// <summary>Répond à la question i sur ce ton, puis rouvre la fenêtre avec la relance et les effets (aussi pour les captures).</summary>
@@ -309,16 +317,16 @@ namespace Kickdrive.Ecrans
             L(vh, T("presse.ton." + r.Ton), "tag", "pr-ton-tag");
             L(vh, C.S.Man ?? T("u.pr.vous"), "gras", "petit").style.marginLeft = 8;
             var bv = El(vc, "pr-bulle", "pr-bulle-v");
-            L(bv, Carriere.Rendu(r.Cle, q.Vals), "pr-bulle-t");
+            L(bv, PresseUi.Rendu(r.Cle, q.Vals), "pr-bulle-t");
             Apparaitre(bv, 40);
             v.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 48) { style = { marginLeft = 12 } });
 
             var jz = El(parent, "ligne-haut", "pr-q");
             jz.style.marginTop = 14;   // la relance ne colle plus à votre réponse
-            jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44));
+            jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44, "presse:" + c.Journaliste));
             var jc = El(jz, "col", "pr-q-c");
             var bj = El(jc, "pr-bulle", "pr-bulle-j", "pr-relance");
-            L(bj, Carriere.Rendu(r.Reaction, q.Vals), "pr-bulle-t");
+            L(bj, PresseUi.Rendu(r.Reaction, q.Vals), "pr-bulle-t");
             Apparaitre(bj, 200);
 
             L(parent, T("u.pr.conf.effets").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
@@ -353,8 +361,8 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(parent, "ligne-haut", "pr-res");
                 var col = El(l, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1;
-                L(col, Carriere.Rendu(q.Cle, q.Vals), "petit", "pr-txt");
-                if (q.Reponse != null) L(col, "« " + Carriere.Rendu(q.Reponse, q.Vals).Trim('«', '»', ' ', '"') + " »", "tiny", "pr-txt");
+                L(col, PresseUi.Rendu(q.Cle, q.Vals), "petit", "pr-txt");
+                if (q.Reponse != null) L(col, "« " + PresseUi.Rendu(q.Reponse, q.Vals).Trim('«', '»', ' ', '"') + " »", "tiny", "pr-txt");
                 L(l, q.Choix != null ? T("presse.ton." + q.Choix) : T("u.pr.conf.sansrep"), "tag", "pr-ton-tag", "t-" + (q.Choix ?? "x")).style.marginLeft = 10;
             }
             var art = ArticleDeConference(C, c);
@@ -385,8 +393,8 @@ namespace Kickdrive.Ecrans
             if (a.Une) L(t, T("presse.une").ToUpperInvariant(), "tag", "pr-une").style.marginRight = 12;
             B(t, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s");
             El(box, "pr-art-filet");
-            var titre = L(box, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-art-titre");
-            var chap = L(box, Carriere.Rendu(a.Cle + ".c", a.Vals), "pr-art-chapeau");
+            var titre = L(box, PresseUi.Rendu(a.Cle + ".t", a.Vals), "pr-art-titre");
+            var chap = L(box, PresseUi.Rendu(a.Cle + ".c", a.Vals), "pr-art-chapeau");
             Apparaitre(titre, 40); Apparaitre(chap, 120);
             var eq = a.Club != null ? C.Team(a.Club) : null;
             // corps de l'article : un paragraphe de la rédaction selon le type (avant : le chapeau seul, une phrase)
@@ -406,12 +414,7 @@ namespace Kickdrive.Ecrans
                 var rows = C.S.Teams.Valeurs().Where(t => t.Region == eq.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
                 int rang = rows.FindIndex(t => t.Id == eq.Id) + 1;
                 if (rang > 0) L(ic, T("u.pr.art.rang", ("n", rang), ("t", rows.Count), ("r", Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny", "mute");
-                var forme = eq.Id == C.S.User ? (C.S.Form ?? new List<string>()).Take(5).ToList() : new List<string>();
-                if (forme.Count > 0)
-                {
-                    var f = El(il, "forme");
-                    foreach (var r in forme) L(f, r, "fm", r == "V" ? "v" : "d");
-                }
+                if (eq.Id == C.S.User && C.S.Form != null && C.S.Form.Count > 0) Composants.Forme(il, C.S.Form); // jury 8 : le composant commun
             }
             L(box, T("u.pr.art.signe", ("m", Carriere.MediaNom(a.Media))), "tiny", "mute").style.marginTop = 16;
         }
@@ -447,8 +450,8 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMedia(a.Media, 40));
             var col = El(h, "col"); col.style.marginLeft = 12; col.style.flexShrink = 1; col.style.flexGrow = 1;
             L(col, Carriere.MediaNom(a.Media), "tiny");
-            L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-une-t");
-            L(col, Carriere.Rendu(a.Cle + ".c", a.Vals), "mute", "petit", "pr-txt");
+            L(col, PresseUi.Rendu(a.Cle + ".t", a.Vals), "pr-une-t");
+            L(col, PresseUi.Rendu(a.Cle + ".c", a.Vals), "mute", "petit", "pr-txt");
             var ac = El(c, "ligne"); ac.style.marginTop = 10;
             B(ac, T("u.pr.art.lire"), () => Article(a.Id), "btn", "s", "pr-une-b");
             Sp(ac);
@@ -580,12 +583,14 @@ namespace Kickdrive.Ecrans
             L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
             var r = El(col, "ligne", "pr-post-r");
             L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
-            if (p.Club != null && C.Team(p.Club) is Equipe e)
+            // jury 11 (n° 62) : un caster ou un média n'appartient à aucun club : l'écusson du club cité restait dans son identité,
+            // comme s'il en était ; il n'est plus montré que pour un fan ou un joueur
+            if (p.Club != null && p.Auteur != "caster" && p.Auteur != "media" && C.Team(p.Club) is Equipe e)
             {
                 r.Add(PresseUi.Ecu(C, e.Id, 16) );
                 L(r, e.Name, "tiny").style.marginLeft = 5;
             }
-            L(col, Carriere.Rendu(p.Cle, p.Vals), "pr-texte");
+            L(col, PresseUi.Rendu(p.Cle, p.Vals), "pr-texte");
             var f = El(col, "ligne", "pr-post-f");
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));
             var lp = El(f, "ligne", "pr-stat"); lp.Add(new Icone("partage", 16)); L(lp, PresseUi.Compte(p.Partages), "pr-stat-n"); lp.tooltip = T("presse.partages", ("n", p.Partages));
@@ -606,7 +611,20 @@ namespace Kickdrive.Ecrans
             var eq = joueur != null ? C.Team(joueur.Team) : p.Club != null ? C.Team(p.Club) : null;
             string c0 = eq?.Col[0] ?? "#3b4659", c1 = eq?.Col[1] ?? "#8e9bb1";
             var a = El("pr-av"); a.style.width = t; a.style.height = t;
-            a.Add(new Portrait(p.Nom, c0, c1, t, joueur?.Id));
+            // passe interface 6 : un joueur garde son visage ; les autres comptes (fans, casters) ont un avatar généré, plus d'initiales
+            if (joueur != null) a.Add(new Portrait(p.Nom, c0, c1, t, joueur.Id));
+            // jury 10 (n° 74) : les casters avaient un micro générique : portrait de diffusion dessiné, propre au pseudo, aux couleurs de
+            // la chaîne (violet Glint), rogné en disque comme les visages des joueurs
+            else if (p.Auteur == "caster")
+            {
+                var pd = new PortraitDessine("caster|" + p.Nom, new Color32(0x6d, 0x4a, 0xd8, 0xff), new Color32(0xb9, 0xa4, 0xff, 0xff));
+                pd.style.position = Position.Absolute; pd.style.left = 0; pd.style.top = 0; pd.style.right = 0; pd.style.bottom = 0;
+                var disque = new VisualElement { pickingMode = PickingMode.Ignore }; disque.style.width = t; disque.style.height = t;
+                disque.style.overflow = Overflow.Hidden;
+                disque.style.borderTopLeftRadius = t / 2; disque.style.borderTopRightRadius = t / 2; disque.style.borderBottomLeftRadius = t / 2; disque.style.borderBottomRightRadius = t / 2;
+                disque.Add(pd); a.Add(disque);
+            }
+            else a.Add(new AvatarFlux(p.Nom, eq?.Col[0], eq?.Col[1], p.Auteur == "caster" ? "micro" : p.Auteur == "journaliste" || p.Auteur == "media" ? "flux" : "jaime", t));
             if (p.Auteur == "caster") L(a, "G", "pr-glint").tooltip = T("presse.auteur.caster");
             return a;
         }
@@ -618,10 +636,15 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-amb");
             Regie.Titre(c, T("u.pr.fans").ToUpperInvariant());
             var l1 = El(c, "ligne", "pr-jauge");
-            var hu = new Humeur(P.Fans, 34); hu.tooltip = T(C.HumeurFansCle()); l1.Add(hu);
+            // jury 9 (n° 75) : « Partagés 41/100 » sous un visage rouge triste : le visage et la barre suivent le palier des FANS
+            // (HumeurFansCle, 1 à 5 : 3 = partagés = visage neutre, couleur --warn), plus l'échelle du moral d'un joueur
+            var cleFans = C.HumeurFansCle(); int nivFans = cleFans[cleFans.Length - 1] - '0';
+            var hu = new Humeur(nivFans, 34, T(cleFans)); l1.Add(hu);
             var c1 = El(l1, "col"); c1.style.flexGrow = 1; c1.style.marginLeft = 12;
             var t1 = El(c1, "ligne"); L(t1, T("presse.fans"), "tiny"); Sp(t1); L(t1, T(C.HumeurFansCle()), "gras");
-            c1.Add(new Barre(P.Fans, Humeur.Couleur(Humeur.Niveau(P.Fans))));
+            // la valeur chiffrée de l'humeur, sur 100 (jury 5)
+            L(t1, Composants.Tab(Math.Round(P.Fans) + "/100"), "t-legende", "t-num").style.marginLeft = 8;
+            c1.Add(new Barre(P.Fans, Humeur.Couleur(nivFans)));
             var l2 = El(c, "ligne", "pr-jauge");
             var crans = El(l2, "pr-att"); int na = C.AttentesCle()[C.AttentesCle().Length - 1] - '0';
             for (int i = 1; i <= 5; i++) { var k = El(crans, "pr-att-c"); k.style.height = 8 + 5 * i; if (i <= na) k.AddToClassList("on"); }
@@ -635,7 +658,7 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-riv"); c.style.marginTop = 16;
             Regie.Titre(c, T("presse.riv").ToUpperInvariant());
             var l = C.Rivalites();
-            if (l.Count == 0) { L(c, T("u.pr.riv.aucune"), "mute", "petit", "pr-txt"); return; }
+            if (l.Count == 0) { var ev = Composants.EtatVide(c, "duel", T("u.pr.riv.aucune")); ev.AddToClassList("ea-vide-court"); ev.AddToClassList("ea-vide-ligne"); return; } // jury 6 : état vide compact, Rumeurs remonte
             foreach (var (club, r) in l.Take(4))
             {
                 var e = C.Team(club); if (e == null) continue;
@@ -656,7 +679,11 @@ namespace Kickdrive.Ecrans
             var l = C.RumeursActives();
             // compteur seulement s'il y a des rumeurs : une pastille orange « 0 » attirait l'œil pour rien
             if (l.Count > 0) L(t, l.Count.ToString(), "b-cpt");
-            if (l.Count == 0) { L(c, T("u.pr.rum.aucune"), "mute", "petit", "pr-txt"); return; }
+            if (l.Count == 0)
+            {
+                Composants.EtatVide(c, "rec", T("u.pr.rum.aucune"), T("u.ea.fx.mercato"), () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }).AddToClassList("ea-vide-court");
+                return;
+            }
             foreach (var r in l.Take(5)) MercatoUi.LigneRumeur(c, C, r, true);
             B(c, T("u.mc.v.rumeurs") + "  →", () => { Recrutement.Vue = "rumeurs"; Regie.Ouvrir("rec"); }, "lien").style.alignSelf = Align.FlexEnd;
         }
@@ -673,7 +700,7 @@ namespace Kickdrive.Ecrans
                 var b = B(c, "", () => PresseUi.Article(id), "pr-art-l");
                 b.Add(new LogoMedia(a.Media, 28));
                 var col = El(b, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 10;
-                L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "petit", "gras", "pr-txt");
+                L(col, PresseUi.Rendu(a.Cle + ".t", a.Vals), "petit", "gras", "pr-txt");
                 L(col, Carriere.MediaNom(a.Media) + " · " + T("u.pr.quand", ("s", a.S), ("n", a.W + 1)), "tiny");
                 if (a.Une) L(b, T("presse.une"), "tag", "pr-une").style.marginLeft = 6;
             }

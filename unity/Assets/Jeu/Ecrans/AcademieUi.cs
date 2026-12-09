@@ -26,10 +26,10 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U(); var e = C.Academie();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "eb-ac"); // 5e vérification : écran dense, aéré (Theme/Interface.uss) ; eb-ac : finitions passe 8 (EcransB.uss)
             Regie.Entete(racine, C, u, "acad");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             int nr = C.Rapports().Count(r => !r.Lu);
             LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
@@ -49,12 +49,18 @@ namespace Kickdrive.Ecrans
         void Effectif(VisualElement ec, Carriere C, Equipe u)
         {
             var e = C.Academie(); var jeunes = C.JeunesAcademie();
-            var kp = LotC.Kpis(ec);
-            LotC.Kpi(kp, jeunes.Count + "/" + Carriere.ACAD_MAX, T("u.ac.k.jeunes"));
-            LotC.Kpi(kp, Math.Round(C.QualiteFormation() * 100) + " %", T("u.ac.k.qualite"), T("u.ac.k.qualite.d", ("n", C.FormateurNiveau()), ("i", C.InstNiv("aca"))));
-            LotC.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"));
+            // jury 8 : la même carte KPI que le reste du jeu (Composants.Kpi), chaque chiffre avec son contexte, libellés contrastés ;
+            // le programme (un mot) passe en taille de titre, avec le renvoi vers la carte qui le change
+            var kp = El(ec, "ligne", "eb-kpis", "eb-ac-kpis");
+            int libres = Math.Max(0, Carriere.ACAD_MAX - jeunes.Count);
+            Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
+            // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
+            // (la phrase complète en infobulle)
+            Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteCourte(C)).tooltip = QualiteNote(C);
+            Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
-            LotC.Kpi(kp, rang > 0 ? rang + "/" + cl.Count : "—", T("u.ac.k.circuit"));
+            if (rang > 0) Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)));
+            else Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
 
             // promotion annuelle à décider
             if (e.Candidats.Count > 0)
@@ -73,8 +79,12 @@ namespace Kickdrive.Ecrans
             {
                 if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
                 var en = El(g, "ligne", "lc-en");
-                L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1;
-                Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 96); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
+                // jury 10 : en-têtes en casse normale, le style des autres tableaux du jeu (eb-th-l)
+                L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
+                // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
+                // montrait une note moyenne du circuit : la colonne s'appelle Forme (tendance quand elle est connue, sinon note du circuit)
+                Col(en, T("u.eb.ac.h.note"), 70); Col(en, T("u.eb.ac.h.prog"), 96); Col(en, T("gar.potentiel"), 110);
+                Col(en, T("u.eb.ac.h.forme"), 120); en[en.childCount - 1].tooltip = T("u.eb.ac.h.forme.d");
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
             var d = El(rx, "col", "lc-d");
@@ -109,9 +119,25 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>
+        /// Jury 9 : « Formateur 4/20 » n'existait pas au Staff. Le formateur de l'académie EST l'entraîneur assistant (Carriere.FormateurNiveau) :
+        /// on écrit son vrai nom de poste et sa note, la même que la carte du Staff, ou « poste vacant ».
+        /// </summary>
+        internal static string QualiteNote(Carriere C)
+        {
+            var a = C.StaffOf("assistant");
+            return a != null ? T("u.eb.ac.qualite.d", ("j", a.Name), ("n", a.Skill), ("i", C.InstNiv("aca"))) : T("u.eb.ac.qualite.vac", ("i", C.InstNiv("aca")));
+        }
+
+        static string QualiteCourte(Carriere C)
+        {
+            var a = C.StaffOf("assistant");
+            return a != null ? T("u.eb.ac.qualite.court", ("n", a.Skill), ("i", C.InstNiv("aca"))) : T("u.eb.ac.qualite.court.vac", ("i", C.InstNiv("aca")));
+        }
+
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
         /// <summary>En-tête de colonne : largeur fixe, une marge à droite (deux en-têtes ne se collent jamais : « CONNAISSANCEPOTENTIEL »).</summary>
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -130,10 +156,17 @@ namespace Kickdrive.Ecrans
             var ov = L(b, o.ToString(), "ovr", Obc(o)); ov.style.width = 70;
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
             var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96;
-            var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesFourchette(C.PotentielEstime(id), 15));
+            var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
             var fo = El(b, "ligne"); fo.style.width = 120;
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(fo, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1);
-            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : "—", "petit", "mute");
+            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) : "—", "petit", "mute"); // jury 10 : « 4,0 » et non « 4 »
+        }
+
+        /// <summary>Note à une décimale constante (« 4,0 », « 4,1 ») : les notes d'une même colonne se lisent ensemble.</summary>
+        internal static string Dec1(double v)
+        {
+            var t = Math.Round(v, 1).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            return Langue.Code == "fr" ? t.Replace('.', ',') : t;
         }
 
         void LigneCandidat(VisualElement parent, Carriere C, Equipe u, JeuneAcademie c)
@@ -145,7 +178,7 @@ namespace Kickdrive.Ecrans
             L(tx, p.Nom, "gras");
             L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "tiny");
             int o = MoteurMatch.Ovr(p); L(l, o.ToString(), "ovr", Obc(o)).style.marginRight = 12;
-            var et = El(l, "col"); et.style.width = 140; var e = C.PotentielEstime(id); et.Add(new EtoilesFourchette(e, 15)); L(et, LotC.Etoiles(e), "tiny");
+            var et = El(l, "col"); et.style.width = 140; var e = C.PotentielEstime(id); et.Add(new EtoilesEb(e, 15)); L(et, LotC.Etoiles(e), "tiny");
             B(l, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s").style.marginRight = 8;
             B(l, T("u.ac.integrer"), () => LotC.Res(C.IntegrerCandidat(id), "u.ac.integre", Rafraichir), "go", "s").style.marginRight = 8;
             LotC.Confirmer(l, T("u.ac.refuser"), () => LotC.Res(C.RefuserCandidat(id), "u.ac.refuse", Rafraichir));
@@ -161,20 +194,21 @@ namespace Kickdrive.Ecrans
             L(tx, p.Nom, "titre-2");
             L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "petit", "mute");
             var est = C.PotentielEstime(id);
-            var et = El(c, "ligne", "lc-pot"); et.Add(new EtoilesFourchette(est, 20)); L(et, LotC.Etoiles(est), "petit").style.marginLeft = 8;
+            var et = El(c, "ligne", "lc-pot"); et.Add(new EtoilesEb(est, 20)); L(et, LotC.Etoiles(est), "petit").style.marginLeft = 8;
             LotC.Kv(c, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
             LotC.Kv(c, T("u.ac.c.note"), MoteurMatch.Ovr(p) + (y.OvrArrivee > 0 ? "  (" + T("u.ac.arrivee", ("n", y.OvrArrivee)) + ")" : ""));
             LotC.Kv(c, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) : T("u.ac.saisonam.0"));
             if (y.Pret != null) LotC.Kv(c, T("u.ac.pret"), y.Pret);
             var act = El(c, "ligne", "lc-actions");
             B(act, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s");
-            var pro = B(act, T("u.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s");
-            if (p.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+            var pro = B(act, T("u.eb.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s"); pro.tooltip = T("u.eb.ac.promouvoir.d");
+            if (p.Age < 16) Eb.Off(pro, T("p18.r.jeune", ("n", 16)));
             var act2 = El(c, "ligne", "lc-actions");
             if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
             else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
             LotC.Confirmer(act2, T("u.ac.liberer"), () => LotC.Res(C.LibererJeune(id), "u.ac.libere", Rafraichir));
-            foreach (var x in act.Children().Concat(act2.Children())) x.style.marginRight = 8;
+            foreach (var x in act.Children().Concat(act2.Children())) { x.style.marginRight = 8; Eb.Fixe(x); }
+            AcademieUi.RaisonPromo(c, p);
             L(c, y.Pret == null ? T("u.ac.pret.d") : T("u.ac.rappel.d"), "tiny", "mute").style.marginTop = 8;
         }
 
@@ -232,7 +266,7 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
-            Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
+            Col(en, "#", 36); L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
@@ -247,7 +281,7 @@ namespace Kickdrive.Ecrans
                 L(l, x.Cote.ToString(), "petit").style.width = 54;
                 var kn = El(l, "ligne"); kn.style.width = 118; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 18;
                 var pt = El(l, "ligne"); pt.style.width = 104;
-                if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "?", "mute");
+                if (x.Know >= 10) pt.Add(new EtoilesEb(C.PotentielEstime(x.Id), 14)); else L(pt, "—", "mute").tooltip = T("u.eb.rec.pot.inc");
                 var ac = El(l, "ligne"); ac.style.width = 76; ac.style.justifyContent = Justify.FlexEnd;
                 B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");
                 if (suivi) L(nm, T("u.ac.suivi"), "tag", "on").style.alignSelf = Align.FlexStart;
@@ -329,19 +363,22 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var C = j.C; var y = C.JeuneDe(pid); var u = C.U();
             if (y == null) { Fenetre.Fermer(); return; }
             bool candidat = C.Academie().Candidats.Contains(y);
-            var box = Fiche(() => FicheJeune(pid), y.J, u.Col[0], u.Col[1], T("p18.nom.academie", ("c", u.Name)), C.PotentielEstime(pid), 100, out var corps);
-            var kp = El(corps, "kpis", "fi-kpis");
+            var box = Fiche(() => FicheJeune(pid), y.J, u.Col[0], u.Col[1], T("u.eb.ac.sur", ("c", u.Name)), C.PotentielEstime(pid), 100, out var corps);
+            // jury 8 : les cartes NOTE, PROGRÈS, CERNÉ, MORAL n'avaient qu'un filet courbe : la carte KPI commune, avec un contexte
+            var kp = El(corps, "ligne", "eb-kpis", "eb-fi-kpis", "eb-ac-fkpis");
             int o = MoteurMatch.Ovr(y.J);
-            LotC.Kpi(kp, o.ToString(), T("u.ac.c.note"));
-            LotC.Kpi(kp, y.OvrArrivee > 0 ? (o - y.OvrArrivee >= 0 ? "+" : "") + (o - y.OvrArrivee) : "—", T("u.ac.c.prog"));
-            LotC.Kpi(kp, Math.Round(y.Know) + " %", T("u.ac.k.connu"));
-            LotC.Kpi(kp, Math.Round(y.J.Mor).ToString(), T("fen.moral"));
+            var tous = C.JeunesAcademie().Select(x => (double)MoteurMatch.Ovr(x.J)).ToList();
+            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null);
+            if (y.OvrArrivee > 0) { int dp = o - y.OvrArrivee; Composants.Kpi(kp, (dp >= 0 ? "+" : "−") + Math.Abs(dp), T("u.ac.c.prog"), note: T("u.ac.arrivee", ("n", y.OvrArrivee))); }
+            else Composants.Kpi(kp, "—", T("u.ac.c.prog"), note: T("u.eb.ac.prog.nouveau"));
+            Composants.Kpi(kp, Math.Round(y.Know).ToString(), T("u.eb.ac.cerne"), unite: "%", note: T("u.eb.ac.cerne.n")).tooltip = T("u.ac.k.connu"); // jury 7 : « CERNÉ » seul, sur une ligne
+            Composants.Kpi(kp, Math.Round(y.J.Mor).ToString(), T("fen.moral"), note: T(Personnalites.HumeurCle(y.J.Mor)));
             var info = El(corps, "carte", "lc-fiche-info");
             LotC.Kv(info, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Kv(info, T("u.ac.c.forme"), T("p18.tend." + y.Tendance));
-            LotC.Kv(info, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) + " · " + T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : T("u.ac.saisonam.0"));
+            LotC.Kv(info, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) + " · " + T("u.ac.notemoy", ("n", AcademieEcran.Dec1(y.NoteMoy))) : T("u.ac.saisonam.0"));
             if (y.Pret != null) LotC.Kv(info, T("u.ac.pret"), y.Pret);
-            L(info, T("u.ac.k.connu.d"), "tiny", "mute").style.marginTop = 6;
+            L(info, T("u.eb.ac.connu.d"), "tiny", "mute").style.marginTop = 6;
             Attributs(corps, y.J, 100);
             var act = El(corps, "ligne", "lc-actions", "lc-fiche-act");
             if (candidat)
@@ -351,13 +388,24 @@ namespace Kickdrive.Ecrans
             }
             else
             {
-                var pro = B(act, T("u.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s");
-                if (y.J.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+                var pro = B(act, T("u.eb.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s"); pro.tooltip = T("u.eb.ac.promouvoir.d");
+                if (y.J.Age < 16) Eb.Off(pro, T("p18.r.jeune", ("n", 16)));
                 if (y.Pret == null) B(act, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(pid), "u.ac.prete.ok", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 else B(act, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(pid), "u.ac.rappele", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 LotC.Confirmer(act, T("u.ac.liberer"), () => { if (LotC.Res(C.LibererJeune(pid), "u.ac.libere")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } });
             }
-            foreach (var b in act.Children()) b.style.marginRight = 8;
+            foreach (var b in act.Children()) { b.style.marginRight = 8; Eb.Fixe(b); }
+            if (!candidat) RaisonPromo(corps, y.J);
+        }
+
+        /// <summary>Jury 8 : « Promouvoir » cadenassé disait seulement pourquoi au survol ; la raison est maintenant écrite sous les actions.</summary>
+        internal static void RaisonPromo(VisualElement parent, Joueur p)
+        {
+            if (p == null || p.Age >= 16) return;
+            var z = El(parent, "ligne", "eb-ac-raison");
+            var ic = new Icone("cadenas", 16); ic.style.flexShrink = 0; ic.style.marginRight = 8; z.Add(ic);
+            var l = L(z, T("u.eb.ac.promo.age", ("j", p.Nom), ("a", p.Age), ("n", 16)), "t-legende");
+            l.style.whiteSpace = WhiteSpace.Normal; l.style.flexShrink = 1;
         }
 
         /// <summary>Fiche d'un prospect du classement amateur : ce que vos recruteurs en savent, suivre, faire venir à l'académie.</summary>
@@ -368,16 +416,16 @@ namespace Kickdrive.Ecrans
             var p = C.JoueurDe(x); var e = C.PotentielEstime(id);
             bool suivi = C.ProspectsSuivis().Contains(id);
             var box = Fiche(() => FicheProspect(id), p, "#2f80ff", "#8fb8ff", (x.Club != null ? C.Team(x.Club)?.Name : null) ?? T("u.ac.amateur", ("r", LotC.Region(x.Reg))), e, x.Know, out var corps);
-            var kp = El(corps, "kpis", "fi-kpis");
-            LotC.Kpi(kp, x.Know >= 10 ? LotC.Note(e) : "?", T("u.ac.c.note"));
-            LotC.Kpi(kp, T("p18.rang." + Carriere.RangDe(x.Cote)), T("u.ac.c.rang"), x.Cote.ToString());
-            LotC.Kpi(kp, Math.Round(x.Know) + " %", T("rec.connaissance"));
-            LotC.Kpi(kp, x.Titres.ToString(), T("u.ac.titres"));
+            var kp = El(corps, "ligne", "eb-kpis", "eb-fi-kpis", "eb-ac-fkpis");
+            Composants.Kpi(kp, x.Know >= 10 ? LotC.Note(e) : "—", T("u.ac.c.note"), note: x.Know >= 10 ? T("u.eb.ac.estime") : T("u.eb.ac.inconnu"));
+            Composants.Kpi(kp, T("p18.rang." + Carriere.RangDe(x.Cote)), T("u.ac.c.rang"), note: T("u.eb.ac.cote", ("n", x.Cote))).AddToClassList("eb-ac-mot");
+            Composants.Kpi(kp, Math.Round(x.Know).ToString(), T("rec.connaissance"), unite: "%", note: T("u.eb.ac.cerne.n"));
+            Composants.Kpi(kp, x.Titres.ToString(), T("u.ac.titres"), note: T("u.eb.ac.titres.n"));
             var info = El(corps, "carte", "lc-fiche-info");
             LotC.Kv(info, T("u.ac.juge"), T("rec.jugement", ("n", C.JugeRegion(x.Reg))));
             if (x.Club == null) LotC.Kv(info, T("u.ac.prix"), Carriere.Keur(C.PrixProspect(x)));
             if (!string.IsNullOrEmpty(x.Tendance)) LotC.Kv(info, T("u.ac.c.forme"), T("p18.tend." + x.Tendance));
-            L(info, x.Know < 25 ? T("u.ac.peu.connu") : T("u.ac.k.connu.d"), "tiny", "mute").style.marginTop = 6;
+            L(info, x.Know < 25 ? T("u.ac.peu.connu") : T("u.eb.ac.connu.d"), "tiny", "mute").style.marginTop = 6;
             Attributs(corps, p, x.Know);
             var act = El(corps, "ligne", "lc-actions", "lc-fiche-act");
             B(act, suivi ? T("rec.nesuivre") : T("u.ac.suivre"), () => LotC.Res(C.SuivreProspect(id, !suivi), suivi ? null : "u.ac.suivi.ok", () => { j.Afficher(new AcademieEcran(), false); FicheProspect(id); }), "btn", "g", "s");
@@ -388,10 +436,10 @@ namespace Kickdrive.Ecrans
                     var r = C.RecruterProspect(id);
                     if (LotC.Res(r, "u.ac.recrute.ok")) { Fenetre.Fermer(); AcademieEcran.Vue = "effectif"; AcademieEcran.Sel = r.Joueur?.Id; j.Afficher(new AcademieEcran(), false); }
                 }, "go", "s");
-                if (x.Know < 25) { rv.SetEnabled(false); rv.tooltip = T("p18.r.connu", ("n", 25)); }
+                if (x.Know < 25) Eb.Off(rv, T("p18.r.connu", ("n", 25)));
             }
             else L(act, T("u.ac.autreclub", ("c", C.Team(x.Club)?.Name ?? "")), "petit", "mute");
-            foreach (var b in act.Children()) b.style.marginRight = 8;
+            foreach (var b in act.Children()) { b.style.marginRight = 8; Eb.Fixe(b); }
         }
 
         /// <summary>Rapport d'un recruteur : ce qu'il croit, à la date du rapport (avis, fourchette, points forts et faibles, caractère).</summary>
@@ -427,24 +475,47 @@ namespace Kickdrive.Ecrans
         static VisualElement Fiche(Action refaire, Joueur p, string c0, string c1, string club, EstimationPotentiel est, double know, out VisualElement corps)
         {
             var box = Fenetre.Ouvrir(refaire, "fen-fiche");
-            box.parent.AddToClassList("fen-droite");
+            Eb.Tiroir(box); // jury 7 : sous la barre de navigation, voile sombre sur le tableau, fondu en bas
+            box.AddToClassList("eb-ac-fiche"); Profondeur.Poser(box, 3);
+            TableauReduit(box); // jury 6 : tiroir sur les deux cinquièmes droits, la colonne NOTE de la liste reste visible
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("fi-sv"); box.Add(sv);
             var h = El(sv, "fi-tete");
             h.Add(new FondBandeau(c0, c1));
             var vi = El(h, "fi-visage"); vi.Add(new Portrait(p.Nom, c0, c1, 104, p.Id, true));
             var hn = El(h, "col", "fi-id");
-            L(hn, club, "petit");
+            L(hn, club.ToUpperInvariant(), "t-surtitre", "eb-ac-sur"); // jury 9 : surtitre en capitales, comme les autres tiroirs
             L(hn, p.Nom, "fi-nom");
             var ri = El(hn, "ligne", "fi-ri");
             L(ri, Regie.Role(p.Role), "tag", "r-" + p.Role);
             L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
-            var pt = El(hn, "ligne"); pt.style.marginTop = 6; pt.Add(new EtoilesFourchette(est, 18)); L(pt, LotC.Etoiles(est), "petit").style.marginLeft = 8;
-            B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer");
+            var pt = El(hn, "ligne"); pt.style.marginTop = 6; pt.Add(new EtoilesEb(est, 18)); L(pt, LotC.Etoiles(est), "petit").style.marginLeft = 8;
+            B(h, "✕  " + T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer", "eb-fi-fermer"); // jury 7 : le même bouton que la fiche joueur
             corps = El(sv, "fi-corps", "lc-fiche-corps");
             // caractère (P11) en mots
             if (know >= 25) VestiaireUi.Archetype(corps, Personnalites.De(p));
             return box;
+        }
+
+        /// <summary>
+        /// Jury 8 : le tiroir coupait la colonne POTENTIEL du tableau. Tant qu'il est ouvert, l'écran de l'académie se replie à gauche
+        /// du tiroir (classe eb-ac-tiroir : marge droite de la largeur du tiroir, colonne d'aperçu masquée, qui répète le tiroir).
+        /// </summary>
+        static void TableauReduit(VisualElement box)
+        {
+            if (box == null) return;
+            var arbre = box.panel?.visualTree;
+            if (arbre == null) { box.schedule.Execute(() => { if (box.panel != null) TableauReduit(box); }).StartingIn(0); return; }
+            var ecran = arbre.Q(className: "eb-ac"); if (ecran == null) return;
+            ecran.AddToClassList("eb-ac-tiroir");
+            // jury 9 : on ne voyait plus que « NOM » sous le tiroir : l'écran se replie à sa gauche (marge de la ScrollView, la règle
+            // sur le conteneur interne ne prenait pas) et le voile s'éclaircit pour que le tableau reste lisible
+            box.parent?.AddToClassList("eb-voile-leger");
+            box.RegisterCallback<DetachFromPanelEvent>(_ => ecran.schedule.Execute(() =>
+            {
+                var t = ecran.panel?.visualTree;
+                if (t == null || t.Q(className: "eb-ac-fiche") == null) ecran.RemoveFromClassList("eb-ac-tiroir");
+            }).StartingIn(0));
         }
 
         /// <summary>Attributs par groupe : exacts quand le club connaît bien le joueur, en fourchette sinon, « ? » s'il est inconnu.</summary>
@@ -455,13 +526,14 @@ namespace Kickdrive.Ecrans
             foreach (var gr in new[] { "m", "j", "x" })
             {
                 var c = El(at, "col", "fi-col");
-                L(c, T("u.grp." + gr), "fi-gr");
+                L(c, T("u.grp." + gr).ToUpperInvariant(), "fi-gr", "t-surtitre");
                 for (int a = 0; a < Attr.Nombre; a++)
                 {
                     if (Attr.Groupes[a] != gr) continue;
                     var l = El(c, "ligne", "fi-l");
-                    L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
-                    if (know < 10) { L(l, "?", "fi-l-v", "mute"); continue; }
+                    // jury 9 : le même libellé que le Garage (« Vitesse d'exécution », plus d'abréviation), en taille de légende
+                    var ln = L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n", "eb-ac-attr-n"); Composants.Ellipse(ln);
+                    if (know < 10) { L(l, "—", "fi-l-v", "mute").tooltip = T("u.eb.fi.attr.inc"); continue; }
                     int v = (int)Math.Round(p.A[a]);
                     int lo = (int)Math.Max(1, Math.Round(p.A[a] - un)), hi = (int)Math.Min(20, Math.Round(p.A[a] + un));
                     var x = L(l, hi - lo <= 0 ? v.ToString() : lo + "–" + hi, "fi-l-v"); x.style.color = Garage.Vc(v);

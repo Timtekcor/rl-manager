@@ -12,7 +12,7 @@ namespace Kickdrive.Spectacle
     /// sauts différents : alterner A et B fait sauter chacun à son rythme). Animation peu coûteuse, par bloc : choix du maillage,
     /// rebond du bloc, vague qui fait lever bloc après bloc. Aucune instanciation (les variantes d'instanciation des matériaux sont
     /// retirées du build) et aucun calcul de sommets par image : le CPU ne touche qu'une position par bloc (≈ 100 à 300 blocs).
-    /// Couleurs : supporters bleus du côté gauche (but bleu), orange à droite, neutres au centre, en blocs (comme des virages) ;
+    /// Couleurs (passe 12) : le même mélange tout autour du terrain (bleu du camp à domicile en majorité, orange, gris, neutres sombres) ;
     /// teintes un peu désaturées avec la distance (de loin, une masse douce et colorée). Ombrage « cuit » dans les couleurs de
     /// sommet (bas du buste plus sombre, dos plus sombre), matériau non éclairé opaque (écrit la profondeur).
     /// Densité : 2 800 spectateurs en Bas, 6 500 en Moyen, 14 000 en Haut (places les plus basses d'abord ; les places vides
@@ -28,8 +28,10 @@ namespace Kickdrive.Spectacle
             /// <summary>Maillages d'un bloc : 0 assis, 1 debout, 2 fête A, 3 fête B.</summary>
             const int VARIANTES = 4;
             /// <summary>Largeur d'un bloc en degrés autour du terrain (Bas : blocs plus larges, moins d'appels de dessin).</summary>
-            static float Secteur => Spectacle.Qualite.Niveau == Spectacle.Qualite.Bas ? 10f : 6f;
-            const int RANGS_BLOC = 6;
+            /// <summary>Passe AAA 5 (jury n°4 : « mouvement synchrone ») : blocs plus petits en Haut (4,5° sur 4 rangs) : les rebonds
+            /// et changements de pose se décalent par petits groupes ; Bas et Moyen gardent leurs blocs (appels de dessin).</summary>
+            static float Secteur => Spectacle.Qualite.Niveau == Spectacle.Qualite.Bas ? 10f : Spectacle.Qualite.Niveau == Spectacle.Qualite.Haut ? 4.5f : 6f;
+            static int RANGS_BLOC => Spectacle.Qualite.Niveau == Spectacle.Qualite.Haut ? 4 : 6;
 
             sealed class Bloc
             {
@@ -41,6 +43,8 @@ namespace Kickdrive.Spectacle
             struct Pers
             {
                 public Vector3 Pos; public float Yaw, K, Larg, HA, HB;
+                /// <summary>Passe AAA 5 : penché du corps (degrés, avant-arrière et de côté) : plus aucune rangée au garde-à-vous.</summary>
+                public float Avant, Cote;
                 public Color Maillot, Peau, Cheveux, Pantalon, Acc; public byte Accessoire;   // 0 rien, 1 écharpe, 2 drapeau
                 /// <summary>Passe AAA 4 : coiffe (0 tête nue, 1 casquette, 2 bonnet ou capuche, 3 cheveux longs) : des silhouettes variées.</summary>
                 public byte Tete;
@@ -158,24 +162,34 @@ namespace Kickdrive.Spectacle
                 pers.Clear();
                 foreach (var i in places)
                 {
-                    var p = new Pers { Pos = sieges[i].Pos - c, K = .93f + h.Val() * .14f, Larg = .9f + h.Val() * h.Val() * .4f, HA = h.Val(), HB = h.Val() };
+                    // passe AAA 5 (jury n°4 : « mêmes petits personnages répétés ») : tailles plus variées (enfants, grands), corps penchés
+                    var p = new Pers { Pos = sieges[i].Pos - c, K = .84f + h.Val() * .3f, Larg = .88f + h.Val() * h.Val() * .45f, HA = h.Val(), HB = h.Val(),
+                        Avant = (h.Val() - .4f) * 14f, Cote = (h.Val() - .5f) * 12f };
                     var vise = new Vector3(Mathf.Clamp(sieges[i].Pos.x, -FX * .8f, FX * .8f), 0, Mathf.Clamp(sieges[i].Pos.z, -FZ * .8f, FZ * .8f)) - sieges[i].Pos;
-                    p.Yaw = Mathf.Atan2(vise.x, vise.z) * Mathf.Rad2Deg + (h.Val() - .5f) * 16;
+                    p.Yaw = Mathf.Atan2(vise.x, vise.z) * Mathf.Rad2Deg + (h.Val() - .5f) * 34;
                     float r = h.Val();
-                    Color cote = b.Camp < 2 ? EQ[b.Camp] : Color.gray, club = b.Camp == 0 ? clubA : b.Camp == 1 ? clubB : Color.gray;
-                    if (b.Camp < 2)
-                        p.Maillot = r < .58f ? Color.Lerp(cote, Color.white, h.Val() * .15f) * (.78f + h.Val() * .22f)
-                            : r < .8f ? Color.Lerp(club, Color.white, h.Val() * .12f) * (.75f + h.Val() * .2f)
-                            : r < .88f ? new Color(.72f, .73f, .76f) : Neutre(h);
+                    // passe 12 (jury 11, n° 47) : « public vert, blanc et orange au ralenti, tribune bleue en direct » : le ralenti (derrière
+                    // le buteur) regarde le virage opposé, qui avait ses propres couleurs (orange, seconde couleur du club adverse, teintes
+                    // neutres au hasard). Le public est désormais LE MÊME tout autour du terrain : le même mélange dans chaque bloc
+                    // (bleu du camp à domicile en majorité, un peu d'orange, gris et neutres sombres), aux couleurs de camp seulement ;
+                    // le direct et chaque angle du ralenti montrent la même foule. Les blocs gardent leur camp pour la fête du but.
+                    float pr = h.Val(); int pc = pr < .64f ? 0 : pr < .84f ? 1 : 2;
+                    Color cote = pc < 2 ? EQ[pc] : Color.gray;
+                    if (pc < 2)
+                        p.Maillot = r < .74f ? Color.Lerp(cote, Color.white, h.Val() * .15f) * (.78f + h.Val() * .22f)
+                            : r < .9f ? new Color(.72f, .73f, .76f) : NeutreSobre(h);
                     else
-                        p.Maillot = r < .17f ? EQ[0] * (.75f + h.Val() * .2f) : r < .34f ? EQ[1] * (.75f + h.Val() * .2f) : Neutre(h);
+                        p.Maillot = r < .4f ? new Color(.72f, .73f, .76f) * (.8f + h.Val() * .2f) : NeutreSobre(h);
                     float k = h.Val();
                     p.Peau = Color.Lerp(new Color(.78f, .6f, .48f), new Color(.3f, .2f, .15f), k * k);
                     p.Cheveux = Color.Lerp(new Color(.1f, .08f, .07f), new Color(.45f, .33f, .2f), h.Val() * h.Val());
                     p.Pantalon = Color.Lerp(new Color(.08f, .09f, .12f), new Color(.3f, .3f, .33f), h.Val());
                     float ra = h.Val();
-                    p.Accessoire = b.Camp < 2 ? (ra < .05f ? (byte)2 : ra < .3f ? (byte)1 : (byte)0) : (byte)0;
-                    p.Acc = b.Camp < 2 ? (h.Val() < .7f ? cote : Color.Lerp(club, Color.white, .1f)) : Color.white;
+                    p.Accessoire = pc < 2 ? (ra < .035f ? (byte)2 : ra < .28f ? (byte)1 : (byte)0) : (byte)0;
+                    // passe 11 (jury 10, n° 47) : drapeaux et écharpes TOUJOURS à la couleur du camp (bande claire en second) : la
+                    // seconde couleur d'un club (vert de Cyclone) mêlée à l'orange donnait au ralenti, tourné vers le virage orange, un
+                    // public « vert, blanc et orange » qu'on ne voyait pas en direct ; le club reste sur une partie des maillots
+                    p.Acc = pc < 2 ? Color.Lerp(cote, Color.white, h.Val() * .08f) : Color.white;
                     float rt = h.Val();
                     p.Tete = rt < .22f ? (byte)1 : rt < .37f ? (byte)2 : rt < .55f ? (byte)3 : (byte)0;
                     // perspective aérienne : plus loin de la caméra de diffusion, un peu moins saturé et plus sombre (masse douce)
@@ -207,6 +221,13 @@ namespace Kickdrive.Spectacle
                 return Color.Lerp(c, new Color(g, g, g * 1.06f), loin * .45f) * (1 - loin * .22f);
             }
 
+            /// <summary>Neutre sans teinte au hasard (bleu-gris sombre ou gris) : aucune couleur qui ne soit pas celle d'un camp.</summary>
+            static Color NeutreSobre(Hasard01 h)
+            {
+                float g = h.Val();
+                return g < .55f ? Color.HSVToRGB(.6f + h.Val() * .05f, .16f, .14f + h.Val() * .16f) : Color.HSVToRGB(0, 0, .3f + h.Val() * .24f);
+            }
+
             static Color Neutre(Hasard01 h)
             {
                 float g = h.Val();
@@ -231,7 +252,9 @@ namespace Kickdrive.Spectacle
                     default: assis = false; bg = p.HB < .8f; bd = p.HB < .35f || echarpe; saut = (1 - p.HA) * .26f; break;
                 }
                 if (drapeau) bd = false;
-                var q = Quaternion.Euler(0, p.Yaw, 0);
+                // penché : un peu à l'assise, plus en fête (variantes 2 et 3 : chacun bouge dans son sens)
+                float pen = v >= 2 ? 1.6f : v == 1 ? 1f : .6f, sens = v == 3 ? -1 : 1;
+                var q = Quaternion.Euler(p.Avant * pen, p.Yaw, p.Cote * pen * sens);
                 float k = p.K, L = p.Larg;
                 Color mb = p.Maillot * .62f, mh = p.Maillot * 1.05f;
                 float yTorse;
@@ -281,7 +304,7 @@ namespace Kickdrive.Spectacle
                     var haut = main + new Vector3(.25f, assis ? 1.6f : 2.1f, 0);
                     Geo.Segment(p.Pos, q, k, main + new Vector3(-.05f, -.4f, 0), haut, .045f, new Color(.5f, .5f, .52f), new Color(.75f, .75f, .78f));
                     float pli = v == 0 ? .05f : v == 2 ? .22f : v == 3 ? -.22f : .14f, tombe = v == 0 ? .35f : 0;
-                    Geo.Drapeau(p.Pos, q, k, haut, 1.35f, .85f, pli, tombe, p.Acc, Color.Lerp(p.Acc, Color.white, .75f));
+                    Geo.Drapeau(p.Pos, q, k, haut, 1.1f + p.HB * .5f, .7f + p.HA * .3f, pli, tombe, p.Acc, Color.Lerp(p.Acc, Color.white, .75f));
                 }
             }
 

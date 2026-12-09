@@ -70,54 +70,97 @@ namespace Kickdrive.Ecrans
             return e;
         }
 
-        /// <summary>Écusson affiché pour une équipe : le nôtre peut prendre celui d'un autre club (S.ck, choisi dans le profil).</summary>
+        /// <summary>Écusson affiché pour une équipe : le nôtre peut prendre une variante générique (S.ck, choisie dans le profil).</summary>
         public static Ecusson EcussonDe(Carriere C, Equipe t, float taille)
         {
-            var S = C?.S; var o = t;
-            if (S != null && t.Id == S.User && S.Autres.Get("ck") is JsonTexte ck && S.Teams.Ou(ck.V) is Equipe x) o = x;
-            return new Ecusson(o.Col[0], o.Col[1], o.Short, taille);
+            var (c0, c1, sigle) = Blason(C, t);
+            return new Ecusson(c0, c1, sigle, taille);
+        }
+
+        /// <summary>
+        /// Variantes GÉNÉRIQUES de l'écusson du club (jury 9, n° 71 : le profil proposait les écussons des clubs adverses, Vortex,
+        /// Cyclone…) : votre sigle sur 9 jeux de couleurs propres au jeu, rangés dans S.ck sous la forme « g:n ».
+        /// </summary>
+        public static readonly (string c0, string c1)[] VARIANTES =
+        {
+            ("hsl(28 96% 56%)", "hsl(222 22% 14%)"), ("hsl(200 90% 62%)", "hsl(210 50% 16%)"), ("hsl(148 64% 50%)", "hsl(150 48% 12%)"),
+            ("hsl(262 92% 70%)", "hsl(262 40% 14%)"), ("hsl(42 100% 62%)", "hsl(38 44% 12%)"), ("hsl(350 100% 65%)", "hsl(345 48% 12%)"),
+            ("hsl(216 24% 78%)", "hsl(216 22% 13%)"), ("hsl(174 72% 48%)", "hsl(176 52% 10%)"), ("hsl(12 100% 67%)", "hsl(14 40% 12%)"),
+        };
+
+        /// <summary>Couleurs et sigle affichés pour une équipe (variante choisie pour le club du joueur ; ancien choix d'un club gardé).</summary>
+        public static (string c0, string c1, string sigle) Blason(Carriere C, Equipe t)
+        {
+            var S = C?.S;
+            if (t == null) return (null, null, null);
+            if (S != null && t.Id == S.User && S.Autres.Get("ck") is JsonTexte ck && ck.V != null)
+            {
+                if (ck.V.StartsWith("g:") && int.TryParse(ck.V.Substring(2), out int n) && n >= 0 && n < VARIANTES.Length) return (VARIANTES[n].c0, VARIANTES[n].c1, t.Short);
+                if (S.Teams.Ou(ck.V) is Equipe x) return (x.Col[0], x.Col[1], x.Short); // sauvegarde d'avant (écusson d'un club)
+            }
+            return (t.Col[0], t.Col[1], t.Short);
         }
 
         public static void Ouvrir()
         {
             Charger();
             var j = Jeu.I; var box = Fenetre.Ouvrir(Ouvrir, "fen-profil");
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("pf-sv"); box.Add(sv);
-            Fenetre.Tete(sv, T("acc.profil"));
+            // jury 6 : barre de défilement horizontale visible : la fenêtre ne défile qu'en hauteur
+            // jury 10 (n° 45) : la barre de défilement longeait le bouton Fermer : l'en-tête reste fixe, seul le contenu défile
+            Fenetre.Tete(box, T("acc.profil"));
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("pf-sv"); box.Add(sv);
             int m = W + Lo, pct = m > 0 ? (int)Outils.RoundJs(W * 100.0 / m) : 0;
 
             var h = El(sv, "ligne", "pf-tete");
-            h.Add(LogoImage(Logo, 84));
+            h.Add(LogoImage(Logo, 64)); // jury 10 (n° 44) : en-tête et grille plus bas, les écussons tiennent entiers
             var hn = El(h, "col"); hn.style.marginLeft = 16;
             L(hn, T("u.pf.votre"), "tiny", "mute");
             L(hn, T("u.logo." + Logo), "pf-nom");
             L(hn, m > 0 ? T(m > 1 ? "u.pf.joues" : "u.pf.joue", ("n", m), ("p", pct)) : T("u.pf.aucun"), "petit", "mute");
 
-            L(sv, T("u.pf.pseudo"), "petit", "mute", "pf-l");
+            // passe interface 6 : surtitres de section ; l'exemple de pseudo passe en légende sous le champ (en blanc dans le champ,
+            // il ressemblait à une valeur saisie)
+            // jury 11 (n° 69) : la 2e rangée d'écussons, sans nom, était coupée par le bas de la fenêtre : le pseudo passe à droite du
+            // logo, dans l'en-tête, et les deux grilles tiennent entières
+            var pc = El(h, "col", "ea-pf-pseudo");
+            Composants.Section(pc, T("u.pf.pseudo")).AddToClassList("pf-l");
             var ps = new TextField { maxLength = 16, value = Ps }; ps.AddToClassList("champ"); ps.AddToClassList("pf-ps");
-            ps.textEdition.placeholder = T("u.pf.pseudo.ph"); sv.Add(ps);
+            pc.Add(ps);
+            // champ vide : une indication en gris dans le champ, et le focus dessus pour taper tout de suite
+            ps.textEdition.placeholder = T("u.ea.pf.ps.ph");
+            if (string.IsNullOrEmpty(Ps)) ps.schedule.Execute(() => ps.Focus()).StartingIn(60);
+            L(pc, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));
             ps.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) ValiderPseudo(ps); });
 
-            L(sv, T("u.pf.choisir"), "petit", "mute", "pf-l");
-            var lg = El(sv, "ligne", "pf-logos");
+            Composants.Section(sv, T("u.pf.choisir")).AddToClassList("pf-l");
+            var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             for (int i = 0; i < NbLogos; i++)
             {
                 int k = i;
-                var b = B(lg, "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
+                var b = B(El(lg, "ea-pf-cell"), "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
                 if (i == Logo) b.AddToClassList("on");
-                b.Add(LogoImage(i, 46)); L(b, T("u.logo." + i), "tiny", "pf-bn");
+                b.AddToClassList("ea-pf-b");
+                b.Add(LogoImage(i, 40)); Composants.Ellipse(L(b, T("u.logo." + i), "t-legende", "pf-bn"));
             }
 
             Ecussons(sv, j.CarriereEnCours ? j.C : null);
 
-            L(sv, T("u.pf.stats"), "petit", "mute", "pf-l");
-            var kp = El(sv, "kpis", "pf-kpis");
-            Kpi(kp, W.ToString(), T("u.pf.gagnes"), "good");
-            Kpi(kp, Lo.ToString(), T("u.pf.perdus"), "bad");
-            Kpi(kp, m > 0 ? (Bp / (double)m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", Langue.Code == "en" ? "." : ",") : "0", T("u.pf.moyenne"), null);
-            Kpi(kp, Bp.ToString(), T("u.pf.total"), null);
-            L(sv, T("u.pf.manches", ("gw", Gw), ("gws", Gw > 1 ? "s" : ""), ("gl", Gl), ("gls", Gl > 1 ? "s" : ""), ("bc", Bc)), "tiny", "mute", "pf-txt");
+            Composants.Section(sv, T("u.pf.stats")).AddToClassList("pf-l");
+            // jury : quatre « 0 » colorés avant le premier match ; un état vide qui dit quoi faire, puis des KPI avec leur contexte
+            if (m == 0)
+            {
+                var vide = Composants.EtatVide(sv, "versus", T("u.ea.pf.vide"));
+                vide.AddToClassList("carte"); Profondeur.Poser(vide, 1);
+                return;
+            }
+            var kp = El(sv, "ligne", "pf-kpis", "ea-kpis");
+            int manches = Gw + Gl;
+            Composants.Kpi(kp, W.ToString(), T("u.pf.gagnes"), note: T("u.ea.pf.taux", ("p", pct)));
+            Composants.Kpi(kp, Lo.ToString(), T("u.pf.perdus"), note: T("u.ea.pf.sur", ("n", m)));
+            Composants.Kpi(kp, Langue.Nombre(Bp / (double)m, 1), T("u.pf.moyenne"), note: T("u.ea.pf.encaisses", ("v", Langue.Nombre(Bc / (double)m, 1))));
+            Composants.Kpi(kp, Gw.ToString(), T("u.ea.pf.manches"), rang: manches > 0 ? Gw + " / " + manches : null, note: T("u.ea.pf.buts", ("b", Bp), ("c", Bc)));
         }
 
         static void ValiderPseudo(TextField f)
@@ -131,25 +174,22 @@ namespace Kickdrive.Ecrans
         static void Ecussons(VisualElement sv, Carriere C)
         {
             var u = C?.U();
-            if (u == null) { L(sv, T("u.pf.ecu.sans"), "petit", "mute", "pf-l"); return; }
-            L(sv, T("u.pf.ecu"), "petit", "mute", "pf-l");
-            var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t && S.Teams.Contient(t.V) ? t.V : "";
-            var fict = S.Teams.Cles.Select(k => S.Teams.Ou(k)).Where(x => x.Id != u.Id && x.Region == u.Region).OrderByDescending(x => x.Rep).Take(8).ToList();
-            var lg = El(sv, "ligne", "pf-logos");
-            void Bouton(string id, Equipe e, string nom)
+            Composants.Section(sv, T("u.pf.ecu")).AddToClassList("pf-l");
+            if (u == null) { L(sv, T("u.pf.ecu.sans"), "t-legende", "t-retour"); return; }
+            var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t ? t.V ?? "" : "";
+            // jury 9 (n° 71) : plus d'écussons d'autres clubs : l'écusson d'origine puis 9 variantes génériques de VOTRE sigle (deux
+            // rangées de 5, plus de case vide)
+            var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
+            void Bouton(string id, string c0, string c1, string nom)
             {
-                var b = B(lg, "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
-                if (id == cur) b.AddToClassList("on");
-                b.Add(new Ecusson(e.Col[0], e.Col[1], e.Short, 46)); L(b, nom, "tiny", "pf-bn");
+                var b = B(El(lg, "ea-pf-cell"), "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
+                if (id == cur || (id == "" && !cur.StartsWith("g:"))) b.AddToClassList("on");
+                b.AddToClassList("ea-pf-b");
+                b.Add(new Ecusson(c0, c1, u.Short, 40)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
             }
-            Bouton("", u, T("u.pf.origine"));
-            foreach (var x in fict) Bouton(x.Id, x, x.Name);
-            L(sv, T("u.pf.ecu.d"), "tiny", "mute").style.marginTop = 6;
-        }
-
-        static void Kpi(VisualElement kp, string v, string n, string cls)
-        {
-            var k = El(kp, "kpi"); var l = L(k, v, "kpi-v"); if (cls != null) l.AddToClassList(cls); L(k, n, "tiny");
+            Bouton("", u.Col[0], u.Col[1], T("u.pf.origine"));
+            for (int i = 0; i < VARIANTES.Length; i++) Bouton("g:" + i, VARIANTES[i].c0, VARIANTES[i].c1, T("u.ea.pf.var." + (i + 1)));
+            L(sv, T("u.pf.ecu.d"), "t-legende", "t-retour").style.marginTop = 4;
         }
     }
 }

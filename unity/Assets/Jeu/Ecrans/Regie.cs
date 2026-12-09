@@ -15,8 +15,17 @@ namespace Kickdrive.Ecrans
     {
         public static readonly Dictionary<string, string> ROLES = new Dictionary<string, string> { ["PM"] = "Playmaker", ["FI"] = "Finisseur", ["AN"] = "Ancre défensive", ["EL"] = "Électron libre", ["PO"] = "Polyvalent" };
         public static string Role(string r) => r != null && ROLES.ContainsKey(r) ? T("u.role." + r) : r;
-        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
-        public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
+        /// <summary>
+        /// Jury 4 : numéro de la semaine EN COURS tel qu'il s'affiche partout (en-tête, bureau, accueil, saison, sauvegardes) :
+        /// S.Week compte à partir de 0, l'affichage à partir de 1. Seule source : ne pas réécrire « S.Week + 1 » ailleurs.
+        /// </summary>
+        public static int NumSemaine(Partie S) => (S?.Week ?? 0) + 1;
+        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » reste tel quel.
+        /// Jury 10 (transversal 4) : « Major 1 » et « Major 2 » du calendrier prennent le nom officiel du cœur (« Major de printemps »,
+        /// « Major d'été »), le même que la frise, le tweet et le palmarès.</summary>
+        public static string Semaine(string l) =>
+            l == "Major 1" ? Epreuve(Carriere.NOM_MAJOR1) : l == "Major 2" ? Epreuve(Carriere.NOM_MAJOR2)
+            : l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
         /// <summary>Nom d'une épreuve tel que le cœur l'écrit (S.Event.Name, S.Hist[].Name, palmarès : « Major de printemps », « Open 2c2 »…), traduit.</summary>
         public static string Epreuve(string nom) => string.IsNullOrEmpty(nom) ? nom : Langue.Coeur(nom);
         /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
@@ -122,10 +131,16 @@ namespace Kickdrive.Ecrans
             NavManette.Segments(racine);
             var ent = El(racine, "entete");
             ent.Add(Profil.EcussonDe(C, u, 46));
-            var en = El(ent, "col"); en.style.marginLeft = 12; en.style.marginRight = 24;
-            L(en, u.Name, "titre-2").style.marginBottom = 0;
+            var en = El(ent, "col", "ent-id"); en.style.marginLeft = 12; en.style.marginRight = 24;
+            // passe finition 8 (jury 7, n° 24) : à 1280×720 le nom et la semaine restent entiers (icônes des rubriques et nom de
+            // la phase masqués par Composants.uss, .panneau-etroit) ; le texte complet reste en infobulle si un nom très long cède
+            var nom = L(en, u.Name, "titre-2"); nom.style.marginBottom = 0; nom.tooltip = u.Name;
             var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1));
-            L(en, T("u.bur.semaine", ("s", S.Season), ("w", S.Week + 1)) + " · " + Semaine(info.L), "tiny");
+            var li = El(en, "ent-info");
+            string sem = T("u.bur.semaine", ("s", S.Season), ("w", NumSemaine(S))), phase = Semaine(info.L);
+            L(li, sem, "tiny");
+            if (!string.IsNullOrEmpty(phase)) L(li, " · " + phase, "tiny", "ent-phase");
+            li.tooltip = sem + (string.IsNullOrEmpty(phase) ? "" : " · " + phase);
 
             // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");
@@ -146,6 +161,7 @@ namespace Kickdrive.Ecrans
             {
                 // icône du bouton « Liste d’amis » du navigateur (profil-amis.js)
                 var bs = OngletIc(nav, "squad", T("u.onglet.social").ToUpperInvariant(), () => { if (actif != "social") j.Afficher(Social()); });
+                bs.AddToClassList("rub-social"); // jury 8 (n° 31) : à 720p, son icône se masque comme celles des rubriques
                 if (actif == "social") bs.AddToClassList("on");
             }
             nav.Add(new Touche(null, "RB"));
@@ -205,7 +221,8 @@ namespace Kickdrive.Ecrans
         public static VisualElement Titre(VisualElement c, string texte)
         {
             var t = El(c, "ch");
-            L(t, texte, "ch-t");
+            L(t, (texte ?? "").ToUpperInvariant(), "ch-t"); // système de design : titres de cartes en surtitre (capitales espacées)
+
             Sp(t);
             return t;
         }

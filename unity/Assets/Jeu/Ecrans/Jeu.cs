@@ -132,6 +132,9 @@ namespace Kickdrive.Ecrans
         {
             var r = e.newRect; if (r.width <= 0 || r.height <= 0) return;
             racine.EnableInClassList("panneau-court", r.height < 900);
+            // passe 11 (jury 10, transversal 2) : mise en page « compact » des fenêtres basses (1280×720 ≈ 1490×840 logiques) ;
+            // règles communes dans Theme/Composants.uss (.compact …), Composants.Compact pour le C#
+            racine.EnableInClassList("compact", r.height < 900);
             racine.EnableInClassList("panneau-etroit", r.width < 1600);
         }
 
@@ -351,9 +354,38 @@ namespace Kickdrive.Ecrans
         /// <summary>Option sans valeur de la ligne de commande (-promesse, -remplacant…) : présente où qu'elle soit, même en dernier.</summary>
         static bool Drapeau(string nom) => Array.IndexOf(Environment.GetCommandLineArgs(), nom) >= 0;
 
+        /// <summary>
+        /// Taille de fenêtre voulue pour une capture : -screen-width / -screen-height (ceux du script), sinon 1600×900.
+        /// Jury 10 (n° 57) : accueil-carriere sortait en 2560×1369 (fenêtre agrandie pendant l'attente) ; on la réimpose avant de photographier.
+        /// </summary>
+        static Vector2Int TailleCapture()
+            => new Vector2Int(int.TryParse(Arg("-screen-width"), out var w) && w > 0 ? w : 1600, int.TryParse(Arg("-screen-height"), out var h) && h > 0 ? h : 900);
+
+        /// <summary>Élément à qui la capture envoie elle-même un évènement (achat de la Boutique) : cet évènement passe le blocage des entrées.</summary>
+        static VisualElement cibleCapture;
+
+        /// <summary>
+        /// Jury 10 (n° 57) : accueil-carriere-bas montrait le Garage ; la fenêtre d'une capture prend le focus en s'ouvrant, et un clic ou une
+        /// touche du joueur (Entrée, souris) la faisait changer d'écran. Pendant une capture, l'interface ignore toute entrée réelle.
+        /// </summary>
+        void BloquerEntrees()
+        {
+            void Stop(EventBase e) { if (cibleCapture == null || e.target != cibleCapture) e.StopImmediatePropagation(); }
+            racine.RegisterCallback<PointerDownEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<PointerUpEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<ClickEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<WheelEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<KeyDownEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationSubmitEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationCancelEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationMoveEvent>(Stop, TrickleDown.TrickleDown);
+        }
+
         void DemarrerCapture(string fichier)
         {
             modeCapture = true; MiseEnScene.Auto = false;
+            BloquerEntrees();
+            { var tc = TailleCapture(); if (Screen.width != tc.x || Screen.height != tc.y || Screen.fullScreenMode != FullScreenMode.Windowed) Screen.SetResolution(tc.x, tc.y, FullScreenMode.Windowed); }
             // P23 : les fichiers à partager vont à côté de la capture (jamais dans le dossier Images du joueur)
             Partage.DossierForce = Path.GetDirectoryName(Path.GetFullPath(fichier));
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
@@ -454,7 +486,7 @@ namespace Kickdrive.Ecrans
                 if (ecran == "boutique") { if (Arg("-onglet") is string o) Boutique.Sel = o; Afficher(new Boutique(), false); }
                 else { if (int.TryParse(Arg("-onglet"), out var vi)) Concession.Sel = vi; Afficher(new Concession(), false); }
                 var achat = Drapeau("-achat") ? scene.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf && (b.ClassListContains("sk-eur") || b.ClassListContains("vh-b"))) : null;
-                if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; achat.SendEvent(ev); }
+                if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; cibleCapture = achat; achat.SendEvent(ev); }
             }
             else if (ecran == "fiche")
             {
@@ -631,6 +663,7 @@ namespace Kickdrive.Ecrans
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string so) Encadrement.Vue = so; // jury 7 : « marche » = marché du staff
                 Afficher(new Encadrement());
             }
             else if (ecran == "academie")
@@ -881,7 +914,10 @@ namespace Kickdrive.Ecrans
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
+                // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
+                // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
                 var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
             else Afficher(new Accueil());
@@ -897,6 +933,8 @@ namespace Kickdrive.Ecrans
                 };
             }
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
+            // -diagvitrine : après l'attente, l'état de la vitrine de l'accueil est écrit à côté de la capture (Accueil.Diag), puis capture (-apres s)
+            if (Drapeau("-diagvitrine")) { float dv = Time.realtimeSinceStartup + attente; bool fait = false; captureQuand = () => fait || (Time.realtimeSinceStartup >= dv && (fait = Accueil.Diag.Ecrire(Partage.DossierForce))); }
             StartCoroutine(Capturer(fichier, attente));
         }
 
@@ -975,6 +1013,15 @@ namespace Kickdrive.Ecrans
                 System.IO.File.WriteAllText(fichier + ".fps.txt", txt.ToString());
             }
             else yield return new WaitForSecondsRealtime(attente);
+            // jury 10 (n° 57) : la fenêtre a pu être agrandie ou déplacée pendant l'attente ; on réimpose la taille demandée (2 s au plus)
+            var taille = TailleCapture();
+            if (Screen.width != taille.x || Screen.height != taille.y)
+            {
+                Screen.SetResolution(taille.x, taille.y, FullScreenMode.Windowed);
+                float limTaille = Time.realtimeSinceStartup + 2f;
+                while ((Screen.width != taille.x || Screen.height != taille.y) && Time.realtimeSinceStartup < limTaille) yield return null;
+                yield return new WaitForSecondsRealtime(.5f); // mise en page refaite à la nouvelle taille
+            }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(fichier);
             yield return new WaitForSecondsRealtime(1f);

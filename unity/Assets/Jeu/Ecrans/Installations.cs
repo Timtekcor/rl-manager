@@ -36,16 +36,12 @@ namespace Kickdrive.Ecrans
             var ph = El(ec, "ligne-haut", "in-ph");
             var pt = El(ph, "col"); pt.style.flexGrow = 1;
             L(pt, T("onglet.inst"), "titre");
-            L(pt, T("ins." + Vue + ".d"), "mute", "petit");
+            L(pt, T("ins." + Vue + ".d"), "t-legende");
             if (Vue != "bat") Pastilles(ph, C);
 
-            var seg = El(ec, "seg", "in-seg");
-            foreach (var k in new[] { "bat", "mat", "lieux" })
-            {
-                var v = k;
-                var b = B(seg, T("ins.v." + v), () => { Vue = v; j.Afficher(this, false); }, "seg-b");
-                if (Vue == v) b.AddToClassList("on");
-            }
+            // passe interface 6 : le composant d'onglets commun (indicateur qui glisse)
+            var vues = new[] { "bat", "mat", "lieux" };
+            Composants.Onglets(ec, "in.vue", vues.Select(v => T("ins.v." + v)).ToList(), Array.IndexOf(vues, Vue), i => { Vue = vues[i]; j.Afficher(this, false); });
 
             if (Vue == "mat") Materiel(ec, C);
             else if (Vue == "lieux") Lieux(ec, C);
@@ -58,10 +54,51 @@ namespace Kickdrive.Ecrans
         void Batiments(VisualElement ec, Carriere C)
         {
             var S = C.S;
-            var kp = El(ec, "kpis");
-            Kpi(kp, Carriere.Keur(S.Budget ?? 0), T("fin.solde"));
-            Kpi(kp, Carriere.Keur(C.InstEntretien() * 4.33), T("ins.entmois"));
-            Kpi(kp, Carriere.INST.Sum(it => C.InstNiv(it.K)) + " / " + Carriere.INST.Length * Carriere.INST_MAX, T("ins.construits"));
+            // jury 5 : KPI avec leur contexte (« 0 € » et « 0 / 20 » ne disaient rien) et UN bouton principal : le palier recommandé
+            // (le moins cher que le budget permet) ; les autres en secondaire, ceux hors budget désactivés avec la somme qui manque
+            double budget = S.Budget ?? 0;
+            var prochains = Carriere.INST.Where(it => C.InstNiv(it.K) < Carriere.INST_MAX).Select(it => (it, cout: Carriere.InstCout(it, C.InstNiv(it.K)))).ToList();
+            var abordables = prochains.Where(x => x.cout <= budget).OrderBy(x => x.cout).ToList();
+            reco = abordables.Count > 0 ? abordables[0].it.K : null;
+            int faits = Carriere.INST.Sum(it => C.InstNiv(it.K)), tot = Carriere.INST.Length * Carriere.INST_MAX;
+            // passe 8 (jury 7, n° 60) : chantiers possibles = combien on peut en payer À LA SUITE avec ce budget (le moins cher
+            // d'abord, chaque niveau construit fait monter le prix du suivant), pas combien sont abordables chacun séparément
+            int possibles = 0;
+            {
+                var niv = Carriere.INST.ToDictionary(it => it.K, it => C.InstNiv(it.K)); double reste = budget;
+                while (true)
+                {
+                    var p = Carriere.INST.Where(it => niv[it.K] < Carriere.INST_MAX).Select(it => (it, c: Carriere.InstCout(it, niv[it.K]))).OrderBy(x => x.c).FirstOrDefault();
+                    if (p.it == null || p.c > reste || p.c <= 0 || possibles >= 25) break;
+                    reste -= p.c; niv[p.it.K]++; possibles++;
+                }
+            }
+            var kp = El(ec, "ligne", "ec-in-kpis");
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
+                // passe 12 (jury 11, n° 8) : « 1 chantier possible » alors que les quatre sont abordables un par un : les deux chiffres
+                note: possibles > 0 ? T("u.ec.in.abord2", ("a", abordables.Count), ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
+            double ent = C.InstEntretien() * 4.33;
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(ent)), T("ins.entmois"),
+                note: reco != null ? T("u.ec.in.ent.apres", ("c", Carriere.Keur(Math.Round(ent + Carriere.INST_ENTR * 4.33)))) : T("u.ec.in.ent.d"));
+            var kn = Composants.Kpi(kp, faits.ToString(), T("ins.construits"), unite: "/ " + tot, note: T("u.ec.in.niv.d", ("n", tot - faits)));
+            kn.AddToClassList("dernier");
+            // passe 8 (jury 7, n° 63) : la progression 0/20 en barre, pas seulement en chiffres
+            // passe 9 (jury 8) : la barre vide « sans repère » devient une piste à crans, un cran par bâtiment (niveaux de chacun) :
+            // à 0/20 on lit déjà les 4 étapes à franchir ; les niveaux construits remplissent les crans de gauche à droite
+            var pb = El(kn, "ligne", "ec-in-crans");
+            int nb = Math.Max(1, Carriere.INST.Length), parB = Math.Max(1, tot / nb);
+            // passe 10 (jury 9, n° 73 bis) : « 4 segments qui ne disent pas ce qu'ils comptent » : chaque cran porte le pictogramme
+            // de SON bâtiment et se remplit de SES niveaux (avant : remplissage global de gauche à droite)
+            for (int b = 0; b < nb; b++)
+            {
+                var itb = Carriere.INST[b]; int nvb = C.InstNiv(itb.K);
+                var cc = El(pb, "ligne", "ec-in-cran-c"); if (b == nb - 1) cc.style.marginRight = 0;
+                cc.Add(new Icone(Picto(itb.K), 16));
+                var cr = El(cc, "ec-in-cran"); cr.style.marginRight = 0;
+                var v = El(cr, "ec-in-prog-v"); v.style.width = Length.Percent(Math.Min(parB, nvb) * 100f / parB);
+                cc.tooltip = T("u.ins." + itb.K + ".n") + " · " + T("u.ec.in.niv", ("n", nvb), ("m", Carriere.INST_MAX));
+            }
+            pb.tooltip = T("u.ec.in.crans", ("n", nb), ("m", parB));
             var g = El(ec, "in-grille");
             foreach (var it in Carriere.INST) CarteInst(El(g, "carte", "in-c"), C, it);
         }
@@ -70,27 +107,52 @@ namespace Kickdrive.Ecrans
             : k == "ent" ? T("u.ins.eff.ent", ("n", l * 8)) : k == "ana" ? T("u.ins.eff.ana", ("n", l * 3))
             : k == "str" ? T("u.ins.eff.str", ("n", l * 15), ("c", Carriere.Keur(l * 250))) : T("u.ins.eff.aca", ("n", l * 4));
 
+        /// <summary>Effet en forme courte pour la case « Niveau n » (deux lignes au plus) : « Connaissance +3 / sem. ».</summary>
+        static string EffetCourt(string k, int l) => l == 0 ? T("u.ins.eff.aucun")
+            : k == "ana" ? T("u.ec.in.eff.ana", ("n", l * 3)) : k == "str" ? T("u.ec.in.eff.str", ("n", l * 15), ("c", Carriere.Keur(l * 250))) : Effet(k, l);
+
+        /// <summary>Installation dont le palier est recommandé (bouton principal unique), null si aucune n'est abordable.</summary>
+        static string reco;
+
+        /// <summary>Pictogramme de chaque bâtiment (Icone.ICON).</summary>
+        static string Picto(string k) => k == "ent" ? "train" : k == "ana" ? "rec" : k == "str" ? "micro" : k == "aca" ? "acad" : "fin";
+
         void CarteInst(VisualElement c, Carriere C, Installation it)
         {
             var S = C.S; int l = C.InstNiv(it.K); bool max = l >= Carriere.INST_MAX;
             double cout = max ? 0 : Carriere.InstCout(it, l); bool ok = !max && (S.Budget ?? 0) >= cout;
-            var t = Regie.Titre(c, T("u.ins." + it.K + ".n"));
-            var pips = El(t, "pips");
-            for (int i = 0; i < Carriere.INST_MAX; i++) { var p = El(pips, "pip"); if (i < l) p.AddToClassList("on"); }
-            pips.tooltip = T("ins.niveaude", ("n", l), ("m", Carriere.INST_MAX));
-            L(c, T("u.ins." + it.K + ".d"), "petit", "mute").style.marginBottom = 12;
-            var eff = El(c, "ligne", "in-eff");
+            // en-tête : pictogramme de 48 px, nom, niveau en jauge segmentée (5 cases de 28 × 8) avec « Niv. 2/5 »
+            var tete = El(c, "ligne", "ec-in-tete");
+            var ic = El(tete, "ec-in-ic"); ic.Add(new Icone(Picto(it.K), 32));
+            var nc = El(tete, "col"); nc.style.flexGrow = 1; nc.style.flexShrink = 1;
+            L(nc, T("u.ins." + it.K + ".n"), "t-titre");
+            var jg = El(nc, "ligne", "ec-in-jauge");
+            for (int i = 0; i < Carriere.INST_MAX; i++) { var p = El(jg, "ec-in-seg"); if (i < l) p.AddToClassList("on"); else if (i == l && !max) p.AddToClassList("suiv"); }
+            L(jg, T("u.ec.in.niv", ("n", l), ("m", Carriere.INST_MAX)), "t-legende").style.marginLeft = 10;
+            jg.tooltip = T("ins.niveaude", ("n", l), ("m", Carriere.INST_MAX));
+            if (reco == it.K) L(tete, T("u.ec.in.reco").ToUpperInvariant(), "tag", "on", "ec-in-reco");
+            L(c, T("u.ins." + it.K + ".d"), "t-legende", "ec-in-d");
+            // passe 11 (jury 10, transversal 1 : « Studio et Académie coupés sous le pli ») : carte plus basse, effets et bouton sur
+            // UNE ligne (l'entretien sous le bouton) : les quatre bâtiments tiennent en 900 px
+            var eff = El(c, "ligne", "in-eff", "ec-in-eff");
             var a = El(eff, "in-e"); L(a, T("ins.auj"), "tiny"); L(a, Effet(it.K, l), "gras");
-            if (!max) { var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, Effet(it.K, l + 1), "gras", "good"); }
-            var bas = El(c, "ligne"); bas.style.marginTop = 14; bas.style.alignItems = Align.Center;
+            // passe 7 : flèche entre aujourd'hui et le niveau suivant, gain en vert avec sa forme (▲)
+            // passe 12 (jury 11, n° 6-7) : « Connaissance +3 par semaine » et « Streams +15 %, ventes 250 € / semaine » débordaient
+            // de leur case sous l'entretien : effet écrit court (EffetCourt) et retour à la ligne permis, case à hauteur auto
+            if (!max) { L(eff, "→", "ec-in-fleche"); var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, "▲ " + EffetCourt(it.K, l + 1), "gras", "good", "ec-in-gain"); }
+            var bas = El(eff, "col", "ec-in-act");
             if (max) L(bas, T("ins.max"), "tag", "etat-good");
             else
             {
-                var bt = B(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), ok ? "go" : "btn");
-                if (!ok) bt.AddToClassList("g");
+                // passe 7 : les deux styles (principal pour le palier recommandé, secondaire sinon) à la même hauteur, sur une ligne
+                EcC.Bouton(bas, T("ins.construire", ("n", l + 1), ("c", Carriere.Keur(cout))), () => Construire(C, it), ok,
+                    T("u.ins.manque", ("c", Carriere.Keur(Math.Round(cout - (S.Budget ?? 0))))), reco == it.K ? "go" : "btn", "ec-in-bt");
+                // passe 8 (jury 7, n° 62) : le bouton principal est réservé au palier recommandé ; le secondaire dit pourquoi
+                var bt = bas[bas.childCount - 1];
+                if (ok && reco != null && reco != it.K) bt.tooltip = T("u.ec.in.pasreco", ("n", T("u.ins." + reco + ".n")));
+                else if (ok && reco == it.K) bt.tooltip = T("u.ec.in.reco.d");
             }
-            Sp(bas);
-            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "tiny");
+            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");
         }
 
         void Construire(Carriere C, Installation it)
@@ -125,13 +187,6 @@ namespace Kickdrive.Ecrans
             L(p, n, "tiny");
             var x = L(p, v, "in-pv"); if (cls != null) x.AddToClassList(cls);
             return p;
-        }
-
-        static void Kpi(VisualElement kp, string v, string n)
-        {
-            var k = El(kp, "kpi");
-            L(k, v, "kpi-v");
-            L(k, n, "tiny");
         }
 
         /* ---------- Matériel ---------- */

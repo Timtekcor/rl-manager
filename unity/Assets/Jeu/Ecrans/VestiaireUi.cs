@@ -28,6 +28,13 @@ namespace Kickdrive.Ecrans
             generateVisualContent += Dessiner;
         }
 
+        /// <summary>Visage d'un niveau donné (1 à 5) quand l'échelle n'est pas celle du moral d'un joueur (humeur des fans, jury 9 n° 75).</summary>
+        public Humeur(int niveau, float taille, string infobulle) : this(50, taille)
+        {
+            niv = Mathf.Clamp(niveau, 1, 5);
+            if (infobulle != null) tooltip = infobulle;
+        }
+
         /// <summary>1 (furieux) à 5 (ravi).</summary>
         public static int Niveau(double mor) { var k = Personnalites.HumeurCle(mor); return k[k.Length - 1] - '0'; }
 
@@ -81,8 +88,10 @@ namespace Kickdrive.Ecrans
         /// <summary>Cinq crans (sans chiffre) : niveau d'une facette ou de la relation.</summary>
         static VisualElement Crans(VisualElement parent, int n, string classe = null)
         {
-            var e = El(parent, "vs-crans"); if (classe != null) e.AddToClassList(classe);
-            for (int i = 1; i <= 5; i++) { var c = El(e, "vs-cran"); if (i <= n) c.AddToClassList("on"); }
+            // jury 5 : cinq traits de 12 × 4 px illisibles : une barre continue de 6 px, remplie à n/5, avec des repères discrets
+            var e = El(parent, "vs-crans", "eb-crans"); if (classe != null) e.AddToClassList(classe);
+            var i0 = El(e, "eb-crans-i"); i0.style.width = Length.Percent(Mathf.Clamp(n, 0, 5) * 20f);
+            for (int i = 1; i < 5; i++) { var r = El(e, "eb-crans-r"); r.style.left = Length.Percent(i * 20f); }
             return e;
         }
 
@@ -129,18 +138,19 @@ namespace Kickdrive.Ecrans
         {
             var c = El(corps, "carte", "fi-car");
             var h = El(c, "ligne"); h.style.marginBottom = 10;
-            L(h, T("p11.caractere"), "fi-h3");
+            L(h, T("p11.caractere").ToUpperInvariant(), "t-surtitre"); // jury 6 : surtitre unique (capitales, gris)
             Sp(h);
-            if (mine) B(h, T("p11.convoquer"), () => Convoquer(p.Id, () => FicheJoueur.Ouvrir(p.Id)), "btn", "s", "vs-convoquer");
+            if (mine) Eb.Fixe(B(h, T("p11.convoquer"), () => Convoquer(p.Id, () => FicheJoueur.Ouvrir(p.Id)), "btn", "s", "vs-convoquer"));
             if (!mine && know < 40) { L(c, T("u.p11.inconnu"), "mute", "petit"); return; }
             var k = Personnalites.De(p);
             var g = El(c, "ligne-haut");
             var gauche = El(g, "col", "fi-moitie");
             var a = El(gauche, "ligne"); a.style.flexWrap = Wrap.Wrap;
             L(a, T("p11.arch." + k.Archetype), "vs-arch");
-            L(gauche, "« " + T("p11.arch." + k.Archetype + ".d") + " »", "vs-citation");
-            var tg = El(gauche, "ligne", "vs-tags");
+            // jury 10 : les mots-clés (« Fidèle », « Modeste ») passaient sous le pli après la citation : ils suivent le titre
+            var tg = El(gauche, "ligne", "vs-tags", "eb-fi-tags");
             foreach (var t in k.Tags) { var e = L(tg, T("p11.tag." + t), "tag"); e.tooltip = T("p11.tag." + t + ".d"); }
+            L(gauche, "« " + T("p11.arch." + k.Archetype + ".d") + " »", "vs-citation");
             foreach (var (nom, niveau) in Personnalites.Facettes(k))
             {
                 var l = El(gauche, "ligne", "vs-fac");
@@ -155,16 +165,16 @@ namespace Kickdrive.Ecrans
             Ligne(droite, T("p11.humeur"), T(Personnalites.HumeurCle(p.Mor)), new Humeur(p.Mor, 22));
             var rl = Ligne(droite, T("p11.relation"), T(Personnalites.RelationCle(r.Conf)), null);
             Crans(rl, Niv(Personnalites.RelationCle(r.Conf)), "vs-crans-rel").SendToBack();
-            Ligne(droite, T("u.p11.forme"), T(Personnalites.FormeCle(C.FormeRecente(p.Id))), null);
+            Ligne(droite, T("u.p11.forme"), Eb.FormeTexte(C, p), null); // jury 7 : « pas encore de match » avant le premier match
             Badges(droite, C, p).style.marginTop = 6;
             if (C.PromesseDe(p.Id) is Promesse pr)
             {
                 var pe = El(droite, "vs-prom");
-                L(pe, T("p11.promesses").ToUpperInvariant(), "b-surtitre");
+                L(pe, T("p11.promesses").ToUpperInvariant(), "t-surtitre");
                 L(pe, PromTexte(pr), "gras", "petit");
                 L(pe, PromSuivi(pr), "tiny");
             }
-            L(droite, T("p11.souvenirs").ToUpperInvariant(), "b-surtitre").style.marginTop = 12;
+            L(droite, T("p11.souvenirs").ToUpperInvariant(), "t-surtitre").style.marginTop = 12;
             if (r.Souv.Count == 0) L(droite, T("u.p11.souv.aucun"), "tiny", "mute");
             foreach (var s in r.Souv)
             {
@@ -228,7 +238,7 @@ namespace Kickdrive.Ecrans
 
             // sujets
             var sujets = C.Sujets(pid);
-            L(sv, T("u.p11.conv.sujets").ToUpperInvariant(), "b-surtitre").style.marginTop = 16;
+            L(sv, T("u.p11.conv.sujets").ToUpperInvariant(), "t-surtitre").style.marginTop = 16;
             var tous = sujets.All(x => !x.Ok) && sujets.Select(x => x.Pourquoi).Distinct().Count() == 1 ? sujets[0].Pourquoi : null;
             if (tous != null) L(sv, T(tous), "tag", "etat-warn", "vs-bloque");
             var g = El(sv, "vs-sujets");
@@ -240,7 +250,7 @@ namespace Kickdrive.Ecrans
                 L(b, T("p11.sujet." + sj + ".d"), "tiny", "vs-sujet-d");
                 if (!s.Ok)
                 {
-                    b.SetEnabled(false);
+                    Eb.Off(b, T(s.Pourquoi));
                     if (tous == null) L(b, T(s.Pourquoi), "tiny", "warn", "vs-sujet-d");
                 }
                 else if (focus == null) focus = b;
@@ -348,15 +358,15 @@ namespace Kickdrive.Ecrans
                 var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.marginLeft = 10;
                 L(tx, p.Nom, "gras", "petit");
                 L(tx, PromTexte(pr) + " · " + PromSuivi(pr), "tiny", "vs-txt");
-                L(l, danger ? T("u.p11.pastit") : T("u.p11.promis"), "tag", danger ? "etat-warn" : "vs-prom-p");
+                Eb.Fixe(L(l, danger ? T("u.p11.pastit") : T("u.p11.promis"), "tag", danger ? "etat-warn" : "vs-prom-p"));
             }
             foreach (var p in partir)
             {
                 var l = Rang(c, u, p);
-                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.marginLeft = 10;
+                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0; tx.style.marginLeft = 10;
                 L(tx, p.Nom, "gras", "petit");
                 L(tx, T(Personnalites.RelationCle(C.Rel(p.Id).Conf)), "tiny");
-                L(l, T("p11.veut_partir"), "tag", "etat-bad");
+                Eb.Fixe(L(l, T("p11.veut_partir"), "tag", "etat-bad"));
             }
         }
 

@@ -1,0 +1,645 @@
+/* Passe interface 6, expert C (préfixe ec-) : habillage du match (carton de but, ralenti, fin de manche, homme du match, entrée
+   des équipes, tiroir) et écrans Saison/Club (Compétition, Finances, Installations, Boutique, Commercial, Bilan, Analyse).
+   Chargé en dernier (Kickdrive.tss) : ces règles l'emportent à égalité. Tailles : variables --t-* seulement. */
+
+/* ================= MATCH : carton de but (HabillageMatch.cs, CartonBut) ================= */
+/* éclair plein écran de la couleur du camp : 0,25 au plus, 120 ms (playbook §5) */
+.ec-eclair { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.18s; transition-timing-function: ease-out; }
+.ec-eclair.on { opacity: 0.25; transition-duration: 0s; }
+/* le carton : tiers haut de l'image, sous le score TV ; le centre de l'image reste libre */
+.ec-but { position: absolute; left: 0; right: 0; top: 17%; align-items: center; opacity: 0; translate: -48px 0; transition-property: opacity, translate; transition-duration: 0.26s; transition-timing-function: ease-out-cubic; }
+.ec-but.vu { opacity: 1; translate: 0 0; }
+.ec-but.out { opacity: 0; translate: 32px 0; transition-duration: 0.18s; transition-timing-function: ease-in-cubic; }
+.ec-plaque { flex-direction: row; align-items: center; }
+.ec-but-pl { padding: 8px 40px 8px 20px; min-height: 104px; }
+.ec-but-ecu { margin-right: 14px; }
+.ec-but-sigle { font-size: var(--t-titre); letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 22px 0 0; padding: 4px 14px 4px 0; border-right-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+.ec-but-lettres { flex-direction: row; align-items: center; }
+.ec-but-l { font-size: var(--t-affiche-max); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 2px; padding: 0; letter-spacing: 0; opacity: 0; scale: 1.4 1.4; transition-property: opacity, scale; transition-duration: 0.22s; transition-timing-function: ease-out-back; }
+.ec-but-l.vu { opacity: 1; scale: 1 1; }
+/* bandeau du buteur sous la plaque : filet d'accent (couleur du club) qui se déroule, puis le texte */
+.ec-but-bande { flex-direction: row; align-items: stretch; margin-top: 4px; min-width: 420px; max-width: 40%; background-color: #05070c; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.ec-but-bande.vu { opacity: 1; }
+.ec-but-filet { width: 5px; transform-origin: top; scale: 1 0; transition-property: scale; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-filet { scale: 1 1; }
+.ec-but-txt { padding: 8px 18px 10px 14px; flex-shrink: 1; opacity: 0; translate: 0 8px; transition-property: opacity, translate; transition-duration: 0.25s; transition-delay: 0.12s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-txt { opacity: 1; translate: 0 0; }
+.ec-but-nom { font-size: var(--t-ecran); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; white-space: nowrap; }
+.ec-but-det { font-size: var(--t-legende); letter-spacing: 1px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+/* démolition : la même plaque, petite et neutre */
+.ec-but.petit { top: 19%; }
+.ec-but.petit .ec-but-pl { min-height: 56px; padding: 4px 26px 4px 14px; }
+.ec-but.petit .ec-but-l { font-size: var(--t-ecran); letter-spacing: 3px; }
+.ec-but.petit .ec-but-sigle { font-size: var(--t-corps); margin-right: 14px; }
+.ec-but.petit .ec-but-nom { font-size: var(--t-titre); }
+.ec-but.petit .ec-but-bande { min-width: 260px; }
+.anim-reduites .ec-but, .anim-reduites .ec-but-l, .anim-reduites .ec-but-bande, .anim-reduites .ec-but-filet, .anim-reduites .ec-but-txt, .anim-reduites .ec-eclair { transition-duration: 0s; transition-delay: 0s; }
+.md-ral-on > .ec-but { display: none; }
+.panneau-etroit .ec-but-l { font-size: var(--t-affiche-xl); }
+/* pouls du score qui change (350 ms ease-out-back au retour) */
+.md-bs { transition-property: scale, color; transition-duration: 0.35s; transition-timing-function: ease-out-back; }
+.md-bs.ec-pouls { scale: 1.18 1.18; color: var(--warn); transition-duration: 0s; }
+
+/* ================= MATCH : ralenti ================= */
+/* bande du haut : RALENTI en haut à gauche, score réduit au centre */
+.md-lb-haut { flex-direction: row; align-items: center; padding: 0 20px; }
+.md-lb-haut > .md-ral.ec-ral { position: relative; top: 0; left: 0; translate: 0 0; padding: 6px 14px; border-radius: 2px; border-width: 0; border-left-width: 3px; border-color: #ff4b6e; background-color: rgba(255, 255, 255, 0.06); }
+.ec-ral-sc { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-text-align: middle-center; font-size: var(--t-corps); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* bande du bas : rappel du but rejoué */
+.ec-ral-rap { font-size: var(--t-legende); color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; margin: 0; padding: 0 0 0 12px; border-left-width: 3px; border-color: var(--warn); flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* coins du cadre (4 px) sur l'image, entre les deux bandes */
+.ec-ral-cadre { position: absolute; left: 14px; right: 14px; top: 72px; bottom: 72px; display: none; }
+.md-ral-on > .ec-ral-cadre { display: flex; }
+.ec-coin { position: absolute; width: 28px; height: 28px; border-color: rgba(255, 255, 255, 0.85); }
+.ec-coin.hg { left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; }
+.ec-coin.hd { right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; }
+.ec-coin.bg { left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; }
+.ec-coin.bd { right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; }
+/* bouton du clip : neutre, pictogramme et libellé, même hauteur que « Passer » */
+.md-clip.ec-clip { flex-direction: row; align-items: center; min-height: 36px; height: 36px; padding: 0 14px; background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.16); color: var(--ink); }
+.ec-clip > .icone { margin-right: 8px; color: #ff8197; }
+.ec-clip-t { font-size: var(--t-legende); margin: 0; padding: 0; white-space: nowrap; }
+.md-ral-on > .md-clip.ec-clip { bottom: 12px; right: 180px; }
+
+/* ================= MATCH : direct ================= */
+/* pastilles de série sous le score : 3 points de 10 px (au lieu de traits de 14×5) */
+.md-pt { width: 10px; height: 10px; border-radius: 5px; margin: 0 3px; background-color: rgba(255, 255, 255, 0.16); }
+/* pseudos et jauges : plaques plus opaques (lisibles sur le terrain clair) */
+.md-nom.b { background-color: rgba(16, 42, 92, 0.94); }
+.md-nom.o { background-color: rgba(92, 42, 6, 0.94); }
+.md-bb-v { background-color: rgba(5, 7, 12, 0.9); }
+.md-bb-n { padding: 0 6px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+
+/* aide du tiroir : décrit l'option choisie ; l'aperçu d'une option survolée est distinct (italique, liseré) */
+.ec-aide { color: var(--mute); padding-left: 0; border-left-width: 0; }
+.ec-aide.ec-apercu { color: var(--ink); -unity-font-style: italic; padding-left: 8px; border-left-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+
+/* ================= MATCH : fin de manche, fin de série ================= */
+.ec-post-suite { color: var(--mute); }
+.ec-cmp { padding: 12px 12px 8px 12px; border-radius: 8px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-cmp-h { margin-bottom: 8px; }
+.ec-cmp-sig { font-size: var(--t-corps); letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; }
+.ec-cmp .ds-cmp-l { width: 120px; }
+.ec-cmp .ds-cmp-v { width: 52px; }
+/* tableau des joueurs : cellules en corps (15 px réels) */
+.md-stats .md-sl > .md-num { font-size: var(--t-corps); width: 34px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-stats .md-sl > .md-num.md-note { width: 60px; }
+.md-stats .md-sl-nom { font-size: var(--t-corps); }
+
+/* homme du match : portrait 168, nom en afficheur, note en cartouche or ; entrée scale .9→1 en 300 ms */
+.tv-hdm.ec-hdm { opacity: 0; scale: 0.9 0.9; transition-property: opacity, scale; transition-duration: 0.3s; transition-timing-function: ease-out-cubic; padding: 18px 22px; }
+.tv-hdm.ec-hdm.vu { opacity: 1; scale: 1 1; }
+.anim-reduites .tv-hdm.ec-hdm { transition-duration: 0s; }
+.ec-hdm-pf { flex-shrink: 0; }
+.ec-hdm .tv-hdm-n { font-size: var(--t-affiche); margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-hdm .tv-hdm-x { min-width: 72px; padding: 6px 8px; }
+.ec-hdm .tv-hdm-x > .tiny { font-size: var(--t-etiq); letter-spacing: 1.5px; }
+.ec-hdm-cart { align-items: center; padding: 4px 12px; border-radius: 2px; background-color: var(--warn); }
+.ec-hdm-cart-l { font-size: var(--t-etiq); letter-spacing: 1.5px; color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 10px 0 0; }
+.ec-hdm-cart-v { font-size: var(--t-titre); color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; }
+.ec-hdm .tv-hdm-nt > .md-mvp { margin-left: 12px; }
+.panneau-etroit .ec-hdm .tv-hdm-n { font-size: var(--t-ecran); }
+
+/* entrée des équipes : plaque « ENTRÉE DES ÉQUIPES » comme « EN DIRECT », médaillons et niveaux plus grands */
+.tv-live.ec-e-plaque { position: relative; top: 0; left: 0; }
+.tv-faa-c { width: 340px; }
+.tv-faa-j { width: 104px; }
+.tv-faa-jn { max-width: 100px; font-size: var(--t-legende); }
+.tv-faa-nv { margin-top: 8px; }
+.ec-nonobs { align-items: center; padding: 4px 10px; border-radius: 2px; background-color: var(--s4); }
+.ec-nonobs > .icone { color: var(--mute); margin-right: 6px; }
+.ec-nonobs-t { font-size: var(--t-legende); color: var(--ink); margin: 0; }
+
+/* ================= CLUB · FINANCES ================= */
+.ec-fin-tete { margin: 16px 0 12px 0; align-items: stretch; }
+.ec-fin-heros { width: 34%; flex-shrink: 0; margin-right: 16px; padding: 18px 22px; border-left-width: 3px; border-left-color: var(--club); }
+.ec-fin-heros > .t-affiche { margin: 2px 0 4px 0; padding: 0; }
+.ec-fin-heros-ctx { align-items: center; flex-wrap: wrap; }
+.ec-fin-kpis { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-fin-kpis > .ds-kpi { margin-right: 16px; }
+.ec-fin-kpis > .ds-kpi.dernier { margin-right: 0; }
+/* alerte : icône, phrase, action ; liseré à la couleur de l'état */
+.ec-alerte { align-items: center; margin: 0 0 16px 0; padding: 10px 14px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-left-width: 3px; }
+.ec-alerte.warn { border-left-color: var(--warn); }
+.ec-alerte.bad { border-left-color: var(--bad); }
+.ec-alerte.good { border-left-color: var(--good); }
+.ec-alerte > .icone { margin-right: 12px; color: var(--mute); }
+.ec-alerte.warn > .icone { color: var(--warn); }
+.ec-alerte.bad > .icone { color: var(--bad); }
+.ec-alerte-t { flex-grow: 1; flex-shrink: 1; margin: 0 12px 0 0; }
+.ec-ligne { align-items: stretch; }
+.ec-courbe-lg { align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.ec-courbe-lg > .t-legende { margin: 0 18px 0 8px; }
+.ec-lg-plein { width: 18px; height: 3px; border-radius: 2px; background-color: var(--club); }
+.ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: #a9b4c8; border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
+
+/* ================= SAISON · COMPÉTITION ================= */
+/* frise : l'étape actuelle et les Majors se distinguent (jalon et nom plus grands, couleur) */
+.cx-jalon.on > .cx-jalon-n { font-size: var(--t-corps); color: var(--club); }
+.cx-jalon.on > .cx-jalon-s { color: var(--ink); }
+.cx-jalon.gros > .cx-point { border-color: var(--warn); }
+.cx-jalon.gros > .cx-jalon-n { color: var(--warn); }
+.cx-jalon.gros.passe > .cx-jalon-n { color: var(--mute); }
+.cx-piste { height: 112px; }
+/* forme vide : cinq pastilles à remplir */
+.ec-forme-vide { width: 12px; height: 12px; border-radius: 6px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
+.cx-mcl > .t-num { font-size: var(--t-corps); }
+.cx-riv-nv > .ec-nonobs { margin-top: 2px; }
+
+/* ================= CLUB · INSTALLATIONS ================= */
+.ec-in-kpis { margin: 4px 0 16px 0; }
+.ec-in-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-in-tete { align-items: center; margin-bottom: 10px; }
+.ec-in-ic { width: 48px; height: 48px; flex-shrink: 0; margin-right: 14px; border-radius: 8px; align-items: center; justify-content: center; background-color: var(--s3); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-in-ic > .icone { color: var(--ink); }
+.ec-in-jauge { align-items: center; margin-top: 4px; }
+.ec-in-seg { width: 28px; height: 8px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
+.ec-in-seg.on { background-color: var(--club); }
+/* passe 8 (jury 7, n° 61) : le prochain niveau n'est PAS construit : contour gris, jamais orange */
+.ec-in-seg.suiv { background-color: rgba(255, 255, 255, 0.04); border-width: 1px; border-color: rgba(255, 255, 255, 0.32); }
+.ec-in-prog { height: 6px; margin-top: 10px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ec-in-prog-v { height: 100%; border-radius: 2px; background-color: var(--good); }
+.ec-in-reco { flex-shrink: 0; margin-left: 12px; }
+/* les effets : corps, l'effet du prochain niveau en vert avec sa forme */
+.in-e > .tiny { font-size: var(--t-legende); }
+.in-e > .gras { font-size: var(--t-corps); }
+
+/* ================= CLUB · BOUTIQUE ================= */
+.ec-sk-kpis { margin: 16px 0 12px 0; }
+.ec-sk-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-sk-ach { align-items: center; margin-bottom: 4px; }
+.ec-sk-grille { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
+.ec-sk-tuile { width: 188px; margin: 0 12px 12px 0; padding: 8px 8px 10px 8px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-sk-vi { height: 90px; border-radius: 4px; align-items: center; justify-content: center; overflow: hidden; }
+.ec-sk-nl { align-items: center; margin-top: 8px; }
+.ec-sk-n { margin: 0 0 0 6px; flex-shrink: 1; }
+.ec-sk-et { margin-top: 4px; min-height: 22px; align-items: center; }
+.ec-sk-px { color: var(--ink); }
+.ec-sk-px-non { color: var(--mute); }
+.sk-t { height: 600px; }
+.sk-ac > .sk-b { min-height: 36px; }
+
+/* ================= CLUB · COMMERCIAL ================= */
+.ec-com-kpis { margin: 12px 0 16px 0; }
+.ec-com-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-com-libres { flex-grow: 0; min-width: 200px; }
+.ec-com-slots { flex-direction: row; justify-content: center; margin: 8px 0 6px 0; }
+.ec-com-slot { width: 22px; height: 22px; margin: 0 3px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 255, 255, 0.28); background-color: rgba(255, 255, 255, 0.03); }
+/* jauge continue (patience, confiance) : LotC.Jauge */
+.ec-jauge { align-items: center; }
+.ec-jauge-p { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ec-jauge-r { height: 6px; border-radius: 2px; }
+.ec-jauge-v { margin: 0 0 0 8px; }
+
+/* ================= BILAN DE SÉRIE ================= */
+.ec-pq-ong { align-self: center; margin-top: 16px; }
+.ec-pq-cause { margin: 12px 0 0 0; padding: 18px 22px; align-items: center; border-left-width: 3px; border-left-color: var(--bad); }
+.ec-pq-cause.g { border-left-color: var(--good); }
+.ec-pq-cause-i { width: 48px; height: 48px; flex-shrink: 0; }
+.ec-pq-cause-t { font-size: var(--t-titre); white-space: normal; margin-top: 2px; }
+.ec-pq-cause-n { align-items: flex-end; flex-shrink: 0; margin-left: 24px; }
+.ec-pq-cause-n > .t-ecran { padding: 0; margin: 0; }
+/* barre d'actions collée en bas de l'écran (hors défilement) */
+.pq-bas.ec-pq-barre { flex-shrink: 0; margin: 0; padding: 10px 40px; align-items: center; background-color: var(--s1); border-top-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-pq-barre-t { margin: 0; }
+
+/* ================= ANALYSE (bilan, onglet Analyse) ================= */
+/* filtre en pastilles (troisième niveau de navigation) : Série, Manche 1 1–6… */
+.ec-filtres { flex-wrap: wrap; margin: 4px 0 16px 0; }
+.ec-filtre { flex-direction: row; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 999px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); }
+.ec-filtre:hover { background-color: var(--s3); color: var(--ink); }
+.ec-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
+.ec-filtre-t { margin: 0; font-size: var(--t-legende); }
+.ec-filtre-n { margin: 0 0 0 8px; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-filtre-n.g { color: var(--victoire); }
+.ec-filtre-n.p { color: var(--defaite); }
+.ec-an-cmp .ds-cmp-l { width: 200px; }
+.ec-boost-t { font-size: var(--t-etiq); letter-spacing: 2px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 2px 0; padding: 0 6px; align-self: flex-start; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+.md-boosts.r > .ec-boost-t { align-self: flex-end; }
+.md-seg-ic > .seg-b.seg-ic { min-height: 52px; }
+
+/* ================= PASSE 7 (finition) ================= */
+/* bouton à libellé enfant (EcC.Bouton) : largeur = son texte, jamais en colonne, jamais à la ligne */
+.ec-bt { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
+.ec-bt-t { margin: 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
+
+/* ---------- Boutique (passe 7) ---------- */
+/* grille qui remplit sa largeur : 6 vignettes par rangée (15,6 % + 1 % de gouttière), noms sur deux lignes */
+.ec-sk-grille > .ec-sk-tuile { width: 15.6%; margin: 0 1% 12px 0; min-width: 0; }
+.ec-sk-vi { height: 84px; }
+.ec-sk-nl { align-items: flex-start; }
+.ec-sk-n { white-space: normal; flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; }
+.ec-sk-ach > .t-legende { flex-shrink: 1; min-width: 0; }
+.ec-sk-etat { margin: 4px 0 8px 0; }
+.ec-sk-ac { align-items: stretch; }
+.ec-sk-ac > .ec-sk-b { width: 100%; min-height: 44px; margin: 0 0 8px 0; }
+.ec-sk-portee { white-space: normal; margin-top: 4px; }
+
+/* ---------- Finances (passe 7) ---------- */
+/* les 4 KPI à la même hauteur que le héros, alignés en haut (plus d'escalier 251/258/264) */
+.ec-fin-tete > .ec-fin-heros { width: 28%; }
+.ec-fin-kpis { align-items: stretch; }
+.ec-fin-kpis > .ds-kpi { justify-content: flex-start; }
+.ec-fin-ops { flex-grow: 1; min-width: 0; }
+
+/* ---------- Installations (passe 7) ---------- */
+.ec-in-bt, .ec-in-bt.go { min-height: 44px; height: 44px; padding: 0 18px; font-size: var(--t-legende); }
+.ec-in-fleche { flex-shrink: 0; align-self: center; margin: 0 8px; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-in-ent { flex-shrink: 1; min-width: 0; margin-left: 12px; white-space: normal; -unity-text-align: middle-right; }
+
+/* ---------- Commercial (passe 7) ---------- */
+/* emplacements : quatre cases identiques */
+.com-empl > .com-case { flex-grow: 1; flex-basis: 0; min-width: 0; min-height: 168px; }
+.com-case-n { white-space: normal; }
+/* propositions : boutons sur une ligne, jamais coupés ni écrasés */
+.lc-actions > .btn, .lc-actions > .go { flex-shrink: 0; white-space: nowrap; }
+
+/* ---------- Habillage du match (passe 7) ---------- */
+/* face-à-face : écusson, nom et niveau à la même hauteur des deux côtés */
+.ec-faa-ecu { height: 84px; justify-content: center; align-items: center; }
+.tv-faa-c { justify-content: flex-start; }
+.tv-faa-n { height: 34px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tv-faa-nv { height: 52px; align-items: center; justify-content: center; }
+.tv-faa-nv > .ec-nonobs { height: 44px; }
+/* fin de manche : écusson à côté du sigle (couleur du camp) */
+.ec-cmp-h { align-items: center; }
+.ec-cmp-ecu { margin: 0 8px; }
+/* carton de but compact, tenu dans le tiers haut (sous le score TV, ~11 % à ~26 % de la hauteur) ; le centre reste libre */
+.ec-but { top: 11%; }
+.ec-but-pl { min-height: 80px; padding: 4px 32px 4px 16px; }
+.ec-but-l { font-size: var(--t-affiche-xl); }
+.ec-but-ecu { margin-right: 10px; }
+.ec-but-sigle { font-size: var(--t-corps); margin-right: 16px; padding-right: 12px; }
+.ec-but-bande { margin-top: 2px; min-width: 380px; max-width: 640px; }
+.ec-but-txt { padding: 6px 16px 8px 12px; }
+.ec-but-nom { font-size: var(--t-titre); }
+.ec-but.petit { top: 11%; }
+.panneau-etroit .ec-but-l { font-size: var(--t-affiche); }
+/* un seul bandeau : pas de commentaire pendant le carton */
+.ec-but-on > .tv-duo { display: none; }
+/* bandeau du caster : 600 px au plus (≈ 37 % de la largeur), pseudo du caster en 14 px capitales */
+.md-live .tv-duo { width: 40%; max-width: 600px; min-width: 440px; }
+.tv-duo-n { letter-spacing: 1.5px; }
+/* tiroir ouvert : le bandeau s'arrête à 56 px des jauges de boost de droite */
+.md-live .md-scene.md-tir-on > .tv-duo { left: 224px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
+.panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 600px; }
+/* jauges de boost : en-tête BOOST en 14 px réels, chiffre à chasse fixe dans une case de 32 px */
+.ec-boost-t { font-size: var(--t-legende); letter-spacing: 1.5px; }
+.md-bb-v { min-width: 36px; width: 36px; -unity-text-align: middle-center; }
+/* ralenti : score sur une plaque opaque en 22 px, RALENTI et angle lisibles */
+.ec-ral-sc { left: 50%; right: auto; top: 50%; bottom: auto; translate: -50% -50%; padding: 4px 18px; border-radius: 2px; font-size: var(--t-titre); background-color: #0b0f17; border-bottom-width: 2px; border-color: rgba(255, 255, 255, 0.24); }
+.tv-ral-a.dans { color: var(--ink); }
+.md-ral-t { font-size: var(--t-legende); color: #ffffff; }
+.ec-ral-ecu { margin-right: 10px; flex-shrink: 0; }
+
+/* ---------- Bilan de série (passe 7) ---------- */
+/* cartes de manche sur la grille : 3 × 32 % + 2 gouttières de 2 %, la 3e d'une rangée sans marge droite */
+.pq-grille > .pq-manche { width: 32%; margin: 0 2% 16px 0; }
+.pq-grille > .pq-manche.ec-pq-bord { margin-right: 0; }
+/* cause n° 1 : corps (16 px), deux lignes au plus, chiffre héros à droite */
+.ec-pq-cause-t { font-size: var(--t-corps); }
+.ec-pq-cause-n > .t-ecran { font-size: var(--t-ecran); }
+/* stats clés sous le score */
+.ec-pq-stats { align-self: center; width: 52%; min-width: 420px; margin-top: 12px; }
+.ec-pq-stats .ds-cmp-l { width: 140px; }
+
+/* ---------- Compétition (passe 7) ---------- */
+.cx-mcl > .ec-cx-rep { flex-grow: 0; flex-shrink: 0; width: 120px; margin: 0 12px; }
+.ec-tir-fondu { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; }
+
+/* ---------- passe 8 : Commercial ---------- */
+.tag.etat-neutre { background-color: rgba(169, 180, 200, 0.16); color: var(--ink); }
+.ec-com-hum { flex-shrink: 0; }
+/* jury 7, n° 57 : même surface pour un emplacement pris ou libre ; le libre se reconnaît à son contour clair et au « + » */
+.com-empl > .com-case.libre { background-color: var(--s2); border-color: rgba(255, 255, 255, 0.24); }
+.com-empl > .com-case.pris { background-color: var(--s2); }
+.ec-com-ligue { margin-top: 6px; color: var(--mute); }
+
+/* ---------- passe 8 : Boutique (jury 7, n° 110) : la raison d'un achat impossible, sous les boutons ---------- */
+.ec-sk-pq { margin-top: 10px; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 3px; border-color: var(--warn); }
+.ec-sk-pq-l { white-space: normal; color: var(--ink); }
+.ec-sk-pq-l.mute { color: var(--mute); margin-top: 4px; }
+
+/* ---------- passe 8 : lien club ↔ camp (écusson, filet du club, couleur du camp) ---------- */
+.ec-marque { align-items: center; flex-shrink: 0; }
+.ec-marque-f { height: 3px; margin-top: 4px; border-radius: 2px; }
+.ec-marque.cadre { padding: 4px 6px 4px 6px; border-radius: 4px; border-bottom-width: 3px; background-color: rgba(255, 255, 255, 0.04); }
+.ec-marque.cadre.b { border-color: #3d8cff; }
+.ec-marque.cadre.o { border-color: #ff9233; }
+.ec-camp { flex-direction: row; align-items: center; flex-shrink: 0; padding: 3px 10px 3px 8px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.06); border-width: 1px; }
+.ec-camp.b { border-color: rgba(61, 140, 255, 0.55); }
+.ec-camp.o { border-color: rgba(255, 146, 51, 0.55); }
+.ec-camp-p { width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; }
+.ec-camp-t { margin: 0; padding: 0; font-size: var(--t-etiq); letter-spacing: 1.5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* entrée des équipes : la case de 84 px tient écusson + filet ; pastille de camp sous le nom ; « ? » dans la case du niveau */
+.ec-faa-ecu { height: 92px; }
+.ec-faa-camp { align-self: center; margin-top: 4px; }
+.ec-nonobs-q { color: var(--mute); }
+.ec-nonobs-l { flex-direction: row; align-items: center; margin-left: 8px; }
+.ec-nonobs-l > .icone { color: var(--mute); margin-right: 4px; }
+.ec-nonobs-l > .ec-nonobs-t { color: var(--mute); }
+/* carton BUT (jury 7, n° 117) : plaque et bandeau du buteur au même bord gauche, même largeur */
+.ec-but-bloc { align-items: stretch; min-width: 380px; max-width: 640px; }
+.ec-but.petit .ec-but-bloc { min-width: 260px; }
+.ec-but-bloc > .ec-but-bande { min-width: 0; max-width: none; }
+.ec-but-pl { flex-direction: row; align-items: center; }
+.ec-but-ecu { align-items: center; }
+.ec-bug-f { width: 24px; height: 3px; margin: 2px 0 3px 0; }
+
+/* ---------- passe 8 : ralenti (jury 7, n° 118) : score héros, buteur en titre ---------- */
+.md-lb { max-height: 72px; }
+.ec-ral-plaque { position: absolute; left: 50%; top: 50%; translate: -50% -50%; flex-direction: row; align-items: center; padding: 4px 16px; border-radius: 2px; background-color: #0b0f17; border-bottom-width: 2px; border-color: rgba(255, 255, 255, 0.24); }
+.ec-ral-plaque > .ec-ral-sc { position: relative; left: auto; right: auto; top: auto; bottom: auto; translate: 0 0; padding: 0 16px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: var(--t-ecran); letter-spacing: 2px; }
+.ec-ral-but { font-size: var(--t-titre); letter-spacing: 1.5px; margin: 0 14px 0 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-ral-rap { font-size: var(--t-corps); }
+
+/* ---------- passe 8 : fin de manche (jury 7, n° 69-70) ---------- */
+/* plaque centrale : temps forts (les buts), plus les chiffres déjà dans la colonne de droite */
+.ec-forts { border-color: rgba(255, 255, 255, 0.24); }
+.ec-fort { flex-direction: row; align-items: center; padding: 8px 0; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.ec-fort-t { width: 56px; flex-shrink: 0; font-size: var(--t-corps); color: var(--mute); -unity-text-align: middle-left; }
+.ec-fort-mk { width: 4px; height: 32px; border-radius: 2px; margin-right: 12px; flex-shrink: 0; }
+.ec-fort > .ec-marque { margin-right: 12px; }
+.ec-fort-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ec-fort-n { margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-fort-d { margin: 0; padding: 0; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-fort-sc { flex-shrink: 0; margin-left: 12px; font-size: var(--t-titre); color: var(--ink); }
+.ec-forts-vide, .ec-forts-plus { margin-top: 8px; color: var(--mute); white-space: normal; }
+/* tableau des joueurs : badges MVP / HDM à droite du nom, sur la même ligne (la ligne ne double plus de hauteur) */
+.md-sl-n { flex-direction: row; align-items: center; min-width: 0; }
+.md-sl-n > .md-sl-nom { flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-sl-n > .md-badges { flex-direction: row; flex-shrink: 0; margin: 0 0 0 8px; }
+.md-sl-n > .md-badges > * { margin: 0 4px 0 0; }
+.ec-eq-titre { align-items: center; }
+.ec-tpost-l { align-items: center; }
+.ec-tpost-l > .md-tpost-t { margin: 0 20px; }
+
+/* ---------- passe 8 : Bilan de série (jury 7, n° 112-113) ---------- */
+/* héros plus compact (≈ 120 px de moins) : les cartes de manche apparaissent au-dessus de la barre basse */
+.pq-hero { padding: 18px 32px 18px 32px; margin-bottom: 12px; }
+.pq-vs { margin-top: 6px; }
+.pq-score { font-size: var(--t-affiche-xl); margin: -6px 0 2px 0; }
+.ec-pq-stats { margin-top: 6px; }
+.ec-pq-camp-l { align-items: center; justify-content: center; margin-top: 4px; }
+/* onglets alignés à gauche, sur la marge du titre et du texte */
+.ec-pq-ong { align-self: flex-start; margin-top: 4px; }
+.pq-tete > .titre { font-size: var(--t-titre); margin-top: 10px; }
+.ec-pq-cause { margin-top: 8px; padding: 12px 20px; }
+.ec-pq-cause-i { width: 40px; height: 40px; }
+.pq-grille { margin-top: 12px; }
+.an-cmp-t { align-items: center; }
+
+/* ================= PASSE 9 (jury 8) ================= */
+/* homme du match : la note de chaque manche (le tableau de droite n'a que la moyenne), plus de buts/passes en double */
+.ec-hdm-m { min-width: 84px; padding: 6px 10px; align-items: center; }
+.ec-hdm-m-l { font-size: var(--t-legende); letter-spacing: 1px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; white-space: nowrap; }
+.ec-hdm-m-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0 0 0; padding: 0; }
+.ec-hdm-mvp { color: var(--warn); margin: 0; }
+/* tableau de série : le nom d'abord, en entier ; badges HDM / MVP ×n sur la ligne du dessous (jamais « … » à la place du nom) */
+.md-sl-n { flex-direction: column; align-items: flex-start; justify-content: center; }
+.md-sl-n > .md-sl-nom { flex-shrink: 0; max-width: 100%; }
+.md-sl-n > .md-badges { margin: 2px 0 0 0; }
+.md-sl-n > .md-badges > .tag { min-height: 16px; padding: 0 4px; font-size: var(--t-etiq); letter-spacing: 1px; }
+/* bilan de série : héros plus serré, résumé sous les onglets, cartes de manche visibles au-dessus de la barre basse */
+.pq-hero { padding: 14px 32px 12px 32px; margin-bottom: 8px; }
+.pq-hero .ec-pq-stats .ds-cmp { min-height: 26px; margin-bottom: 2px; }
+.ec-pq-ong { margin-top: 0; }
+.ec-pq-resume { margin: 8px 0 0 0; }
+.ec-pq-cause { margin-top: 8px; padding: 10px 18px; }
+.pq-grille { margin-top: 10px; }
+.pq-grille > .pq-manche { padding: 12px 16px; }
+/* entrée des équipes : sol en dégradé sous les cartons, sous le contenu (position absolue, premier enfant) */
+.ec-degrade-bas { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; }
+/* finances : axe des semaines sous la courbe */
+.ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
+/* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
+.ec-com-offres { max-height: 420px; flex-shrink: 0; }
+.ec-com-offres .lc-offre-sp { margin-right: 8px; }
+.lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
+.lc-offre-sp .lc-sp-l { margin-top: 6px; }
+.lc-offre-sp .lc-actions { margin-top: 8px; }
+.ec-com-cat { white-space: normal; margin: 6px 0 0 0; color: var(--mute); }
+.com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
+.com-empl .com-case-p { margin-bottom: 6px; }
+.com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
+.com-empl .com-case-n { margin-top: 4px; }
+.com-empl .lc-wrap, .com-empl .ec-com-ligue { white-space: normal; -unity-text-align: middle-center; }
+/* direct (jury 8, n° 65) : UN bloc BOOST miroir. Une seule plaque sombre par côté (en-tête, pseudos, chiffres, barres dedans),
+   plus aucune case par cellule : gauche et droite ont exactement le même style, seul l'ordre est inversé */
+.md-live .md-boosts { width: 176px; padding: 6px 10px 8px 10px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.8); border-width: 0; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.1); }
+.md-live .md-boosts.l { border-left-width: 3px; border-left-color: #3d8cff; }
+.md-live .md-boosts.r { border-right-width: 3px; border-right-color: #ff9233; }
+.md-live .md-boosts > .ec-boost-t { align-self: stretch; padding: 0; margin: 0 0 2px 0; background-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.md-live .md-boosts.l > .ec-boost-t { -unity-text-align: middle-left; }
+.md-live .md-boosts.r > .ec-boost-t { -unity-text-align: middle-right; }
+.md-live .md-bb-n, .md-live .md-bb-v { background-color: rgba(0, 0, 0, 0); border-radius: 0; padding: 0; }
+.md-live .md-bb-v { width: 32px; min-width: 32px; }
+.md-live .md-boosts.l .md-bb-v { -unity-text-align: middle-right; }
+.md-live .md-boosts.r .md-bb-v { -unity-text-align: middle-left; }
+/* ralenti (jury 8, n° 78) : « Enregistrer le clip » et « Passer » de la même hauteur (40 px), centrés sur la même ligne dans la
+   bande basse de 72 px ; légende du but en 24 logique (≈ 20 px réels, plancher 16 px), buteur en titre d'écran */
+.md-lb { height: 72px; max-height: 72px; }
+.md-ral-on > .md-clip.ec-clip { min-height: 40px; height: 40px; bottom: 16px; }
+.md-lb-bas > .tv-ral > .tv-passer, .tv-ral > .tv-passer { min-height: 40px; height: 40px; }
+.ec-ral-rap { font-size: var(--t-titre); letter-spacing: 0.5px; }
+.ec-ral-but { font-size: var(--t-ecran); }
+.ec-clip-t { font-size: var(--t-corps); }
+/* installations : progression en 4 crans (un par bâtiment), piste visible même à 0 */
+.ec-in-crans { margin-top: 10px; }
+.ec-in-cran { flex-grow: 1; flex-basis: 0; height: 6px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); overflow: hidden; }
+/* forme récente : les cases du Bureau (.fm), vides contournées */
+.fm.ec-fm-vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+/* compétition : enjeux de la prochaine épreuve au centre du héros (points, prime) */
+.ec-cx-enjeux { position: absolute; left: 36%; top: 28px; }
+.ec-cx-enjeu { min-width: 150px; margin-right: 24px; padding: 8px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); border-left-width: 2px; border-color: rgba(255, 255, 255, 0.2); }
+.ec-cx-enjeu > .t-titre { margin: 0; padding: 0; }
+.ec-cx-enjeu > .t-legende { margin: 2px 0 0 0; padding: 0; }
+.panneau-etroit .ec-cx-enjeux { left: 32%; }
+.panneau-etroit .ec-cx-enjeu { min-width: 120px; margin-right: 12px; }
+
+/* ---------- passe 10 (jury 9, n° 2) : estimation des recruteurs en complément du niveau public ---------- */
+.ec-est { align-items: center; margin-top: 2px; flex-shrink: 0; }
+.ec-est > .icone { color: var(--mute); margin-right: 4px; }
+.ec-est-t { color: var(--mute); margin: 0; white-space: nowrap; }
+.b-camp > .ec-est { justify-content: center; margin-top: 4px; }
+.ec-faa-est { justify-content: center; margin-top: -4px; margin-bottom: 4px; }
+
+/* ---------- passe 10 (jury 9, n° 20-23) : fin de manche ---------- */
+/* plaque du titre opaque plus bas : les mini-tableaux du stade (« U 5 ») sont couverts */
+.md-post .md-tpost { padding-bottom: 104px; }
+/* homme du match : actions décisives dans la place libre à droite des notes */
+.ec-hdm-act { flex-shrink: 0; width: 280px; margin-left: 20px; padding-left: 20px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.08); align-self: stretch; justify-content: center; }
+.ec-hdm-act-t { margin: 0 0 8px 0; }
+.ec-hdm-act-l { align-items: center; height: 32px; }
+.ec-hdm-act-q { width: 78px; color: var(--mute); margin: 0; flex-shrink: 0; }
+.ec-hdm-act-k { flex-grow: 1; margin: 0; white-space: nowrap; }
+.ec-hdm-act-sc { margin: 0; color: var(--ink); -unity-text-align: middle-right; }
+.ec-hdm-act-v { color: var(--mute); margin: 4px 0 0 0; white-space: normal; }
+.panneau-etroit .ec-hdm-act { display: none; }
+
+/* ---------- passe 10 (jury 9, n° 44-46) : Commercial ---------- */
+.com-empl > .com-case { min-height: 104px; }
+.ec-com-aide { margin-top: 10px; color: var(--mute); white-space: normal; }
+
+/* ---------- passe 10 (jury 9, n° 67) : entrée des équipes, face-à-face ancré en bas (plus de bande noire dessous) ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .ec-degrade-bas { height: 62%; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 28px; }
+
+/* ---------- passe 10 (jury 9, n° 74) : Boutique, aperçu plus compact (l'aide du bas n'est plus coupée) ---------- */
+.sk-ap .sk-v { padding: 14px 0 10px 0; margin: 4px 0 6px 0; }
+.ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
+.ec-pq-mvp { margin: 0 0 0 12px; }
+
+/* ---------- passe 10 : Installations, un cran par bâtiment avec son pictogramme ---------- */
+.ec-in-cran-c { flex-grow: 1; flex-basis: 0; align-items: center; margin-right: 10px; }
+.ec-in-cran-c > .icone { color: var(--mute); margin-right: 6px; }
+
+/* ---------- passe 10 (jury 9, n° 52) : Compétition, le favori de la région sous les enjeux du héros ---------- */
+.ec-cx-favb { position: absolute; left: 36%; top: 104px; align-items: center; padding: 6px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); }
+.ec-cx-fav-t { margin: 0 10px 0 0; }
+.ec-cx-fav-n { margin: 0 10px 0 8px; white-space: nowrap; }
+.panneau-etroit .ec-cx-favb { left: 32%; }
+
+/* ---------- passe 10 (jury 9, but) : bande du buteur plus large, le détail respire (« passe de Lumux · EMB 1 – 0 CYC ») ---------- */
+.ec-but-bande { min-width: 460px; }
+.ec-but-txt { padding: 10px 24px 12px 16px; }
+.ec-but-det { white-space: nowrap; }
+.ec-but.petit .ec-but-det { white-space: normal; }
+
+/* ---------- passe 11 (jury 10, n° 10-13) : Boutique, livrées rendues en 3D (Spectacle.Atelier) ---------- */
+.ec-sk-vi.ec-sk-vi-3d { background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.sk-ap .sk-v.ec-sk-v3d { height: 190px; padding: 0; margin: 4px 0 8px 0; background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.ec-sk-ac > .ec-sk-pq { margin: 0 0 10px 0; }
+
+/* ---------- passe 11 (jury 10, n° 5 et 20) : « Pas encore observé par vos recruteurs » passe à la ligne au lieu de déborder ---------- */
+.cx-riv .ec-est { flex-shrink: 1; }
+.cx-riv .ec-est-t { white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 35) : actions décisives, colonne heure fixe et 12 px avant l'action ---------- */
+.ec-hdm-act { width: 310px; }
+.ec-hdm-act-q { width: 104px; margin: 0 12px 0 0; white-space: nowrap; -unity-text-align: middle-left; }
+
+/* ---------- passe 11 (jury 10, n° 37-39) : fin de manche, marges de 40 px, carte HDM calée sur le cadre, cause en tête ---------- */
+.md.md-post { padding-left: 48px; padding-right: 48px; }
+.md-post .tv-hdm.ec-hdm { left: 0; bottom: 0; border-radius: 0 12px 0 8px; }
+.md-pq.ec-pq-haut { margin: 8px 0 8px 0; }
+
+/* ---------- passe 11 (jury 10, n° 21-22) : Compétition, trois pastilles d'enjeu de même largeur sur une ligne, forme à venir pleine ---------- */
+.ec-cx-enjeux { left: 33%; }
+.ec-cx-enjeu { width: 206px; min-width: 0; flex-shrink: 0; margin-right: 14px; }
+.ec-cx-fav-l { align-items: center; height: 31px; }
+.ec-cx-fav-l > .ec-cx-fav-n { margin: 0 8px 0 8px; flex-shrink: 1; min-width: 0; }
+.cx-next > .b-geant { max-width: 32%; white-space: normal; }
+.panneau-etroit .ec-cx-enjeux { left: 31%; }
+.panneau-etroit .ec-cx-enjeu { width: 172px; margin-right: 10px; }
+.fm.ec-fm-vide { background-color: var(--s3); border-width: 0; color: var(--mute); -unity-text-align: middle-center; }
+
+/* ---------- passe 11 (jury 10, n° 40-43) : Commercial, emplacements compacts, tendance des fans lisible, propositions compactes ---------- */
+.com-empl > .com-case { min-height: 0; }
+.com-empl > .com-case.ec-com-libres-c { flex-grow: 1; }
+.ec-com-tend { align-items: center; margin: 0 0 4px 0; }
+.ec-com-tend-t { margin: 0 0 0 8px; color: var(--mute); }
+.lc-offre-sp .ec-com-cat { margin: 2px 0 0 0; }
+
+/* ---------- passe 11 (jury 10, n° 72 et transversal 1) : Finances, opérations à côté de la courbe, bilan de saison dessous ---------- */
+.ec-fin-ops > .tr-ligne > .t-num { min-width: 96px; -unity-text-align: middle-right; }
+.ec-fin-ops-n { margin: 6px 0 0 0; }
+.ec-fin-sai { flex-grow: 1; min-width: 0; }
+
+/* ---------- passe 11 (jury 10, transversal 1) : Installations, cartes basses (les quatre bâtiments au-dessus du pli) ---------- */
+.ec-in-kpis { margin: 0 0 12px 0; }
+.in-grille > .in-c { padding-top: 14px; padding-bottom: 14px; margin-bottom: 12px; }
+.ec-in-tete { margin-bottom: 6px; }
+.ec-in-d { margin: 0 0 8px 0; white-space: normal; }
+.ec-in-eff { align-items: center; }
+.ec-in-eff > .in-e { min-width: 0; padding: 8px 10px; }
+.ec-in-act { flex-shrink: 0; width: 38%; margin-left: 10px; align-items: stretch; }
+.ec-in-act > .ec-in-bt { margin: 0; }
+.ec-in-act > .ec-in-ent { margin: 4px 0 0 0; -unity-text-align: upper-center; }
+
+/* ---------- passe 11 (jury 10, n° 53) : bilan, rappel chiffré de la cause n° 1 dans chaque manche ---------- */
+.ec-pq-rappel { align-items: center; margin: 10px 0 2px 0; padding: 6px 10px; border-radius: 4px; background-color: var(--s1); }
+.ec-pq-rappel-i { width: 24px; height: 24px; flex-shrink: 0; }
+.ec-pq-rappel-t { margin: 0 0 0 10px; white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 67) : entrée des équipes, face-à-face à 40 px du bas, coins bas arrondis ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 48px; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding-bottom: 20px; }
+
+/* ---------- passe 11 (jury 10, n° 66) : ombre portée du tiroir des consignes ---------- */
+.md-tiroir > .ec-tir-ombre { position: absolute; left: -24px; top: 0; bottom: 0; width: 24px; }
+.md-ral-on .ec-tir-ombre { display: none; }
+
+/* ---------- passe 12 (jury 11, n° 1-4) : Compétition, héros en flux (titre sur une ligne, enjeux au centre, forme à droite) ---------- */
+.ec-cx-hrow { flex-grow: 1; align-items: flex-start; }
+.ec-cx-hg { width: 400px; flex-shrink: 0; margin-right: 24px; }
+.ec-cx-hg > .b-geant.ec-cx-titre { max-width: none; white-space: nowrap; margin: 2px 0 6px 0; }
+.ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-ecran); margin: 10px 0 10px 0; }
+.ec-cx-hg > .mute { white-space: normal; }
+.ec-cx-hrow > .ec-cx-enjeux { position: relative; left: auto; top: auto; flex-grow: 1; flex-shrink: 1; justify-content: flex-start; align-items: stretch; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { width: 186px; min-width: 0; flex-shrink: 0; margin-right: 14px; -unity-text-align: upper-left; }
+.ec-cx-enjeu > .t-titre { -unity-text-align: middle-left; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { width: auto; min-width: 206px; flex-shrink: 0; }
+.ec-cx-enjeu-fav .ec-cx-fav-n { white-space: nowrap; flex-shrink: 0; overflow: visible; }
+.ec-cx-hrow > .cx-forme { position: relative; right: auto; top: auto; flex-shrink: 0; margin-left: auto; }
+.panneau-etroit .ec-cx-hg { width: 300px; margin-right: 16px; }
+.panneau-etroit .ec-cx-hg > .b-geant.ec-cx-titre { font-size: var(--t-ecran); margin: 8px 0 8px 0; }
+.panneau-etroit .ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-titre); margin: 14px 0 14px 0; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { width: 150px; margin-right: 10px; padding: 8px 10px; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { width: auto; min-width: 180px; }
+.panneau-etroit .ec-cx-hrow > .cx-forme > .ligne { flex-direction: column; align-items: flex-end; }
+.panneau-etroit .ec-cx-hrow > .cx-forme > .ligne > .t-legende, .panneau-etroit .ec-cx-hrow > .cx-forme > .ligne > .t-corps { margin: 6px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 6-9) : Installations, gains dans leur case (retour à la ligne), cases et actions sur la même grille ---------- */
+.ec-in-eff { align-items: stretch; }
+.ec-in-eff > .in-e { overflow: hidden; justify-content: center; margin-top: 0; margin-bottom: 0; }
+.ec-in-eff > .in-e > .gras, .ec-in-eff > .in-e > .ec-in-gain { white-space: normal; flex-shrink: 1; }
+.ec-in-eff > .ec-in-fleche { align-self: center; }
+.ec-in-act { justify-content: center; }
+.ec-in-act > .ec-in-ent { white-space: normal; margin: 8px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 57) : Finances, opérations à l'euro près et ligne de total (une seule source avec le bilan) ---------- */
+.ec-fin-ops > .tr-ligne { padding-top: 7px; padding-bottom: 7px; }
+.ec-fin-ops > .tr-ligne.ec-fin-ops-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.22); margin-top: 2px; }
+
+/* ---------- passe 12 (jury 11, n° 23-25) : Commercial, propositions repliées, carte des sponsors compacte ---------- */
+.lc-offre-sp.ec-com-replie .ec-com-det { display: none; }
+.lc-offre-sp .ec-com-deplier { display: none; }
+.lc-offre-sp.ec-com-replie .ec-com-deplier { display: flex; }
+.lc-offre-sp.ec-com-replie .lc-actions { margin-top: 6px; }
+.lc-sponsor.ec-com-ligue-l { border-bottom-width: 0; padding-bottom: 4px; }
+.ec-com-tend { margin: 6px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 73) : Boutique, tout au-dessus du pli (KPI compacts, grille défilante, achat visible), tuiles à 14 px ---------- */
+.ec-sk-kpis { margin: 10px 0 8px 0; }
+.ec-sk-kpis > .ds-kpi { padding: 12px 20px; }
+.ec-sk-ach { margin-bottom: 0; }
+.sk-rx { margin-top: 8px; }
+.sk-t { height: 432px; }
+.sk-ap .sk-v.ec-sk-v3d { height: 160px; }
+.ec-sk-grille > .ec-sk-tuile { width: 15%; margin: 0 1.6% 14px 0; }
+.panneau-etroit .sk-t { height: 420px; }
+
+/* ---------- passe 12 (jury 11, n° 72 et transversal 42) : bilan, résumé sur la ligne des onglets, cartes de manche plus denses ---------- */
+.ec-pq-ong { align-self: stretch; align-items: center; }
+.ec-pq-ong > .ec-pq-resume-o { margin: 0 0 0 auto; padding: 0 4px; white-space: normal; flex-shrink: 1; -unity-text-align: middle-right; }
+.pq-grille > .pq-manche > .ec-pq-rappel { margin: 8px 0 0 0; }
+.pq-grille > .pq-manche > .pq-r { margin-top: 8px; padding-top: 8px; }
+
+/* ---------- passe 12 (jury 11, n° 51-52) : fin de manche, badges HDM / MVP à 14 px réels, légende des colonnes ---------- */
+.md-stats .md-sl-n > .md-badges > .tag { font-size: var(--t-legende); min-height: 20px; padding: 1px 6px; letter-spacing: 0.5px; margin: 2px 6px 0 0; }
+.ec-md-cols { white-space: normal; }
+.md-pq.ec-pq-haut .pq-r { margin-top: 8px; padding-top: 8px; }
+/* passe 12 (jury 11, n° 44) : « 0 - 5 » sous le titre de fin de manche : en Barlow à 16 px le tiret demi-cadratin se lisait comme un
+   trait d'union ; la ligne passe dans la police des scores (Chakra Petch), où « 0 – 5 » est le même tiret que « 0 – 3 » au-dessus */
+.md-tpost-d { -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; letter-spacing: 0.3px; }
+
+/* ---------- passe 12 (jury 11, n° 49) : tiroir du direct, un réglage du plan de jeu par ligne (la ligne Boost n'est plus coupée) ---------- */
+.md-cgrp.ec-cgrp-c { flex-direction: row; align-items: center; padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
+.md-cgrp.ec-cgrp-c > .md-cgrp-t { width: 82px; flex-shrink: 0; margin: 0 8px 0 0; white-space: normal; }
+.md-cgrp.ec-cgrp-c > .md-seg { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-top: 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 42px; min-width: 0; padding: 3px 4px 2px 4px; }
+.md-cgrp.ec-cgrp-c > .md-cgrp-d { display: none; }

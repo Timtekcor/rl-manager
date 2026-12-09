@@ -119,18 +119,21 @@ namespace Kickdrive.Ecrans
             var a = sel < 0 ? Analyse.DeSerie(r) : Analyse.DeManche(r.Manches[sel].G, r.Manches[sel].Evs);
 
             // choix : la série entière ou une manche
-            var seg = El(ec, "seg", "an-seg");
-            var bs = B(seg, T("u.an.serie"), () => choisir(-1), "seg-b"); if (sel < 0) bs.AddToClassList("on");
+            // passe interface 6 : troisième niveau de navigation = filtre en pastilles (plus un troisième style d'onglets)
+            var seg = El(ec, "ligne", "ec-filtres");
+            var bs = B(seg, T("u.an.serie"), () => choisir(-1), "ec-filtre"); if (sel < 0) bs.AddToClassList("on");
             for (int i = 0; i < r.Manches.Count; i++)
             {
                 int ii = i; var g = r.Manches[i].G;
-                var b = B(seg, T("u.pq.manche", ("n", i + 1)) + $"  {g.Sc[0]}–{g.Sc[1]}", () => choisir(ii), "seg-b");
+                var b = B(seg, "", () => choisir(ii), "ec-filtre");
+                L(b, T("u.pq.manche", ("n", i + 1)), "ec-filtre-t").pickingMode = PickingMode.Ignore;
+                var sc = L(b, Composants.Tab($"{g.Sc[0]}–{g.Sc[1]}"), "ec-filtre-n", g.Sc[0] > g.Sc[1] ? "g" : "p"); sc.pickingMode = PickingMode.Ignore;
                 if (sel == i) b.AddToClassList("on");
             }
 
             // la réponse d'abord : 3 enseignements
             var le = El(ec, "carte", "an-lecons");
-            Regie.Titre(le, T("u.an.lecons").ToUpperInvariant());
+            Composants.Section(le, T("u.an.lecons"));
             int n = 0;
             foreach (var l in a.Lecons)
             {
@@ -144,26 +147,31 @@ namespace Kickdrive.Ecrans
 
             // cartes de chaleur des deux équipes
             var cc = El(ec, "ligne-haut", "an-duo");
-            Equipe(cc, u, a.Eq[0], T("u.an.vous"));
-            Equipe(cc, o, a.Eq[1], o.Name);
+            Equipe(cc, u, a.Eq[0], T("u.an.vous"), 0);
+            Equipe(cc, o, a.Eq[1], o.Name, 1);
             ec.Add(new LegendeChaleur());
 
             // les chiffres face à face
             var ch = El(ec, "carte", "an-chiffres");
-            Regie.Titre(ch, T("u.an.chiffres").ToUpperInvariant());
+            Composants.Section(ch, T("u.an.chiffres"));
             var ent = El(ch, "ligne", "an-cmp-t");
-            L(ent, u.Short ?? u.Name, "gras"); Sp(ent); L(ent, o.Short ?? o.Name, "gras");
+            // passe 7 : couleur de CAMP (bleu à gauche, orange à droite, comme sur le terrain et dans le HUD), jamais celle du club
+            ca = EcC.Bleu; cb = EcC.Orange;
+            // passe 8 : écusson et filet du club devant chaque sigle (lien club ↔ camp)
+            EcC.Marque(ent, u, 0, 22).style.marginRight = 8;
+            var su = L(ent, u.Short ?? u.Name, "ec-cmp-sig"); su.style.color = EcC.BleuT; Sp(ent); var so = L(ent, o.Short ?? o.Name, "ec-cmp-sig"); so.style.color = EcC.OrangeT;
+            EcC.Marque(ent, o, 1, 22).style.marginLeft = 8;
             var q0 = a.Eq[0]; var q1 = a.Eq[1];
             string Pc(double v) => Math.Round(v * 100) + " %";
-            Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true);
-            Ligne(ch, T("u.an.c.terr"), q0.PartTerritoire, 1 - q0.PartTerritoire, Pc(q0.PartTerritoire), Pc(q1.PartTerritoire), true);
+            Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true, true);
+            Ligne(ch, T("u.an.c.terr"), q0.PartTerritoire, 1 - q0.PartTerritoire, Pc(q0.PartTerritoire), Pc(q1.PartTerritoire), true, true);
             Ligne(ch, T("u.an.c.tirs"), q0.Tirs, q1.Tirs, $"{q0.Tirs} ({q0.Cadres})", $"{q1.Tirs} ({q1.Cadres})", true);
             Ligne(ch, T("u.an.c.xg"), q0.Xg, q1.Xg, Dec(q0.Xg), Dec(q1.Xg), true);
             Ligne(ch, T("u.an.c.occ"), q0.Occasions, q1.Occasions, q0.Occasions + (q0.GrossesOcc > 0 ? $" ({q0.GrossesOcc})" : ""), q1.Occasions + (q1.GrossesOcc > 0 ? $" ({q1.GrossesOcc})" : ""), true);
             Ligne(ch, T("u.an.c.duels"), q0.DuelsG, q1.DuelsG, q0.DuelsG.ToString(), q1.DuelsG.ToString(), true);
             Ligne(ch, T("u.an.c.boost"), q0.BoostMoy, q1.BoostMoy, Math.Round(q0.BoostMoy).ToString(), Math.Round(q1.BoostMoy).ToString(), true);
-            Ligne(ch, T("u.an.c.sec"), q0.PartASec, q1.PartASec, Pc(q0.PartASec), Pc(q1.PartASec), false);
-            if (a.Np >= 2 && Math.Max(q0.PartSansCouverture, q1.PartSansCouverture) > .02) Ligne(ch, T("u.an.c.couv"), q0.PartSansCouverture, q1.PartSansCouverture, Pc(q0.PartSansCouverture), Pc(q1.PartSansCouverture), false);
+            Ligne(ch, T("u.an.c.sec"), q0.PartASec, q1.PartASec, Pc(q0.PartASec), Pc(q1.PartASec), false, true);
+            if (a.Np >= 2 && Math.Max(q0.PartSansCouverture, q1.PartSansCouverture) > .02) Ligne(ch, T("u.an.c.couv"), q0.PartSansCouverture, q1.PartSansCouverture, Pc(q0.PartSansCouverture), Pc(q1.PartSansCouverture), false, true);
             L(ch, T("u.an.c.note"), "tiny", "mute").style.marginTop = 10;
 
             // joueur par joueur : où, quel rôle dans la rotation, boost, duels, tirs
@@ -171,18 +179,19 @@ namespace Kickdrive.Ecrans
             {
                 var t = cote == 0 ? u : o;
                 var cj = El(ec, "carte", "an-joueurs");
-                Regie.Titre(cj, (cote == 0 ? T("u.an.vosjoueurs") : T("u.an.leursjoueurs", ("e", t.Name))).ToUpperInvariant());
+                Composants.Section(cj, cote == 0 ? T("u.an.vosjoueurs") : T("u.an.leursjoueurs", ("e", t.Name)));
                 var gr = El(cj, "ligne-haut", "an-jgrille");
-                foreach (var x in a.De(cote).Where(x => x.Temps > 0).OrderByDescending(x => x.Temps)) Joueur(gr, x, a.Np, t);
+                foreach (var x in a.De(cote).Where(x => x.Temps > 0).OrderByDescending(x => x.Temps)) Joueur(gr, x, a.Np, t, cote);
             }
         }
 
-        static void Equipe(VisualElement p, Equipe t, AnalyseEquipe q, string titre)
+        static void Equipe(VisualElement p, Equipe t, AnalyseEquipe q, string titre, int camp)
         {
             var c = El(p, "carte", "an-eq");
-            var h = El(c, "ligne");
-            h.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 34));
+            var h = El(c, "ligne"); h.style.alignItems = Align.Center;
+            EcC.Marque(h, t, camp, 34);
             L(h, titre, "titre-2").style.marginLeft = 10;
+            Sp(h); EcC.PuceCamp(h, camp);
             c.Add(new CarteChaleurVue(q.Carte, 420, 336));
             var tr = El(c, "ligne", "an-tiers");
             foreach (var (k, i) in new[] { ("def", 0), ("mil", 1), ("att", 2) })
@@ -191,25 +200,24 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        /// <summary>Une ligne de comparaison : valeur, barre à deux côtés, valeur ; la plus forte en couleur pleine (« bon » si plusEstMieux).</summary>
-        static void Ligne(VisualElement c, string nom, double a, double b, string ta, string tb, bool plusEstMieux)
+        static Color ca, cb;
+
+        /// <summary>
+        /// Une ligne de comparaison (passe interface 6) : barres en miroir qui partent du centre (Composants.BarreComparaison), aux
+        /// couleurs des deux clubs, la valeur gagnante en gras.
+        /// </summary>
+        static void Ligne(VisualElement c, string nom, double a, double b, string ta, string tb, bool plusEstMieux, bool part = false)
         {
-            var l = El(c, "col", "an-cmp");
-            var h = El(l, "ligne");
-            var la = L(h, ta, "chiffre"); Sp(h); L(h, nom, "petit", "mute"); Sp(h); var lb = L(h, tb, "chiffre");
-            double s = a + b; float pa = s > 0 ? (float)(a / s) : .5f;
-            bool aMieux = plusEstMieux ? a > b : a < b, bMieux = plusEstMieux ? b > a : b < a;
-            if (aMieux) la.AddToClassList("good"); if (bMieux) lb.AddToClassList("bad");
-            var bar = El(l, "ligne", "an-cmp-b");
-            var ba = El(bar, "an-cmp-a"); ba.style.width = Length.Percent(pa * 100);
-            var bb = El(bar, "an-cmp-o"); bb.style.width = Length.Percent((1 - pa) * 100);
+            var l = Composants.BarreComparaison(c, nom, a, b, ta, tb, plusEstMieux, ca, cb); l.AddToClassList("ec-an-cmp");
+            // passe 10 (jury 9, n° 25) : une part (possession, territoire…) se dessine sur 0–100 %, pas normalisée sur le max
+            if (part) { var bs = l.Query(className: "ds-cmp-b").ToList(); if (bs.Count == 2) { bs[0].style.width = Length.Percent(Mathf.Clamp01((float)a) * 100); bs[1].style.width = Length.Percent(Mathf.Clamp01((float)b) * 100); } }
         }
 
-        static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t)
+        static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t, int cote)
         {
             var c = El(p, "col", "an-j");
             var h = El(c, "ligne");
-            h.Add(new Portrait(x.Nom, t.Col[0], t.Col[1], 34, x.Pid));
+            h.Add(new Portrait(x.Nom, EcC.CampHex(cote), t.Col[1], 34, x.Pid)); // anneau à la couleur du camp
             var n = El(h, "col"); n.style.marginLeft = 8;
             L(n, x.Nom, "gras"); L(n, Regie.Role(x.Role), "tiny");
             c.Add(new CarteChaleurVue(x.Carte, 240, 192));

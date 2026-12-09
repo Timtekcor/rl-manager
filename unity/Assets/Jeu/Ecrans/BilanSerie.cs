@@ -29,33 +29,52 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var C = j.C; var u = C.U(); var o = r.Adv;
             var racine = El("col", "bureau");
             Regie.Entete(racine, C, u, Regie.Actif ?? "home");
+            // passe 10 (jury 9, n° 24) : l'en-tête de la Régie posait « Que faut-il régler avant le prochain match ? » au-dessus d'un
+            // bilan : fil d'Ariane « Bilan » et question propre au résultat (le fichier commun Regie.cs n'est pas touché)
+            {
+                var ao = racine.Q<Label>(className: "ariane-o"); if (ao != null) ao.text = " · " + T("u.ec.pq.ariane").ToUpperInvariant();
+                var q = racine.Q<Label>(className: "question"); if (q != null) q.text = T(r.Gagne ? "u.ec.pq.q.g" : "u.ec.pq.q.p");
+                // passe 11 (jury 10, n° 54) : « Régie » n'est plus en surbrillance sur le bilan (le fil d'Ariane dit « Bilan de série »)
+                foreach (var sb in racine.Query(className: "sous-b").ToList()) sb.RemoveFromClassList("on");
+            }
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
             // ---------- le score de la série ----------
             var h = El(ec, "carte", "pq-hero");
-            h.Add(new FondBandeau(r.Gagne ? u.Col[0] : o.Col[0], "#0f141d"));
+            h.Add(FondBandeau.Resultat(r.Gagne)); // règle unique du résultat (systeme-design.md) : jamais la couleur d'un club
+
             L(h, T("u.pq.serie", ("n", r.Bo), ("e", r.Event ?? "")).ToUpperInvariant(), "b-surtitre", "pq-centre");
             var vs = El(h, "ligne", "pq-vs");
-            Camp(vs, u, C.M.TeamOvr(u).ToString());
+            Camp(vs, u, C.M.TeamOvr(u).ToString(), 0);
             var mil = El(vs, "col", "pq-mil");
             L(mil, (r.Gagne ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant(), "pq-res", r.Gagne ? "good" : "bad");
             L(mil, $"{r.Wa}  –  {r.Wb}", "pq-score");
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
-            var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+            // passe 9 (jury 8, n° 56) : le chiffre vu avant le match (EcC.Niveau)
+            Camp(vs, o, EcC.Niveau(C, o).ToString(), 1); // passe 10 (jury 9, n° 2) : niveau public, le même qu'au Bureau
+            // passe 7 (jury 6) : les 3 stats clés de la série en barres comparées sous le score, aux couleurs des camps du match
+            var cles = Diffusion.Stats(r.Manches).Where(s => s.Cle == "tirs" || s.Cle == "possession" || s.Cle == "arrets").ToList();
+            if (cles.Count > 0)
+            {
+                var bs = El(h, "col", "ec-pq-stats");
+                foreach (var s in cles)
+                {
+                    string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    EcC.Comparaison(bs, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent); // passe 10 : possession sur 0–100
+                }
+            }
 
             // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------
-            var og = El(ec, "seg", "an-onglets");
-            Button bo = null;
-            foreach (var k in new[] { "resume", "analyse" })
-            {
-                var kk = k; var b = B(og, T("u.an.onglet." + k), () => Voir(kk), "seg-b");
-                if (Onglet == k) { b.AddToClassList("on"); bo = b; }
-            }
+            // passe interface 6 : le composant d'onglets commun ; barre d'actions collée en bas de l'écran (plus coupée au pli)
+            var ks = new[] { "resume", "analyse" };
+            var og = Composants.Onglets(ec, "pq.onglet", ks.Select(k => T("u.an.onglet." + k)).ToList(), Array.IndexOf(ks, Onglet), i => Voir(ks[i]));
+            og.AddToClassList("ec-pq-ong");
+            Button bo = og.Query<Button>().ToList().ElementAtOrDefault(Math.Max(0, Array.IndexOf(ks, Onglet)));
             if (Onglet == "analyse")
             {
                 AnalyseVue.Construire(ec, r, MancheSel, i => { MancheSel = i; Rafraichir(); });
-                var f = BasDePage(ec);
+                var f = BasDePage(racine);
                 if (construit && bo != null) f = bo;
                 f.schedule.Execute(() => f.Focus()).StartingIn(60);
                 if (!construit) ec.schedule.Execute(() => ec.scrollOffset = Vector2.zero).StartingIn(140);
@@ -65,10 +84,12 @@ namespace Kickdrive.Ecrans
             }
 
             // ---------- les raisons, manche par manche ----------
-            var tt = El(ec, "ligne", "pq-tete");
-            L(tt, r.Gagne ? T("u.pq.gagne") : T("u.pq.perdu"), "titre");
-            L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "mute", "petit");
+            // passe 9 (jury 8, n° 58) : plus de titre « Pourquoi vous avez perdu » sous l'onglet « Pourquoi ce résultat » qui le dit
+            // déjà : la phrase de résumé seule, et les cartes de manche remontent d'environ 70 px (au-dessus de la barre basse)
+            // passe 12 (jury 11, transversal n° 42) : la phrase de résumé monte sur la ligne des onglets (36 px de plus pour les manches)
+            L(og, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "t-legende", "mute", "ec-pq-resume", "ec-pq-resume-o");
 
+            CauseUne(ec);
             var grille = El(ec, "pq-grille");
             int i = 0;
             foreach (var x in r.Manches)
@@ -76,13 +97,18 @@ namespace Kickdrive.Ecrans
                 i++;
                 var g = x.G; bool gagne = g.Sc[0] > g.Sc[1];
                 var c = El(grille, "carte", "pq-manche", gagne ? "g" : "p");
+                if (i % 3 == 0) c.AddToClassList("ec-pq-bord"); // passe 7 : la 3e carte d'une rangée touche le bord droit de la grille
                 var ch = El(c, "ligne");
                 L(ch, T("u.pq.manche", ("n", i)).ToUpperInvariant(), "b-surtitre");
+                // passe 10 (jury 9, n° 26) : le MVP sur la ligne du titre (une ligne de moins : la première raison tient entière)
+                if (g.Mvp != null) L(ch, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "t-legende", "mute", "ec-pq-mvp");
                 Sp(ch);
                 if (g.Ot) L(ch, "OT", "tag").style.marginRight = 8;
                 L(ch, $"{g.Sc[0]} – {g.Sc[1]}", "pq-sc", gagne ? "g" : "p");
-                if (g.Mvp != null) L(c, T("u.pq.mvp", ("j", g.Mvp.P.Nom)), "tiny").style.marginTop = 2;
-                Raisons(c, g, x.Evs, r.Tac);
+                // passe 10 (jury 9, n° 27) : la cause n° 1 (« 3/3 manches où elle a pesé ») vient en premier dans chaque manche où elle compte
+                // passe 11 (jury 10, n° 53) : la cause n° 1 était répétée mot pour mot dans les trois manches : ici, une ligne chiffrée
+                // (« Cause n° 1 · 52 contre 67 »), puis les AUTRES raisons de la manche en entier
+                RaisonsManche(c, g, x.Evs);
             }
 
             // ---------- P15 : ce que vous avez décidé en direct ----------
@@ -93,7 +119,7 @@ namespace Kickdrive.Ecrans
                 Decisions(cd, r.Decisions, true);
             }
 
-            var go = BasDePage(ec);
+            var go = BasDePage(racine);
             if (construit && bo != null) go = bo;
             go.schedule.Execute(() => go.Focus()).StartingIn(60);
             // le focus du bouton du bas faisait défiler la vue : elle s'ouvre en haut, sur le score de la série
@@ -105,25 +131,101 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
-        Button BasDePage(VisualElement ec)
+        /// <summary>
+        /// Jury 5 : les 9 raisons avaient toutes le même poids. La cause qui revient le plus souvent dans la série (contre vous si la
+        /// série est perdue, pour vous si elle est gagnée) passe en tête, en grand, avec le nombre de manches où elle a pesé.
+        /// </summary>
+        /// <summary>Facteur de la cause n° 1 de la série (Pourquoi.Facteurs, clé K), placé en tête des raisons de chaque manche.</summary>
+        string causeUne;
+
+        void CauseUne(VisualElement ec)
         {
-            var bas = El(ec, "ligne", "pq-bas");
+            causeUne = null;
+            var toutes = r.Manches.SelectMany((x, i) => Pourquoi.Raisons(x.G, x.Evs).Select(ra => (ra, i))).Where(z => z.ra.Bon == r.Gagne).ToList();
+            if (toutes.Count == 0) return;
+            var top = toutes.GroupBy(z => z.ra.F.K).OrderByDescending(gp => gp.Select(z => z.i).Distinct().Count()).ThenBy(gp => gp.Min(z => z.i)).First();
+            int n = top.Select(z => z.i).Distinct().Count();
+            causeUne = top.Key;
+            // passe 9 (jury 8, n° 57) : la cause n° 1 parle de toute la série (« 3/3 manches ») : ses chiffres sont donc ceux de la
+            // série entière, comme le cumul de fin de série, et non ceux de la première manche où elle a pesé (52 contre 67 en
+            // manche 1, 40 contre 72 sur la série). Boost et possession : Diffusion.Stats (la source du cumul) ; comptes : sommes.
+            var ex = new Raison { F = Cumul(top.Key), Bon = top.First().ra.Bon };
+            var c = El(ec, "carte", "ligne-haut", "ec-pq-cause", r.Gagne ? "g" : "p");
+            var ic = new IconePq(ex.F.Icone, ex.Bon); ic.AddToClassList("ec-pq-cause-i"); c.Add(ic);
+            var tx = El(c, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.marginLeft = 18;
+            L(tx, T(r.Gagne ? "u.ec.pq.cle.g" : "u.ec.pq.cle.p").ToUpperInvariant(), "t-surtitre");
+            L(tx, Texte(ex, r.Tac), "t-corps", "t-fort", "ec-pq-cause-t");
+            var m = El(c, "col", "ec-pq-cause-n");
+            L(m, Composants.Tab(n + "/" + r.Manches.Count), "t-ecran", "t-num");
+            L(m, T("u.ec.pq.manches"), "t-legende");
+        }
+
+        /// <summary>Le facteur <paramref name="k"/> (Pourquoi.Facteurs) sur toute la série : comptes additionnés, boost et possession
+        /// moyens lus dans Diffusion.Stats (mêmes chiffres que le cumul de fin de série). Lecture seule.</summary>
+        Facteur Cumul(string k)
+        {
+            var fs = r.Manches.Select(x => Pourquoi.Facteurs(x.G, x.Evs).FirstOrDefault(f => f.K == k)).Where(f => f != null).ToList();
+            var c = new Facteur { K = k, Icone = fs[0].Icone, D = fs.Sum(f => f.D) };
+            foreach (var cle in fs.SelectMany(f => f.N.Keys).Distinct())
+                c.N[cle] = cle == "np" ? fs.Max(f => f.N.TryGetValue(cle, out var v) ? v : 0) : fs.Sum(f => f.N.TryGetValue(cle, out var v) ? v : 0);
+            var st = Diffusion.Stats(r.Manches);
+            string sk = k == "bst" ? "boost" : k == "pos" ? "possession" : null;
+            var s = sk == null ? null : st.FirstOrDefault(z => z.Cle == sk);
+            if (s != null) { c.N["a"] = s.A; c.N["b"] = s.B; }
+            else if (sk != null) { c.N["a"] = Math.Round(fs.Average(f => f.N["a"])); c.N["b"] = Math.Round(fs.Average(f => f.N["b"])); }
+            return c;
+        }
+
+        void RaisonsManche(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs)
+        {
+            bool gagne = g.Sc[0] > g.Sc[1];
+            foreach (var ra in Pourquoi.Raisons(g, evs).OrderBy(z => z.F.K == causeUne ? 0 : 1))
+            {
+                if (ra.F.K == causeUne)
+                {
+                    var rl = El(c, "ligne", "ec-pq-rappel", ra.Bon ? "bon" : "mal");
+                    var ic = new IconePq(ra.F.Icone, ra.Bon); ic.AddToClassList("ec-pq-rappel-i"); rl.Add(ic);
+                    bool chiffres = ra.F.N.ContainsKey("a") && ra.F.N.ContainsKey("b");
+                    // passe 12 (jury 11, n° 72) : « Cause n° 1 dans cette manche » répété sur les trois cartes : la valeur seule, nommée
+                    // (« Boost moyen : 52 contre 67 ») ; le lien avec la cause n° 1 est dit par l'icône et l'infobulle
+                    string nomF = T("u.ec.pq.f." + ra.F.K);
+                    L(rl, chiffres ? T("u.ec.pq.rappel.f", ("f", nomF), ("a", Math.Round(ra.F.N["a"])), ("b", Math.Round(ra.F.N["b"])), ("u", ra.F.K == "pos" ? " %" : "")) : nomF, "t-legende", "t-fort", "ec-pq-rappel-t");
+                    rl.tooltip = T("u.ec.pq.rappel") + "\n" + Texte(ra, r.Tac);
+                    continue;
+                }
+                var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
+                l.Add(new IconePq(ra.F.Icone, ra.Bon));
+                var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
+                if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
+                L(tx, Texte(ra, r.Tac), "petit", "rx-txt");
+            }
+        }
+
+        Button BasDePage(VisualElement racine)
+        {
+            var bas = El(racine, "ligne", "pq-bas", "ec-pq-barre");
+            L(bas, T(r.Gagne ? "u.ec.pq.barre.g" : "u.ec.pq.barre.p", ("a", r.Wa), ("b", r.Wb)), "t-legende", "ec-pq-barre-t");
             Sp(bas);
             B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
             return B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
         }
 
         /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
-        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac)
+        /// <param name="court">passe 12 (jury 11, n° 54) : le constat seul (deux lignes), le conseil en infobulle : le tableau des
+        /// joueurs du panneau de fin de manche remonte au-dessus du pli.</param>
+        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac, string enTete = null, bool court = false)
         {
             bool gagne = g.Sc[0] > g.Sc[1];
-            foreach (var ra in Pourquoi.Raisons(g, evs))
+            var ras = Pourquoi.Raisons(g, evs).ToList();
+            if (enTete != null) ras = ras.OrderBy(ra => ra.F.K == enTete ? 0 : 1).ToList(); // tri stable : le reste garde son ordre
+            foreach (var ra in ras)
             {
                 var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
                 l.Add(new IconePq(ra.F.Icone, ra.Bon));
                 var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
                 if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
-                L(tx, Texte(ra, tac), "petit", "rx-txt");
+                if (court) { L(tx, Texte(ra, tac, true), "petit", "rx-txt"); l.tooltip = Texte(ra, tac); }
+                else L(tx, Texte(ra, tac), "petit", "rx-txt");
             }
         }
 
@@ -163,12 +265,16 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static void Camp(VisualElement p, Equipe t, string niveau)
+        /// <summary>Passe 8 (jury 7, défaut 2) : écusson et filet de la couleur du club, nom, niveau, puis la couleur de camp jouée
+        /// (EN BLEU / EN ORANGE) : les barres bleues et orange du dessous se lisent sans hésiter.</summary>
+        static void Camp(VisualElement p, Equipe t, string niveau, int camp)
         {
             var c = El(p, "col", "pq-camp");
-            c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 92));
-            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 10;
-            L(c, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
+            EcC.Marque(c, t, camp, 60);
+            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 6;
+            var ln = El(c, "ligne", "ec-pq-camp-l");
+            L(ln, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
+            EcC.PuceCamp(ln, camp).style.marginLeft = 10;
         }
 
         static string Pl(int n) => n > 1 ? "s" : "";
@@ -177,7 +283,7 @@ namespace Kickdrive.Ecrans
             new (string, object)[] { (k, n), ("s", Pl(n)), ("se", Se(n)) }.Concat(autres).ToArray();
 
         /// <summary>Le texte d'une raison : le constat (pour ou contre), puis le conseil de tactique quand c'est contre vous.</summary>
-        static string Texte(Raison ra, Coeur.Moteur.Tactique tac)
+        static string Texte(Raison ra, Coeur.Moteur.Tactique tac, bool constatSeul = false)
         {
             var f = ra.F; int a = (int)f.N["a"], b = (int)f.N["b"];
             string k = "u.pq." + f.K + ".";
@@ -208,7 +314,7 @@ namespace Kickdrive.Ecrans
                 case "fin": constat = T(k + "contre", Nb("n", b, ("m", a))); conseil = tac.Style == "long" ? "c.long" : "c"; break;
                 default: constat = T(k + "contre", ("n", b)); conseil = tac.Tempo == 2 ? "c.rapide" : "c"; break;
             }
-            return constat + " " + T(k + conseil);
+            return constatSeul ? constat : constat + " " + T(k + conseil);
         }
     }
 

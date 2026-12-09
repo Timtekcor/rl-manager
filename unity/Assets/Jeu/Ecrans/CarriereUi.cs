@@ -53,7 +53,10 @@ namespace Kickdrive.Ecrans
             var h = El(ec, "carte", "lc-hero");
             h.Add(new FondBandeau(u.Col[0], "#121925"));
             var l = El(h, "ligne", "lc-hero-l");
-            var an = new Anneau(rep, Dessin.Club, 112, "rep-manager"); l.Add(an);
+            // jury 7 (n° 12) : l'anneau dit ce qu'il mesure (la réputation du club, dans l'en-tête, est un autre chiffre)
+            var ca = El(l, "col", "ea-mg-anneau");
+            var an = new Anneau(rep, Dessin.Club, 112, "rep-manager"); ca.Add(an);
+            L(ca, T("u.ea.mg.anneau"), "t-legende", "ea-mg-anneau-l");
             var tx = El(l, "col"); tx.style.marginLeft = 18; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, T("u.mg.surtitre").ToUpperInvariant(), "b-surtitre");
             L(tx, string.IsNullOrEmpty(C.S.Man) ? T("u.mg.vous") : C.S.Man, "titre");
@@ -62,40 +65,97 @@ namespace Kickdrive.Ecrans
             L(r, T("u.mg.club", ("c", u.Name)), "petit").style.marginLeft = 10;
             var kp = El(l, "ligne", "lc-hero-k");
             var pm = C.PalmaresDuManager();
-            Chiffre(kp, pm.Records.Saisons.ToString(), T("u.mg.k.saisons"));
+            // jury 7 (n° 13) : « 1 SAISONS » en saison 2 : saisons TERMINÉES, accordées
+            Chiffre(kp, pm.Records.Saisons.ToString(), T("u.ea.mg.k.saisons", ("n", pm.Records.Saisons)));
             Chiffre(kp, pm.Records.Titres.ToString(), T("u.mg.k.titres"));
             Chiffre(kp, pm.Records.SeriesJouees > 0 ? LotC.Dec(pm.Records.PctVictoires) + " %" : "—", T("u.mg.k.victoires"));
-            Chiffre(kp, Math.Round(e?.RepMax ?? rep).ToString(), T("u.mg.k.repmax"));
+            // jury 6 : une seule réputation à l'écran, celle du manager (0 à 100, l'anneau). Le 4e chiffre dit d'où elle vient
+            // (écart depuis la prise de fonctions), plus un « max. » plus grand que l'anneau qui semblait le contredire.
+            // jury 10 (n° 6) : « ±0 » sous une courbe qui va de 10 à 9 : Rep0 est remis à zéro à chaque fin de saison (Coeur). Une
+            // seule source : le premier point de la courbe (l'arrivée) et l'anneau, arrondis comme les étiquettes de la courbe.
+            double depart = e != null && e.Courbe.Count > 0 ? e.Courbe[0].Rep : e?.Rep0 ?? rep;
+            double ecart = e != null ? Math.Round(rep) - Math.Round(depart) : 0;
+            // jury 7 (n° 14) : plus de « = » seul en guise de valeur : « ±0 » (stable) en gris
+            Chiffre(kp, ecart == 0 ? "±0" : LotC.Signe(ecart), T("u.ea.mg.depuis"), ecart > 0 ? "good" : ecart < 0 ? "bad" : "mute");
+            an.tooltip = T("u.ea.mg.rep.bulle", ("n", Math.Round(rep)), ("m", Math.Round(e?.RepMax ?? rep)));
         }
 
-        static void Chiffre(VisualElement p, string v, string n) { var c = El(p, "col", "lc-chiffre"); L(c, v, "chiffre"); L(c, n, "tiny"); }
+        /// <summary>Ligne libellé à gauche / valeur à droite de la carte Contrat (jury 7, n° 15 : une valeur longue ne colle plus son libellé).</summary>
+        static Label Kv(VisualElement parent, string nom, string val, string classe = null)
+        {
+            var l = El(parent, "ligne", "lc-kv", "ea-kv");
+            L(l, nom, "petit", "mute", "ea-kv-n");
+            var v = L(l, val, "gras", "petit", "ea-kv-v"); if (classe != null) v.AddToClassList(classe);
+            return v;
+        }
+
+        static void Chiffre(VisualElement p, string v, string n, string classe = null)
+        { var c = El(p, "col", "lc-chiffre"); var lv = L(c, v, "chiffre"); if (classe != null) lv.AddToClassList(classe); L(c, n, "tiny", "ea-mg-chiffre-l"); }
 
         /* ---------- profil ---------- */
 
         void Profil(VisualElement ec, Carriere C, Equipe u)
         {
             var e = C.Mgr(); var S = C.S;
-            var rx = El(ec, "ligne-haut", "lc-duo");
-            var g = LotC.Carte(rx, T("u.mg.courbe"), null, "lc-g");
+            var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // jury 7 (n° 16) : les deux colonnes finissent à la même hauteur
+            var gc = El(rx, "col", "lc-g"); // colonne gauche : courbe puis journal (jury 6 : plus de quart vide en bas à gauche)
+            var g = LotC.Carte(gc, T("u.mg.courbe"));
             var pts = e?.Courbe.Select(x => x.Rep).ToList() ?? new List<double>();
             pts.Add(C.ReputationManager());
-            g.Add(new CourbeLotC(pts, Dessin.Club, 0, 170, 0, 100, 0, x => Math.Round(x).ToString()));
-            var bas = El(g, "ligne"); L(bas, T("u.mg.courbe.d"), "tiny").style.flexGrow = 1;
-            for (int i = 1; i <= 7; i++) { var pal = L(bas, T("mgr.rep." + i), "tiny", "lc-palier"); if ("mgr.rep." + i == C.ReputationManagerCle()) pal.AddToClassList("on"); }
+            // échelle resserrée autour des valeurs (par dizaines, au moins 20 points d'écart) : une réputation de 9 ne se lit plus
+            // comme « 0 » au pied d'une échelle de 0 à 100 ; le même chiffre que l'anneau du bandeau
+            double mn = pts.Count > 0 ? pts.Min() : 0, mx = pts.Count > 0 ? pts.Max() : 0;
+            double yb = Math.Max(0, Math.Floor((mn - 5) / 10) * 10), yh = Math.Min(100, Math.Ceiling((mx + 5) / 10) * 10);
+            if (yh - yb < 20) { if (yb + 20 <= 100) yh = yb + 20; else yb = 80; }
+            // jury 8 (n° 12 et 14) : une ligne plate « vers 10,5 » sous un anneau « 9 », et des paliers posés sous l'axe sans repère :
+            // un point ÉTIQUETÉ par relevé (prise de fonctions, fin de chaque saison, aujourd'hui = la valeur de l'anneau), sans aire,
+            // et les paliers dessinés en bandes horizontales dans le graphique
+            var etq = new List<string>();
+            foreach (var x in e?.Courbe ?? new List<PointRep>()) etq.Add(etq.Count == 0 ? T("u.ea.mg.c.debut", ("s", x.S)) : T("u.ea.mg.c.fin", ("s", x.S)));
+            etq.Add(T("u.ea.mg.c.auj"));
+            g.Add(new CourbeReputation(pts, etq, yb, yh, C.ReputationManagerCle()));
+            // jury 7 (n° 11) : la légende dit l'échelle réellement dessinée (avant : « sur 100 » sous un axe de 0 à 20)
+            var bas = El(g, "ligne", "ea-mg-courbe-bas");
+            L(bas, T("u.ea.mg.courbe.d", ("a", yb), ("b", yh)), "t-legende", "t-retour").style.flexGrow = 1; // jury 11 (n° 55) : une seule échelle (axe zoomé, sur 100)
 
             var d = El(rx, "col", "lc-d");
             var ct = LotC.Carte(d, T("u.mg.contrat"));
             if (S.Contrat != null)
             {
-                // fin de contrat : pendant la prolongation proposée (début de saison), l'ancien contrat est fini, pas « saison 1 » en saison 2
-                if (S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season) LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.mg.contrat.attente"), "warn");
-                else LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
-                LotC.Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                // jury 10 (n° 7) : « échu (fin de saison 1) » en saison 2 avec un salaire et un objectif actifs. État réel (Coeur,
+                // Club.ContratFinSaison / ContratAuto) : à la fin du contrat le propriétaire propose une prolongation ; l'ancien contrat
+                // court tant qu'elle attend, et sans réponse elle est signée d'office au passage en semaine 4 (S.Week ≥ 3).
+                var offre = S.Inbox.FirstOrDefault(x => x.Act != null && x.Act.Type == "mgrCtr" && x.Act.Done != true);
+                if (S.Contrat.Attente == true || offre != null)
+                {
+                    var pl = El(ct, "ligne", "ea-mg-prolong");
+                    L(pl, T("u.ea.mg.prolong"), "tag", "ea-tag-warn");
+                    Sp(pl);
+                    B(pl, T("u.ea.mg.voirmsg") + " →", () => { if (offre != null) Messages.Sel = offre.Id; Jeu.I.Afficher(new Messages()); }, "lien", "ea-mg-lien");
+                    if (offre != null)
+                    {
+                        Kv(ct, T("u.ea.mg.offre"), T("u.ea.mg.offre.v", ("n", offre.Act.Dur), ("s", S.Season + offre.Act.Dur - 1)));
+                        Kv(ct, T("u.ea.mg.offre.sal"), Carriere.Keur(offre.Act.Sal * 1000) + " " + T("u.mg.parmois"));
+                        L(ct, S.Week >= 2 ? T("u.ea.mg.tacite.1") : T("u.ea.mg.tacite", ("w", 4)), "t-legende", "t-retour", "ea-mg-tacite");
+                    }
+                    Kv(ct, T("u.ea.mg.sal.actuel"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                }
+                else
+                {
+                    Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
+                    Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                }
             }
             if (S.Board != null)
             {
-                LotC.Kv(ct, T("u.mg.confiance"), Math.Round(S.Board.Conf) + " %", S.Board.Conf >= 50 ? "good" : S.Board.Conf >= 30 ? null : "bad");
-                if (S.Board.Obj != null) LotC.Kv(ct, T("u.mg.objectif"), Langue.Coeur(S.Board.Obj.Text));
+                Kv(ct, T("u.mg.confiance"), Math.Round(S.Board.Conf) + " %", S.Board.Conf >= 50 ? "good" : S.Board.Conf >= 30 ? null : "bad");
+                // jury 8 (n° 15) : l'objectif sur toute la largeur (libellé au-dessus), plus sur deux lignes serrées à droite
+                if (S.Board.Obj != null)
+                {
+                    var ob = El(ct, "col", "lc-kv", "ea-mg-obj");
+                    L(ob, T("u.mg.objectif"), "petit", "mute");
+                    L(ob, Langue.Coeur(S.Board.Obj.Text), "gras", "petit", "t-retour");
+                }
             }
             var bl = C.BlocageChangement();
             var act = El(ct, "ligne", "lc-actions");
@@ -103,11 +163,12 @@ namespace Kickdrive.Ecrans
             {
                 var r = C.Demissionner();
                 if (LotC.Res(r)) { Jeu.I.Toast(T("u.mg.demission.ok", ("r", LotC.Signe(r.DRep)))); Jeu.I.Afficher(new Bureau()); }
-            });
-            if (bl != null) { dem.SetEnabled(false); dem.tooltip = T(bl); L(ct, T(bl), "tiny", "mute"); }
-            else L(ct, T("u.mg.demission.d"), "tiny", "mute").style.marginTop = 6;
+            }, "btn", "g", "s", "ea-contour-rouge"); // jury 7 (n° 15) : contour rouge, le second appui confirme
+            if (bl != null) { if (dem is Button db) Composants.Desactiver(db, T(bl)); else dem.SetEnabled(false); L(ct, T(bl), "t-legende", "t-retour"); }
+            else dem.tooltip = T("u.mg.demission.d"); // passe 11 : la mise en garde passe en infobulle, la carte tient au-dessus du pli
 
-            var jr = LotC.Carte(d, T("u.mg.journal"));
+            ct.AddToClassList("ea-etire");
+            var jr = LotC.Carte(gc, T("u.mg.journal")); jr.AddToClassList("ea-etire");
             var lignes = e?.Journal.Take(10).ToList() ?? new List<LigneRep>();
             if (lignes.Count == 0) L(jr, T("u.mg.journal.vide"), "petit", "mute");
             foreach (var x in lignes)
@@ -117,6 +178,21 @@ namespace Kickdrive.Ecrans
                 L(l, Langue.Existe(x.Cle) ? T(x.Cle) : x.Cle, "petit").style.flexGrow = 1;
                 L(l, LotC.Signe(x.D), "gras", x.D >= 0 ? "good" : "bad");
             }
+            // jury 11 (n° 56) : une seule ligne dans une carte étirée (240 px vides) : tant que le journal est court, ce qui fait
+            // monter et baisser la réputation (raisons du journal, mêmes libellés)
+            if (lignes.Count < 4)
+            {
+                var gx = El(jr, "col", "ea-mg-leviers");
+                Leviers(gx, T("u.ea.mg.lev.plus"), "good", "titre.open", "titre.major", "titre.worlds", "objectif", "exploit", "conference");
+                Leviers(gx, T("u.ea.mg.lev.moins"), "bad", "objectif.rate", "oubli", "conference.manquee", "licencie", "demission");
+            }
+        }
+
+        static void Leviers(VisualElement p, string titre, string classe, params string[] raisons)
+        {
+            L(p, titre, "t-legende", "mute", "ea-mg-lev-t");
+            var r = El(p, "ligne", "ea-mg-lev");
+            foreach (var k in raisons) L(r, T("mgr.raison." + k), "tag", "ea-mg-lev-" + classe);
         }
 
         /* ---------- offres d'emploi ---------- */
@@ -191,7 +267,7 @@ namespace Kickdrive.Ecrans
                     var r = C.RepondreOffreEmploi(id, true);
                     if (LotC.Res(r)) { Jeu.I.Toast(T("u.mg.signe", ("c", t.Name))); Jeu.I.Afficher(new Bureau()); }
                 }, "go", "s");
-                if (bl != null) { oui.SetEnabled(false); oui.tooltip = T(bl); L(c, T(bl), "tiny", "bad"); }
+                if (bl != null) { Composants.Desactiver(oui, T(bl)); L(c, T(bl), "t-legende", "bad"); }
                 LotC.Confirmer(act, T("u.mg.refuser"), () => LotC.Res(C.RepondreOffreEmploi(id, false), apres));
                 L(c, T("u.mg.offre.d"), "tiny", "mute");
             }
@@ -210,7 +286,7 @@ namespace Kickdrive.Ecrans
             LotC.Kpi(kp, r.Exploits.ToString(), T("u.mg.k.exploits"), r.ExploitAdv != null ? T("u.mg.k.exploit.d", ("a", r.ExploitAdv), ("n", r.ExploitEcart)) : null);
             LotC.Kpi(kp, r.MeilleurManager + " · " + r.CoupesNations, T("u.mg.k.distinctions"));
 
-            var rx = El(ec, "ligne-haut", "lc-duo");
+            var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // jury 7 (n° 16) : les deux colonnes finissent à la même hauteur
             var cl = LotC.Carte(rx, T("u.mg.clubs"), r.Clubs.ToString(), "lc-g");
             var en = El(cl, "ligne", "lc-en");
             L(en, T("u.mg.c.club"), "tiny").style.flexGrow = 1;
@@ -249,7 +325,7 @@ namespace Kickdrive.Ecrans
         void Selection(VisualElement ec, Carriere C)
         {
             var sel = C.SelectionDuManager(); var S = C.S;
-            var rx = El(ec, "ligne-haut", "lc-duo");
+            var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // jury 7 (n° 16) : les deux colonnes finissent à la même hauteur
             var g = LotC.Carte(rx, T("u.mg.sel"), null, "lc-g");
             if (sel == null)
             {
@@ -337,7 +413,7 @@ namespace Kickdrive.Ecrans
 
         static void Scene(VisualElement ec, Carriere C)
         {
-            var rx = El(ec, "ligne-haut", "lc-duo");
+            var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // jury 7 (n° 16) : les deux colonnes finissent à la même hauteur
             var g = LotC.Carte(rx, T("u.mg.managers"), null, "lc-g");
             int n = 0; double moi = C.ReputationManager(); bool place = false;
             foreach (var m in C.ManagersDuMonde(false).Take(15))
@@ -413,6 +489,116 @@ namespace Kickdrive.Ecrans
             L(act, rep.Count(x => x != null) + "/3", "tiny").style.marginLeft = 10;
             // le focus reste sur la réponse choisie ; au départ, la première question
             LotC.FocusMemo(box, "ent-" + id, box.Query(className: "lc-reponses").First()?.Q<Button>() ?? go);
+        }
+    }
+
+    /// <summary>
+    /// Courbe de réputation du manager (jury 8, n° 12 et 14) : un point étiqueté par relevé (valeur arrondie comme l'anneau), une ligne
+    /// sans aire, l'échelle graduée de 5 en 5 alignée sur ses lignes, et les paliers (Inconnu, Prometteur…) en bandes horizontales
+    /// nommées ; le palier actuel est teinté.
+    /// </summary>
+    public sealed class CourbeReputation : VisualElement
+    {
+        const float G = 44, H = 184, BAS = 26, HAUT = 22; // passe 11 : 184 (journal au-dessus du pli à 1600×900) // marge gauche (graduations), hauteur, place des étiquettes en bas et en haut
+        readonly IList<double> v; readonly IList<string> etq; readonly double yb, yh; readonly string palier;
+        readonly List<(Label l, int i)> valeurs = new List<(Label, int)>();
+        readonly List<(Label l, int i)> axes = new List<(Label, int)>();
+        readonly List<(Label l, double y)> graduations = new List<(Label, double)>();
+        readonly List<(Label l, double y)> paliers = new List<(Label, double)>();
+
+        public CourbeReputation(IList<double> valeurs0, IList<string> etiquettes, double bas, double haut, string palierActuel)
+        {
+            v = valeurs0 ?? new List<double>(); etq = etiquettes ?? new List<string>(); yb = bas; yh = Math.Max(bas + 1, haut); palier = palierActuel;
+            AddToClassList("ea-mg-courbe");
+            style.height = H; style.flexShrink = 0; style.alignSelf = Align.Stretch; style.overflow = Overflow.Hidden;
+            pickingMode = PickingMode.Ignore;
+            for (double y = Math.Ceiling(yb / 5) * 5; y <= yh + 1e-6; y += 5)
+                graduations.Add((Lab(Math.Round(y).ToString(), "ea-mg-c-grad"), y));
+            // bandes des paliers : nom du palier au milieu de la partie visible de sa bande
+            int n = Carriere.PALIERS_REP.Length;
+            for (int i = 0; i <= n; i++)
+            {
+                double b0 = i == 0 ? 0 : Carriere.PALIERS_REP[i - 1], b1 = i == n ? 100 : Carriere.PALIERS_REP[i];
+                double a = Math.Max(b0, yb), z = Math.Min(b1, yh);
+                if (z - a < (yh - yb) * .12) continue;
+                var l = Lab(T("mgr.rep." + (i + 1)), "ea-mg-c-pal");
+                if ("mgr.rep." + (i + 1) == palier) l.AddToClassList("on");
+                paliers.Add((l, a)); // jury 10 (n° 9) : nom posé à gauche, au pied de sa bande
+            }
+            for (int i = 0; i < v.Count; i++)
+            {
+                var lv = Lab(Math.Round(v[i]).ToString(), "ea-mg-c-val"); if (i == v.Count - 1) lv.AddToClassList("on");
+                valeurs.Add((lv, i));
+                if (i < etq.Count) axes.Add((Lab(etq[i], "ea-mg-c-axe"), i));
+            }
+            generateVisualContent += Dessiner;
+            RegisterCallback<GeometryChangedEvent>(_ => { Placer(); MarkDirtyRepaint(); });
+        }
+
+        Label Lab(string t, string c)
+        {
+            var l = new Label(Langue.Affiche(t)) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList("t-legende"); l.AddToClassList(c);
+            l.style.position = Position.Absolute; Add(l);
+            return l;
+        }
+
+        Rect Zone => new Rect(G, HAUT, Mathf.Max(1, layout.width - G - 16), Mathf.Max(1, layout.height - HAUT - BAS));
+        float Y(double val) { var r = Zone; return r.y + r.height * (1 - Mathf.Clamp01((float)((val - yb) / (yh - yb)))); }
+        float X(int i) { var r = Zone; return v.Count <= 1 ? r.center.x : r.x + 24 + (r.width - 48) * i / (float)(v.Count - 1); }
+
+        void Placer()
+        {
+            if (float.IsNaN(layout.width) || layout.width < G + 40) return;
+            foreach (var (l, y) in graduations) { l.style.left = 0; l.style.width = G - 10; l.style.top = Y(y) - 10; l.style.unityTextAlign = TextAnchor.MiddleRight; }
+            // jury 10 (n° 9) : le nom du palier était loin de sa bande, à droite : à gauche, juste au-dessus du bas de sa bande
+            foreach (var (l, y) in paliers) { l.style.left = G + 8; l.style.top = Y(y) - 24; }
+            // jury 10 (n° 8) : la valeur touchait son point et la ligne : 8 px d'air au-dessus du point
+            foreach (var (l, i) in valeurs) { l.style.left = X(i) - 30; l.style.width = 60; l.style.top = Y(v[i]) - 36; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
+            // jury 10 (n° 8) : l'axe va de son pied (0) à son sommet, toutes graduations écrites ; la 1re étiquette d'axe part du point
+            // vers la droite (jury 9, n° 13 : plus de « 0 » collé à « Arrivée · S1 »), la dernière finit sur son point
+            foreach (var (l, i) in axes)
+            {
+                bool prem = i == 0 && v.Count > 1, der = i == v.Count - 1 && v.Count > 1;
+                l.style.width = 160; l.style.bottom = 0; l.style.right = StyleKeyword.Auto;
+                l.style.left = prem ? X(i) - 8 : der ? X(i) + 8 - 160 : X(i) - 80;
+                l.style.unityTextAlign = prem ? TextAnchor.MiddleLeft : der ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            }
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            float w = layout.width; if (float.IsNaN(w) || w < G + 40) return;
+            var r = Zone; var p = mgc.painter2D;
+            // bandes des paliers (le palier actuel teinté à l'accent), séparées par un filet
+            int n = Carriere.PALIERS_REP.Length;
+            for (int i = 0; i <= n; i++)
+            {
+                double b0 = i == 0 ? 0 : Carriere.PALIERS_REP[i - 1], b1 = i == n ? 100 : Carriere.PALIERS_REP[i];
+                double a = Math.Max(b0, yb), z = Math.Min(b1, yh); if (z <= a) continue;
+                float ya = Y(a), yz = Y(z);
+                bool on = "mgr.rep." + (i + 1) == palier;
+                p.fillColor = on ? new Color(1, 1, 1, .06f) : new Color(1, 1, 1, i % 2 == 0 ? .015f : .035f);
+                p.BeginPath(); p.MoveTo(new Vector2(r.x, yz)); p.LineTo(new Vector2(r.xMax, yz)); p.LineTo(new Vector2(r.xMax, ya)); p.LineTo(new Vector2(r.x, ya)); p.ClosePath(); p.Fill();
+                if (b0 > yb && b0 < yh) { p.strokeColor = new Color(1, 1, 1, .14f); p.lineWidth = 1; p.BeginPath(); p.MoveTo(new Vector2(r.x, ya)); p.LineTo(new Vector2(r.xMax, ya)); p.Stroke(); }
+            }
+            // graduations de 5 en 5
+            p.strokeColor = new Color(1, 1, 1, .06f); p.lineWidth = 1;
+            foreach (var (_, y) in graduations) { float yy = Y(y); p.BeginPath(); p.MoveTo(new Vector2(r.x, yy)); p.LineTo(new Vector2(r.xMax, yy)); p.Stroke(); }
+            if (v.Count == 0) return;
+            // ligne et points
+            if (v.Count > 1)
+            {
+                p.strokeColor = Dessin.Club; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round;
+                p.BeginPath(); p.MoveTo(new Vector2(X(0), Y(v[0]))); for (int i = 1; i < v.Count; i++) p.LineTo(new Vector2(X(i), Y(v[i]))); p.Stroke();
+            }
+            for (int i = 0; i < v.Count; i++)
+            {
+                var q = new Vector2(X(i), Y(v[i])); bool der = i == v.Count - 1;
+                if (der) { p.fillColor = Dessin.A(Dessin.Club, .25f); p.BeginPath(); p.Arc(q, 10, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
+                p.fillColor = der ? Dessin.Club : new Color32(0x12, 0x18, 0x24, 0xff); p.BeginPath(); p.Arc(q, der ? 5 : 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                if (!der) { p.strokeColor = Dessin.Club; p.lineWidth = 2; p.BeginPath(); p.Arc(q, 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Stroke(); }
+            }
         }
     }
 }

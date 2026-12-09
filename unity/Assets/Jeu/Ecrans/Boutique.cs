@@ -60,46 +60,71 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
             var racine = El("col", "bureau");
+            // l'atelier 3D et ses vignettes restent le temps de la Boutique (elle se reconstruit à chaque choix) ; libérés en la quittant
+            racine.RegisterCallback<DetachFromPanelEvent>(_ => { if (!(Jeu.I.Courant is Boutique)) Liberer(); });
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
             var sh = SH(C); double cash = C.S.Budget ?? 0; var own = Own(sh); string eq = Eq(sh);
 
             L(ec, T("onglet.shop"), "titre");
-            L(ec, T("u.shop.d"), "mute", "petit");
-            var kp = El(ec, "kpis");
-            Kpi(kp, CrTxt(Credits(sh)), T("u.shop.kcredits"));
-            Kpi(kp, Carriere.Keur(cash), T("u.shop.budget"));
-            Kpi(kp, own.Count + " / " + SKINS.Length, T("u.shop.possedees"));
-
-            var info = El(ec, "carte", "ligne", "sk-info");
-            var it = El(info, "col"); it.style.flexGrow = 1; it.style.flexShrink = 1;
-            L(it, T("u.shop.info.t"), "gras");
-            L(it, T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR))), "tiny", "mute", "sk-txt");
-            var fb = B(info, T("u.shop.ferme"), null, "btn", "sk-ferme"); fb.SetEnabled(false);
-            L(ec, T("u.shop.originales"), "tiny", "mute").style.marginTop = 10;
+            L(ec, T("u.shop.d"), "t-legende");
+            // passe interface 6 : KPI avec contexte (ce que chaque réserve permet d'acheter), l'explication des crédits en infobulle
+            // du KPI (plus de paragraphe de 1 300 px), et l'achat de crédits fermé affiché comme désactivé (cadenas, raison)
+            var kp = El(ec, "ligne", "ec-sk-kpis");
+            double cr = Credits(sh);
+            // passe 7 : valeur en texte simple (le libellé du KPI n'est pas en texte enrichi : « <mspace=…> » s'affichait brut)
+            int ncr = (int)(cr / SKCR);
+            var k1 = Composants.Kpi(kp, ((int)cr).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")), T("u.shop.kcredits"),
+                note: ncr > 0 ? T("u.ec.sk.cr", ("n", ncr)) : T("u.ec.sk.cr0", ("p", CrTxt(SKCR))));
+            k1.tooltip = T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR)));
+            // passe 8 (jury 7, n° 111) : « 0 livrée sur le budget au plus » devient la raison, avec le prix
+            int neur = (int)(cash / Math.Max(1, Carriere.SKEUR));
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
+                note: neur > 0 ? T("u.ec.sk.eur", ("n", neur)) : T("u.ec.sk.eur0", ("p", Carriere.Keur(Carriere.SKEUR))));
+            var k3 = Composants.Kpi(kp, own.Count.ToString(), T("u.shop.possedees"), unite: "/ " + SKINS.Length,
+                note: eq != null ? T("u.ec.sk.eq", ("n", SKINS.FirstOrDefault(x => x.Id == eq)?.N ?? "")) : T("u.ec.sk.aucune"));
+            k3.AddToClassList("dernier");
+            var ach = El(ec, "ligne", "ec-sk-ach");
+            // passe 9 (jury 8, n° 74) : « Élite » et « Pro » au même prix laissaient croire à une erreur. Le prix est unique dans le
+            // cœur (SKEUR, SKCR) : les trois rangées ne sont pas des gammes mais des FINITIONS (chrome, perle, satin), et l'écran le dit
+            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende").style.flexGrow = 1;
+            EcC.Bouton(ach, T("u.shop.ferme"), null, false, T("u.ec.sk.ferme.d"), "btn", "s", "sk-ferme");
 
             if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
             var k = SKINS.First(x => x.Id == Sel);
             var rx = El(ec, "ligne-haut", "sk-rx");
             var liste = El(rx, "carte", "rx-g", "sk-liste");
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("sk-t"); liste.Add(sv);
+            // jury 5 : une grille de vignettes (voiture peinte, nom, état, prix) au lieu d'une liste de noms
             for (int ti = 0; ti < 3; ti++)
             {
-                var th = El(sv, "ligne", "sk-th");
-                L(th, T("u.shop.tier." + ti), "gras");
-                L(th, " · " + T("u.shop.finition", ("f", T("u.shop.fin." + ti).ToLowerInvariant())), "tiny", "mute");
-                foreach (var x in SKINS.Where(s => s.Tier == ti))
+                Composants.Section(sv, T("u.ec.sk.rangee", ("f", T("u.shop.fin." + ti).ToLowerInvariant()), ("d", T("u.ec.sk.rangee." + ti))));
+                var gr = El(sv, "ec-sk-grille");
+                foreach (var x in SKINS.Where(s2 => s2.Tier == ti))
                 {
                     var id = x.Id;
-                    var b = B(sv, "", () => { Sel = id; j.Afficher(this, false); }, "rx-l", "gx-l", "sk-l");
-                    if (x.Id == Sel) b.AddToClassList("on");
-                    b.Add(new Ecusson(x.C0, x.C1, x.Sigle, 28));
-                    L(b, x.N, "gras", "sk-n");
-                    var pal = El(b, "ligne", "sk-pal");
-                    El(pal, "sk-pal-a").style.backgroundColor = Dessin.Couleur(x.C0, Dessin.Club);
-                    El(pal, "sk-pal-b").style.backgroundColor = Dessin.Couleur(x.C1, Dessin.Bleu);
-                    var et = El(b, "ligne", "sk-et"); Etat(et, x, own, eq);
+                    var b = El(gr, "col", "ec-sk-tuile");
+                    Composants.Cliquable(b, () => { Sel = id; j.Afficher(this, false); });
+                    Composants.Choisir(b, x.Id == Sel);
+                    var vi = El(b, "ec-sk-vi");
+                    // passe 11 (jury 10, n° 10) : vignette 3D de la voiture du match peinte à la livrée (Spectacle.Atelier) ; si le rendu
+                    // n'est pas possible ou sort noir, l'aplat et la silhouette 2D de la finition restent
+                    var tx = Vignette(x);
+                    if (tx != null) { vi.AddToClassList("ec-sk-vi-3d"); vi.style.backgroundImage = new StyleBackground(Background.FromTexture2D(tx)); vi.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover); }
+                    else
+                    {
+                        vi.style.backgroundColor = Dessin.A(Dessin.Couleur(x.C0, Dessin.Club), .14f);
+                        var vo = new Voiture(Voiture.CarrosserieDeFinition(x.Tier), x.C0, x.C1, 150, x.Tier); vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
+                    }
+                    var nl = El(b, "ligne", "ec-sk-nl");
+                    var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; nl.Add(ecu);
+                    L(nl, x.N, "t-corps", "t-fort", "ec-sk-n").pickingMode = PickingMode.Ignore; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
+                    var et = El(b, "ligne", "ec-sk-et");
+                    if (eq == x.Id) L(et, "✓ " + T("u.shop.equipee"), "tag", "etat-good");
+                    else if (own.Contains(x.Id)) L(et, T("u.shop.possedee"), "tag");
+                    else L(et, Carriere.Keur(Carriere.SKEUR) + " · " + CrTxt(SKCR), "t-legende", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
+                    foreach (var q in b.Query<VisualElement>().ToList()) if (q != b) q.pickingMode = PickingMode.Ignore;
                 }
             }
 
@@ -108,24 +133,101 @@ namespace Kickdrive.Ecrans
             var h = El(ap, "ligne", "rx-h");
             h.Add(new Ecusson(k.C0, k.C1, k.Sigle, 64));
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
-            L(hn, T("u.shop.livree", ("f", T("u.shop.fin." + k.Tier)), ("t", T("u.shop.tier." + k.Tier))).ToUpperInvariant(), "b-surtitre");
-            L(hn, k.N.ToUpperInvariant(), "titre-2");
-            var vit = El(ap, "sk-v"); vit.Add(new Voiture(-1, k.C0, k.C1, 360)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
-            var ac = El(ap, "ligne", "sk-ac"); ac.style.flexWrap = Wrap.Wrap;
-            Etat(ac, k, own, eq); Sp(ac);
+            L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
+            L(hn, k.N, "titre-2"); // passe 11 (jury 10, n° 12) : même casse que la carte (« Cobalt Aurora »)
+            // passe 11 (jury 10, n° 11) : grand aperçu 3D qui tourne lentement, finition visible (reflets) ; secours : silhouette 2D
+            var vit = El(ap, "sk-v");
+            if (Apercu(k)) Tourne(vit);
+            else { vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f); }
+            // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)
+            var etv = El(ap, "ligne", "ec-sk-etat"); Etat(etv, k, own, eq); if (etv.childCount == 0) etv.style.display = DisplayStyle.None;
+            var ac = El(ap, "col", "ec-sk-ac");
             if (own.Contains(k.Id))
             {
                 bool on = eq == k.Id;
-                B(ac, on ? T("u.shop.retirer") : T("u.shop.equiper"), () => { SH(C)["eq"] = JsonNoeud.De(on ? null : k.Id); j.Sauver(); j.Afficher(this, false); }, on ? new[] { "btn", "g", "sk-b" } : new[] { "go", "s", "sk-b" });
+                EcC.Bouton(ac, on ? T("u.shop.retirer") : T("u.shop.equiper"), () => { SH(C)["eq"] = JsonNoeud.De(on ? null : k.Id); j.Sauver(); j.Afficher(this, false); }, on ? new[] { "btn", "g", "ec-sk-b" } : new[] { "go", "ec-sk-b" });
             }
             else
             {
-                var bc = B(ac, CrTxt(SKCR), () => Acheter(C, k, true), "btn", "sk-b", "sk-cr"); bc.SetEnabled(Credits(sh) >= SKCR);
-                var be = B(ac, Carriere.Keur(Carriere.SKEUR), () => Acheter(C, k, false), "go", "s", "sk-b", "sk-eur"); be.SetEnabled(cash >= Carriere.SKEUR);
+                // jury 5 : deux boutons « Acheter » qui disent avec quoi ; celui qui n'est pas possible est désactivé avec la raison
+                bool okE = cash >= Carriere.SKEUR, okC = Credits(sh) >= SKCR;
+                // passe 8 (jury 7, n° 110) : un achat impossible le DIT ; passe 11 (jury 10, n° 13) : au-dessus des boutons, jamais coupé
+                if (!okE || !okC)
+                {
+                    var pq = El(ac, "col", "ec-sk-pq");
+                    if (!okE) L(pq, T("u.ec.sk.pq.eur", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), "t-legende", "ec-sk-pq-l");
+                    if (!okC) L(pq, T("u.ec.sk.pq.cr", ("n", CrTxt(SKCR - Credits(sh)))), "t-legende", "ec-sk-pq-l");
+                    // passe 12 (jury 11, n° 73) : la phrase d'aide passe en infobulle, le bouton « Acheter » remonte au-dessus du pli
+                    if (!okE && !okC) pq.tooltip = T("u.ec.sk.pq.d");
+                }
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
+                    T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
+                    T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
             }
-            L(ap, T("u.shop.portee"), "tiny", "mute").style.marginTop = 10;
+            L(ap, T("u.shop.portee"), "t-legende", "mute", "ec-sk-portee");
             Regie.Cascade(racine);
             return racine;
+        }
+
+        /* ---------- rendu 3D des livrées (passe 11, jury 10 n° 10 et 11) ---------- */
+        static Kickdrive.Spectacle.Atelier atelier;
+        static bool atelierEssaye;
+        static readonly Dictionary<string, Texture2D> vignettes = new Dictionary<string, Texture2D>();
+        static string apercuDe; static bool apercuOk;
+        /// <summary>Taille des vignettes (rendues au double puis réduites) et du grand aperçu, en pixels.</summary>
+        const int VW = 384, VH = 180, AW = 704, AH = 380;
+
+        static Kickdrive.Spectacle.Atelier Atelier()
+        {
+            if (atelier == null && !atelierEssaye) { atelierEssaye = true; atelier = Kickdrive.Spectacle.Atelier.Ouvrir(); }
+            return atelier;
+        }
+
+        /// <summary>Modèle 3D d'une finition : le modèle du match de la carrosserie de la silhouette 2D (même voiture en 2D et en 3D).</summary>
+        static int Modele3D(Livree x) => Kickdrive.Spectacle.Stade3D.DE_CONCESSION[Voiture.CarrosserieDeFinition(x.Tier)];
+
+        /// <summary>Vignette 3D d'une livrée, rendue une fois puis gardée ; null si l'atelier n'est pas disponible ou si l'image sort noire.</summary>
+        static Texture2D Vignette(Livree x)
+        {
+            if (vignettes.TryGetValue(x.Id, out var t)) return t;
+            var a = Atelier(); if (a == null) return null;
+            t = a.Vignette(Modele3D(x), Dessin.Couleur(x.C0, Dessin.Club), Dessin.Couleur(x.C1, Dessin.Bleu), Finition(x.Tier), VW, VH);
+            vignettes[x.Id] = t; // null gardé aussi : pas de nouvel essai à chaque reconstruction
+            return t;
+        }
+
+        static bool Apercu(Livree k)
+        {
+            if (apercuDe == k.Id) return apercuOk;
+            var a = Atelier(); if (a == null) return false;
+            apercuDe = k.Id;
+            apercuOk = a.PreparerApercu(Modele3D(k), Dessin.Couleur(k.C0, Dessin.Club), Dessin.Couleur(k.C1, Dessin.Bleu), Finition(k.Tier), AW, AH);
+            return apercuOk;
+        }
+
+        /// <summary>Grand aperçu : la texture de l'atelier, plateau qui tourne lentement (9° par seconde ; fixe avec les animations réduites).</summary>
+        static void Tourne(VisualElement vit)
+        {
+            vit.AddToClassList("ec-sk-v3d");
+            vit.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(atelier.Apercu));
+            vit.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            if (FondArene.Reduit) return;
+            float t0 = Time.unscaledTime;
+            vit.schedule.Execute(() =>
+            {
+                if (atelier == null || atelier.Apercu == null || vit.panel == null) return;
+                atelier.Tourner(-(Time.unscaledTime - t0) * 9f);
+                vit.MarkDirtyRepaint();
+            }).Every(33);
+        }
+
+        /// <summary>Libère l'atelier, ses textures et les vignettes (en quittant la Boutique).</summary>
+        static void Liberer()
+        {
+            foreach (var t in vignettes.Values) if (t != null) UnityEngine.Object.Destroy(t);
+            vignettes.Clear();
+            atelier?.Liberer(); atelier = null; atelierEssaye = false; apercuDe = null; apercuOk = false;
         }
 
         static void Etat(VisualElement p, Livree x, List<string> own, string eq)
@@ -146,7 +248,7 @@ namespace Kickdrive.Ecrans
             j.Sauver(); j.Afficher(this, false); j.Toast(T("u.shop.ok", ("n", k.N)));
         }
 
-        static string CrTxt(double n) { var t = n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); return T("u.shop.credits", ("n", Langue.Code == "en" ? t : t.Replace(",", " "))); }
+        static string CrTxt(double n) { var t = n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); return T("u.shop.credits", ("n", Langue.Code == "en" ? t : t.Replace(",", "\u00A0"))); }
 
         internal static void Kpi(VisualElement kp, string v, string n) { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
     }
@@ -217,7 +319,7 @@ namespace Kickdrive.Ecrans
                 var pid = p.Id; int vi = Sel;
                 if (on) L(l, T("u.dealer.volant"), "tag", "etat-good");
                 else if (own) B(l, T("u.dealer.prendre"), () => { var q = C.Pl(pid); if (q == null || q.Team != C.S.User || !Own(q, vi)) return; q.Vh = vi; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s", "vh-b");
-                else { var bb = B(l, T("u.dealer.acheter", ("c", Carriere.Keur(vs.Prix))), () => Acheter(C, pid, vi), "go", "s", "vh-b"); bb.SetEnabled(cash >= vs.Prix); }
+                else { var bb = B(l, T("u.dealer.acheter", ("c", Carriere.Keur(vs.Prix))), () => Acheter(C, pid, vi), "go", "s", "vh-b"); if (cash < vs.Prix) Composants.Desactiver(bb, T("u.ec.manque", ("c", Carriere.Keur(Math.Round(vs.Prix - cash))))); }
             }
             Regie.Cascade(racine);
             return racine;
@@ -258,12 +360,17 @@ namespace Kickdrive.Ecrans
              new[] { .55f, .7f, .25f, .9f, -.2f, 1.02f, -.7f, .98f, -1.2f, .86f, -1.55f, .8f }, .62f, -1.5f, 1.2f, .52f, "#15181c"),
         };
 
-        readonly int i; readonly Color a, b;
+        readonly int i, fin; readonly Color a, b;
         readonly float vw, vh;
 
-        public Voiture(int carrosserie, string col0, string col1, float largeur)
+        /// <summary>Passe 10 (jury 9, n° 74) : silhouette d'une livrée de la Boutique selon sa finition (0 chrome : GT basse,
+        /// 1 perle : coupé, 2 satin : break surélevé), au lieu de la même voiture pour les 23 livrées.</summary>
+        public static int CarrosserieDeFinition(int tier) => tier == 0 ? 2 : tier == 1 ? 0 : 1;
+
+        /// <param name="finition">Finition de la livrée (0 chrome, 1 perle, 2 satin) : reflet dessiné sur la caisse ; −1 : aucun.</param>
+        public Voiture(int carrosserie, string col0, string col1, float largeur, int finition = -1)
         {
-            i = carrosserie; a = Dessin.Couleur(col0, Dessin.Club); b = Dessin.Couleur(col1, Dessin.Bleu);
+            i = carrosserie; fin = finition; a = Dessin.Couleur(col0, Dessin.Club); b = Dessin.Couleur(col1, Dessin.Bleu);
             vw = i < 0 ? 200 : 220; vh = i < 0 ? 84 : 96;
             style.width = largeur; style.height = largeur * vh / vw; style.flexShrink = 0; pickingMode = PickingMode.Ignore;
             generateVisualContent += Dessiner;
@@ -330,6 +437,19 @@ namespace Kickdrive.Ecrans
             Ellipse(110, 80, 98, 5, new Color(0, 0, 0, .4f));
             Forme(Profil(v.c, v.cb), Sombre, Trait, 1);
             Forme(Profil(v.b, v.yb), a, Trait, 1.2f);
+            // reflet de la finition le long du haut de la caisse : chrome net et brillant, perle large et doux, satin à peine
+            if (fin >= 0 && fin <= 2)
+            {
+                float al = fin == 0 ? .8f : fin == 1 ? .38f : .14f, lw = fin == 0 ? 2.2f : fin == 1 ? 5f : 3f, dy = fin == 1 ? .09f : .06f;
+                p.BeginPath();
+                for (int n = 2; n < v.b.Length - 2; n += 2)
+                {
+                    var q = P(X(v.b[n]), Y(v.b[n + 1] - dy));
+                    if (n == 2) p.MoveTo(q); else p.LineTo(q);
+                }
+                p.strokeColor = new Color(1, 1, 1, al); p.lineWidth = lw * k; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round; p.Stroke(); p.lineCap = LineCap.Butt;
+                if (fin == 0) Ligne(X(v.b[2]) + 6, Y(v.yb + .3f), X(v.b[2]) + 40, Y(v.yb + .3f), new Color(1, 1, 1, .55f), 1.6f, LineCap.Round);
+            }
             Ligne(X(v.b[0] - .1f), Y(v.yb + .14f), X(v.b[v.b.Length - 2] + .1f), Y(v.yb + .14f), b, 4);
             Ligne(X(v.wx - v.wc), Y(v.wy), X(v.wx - v.wc) + v.wc * 100, Y(v.wy), b, 4, LineCap.Round);
             Ligne(X(v.wx - v.wc * .4f), Y(v.wy), X(v.wx - v.wc * .4f), Y(v.wy - .34f), Sombre, 3);

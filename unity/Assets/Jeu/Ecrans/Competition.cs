@@ -28,16 +28,17 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var ph = El(ec, "ligne"); ph.style.marginBottom = 8;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre");
-            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "mute", "petit");
-            var seg = El(ph, "seg", "cx-seg");
-            foreach (var k in VUES)
+            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "t-legende");
+            // passe interface 6 (jury 5, D7) : un seul composant d'onglets, et plus de doublon « Monde » (c'est déjà un sous-onglet
+            // de la barre Saison : la vue monde n'a donc pas d'onglets ici)
+            if (Vue != "monde")
             {
-                var kk = k;
-                var b = B(seg, k == "monde" ? T("onglet.world") : k == "top10" || k == "palmares" ? T("u.cir.cv." + k) : T("sai.cv." + k), () => { Vue = kk; j.Afficher(new Competition(), false); }, "seg-b");
-                if (Vue == k) b.AddToClassList("on");
+                var vues = VUES.Where(k => k != "monde").ToList();
+                Composants.Onglets(ec, "cx.vue", vues.Select(k => k == "top10" || k == "palmares" ? T("u.cir.cv." + k) : T("sai.cv." + k)).ToList(),
+                    vues.IndexOf(Vue), i => { Vue = vues[i]; j.Afficher(new Competition(), false); });
             }
 
             if (Vue == "classement") Classement(ec, C, u);
@@ -76,16 +77,57 @@ namespace Kickdrive.Ecrans
             }
             var n = Bureau.NextInfo(S);
             var h = El(ec, "carte", "cx-next");
-            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
-            L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
-            L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
-            L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
+            // passe 10 (jury 9, transversal n° 4) : les barres obliques traversaient les cases de forme (sans texte, donc pas vues
+            // comme obstacle) : elles se posent dans le vide du milieu du héros, entre les enjeux et la forme
+            h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));
+            // passe 12 (jury 11, n° 1) : « Open 1 » passait sur deux lignes et son « 1 » recouvrait « Dans 1 semaine » (largeur en %
+            // mal mesurée, sous-titre posé sur une ligne de hauteur fausse). Le héros devient une rangée en flux : bloc titre à largeur
+            // réservée (titre sur UNE ligne, taille réduite pour un nom long), enjeux au centre, forme à droite ; plus rien en absolu
+            var hr = El(h, "ligne-haut", "ec-cx-hrow");
+            var hg = El(hr, "col", "ec-cx-hg");
+            L(hg, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
+            // passe 10 (jury 9, n° 51) : le nom officiel de l'épreuve, le même que la frise du parcours (« Major de printemps », pas « Major 1 »)
+            string nomEp = n != null ? NomOfficiel(n.Value.i) : T("bur.finsaison");
+            var tg = L(hg, nomEp, "b-geant", "ec-cx-titre"); if (nomEp.Length > 9) tg.AddToClassList("long");
+            L(hg, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
+            // passe 9 (jury 8, n° 73) : 1 000 px de vide entre « Open 1 » et la forme : ce que l'épreuve rapporte au vainqueur (points
+            // du circuit et prime, tables du cœur PTS et PRIZE), au centre du héros
+            if (n != null && n.Value.i.Ev != null && Carriere.PRIZE.ContainsKey(n.Value.i.Ev))
+            {
+                string ev = n.Value.i.Ev;
+                var enj = El(hr, "ligne", "ec-cx-enjeux");
+                void Enjeu(string v, string l, string tip) { var k = El(enj, "col", "ec-cx-enjeu"); L(k, v, "t-titre", "t-num"); L(k, l, "t-legende", "mute"); k.tooltip = tip; }
+                double pts = Carriere.PTS.TryGetValue(ev, out var pp) ? pp[0] : 0;
+                Enjeu(pts > 0 ? T("u.ec.cx.pts", ("n", pts)) : T("u.ec.cx.pts0"), T("u.ec.cx.pts.l"), T("u.ec.cx.pts.d"));
+                Enjeu(T("u.ec.cx.prime", ("v", Carriere.Keur(Carriere.PRIZE[ev][0]))), T("u.ec.cx.prime.l"), T("u.ec.cx.prime.d", ("v", Carriere.Keur(Carriere.PRIZE[ev][Carriere.PRIZE[ev].Length - 1]))));
+                // passe 10 (jury 9, n° 52) : 330 px vides dans le héros : le favori de la région (même règle qu'au Bureau : niveau
+                // public, EcC.Niveau), l'adversaire à surveiller dans l'épreuve
+                // passe 11 (jury 10, n° 21) : le favori devient la troisième pastille de la même ligne, trois pastilles de même largeur
+                var fav = S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => EcC.Niveau(C, t)).FirstOrDefault();
+                if (fav != null)
+                {
+                    var k = El(enj, "col", "ec-cx-enjeu", "ec-cx-enjeu-fav");
+                    var fb = El(k, "ligne", "ec-cx-fav-l");
+                    fb.Add(new Ecusson(fav.Col[0], fav.Col.Length > 1 ? fav.Col[1] : null, "", 22));
+                    // passe 12 (jury 11, n° 2) : « Vortex C… » : nom en entier (pastille à largeur auto), jamais d'ellipse
+                    L(fb, fav.Name, "t-corps", "t-fort", "ec-cx-fav-n");
+                    Composants.PastilleNote(fb, EcC.Niveau(C, fav));
+                    L(k, T("u.ec.cx.fav.l"), "t-legende", "mute");
+                    k.tooltip = T("u.ec.cx.niv.d");
+                }
+            }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
-            var fz = El(h, "col", "cx-forme");
+            var fz = El(hr, "col", "cx-forme");
             L(fz, T("bur.forme").ToUpperInvariant(), "tiny");
             var fl = El(fz, "ligne"); fl.style.alignItems = Align.Center; fl.style.marginTop = 6;
-            if (S.Form != null && S.Form.Count > 0) { fl.Add(new BarresForme(S.Form, 5, 32)); L(fl, Bilan(S.Form), "petit", "gras").style.marginLeft = 10; }
-            else L(fl, T("bur.aucunmatch"), "petit", "mute");
+            // passe 9 (jury 8, transversal n° 4) : UN composant de forme dans tout le jeu, celui du Bureau : cases carrées V / D
+            // (classe commune .forme/.fm), cases vides contournées avant le premier match ; plus de ronds ni de barres ici
+            var fm = El(fl, "forme"); fm.style.marginTop = 0;
+            var lf = (S.Form ?? new List<string>()).Take(5).ToList();
+            foreach (var r in lf) L(fm, r, "fm", r == "V" ? "v" : "d").tooltip = T(r == "V" ? "u.ec.cx.fm.v" : "u.ec.cx.fm.d");
+            // passe 11 (jury 10, n° 22) : case à venir pleine (--s3) avec un tiret, lisible sur le fond orangé du héros
+            for (int i = lf.Count; i < 5; i++) L(fm, "–", "fm", "ec-fm-vide").tooltip = T("u.ec.cx.forme0");
+            L(fl, lf.Count > 0 ? Bilan(S.Form) : T("u.ec.cx.forme0"), lf.Count > 0 ? "t-corps" : "t-legende", lf.Count > 0 ? "t-fort" : "mute").style.marginLeft = 10;
             Parcours(ec, C);
             var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
             MiniClassement(El(g2, "carte", "cx-g2"), C, u);
@@ -97,6 +139,10 @@ namespace Kickdrive.Ecrans
                 Tableau(c, C, S.LastEvent.Br, null);
             }
         }
+
+        /// <summary>Nom officiel d'une épreuve du calendrier (celui du cœur au lancement : Carriere.NOM_MAJOR1…), traduit.</summary>
+        static string NomOfficiel(Semaine i) =>
+            i.Ev == "major" ? Regie.Epreuve(i.N == 1 ? Carriere.NOM_MAJOR1 : Carriere.NOM_MAJOR2) : i.Ev == "worlds" ? Regie.Epreuve(Carriere.NOM_MONDIAL) : Regie.Semaine(i.L);
 
         static string Bilan(List<string> forme)
         {
@@ -146,12 +192,43 @@ namespace Kickdrive.Ecrans
             var t = Regie.Titre(c, T("u.cir.cl.titre", ("r", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
             B(t, T("u.cx.complet") + "  →", () => { Vue = "classement"; Jeu.I.Afficher(new Competition(), false); }, "lien");
             var ls = C.ClassementCircuit(u.Region, split);
-            if (ls.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            if (ls.Count == 0) { Composants.EtatVide(c, "comp", T("u.ec.cx.vide")); return; }
             int q = ls.Count(x => x.Qualifie);
             var moi = ls.FirstOrDefault(x => x.EstJoueur);
             var vus = ls.Take(6).ToList();
             if (moi != null && !vus.Contains(moi)) vus.Add(moi);
             double max = Math.Max(1, ls.Max(x => split ? x.PtsSplit : x.PtsCircuit));
+            // jury 4 : en début de saison, six barres vides et des « 0 » faisaient un écran mort : sans aucun point, pas de barres,
+            // une phrase dit quand le classement prendra forme
+            bool vide = ls.All(x => (split ? x.PtsSplit : x.PtsCircuit) <= 0);
+            if (vide)
+            {
+                // jury 5 : un classement « 1 à 5 » à 0 point est un ordre arbitraire. Sans points : favoris rangés par réputation,
+                // sans numéro de rang, la réputation en colonne, et la phrase qui dit quand le vrai classement commence
+                var nx = Bureau.NextInfo(S);
+                L(c, nx != null ? T("u.cx.zero", ("e", NomOfficiel(nx.Value.i)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
+                L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
+                // passe 8 (jury 7, n° 96-97) : les favoris sont rangés par NIVEAU D'ÉQUIPE, la même mesure (C.M.TeamOvr) que le
+                // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
+                int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : EcC.Niveau(C, t); } // passe 10 : niveau public (EcC.Niveau)
+                var fav = ls.OrderByDescending(Niv).ToList();
+                vus = fav.Take(5).ToList();
+                if (moi != null && !vus.Contains(moi)) vus.Add(moi);
+                foreach (var x in vus)
+                {
+                    var tm = C.Team(x.Equipe); int nv = Niv(x);
+                    var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
+                    // passe 10 (jury 9, n° 34) : rang écrit comme au Bureau (« 1er, 2e, 2e » : ex-aequo au même rang, Bureau.RangNiveau)
+                    L(l, tm != null ? Bureau.Place(Bureau.RangNiveau(C, tm).rang) : (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
+                    if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
+                    var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                    if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
+                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent(Mathf.Clamp(nv, 0, 100));
+                    var pn = Composants.PastilleNote(l, nv); pn.AddToClassList("ec-cx-niv"); pn.tooltip = T("u.ec.cx.niv.d");
+                }
+                L(c, T("u.ec.cx.niv"), "t-legende").style.marginTop = 6;
+                return;
+            }
             LigneCircuit avant = null;
             foreach (var x in vus)
             {
@@ -163,8 +240,12 @@ namespace Kickdrive.Ecrans
                 var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
                 if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
                 double pts = split ? x.PtsSplit : x.PtsCircuit;
-                var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
-                L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
+                if (vide) { Sp(l); L(l, "—", "petit", "cx-mcl-v", "rx-inconnu"); }
+                else
+                {
+                    var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
+                    L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
+                }
                 if (x.Rang == q && q < ls.Count) { var ql = El(c, "ligne", "cx-qline"); El(ql, "cx-qline-t"); L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l"); El(ql, "cx-qline-t"); }
                 avant = x;
             }
@@ -192,13 +273,16 @@ namespace Kickdrive.Ecrans
                 l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 44));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
-                L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
-                var est = Bureau.EstTeam(C, tm);
+                // passe 12 (jury 11, n° 5) : « Rang 13 · 0 pts » alors que personne n'a de point : rang sans base, on le tait
+                L(n, ls.All(y => (split ? y.PtsSplit : y.PtsCircuit) <= 0) ? T("u.ec.cx.rang0") : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
+                // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, même chiffre qu'au Bureau et au bilan), l'estimation de vos
+                // recruteurs en complément
+                int e = EcC.Niveau(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
-                if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
-                else { L(nv, "?", "ovr", "o3"); L(nv, T("u.cx.inconnu"), "tiny"); }
+                L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
+                EcC.LigneEstimation(n, C, tm);
             }
-            L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
+            L(c, T("u.ec.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>
@@ -260,13 +344,20 @@ namespace Kickdrive.Ecrans
             Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("circuit.cl.split"), 120); Col(en, T("circuit.cl.circuit"), 120); Col(en, T("sai.statut"), 130);
             var ls = C.ClassementCircuit(u.Region, split);
             int q = ls.Count(x => x.Qualifie);
+            // jury 5 : à 0 point partout, pas de rang arbitraire : clubs rangés par réputation, rang « – » et la raison écrite
+            bool zero = ls.Count > 0 && ls.All(x => x.PtsSplit <= 0 && x.PtsCircuit <= 0);
+            if (zero)
+            {
+                ls = ls.OrderByDescending(x => C.Team(x.Equipe)?.Rep ?? 0).ToList();
+                L(c, T("u.ec.cx.rep.long"), "t-legende", "cx-zero");
+            }
             foreach (var x in ls)
             {
                 var id = x.Equipe; var tm = C.Team(id);
                 var l = B(c, "", () => { WSel = id; Region = x.Region; Vue = "monde"; j.Afficher(new Competition(), false); }, "cx-clb");
                 if (x.EstJoueur) l.AddToClassList("me");
                 if (x.Qualifie) l.AddToClassList("qualif");
-                L(l, x.Rang.ToString(), "gras").style.width = 44;
+                L(l, zero ? "–" : x.Rang.ToString(), "gras").style.width = 44;
                 var n = El(l, "ligne"); n.style.flexGrow = 1;
                 if (tm != null) n.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 24));
                 L(n, x.Nom, "gras").style.marginLeft = 10;
@@ -274,7 +365,7 @@ namespace Kickdrive.Ecrans
                 var b2 = L(l, Math.Round(x.PtsCircuit).ToString(), split ? "petit" : "gx-v", "petit-v"); b2.style.width = 120;
                 var st = El(l, "ligne"); st.style.width = 130;
                 if (x.Qualifie) L(st, "✓ " + T("circuit.cl.qualifie"), "tag", "etat-good");
-                if (x.Rang == q && q < ls.Count)
+                if (!zero && x.Rang == q && q < ls.Count)
                 {
                     var ql = El(c, "ligne", "cx-qline");
                     El(ql, "cx-qline-t");
@@ -327,7 +418,8 @@ namespace Kickdrive.Ecrans
             Sp(h);
             if (x.Actuelle) L(h, T("bur.obj.encours"), "tag", "on");
             else if (x.Mercato) L(h, T("u.cir.mercato"), "tag", "cx-merc");
-            L(c, x.NomCle != null ? T(x.NomCle, ("n", x.N)) : Regie.Semaine(x.Label), "gras", "cx-sem-l");
+            // passe 11 (jury 10, n° 4) : un seul nom pour un Major, partout « Major de printemps » / « Major d'été » (plus « Major 1 »)
+            L(c, x.NomCle == "circuit.ev.major" && Langue.Existe("coeur.ev.major" + x.N) ? T("coeur.ev.major" + x.N) : x.NomCle != null ? T(x.NomCle, ("n", x.N)) : Regie.Semaine(x.Label), "gras", "cx-sem-l");
             if (x.Ev == null) return;
             L(c, T(x.Lan ? "circuit.niv.lan" : "circuit.niv.regional"), "tiny", x.Lan ? "cx-lan-t" : "cx-reg-t");
             if (x.Lieu != null && x.Lieu.Lan && x.Lieu.Ville != null)
@@ -525,7 +617,7 @@ namespace Kickdrive.Ecrans
             var rx = El(ec, "ligne-haut");
             var c = El(rx, "carte", "rx-g");
             var en = El(c, "tr-ligne");
-            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("sai.reputation"), 110); Col(en, T("sai.niveauest"), 120); Col(en, T("sai.points"), 90); Col(en, T("sai.trio"), 130);
+            Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("sai.reputation"), 110); Col(en, T("u.ec.niv"), 120); Col(en, T("sai.points"), 90); Col(en, T("sai.trio"), 130);
             for (int i = 0; i < ts.Count; i++)
             {
                 var x = ts[i]; var id = x.Id;
@@ -536,8 +628,8 @@ namespace Kickdrive.Ecrans
                 n.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 26)); var nl = L(n, x.Name, "gras"); nl.style.marginLeft = 10;
                 if (x.Id == S.User) nl.AddToClassList("club");
                 L(l, Math.Round(x.Rep).ToString(), "petit").style.width = 110;
-                var est = x.Id == S.User ? C.M.TeamOvr(x) : Bureau.EstTeam(C, x);
-                L(l, est?.ToString() ?? "?", "gx-v", "petit-v").style.width = 120;
+                var est = EcC.Niveau(C, x); // passe 10 : niveau public
+                L(l, est.ToString(), "gx-v", "petit-v").style.width = 120;
                 L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 90;
                 var tr = El(l, "ligne"); tr.style.width = 130;
                 foreach (var pid in x.Starters) { var p = C.Pl(pid); if (p != null) { var po = new Portrait(p.Nom, x.Col[0], x.Col[1], 26, p.Id); po.style.marginRight = 4; tr.Add(po); } }
@@ -552,11 +644,12 @@ namespace Kickdrive.Ecrans
             L(hn, (Carriere.Reg(sel.Region)?.Nom ?? sel.Region).ToUpperInvariant(), "b-surtitre");
             L(hn, sel.Name, "titre-2");
             var st = El(ap, "ligne", "rx-stats");
-            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : Bureau.EstTeam(C, sel);
-            foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("sai.niveauest"), e?.ToString() ?? "?"), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
+            var e = EcC.Niveau(C, sel); // passe 10 : niveau public, l'estimation des recruteurs dessous
+            foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("u.ec.niv"), e.ToString()), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
             {
                 var s = El(st, "col", "rx-s"); L(s, v, "gx-v"); L(s, nm, "tiny");
             }
+            if (sel.Id != S.User) EcC.LigneEstimation(ap, C, sel).style.marginTop = 6;
             L(ap, T("sai.trio").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
             foreach (var pid in sel.Starters)
             {

@@ -1,7 +1,7 @@
 /* Kickdrive Manager · P22 défis et scénarios : écran des défis, fiche, résultat, encart du Bureau.
    Les couleurs des médailles (bronze, argent, or) ne sont pas des couleurs d'état : elles restent identiques en mode daltonien. */
 
-.df { flex-grow: 1; padding: 24px 40px 16px 40px; }
+.df { flex-grow: 1; padding: 24px 46px 16px 46px; } /* jury 9 (transversal 6) : 46 logiques = 40 px réels à 1600×900, comme .ecran */
 .df-haut { margin-bottom: 14px; }
 .df-titre { margin: 0 0 0 18px; }
 .df-defile { flex-grow: 1; }
@@ -12,7 +12,7 @@
 /* défi de la semaine */
 .df-semaine { border-left-width: 4px; border-left-color: var(--club); background-color: rgba(21, 28, 40, 0.92); }
 .df-modif { color: var(--warn); white-space: normal; margin: 2px 0 6px 0; }
-.df-code { flex-shrink: 0; font-size: 20px; letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); }
+.df-code { flex-shrink: 0; font-size: var(--t-titre); letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); }
 
 /* grille des scénarios : 4 par ligne */
 .df-grille { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
@@ -24,17 +24,17 @@
 .df-carte:hover { translate: 0 -3px; border-color: var(--club); }
 .df-carte:focus { border-color: var(--ink); }
 .df-carte > Label { white-space: normal; }
-.df-carte-t { font-size: 17px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 6px 0 2px 0; }
-.df-num { font-size: 13px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.df-carte-t { font-size: var(--t-corps); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 6px 0 2px 0; }
+.df-num { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .df-diff { margin: 4px 0; }
-.df-diff-on { color: var(--club); font-size: 12px; margin-right: 2px; }
-.df-diff-off { color: var(--s4); font-size: 12px; margin-right: 2px; }
+.df-diff-on { color: var(--club); font-size: var(--t-legende); margin-right: 2px; }
+.df-diff-off { color: var(--s4); font-size: var(--t-legende); margin-right: 2px; }
 
 /* pastille de médaille */
-.df-pastille { width: 26px; height: 26px; border-radius: 13px; align-items: center; justify-content: center; border-width: 2px; flex-shrink: 0; }
-.df-pastille-i { font-size: 13px; color: #10131a; -unity-text-align: middle-center; }
+.df-pastille { width: 30px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; border-width: 2px; flex-shrink: 0; }
+.df-pastille-i { font-size: var(--t-legende); color: #10131a; -unity-text-align: middle-center; }
 .df-pastille.df-grande { width: 96px; height: 96px; border-radius: 48px; border-width: 4px; }
-.df-pastille.df-grande > .df-pastille-i { font-size: 46px; }
+.df-pastille.df-grande > .df-pastille-i { font-size: var(--t-affiche); }
 .df-or { background-color: #f2c14e; border-color: #ffe39a; }
 .df-argent { background-color: #b9c3d0; border-color: #e6ecf3; }
 .df-bronze { background-color: #c47a45; border-color: #e3a57a; }
@@ -47,12 +47,12 @@ Label.df-or { color: #f2c14e; } Label.df-argent { color: #d5dde8; } Label.df-bro
 .df-recit { margin-top: 6px; color: var(--ink); }
 .df-kpis { flex-wrap: wrap; margin-top: 4px; }
 .df-kpi { margin: 0 22px 6px 0; min-width: 90px; }
-.df-kpi-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-top: 2px; }
+.df-kpi-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-top: 2px; }
 .df-palier { padding: 7px 4px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
 .df-palier > .col > Label { white-space: normal; }
 .df-palier.ok { background-color: rgba(47, 209, 124, 0.07); border-radius: 8px; }
 .daltonien .df-palier.ok { background-color: rgba(86, 180, 233, 0.08); }
-.df-coche { font-size: 18px; margin-left: 8px; }
+.df-coche { font-size: var(--t-corps); margin-left: 8px; }
 .df-confirm { max-width: 560px; }
 
 /* encart du Bureau */
@@ -66,7 +66,7 @@ Label.df-or { color: #f2c14e; } Label.df-argent { color: #d5dde8; } Label.df-bro
 .df-resultat { align-items: center; justify-content: center; }
 .df-res-box { width: 760px; max-width: 100%; }
 .df-res-med { align-items: center; width: 170px; flex-shrink: 0; }
-.df-res-nom { margin-top: 8px; font-size: 18px; letter-spacing: 1px; white-space: normal; -unity-text-align: upper-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.df-res-nom { margin-top: 8px; font-size: var(--t-corps); letter-spacing: 1px; white-space: normal; -unity-text-align: upper-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 
 /* textes de la colonne de droite (code, médailles) : à la ligne plutôt que coupés ; filigrane géant entier ; bouton « Commencer » sur une ligne */
 .df-d .tiny, .df-d .petit { white-space: normal; }

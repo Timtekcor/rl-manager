@@ -1,0 +1,659 @@
+/* =====================================================================================================================
+   Passe interface 6 · écrans d'équipe et de mercato (Garage, fiche joueur, Tactique, Entraînement, Staff, Recrutement,
+   négociation). Préfixe eb-. Seulement des variables du système de design (Theme/Kickdrive.uss) ; composants C# dans
+   Ecrans/EcransB.cs (Eb.*). Importé en dernier : ces règles l'emportent à spécificité égale sur Kickdrive.uss.
+   ===================================================================================================================== */
+
+/* ---------- composants Eb ---------- */
+.eb-tend-vide { color: var(--mute); font-size: var(--t-legende); -unity-text-align: middle-center; }
+.eb-forme { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.eb-fp { width: 28px; height: 28px; margin-right: 6px; border-radius: 4px; -unity-text-align: middle-center; font-size: var(--t-etiq); letter-spacing: 1px;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: #10131a; padding: 0; }
+.eb-fp-v { background-color: var(--victoire); }
+.eb-fp-d { background-color: var(--defaite); }
+.eb-forme-vide { white-space: normal; }
+
+.t-num { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.eb-droite { justify-content: flex-end; -unity-text-align: middle-right; }
+
+/* tableau dense triable */
+.eb-th { flex-direction: row; align-items: center; min-height: 36px; padding: 0 12px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
+.eb-th-l, .eb-th-b { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal;
+    margin: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.eb-th-b { background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 4px; min-height: 32px; transition-property: color, background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-th-b:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
+.eb-th-b.on { color: var(--ink); }
+.eb-th-l.eb-droite, .eb-th-b.eb-droite { -unity-text-align: middle-right; }
+.eb-tr { flex-direction: row; align-items: center; min-height: 44px; padding: 0 12px 0 9px; margin: 0; border-radius: 4px; border-width: 0; border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left;
+    transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-tr:hover { background-color: var(--s3); }
+.eb-tr.ds-choisi { border-left-color: var(--club); }
+.eb-td { flex-direction: row; align-items: center; padding: 0 4px; overflow: hidden; }
+.eb-td-nom { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; align-items: center; padding: 0 4px; }
+
+/* jauge à seuil, barre empilée, progression */
+.eb-jauge { height: 10px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); margin: 8px 0 4px 0; }
+.eb-jauge-i { height: 100%; border-radius: 2px; }
+.eb-jauge-s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background-color: var(--ink); }
+.eb-empile { flex-direction: row; height: 10px; border-radius: 2px; overflow: hidden; background-color: rgba(255, 255, 255, 0.06); }
+.eb-empile-s { height: 100%; }
+.eb-prog { align-items: center; flex-shrink: 0; }
+.eb-prog-p { flex-grow: 1; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.10); }
+.eb-prog-i { height: 100%; border-radius: 2px; background-color: var(--club); }
+.eb-prog-t { margin-left: 8px; font-size: var(--t-legende); color: var(--ink); white-space: nowrap; }
+
+.eb-silhouette { border-width: 1px; border-color: rgba(169, 180, 200, 0.45); background-color: var(--s1); }
+
+/* ---------- Garage ---------- */
+.eb-gl { min-height: 56px; padding: 8px 10px; }
+.eb-gl-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 10px; overflow: hidden; }
+.eb-gl-nom { flex-shrink: 1; }
+.eb-gl-meta { align-items: center; margin-top: 2px; flex-wrap: nowrap; }
+.eb-gl-role { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-gl-age { margin-left: 8px; white-space: nowrap; flex-shrink: 0; }
+.eb-gl-tend { width: 48px; margin-right: 8px; flex-shrink: 0; align-items: center; }
+.eb-gl > .gx-m { width: 44px; margin: 0 8px 0 0; }
+.eb-vide-c { padding: 12px 8px; }
+.eb-vide-c > .ds-vide-i { margin-bottom: 6px; }
+
+.eb-gc { padding: 0; }
+.eb-gc-heros { align-items: center; padding: 24px 24px 20px 24px; overflow: hidden; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.eb-gc-portrait { width: 156px; height: 156px; border-radius: 10px; border-width: 2px; border-color: rgba(255, 255, 255, 0.12); border-bottom-width: 4px;
+    background-color: rgba(0, 0, 0, 0.25); align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+.eb-gc-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 20px; }
+.eb-gc-sur { color: var(--club); }
+.eb-gc-nom { margin: 0; padding: 2px 0; }
+.eb-gc-ri { align-items: center; margin-top: 4px; }
+.eb-gc-car { justify-content: flex-start; margin-top: 8px; flex-wrap: wrap; }
+.eb-gc-note { align-items: center; flex-shrink: 0; margin-left: 16px; }
+.eb-kpis { padding: 16px 24px 0 24px; align-items: stretch; }
+.eb-kpis > .ds-kpi { padding: 12px 14px; }
+.eb-kpi-pot .ds-kpi-note { color: var(--warn); letter-spacing: 1px; }
+.eb-gc-radar { margin: 12px 0 0 0; padding: 16px 0 8px 0; align-items: center; }
+.eb-gc-act { align-items: center; padding: 12px 24px 20px 24px; border-top-width: 1px; border-color: var(--line); margin-top: 8px; }
+.eb-gc > .gx-swap { margin: 0 24px 20px 24px; }
+.eb-tab { padding: 8px 12px 16px 12px; }
+
+/* ---------- Fiche joueur ---------- */
+.eb-fi-tete { padding: 24px 168px 24px 24px; }
+.fi-fermer.eb-fi-fermer { top: 24px; right: 24px; background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); }
+.eb-fi-tete > .fi-niv { margin-left: 16px; }
+.eb-fi-kpis { padding: 0; margin-bottom: 16px; }
+.eb-fi-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-fi-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-fi-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
+.eb-fi-cmp { margin-bottom: 16px; padding: 16px 20px; }
+.eb-cmp-leg { margin-bottom: 6px; }
+.eb-fi-ab { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.06); margin: 0 0 4px 0; }
+.eb-fi-ab-i { height: 100%; border-radius: 2px; opacity: 0.8; }
+.fi-gr { color: var(--mute); }
+
+/* caractère : barre continue de 6 px (au lieu de 5 traits) */
+.eb-crans { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); flex-direction: row; align-self: center; }
+.eb-crans-i { height: 100%; border-radius: 2px; background-color: #b07cff; }
+.eb-crans-r { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--s2); }
+.vs-crans-rel > .eb-crans-i { background-color: var(--blue); }
+.vs-fac-v { color: var(--ink); }
+
+/* ---------- Tactique ---------- */
+.tx-ligne.eb-txl.on { background-color: var(--s2); border-color: var(--line); border-left-width: 3px; border-left-color: var(--good); }
+.tx-ligne.eb-txl { border-left-width: 3px; }
+.eb-txl-tit { flex-shrink: 0; }
+.tx-role { min-height: 32px; font-size: var(--t-legende); }
+.seg.eb-seg-2l > .seg-b { flex-basis: 30%; flex-grow: 1; flex-shrink: 0; white-space: nowrap; min-height: 36px; padding: 0 8px; margin: 2px 0; }
+.eb-tac-aide { margin-top: 6px; white-space: normal; color: var(--mute); padding: 2px 0 2px 10px; border-left-width: 2px; border-color: var(--line); }
+.eb-tac-aide.eb-survol { color: var(--bleu-t); border-color: var(--blue); }
+.tx-tok > .tag { background-color: rgba(8, 11, 17, 0.88); }
+
+/* ---------- Entraînement ---------- */
+.seg.eb-trn-pre { width: 460px; flex-shrink: 1; }
+.eb-trn-perso { margin-left: 8px; }
+.eb-trn-leg { align-items: center; margin-bottom: 10px; }
+.eb-trn-leg > .t-surtitre { margin-right: 16px; }
+.eb-leg-c { width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+.eb-jour { padding: 14px 12px; min-width: 0; }
+.eb-jour > .ligne > .tr-act { flex-shrink: 1; min-width: 0; margin: 0 4px; }
+.tr-fl { width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; }
+.eb-jauge-g { margin-bottom: 4px; }
+.eb-trn-budget { padding: 0; margin-top: 16px; }
+.eb-trn-budget > .ds-kpi { margin-right: 0; }
+
+/* ---------- Staff ---------- */
+.eb-sx-role { color: var(--club); }
+.sx-poste.vac { opacity: 1; border-color: rgba(169, 180, 200, 0.25); background-color: var(--s1); }
+.sx-poste > .ligne > .col { min-width: 0; }
+.eb-sk { font-size: var(--t-corps); }
+.eb-sx-kpis { padding: 0; margin-top: 12px; }
+.eb-sx-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-sx-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-sx-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
+
+/* ---------- Recrutement ---------- */
+.eb-rx-th { padding: 0 12px; }
+.eb-rx-tr { min-height: 44px; margin-top: 2px; }
+.eb-rx-niv { font-size: var(--t-corps); white-space: nowrap; }
+.eb-rx-niv.o1 { color: var(--warn); }
+.eb-rx-niv.o2 { color: var(--good); }
+.eb-rx-niv.o3, .eb-rx-niv.x { color: var(--ink); }
+.eb-rx-k { flex-grow: 0; width: 48px; height: 6px; }
+.eb-rx-oeil { color: var(--mute); }
+.eb-rx-pf { margin-bottom: 8px; }
+
+/* ---------- Négociation ---------- */
+.mc-dial { flex-basis: 160px; min-height: 120px; }
+.eb-mc-rep { flex-shrink: 0; margin-top: 12px; padding: 14px 16px; }
+.eb-mc-rep-l { align-items: center; min-height: 28px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.mc-pat { min-width: 120px; }
+.mc-pat-k { width: 24px; height: 10px; border-radius: 2px; margin-left: 4px; }
+.eb-mc-pat-t { margin-top: 4px; white-space: nowrap; }
+.eb-step { align-items: center; margin-top: 6px; }
+.mc-step-b.eb-step-b { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: var(--t-titre); }
+.eb-step-pas { margin-left: 12px; white-space: nowrap; }
+.eb-mc-prev { align-items: center; margin-top: 8px; }
+.eb-mc-ecart { white-space: nowrap; }
+.eb-mc-ecart.good { color: var(--good); }
+.eb-mc-ecart.warn { color: var(--warn); }
+.mc-rang-v .eb-step-pas { display: none; }
+.mc-rang-v .mc-step-v { min-width: 120px; }
+.eb-vide-c { flex-grow: 0; }
+
+/* =====================================================================================================================
+   Passe 7 · finition (jury 6). Un bouton ne passe jamais à la ligne ; cartes d'une rangée de même hauteur ; plus de vides.
+   ===================================================================================================================== */
+
+/* boutons (Eb.Fixe, Eb.Off) : largeur = texte, texte sur une ligne ; le texte d'un bouton désactivé passe dans un Label à côté du cadenas */
+.eb-b { flex-shrink: 0; white-space: nowrap; }
+.eb-b-t { margin: 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
+.eb-verrou { color: var(--mute); margin: 6px 0 4px 0; }
+.eb-kpi-verrou .ds-kpi-note { color: var(--mute); white-space: normal; }
+
+/* Garage · cartes : le badge de rôle reste entier, l'âge cède la place */
+.eb-gl-role { flex-shrink: 0; overflow: visible; }
+.eb-gl-age { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eb-gl-nom { min-width: 0; }
+/* à 1280×720 : les 4 KPI passent en 2×2 plutôt que de tronquer (« POTEN… », « 0 manc / he ») */
+.panneau-etroit .eb-gc .eb-kpis { flex-wrap: wrap; }
+.panneau-etroit .eb-gc .eb-kpis > .ds-kpi { flex-basis: 40%; min-width: 40%; margin-bottom: 12px; }
+.panneau-etroit .eb-gc .ds-kpi-note { white-space: normal; }
+
+/* Garage · liste : gouttière entre « Fin » et « Amélioration », bilan de l'effectif sous le tableau */
+.eb-col-sep { padding-left: 20px; }
+.eb-gl-bas { margin-top: 16px; align-items: stretch; }
+.eb-gl-kpis { flex-grow: 2; flex-basis: 0; padding: 0; margin-right: 16px; align-items: stretch; }
+.eb-gl-kpis > .ds-kpi { padding: 16px 20px; }
+.eb-gl-places { flex-grow: 1; flex-basis: 0; padding: 16px 20px; min-width: 0; }
+.eb-gl-sil { margin: 8px 0 12px 0; align-items: center; }
+.eb-gl-pl-bas { align-items: center; }
+
+/* Fiche joueur et académie : tiroir */
+.fen-box.fen-fiche.eb-ac-fiche { width: 640px; }
+.eb-ac-fiche .fi-gr { margin-bottom: 4px; }
+
+/* Tactique : boutons de rôle de 36 px, le rôle choisi marqué aussi par un trait (pas seulement la couleur) */
+.tx-role { min-height: 36px; }
+.tx-role.on { border-bottom-width: 3px; border-bottom-color: var(--ink); }
+.seg.eb-seg-2l > .seg-b { flex-basis: 50%; width: 50%; flex-grow: 0; flex-shrink: 0; padding: 0 8px; }
+
+/* Entraînement : noms d'activité qui tiennent, lignes de 48 px, fraîcheur chiffrée */
+.eb-jour .tr-fl { width: 28px; height: 28px; border-radius: 14px; }
+.eb-trn-l { padding: 6px 8px; min-height: 48px; }
+.eb-trn-nom { align-items: center; flex-shrink: 1; min-width: 0; }
+.eb-trn-age { margin-left: 8px; white-space: nowrap; flex-shrink: 0; }
+.eb-trn-fr { align-items: center; }
+.eb-trn-fv { font-size: var(--t-corps); color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.eb-trn-fp { margin-left: 6px; white-space: nowrap; }
+.eb-trn-mo { align-items: center; }
+.eb-trn-budget { padding: 20px 24px; margin-top: 16px; }
+
+/* Staff : grille de 4 colonnes égales (gouttière 16 px), cartes de même hauteur, actions alignées en bas */
+.sx-postes.eb-sx-rang { align-items: stretch; margin-right: -16px; }
+.eb-sx-rang > .sx-poste { width: auto; flex-basis: 0; flex-grow: 1; flex-shrink: 1; margin-right: 16px; min-width: 0; }
+.eb-sx-h { flex-grow: 1; align-items: flex-start; }
+.eb-sx-bas { align-items: center; }
+.eb-sx-bilan { justify-content: flex-start; border-color: rgba(169, 180, 200, 0.18); background-color: var(--s1); }
+.eb-sx-bilan-d { white-space: normal; margin-top: 6px; color: var(--mute); }
+.eb-sx-masse { align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.eb-sx-masse-v { font-size: var(--t-corps); color: var(--ink); margin: 0 4px; }
+
+/* Négociation */
+.mc-inter.eb-mc-inter { align-items: flex-start; }
+.eb-mc-prev { align-items: flex-start; }
+.eb-mc-prev > .mc-prevision { margin: 8px 0 2px 0; white-space: normal; }
+.eb-mc-val { align-items: center; flex-wrap: wrap; }
+.mc-form .mc-actions > .btn, .mc-form .mc-actions > .go { white-space: nowrap; }
+/* panneau de détail du staff et du recrutement : le contexte d'un KPI (« ▲ +13 par rapport à … ») passe à la ligne au lieu de sortir */
+.eb-sx-kpis .ds-delta, .eb-sx-kpis .ds-kpi-note { white-space: normal; }
+.eb-sx-kpis .ds-kpi-l { overflow: hidden; text-overflow: ellipsis; }
+.mc-etapes { flex-shrink: 0; }
+.eb-sx-kpis .ds-kpi-ctx > * { flex-shrink: 1; min-width: 0; }
+
+/* =====================================================================================================================
+   Passe 8 · finition (jury 7).
+   ===================================================================================================================== */
+
+/* Staff : bascule Votre staff / Marché ; grille de 4 colonnes en cellules sans marge intérieure (rangées alignées au pixel) */
+.seg.eb-sx-vue { width: 360px; flex-shrink: 0; }
+.eb-sx-grille { flex-direction: row; align-items: stretch; margin-right: -16px; margin-top: 16px; }
+.eb-sx-cel { flex-shrink: 1; min-width: 0; margin-right: 16px; padding: 0; align-items: stretch; }
+.eb-sx-cel > .sx-poste { width: auto; flex-grow: 1; margin-right: 0; min-width: 0; padding: 16px; }
+.eb-sx-carte > .eb-sx-bas { align-items: flex-end; margin-top: 12px; }
+.eb-sx-bilan { flex-direction: column; }
+.eb-sx-cand { margin-top: 16px; padding: 16px 20px 12px 20px; }
+.eb-sx-cand > .ds-section { margin-bottom: 4px; }
+.eb-sx-marche { margin-top: 4px; }
+.eb-sx-sv { max-height: 540px; }
+
+/* Tiroirs (fiche joueur, jeune de l'académie) : sous la barre de navigation, voile plus sombre, liseré gauche net */
+.fen-voile.eb-tiroir { background-color: rgba(4, 6, 10, 0.80); flex-direction: column; }
+.fen-voile.eb-tiroir > .fen-box.eb-tiroir-box { height: auto; max-height: none; flex-grow: 1; border-left-width: 1px; border-left-color: rgba(255, 255, 255, 0.16);
+    border-top-width: 1px; border-top-color: var(--line); }
+.eb-fi-etoiles { color: var(--warn); letter-spacing: 1px; margin-top: 4px; }
+.eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Académie : rangée de KPI sur toute la largeur, cartes à liseré droit (plus de « parenthèse » orange), mot en texte normal */
+.eb-ac .lc-kpis { margin-right: -12px; }
+.eb-ac .lc-kpis > .kpi { flex-grow: 1; flex-basis: 0; min-width: 0; max-width: none; }
+.eb-ac .kpi, .eb-ac-fiche .kpi { border-left-width: 0; border-radius: 8px; border-top-width: 1px; border-top-color: var(--lis-haut); background-color: var(--s2); }
+.eb-ac .kpi.eb-ac-mot > .kpi-v { font-size: var(--t-titre); padding: 8px 0 6px 0; }
+.eb-ac-fiche .fi-kpis > .kpi > .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-ac-fiche .fi-l-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+
+/* Recrutement : connaissance en 5 crans + pourcentage, badge de niveau sur fond plein, actions, panneau défilant */
+.eb-crans5 { flex-shrink: 0; align-items: center; }
+.eb-cran5 { width: 10px; height: 8px; margin-right: 2px; border-radius: 2px; }
+.eb-cran5.on { background-color: var(--blue); }
+.eb-cran5.off { background-color: rgba(255, 255, 255, 0.12); }
+.eb-rx-kp { margin-left: 8px; color: var(--ink); white-space: nowrap; }
+.eb-rx-kp.eb-rx-k0 { color: var(--mute); }
+.rx-fourchette.eb-rx-badge { background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); border-radius: 4px; white-space: nowrap; }
+.eb-rx-goz { margin-top: 12px; align-items: stretch; }
+.go.eb-rx-go { white-space: nowrap; }
+.eb-rx-act { margin-top: 8px; flex-wrap: nowrap; }
+.eb-rx .rx-t { height: 500px; }
+.eb-rx-apsv { max-height: 688px; }
+.eb-rx-apsv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container > .rx-ap { flex-shrink: 0; }
+
+/* Garage : âge à côté du nom (plus de « … » après le badge), humeur et relation insécables, radar à libellés extérieurs,
+   attributs plus serrés (la liste tient), vue Liste remplie (synergie et staff) et règle de couleur des pastilles */
+.eb-gl-age2 { margin-left: 8px; white-space: nowrap; flex-shrink: 0; color: var(--mute); }
+.eb-gl-meta > .eb-gl-role { flex-shrink: 0; }
+.eb-gc-hum { flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: nowrap; margin-left: 10px; }
+.eb-gc-hum > Label { white-space: nowrap; }
+.eb-radar-l { font-size: var(--t-legende); color: var(--mute); padding: 0; margin: 0; }
+.eb-gc-radar { padding: 20px 0 16px 0; }
+.gx-db > .kv.attr { margin: 0; padding: 2px 6px; }
+.gx-db > .ds-section { margin-bottom: 2px; }
+.eb-gl-bas2 { margin-top: 16px; align-items: stretch; }
+.eb-note-regle { margin-top: 4px; color: var(--mute); }
+.eb-gl-places { padding: 16px 20px; }
+.eb-gl-sil { margin: 6px 0 8px 0; align-items: center; }
+.eb-gl-kpis > .ds-kpi { padding: 14px 18px; }
+
+/* Tactique : rôle choisi à la couleur d'accent (comme toute sélection), libellé du rôle survolé, légende des sigles,
+   styles d'attaque en grille 3 + 2 centrée, carte 2c2 / 1c1 sous le terrain en lignes compactes */
+.tx-role.eb-role.on { background-color: rgba(255, 138, 31, 0.16); border-color: var(--club); color: var(--ink); border-bottom-width: 1px; border-bottom-color: var(--club); }
+.tx-role.eb-role.on:hover { background-color: rgba(255, 138, 31, 0.22); }
+.tx-role.eb-role.on > .tx-nat { color: var(--ink); }
+.eb-tac-role { margin-top: 2px; }
+.eb-tac-role.eb-survol { color: var(--bleu-t); }
+.eb-tac-leg { flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top-width: 1px; border-color: var(--line); }
+.eb-tac-leg-e { align-items: center; margin: 0 12px 4px 0; }
+.eb-tac-leg-s { font-size: var(--t-legende); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-right: 4px; }
+.seg.eb-seg-32 { justify-content: center; }
+.seg.eb-seg-32 > .seg-b { flex-basis: 32%; width: 32%; flex-grow: 0; flex-shrink: 0; padding: 0 4px; margin: 2px 0; font-size: var(--t-legende); }
+.eb-tac .tx-terrain { height: 340px; }
+.eb-tac-fl { align-items: center; margin-top: 6px; min-height: 44px; }
+.eb-tac-fn { width: 48px; flex-shrink: 0; }
+.eb-tac-fj { flex-grow: 1; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
+.eb-tac-fm { flex-shrink: 0; align-items: center; margin-left: 8px; }
+.eb-tac-fmt .btn.choisi { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); color: var(--ink); }
+
+/* Entraînement : le staff en rangée sous le tableau, la charge sur toute la hauteur, flèche des listes lisible */
+.eb-trn-bas { align-items: stretch; }
+.eb-trn .tr-d > .carte { flex-grow: 1; }
+.eb-trn-pied { align-items: center; margin-top: 10px; padding: 8px 8px 0 8px; border-top-width: 1px; border-color: var(--line); flex-wrap: wrap; }
+.eb-trn-st { margin-top: 6px; margin-right: -16px; }
+.eb-trn-st-e { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.eb-trn-st-e > .ligne { margin-bottom: 4px; }
+.eb-trn-st-v { font-size: var(--t-legende); color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.eb-trn .tr-focus .unity-base-popup-field__arrow { -unity-background-image-tint-color: rgba(255, 255, 255, 0.6); }
+
+/* Négociation : voile dense sur l'écran du dessous */
+.fen-voile.eb-voile-dense { background-color: rgba(4, 6, 10, 0.86); }
+
+/* Défilement signalé (jury 7, transversal) : la marge basse de la page passe DANS la zone qui défile. Le fondu commun
+   (FonduDefilement, posé au bas de la ScrollView) recouvrait surtout la marge vide : il recouvre maintenant le contenu coupé. */
+.ecran.eb-defile, .aere .ecran.eb-defile, .panneau-court .aere .ecran.eb-defile { padding-bottom: 0; }
+.eb-defile > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 28px; }
+
+/* =====================================================================================================================
+   Passe 9 · finition (jury 8).
+   ===================================================================================================================== */
+
+/* Staff : colonnes Nom et Rôle souples (plus de 600 px de vide), profil du candidat dans le panneau détail */
+.eb-td-souple { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.eb-sx-profil { margin-top: 16px; }
+.eb-sx-profil > .ds-cmp { margin-bottom: 6px; }
+.eb-sx-rang-l { margin-top: 8px; }
+.eb-sx-rang-l > Label { color: var(--mute); }
+
+/* Entraînement : poste vacant en gris (plus de « 4/20 »), fatigue prévue lisible, fatigue jour par jour dans la carte Charge */
+.eb-trn-st-vac { color: var(--mute); margin-left: 8px; white-space: nowrap; -unity-font-style: italic; }
+.lien.eb-trn-st-emb { align-self: flex-start; margin: 2px 0 0 0; padding: 0; min-height: 0; font-size: var(--t-legende); }
+.eb-trn-fp { font-size: var(--t-corps); }
+.eb-trn-gj { align-items: stretch; margin-top: 6px; }
+.eb-trn-gj-c { flex-grow: 1; flex-basis: 0; min-width: 0; align-items: center; }
+.eb-trn-gj-v { white-space: nowrap; margin-bottom: 2px; }
+.eb-trn-gj-h, .eb-trn-gj-b { width: 14px; height: 44px; }
+.eb-trn-gj-h { justify-content: flex-end; border-bottom-width: 1px; border-color: var(--line); }
+.eb-trn-gj-b { justify-content: flex-start; }
+.eb-trn-gj-i { width: 100%; border-radius: 2px; }
+.eb-trn-gj-j { color: var(--mute); margin-top: 4px; white-space: nowrap; }
+
+/* Académie : KPI communs (mot en taille de titre), raison du cadenas écrite, tableau replié à gauche du tiroir ouvert */
+.eb-ac-kpis { padding: 0; margin-bottom: 16px; align-items: stretch; }
+.eb-ac-kpis > .ds-kpi { padding: 16px 20px; }
+.ds-kpi.eb-ac-mot .ds-kpi-v { font-size: var(--t-titre); padding: 6px 0 4px 0; }
+.eb-ac-fkpis { margin-top: 12px; }
+.eb-ac-fkpis > .ds-kpi { min-width: 0; }
+.eb-ac-raison { align-items: center; margin-top: 10px; padding: 8px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 2px; border-color: var(--line); }
+.eb-ac-raison > Label { color: var(--ink); }
+.eb-ac.eb-ac-tiroir .ecran > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-right: 664px; }
+.eb-ac.eb-ac-tiroir .lc-duo > .lc-d { display: none; }
+.eb-ac.eb-ac-tiroir .eb-ac-kpis { flex-wrap: wrap; }
+.eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 40%; min-width: 40%; margin-bottom: 12px; }
+/* voile des tiroirs : 72 % (jury 8, le même que les fenêtres) */
+.fen-voile.eb-tiroir { background-color: rgba(8, 11, 17, 0.72); }
+
+/* Recrutement : vues avec pastille de compteur, connaissance en jauge simple de 60 px, rôles et nationalités lisibles */
+.seg > .seg-b.eb-seg-n { flex-direction: row; align-items: center; justify-content: center; }
+.eb-seg-n-t { margin: 0; padding: 0; white-space: nowrap; -unity-text-align: middle-center; }
+.eb-rx-kj { width: 60px; height: 6px; flex-shrink: 0; border-radius: 2px; background-color: rgba(255, 255, 255, 0.12); }
+.eb-rx-kj-i { height: 100%; border-radius: 2px; background-color: var(--blue); }
+.eb-rx-tr .tag { font-size: var(--t-legende); letter-spacing: 0; padding: 2px 8px; }
+.eb-rx-nat { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.rx-radar-v { color: var(--mute); margin-top: 12px; }
+.rx-ap > .eb-sx-kpis { margin-top: 14px; }
+
+/* Fiche joueur : le contexte d'un KPI passe à la ligne au lieu d'être coupé (« Courbe après 2 rel… ») */
+.eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: normal; overflow: visible; text-overflow: clip; }
+.eb-fi-kpis .ds-kpi-ctx { flex-wrap: wrap; }
+
+/* Garage : attributs clés du rôle marqués par une pastille « CLÉ » (règle écrite en tête), plus de fond orange plein */
+.eb-attr-regle { align-items: center; margin: 0 0 8px 0; padding: 8px 10px; border-radius: 4px; background-color: var(--s1); }
+.eb-attr-regle > .t-legende { flex-shrink: 1; margin-left: 8px; }
+.eb-attr-cle { font-size: var(--t-etiq); letter-spacing: 1px; color: var(--club); border-width: 1px; border-color: var(--club); border-radius: 2px; padding: 0 4px;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: nowrap; flex-shrink: 0; margin: 0; }
+.kv.attr.eb-attr.eb-attr-k { background-color: rgba(0, 0, 0, 0); }
+.eb-attr-pt { margin-right: 8px; }
+/* Garage · liste : chiffres collés au bord droit de leur colonne, comme l'en-tête */
+.eb-td.eb-droite > Label, .eb-td.eb-droite > .ds-note { margin-right: 0; padding-right: 0; -unity-text-align: middle-right; }
+.eb-th-l.eb-droite, .eb-th-b.eb-droite { padding-right: 4px; }
+/* synergie : une barre par paire, conseil exact avec lien vers la Tactique */
+.eb-syn-p { align-items: center; margin-top: 6px; }
+.eb-syn-n { width: 200px; flex-shrink: 0; }
+.eb-syn-b { flex-grow: 1; margin: 0 12px; }
+.eb-syn-v { width: 32px; -unity-text-align: middle-right; flex-shrink: 0; }
+.eb-syn-cons { align-items: center; margin-top: 12px; }
+.eb-syn-alerte { color: var(--warn); }
+.lien.eb-syn-lien { margin-left: 12px; }
+
+/* Tactique : styles d'attaque en pastilles séparées sur 2 colonnes (gouttière de 8 px), terrain plus bas pour que la carte 2c2 / 1c1 tienne */
+.seg.eb-seg-32 { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0; margin-left: -4px; margin-right: -4px; }
+.seg.eb-seg-32 > .seg-b { flex-basis: 40%; width: auto; flex-grow: 1; flex-shrink: 1; min-height: 40px; margin: 4px; padding: 0 10px; border-width: 1px; border-color: var(--line);
+    background-color: var(--s3); border-radius: 4px; font-size: var(--t-corps); white-space: nowrap; }
+.eb-tac .tx-terrain { height: 290px; }
+.eb-tac .tx-m .kv { margin: 0; min-height: 30px; }
+.seg.eb-seg-32 > .seg-b.on, .seg.eb-seg-32 > .seg-b.on:hover { background-color: rgba(255, 138, 31, 0.14); border-color: var(--club); color: var(--ink); }
+.seg.eb-seg-32 > .seg-b:hover { background-color: var(--s4); }
+
+/* Négociation : voile dense, fenêtre sous la navigation, deux colonnes qui finissent à la même hauteur */
+.fen-voile.eb-voile-dense { background-color: rgba(8, 11, 17, 0.88); }
+.mc-droite > .mc-droite-sv { flex-grow: 1; }
+.mc-droite-sv > .unity-scroll-view__content-viewport { flex-grow: 1; }
+.mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { min-height: 100%; }
+.eb-mc-rep > .mc-apres { margin-top: 12px; white-space: normal; }
+/* Staff · marché : panneau détail plus large (le contexte « ▲ +13 face au poste vide » tient sur une ligne) */
+.eb-sx-marche > .rx-d { width: 500px; }
+
+/* =====================================================================================================================
+   Passe 10 · finition (jury 9).
+   ===================================================================================================================== */
+
+/* Staff · marché : le panneau détail prend la hauteur du tableau, défile entre l'en-tête et un pied fixe (« Embaucher » toujours
+   visible), deux KPI seulement ; « Nouveau poste » à la place d'un écart contre un poste vacant ; régions suivies des recruteurs */
+.eb-sx-marche { align-items: stretch; }
+.eb-sx-marche > .rx-d { min-height: 560px; }
+.eb-sx-marche > .rx-d > .eb-sx-ap { flex-grow: 1; padding-bottom: 16px; }
+.eb-sx-apsv { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-sx-apsv .eb-sx-kpis { margin-top: 14px; }
+.eb-sx-apsv .eb-sx-kpis > .ds-kpi { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.eb-sx-apsv .ds-kpi-note { white-space: normal; }
+.eb-sx-pied { flex-shrink: 0; align-items: center; margin-top: 8px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+.eb-sx-pied-t { margin-left: 12px; color: var(--mute); white-space: nowrap; }
+.eb-sx-nouveau { color: var(--bleu-t); white-space: nowrap; -unity-text-align: middle-right; }
+.eb-sx-age { margin: 6px 0 4px 0; }
+.eb-sx-regs { flex-wrap: wrap; margin-top: 10px; }
+.eb-sx-regs > .tag { margin: 0 6px 6px 0; font-size: var(--t-legende); letter-spacing: 0; padding: 2px 8px; }
+.tag.eb-sx-reg-on { background-color: rgba(47, 128, 255, 0.20); border-color: var(--blue); color: var(--ink); }
+.tag.eb-sx-reg-off { background-color: var(--s2); color: var(--mute); }
+
+/* Académie : l'écran se replie à gauche du tiroir (la ScrollView elle-même, plus son conteneur interne), voile léger */
+.eb-ac.eb-ac-tiroir > .ecran { margin-right: 656px; }
+.fen-voile.eb-tiroir.eb-voile-leger { background-color: rgba(8, 11, 17, 0.38); }
+.eb-ac-sur { color: var(--mute); letter-spacing: 1px; }
+.eb-ac-fiche .eb-ac-attr-n { font-size: var(--t-legende); }
+
+/* Tactique et Garage : ententes par paire, décomposition de la synergie, alerte de rôles en double */
+.eb-syn-sur { color: var(--mute); margin-bottom: 4px; }
+.eb-syn-formule { margin-top: 8px; color: var(--mute); }
+.eb-alerte-roles { align-items: flex-start; padding: 8px 10px; border-radius: 4px; background-color: rgba(255, 197, 61, 0.10); border-left-width: 2px; border-color: var(--warn); }
+.eb-alerte-i { width: 20px; height: 20px; border-radius: 10px; background-color: var(--warn); color: #10131a; -unity-text-align: middle-center; margin-right: 8px; flex-shrink: 0;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-legende); padding: 0; }
+.eb-alerte-t { color: var(--ink); }
+.seg.eb-seg-32 > .seg-b.eb-seg-seul { flex-grow: 0; flex-basis: 47%; }
+.eb-syn-p { align-self: stretch; min-height: 36px; }
+.eb-syn-pp { width: 64px; flex-shrink: 0; }
+.eb-syn-po { margin-right: -8px; border-width: 2px; border-color: var(--s2); border-radius: 14px; }
+.eb-syn-n { width: 180px; }
+
+/* Garage · cartes : la pastille CLÉ dans une colonne fixe, les barres de toutes les lignes partent du même x */
+.eb-attr-slot { width: 44px; flex-shrink: 0; }
+.eb-attr > .eb-attr-pt { margin-right: 0; }
+
+/* Recrutement : personne d'observé (colonne masquée, explication), colonnes réparties */
+.eb-rx-obs { align-items: center; margin: 0 0 8px 0; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 2px; border-color: var(--blue); }
+.eb-rx-obs-t { flex-grow: 1; color: var(--ink); margin-left: 10px; }
+.lien.eb-rx-obs-l { margin-left: 12px; }
+.eb-rx-k0 { color: var(--mute); white-space: nowrap; }
+
+/* Négociation : pied d'actions fixe sous la colonne droite, fil de discussion à la hauteur de ses messages */
+.eb-mc-pied { flex-shrink: 0; padding-top: 10px; border-top-width: 1px; border-color: var(--line); margin-top: 6px; }
+.eb-mc-pied-a { margin-top: 0; }
+.eb-mc-pied-a > .go { white-space: nowrap; margin-bottom: 8px; }
+.eb-mc-pied-l { align-items: center; }
+.eb-mc-pied-l { margin: 0 -4px; }
+.eb-mc-pied-l > .btn { flex-grow: 1; flex-basis: 0; white-space: nowrap; margin: 0 4px; }
+.mc-actions-l.eb-mc-pied-a { align-items: center; }
+.mc-dial { flex-grow: 0; flex-shrink: 1; flex-basis: auto; max-height: 300px; min-height: 96px; }
+
+/* =====================================================================================================================
+   Passe 11 · finition (jury 10).
+   ===================================================================================================================== */
+
+/* Synergie (Garage et Tactique) : une seule présentation, ententes par paire puis calcul du total du moteur ligne à ligne */
+.eb-syn-trio { align-items: stretch; }
+.eb-syn-large > .eb-syn-pz { flex-grow: 3; flex-basis: 0; min-width: 0; margin-right: 32px; }
+.eb-syn-large > .eb-syn-dz { flex-grow: 2; flex-basis: 0; min-width: 0; margin-top: 0; }
+.eb-syn-dz { margin-top: 14px; }
+.eb-syn-l { align-items: center; min-height: 30px; padding: 3px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.eb-syn-ln { width: 112px; flex-shrink: 0; color: var(--ink); }
+.eb-syn-ld { flex-grow: 1; flex-shrink: 1; min-width: 0; color: var(--mute); }
+.eb-syn-lv { width: 76px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--ink); white-space: nowrap; }
+.eb-syn-l.eb-syn-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: var(--line); margin-top: 2px; }
+.eb-syn-tot > .eb-syn-lv { color: var(--club); }
+/* Tactique : aile écrite sous le rôle quand deux titulaires jouent le même rôle */
+.eb-tac-aile { color: var(--ink); background-color: rgba(8, 11, 17, 0.88); border-radius: 4px; padding: 0 6px; margin-top: 2px; white-space: nowrap; }
+
+/* Garage · cartes à 1600×900 : radar de 220 px, portrait de 140, lignes d'attributs de 25 px : le radar (« Défense ») et les
+   18 attributs tiennent au-dessus du pli */
+.eb-gar-tete { margin-bottom: 12px; align-items: flex-end; }
+.eb-gc-heros { padding: 20px 24px 16px 24px; }
+.eb-gc-portrait { width: 144px; height: 144px; }
+.eb-gc-radar { margin: 4px 0 0 0; padding: 12px 0 8px 0; }
+.gx-db > .kv.attr { height: 25px; min-height: 0; padding: 0 6px; margin: 0; }
+.gx-db > .ds-section { margin: 8px 0 2px 0; min-height: 24px; }
+.eb-attr-regle { padding: 6px 10px; }
+
+/* Garage · cartes en compact (1280×720, classe locale eb-compact posée par Eb.Compact) : colonnes latérales plus étroites,
+   héros plus bas, les 4 KPI sur UNE ligne, radar de 168 px, attributs en lignes de 22 px : tout tient sans défiler */
+.eb-compact .eb-gar-tete { margin-bottom: 8px; }
+.eb-compact .eb-gar-tete .titre { font-size: var(--t-titre); margin: 0; }
+.eb-compact .eb-gar-tete .petit { display: none; }
+.eb-compact .gx-liste { width: 320px; margin-right: 12px; }
+.eb-compact .gx-c { margin-right: 12px; }
+.eb-compact .gx-d { width: 380px; }
+.eb-compact .eb-gl { min-height: 50px; padding: 6px 10px; }
+.eb-compact .eb-vide-c > .ds-vide-i { display: none; }
+.eb-compact .eb-vide-c { padding: 6px 8px; }
+.eb-compact .eb-gc-heros { padding: 12px 16px; }
+.eb-compact .eb-gc-portrait { width: 104px; height: 104px; border-radius: 8px; }
+.eb-compact .eb-gc-id { margin-left: 14px; }
+.eb-compact .eb-gc-nom { font-size: var(--t-titre); padding: 0; }
+.eb-compact .eb-gc-car { margin-top: 4px; }
+.eb-compact .eb-gc .eb-kpis { padding: 10px 16px 0 16px; flex-wrap: nowrap; }
+.eb-compact .eb-gc .eb-kpis > .ds-kpi { flex-basis: 0; flex-grow: 1; min-width: 0; margin-bottom: 0; margin-right: 8px; padding: 8px 10px; }
+.eb-compact .eb-gc .eb-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-compact .eb-gc .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 1px; }
+.eb-compact .eb-gc .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+.eb-compact .eb-gc .ds-kpi-note { white-space: normal; }
+.eb-compact .eb-gc-radar { padding: 6px 0 2px 0; margin: 0; }
+.eb-compact .eb-gc-act { padding: 8px 16px 10px 16px; margin-top: 4px; }
+.eb-compact .gx-db { margin-top: 6px; }
+.eb-compact .gx-db > .kv.attr { height: 22px; }
+.eb-compact .gx-db > .ds-section { margin: 4px 0 0 0; min-height: 22px; }
+.eb-compact .eb-attr-regle { display: none; }
+/* Garage · liste : Amélioration souple (la place restante se partage avec Joueur), contenu collé à gauche */
+.eb-gl-upg { flex-direction: row; align-items: center; justify-content: flex-start; }
+/* Fiche joueur : mots-clés du caractère sous le titre ; tiroir : ombre portée (Eb.Tiroir) */
+.eb-fi-tags { margin: 4px 0 6px 0; }
+.eb-tiroir-ombre { position: absolute; width: 24px; }
+
+/* Entraînement : légende des apports sur la ligne du sous-titre, fatigue sur la ligne du jour (cartes plus basses : l'impact
+   du staff remonte au-dessus du pli), sous-titre de gain, barres de fatigue jour par jour de 48 px */
+.eb-trn-sl { align-items: center; flex-wrap: wrap; }
+.eb-trn-sl > .eb-trn-leg { margin: 0 0 0 24px; }
+.eb-jour { padding: 12px 12px 14px 12px; }
+.eb-jour-h { align-items: center; }
+.eb-jour-f { white-space: nowrap; }
+.eb-jour-g { margin-top: 4px; white-space: normal; }
+.eb-trn-gj-h, .eb-trn-gj-b { width: 20px; height: 48px; }
+
+/* Staff : colonne Apport (ce que fait le poste) entre Rôle et Note ; effacée en compact, le nom garde sa place */
+.eb-compact .eb-sx-apport { display: none; }
+.eb-sx-apport > Label { color: var(--mute); }
+
+/* Académie : KPI en UNE rangée de cartes basses (≈ 96 px), aussi tiroir ouvert : la liste des jeunes remonte au-dessus du pli */
+.eb-ac .eb-ac-kpis, .eb-ac.eb-ac-tiroir .eb-ac-kpis { flex-wrap: nowrap; margin-bottom: 12px; }
+.eb-ac .eb-ac-kpis > .ds-kpi, .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 0; flex-grow: 1; min-width: 0; margin-bottom: 0; margin-right: 12px; padding: 10px 14px; }
+.eb-ac .eb-ac-kpis .t-ecran, .ds-kpi.eb-ac-mot .ds-kpi-v { font-size: var(--t-titre); padding: 0; }
+.eb-ac .eb-ac-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 1px; }
+.eb-ac .eb-ac-kpis .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+/* en-têtes du tableau des jeunes : casse normale, comme les autres tableaux */
+.lc-en > .eb-th-l { padding-left: 0; }
+
+/* Recrutement : colonne Joueur fixe, équipe en dernière colonne souple ; cartes verrouillées plus basses */
+.eb-rx-nomc { overflow: hidden; align-items: center; padding: 0 4px; }
+.rx-ap .eb-kpi-verrou .ds-kpi-note { white-space: nowrap; }
+.rx-ap .eb-kpi-verrou .eb-verrou { margin: 2px 0 0 0; }
+
+/* Négociation : fil du club avec 12 px d'air en haut et un ascenseur à 8 px de la bulle ; repères plus serrés (le fil garde
+   la hauteur d'un message entier) */
+.mc-dial { min-height: 124px; }
+.mc-dial > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-top: 12px; padding-right: 8px; }
+.mc-dial .unity-scroller--vertical { margin-left: 8px; }
+.eb-mc-rep { padding: 10px 14px; margin-top: 10px; }
+.eb-mc-rep-l { min-height: 26px; }
+.eb-mc-rep > .mc-apres { margin-top: 8px; }
+
+/* Tactique : plan de jeu plus serré (« Tirs de loin » et les démos remontent au-dessus du pli) */
+.eb-tac .tx-plan { margin-bottom: 8px; }
+.eb-tac .tx-plan > .seg > .seg-b { min-height: 34px; }
+.eb-tac .seg.eb-seg-32 > .seg-b { min-height: 34px; margin: 3px 4px; }
+.eb-tac .eb-tac-aide { margin-top: 4px; }
+.eb-compact .eb-tac .titre, .eb-compact.eb-tac .titre { font-size: var(--t-titre); margin: 0; }
+
+/* ===================== passe 12 (jury 11) ===================== */
+/* Garage · cartes : titre et sous-titre sur une ligne (≈ 50 px gagnés), actions sous les KPI (au-dessus du radar),
+   attributs en lignes de 24 px : « Constance » et la barre d'actions tiennent au-dessus du pli à 1600×900 */
+.eb-gar-tete > .col { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-gar-tete > .col > .petit { margin: 0 0 8px 16px; }
+.eb-gc-act { border-top-width: 0; border-bottom-width: 1px; margin-top: 12px; padding: 4px 24px 12px 24px; }
+.eb-gc-radar { margin: 0; padding: 10px 0 6px 0; }
+.gx-db > .kv.attr { height: 24px; }
+.gx-db > .ds-section { margin: 6px 0 0 0; min-height: 22px; }
+.eb-attr-regle { padding: 4px 10px; margin-bottom: 4px; }
+/* pastille CLÉ centrée sur SA ligne (plus entre deux lignes), et la ligne clé teintée sur toute sa largeur */
+.kv.attr.eb-attr.eb-attr-k { background-color: rgba(255, 138, 31, 0.07); }
+.eb-attr-slot { align-items: center; align-self: stretch; }
+.eb-attr-slot > .eb-attr-cle { height: 16px; padding: 0 3px; -unity-text-align: middle-center; font-size: var(--t-etiq); }
+/* Garage en compact (1280×720) : les noms des titulaires ne sont plus jamais remplacés par « … » ; l'âge (repris dans
+   le héros) s'efface, les jauges rétrécissent, la pastille de rôle a sa place entière */
+.eb-gl-nom { flex-shrink: 0; }
+.eb-gl-age2 { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eb-compact .eb-gl-age2 { display: none; }
+.eb-compact .eb-gl > .gx-m { width: 30px; margin: 0 6px 0 0; }
+.eb-compact .eb-gl-id { margin-left: 8px; }
+.eb-compact .eb-gl-meta > .eb-gl-role { padding: 1px 6px; }
+.eb-compact .eb-gc-act { margin-top: 8px; padding: 2px 16px 8px 16px; }
+.eb-compact .eb-gar-tete > .col > .petit { display: none; }
+/* Staff : action Embaucher au bout de chaque meilleure recrue (colonnes fixes, plus de trou entre Nom et Rôle) */
+.eb-sx-act { justify-content: flex-end; }
+.eb-sx-act > .btn { min-height: 30px; }
+.eb-sx-cand > .eb-tr { min-height: 40px; }
+/* Staff en compact (1280×720) : titre et sous-titre sur une ligne, cartes de poste plus basses (ligne « âge · apport » en
+   infobulle) : le tableau des meilleures recrues montre au moins deux lignes au-dessus du pli */
+.eb-sx-tete > .col { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-sx-tete > .col > .petit { margin: 0 0 8px 16px; }
+.eb-compact .eb-sx-tete { margin-bottom: 4px; }
+.eb-compact .eb-sx-tete .titre { font-size: var(--t-titre); margin: 0; }
+.eb-compact .eb-sx-tete > .col > .petit { margin-bottom: 2px; }
+.eb-compact .eb-sx-grille { margin-top: 8px; }
+.eb-compact .eb-sx-cel > .sx-poste { padding: 10px 12px; }
+.eb-compact .eb-sx-desc { display: none; }
+.eb-compact .eb-sx-carte > .eb-sx-bas { margin-top: 6px; }
+.eb-compact .eb-sx-bilan-d { margin-top: 2px; }
+.eb-compact .eb-sx-regs { margin-top: 4px; }
+.eb-compact .eb-sx-masse { margin-top: 4px; }
+.eb-compact .eb-sx-cand { margin-top: 8px; padding: 10px 16px 8px 16px; }
+.eb-compact .eb-sx-cand > .eb-th { min-height: 28px; }
+.eb-compact .eb-sx-cand > .eb-tr { min-height: 34px; }
+/* Tactique : deux jetons du même rôle à 30 % et 70 % ; une étiquette « AN · aile gauche » ; celles du jeton du haut au-dessus
+   du portrait (plus d'empilement entre les deux, plus rien de coupé par le bord) ; noms sur fond plein (ligne du rond central) */
+.eb-tac .tx-tok-n { background-color: rgba(8, 11, 17, 0.94); }
+.eb-tac-aile2 { margin-top: 2px; white-space: nowrap; }
+.tx-tok.eb-tok-haut { flex-direction: column-reverse; margin-top: -78px; }
+.tx-tok.eb-tok-haut > .tx-tok-n { margin: 2px 0 6px 0; }
+.tx-tok.eb-tok-haut > .eb-tac-aile2 { margin: 0; }
+/* titre et sous-titre sur une ligne, plan de jeu plus serré : l'aide de « Style d'attaque » au-dessus du pli à 1600×900 */
+.eb-tac-tete { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-tac-tete > .petit { margin: 0 0 8px 16px; }
+.eb-tac .tx-plan { margin-bottom: 4px; }
+.eb-tac .tx-plan > .seg { margin-top: 4px; }
+.eb-tac .tx-plan > .seg > .seg-b { min-height: 32px; }
+.eb-tac .seg.eb-seg-32 > .seg-b { min-height: 32px; margin: 2px 4px; }
+/* 1280×720 : les aides des options passent en infobulle (survol et focus des boutons) : les cinq styles d'attaque tiennent */
+.eb-compact .eb-tac-tete > .petit { margin-bottom: 2px; }
+.eb-compact .eb-tac .eb-tac-aide { display: none; }
+.eb-compact .eb-tac .tx-plan > .gras { margin-top: 0; }
+/* Entraînement : piste « aucun apport » hachurée de gris sur SAM et DIM (le bas de carte n'est plus vide), règle de projection */
+.eb-empile.eb-empile-vide { background-color: rgba(169, 180, 200, 0.16); border-width: 1px; border-color: rgba(169, 180, 200, 0.28); }
+.eb-trn-proj { margin: 8px 12px 0 12px; color: var(--mute); }
+/* Tiroirs (fiche joueur, jeune de l'académie) : second voile plein cadre sous l'ombre et la boîte */
+.eb-tiroir-voile { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 10, 0.34); }
+/* Recrutement : colonne Région (pastille courte, nom entier en infobulle) */
+.tag.eb-rx-reg { font-size: var(--t-legende); letter-spacing: 0; padding: 1px 8px; background-color: var(--s2); color: var(--ink); }
+/* Négociation : la fenêtre prend la hauteur disponible sous la navigation (l'encadré Repères n'est plus coupé en bas) */
+.fen-box.fen-mc-nego { max-height: 97%; }
+.eb-mc-rep { margin-bottom: 4px; }

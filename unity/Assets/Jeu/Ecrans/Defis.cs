@@ -180,16 +180,22 @@ namespace Kickdrive.Ecrans
         {
             var racine = El("plein");
             racine.Add(new FondArene());
-            var geant = L(racine, T("u.df.geant"), "acc-geant", "df-geant"); geant.pickingMode = PickingMode.Ignore;
+            // passe interface 6 (jury : « supprimer le grand vide et le filigrane DÉFIS ») : plus de mot géant ; la grille remplit la hauteur
             var zone = El(racine, "df");
-            var haut = El(zone, "ligne", "df-haut");
-            haut.Add(new LogoJeu(26));
-            L(haut, T("u.df.titre"), "titre-2", "df-titre");
-            Sp(haut);
-            if (Vue == "fiche") B(haut, "←  " + T("u.df.retour"), Retour, "btn", "g", "s").style.marginRight = 8;
-            B(haut, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s");
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            sv.AddToClassList("df-defile"); zone.Add(sv);
+            // jury 11 (n° 70) : l'en-tête maison (petit logo + titre) ne ressemblait à aucun autre écran : même en-tête que les
+            // Paramètres hors carrière (fil d'Ariane, question, actions à droite sur la ligne), puis le titre de l'écran
+            var sous = El(zone, "sous", "ea-df-sous");
+            var ar = El(sous, "ligne", "ariane");
+            L(ar, T("u.crea.menu").ToUpperInvariant(), "ariane-r");
+            L(ar, " · " + T("u.ea.df.ariane").ToUpperInvariant(), "ariane-o");
+            if (Vue == "fiche" && Sel != null && Sel.Scenario >= 0 && Sel.Scenario < Carriere.SCENARIOS.Length)
+                L(ar, " · " + DefisUi.Titre(Sel.Scenario).ToUpperInvariant(), "ariane-o");
+            L(sous, T(Vue == "fiche" ? "u.ea.df.q.fiche" : "u.ea.df.q"), "question");
+            Sp(sous);
+            if (Vue == "fiche") B(sous, "←  " + T("u.df.retour"), Retour, "btn", "g", "s", "ea-opt-retour").style.marginRight = 8;
+            B(sous, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s", "ea-opt-retour");
+            L(zone, T("u.df.titre"), "titre", "ea-df-h1");
+            var sv = Composants.Defilement(zone, "df-defile"); // défilement signalé (fondu et barre fine), plus de barre native
             if (Vue == "fiche" && Sel != null) Fiche(sv);
             else Liste(sv);
             return racine;
@@ -220,23 +226,23 @@ namespace Kickdrive.Ecrans
             var go = B(sb, T("u.df.relever") + "  →", () => DefisUi.Lancer(hb.Code, hb.Cle), "go", "df-relever");
             NavManette.FocusDiffere(go);
 
-            // les 8 scénarios
-            L(g, T("u.df.scenarios").ToUpperInvariant(), "b-surtitre").style.marginTop = 18;
-            var grille = El(g, "df-grille");
+            // les 8 scénarios : grille 4 × 2 de cartes illustrées (bandeau à la couleur de la difficulté, pictogramme du récit),
+            // difficulté en 5 pastilles de 10 px et badge coloré, médaille en pastille avec infobulle (plus de « – » muet)
+            Composants.Section(g, T("u.df.scenarios")).style.marginTop = 24;
+            var grille = El(g, "df-grille", "ea-df-grille");
             for (int i = 0; i < Carriere.SCENARIOS.Length; i++)
             {
                 int k = i; var d = Carriere.SCENARIOS[i]; var rec = R.De(d.Id);
-                var b = B(grille, "", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(k, k * 7919 + 1), out _), null), "df-carte");
-                var h = El(b, "ligne");
-                L(h, (i + 1).ToString(), "df-num");
-                Sp(h);
-                DefisUi.Pastille(h, rec?.Medaille ?? 0);
-                L(b, DefisUi.Titre(d), "df-carte-t");
-                L(b, T("u.reg." + d.Region) + " · " + DefisUi.Duree(d.Duree), "tiny");
-                var et = El(b, "ligne", "df-diff");
-                for (int s = 1; s <= 5; s++) L(et, "●", s <= d.Difficulte ? "df-diff-on" : "df-diff-off");
-                L(et, T("u.df.diff" + d.Difficulte), "tiny").style.marginLeft = 6;
-                L(b, rec != null ? T("u.df.record", ("m", DefisUi.NomMedaille(rec.Medaille))) : T("u.df.jamais"), "tiny", rec != null && rec.Medaille > 0 ? "good" : "mute");
+                var b = B(grille, "", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(k, k * 7919 + 1), out _), null), "df-carte", "ea-df-carte");
+                b.Add(new BandeauDefi(d.Difficulte, IconeScenario(d.Id), i + 1));
+                var corps = El(b, "col", "ea-df-corps");
+                Composants.Ellipse(L(corps, DefisUi.Titre(d), "df-carte-t"));
+                L(corps, T("u.reg." + d.Region) + " · " + DefisUi.Duree(d.Duree), "t-legende");
+                Difficulte(corps, d.Difficulte);
+                var pied = El(corps, "ligne", "ea-df-pied");
+                var med = DefisUi.Pastille(pied, rec?.Medaille ?? 0);
+                med.tooltip = rec != null && rec.Medaille > 0 ? T("u.df.record", ("m", DefisUi.NomMedaille(rec.Medaille))) : T("u.ea.df.med.aucune");
+                L(pied, rec != null ? T("u.df.record", ("m", DefisUi.NomMedaille(rec.Medaille))) : T("u.df.jamais"), "t-legende", rec != null && rec.Medaille > 0 ? "good" : "mute").style.marginLeft = 8;
             }
 
             // code de défi
@@ -255,15 +261,85 @@ namespace Kickdrive.Ecrans
             }, "go"); lancer.style.marginTop = 10;
             NavManette.SortieChamp(champ, lancer, go);
             if (erreur != null) L(cc, T("u.df.err." + erreur), "petit", "bad").style.marginTop = 8;
-            var mc = El(d2, "carte"); mc.style.marginTop = 16;
+            var mc = El(d2, "carte"); mc.style.marginTop = 12; // jury 8 (n° 79) : la colonne finit au bas de la grille
             Regie.Titre(mc, T("u.df.medailles"));
             int n = Carriere.SCENARIOS.Sum(x => R.De(x.Id)?.Medaille ?? 0);
             var lm = El(mc, "ligne");
-            L(lm, n + " / " + Carriere.SCENARIOS.Length * 3, "chiffre");
-            L(lm, T("u.df.medailles.d"), "tiny").style.marginLeft = 12;
-            var cm = El(mc, "ligne"); cm.style.marginTop = 8;
-            for (int m = 3; m >= 1; m--) { int nb = Carriere.SCENARIOS.Count(x => (R.De(x.Id)?.Medaille ?? 0) == m); DefisUi.Pastille(cm, m); L(cm, "× " + nb, "petit").style.marginRight = 14; }
+            L(lm, Composants.Tab(n + " / " + Carriere.SCENARIOS.Length * 3), "t-ecran");
+            // jury 6 : « médailles sur les 8 scénari » coupé : la légende passe à la ligne dans la carte
+            var lmd = L(lm, T("u.df.medailles.d"), "tiny", "t-retour"); lmd.style.marginLeft = 12;
+            lm.style.alignItems = Align.Center;
+            // progression vers les 24 médailles (barre de 6 px qui se remplit, comme les jauges du système de design)
+            var pr = El(mc, "ea-barre"); var pf = El(pr, "ea-barre-r"); pf.style.width = Length.Percent(100f * n / Math.Max(1, Carriere.SCENARIOS.Length * 3));
+            var cm = El(mc, "ligne"); cm.style.marginTop = 12;
+            for (int m = 3; m >= 1; m--) { int nb = Carriere.SCENARIOS.Count(x => (R.De(x.Id)?.Medaille ?? 0) == m); DefisUi.Pastille(cm, m).tooltip = DefisUi.NomMedaille(m); L(cm, "× " + nb, "t-corps", "t-num").style.marginLeft = 6; El(cm).style.width = 16; }
             L(mc, T("u.df.local"), "tiny").style.marginTop = 10;
+
+            // jury 6 : la colonne de droite était vide sur 330 px : le prochain scénario à relever (le plus facile sans médaille d'or)
+            var prochain = Enumerable.Range(0, Carriere.SCENARIOS.Length)
+                .Where(x => (R.De(Carriere.SCENARIOS[x].Id)?.Medaille ?? 0) < 3)
+                .OrderBy(x => R.De(Carriere.SCENARIOS[x].Id) != null ? 1 : 0).ThenBy(x => Carriere.SCENARIOS[x].Difficulte).ThenBy(x => x)
+                .Select(x => (int?)x).FirstOrDefault();
+            var pc = El(d2, "carte", "ea-df-prochain"); pc.style.marginTop = 12;
+            Regie.Titre(pc, T("u.ea.df.prochain"));
+            if (prochain == null) { Composants.EtatVide(pc, "defi", T("u.ea.df.toutor")); return; }
+            int kp = prochain.Value; var dp = Carriere.SCENARIOS[kp]; var rp = R.De(dp.Id);
+            var lp = El(pc, "ligne", "ea-df-pr-l");
+            var ip = new Icone(IconeScenario(dp.Id), 28); ip.style.color = CouleurDifficulte(dp.Difficulte); lp.Add(ip);
+            var tp = El(lp, "col", "ea-df-pr-t");
+            Composants.Ellipse(L(tp, DefisUi.Titre(dp), "t-corps", "t-fort"));
+            L(tp, T("u.reg." + dp.Region) + " · " + DefisUi.Duree(dp.Duree), "t-legende");
+            Difficulte(pc, dp.Difficulte);
+            L(pc, rp != null && rp.Medaille > 0 ? T("u.ea.df.viser", ("m", DefisUi.NomMedaille(rp.Medaille + 1))) : T("u.ea.df.premier"), "t-legende", "t-retour").style.marginTop = 8;
+            B(pc, T("u.ea.df.relever") + " →", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(kp, kp * 7919 + 1), out _), null), "btn", "s", "ea-df-pr-b");
+        }
+
+        /// <summary>Pictogramme du récit de chaque scénario (illustration de la carte).</summary>
+        static string IconeScenario(string id) => id switch
+        {
+            "premier" => "carr", "remontee" => "train", "caisses" => "fin", "pepites" => "acad", "sprint" => "comp",
+            "vestiaire" => "squad", "favori" => "defi", "dynastie" => "hist", _ => "defi",
+        };
+
+        /// <summary>Couleur d'une difficulté (1 à 5) : bleu calme, puis ambre, puis rouge (toujours avec le mot et les pastilles).</summary>
+        public static Color CouleurDifficulte(int d) => d <= 1 ? new Color32(0x3f, 0xd6, 0xc6, 0xff) : d == 2 ? new Color32(0x4f, 0x9d, 0xff, 0xff)
+            : d == 3 ? new Color32(0xff, 0xc5, 0x3d, 0xff) : d == 4 ? new Color32(0xff, 0x8a, 0x4c, 0xff) : new Color32(0xff, 0x5a, 0x6a, 0xff);
+
+        /// <summary>Difficulté : 5 pastilles de 10 px et un badge au mot (jury : points de 4 px illisibles).</summary>
+        static void Difficulte(VisualElement parent, int d)
+        {
+            var e = El(parent, "ligne", "ea-df-diff");
+            var col = CouleurDifficulte(d);
+            for (int s = 1; s <= 5; s++)
+            {
+                var p = El(e, "ea-df-pt");
+                if (s <= d) p.style.backgroundColor = col;
+            }
+            var b = L(e, T("u.df.diff" + d), "t-legende", "ea-df-badge");
+            b.style.color = col; b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = Dessin.A(col, .45f);
+            e.tooltip = T("u.ea.df.diff", ("n", d));
+        }
+
+        /// <summary>Bandeau illustré d'une carte de scénario : dégradé et halo à la couleur de la difficulté, pictogramme du récit, numéro.</summary>
+        sealed class BandeauDefi : VisualElement
+        {
+            readonly Color c;
+            public BandeauDefi(int difficulte, string icone, int numero)
+            {
+                c = CouleurDifficulte(difficulte); pickingMode = PickingMode.Ignore; AddToClassList("ea-df-bandeau");
+                generateVisualContent += mgc =>
+                {
+                    // jury 10 (n° 58) : le bandeau finissait 14 px avant le bord droit de la carte : contentRect retire le padding
+                    // (0 16 px) ; on peint toute la boîte de l'élément
+                    var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width) || r.width < 2) return;
+                    var fond = new Color(.07f, .09f, .14f, 1);
+                    Dessin.Degrade(mgc, r, Color.Lerp(fond, c, .10f), Color.Lerp(fond, c, .26f), Color.Lerp(fond, c, .12f), fond);
+                    Dessin.HaloDans(mgc, r, new Vector2(r.width * .82f, r.height * .35f), r.width * .5f, r.height * 1.1f, Dessin.A(c, .22f));
+                    Dessin.Degrade(mgc, new Rect(0, r.height - 2, r.width, 2), Dessin.A(c, .9f), Dessin.A(c, .1f), Dessin.A(c, .1f), Dessin.A(c, .9f));
+                };
+                var ic = new Icone(icone, 32); ic.AddToClassList("ea-df-ic"); ic.style.color = c; Add(ic);
+                var n = new Label(numero.ToString("00")); n.AddToClassList("ea-df-num"); Add(n);
+            }
         }
 
         /* ---------- fiche ---------- */
@@ -277,9 +353,7 @@ namespace Kickdrive.Ecrans
             var h = El(c, "ligne");
             L(h, (SelHebdo != null ? T("u.df.semaine.court") : T("u.df.scenario", ("n", code.Scenario + 1))).ToUpperInvariant(), "b-surtitre");
             Sp(h);
-            var et = El(h, "ligne", "df-diff");
-            for (int s = 1; s <= 5; s++) L(et, "●", s <= def.Difficulte ? "df-diff-on" : "df-diff-off");
-            L(et, T("u.df.diff" + def.Difficulte), "tiny").style.marginLeft = 6;
+            Difficulte(h, def.Difficulte);
             L(c, DefisUi.Titre(def), "titre");
             L(c, T("coeur.df." + def.Id + ".intro", ("c", u.Name)), "para", "df-recit");
             if (code.Mod > 0) L(c, T("u.df.modif", ("m", DefisUi.Modif(code.Mod))) + " — " + T("u.df.mod.d." + Carriere.MODIFICATEURS[code.Mod]), "petit", "df-modif");

@@ -20,60 +20,131 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
 
+            // passe interface 6 : une question (« le club vit-il au-dessus de ses moyens ? »), UN héros (le solde mensuel, signé et
+            // coloré), trois KPI avec leur contexte, l'alerte et son action sous les KPI, la courbe dès la première semaine (projection
+            // en pointillé jusqu'à la fin de saison)
             L(ec, T("onglet.fin"), "titre");
-            L(ec, T("fin.d"), "mute", "petit");
+            L(ec, T("fin.d"), "t-legende");
 
-            double wages = u.Roster.Sum(id => C.Pl(id).Ct.Sal), sw = C.StaffList().Sum(x => x.Sal);
+            double wages = u.Roster.Sum(id => C.Pl(id)?.Ct?.Sal ?? 0), sw = C.StaffList().Sum(x => x.Sal);
             double sp = (Carriere.SPONS(u.Rep) + Carriere.AIDE(u.Rep)) * 4.33, fr = Carriere.FRAIS(u.Rep) * 4.33 + C.InstEntretien() * 4.33;
             double stream = StreamSem(S), budget = S.Budget ?? 0;
             double mens = Math.Round(sp - wages - sw - fr + stream * 4.33);
+            int reste = Math.Max(0, Carriere.CAL.Length - S.Week);
+            double hebdo = Math.Round((sp - wages - sw - fr) / 4.33 + stream), finS = Math.Round(budget + hebdo * reste);
+            var hist = S.Fin.Hist.Select(x => x.B).ToList();
+            double? dSem = hist.Count >= 2 ? hist[hist.Count - 1] - hist[hist.Count - 2] : (double?)null;
 
-            var kp = El(ec, "kpis");
-            Kpi(kp, "fin-solde", budget, T("fin.solde"), budget < 0 ? "bad" : null);
-            Kpi(kp, "fin-sp", sp, T(Carriere.AIDE(u.Rep) > 0 ? "fin.k.sponsaide" : "fin.k.spons"), null);
-            Kpi(kp, "fin-sal", wages, T("fin.k.saljou"), null);
-            Kpi(kp, "fin-staff", sw, T("fin.k.salstaff"), null);
-            Kpi(kp, "fin-frais", fr, T(C.InstEntretien() > 0 ? "fin.k.fraisinst" : "fin.k.frais"), null);
-            Kpi(kp, "fin-mens", mens, T("fin.k.mensuel"), mens >= 0 ? "good" : "bad", true);
+            var tete = El(ec, "ligne-haut", "ec-fin-tete");
+            // héros : le solde mensuel
+            var h = El(tete, "carte", "col", "ec-fin-heros");
+            L(h, T("u.ec.fin.resmens").ToUpperInvariant(), "t-surtitre"); // passe 11 (jury 10, n° 72) : plus deux cartes « Solde » côte à côte
+            var cv = new Compteur("fin-mens", mens, x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))));
+            cv.AddToClassList("t-affiche"); cv.AddToClassList(mens >= 0 ? "good" : "bad"); h.Add(cv);
+            var hl = El(h, "ligne", "ec-fin-heros-ctx");
+            Composants.Delta(hl, mens, T(mens >= 0 ? "u.ec.fin.excedent" : "u.ec.fin.deficit"), true);
+            L(hl, T("u.ec.fin.parsem", ("v", Signe(hebdo))), "t-legende").style.marginLeft = 12;
+            // contexte
+            var kp = El(tete, "ligne", "ec-fin-kpis");
+            // passe 8 (jury 7, n° 66) : le solde a toujours un contexte, l'écart depuis le premier relevé de la saison (sinon depuis
+            // la semaine dernière), et jamais « tendance dès la semaine prochaine » seul
+            // passe 9 (jury 8, n° 69) : « =+0 € depuis le début de la saison » alors que la carte Saison affichait −539 € (le premier
+            // relevé de l'historique est pris APRÈS les premières opérations). Une seule source : le bilan de la saison (S.FinS, la
+            // somme des recettes et dépenses de la carte « Saison n »), le relevé d'historique seulement s'il n'existe pas.
+            var hs = S.Fin.Hist.Where(x => x.S == S.Season).ToList();
+            double? netSai = S.FinS != null && S.FinS.Cles.Any() ? S.FinS.Cles.Sum(k => S.FinS[k]) : (double?)null;
+            double? dSai = netSai ?? (hs.Count > 0 ? budget - hs[0].B : (double?)null);
+            if (dSai.HasValue && Math.Abs(dSai.Value) < 0.5 && dSem.HasValue) dSai = null;
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
+                delta: dSai ?? dSem, deltaTexte: dSai.HasValue ? T("u.ec.fin.depuis", ("v", Signe(dSai.Value)), ("n", S.Season)) : dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
+                serie: hist.Count >= 2 ? hist.Skip(Math.Max(0, hist.Count - 8)).ToList() : null, note: (dSai ?? dSem).HasValue ? null : T("u.ec.fin.debut"));
+            double rec = sp + stream * 4.33, dep = wages + sw + fr;
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(rec)), T("u.ec.fin.rec"), note: T(Carriere.AIDE(u.Rep) > 0 ? "u.ec.fin.rec.d.aide" : "u.ec.fin.rec.d", ("s", Carriere.Keur(Math.Round(stream * 4.33)))));
+            // passe 8 (jury 7, n° 67) : la part des salaires en ligne de contexte ordinaire (même style que les autres)
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"),
+                note: dep > 0 ? T("u.ec.fin.partsal", ("p", Math.Round((wages + sw) / dep * 100))) : T("u.ec.fin.rien"));
+            // passe 7 : la prévision de fin de saison remonte dans la ligne des KPI (elle était coupée en bas de l'écran)
+            // passe 8 (jury 7, n° 65) : la couleur dit le SENS (baisse = rouge, hausse = vert), avec le delta chiffré jusqu'à la fin
+            double dFin = finS - budget;
+            var kf = Composants.Kpi(kp, (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS)), T("u.ec.fin.finsaison"),
+                delta: reste > 0 && Math.Abs(dFin) >= 0.5 ? dFin : (double?)null,
+                deltaTexte: T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
+                note: reste > 0 ? (Math.Abs(dFin) >= 0.5 ? null : T("u.ec.fin.dans", ("n", reste))) : T("u.ec.fin.derniere"));
+            kf.tooltip = T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
+            if (finS < 0 || dFin <= -0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("bad");
+            else if (dFin >= 0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("good");
+            if (kp.childCount > 0) kp[kp.childCount - 1].AddToClassList("dernier");
 
-            var l1 = El(ec, "ligne-haut");
+            // alerte sous les KPI, avec son icône et son action
+            var (tc, tt) = finS < 0 ? ("bad", T("fin.t.bad")) : hebdo < 0 ? ("warn", T("fin.t.warn")) : ("good", T("fin.t.good"));
+            var al = El(ec, "ligne", "ec-alerte", tc);
+            al.Add(new Icone("info", 20));
+            L(al, tt, "t-corps", "ec-alerte-t");
+            if (tc != "good") B(al, T("u.ec.fin.voirspons") + "  →", () => Regie.Ouvrir("com"), "btn", "s", "g");
+
+            var l1 = El(ec, "ligne-haut", "ec-ligne");
             var ev = El(l1, "carte", "fn-demi"); ev.style.marginRight = 16;
-            Regie.Titre(ev, T("fin.evol"));
-            if (S.Fin.Hist.Count >= 2) ev.Add(new Courbe(S.Fin.Hist.Select(x => x.B).ToList()));
-            else Vide(ev, T("fin.courbe"), T("fin.courbe.d"));
-            SaisonCarte(El(l1, "carte", "fn-demi"), S);
-
-            var l2 = El(ec, "ligne-haut"); l2.style.marginTop = 16;
-            Prevision(El(l2, "carte", "fn-demi"), S, sp, wages, sw, fr, stream);
-            var ops = El(l2, "carte", "fn-demi"); ops.style.marginLeft = 16;
-            Regie.Titre(ops, T("fin.ops"));
-            if (S.Fin.Log.Count == 0) Vide(ops, T("fin.ops.vide"), T("fin.ops.vide.d"));
-            foreach (var x in S.Fin.Log.Take(10))
+            Composants.Section(ev, T("fin.evol"));
+            // projection : au rythme actuel, une valeur par semaine restante
+            var proj = new List<double>(); for (int i = 1; i <= reste; i++) proj.Add(budget + hebdo * i);
+            var reel = hist.Count > 0 ? hist : new List<double> { budget };
+            // passe 12 (jury 11, n° 58) : une courbe à un seul point relevé : le solde du début de saison (solde actuel moins le bilan
+            // de la saison, S.FinS, la même source que « −539 € cette saison ») devient le premier point
+            if (reel.Count < 2 && netSai.HasValue && Math.Abs(netSai.Value) >= 0.5) reel = new List<double> { budget - netSai.Value, budget };
+            if (Math.Abs(reel[reel.Count - 1] - budget) > 0.5) reel = reel.Concat(new[] { budget }).ToList();
+            int sem0 = Math.Max(1, S.Week + 1 - (reel.Count - 1)); // un relevé par semaine, le dernier = la semaine en cours
+            ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
+            var lg = El(ev, "ligne", "ec-courbe-lg");
+            El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
+            El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
+            // passe 11 (jury 10, transversal 1) : « Dernières opérations » était entièrement sous le pli : elles passent à côté de la
+            // courbe (les six dernières), le bilan de la saison dessous
+            var ops = El(l1, "carte", "fn-demi", "ec-fin-ops");
+            Composants.Section(ops, T("fin.ops"));
+            if (S.Fin.Log.Count == 0) Composants.EtatVide(ops, "vide", T("fin.ops.vide.d"));
+            var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
+            SaisonCarte(El(l2, "carte", "ec-fin-sai"), S);
+            // passe 12 (jury 11, n° 57) : les opérations arrondies au k€ (« −1,1 k€ » pour −1 074 €) ne totalisaient plus le bilan
+            // affiché (−565 € contre −539 €) : montants à l'euro près, et une ligne de total qui dit ce qu'elle additionne
+            var vus = S.Fin.Log.Take(6).ToList();
+            foreach (var x in vus)
             {
                 var l = El(ops, "tr-ligne");
-                L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.width = 110;
-                var n = L(l, Langue.Coeur(x.Label), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
-                L(l, Signe(x.Amt), "gras", x.Amt < 0 ? "bad" : "good");
+                L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
+                var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
+                L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good");
             }
+            if (vus.Count > 0)
+            {
+                double tot = vus.Sum(x => Math.Round(x.Amt));
+                var lt = El(ops, "tr-ligne", "ec-fin-ops-tot");
+                bool memeSem = vus.All(x => x.S == vus[0].S && x.W == vus[0].W) && S.Fin.Log.Count(x => x.S == vus[0].S && x.W == vus[0].W) == vus.Count;
+                var nt = L(lt, memeSem ? T("u.ec.fin.ops.totsem", ("n", vus[0].W + 1)) : T("u.ec.fin.ops.tot", ("n", vus.Count)), "t-corps", "t-fort"); nt.style.flexGrow = 1;
+                L(lt, Composants.Tab(Euros(tot)), "t-num", "gras", tot < 0 ? "bad" : "good");
+            }
+            if (S.Fin.Log.Count > 6) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - 6)), "t-legende", "mute", "ec-fin-ops-n");
             Regie.Cascade(racine);
             return racine;
         }
 
-        static string Signe(double v) => (v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));
+        /// <summary>Montant signé à l'euro près, milliers séparés (« −1 074 € », « +644 € ») : les lignes s'additionnent à l'œil.</summary>
+        static string Euros(double v)
+        {
+            double r = Math.Round(v);
+            var nf = new System.Globalization.NumberFormatInfo { NumberGroupSeparator = Langue.Code == "en" ? "," : "\u00A0", NumberDecimalDigits = 0 };
+            return (r == 0 ? "±" : r < 0 ? "−" : "+") + Math.Abs(r).ToString("N0", nf) + (Langue.Code == "en" ? " €" : "\u00A0€");
+        }
+
+        static string Signe(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));
+        /// <summary>Montant signé toujours en k€ à une décimale (« −0,8 k€ », « +1,1 k€ ») : une seule unité dans une même liste.</summary>
+        static string SigneK(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+")
+            + Math.Round((decimal)Math.Abs(v) / 1000m, 1, MidpointRounding.AwayFromZero).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " k€";
 
         /// <summary>finStreamSem : streams et produits dérivés moyens par semaine depuis le début de saison.</summary>
         static double StreamSem(Partie S)
         {
             var F = S.FinS; if (F == null) return 0;
             return (F.Ou("Streams des joueurs", 0) + F.Ou("Produits dérivés", 0)) / Math.Max(1, S.Week);
-        }
-
-        static void Kpi(VisualElement kp, string cle, double v, string nom, string cls, bool signe = false)
-        {
-            var k = El(kp, "kpi");
-            var c = new Compteur(cle, v, x => signe ? (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))) : Carriere.Keur(Math.Round(x)));
-            c.AddToClassList("kpi-v"); if (cls != null) c.AddToClassList(cls); k.Add(c);
-            L(k, nom, "tiny").style.whiteSpace = WhiteSpace.Normal;
         }
 
         static void Vide(VisualElement c, string titre, string d)
@@ -90,9 +161,9 @@ namespace Kickdrive.Ecrans
             var rec = ent.Where(e => e.v > 0).OrderByDescending(e => e.v).ToList();
             var dep = ent.Where(e => e.v < 0).OrderBy(e => e.v).ToList();
             double max = Math.Max(1, ent.Count > 0 ? ent.Max(e => Math.Abs(e.v)) : 1), net = ent.Sum(e => e.v);
-            var t = Regie.Titre(c, T("fin.saison", ("n", S.Season)));
-            L(t, Signe(net), "tag", net >= 0 ? "etat-good" : "etat-bad");
-            if (ent.Count == 0) { Vide(c, T("fin.pasdebut"), T("fin.pasdebut.d")); return; }
+            var t = Composants.Section(c, T("fin.saison", ("n", S.Season)));
+            L(t, Signe(net), "tag", net >= 0 ? "etat-good" : "etat-bad").style.marginLeft = 12;
+            if (ent.Count == 0) { Composants.EtatVide(c, "vide", T("fin.pasdebut.d")); return; }
             var g = El(c, "ligne-haut");
             foreach (var (titre, liste) in new[] { (T("fin.recettes"), rec), (T("fin.depenses"), dep) })
             {
@@ -104,47 +175,82 @@ namespace Kickdrive.Ecrans
                     var l = El(col, "fn-l");
                     var h = El(l, "ligne");
                     var n = L(h, Langue.Coeur(k), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(h, Signe(v), "gras", v < 0 ? "bad" : "good");
+                    L(h, Composants.Tab(SigneK(v)), "gras", "t-num", v < 0 ? "bad" : "good"); // passe 10 (jury 9, n° 43) : une seule unité (k€) par liste
                     l.Add(new Barre(Math.Max(2, Math.Abs(v) / max * 100), v < 0 ? Regie.Mauvais : Regie.Bon));
                 }
             }
         }
 
-        /// <summary>finPrevCarte : solde prévu en fin de saison, au rythme actuel (hors gains et transferts).</summary>
-        static void Prevision(VisualElement c, Partie S, double sp, double wages, double sw, double fr, double stream)
-        {
-            int reste = Math.Max(0, Carriere.CAL.Length - S.Week);
-            double hebdo = Math.Round((sp - wages - sw - fr) / 4.33 + stream), fin = Math.Round((S.Budget ?? 0) + hebdo * reste), sal = Math.Round((wages + sw) / 4.33);
-            var (tc, tt) = fin < 0 ? ("bad", T("fin.t.bad")) : hebdo < 0 ? ("warn", T("fin.t.warn")) : ("good", T("fin.t.good"));
-            Regie.Titre(c, T("fin.prev"));
-            var k = El(c, "ligne", "fn-prev");
-            L(k, (fin < 0 ? "−" : "") + Carriere.Keur(Math.Abs(fin)), "b-geant", fin < 0 ? "bad" : "club");
-            L(k, T(reste > 1 ? "fin.dans.n" : "fin.dans.1", ("n", reste)), "petit", "mute").style.marginLeft = 14;
-            var l1 = El(c, "tr-ligne"); var n1 = L(l1, T("fin.parsem"), "petit"); n1.style.flexGrow = 1; L(l1, Signe(hebdo), "gras", hebdo < 0 ? "bad" : "good");
-            var l2 = El(c, "tr-ligne"); var n2 = L(l2, T("fin.dontsal"), "petit"); n2.style.flexGrow = 1; L(l2, "−" + Carriere.Keur(sal), "gras", "bad");
-            L(c, tt, "petit", "rx-msg", tc).style.marginTop = 12;
-        }
     }
 
-    /// <summary>Courbe du solde (drawFin) : aire dégradée, ligne club, repères et ligne du zéro.</summary>
+    /// <summary>
+    /// Courbe du solde (drawFin), passe interface 6 : historique réel (aire en dégradé de 32 % à 0, ligne de 2,5 px, point courant
+    /// marqué) puis projection au rythme actuel en pointillé jusqu'à la fin de saison ; ligne du zéro en pointillé rouge si on y
+    /// descend. Une seule semaine relevée suffit (la projection porte la courbe).
+    /// </summary>
     public sealed class Courbe : VisualElement
     {
-        readonly List<double> d; readonly double lo, hi; float k;
-        const float G = 64, D = 10, H0 = 12, B0 = 24;
+        readonly List<double> d, pr; readonly double lo, hi; float k; readonly int n;
+        const float G = 78, D = 14, H0 = 14;   // passe 8 : 14 px entre les libellés d'axe et le premier point
+        readonly float B0 = 18;
+        readonly Label[] axe;
 
-        public Courbe(List<double> valeurs)
+        /// <param name="axeX">passe 9 (jury 8, n° 70) : libellés de l'axe des semaines (début, maintenant, fin), ou null.</param>
+        public Courbe(List<double> valeurs, List<double> projection = null, string[] axeX = null)
         {
-            d = valeurs; lo = Math.Min(0, d.Min()); hi = d.Max() * 1.08; if (hi <= lo) hi = lo + 1;
-            style.height = 250; style.flexGrow = 1;
+            d = valeurs != null && valeurs.Count > 0 ? valeurs : new List<double> { 0 };
+            pr = projection ?? new List<double>();
+            n = d.Count + pr.Count;
+            var tout = d.Concat(pr).ToList();
+            // passe 8 (jury 7, n° 64) : axe resserré autour des valeurs (un écart de 10 k€ sur 50 k€ se voit), arrondi au k€ ;
+            // le zéro n'entre dans l'axe que si la courbe s'en approche
+            double mn = tout.Min(), mx = tout.Max(), ecart = mx - mn;
+            double marge = Math.Max(ecart * .25, Math.Max(Math.Abs(mx) * .04, 1000));
+            lo = Math.Floor((mn - marge) / 1000) * 1000; hi = Math.Ceiling((mx + marge) / 1000) * 1000;
+            if (mn >= 0 && lo < 0) lo = 0;
+            if (mn >= 0 && mn < ecart * .6) lo = Math.Min(lo, 0);
+            if (hi <= lo) hi = lo + 1000;
+            // passe 10 (jury 9, n° 41) : graduations rondes (30, 40, 50 k€ et non 32, 41, 50) : pas « rond » (1, 2, 5 × 10ⁿ €) de
+            // façon que deux intervalles couvrent les valeurs ; le bas reste à 0 s'il y était
+            {
+                double brut = (hi - lo) / 2, p10 = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, brut))));
+                double pas = new[] { 1, 2, 5, 10 }.Select(m => m * p10).First(x => x >= brut - 1e-6);
+                double lo2 = Math.Floor(lo / pas) * pas;
+                while (lo2 + 2 * pas < hi - 1e-6) { pas = new[] { 1, 2, 5, 10, 20, 50, 100 }.Select(m => m * p10).First(x => x > pas); lo2 = Math.Floor(lo / pas) * pas; }
+                if (mn >= 0 && lo2 < 0) lo2 = 0;
+                lo = lo2; hi = lo2 + 2 * pas;
+            }
+            style.height = 190; style.flexGrow = 1;
+            if (axeX != null && axeX.Length == 3) { B0 = 34; style.height = 210; }
             k = FondArene.Reduit ? 1 : 0;
             generateVisualContent += Dessiner;
             foreach (var v in new[] { lo, (lo + hi) / 2, hi })
             {
-                var l = new Label(Langue.Affiche(Carriere.Keur(Math.Round(v)))); l.AddToClassList("tiny"); l.pickingMode = PickingMode.Ignore;
+                var l = new Label(Langue.Affiche(Carriere.Keur(Math.Round(v)))); l.AddToClassList("t-legende"); l.pickingMode = PickingMode.Ignore;
                 l.style.position = Position.Absolute; l.style.left = 0; l.style.width = G - 8; l.style.unityTextAlign = TextAnchor.MiddleRight;
                 l.userData = v; Add(l);
             }
-            RegisterCallback<GeometryChangedEvent>(_ => { foreach (var l in Children()) l.style.top = Y((double)l.userData) - 9; });
+            if (B0 > 18)
+            {
+                axe = new Label[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    var l = new Label(axeX[i]); l.AddToClassList("t-legende"); l.AddToClassList("ec-axe-x"); l.pickingMode = PickingMode.Ignore;
+                    l.style.position = Position.Absolute; l.style.bottom = 0; Add(axe[i] = l);
+                }
+            }
+            RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                foreach (var l in Children()) if (l.userData is double v) l.style.top = Y(v) - 10;
+                if (axe == null) return;
+                // début à gauche, « maintenant » centré sur le point courant (masqué s'il touche un voisin), fin à droite
+                axe[0].style.left = X(0) - 4;
+                axe[2].style.right = D - 2;
+                float xc = X(d.Count - 1), lw = axe[1].layout.width; if (float.IsNaN(lw)) lw = 90;
+                axe[1].style.left = xc - lw / 2;
+                bool loin = xc - lw / 2 > X(0) + 70 && xc + lw / 2 < contentRect.width - D - 90;
+                axe[1].style.display = loin ? DisplayStyle.Flex : DisplayStyle.None;
+            });
             if (k < 1)
             {
                 float t0 = -1;
@@ -152,8 +258,9 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        float X(int i) => G + i / (float)(d.Count - 1) * (contentRect.width - G - D);
+        float X(int i) => G + 14 + (n <= 1 ? .5f : i / (float)(n - 1)) * (contentRect.width - G - 14 - D);
         float Y(double v) => H0 + (1 - (float)((v - lo) / (hi - lo))) * (contentRect.height - H0 - B0);
+        double V(int i) => i < d.Count ? d[i] : pr[i - d.Count];
 
         void Dessiner(MeshGenerationContext mgc)
         {
@@ -161,28 +268,55 @@ namespace Kickdrive.Ecrans
             var club = Dessin.Club;
             p.lineWidth = 1; p.strokeColor = new Color32(0x24, 0x30, 0x44, 0xff);
             foreach (var v in new[] { lo, (lo + hi) / 2, hi }) { p.BeginPath(); p.MoveTo(new Vector2(G, Y(v))); p.LineTo(new Vector2(w - D, Y(v))); p.Stroke(); }
-            if (lo < 0)
+            if (lo < 0 && hi > 0)
             {
                 p.strokeColor = Regie.Mauvais;
                 for (float x = G; x < w - D; x += 8) { p.BeginPath(); p.MoveTo(new Vector2(x, Y(0))); p.LineTo(new Vector2(Mathf.Min(x + 4, w - D), Y(0))); p.Stroke(); }
             }
-            int n = d.Count;
-            float Yk(int i) => Y(lo + (d[i] - lo) * k);
-            // aire : bandes verticales dont l'opacité baisse vers le bas (dégradé)
+            float Yk(int i) => Y(lo + (V(i) - lo) * k);
+            int nr = d.Count;
             float bas = Y(lo);
-            for (int b = 0; b < 12; b++)
+            // passe 9 (jury 8, n° 70) : la partie à venir (projection) sur une zone grisée, séparée du réel par un trait vertical
+            if (pr.Count > 0)
             {
-                float f0 = b / 12f, f1 = (b + 1) / 12f;
-                p.fillColor = new Color(club.r, club.g, club.b, .32f * (1 - f0));
-                p.BeginPath();
-                p.MoveTo(new Vector2(X(0), Mathf.Lerp(Yk(0), bas, f0)));
-                for (int i = 1; i < n; i++) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f0)));
-                for (int i = n - 1; i >= 0; i--) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f1)));
-                p.ClosePath(); p.Fill();
+                float x0 = X(nr - 1), x1 = w - D;
+                p.fillColor = new Color(1, 1, 1, .035f);
+                p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x1, Y(hi))); p.LineTo(new Vector2(x1, bas)); p.LineTo(new Vector2(x0, bas)); p.ClosePath(); p.Fill();
+                p.strokeColor = new Color(1, 1, 1, .18f); p.lineWidth = 1;
+                p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x0, bas)); p.Stroke();
             }
-            p.strokeColor = club; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(new Vector2(X(0), Yk(0))); for (int i = 1; i < n; i++) p.LineTo(new Vector2(X(i), Yk(i))); p.Stroke();
-            p.fillColor = club; p.BeginPath(); p.Arc(new Vector2(X(n - 1), Yk(n - 1)), 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            // aire sous l'historique réel : bandes dont l'opacité baisse vers le bas
+            if (nr >= 2)
+                for (int b = 0; b < 12; b++)
+                {
+                    float f0 = b / 12f, f1 = (b + 1) / 12f;
+                    p.fillColor = new Color(club.r, club.g, club.b, .32f * (1 - f0));
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(X(0), Mathf.Lerp(Yk(0), bas, f0)));
+                    for (int i = 1; i < nr; i++) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f0)));
+                    for (int i = nr - 1; i >= 0; i--) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f1)));
+                    p.ClosePath(); p.Fill();
+                }
+            p.strokeColor = club; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
+            if (nr >= 2) { p.BeginPath(); p.MoveTo(new Vector2(X(0), Yk(0))); for (int i = 1; i < nr; i++) p.LineTo(new Vector2(X(i), Yk(i))); p.Stroke(); }
+            // projection en pointillé (tirets de 6 px), du point courant à la fin de saison, en gris clair
+            if (pr.Count > 0)
+            {
+                p.strokeColor = new Color(.66f, .71f, .78f, .9f); p.lineWidth = 2;
+                for (int i = nr - 1; i < n - 1; i++)
+                {
+                    Vector2 a = new Vector2(X(i), Yk(i)), b = new Vector2(X(i + 1), Yk(i + 1));
+                    float L = Vector2.Distance(a, b); if (L < .5f) continue;
+                    for (float t = 0; t < L; t += 10) { p.BeginPath(); p.MoveTo(Vector2.Lerp(a, b, t / L)); p.LineTo(Vector2.Lerp(a, b, Mathf.Min(1, (t + 6) / L))); p.Stroke(); }
+                }
+                var e = new Vector2(X(n - 1), Yk(n - 1));
+                p.fillColor = V(n - 1) < 0 ? Regie.Mauvais : new Color(.66f, .71f, .78f, 1);
+                p.BeginPath(); p.Arc(e, 3.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            }
+            // point courant : plein, avec un anneau
+            var c = new Vector2(X(nr - 1), Yk(nr - 1));
+            p.fillColor = new Color(club.r, club.g, club.b, .25f); p.BeginPath(); p.Arc(c, 9, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.fillColor = club; p.BeginPath(); p.Arc(c, 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
         }
     }
 }

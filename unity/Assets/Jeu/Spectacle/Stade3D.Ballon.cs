@@ -61,7 +61,7 @@ namespace Kickdrive.Spectacle
         Color haloCouleur = new Color(1, .93f, .8f);
         int haloEquipe = -1;
         /// <summary>Demi-taille du quad du liseré, en rayons du ballon : l'anneau lumineux tombe juste au bord de la silhouette.</summary>
-        const float HALO_K = 1.5f;
+        const float HALO_K = 1.22f;
 
         /// <summary>
         /// Passe AAA 4 (jury n°3 : « ballon bleu marine sur fond bleu, peu lisible ») : liseré lumineux autour du ballon, un anneau
@@ -72,9 +72,14 @@ namespace Kickdrive.Spectacle
         void MajHaloBalle(float dt)
         {
             if (haloBalle == null) return;
-            bool on = balle != null && balle.gameObject.activeSelf;
+            // passe AAA 5 (jury n°4 : « halo collé, brouillard bleu dans les ralentis ») : coupé au ralenti et à l'entrée des équipes
+            // (plans serrés, profondeur de champ : le quad additif, sans profondeur, était flouté comme l'arrière-plan)
+            bool on = balle != null && balle.gameObject.activeSelf && cam != null && (L == null || !L.Ralenti) && PlanEntree < 0;
+            var versCam0 = on ? cam.transform.localPosition - balle.localPosition : Vector3.zero;
+            // et de près (vue voiture, plan du buteur) : liseré seulement quand le ballon est petit à l'image
+            if (on && versCam0.sqrMagnitude < 24f * 24f) on = false;
             if (haloBalle.gameObject.activeSelf != on) haloBalle.gameObject.SetActive(on);
-            if (!on || cam == null) return;
+            if (!on) return;
             var b = balle.localPosition;
             // dernière touche (approchée) : une voiture tout près du ballon bas
             float best = 3.8f * 3.8f; int eq = -1;
@@ -92,8 +97,8 @@ namespace Kickdrive.Spectacle
             float dist = versCam.magnitude;
             if (dist > .01f) haloBalle.localRotation = Quaternion.LookRotation(versCam / dist);
             haloBalle.localPosition = b;
-            // un peu plus marqué de loin (vue de diffusion), discret en gros plan
-            float force = Mathf.Lerp(.55f, 1.25f, Mathf.InverseLerp(12, 90, dist));
+            // liseré fin : apparaît en fondu au-delà de 24 m, plafonné sous le seuil du bloom (pas de nappe lumineuse)
+            float force = Mathf.Lerp(0, .8f, Mathf.InverseLerp(24, 42, dist)) * Mathf.Lerp(1, 1.15f, Mathf.InverseLerp(42, 90, dist));
             haloBalle.localScale = Vector3.one * (BR * HALO_K * 2);
             haloBalleM.SetColor(ID_COULEUR, new Color(haloCouleur.r * force, haloCouleur.g * force, haloCouleur.b * force, 1));
         }
@@ -110,7 +115,8 @@ namespace Kickdrive.Spectacle
                 for (int x = 0; x < N; x++)
                 {
                     float dx = (x + .5f) / N * 2 - 1, dy = (y + .5f) / N * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float u = (r - r0) / (r > r0 ? .13f : .05f);
+                    // passe AAA 5 : anneau fin (pic au bord, queue extérieure courte) au lieu d'une auréole
+                    float u = (r - r0) / (r > r0 ? .045f : .025f);
                     float a = Mathf.Exp(-u * u) * Mathf.Clamp01((1 - r) * 8);
                     px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }

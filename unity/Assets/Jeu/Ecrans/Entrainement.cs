@@ -30,32 +30,40 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "eb-trn");
             Regie.Entete(racine, C, u, "train");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col");
             L(pt, T("onglet.train"), "titre");
-            L(pt, T("trn.d"), "mute", "petit");
+            // jury 10 : l'« Impact du staff » passait sous le pli : la légende des apports rejoint la ligne du sous-titre
+            var sl = El(pt, "ligne", "eb-trn-sl");
+            L(sl, T("trn.d"), "mute", "petit");
+            Legende(sl);
             Sp(ph);
-            int ip = 0;
+            // jury 5 (D8) : « Équilibré » en orange plein ressemblait au bouton principal : un segment, l'option active en relief
+            var pre = El(ph, "seg", "eb-trn-pre"); pre.style.alignSelf = Align.Center;
+            int ip = 0; bool aucun = true;
             foreach (var k in Carriere.PRESET.Keys)
             {
                 var kk = k;
-                var b = B(ph, T("u.preset." + ip++), () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "btn", "g", "s");
-                b.style.marginLeft = 8;
-                if (S.Plan.SequenceEqual(Carriere.PRESET[k])) b.AddToClassList("x");
+                var b = B(pre, T("u.preset." + ip++), () => { S.Plan = Carriere.PRESET[kk].ToList(); Recharger(); }, "seg-b");
+                if (S.Plan.SequenceEqual(Carriere.PRESET[k])) { b.AddToClassList("on"); aucun = false; }
             }
+            if (aucun) L(ph, T("u.eb.trn.perso"), "tag", "eb-trn-perso").style.alignSelf = Align.Center;
 
             Planning(ec, S);
 
-            var bas = El(ec, "ligne-haut"); bas.style.marginTop = 16;
-            Joueurs(El(bas, "col", "tr-g"), C, u);
+            // jury 7 : 180 px de vide sous le tableau et carte Budget redondante avec l'en-tête : le staff passe sous le tableau
+            // (en une rangée), le prochain palier dans le pied du tableau ; la charge occupe toute la hauteur de la colonne
+            var bas = El(ec, "ligne", "eb-trn-bas"); bas.style.marginTop = 16;
+            var g = El(bas, "col", "tr-g");
+            Joueurs(g, C, u);
+            Staff(g, C);
             var d = El(bas, "col", "tr-d");
             Charge(d, C, u);
-            Staff(d, C);
             Regie.Cascade(racine);
             return racine;
         }
@@ -63,33 +71,49 @@ namespace Kickdrive.Ecrans
         static void Recharger() { Jeu.I.Sauver(); Jeu.I.Afficher(new Entrainement(), false); }
 
         /* ---------- planning de la semaine ---------- */
+        /// <summary>Couleurs des trois apports (mécanique, jeu, mental), les mêmes que les stats de la fiche.</summary>
+        static readonly Color[] APC = { new Color32(0x2f, 0x80, 0xff, 0xff), new Color32(0xff, 0x8a, 0x1f, 0xff), new Color32(0xb0, 0x7c, 0xff, 0xff) };
+
         static void Planning(VisualElement ec, Partie S)
         {
+            // jury 5 : 21 mini-barres M/J/X sans unité : une seule barre empilée par jour, et la légende une fois (Legende)
+            string[] noms = { T("u.grp.m"), T("u.grp.j"), T("u.grp.x") };
+            double max = Carriere.ACT.Values.Max(a => a.M + a.J + a.X); if (max <= 0) max = 1;
             var jours = El(ec, "tr-jours");
             for (int i = 0; i < S.Plan.Count; i++)
             {
                 int ii = i; var a = S.Plan[i]; var act = Carriere.ACT[a]; var col = ACTC[a];
-                var c = El(jours, "carte", "tr-jour");
+                var c = El(jours, "carte", "tr-jour", "eb-jour");
                 c.style.borderTopColor = col;
-                L(c, T("u.jour." + i).ToUpperInvariant(), "b-surtitre").style.color = col;
-                var h = El(c, "ligne"); h.style.marginTop = 6;
-                B(h, "‹", () => Changer(S, ii, -1), "tr-fl");
-                var n = L(h, T("u.act." + a), "tr-act"); n.style.flexGrow = 1;
-                B(h, "›", () => Changer(S, ii, 1), "tr-fl");
-                L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "tiny");
-                // apports de l'activité : mécanique, jeu, mental, fatigue
-                var g = El(c, "tr-apports");
-                Apport(g, "M", act.M, col); Apport(g, "J", act.J, col); Apport(g, "X", act.X, col);
-                var f = L(c, (act.F > 0 ? "+" : "") + act.F + " " + T("msg.cat.fatigue").ToLowerInvariant(), "tiny");
-                f.style.color = act.F > 0 ? (Color)new Color32(0xff, 0xad, 0x5c, 0xff) : Regie.Bon; f.style.marginTop = 4;
+                // jury 10 : la fatigue du jour monte sur la ligne du jour (carte plus basse, le staff remonte au-dessus du pli)
+                var hj = El(c, "ligne", "eb-jour-h");
+                L(hj, T("u.jour." + i).ToUpperInvariant(), "t-surtitre").style.color = col;
+                Sp(hj);
+                var f = L(hj, (act.F > 0 ? "▲ +" : act.F < 0 ? "▼ −" : "= ") + Math.Abs(act.F), "t-legende", "t-num", "eb-jour-f");
+                f.style.color = act.F > 0 ? Regie.Moyen : Regie.Bon;
+                f.tooltip = (act.F > 0 ? "+" : act.F < 0 ? "−" : "") + Math.Abs(act.F) + " " + T("msg.cat.fatigue").ToLowerInvariant();
+                var h = El(c, "ligne"); h.style.marginTop = 4;
+                B(h, "‹", () => Changer(S, ii, -1), "tr-fl").tooltip = T("u.eb.trn.prec");
+                // jury 6 : « VOD rev… » : un nom court quand le nom complet ne tient pas (le nom complet en infobulle)
+                var n = L(h, Langue.Existe("u.eb.trn.court." + a) ? T("u.eb.trn.court." + a) : T("u.act." + a), "tr-act"); n.style.flexGrow = 1; Composants.Ellipse(n);
+                n.tooltip = Langue.Existe("u.eb.trn.court." + a) ? null : T("u.act." + a);
+                B(h, "›", () => Changer(S, ii, 1), "tr-fl").tooltip = T("u.eb.trn.suiv");
+                // jury 10 : « Méca » puis « Méca ++ » (redit) : ce que la journée apporte, en mots
+                L(c, Langue.Existe("u.eb.trn.gain." + a) ? T("u.eb.trn.gain." + a) : T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "t-legende", "eb-jour-g");
+                var em = Eb.Empilee(c, new[] { (act.M, APC[0], noms[0]), (act.J, APC[1], noms[1]), (act.X, APC[2], noms[2]) }, max); em.style.marginTop = 10;
+                // jury 7 : Stream et Repos n'apportent aucun attribut : pas de barre grise vide (la place reste, les cartes restent alignées)
+                // jury 11 : le bas des cartes SAM et DIM restait vide : la piste grise reste, marquée « aucun apport » (infobulle)
+                if (act.M + act.J + act.X <= 0) em.AddToClassList("eb-empile-vide");
             }
         }
 
-        static void Apport(VisualElement g, string l, double v, Color col)
+        /// <summary>Légende des apports (mécanique, jeu, mental), une fois pour les 7 cartes du planning.</summary>
+        static void Legende(VisualElement parent)
         {
-            var e = El(g, "tr-ap");
-            L(e, l, "tiny");
-            var b = new Barre(v * 100, col); e.Add(b);
+            var leg = El(parent, "ligne", "eb-trn-leg");
+            L(leg, T("u.eb.trn.apports"), "t-surtitre");
+            string[] noms = { T("u.grp.m"), T("u.grp.j"), T("u.grp.x") };
+            for (int i = 0; i < 3; i++) { var pc = El(leg, "eb-leg-c"); pc.style.backgroundColor = APC[i]; L(leg, noms[i], "t-legende").style.marginRight = 16; }
         }
 
         static void Changer(Partie S, int i, int d)
@@ -110,14 +134,15 @@ namespace Kickdrive.Ecrans
             {
                 var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
             }
-            foreach (var id in u.Roster)
+            foreach (var id in Eb.Ordre(C, u)) // jury 10 : même ordre que le Garage et la Tactique
             {
                 var p = C.Pl(id);
-                var l = El(c, "tr-ligne");
+                // jury 6 : lignes de 80 px ramenées à 48 : nom et âge sur une ligne, fraîcheur en chiffre à côté de sa barre
+                var l = El(c, "tr-ligne", "eb-trn-l");
                 var n = El(l, "ligne"); n.style.width = 220;
-                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 34, p.Id));
-                var nn = El(n, "col"); nn.style.marginLeft = 10;
-                L(nn, p.Nom, "gras"); L(nn, T("gar.ans", ("n", p.Age)), "tiny");
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id));
+                var nn = El(n, "ligne", "eb-trn-nom"); nn.style.marginLeft = 10;
+                Composants.Ellipse(L(nn, p.Nom, "gras")); L(nn, T("gar.ans", ("n", p.Age)), "t-legende", "eb-trn-age");
                 n.RegisterCallback<ClickEvent>(_ => { Garage.Sel = id; Regie.Ouvrir("squad"); });
 
                 var choix = new List<string> { T("trn.aucun") }; var cles = new List<string> { "" };
@@ -133,17 +158,36 @@ namespace Kickdrive.Ecrans
                 });
                 l.Add(dd);
 
-                var fr = El(l, "col"); fr.style.width = 170; fr.style.paddingRight = 16;
-                fr.Add(new Barre(100 - p.Fat));
+                var fr = El(l, "ligne", "eb-trn-fr"); fr.style.width = 170; fr.style.paddingRight = 16;
+                var fb = new Barre(100 - p.Fat); fb.style.flexGrow = 1; fr.Add(fb);
+                L(fr, Composants.Tab(Math.Round(100 - p.Fat).ToString()), "t-num", "eb-trn-fv");
                 double fp = FatPrevue(C, p);
-                var pv = L(fr, "→ " + Math.Round(100 - fp) + " %" + (fp >= 88 ? " · burn-out" : ""), "tiny");
-                pv.style.color = fp >= 88 ? Regie.Mauvais : fp >= 75 ? Regie.Moyen : (Color)new Color32(0x8e, 0x9b, 0xb1, 0xff);
-                pv.tooltip = T("trn.prevue");
-                var mo = L(l, Math.Round(p.Mor).ToString(), "gx-v", "petit-v"); mo.style.width = 70;
-                var no = El(l, "ligne"); no.style.width = 70; Note(no, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                var pv = L(fr, "→" + Math.Round(100 - fp), "t-legende", "t-num", "eb-trn-fp");
+                pv.style.color = fp >= 88 ? Regie.Mauvais : fp >= 75 ? Regie.Moyen : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
+                pv.tooltip = T("trn.prevue") + (fp >= 88 ? " · burn-out" : "");
+                // jury 11 : « 88 → 88 » malgré +17 de charge : la ligne dit le calcul (40 % de la charge, moins la récupération)
+                fr.tooltip = T("u.eb.trn.fr.d2", ("a", Math.Round(100 - p.Fat)), ("b", Math.Round(100 - fp)), ("p", Signe(ChargePonderee(C, p))), ("r", RECUP));
+                var mo = El(l, "ligne", "eb-trn-mo"); mo.style.width = 70;
+                L(mo, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", "eb-trn-fv");
+                var hm = new Humeur(p.Mor, 16); hm.style.marginLeft = 6; mo.Add(hm); mo.tooltip = T(Personnalites.HumeurCle(p.Mor));
+                var no = El(l, "ligne"); no.style.width = 70; Composants.PastilleNote(no, MoteurMatch.Ovr(p, u.RoleDe(id))).tooltip = T("u.eb.note.regle");
                 var tr = El(l, "ligne"); tr.style.width = 150; Cellule(tr, C, u, p);
                 Amelioration(El(l, "ligne"), C, u, p);
             }
+            // pied du tableau : le prochain palier (l'ancienne carte Budget répétait l'en-tête) et la règle de couleur des niveaux
+            double up = u.Roster.Select(C.Pl).Where(x => x != null && !C.UpgAttente(x)).Select(x => C.UpgCost(x)).Where(x => x > 0).DefaultIfEmpty(0).Min();
+            // jury 11 : la fraîcheur projetée ne bougeait pas « malgré +17 de fatigue » : la règle du passage de semaine est écrite
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            if (ro.Count > 0)
+            {
+                double load = S.Plan.Sum(d => Carriere.ACT[d].F), pond = ro.Average(x => ChargePonderee(C, x));
+                var pj = L(c, T("u.eb.trn.proj", ("c", Signe(load)), ("p", Signe(pond)), ("r", RECUP), ("n", Signe(pond - RECUP))), "t-legende", "eb-trn-proj");
+                pj.style.whiteSpace = WhiteSpace.Normal;
+            }
+            var pied = El(c, "ligne", "eb-trn-pied");
+            L(pied, up > 0 ? T("u.eb.trn.budget.n", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("trn.max"), "t-legende").tooltip = T("trn.budgetclub.d");
+            Sp(pied);
+            L(pied, T("u.eb.note.regle"), "t-legende", "eb-note-regle");
         }
 
         /* ---------- entraînement individuel (trnCell, trnModal, trnGo de js/ecrans/equipe.js ; règles dans le cœur, TrnStart et TrnFin) ---------- */
@@ -162,8 +206,8 @@ namespace Kickdrive.Ecrans
                 var t = L(l, T("u.st3." + e.Value.k) + " · " + Reste(C, e.Value), "tag");
                 t.tooltip = T("trn.findans", ("t", Reste(C, e.Value))); return;
             }
-            var b = B(l, T("trn.entrainer"), () => Choisir(C, u, p), "btn", "g", "s", "trn-b");
-            if (p.Fat > Carriere.TRN_MAX) { b.SetEnabled(false); b.tooltip = T("trn.tropfatigue"); }
+            var b = Eb.Fixe(B(l, T("trn.entrainer"), () => Choisir(C, u, p), "btn", "g", "s", "trn-b"));
+            if (p.Fat > Carriere.TRN_MAX) Eb.Off(b, T("trn.tropfatigue"));
         }
 
         /// <summary>trnModal : choix de la stat à travailler.</summary>
@@ -215,9 +259,8 @@ namespace Kickdrive.Ecrans
         static void Amelioration(VisualElement e, Carriere C, Equipe u, Joueur p)
         {
             var S = C.S; int n = p.Upg ?? 0; double c = C.UpgCost(p);
-            var pips = El(e, "pips");
-            for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < n) pi.AddToClassList("on"); }
-            pips.tooltip = T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length));
+            // jury 5 : 5 tirets gris illisibles : une barre de progression vers le dernier palier, avec « 2/5 »
+            Eb.Progression(e, n, Carriere.UPG_COST.Length, T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length))).style.width = 110;
             if (c == 0) { L(e, T("trn.max"), "tag").style.marginLeft = 8; return; }
             if (C.UpgAttente(p)) { var t = L(e, T("sai.saison", ("n", S.Season + 1)), "tag"); t.style.marginLeft = 8; t.tooltip = T("trn.unpalier"); return; }
             bool ok = (S.Budget ?? 0) >= c;
@@ -227,18 +270,29 @@ namespace Kickdrive.Ecrans
                 if (!C.AcheterAmelioration(p, u.RoleDe(p.Id))) { Jeu.I.Toast(T("u.gar.upg.budget", ("c", Carriere.Keur(c)))); return; }
                 Recharger();
                 Jeu.I.Toast(T("u.gar.upg.ok", ("j", p.Nom), ("a", o), ("b", MoteurMatch.Ovr(p, u.RoleDe(p.Id))), ("n", p.Upg ?? 0), ("m", Carriere.UPG_COST.Length)));
-            }, "btn", "s", ok ? "x" : "g");
-            b.style.marginLeft = 8; b.SetEnabled(ok);
-            b.tooltip = ok ? T("trn.note", ("n", Carriere.UPG_NOTE)) : T("trn.budget");
+            }, "btn", "s", "g");
+            b.style.marginLeft = 8; Eb.Fixe(b);
+            if (ok) b.tooltip = T("trn.note", ("n", Carriere.UPG_NOTE)) + " · " + Carriere.Eur(c);
+            else Eb.Off(b, T("u.eb.manque", ("c", Carriere.Keur(c - (S.Budget ?? 0)))));
         }
 
         /// <summary>fatPrevue : fatigue après la semaine, même calcul que weekly().</summary>
-        static double FatPrevue(Carriere C, Joueur p)
+        static double FatPrevue(Carriere C, Joueur p) => Outils.Clamp(p.Fat + ChargePonderee(C, p) - RECUP, 0, 100);
+
+        /// <summary>
+        /// Même calcul que le passage de semaine du Cœur (Carriere.Weekly) : la charge du planning, modulée par l'endurance et le
+        /// psychologue (+6 une semaine de tournoi), compte à 40 % ; la semaine reprend ensuite <see cref="RECUP"/> points de fatigue.
+        /// </summary>
+        static double ChargePonderee(Carriere C, Joueur p)
         {
             var S = C.S; double f = 0; foreach (var d in S.Plan) f += Carriere.ACT[d].F;
             f = f * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - C.SkillOf("psy") / 20.0 * .3) + (Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Ev != null ? 6 : 0);
-            return Outils.Clamp(p.Fat + f * .4 - 6, 0, 100);
+            return f * .4;
         }
+        const double RECUP = 6;
+
+        /// <summary>« +1 », « −2 », « ±0 » (fatigue nette de la semaine).</summary>
+        static string Signe(double v) { var r = Math.Round(v); return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.Abs(r); }
 
         /* ---------- charge, budget, staff ---------- */
         static void Charge(VisualElement col, Carriere C, Equipe u)
@@ -247,30 +301,67 @@ namespace Kickdrive.Ecrans
             double load = S.Plan.Sum(d => Carriere.ACT[d].F);
             var c = El(col, "carte");
             Regie.Titre(c, T("trn.charge"));
-            var v = L(c, T(load > 30 ? "trn.ch.haute" : load > 12 ? "trn.ch.moy" : "trn.ch.legere"), "b-kp-v");
-            v.style.color = load > 30 ? Regie.Mauvais : load > 12 ? Regie.Moyen : Regie.Bon;
-            var jauge = new Barre(Outils.Clamp((load + 20) / 70 * 100, 0, 100), v.style.color.value); jauge.AddToClassList("epaisse"); jauge.style.marginTop = 6; c.Add(jauge);
+            var hv = El(c, "ligne"); hv.style.alignItems = Align.FlexEnd;
+            var v = L(hv, T(load > 30 ? "trn.ch.haute" : load > 12 ? "trn.ch.moy" : "trn.ch.legere"), "t-ecran");
+            var colr = load > 30 ? Regie.Mauvais : load > 12 ? Regie.Moyen : Regie.Bon;
+            v.style.color = colr;
+            // jury 11 : « +17 fatigue » se lisait comme 17 points de fraîcheur perdus : c'est la charge, la fatigue nette est à côté
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            var ch = L(hv, Composants.Tab((load >= 0 ? "+" : "−") + Math.Abs(load)) + " " + T("u.eb.trn.decharge") + (ro.Count > 0 ? " · " + T("u.eb.trn.nette", ("n", Signe(ro.Average(x => ChargePonderee(C, x)) - RECUP))) : ""), "t-legende", "t-num");
+            ch.style.marginLeft = 12; ch.style.flexShrink = 1; ch.style.whiteSpace = WhiteSpace.Normal;
+            // jury 5 : la charge redevient une jauge, avec le repère du seuil où elle devient « haute »
+            Eb.Jauge(c, load + 20, 70, colr, 30 + 20, T("u.eb.trn.seuil"));
+            var gr = El(c, "ligne", "eb-jauge-g"); L(gr, T("trn.ch.legere"), "t-legende"); Sp(gr); L(gr, T("trn.ch.haute"), "t-legende");
             var al = u.Roster.Select(C.Pl).Where(p => FatPrevue(C, p) >= 88).ToList();
-            if (al.Count > 0) L(c, T(al.Count > 1 ? "trn.burnout.n" : "trn.burnout.1", ("j", string.Join(", ", al.Select(p => p.Nom)))), "petit", "bad").style.marginTop = 8;
-            L(c, T("trn.legende"), "tiny", "mute").style.marginTop = 8;
+            if (al.Count > 0) { var a = L(c, "! " + T(al.Count > 1 ? "trn.burnout.n" : "trn.burnout.1", ("j", string.Join(", ", al.Select(p => p.Nom)))), "t-legende", "bad"); a.style.marginTop = 8; a.style.whiteSpace = WhiteSpace.Normal; }
+            // jury 8 : 200 px de vide sous le texte : la fatigue ajoutée (▲) ou reprise (▼) jour par jour, autour d'un axe zéro
+            Composants.Section(c, T("u.eb.trn.parjour")).style.marginTop = 16;
+            double fmax = Math.Max(1, S.Plan.Max(a => Math.Abs(Carriere.ACT[a].F)));
+            var gj = El(c, "ligne", "eb-trn-gj");
+            for (int i = 0; i < S.Plan.Count; i++)
+            {
+                double f = Carriere.ACT[S.Plan[i]].F;
+                var k = El(gj, "col", "eb-trn-gj-c");
+                L(k, f == 0 ? "=" : (f > 0 ? "+" : "−") + Math.Abs(f), "t-legende", "t-num", "eb-trn-gj-v").style.color = f > 0 ? Regie.Moyen : f < 0 ? Regie.Bon : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
+                var haut = El(k, "eb-trn-gj-h"); var bas = El(k, "eb-trn-gj-b");
+                var barre = El(f >= 0 ? haut : bas, "eb-trn-gj-i");
+                barre.style.height = Length.Percent((float)(Math.Abs(f) / fmax * 100)); barre.style.backgroundColor = f > 0 ? Regie.Moyen : Regie.Bon;
+                var jn = T("u.jour." + i);
+                L(k, jn.Length > 3 ? jn.Substring(0, 3).ToUpperInvariant() : jn.ToUpperInvariant(), "t-legende", "eb-trn-gj-j");
+                k.tooltip = (Langue.Existe("u.eb.trn.court." + S.Plan[i]) ? T("u.eb.trn.court." + S.Plan[i]) : T("u.act." + S.Plan[i])) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();
+            }
+            // jury 9 : « Vidéo » comme la carte du jour (plus « VOD review »)
+            var lg = L(c, T("u.eb.trn.legende"), "t-legende"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
 
-            var b = El(col, "carte"); b.style.marginTop = 16;
-            Regie.Titre(b, T("trn.budgetclub"));
-            var bv = L(b, Carriere.Keur(S.Budget ?? 0), "b-kp-v"); bv.AddToClassList((S.Budget ?? 0) >= 0 ? "good" : "bad");
-            L(b, T("trn.budgetclub.d"), "tiny", "mute").style.marginTop = 6;
         }
 
+        /// <summary>Impact du staff, en une rangée de 4 sous le tableau (jury 7).</summary>
         static void Staff(VisualElement col, Carriere C)
         {
-            var c = El(col, "carte"); c.style.marginTop = 16;
-            Regie.Titre(c, T("trn.staff"));
+            var c = El(col, "carte", "eb-trn-staff"); c.style.marginTop = 16;
+            var t = Regie.Titre(c, T("trn.staff"));
+            B(t, T("onglet.staff") + " →", () => Regie.Ouvrir("staff"), "lien", "ds-section-a");
+            var r4 = El(c, "ligne", "eb-trn-st");
             foreach (var r in new[] { "coach", "assistant", "analyst", "psy" })
             {
-                var l = El(c, "kv");
-                var n = El(l, "col"); n.style.width = 190;
-                L(n, Regie.Staff(r), "petit"); L(n, T("stf.imp." + r), "tiny");
-                l.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
-                L(l, C.SkillOf(r).ToString(), "kv-n");
+                var e = El(r4, "col", "eb-trn-st-e");
+                var h = El(e, "ligne"); h.style.alignItems = Align.Center;
+                Composants.Ellipse(L(h, Regie.Staff(r), "t-legende", "t-fort")).style.flexShrink = 1;
+                Sp(h);
+                // jury 8 : un poste vacant n'est plus noté « 4/20 » (valeur par défaut des calculs) : « vacant » en gris, barre vide,
+                // et un lien Embaucher qui ouvre le marché du staff sur ce poste
+                if (C.StaffOf(r) == null)
+                {
+                    var vl = L(h, T("u.eb.trn.vacant"), "t-legende", "eb-trn-st-vac"); vl.tooltip = T("u.eb.trn.vacant.d");
+                    e.Add(new Barre(0, Dessin.Bleu));
+                    var rr = r;
+                    var lb = B(e, T("stf.embaucher") + " →", () => { Encadrement.Vue = "marche"; Encadrement.Filtre = rr; Encadrement.Sel = null; Regie.Ouvrir("staff"); }, "lien", "eb-trn-st-emb");
+                    lb.tooltip = Eb.ImpStaff(r);
+                    continue;
+                }
+                L(h, Composants.Tab(C.SkillOf(r) + "/20"), "t-num", "eb-trn-st-v");
+                e.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
+                Composants.Ellipse(L(e, Eb.ImpStaff(r), "t-legende"));
             }
         }
     }

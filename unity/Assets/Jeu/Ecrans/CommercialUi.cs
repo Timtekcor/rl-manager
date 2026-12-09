@@ -29,7 +29,7 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); racine.Add(ec);
             int no = C.OffresSponsors().Count;
             LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
-                new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " (" + no + ")" : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
+                new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " · " + T("u.ec.com.noffres", ("n", no)) : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
                 Vue, v => { Vue = v; Rafraichir(); });
             if (Vue == "contenu") Contenu(ec, C, u);
             else if (Vue == "fans") Fans(ec, C, u);
@@ -45,12 +45,43 @@ namespace Kickdrive.Ecrans
         void Sponsors(VisualElement ec, Carriere C)
         {
             var actifs = C.SponsorsActifs(); var offres = C.OffresSponsors(); var e = C.Club();
-            var kp = LotC.Kpis(ec);
-            LotC.Kpi(kp, Carriere.Keur(C.SponsorsParSemaine()), T("u.com.k.parsem"));
-            // jury 3 : un seul compteur d'emplacements, le même que la carte « Emplacements » (maillot et partenaires)
-            LotC.Kpi(kp, Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX) + "/" + (1 + Carriere.PARTENAIRES_MAX), T("u.com.k.empl"));
-            LotC.Kpi(kp, Math.Round(C.Attrait() * 100) + " %", T("u.com.k.attrait"), T("u.com.k.attrait.d"));
-            LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
+            // passe interface 6 (jury 5, D4) : chaque KPI a son contexte (par mois, places libres, tendance des fans, palier d'humeur)
+            var kp = El(ec, "ligne", "ec-com-kpis");
+            double ps = C.SponsorsParSemaine();
+            Composants.Kpi(kp, Carriere.Keur(ps), T("u.com.k.parsem"), note: T("u.ec.com.mois", ("v", Carriere.Keur(Math.Round(ps * 4.33))), ("n", actifs.Count)));
+            // passe 8 (jury 7, n° 54) : le contrat de base de la ligue n'occupe AUCUN emplacement (il est versé en attendant une marque)
+            int pris = Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
+            Composants.Kpi(kp, pris.ToString(), T("u.com.k.empl"), unite: "/ " + places,
+                note: pris < places ? T(offres.Count > 0 ? "u.ec.com.libres.o" : "u.ec.com.libres", ("n", places - pris)) : T("u.ec.com.complet"));
+            var hf = C.Club().Hist ?? new List<double>();
+            // passe 9 (jury 8, n° 45) : « Attrait 97 % » se lisait comme une note sur 100, invraisemblable pour un club de réputation
+            // 20. C.Attrait() est un COEFFICIENT sur les offres des marques (0,7 à 1,4 ; 1 = un club de votre rang) : on affiche
+            // l'écart signé (−3 %), sa couleur, et l'échelle en infobulle
+            // passe 12 (jury 11, n° 23) : « −3 % » sans couleur ni sens : la valeur prend la couleur de son signe et la note dit ce
+            // qu'elle mesure (les offres des marques face à un club de votre rang)
+            int pa = (int)Math.Round((C.Attrait() - 1) * 100);
+            var ka = Composants.Kpi(kp, AttraitTexte(C.Attrait()), T("u.com.k.attrait"),
+                note: pa < 0 ? T("u.ec.com.attrait.moins", ("p", -pa)) : pa > 0 ? T("u.ec.com.attrait.plus", ("p", pa)) : T("u.ec.com.attrait.egal"));
+            ka.tooltip = T("u.ec.com.attrait.d");
+            if (pa != 0) ka.Q(className: "ds-kpi-v")?.AddToClassList(pa < 0 ? "bad" : "good");
+            // passe 11 (jury 10, n° 42) : la tendance des fans (ce qui fait bouger l'attrait) en courbe lisible de 64 × 20 avec sa valeur
+            // (« +1,2 % de fans en 8 semaines »), au lieu d'une ligne presque plate de 40 × 8 sans repère
+            if (hf.Count >= 2 && ka.Q(className: "ds-kpi-ctx") is VisualElement ctxa)
+            {
+                var sr = hf.Skip(Math.Max(0, hf.Count - 8)).ToList();
+                double v0 = Math.Max(1, sr[0]), pc = (sr[sr.Count - 1] - v0) / v0 * 100;
+                var tl = El("ligne", "ec-com-tend");
+                var sp = new Sparkline(sr, 120, 32, true); tl.Add(sp);
+                L(tl, T("u.ec.com.tend", ("v", (pc >= 0 ? "+" : "−") + Math.Abs(pc).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")) + " %"), ("n", sr.Count)), "t-legende", "ec-com-tend-t");
+                ctxa.Add(tl);
+            }
+            double hu = C.HumeurFans();
+            // passe 8 (jury 7, n° 55) : l'humeur en badge (Enthousiastes / Partagés / Mécontents) puis sa conséquence, sans « = » en tête
+            var kh = Composants.Kpi(kp, Math.Round(hu).ToString(), T("u.com.k.humeur"), unite: "/ 100",
+                note: T(hu >= 60 ? "u.ec.com.hum.bon" : hu >= 40 ? "u.ec.com.hum.moy" : "u.ec.com.hum.bas"));
+            var ctxh = kh.Q(className: "ds-kpi-ctx");
+            if (ctxh != null) { var bh = L(T(hu >= 60 ? "u.ec.com.hum.bon.b" : hu >= 40 ? "u.ec.com.hum.moy.b" : "u.ec.com.hum.bas.b"), "tag", hu >= 60 ? "etat-good" : hu >= 40 ? "etat-neutre" : "etat-bad", "ec-com-hum"); ctxh.Insert(0, bh); }
+            kh.AddToClassList("dernier");
 
             var rx = El(ec, "ligne-haut", "lc-duo");
             var gc = El(rx, "col", "lc-g");
@@ -64,13 +95,23 @@ namespace Kickdrive.Ecrans
             var d = El(rx, "col", "lc-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
             if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
-            foreach (var o in offres) Offre(oc, C, o, Rafraichir);
+            // passe 9 (jury 8, n° 47) : « 3 propositions » annoncées, deux visibles et la deuxième coupée : la liste défile dans sa
+            // carte (fondu bas et barre fine automatiques, FonduDefilement), sa hauteur tient dans l'écran
+            VisualElement lo = oc;
+            if (offres.Count > 2)
+            {
+                var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                sv.AddToClassList("ec-com-offres"); oc.Add(sv); lo = sv;
+            }
+            // passe 12 (jury 11, n° 25) : la deuxième proposition était coupée dans le fondu : la première est dépliée, les autres
+            // repliées (logo, nom, montant, Signer) et se déplient d'un clic sur « Détails »
+            for (int i = 0; i < offres.Count; i++) Offre(lo, C, offres[i], Rafraichir, i > 0);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             var ag = LotC.Carte(d, T("u.com.agence"));
             L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
             var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
             b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
-            if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny", "lc-wrap").style.marginTop = 6; }
+            if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
         }
 
         /// <summary>
@@ -79,16 +120,34 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Emplacements(VisualElement col, Carriere C, List<ContratSponsor> actifs, int offres)
         {
-            var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
+            var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
             var g = El(c, "ligne", "com-empl");
-            var maillot = actifs.Where(x => x.Place == "maillot").OrderBy(x => x.Ligue ? 1 : 0).FirstOrDefault(); // le contrat de la ligue tient la place tant qu'aucune marque ne la prend
-            Case(g, C, maillot, T("p20.place.maillot"), offres, true);
+            // passe 8 (jury 7, n° 54) : l'emplacement maillot n'est pris que par une MARQUE ; le contrat de la ligue (versé en attendant)
+            // est écrit dans la case libre, plus jamais comme s'il occupait la place
+            var maillot = actifs.FirstOrDefault(x => x.Place == "maillot" && !x.Ligue);
+            var ligue = actifs.FirstOrDefault(x => x.Ligue);
+            // passe 7 (jury 6) : quatre cases de même taille, une par emplacement (maillot, puis chaque place de partenaire, prise ou libre)
+            var cm = Case(g, C, maillot, T("p20.place.maillot"), offres, false);
+            if (maillot == null && ligue != null) L(cm, T("u.ec.com.ligue.attente", ("c", Carriere.Keur(C.FixeDe(ligue)))), "tiny", "lc-wrap", "ec-com-ligue");
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
-            for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
+            foreach (var pt in parts.Take(Carriere.PARTENAIRES_MAX)) Case(g, C, pt, T("p20.place.partenaire"), offres, false);
+            // passe 11 (jury 10, n° 40) : plus trois cases « Partenaire · Libre » identiques de 160 px : les places de partenaire
+            // libres tiennent dans UNE case compacte qui les compte (pastilles), à côté de la case détaillée du maillot
+            int libres = Carriere.PARTENAIRES_MAX - Math.Min(parts.Count, Carriere.PARTENAIRES_MAX);
+            if (libres > 0)
+            {
+                var cl = El(g, "col", "com-case", "libre", "ec-com-libres-c");
+                L(cl, T("p20.place.partenaire").ToUpperInvariant(), "tiny", "com-case-p");
+                var pl = El(cl, "ligne", "ec-com-slots");
+                for (int i = 0; i < libres; i++) El(pl, "ec-com-slot");
+                L(cl, T("u.ec.com.plibres", ("n", libres)), "gras", "com-case-n");
+            }
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
+            if (g.Query(className: "libre").ToList().Count > 0)
+                L(c, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "t-legende", "ec-com-aide");
         }
 
-        static void Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
+        static VisualElement Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
         {
             var e = El(g, "col", "com-case"); if (grand) e.AddToClassList("grand");
             L(e, place.ToUpperInvariant(), "tiny", "com-case-p");
@@ -105,8 +164,16 @@ namespace Kickdrive.Ecrans
                 e.AddToClassList("libre");
                 L(e, "+", "com-case-plus");
                 L(e, T("u.com.libre"), "gras", "com-case-n");
-                L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
+                // passe 10 (jury 9, n° 46) : la marche à suivre n'est plus répétée dans chaque case (une ligne sous la rangée)
             }
+            return e;
+        }
+
+        /// <summary>Passe 9 : l'attrait (coefficient des offres, 1 = club de votre rang) en écart signé : « −3 % », « +12 % », « ±0 % ».</summary>
+        static string AttraitTexte(double a)
+        {
+            int p = (int)Math.Round((a - 1) * 100);
+            return (p > 0 ? "+" : p < 0 ? "−" : "±") + Math.Abs(p) + " %";
         }
 
         /// <summary>Attrait pour les marques : la courbe de la base de fans (une valeur par semaine) et ce qui le fait monter.</summary>
@@ -116,7 +183,7 @@ namespace Kickdrive.Ecrans
             var c = LotC.Carte(col, T("u.com.attrait"));
             var l = El(c, "ligne", "com-attrait");
             var v = El(l, "col"); v.style.minWidth = 160;
-            L(v, Math.Round(C.Attrait() * 100) + " %", "chiffre");
+            L(v, AttraitTexte(C.Attrait()), "chiffre", C.Attrait() >= 1.005 ? "good" : C.Attrait() <= .995 ? "bad" : "chiffre").tooltip = T("u.ec.com.attrait.d");
             L(v, T("u.com.k.attrait"), "tiny");
             L(v, T("u.com.fans", ("n", Carriere.Milliers((long)Math.Round(e.Taille)))), "petit").style.marginTop = 8;
             var h = e.Hist ?? new List<double>();
@@ -133,10 +200,13 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(c.Ligue ? T("p20.ligue") : c.Marque, c.Ligue ? "ligue" : c.Cat, 44));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, c.Ligue ? T("p20.ligue") : c.Marque, "titre-2");
-            L(tx, T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny", "lc-wrap");
+            // passe 8 : le contrat de la ligue est un revenu de base, pas un « Sponsor maillot »
+            L(tx, c.Ligue ? T("u.ec.com.base") : T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny", "lc-wrap");
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(C.FixeDe(c)), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
-            if (c.Ligue) { L(l, T("u.com.ligue.d"), "tiny", "mute").style.marginTop = 6; return; }
+            // passe 12 (jury 11, n° 24) : carte « Vos sponsors » compacte : l'explication du contrat de la ligue (redite de la case
+            // maillot « la ligue verse… en attendant ») passe en infobulle
+            if (c.Ligue) { l.tooltip = T("u.com.ligue.d"); l.AddToClassList("ec-com-ligue-l"); return; }
             var k = El(l, "ligne", "lc-sp-l");
             L(k, T("u.com.fin", ("s", c.Fin)), "petit").style.marginRight = 14;
             if (c.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(c.Top4))), "petit").style.marginRight = 14;
@@ -150,38 +220,47 @@ namespace Kickdrive.Ecrans
             int reste = c.DerActiv + Carriere.ACTIVATION_ECART - C.SemAbs;
             var a = B(act, T("u.com.activer"), () => LotC.Res(C.ActiverSponsor(id), Rafraichir), "btn", "s");
             a.tooltip = T("u.com.activer.d");
-            if (reste > 0) { a.SetEnabled(false); a.tooltip = T("p20.sp.activ.attente", ("n", reste)); }
+            if (reste > 0) Composants.Desactiver(a, T("p20.sp.activ.attente", ("n", reste)));
             a.style.marginRight = 8;
             LotC.Confirmer(act, T("u.com.rompre", ("f", Carriere.Keur(c.Fixe * 6))), () => LotC.Res(C.RompreSponsor(id), Rafraichir));
         }
 
         /// <summary>Une offre de sponsor et ses boutons (aussi dans Messages).</summary>
-        public static void Offre(VisualElement parent, Carriere C, ContratSponsor o, Action apres)
+        public static void Offre(VisualElement parent, Carriere C, ContratSponsor o, Action apres, bool replie = false)
         {
             var l = El(parent, "col", "lc-sponsor", "lc-offre-sp");
+            if (replie) l.AddToClassList("ec-com-replie");
             var h = El(l, "ligne");
             h.Add(new LogoMarque(o.Marque, o.Cat, 40));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             // jury 3 : « Exclusif » à côté du nom de la marque (toujours au même endroit), plus dans la ligne des montants où il passait à la ligne
             var nm = El(tx, "ligne"); L(nm, o.Marque, "gras");
             if (o.Excl) L(nm, T("u.com.exclusif"), "tag").style.marginLeft = 8;
-            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny", "lc-wrap");
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
-            var k = El(l, "ligne", "lc-sp-l");
+            // passe 10 (jury 9, n° 44) : « Sponsor maillot… », « Partenaire · op… » : l'emplacement et le secteur sur leur propre
+            // ligne, pleine largeur de la carte, en entier (retour à la ligne permis)
+            // passe 11 (jury 10, n° 43) : carte plus compacte (la deuxième proposition n'est plus coupée sous le pli) : emplacement et
+            // secteur sous le nom (une ligne de moins)
+            var cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
+            L(tx, cat, "tiny", "ec-com-cat");
+            var k = El(l, "ligne", "lc-sp-l", "ec-com-det");
             L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;
             if (o.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(o.Top4))), "petit").style.marginRight = 12;
             if (o.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(o.Titre))), "petit").style.marginRight = 12;
             int reste = o.Expire - C.SemAbs;
-            var pa = El(l, "ligne", "lc-sp-l");
-            L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Pips(pa, o.Patience, o.PatMax, Regie.Moyen);
+            var pa = El(l, "ligne", "lc-sp-l", "ec-com-det");
+            L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Jauge(pa, o.Patience, o.PatMax);
             Sp(pa);
             if (reste >= 0) L(pa, T("u.mg.expire", ("n", LotC.Semaines(Math.Max(1, reste)))), "tiny");
             var act = El(l, "ligne", "lc-actions");
             var id = o.Id;
             B(act, T("u.com.signer"), () => { var r = C.SignerSponsor(id); LotC.Res(r.Ok, r.Cle, r.Vals, apres); }, "go", "s").style.marginRight = 8;
-            B(act, T("u.com.negocier"), () => CommercialUi.Negocier(id, apres), "btn", "s").style.marginRight = 8;
-            B(act, T("u.com.refuser"), () => { C.RefuserSponsor(id); Jeu.I.Sauver(); apres?.Invoke(); }, "btn", "g", "s", "rouge");
+            var bn = B(act, T("u.com.negocier"), () => CommercialUi.Negocier(id, apres), "btn", "s", "ec-com-det"); bn.style.marginRight = 8;
+            B(act, T("u.com.refuser"), () => { C.RefuserSponsor(id); Jeu.I.Sauver(); apres?.Invoke(); }, "btn", "g", "s", "rouge", "ec-com-det");
+            if (replie)
+                B(act, T("u.ec.com.details") + "  ▾", () => l.RemoveFromClassList("ec-com-replie"), "btn", "g", "s", "ec-com-deplier");
+
         }
 
         /* ---------- contenu ---------- */

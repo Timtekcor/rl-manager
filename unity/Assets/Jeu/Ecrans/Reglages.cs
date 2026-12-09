@@ -36,19 +36,34 @@ namespace Kickdrive.Ecrans
             if (car) Regie.Entete(racine, j.C, j.C.U(), null);
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 16;
-            var pt = El(ph, "col"); pt.style.flexGrow = 1;
-            L(pt, T("acc.parametres"), "titre");
-            L(pt, T("u.opt.d"), "mute", "petit");
-            var seg = El(ph, "seg"); seg.style.width = car ? 520 : 360; seg.style.marginRight = 16;
+            var cles = new System.Collections.Generic.List<string>(); var noms = new System.Collections.Generic.List<string>();
             foreach (var (k, n) in new[] { ("sauvegarde", T("u.sv.titre")), ("affichage", T("opt.affichage")), ("credits", T("opt.credits")) })
             {
                 if (k == "sauvegarde" && !car) continue;
-                var kk = k;
-                var b = B(seg, n, () => { Onglet = kk; licence = null; j.Afficher(this, false); }, "seg-b");
-                if (Onglet == k) b.AddToClassList("on");
+                cles.Add(k); noms.Add(n);
             }
-            B(ph, T("acc.retour"), Fermer, "btn", "g");
+            int io = Math.Max(0, cles.IndexOf(Onglet));
+            // jury 9 (n° 72) : le même en-tête que les autres écrans : fil d'Ariane « PARAMÈTRES · ONGLET », la question, puis la
+            // sous-navigation (mêmes boutons que les sous-onglets des rubriques) et Retour, sur la ligne sous la barre
+            var sous = El("sous", "ea-opt-sous"); racine.Insert(racine.IndexOf(ec), sous);
+            var ar = El(sous, "ligne", "ariane");
+            L(ar, T("acc.parametres").ToUpperInvariant(), "ariane-r"); L(ar, " · " + noms[io].ToUpperInvariant(), "ariane-o");
+            L(sous, cles[io] == "credits" ? T("u.ea.opt.q.cred") : cles[io] == "sauvegarde" ? T("u.ea.opt.q.sv") : T("u.ea.opt.q.aff"), "question"); // jury 10 (n° 62) : une question par onglet
+            Sp(sous);
+            var so = El(sous, "ligne", "sous-o");
+            for (int i = 0; i < cles.Count; i++)
+            {
+                int ii = i;
+                var b = B(so, noms[i], () => { if (ii == io) return; Onglet = cles[ii]; licence = null; j.Afficher(this, false); }, "onglet", "sous-b");
+                if (i == io) b.AddToClassList("on");
+            }
+            B(so, T("acc.retour"), Fermer, "btn", "g", "s", "ea-opt-retour").style.marginLeft = 16;
+
+            // titre d'écran et sa phrase, comme les autres écrans
+            var ph = El(ec, "ligne", "ea-opt-tete");
+            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
+            L(pt, T("acc.parametres"), "titre");
+            L(pt, T("u.ea.opt.d"), "t-legende");
 
             if (Onglet == "credits") Credits(ec);
             else if (Onglet == "sauvegarde") Sauvegarde(ec);
@@ -66,41 +81,51 @@ namespace Kickdrive.Ecrans
         void Sauvegarde(VisualElement ec)
         {
             var j = Jeu.I;
-            var rx = El(ec, "ligne-haut");
-            var l = El(rx, "carte", "rx-g");
-            L(l, T("u.sv.que"), "tiny").style.marginBottom = 8;
+            EcransA.Icones();
+            var rx = El(ec, "ligne-haut", "ea-opt-cols", "ea-opt-sv");
+            // à gauche : les 4 actions en cartes (2 × 2), puis les fichiers de sauvegarde (la moitié basse vide de la capture aaa-5)
+            var l = El(rx, "col", "ea-opt-g");
+            Composants.Section(l, T("u.sv.que"));
+            var grille = El(l, "ea-grille2");
             foreach (var (k, t, d) in SV)
             {
                 var kk = k;
-                var b = B(l, "", () => { svSel = kk; arme = null; j.Afficher(this, false); }, "gx-l", "sv-l");
-                if (svSel == k) b.AddToClassList("on");
-                var c = El(b, "col"); c.style.marginLeft = 4;
-                L(c, T(t), "gras"); L(c, T(d), "tiny").style.whiteSpace = WhiteSpace.Normal;
+                string ic = k == "cur" ? "ea-disque" : k == "sec" ? "ea-secours" : k == "code" ? "ea-code" : "ea-nouveau";
+                EcransA.CarteAction(grille, ic, T(t), T(d), svSel == k, () => { svSel = kk; arme = null; j.Afficher(this, false); }, k == "new");
             }
-            var ap = El(rx, "carte", "rx-ap", "rx-d"); ap.style.width = 560;
+            Fichiers(l);
+
+            var ap = El(rx, "carte", "rx-ap", "ea-opt-d");
             var u = j.C.U(); var S = j.C.S;
             ap.Add(new FondBandeau(u.Col[0], u.Col[1]));
             var h = El(ap, "ligne", "rx-h");
             h.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 64));
-            var hn = El(h, "col"); hn.style.marginLeft = 14;
+            var hn = El(h, "col"); hn.style.marginLeft = 16; hn.style.flexShrink = 1;
             L(hn, svSel == "cur" ? T("u.sv.cur.sous", ("m", S.Man ?? "")) : T("u.sv." + svSel).ToUpperInvariant(), "b-surtitre");
-            L(hn, u.Name, "titre-2");
+            Composants.Ellipse(L(hn, u.Name, "titre-2"));
 
             if (svSel == "cur")
             {
-                Stats(ap, (S.Season.ToString(), T("sai.saisoncol")), ((S.Week + 1).ToString(), T("u.sv.semaine")), (Carriere.Keur(S.Budget ?? 0), T("fin.solde")));
-                L(ap, T("u.sv.auto"), "petit", "mute").style.marginTop = 12;
-                Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); }, true);
-                Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/')), false);
-                L(ap, PacksLocaux.Court(Jeu.Fichier, 3), "tiny", "sv-chemin").style.marginTop = 8;
+                Stats(ap, S, Jeu.Fichier);
+                // jury 8 (n° 61) : 270 px de vide sous la carte : le relevé des écritures (dernière, taille, prochaine, copie de secours)
+                var inf = El(ap, "col", "ea-sv-infos");
+                FileInfo fc = null, fs = null;
+                try { fc = new FileInfo(Jeu.Fichier); if (!fc.Exists) fc = null; fs = new FileInfo(Jeu.Fichier + ".secours"); if (!fs.Exists) fs = null; } catch { fc = fs = null; }
+                Info(inf, T("u.ea.sv.i.derniere"), fc != null ? EcransA.IlYA(fc.LastWriteTime) : T("u.ea.sv.i.pasencore"));
+                Info(inf, T("u.ea.sv.i.taille"), fc != null ? EcransA.Taille(fc.Length) : "—");
+                Info(inf, T("u.ea.sv.i.prochaine"), T("u.ea.sv.i.prochaine.v", ("w", Regie.NumSemaine(S) + 1)));
+                Info(inf, T("u.sv.sec"), fs == null ? T("u.ea.sv.absent") : fc != null && Math.Abs((fs.LastWriteTime - fc.LastWriteTime).TotalMinutes) < 1 ? T("u.ea.sv.memeecr") : EcransA.IlYA(fs.LastWriteTime));
+                L(ap, T("u.sv.auto"), "t-legende", "t-retour").style.marginTop = 16;
+                Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); j.Afficher(this, false); }, true);
+                Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')), false);
             }
             else if (svSel == "sec")
             {
                 string f = Jeu.Fichier + ".secours"; Partie sec = null;
                 try { if (File.Exists(f)) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
-                if (sec == null) { L(ap, T("u.sv.sec.aucune"), "petit", "mute").style.marginTop = 12; return; }
-                Stats(ap, (sec.Season.ToString(), T("sai.saisoncol")), ((sec.Week + 1).ToString(), T("u.sv.semaine")), (Carriere.Keur(sec.Budget ?? 0), T("fin.solde")));
-                L(ap, T("u.sv.sec.p"), "petit", "mute").style.marginTop = 12;
+                if (sec == null) { Composants.EtatVide(ap, "ea-secours", T("u.sv.sec.aucune")); return; }
+                Stats(ap, sec, f);
+                L(ap, T("u.sv.sec.p"), "t-legende", "t-retour").style.marginTop = 16;
                 Gros(ap, arme == "sec" ? T("u.sv.sec.confirmer") : T("u.sv.sec.btn"), () =>
                 {
                     if (arme != "sec") { arme = "sec"; j.Afficher(this, false); return; }
@@ -109,7 +134,8 @@ namespace Kickdrive.Ecrans
             }
             else if (svSel == "code")
             {
-                var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 12; code.style.height = 110;
+                L(ap, T("u.ea.sv.code.p"), "t-legende", "t-retour").style.marginTop = 16;
+                var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 8; code.style.height = 110;
                 code.textEdition.placeholder = T("acc.code.ph"); ap.Add(code);
                 Gros(ap, T("acc.code.btn"), () =>
                 {
@@ -121,7 +147,7 @@ namespace Kickdrive.Ecrans
             }
             else
             {
-                L(ap, T("u.sv.new.p"), "petit", "mute").style.marginTop = 12;
+                L(ap, T("u.sv.new.p"), "t-legende", "t-retour").style.marginTop = 16;
                 Gros(ap, arme == "new" ? T("u.sv.new.confirmer") : T("u.sv.new"), () =>
                 {
                     if (arme != "new") { arme = "new"; j.Afficher(this, false); return; }
@@ -129,13 +155,68 @@ namespace Kickdrive.Ecrans
                     try { if (File.Exists(Jeu.Fichier)) File.Copy(Jeu.Fichier, Jeu.Ancienne, true); } catch (Exception e) { Debug.LogWarning(e.Message); }
                     j.NouvelleCarriere();
                 }, false).AddToClassList("rouge");
+                if (arme == "new") L(ap, T("u.ea.sv.new.arme"), "t-legende", "ea-attention").style.marginTop = 8;
             }
         }
 
-        static void Stats(VisualElement ap, params (string v, string n)[] st)
+        /// <summary>
+        /// Les fichiers de sauvegarde du dossier (partie en cours, copie de secours, carrière mise de côté) : date relative et taille,
+        /// chemin complet en infobulle et bouton « Copier le chemin » (jury : chemin tronqué en 12 px).
+        /// </summary>
+        void Fichiers(VisualElement l)
         {
-            var s = El(ap, "ligne", "rx-stats");
-            foreach (var (v, n) in st) { var c = El(s, "col", "rx-s"); L(c, v, "gx-v"); L(c, n, "tiny"); }
+            var c = El(l, "carte", "ea-fichiers");
+            // jury 7 (n° 80) : « Ouvrir le dossier » une seule fois à l'écran : ici seulement quand le panneau de droite ne l'a pas
+            if (svSel == "cur") Composants.Section(c, T("u.ea.sv.fichiers"));
+            else Composants.Section(c, T("u.ea.sv.fichiers"), T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')));
+            foreach (var (f, nom, ic) in new[] { (Jeu.Fichier, T("u.sv.cur"), "ea-disque"), (Jeu.Fichier + ".secours", T("u.sv.sec"), "ea-secours"), (Jeu.Ancienne, T("u.ea.sv.ancienne"), "ea-dossier") })
+            {
+                var r = El(c, "ligne", "ea-fichier");
+                r.Add(new Icone(ic, 20));
+                var g = El(r, "col", "ea-fichier-n");
+                L(g, nom, "t-corps", "t-fort");
+                Composants.Ellipse(L(g, Path.GetFileName(f), "t-legende"));
+                FileInfo fi = null;
+                try { fi = new FileInfo(f); if (!fi.Exists) fi = null; } catch { fi = null; }
+                if (fi != null)
+                {
+                    // jury 11 (n° 68) : « il y a 13 min » cinq fois sur la page : la date d'écriture de la partie et de sa copie est dite une
+                    // fois, dans le panneau de droite ; ici en infobulle (la carrière mise de côté garde la sienne, dite nulle part ailleurs)
+                    string date = fi.LastWriteTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-GB"));
+                    if (f == Jeu.Ancienne) L(r, EcransA.IlYA(fi.LastWriteTime), "t-legende", "ea-fichier-q").tooltip = date;
+                    else { Sp(r); r.tooltip = date; }
+                    L(r, Composants.Tab(EcransA.Taille(fi.Length)), "t-num", "t-legende", "ea-fichier-t");
+                }
+                // jury 7 (n° 79) : la partie en cours n'est jamais « pas encore créée » : elle tourne, et s'écrit à chaque semaine
+                else L(r, f == Jeu.Fichier && Jeu.I.CarriereEnCours ? T("u.ea.sv.encours") : T("u.ea.sv.absent"), "t-legende", "ea-fichier-q").style.unityTextAlign = TextAnchor.MiddleRight;
+            }
+            // chemin complet (infobulle) et copie dans le presse-papiers
+            var ch = El(c, "ligne", "ea-chemin");
+            var lc = Composants.Ellipse(L(ch, PacksLocaux.Court(Jeu.DossierSauvegarde, 3), "t-legende")); lc.tooltip = Jeu.DossierSauvegarde; lc.style.flexGrow = 1;
+            var cp = B(ch, "", () => { GUIUtility.systemCopyBuffer = Jeu.DossierSauvegarde; Jeu.I.Toast(T("u.ea.sv.chemin.ok")); }, "btn", "g", "s", "ea-btn-ic");
+            cp.Add(new Icone("ea-copier", 16)); L(cp, T("u.ea.sv.chemin"));
+        }
+
+        /// <summary>Deux KPI de la partie (saison et semaine, solde) avec leur contexte (rang dans la région, date du fichier).</summary>
+        static void Stats(VisualElement ap, Partie S, string fichier)
+        {
+            var s = El(ap, "ligne", "ea-kpis");
+            Composants.Kpi(s, S.Season.ToString(), T("sai.saisoncol"), note: T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))));
+            string quand = null;
+            try { if (File.Exists(fichier)) quand = T("u.ea.sv.ecrit", ("q", EcransA.IlYA(File.GetLastWriteTime(fichier)))); } catch { }
+            // jury 8 (n° 60) : le contexte du solde parle du solde (sa date), plus de la sauvegarde ; la date d'écriture du fichier passe
+            // sous la saison
+            var ks = s.childCount > 0 ? s[s.childCount - 1] : null;
+            // jury 11 (n° 68) : la date d'écriture est dite une seule fois (« Dernière écriture », juste dessous)
+            if (quand != null && ks?.Q<Label>(className: "ds-kpi-note") is Label kn) kn.text = Typo(T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))) + " · " + T("u.ea.sv.ecrite"));
+            Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: T("u.ea.sv.solde.sem", ("w", Regie.NumSemaine(S))));
+        }
+
+        static void Info(VisualElement p, string nom, string val)
+        {
+            var r = El(p, "ligne", "ea-sv-info");
+            L(r, nom, "t-legende", "mute").style.flexGrow = 1;
+            L(r, val, "t-legende", "t-fort");
         }
 
         static Button Gros(VisualElement ap, string t, Action a, bool go)
@@ -149,7 +230,12 @@ namespace Kickdrive.Ecrans
         void Affichage(VisualElement ec)
         {
             var j = Jeu.I;
-            var c = El(ec, "carte", "opt-c");
+            EcransA.Icones();
+            // passe interface 6 : deux colonnes (image et accessibilité à gauche ; son, interface et partage à droite) au lieu d'une
+            // longue liste à défiler ; chaque carte a son surtitre et son pictogramme
+            var cols = El(ec, "ligne-haut", "ea-opt-cols");
+            var gC = El(cols, "col", "ea-col"); var dC = El(cols, "col", "ea-col", "ea-col-d");
+            var c = Carte(gC, "ea-ecran", T("u.ea.opt.image"));
             Ligne(c, "Langue · Language", T("opt.langue.d"), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
@@ -183,9 +269,11 @@ namespace Kickdrive.Ecrans
             });
             // synchro verticale (4e vérification) : activée par défaut, plafond à la fréquence de l'écran en repli
             Ligne(c, T("u.opt.vsync"), T("u.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
-            Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
+            // jury 11 (n° 42) : Accessibilité était sous le pli : en tête de la colonne de droite ; image, son et interface à gauche
+            var ca = Carte(dC, "ea-acces", T("u.ea.opt.acces"));
+            Ligne(ca, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             // accessibilité (#413)
-            Ligne(c, T("u.opt.taille"), T("u.opt.taille.d"), g =>
+            Ligne(ca, T("u.opt.taille"), T("u.opt.taille.d"), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
                 for (int n = 0; n < Regie.ECHELLES.Length; n++)
@@ -195,14 +283,14 @@ namespace Kickdrive.Ecrans
                     if (Regie.Taille == q) b.AddToClassList("on");
                 }
             });
-            Ligne(c, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
-            Ligne(c, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
-            Ligne(c, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
+            Ligne(ca, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
+            Ligne(ca, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
+            Ligne(ca, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
             if (j.C != null && Conseils.Possible(j.C))
-                Ligne(c, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
+                Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
-            var cs = El(ec, "carte", "opt-c"); cs.style.marginTop = 14;
-            Ligne(cs, T("opt.son"), T("opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
+            var cs = Carte(gC, "ea-son", T("opt.son"));
+            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
             Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
@@ -214,8 +302,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
-            var ci = El(ec, "carte", "opt-c"); ci.style.marginTop = 14;
-            Regie.Titre(ci, T("u.opt.interface").ToUpperInvariant());
+            var ci = Carte(gC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
             if (Viser == "interface" && ec is ScrollView sv)
             {
                 // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas
@@ -226,27 +313,43 @@ namespace Kickdrive.Ecrans
             Ligne(ci, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); }));
             Ligne(ci, T("u.opt.volui"), T("u.opt.volui.d"), g =>
             {
-                var seg = El(g, "seg"); seg.style.width = 300; seg.SetEnabled(Spectacle.Sons.Interface && Spectacle.Sons.Actif);
+                var seg = El(g, "seg"); seg.style.width = 300;
+                bool off = !(Spectacle.Sons.Interface && Spectacle.Sons.Actif);
                 foreach (var pc in new[] { 25, 50, 75, 100 })
                 {
                     var p = pc;
                     var b = B(seg, p + " %", () => { Spectacle.Sons.ReglerUi(p / 100f); Spectacle.Sons.Ui("notif"); j.Afficher(this, false); }, "seg-b");
                     if (Mathf.RoundToInt(Spectacle.Sons.VolumeUi * 100) == p) b.AddToClassList("on");
+                    // désactivé avec sa raison (jamais un gris muet) : le son ou les sons d'interface sont coupés
+                    if (off) Composants.Desactiver(b, T("u.ea.opt.volui.off"));
                 }
             });
             // P23 : images et clips à partager (fichiers locaux seulement)
-            var cp = El(ec, "carte", "opt-c"); cp.style.marginTop = 14;
-            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", Partage.Dossier)), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s"));
+            var cp = Carte(dC, "partage", T("u.ea.opt.partage"));
+            // chemin raccourci (jury 6 : le chemin Windows complet de l'utilisateur s'affichait) ; le chemin complet en infobulle
+            // jury 7 (n° 83) : le chemin affiché est celui du jeu (jamais le dossier de travail forcé par une capture)
+            var force = Partage.DossierForce; Partage.DossierForce = null; string dossierJeu = Partage.Dossier; Partage.DossierForce = force;
+            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", PacksLocaux.Court(dossierJeu, 2))), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s").tooltip = dossierJeu);
             Ligne(cp, T("partage.opt.capture"), T("partage.opt.capture.d"), g => B(g, T("partage.capture.bouton"), () => { Fermer(); Partage.Capturer(); }, "btn", "g", "s"));
             Ligne(cp, T("partage.opt.png"), T("partage.opt.png.d"), g => Interrupteur(g, Partage.ClipPng, v => { Partage.ClipPng = v; j.Afficher(this, false); }));
+        }
+
+        /// <summary>Carte de réglages : pictogramme et surtitre (Composants.Section), puis ses lignes.</summary>
+        static VisualElement Carte(VisualElement parent, string icone, string titre)
+        {
+            var c = El(parent, "carte", "opt-c", "ea-opt-carte");
+            var t = El(c, "ligne", "ea-opt-ct");
+            var ic = new Icone(icone, 20); ic.AddToClassList("ea-opt-ci"); t.Add(ic);
+            Composants.Section(t, titre).style.flexGrow = 1;
+            return c;
         }
 
         static void Ligne(VisualElement c, string t, string d, Action<VisualElement> droite)
         {
             var l = El(c, "ligne", "opt-l");
             var g = El(l, "col"); g.style.flexGrow = 1; g.style.flexShrink = 1; g.style.marginRight = 24;
-            L(g, t, "gras"); L(g, d, "petit", "mute");
-            droite(El(l, "ligne"));
+            L(g, t, "t-corps", "t-fort"); L(g, d, "t-legende", "t-retour").tooltip = d;
+            droite(El(l, "ligne", "ea-opt-ld")); // la commande de droite garde sa largeur : « Licence », « Ouvrir le dossier » sur une ligne
         }
 
         static void Interrupteur(VisualElement g, bool on, Action<bool> fixer)
@@ -270,11 +373,14 @@ namespace Kickdrive.Ecrans
                 var l = L(lc, txt != null ? txt.text : "", "cred-lic"); l.enableRichText = false;
                 return;
             }
-            var c = El(ec, "carte", "opt-c");
+            EcransA.Icones();
+            // passe interface 6 : deux colonnes (le jeu et ses polices ; matières, images et vie privée), surtitres de cartes
+            var cols = El(ec, "ligne-haut", "ea-opt-cols");
+            var gC = El(cols, "col", "ea-col"); var dC = El(cols, "col", "ea-col", "ea-col-d");
+            var c = Carte(gC, "info", "Kickdrive Manager");
             Ligne(c, "Kickdrive Manager · version " + Application.version, T("cred.equipe"), g => { });
             Ligne(c, T("cred.indep"), T("cred.indep.d"), g => { });
-            L(ec, T("cred.polices"), "b-surtitre", "cred-t");
-            var f = El(ec, "carte", "opt-c");
+            var f = Carte(gC, "ea-licence", T("cred.polices"));
             foreach (var (n, a, cle, src) in new[] { ("Barlow", "The Barlow Project Authors · Copyright 2017", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "The Chakra Petch Project Authors · Copyright 2018", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
             {
                 var k = cle;
@@ -284,9 +390,7 @@ namespace Kickdrive.Ecrans
             var cc0Txt = Resources.Load<TextAsset>("Licences/CC0-Textures");
             if (cc0Txt != null)
             {
-                L(ec, T("u.cred.textures"), "b-surtitre", "cred-t");
-                var tx = El(ec, "carte", "opt-c");
-                bool premiere = true;
+                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier de 80 px
                 foreach (var ligne in cc0Txt.text.Split('\n'))
                 {
                     var l = ligne.Trim();
@@ -294,16 +398,13 @@ namespace Kickdrive.Ecrans
                     var p = l.Split('|');
                     if (p.Length < 4) continue;
                     string d = p[1].Trim() + " · " + T("cred.cc0") + " · " + p[2].Trim();
-                    if (premiere) Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
-                    else Ligne(tx, p[0].Trim(), d, g => { });
-                    premiere = false;
+                    // jury 7 (n° 82) : le bouton Licence sur chaque matière (toutes CC0), plus sur la première seulement
+                    Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
                 }
             }
-            L(ec, T("cred.images"), "b-surtitre", "cred-t");
-            var im = El(ec, "carte", "opt-c");
+            var im = Carte(dC, "photo", T("cred.images"));
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
-            L(ec, T("cred.vie"), "b-surtitre", "cred-t");
-            var v = El(ec, "carte", "opt-c");
+            var v = Carte(gC, "oeil-barre", T("cred.vie"));
             Ligne(v, T("cred.rien"), T("u.cred.rien.d"), g => { });
         }
     }

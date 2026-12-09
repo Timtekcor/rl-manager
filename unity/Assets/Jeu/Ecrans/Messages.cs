@@ -15,15 +15,28 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Message ouvert (UI.msgSel) et filtre (UI.msgF).</summary>
         public static string Sel, Filtre = "tous";
-        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Presse", "Carrière", "Académie", "Commercial", "Histoire", "Finances", "Actu" };
+        /// <summary>Couleur de rubrique lisible sur fond sombre : une rubrique grise (Actu, Info) passe en blanc cassé (contraste ≥ 4,5:1).</summary>
+        static Color Lisible(Color c)
+        {
+            Color.RGBToHSV(c, out _, out float sat, out float val);
+            return sat < 0.2f ? new Color32(0xdf, 0xe6, 0xf2, 0xff) : Color.Lerp(c, Color.white, 0.12f);
+        }
+
+        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Presse", "Carrière", "Académie", "Commercial", "Histoire", "Finances", "Info", "Actu", "autres" };
+        /// <summary>Jury 8 (n° 34) : les filtres de rubrique totalisent « Tous » : une rubrique sans filtre à elle tombe dans « Autres ».</summary>
+        static bool Autre(string cat) => cat == "autres" || Array.IndexOf(MSGF, cat) < 2;
+        static bool Dans(Message m, string f) { var c = Bureau.MsgWho(m).cat; return f == "autres" ? Autre(c) : c == f; }
+        /// <summary>Jury 8 (n° 36) : une couleur par rubrique, même pour celles qui étaient grises (Actu, Info).</summary>
+        static Color CouleurCat((string de, Color couleur, string cat) w) =>
+            w.cat == "Actu" ? new Color32(0x8f, 0xb3, 0xff, 0xff) : w.cat == "Info" ? new Color32(0xd6, 0xb9, 0x7a, 0xff) : w.couleur;
         /// <summary>Réaction du joueur à la réponse donnée à un message de vestiaire (gardée le temps de la session, pour la bulle).</summary>
         public static readonly Dictionary<string, Reponse> Reactions = new Dictionary<string, Reponse>();
         string refusArme;
 
-        static string FNom(string k) => k == "tous" ? T("msg.f.tous") : k == "nl" ? T("msg.f.nl") : k == "Offre" ? T("msg.f.offres") : k == "Actu" ? T("msg.f.actu") : Casse(Bureau.MsgCatNom(k));
+        static string FNom(string k) => k == "tous" ? T("msg.f.tous") : k == "nl" ? T("msg.f.nl") : k == "Offre" ? T("msg.f.offres") : k == "Actu" ? T("msg.f.actu") : k == "autres" ? T("u.ea.ms.autres") : Casse(Bureau.MsgCatNom(k));
         static string Casse(string s) => s.Length == 0 ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
         static bool Offre(Message m) => m.Act != null && m.Act.Type == "offer" && m.Act.Done != true;
-        static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Bureau.MsgWho(m).cat == Filtre)).ToList();
+        static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Dans(m, Filtre))).ToList();
         static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Vestiaire" ? new[] { "squad" } : c == "Presse" ? new[] { "flux" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" }
             : MessagesLotC.Onglet(c) is string lc ? new[] { lc } : new string[0];
 
@@ -53,7 +66,7 @@ namespace Kickdrive.Ecrans
             var bf = El(ec, "ligne", "ms-f");
             foreach (var k in MSGF)
             {
-                int c = k == "tous" ? S.Inbox.Count : k == "nl" ? nl : S.Inbox.Count(x => Bureau.MsgWho(x).cat == k);
+                int c = k == "tous" ? S.Inbox.Count : k == "nl" ? nl : S.Inbox.Count(x => Dans(x, k));
                 if (c == 0 && k != "tous") continue;
                 var kk = k;
                 var b = B(bf, "", () => { Filtre = kk; Sel = null; j.Afficher(new Messages(), false); }, "ms-fb");
@@ -66,29 +79,72 @@ namespace Kickdrive.Ecrans
             var liste = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; liste.AddToClassList("ms-liste"); liste.AddToClassList("carte"); boite.Add(liste);
             var m0 = S.Inbox.FirstOrDefault(x => x.Id == Sel && L1.Contains(x));
             Button actif = null;
+            // passe interface 6 (jury 5) : les actus du monde d'une même semaine (« Officiel : … rejoint … ») sont regroupées en un fil :
+            // la plus récente reste, les autres tiennent en une ligne « + n autres actus » qui ouvre le filtre Actu
+            var fils = new Dictionary<(int, int), int>();
+            if (Filtre == "tous")
+                foreach (var g in L1.Where(x => Bureau.MsgWho(x).cat == "Actu").GroupBy(x => (x.S, x.W)))
+                    if (g.Count() >= 3) fils[g.Key] = 0;
             foreach (var x in L1)
             {
                 var w = Bureau.MsgWho(x); var id = x.Id;
+                if (w.cat == "Actu" && fils.TryGetValue((x.S, x.W), out var vus) && !(m0 != null && x.Id == m0.Id))
+                {
+                    fils[(x.S, x.W)] = vus + 1;
+                    if (vus == 1)
+                    {
+                        int reste = L1.Count(y => y.S == x.S && y.W == x.W && Bureau.MsgWho(y).cat == "Actu") - 1;
+                        var fb = B(liste, "", () => { Filtre = "Actu"; Sel = null; j.Afficher(new Messages(), false); }, "ms-l", "ea-ms-fil");
+                        var pi = El(fb, "ea-ms-fil-i"); pi.Add(new Icone("world", 16));
+                        // jury 7 (n° 34) : même gabarit que les autres lignes (date sur la ligne du titre, sous-texte d'une ligne)
+                        var ft = El(fb, "col"); ft.style.flexGrow = 1; ft.style.flexShrink = 1; ft.style.marginLeft = 10; ft.style.overflow = Overflow.Hidden;
+                        var fh = El(ft, "ligne", "ea-ms-h");
+                        var fti = L(fh, T("u.ea.ms.fil", ("n", reste)), "t-corps", "t-fort", "t-une-ligne"); fti.style.flexGrow = 1;
+                        L(fh, DateRel(S, x), "t-legende", "ea-ms-date");
+                        Composants.Ellipse(L(ft, T("u.ea.ms.fil.d"), "t-legende", "t-une-ligne")).style.marginTop = 3;
+                    }
+                    if (vus >= 1) continue;
+                }
                 var b = B(liste, "", () => { Ouvrir(S, id); j.Afficher(new Messages(), false); }, "ms-l");
                 if (!x.Read) b.AddToClassList("nl");
                 if (m0 != null && x.Id == m0.Id) { b.AddToClassList("on"); actif = b; }
-                Visage(b, C, x, w, 34);
+                // non lu : point de 8 px et titre en gras (le liseré orange reste à la sélection seule)
+                var pt8 = El(b, "ea-ms-point"); if (x.Read) pt8.AddToClassList("lu"); else pt8.tooltip = T("msg.f.nl");
+                Visage(b, C, x, w, 36);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
-                var h = El(t, "ligne");
-                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
-                L(h, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
-                var bas = El(t, "ligne"); bas.style.marginTop = 3;
-                var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
-                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
+                var h = El(t, "ligne", "ea-ms-h");
+                // passe 7 (jury 6 : « Officiel : Lumus88 rejoint Cobal… ») : le sujet passe sur 2 lignes au plus, sans couper le nom propre
+                // jury 8 (n° 35) : lignes de 80 et 60 px selon que le titre passait à la ligne : le sujet tient sur UNE ligne de toute la
+                // largeur (texte complet en infobulle et dans la lecture), la date passe sur la ligne de la rubrique
+                var ti = Composants.Ellipse(L(h, Composants.Elision(Langue.Coeur(x.Title)), "gras", "ms-t")); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
+                var bas = El(t, "ligne", "ea-ms-bas"); bas.style.marginTop = 4;
+                // badge de rubrique en pastille teintée, texte éclairci (jury 6 : « ACTU » gris sur gris, environ 2,5:1)
+                // jury 8 (n° 36) : UN style de pastille (fond teinté léger, liseré et texte de la couleur de la rubrique)
+                var cc = CouleurCat(w);
+                var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat", "ea-ms-cat"); cat.style.color = Lisible(cc); cat.style.backgroundColor = Dessin.A(cc, .12f);
+                cat.style.borderTopColor = cat.style.borderBottomColor = cat.style.borderLeftColor = cat.style.borderRightColor = Dessin.A(cc, .55f);
+                // jury 7 (n° 35) : nom court de l'expéditeur dans la liste (« Commercial »), le nom complet en infobulle
+                // jury 9 (n° 36) : « COMMERCIAL Co… » : l'expéditeur qui répète la rubrique ne s'écrit plus (nom complet en infobulle de
+                // la pastille) ; un autre expéditeur garde sa place, la pastille « À répondre » ne le coupe plus (il cède en premier
+                // seulement s'il est long)
+                string dc = DeCourt(w.de);
+                if (string.Equals(dc?.Trim(), Bureau.MsgCatNom(w.cat)?.Trim(), StringComparison.OrdinalIgnoreCase)) cat.tooltip = Bureau.MsgDeNom(w.de);
+                else { var de = Composants.Ellipse(L(bas, dc, "tiny", "ea-ms-de")); de.tooltip = Bureau.MsgDeNom(w.de); }
+                // « réponse attendue » ne se coupe plus en bout de ligne (« réponse atte ») : une étiquette courte qui garde sa largeur
+                if (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x))
+                    L(bas, T("u.ea.ms.arep"), "tiny", "ea-ms-arep").tooltip = T("msg.reponse");
+                Sp(bas);
+                var dl = L(bas, DateRel(S, x), "t-legende", "ea-ms-date"); dl.tooltip = T("msg.datelong", ("s", x.S), ("n", x.W + 1));
             }
-            if (L1.Count == 0) L(liste, T("msg.aucun"), "mute").style.paddingTop = 12;
+            if (L1.Count == 0) Composants.EtatVide(liste, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"),
+                Filtre != "tous" ? T("u.ea.ms.tous") : null, () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
 
             var lect = El(boite, "carte", "ms-lect");
             if (m0 == null)
             {
                 lect.AddToClassList("vide");
-                L(lect, Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"), "mute");
+                Composants.EtatVide(lect, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"));
             }
             else Lecture(lect, C, m0);
 
@@ -112,16 +168,20 @@ namespace Kickdrive.Ecrans
             // en-tête riche (passe AAA 2) : grand médaillon de l'expéditeur, son nom et sa rubrique, la date ; puis le titre,
             // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
             var tete = El(c, "ligne", "ms-tete");
-            Visage(tete, C, m, w, 72);
+            // jury 7 (n° 36) : un message de la rédaction porte le pictogramme du journal, plus la photo du joueur dont il parle
+            // jury 10 (n° 73) : l'icône grise de document détonnait parmi les portraits et écussons : logo de la rédaction du jeu,
+            // monogramme sur plaque, du même dessin que les logos des médias (LogoMedia)
+            if (w.de == "Rédaction" && PresseUi.MediaDe(C, m) == null) LogoRedaction(tete, 72);
+            else Visage(tete, C, m, w, 72);
             var dn = El(tete, "col", "ms-tete-n");
             L(dn, T("msg.de"), "tiny");
             L(dn, Bureau.MsgDeNom(w.de), "ms-exp");
             var tg = El(dn, "ligne"); tg.style.marginTop = 6;
-            var cat = L(tg, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = w.couleur; cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
+            var cat = L(tg, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = Lisible(w.couleur); cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
             if (!m.Read) L(tg, T("msg.f.nl"), "tag", "on").style.marginLeft = 6;
             Sp(tete);
             L(tete, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny").style.alignSelf = Align.FlexStart;
-            L(c, Langue.Coeur(m.Title), "titre-2", "ms-titre");
+            L(c, Composants.Elision(Langue.Coeur(m.Title)), "titre-2", "ms-titre");
             var (js, cs) = Mentions(C, m);
             if (js.Count + cs.Count > 0)
             {
@@ -146,7 +206,7 @@ namespace Kickdrive.Ecrans
                     L(tx, tid == S.User ? T("u.bur.vous") : T("u.msg.club", ("r", Coeur.Carriere.Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny");
                 }
             }
-            L(c, Langue.Coeur(m.Body ?? ""), "ms-corps");
+            L(c, Composants.Elision(Langue.Coeur(m.Body ?? "")), "ms-corps");
 
             if (m.Act != null && m.Act.Type == "mgrCtr")
             {
@@ -203,7 +263,7 @@ namespace Kickdrive.Ecrans
                 if (pc.Team != S.User && !S.Watch.Contains(pid) && S.Watch.Count < 8)
                     B(act, T("rec.suivre"), () => { S.Watch.Add(pid); j.Sauver(); j.Toast(T("u.msg.suivi", ("j", pc.Nom))); j.Afficher(new Messages(), false); }, "btn", "g", "s").style.marginRight = 8;
             }
-            foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("msg.ouvrir", ("n", T("onglet." + k))) + "  →", () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
+            foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("u.ea.ms.ouvrir", ("n", T("onglet." + k))) + "  →" /* jury 11 (n° 60) : « Ouvrir Monde » */, () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
             Sp(act);
             B(act, T("msg.nonlu"), () => { m.Read = false; j.Sauver(); j.Afficher(new Messages(), false); }, "btn", "g", "s");
         }
@@ -225,7 +285,7 @@ namespace Kickdrive.Ecrans
                     if (jx.Any(js.Contains) || cx.Any(cs.Contains)) lies.Add(x);
                     if (lies.Count >= 4) break;
                 }
-            if (lies.Count == 0) { L(z, T("u.msg.lies.aucun"), "petit", "mute").style.marginTop = 6; return; }
+            if (lies.Count == 0) { Composants.EtatVide(z, "msg", T("u.msg.lies.aucun")).AddToClassList("ea-ms-vide"); return; }
             foreach (var x in lies)
             {
                 var id = x.Id; var w = Bureau.MsgWho(x);
@@ -233,10 +293,18 @@ namespace Kickdrive.Ecrans
                 if (!x.Read) b.AddToClassList("nl");
                 Visage(b, C, x, w, 30);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
-                L(t, Langue.Coeur(x.Title), "petit", "gras", "ms-t");
+                L(t, Composants.Elision(Langue.Coeur(x.Title)), "petit", "gras", "ms-t");
                 var cat = L(t, Bureau.MsgCatNom(w.cat) + " · " + Bureau.MsgDeNom(w.de), "tiny"); cat.style.color = w.couleur;
-                L(b, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
+                L(b, DateRel(C.S, x), "t-legende").style.marginLeft = 8;
             }
+        }
+
+        /// <summary>Date relative en semaines de jeu (« cette semaine », « sem. dernière », « il y a 3 sem. ») ; une autre saison : « saison 1 ».</summary>
+        static string DateRel(Partie S, Message m)
+        {
+            if (m.S != S.Season) return T("u.ea.ms.saison", ("s", m.S));
+            int d = Math.Max(0, S.Week - m.W);
+            return d == 0 ? T("u.ea.ms.cette") : d == 1 ? T("u.ea.ms.derniere") : T("u.ea.ms.ilya", ("n", d));
         }
 
         /// <summary>offerYes : vente acceptée, sauf si elle casse la règle régionale.</summary>
@@ -282,6 +350,32 @@ namespace Kickdrive.Ecrans
             if (cs.Count > 0) { p.Add(Medaillon.Club(cs[0].Id, t)); return; }
             if (w.de == "Direction" && C.U() != null) { p.Add(Medaillon.Club(C.S.User, t)); return; }
             Pastille(p, w.couleur, w.cat, t);
+        }
+
+        /// <summary>Nom court de l'expéditeur pour la liste (u.ea.ms.de.court.&lt;clé&gt; quand il existe).</summary>
+        static string DeCourt(string w)
+        {
+            var nom = Bureau.MsgDeNom(w);
+            return w == "Manager commercial" && Langue.Existe("u.ea.ms.de.commercial") ? T("u.ea.ms.de.commercial") : nom;
+        }
+
+        /// <summary>Logo de la rédaction (actus du monde) : plaque « pr-logo » comme les médias, monogramme « Ré ».</summary>
+        internal static VisualElement LogoRedaction(VisualElement p, float t)
+        {
+            var e = El(p, "pr-logo", "ea-logo-redac"); e.style.width = t; e.style.height = t; e.style.flexShrink = 0;
+            float r = Mathf.Max(4, t * .22f);
+            e.style.borderTopLeftRadius = r; e.style.borderTopRightRadius = r; e.style.borderBottomLeftRadius = r; e.style.borderBottomRightRadius = r;
+            // jury 11 (n° 59) : le monogramme « Ré » se lisait comme des initiales (seul expéditeur sans visuel) : pictogramme de journal
+            e.style.alignItems = Align.Center; e.style.justifyContent = Justify.Center;
+            e.Add(new Icone("journal", Mathf.Round(t * .56f)));
+            e.tooltip = Bureau.MsgDeNom("Rédaction");
+            return e;
+        }
+
+        static void Pastille(VisualElement p, Color c, string cat, float t, string icone)
+        {
+            var e = El(p, "ms-pi"); e.style.width = t; e.style.height = t; e.style.backgroundColor = Dessin.A(c, .16f); e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = Dessin.A(c, .5f);
+            var i = new Icone(icone, Mathf.Round(t * .5f)); i.style.color = c; e.Add(i);
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t)

@@ -76,9 +76,12 @@ namespace Kickdrive.Spectacle
                     cam.Render();
                 }
             }
-            // profondeur de champ et flou de mouvement : leurs shaders sont compilés ici aussi (Moyen et Haut)
+            // profondeur de champ et flou de mouvement : leurs shaders sont compilés ici aussi (Moyen et Haut) ; passe AAA 5 : les
+            // effets du but et de la démolition aussi (confettis en maillage éclairé, ondes, lumières ponctuelles), une seule fois
             PrechaufferObjectif(true);
+            PrechaufferEffets(true);
             Rendre();
+            PrechaufferEffets(false);
             PrechaufferObjectif(false);
             // P25 : chaque arène aussi (décor, public, jets du but, reflets) : ses textures montent sur la carte graphique et les
             // shaders des particules du public et des effets sont compilés ici. Avant, les arènes restaient éteintes au préchauffage
@@ -345,6 +348,21 @@ namespace Kickdrive.Spectacle
                 default:
                 {
                     int k = L.Buteur;
+                    if (L.TirConnu && k >= 0 && k < 6 && voitures[k].gameObject.activeSelf)
+                    {
+                        // passe 11 (jury 10, n° 48 : « le buteur tourne le dos au but ») : la caméra ne suit plus l'axe voiture → but
+                        // image par image (la voiture, encore loin du ballon au début du plan, roulait ailleurs) ; elle est posée UNE
+                        // fois derrière le point du tir, sur l'axe tir → but, et pousse lentement : la voiture entre dans l'image, frappe
+                        // et le ballon file vers la cage, droit devant. Cadrage : le ballon et la bouche du but restent dans l'image.
+                        var tir = Monde(L.TirBalle.x, L.TirBalle.y);
+                        var but = new Vector3(sgn * FX, 0, 0);
+                        var axe = but - tir; axe.y = 0; if (axe.sqrMagnitude < 4) axe = Vector3.right * sgn; axe.Normalize();
+                        pos = tir - axe * (13f - t * .6f) + Vector3.up * 3.2f;
+                        pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2); pos.y = Mathf.Max(pos.y, 2);
+                        pos = DansLesCoins(pos);
+                        fov = CadrerDeux(pos, bw, but + Vector3.up * GH * .45f, out voulu);
+                        break;
+                    }
                     if (k >= 0 && k < 6 && voitures[k].gameObject.activeSelf)
                     {
                         var v = voitures[k].localPosition;
@@ -446,7 +464,10 @@ namespace Kickdrive.Spectacle
             }
             if (flou != null)
             {
-                float f = q == Qualite.Bas || AnimReduites || coupe ? 0 : plan == 2 ? .35f : plan == 1 ? .15f : .2f;
+                // passe AAA 5 (jury n°4 : « flou exagéré qui étale tout le décor en vue voiture ») : la caméra embarquée tourne vite
+                // et le flou « caméra seule » étalait tout, voiture suivie comprise : presque rien en vue voiture, traînée bornée
+                float f = q == Qualite.Bas || AnimReduites || coupe ? 0 : plan == 2 ? .06f : plan == 1 ? .12f : .15f;
+                flou.clamp.Override(plan == 2 ? .012f : .03f);
                 flou.quality.Override(q == Qualite.Haut ? MotionBlurQuality.Medium : MotionBlurQuality.Low);
                 flou.intensity.Override(f); flou.active = f > 0;
             }

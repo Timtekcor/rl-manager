@@ -412,16 +412,49 @@ namespace Kickdrive.Spectacle
         {
             if (L == null || balle == null) return;
             if (L != lecFx) { lecFx = L; angleFx = -1; butRejoue = false; }
+            // au ralenti, plus aucun confetti du direct à l'image (ils retombaient encore pendant le premier angle)
+            if (L.Ralenti) ViderConfettis();
             if (!L.Ralenti || L.RalentiAngle < 0) { angleFx = -1; return; }
             if (L.RalentiAngle != angleFx) { angleFx = L.RalentiAngle; butRejoue = false; }
             var b = balle.localPosition;
             if (butRejoue || Mathf.Abs(b.x) < FX + BR * .6f || Mathf.Abs(b.z) > GW + 1) return;
             butRejoue = true;
             int cote = L.ButCote >= 0 ? L.ButCote : b.x > 0 ? 0 : 1;
-            var w = new Vector3(Mathf.Sign(b.x) * (FX + 2), 3, b.z);
+            var w = new Vector3(Mathf.Sign(b.x) * (FX + 2), GH * .95f, b.z);
             Eclater(w, Particules(220), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.4f);
             Secouer(.45f); eclair = Mathf.Max(eclair, AnimReduites ? .15f : .3f);
             EffetBut(cote, w, true);
+        }
+
+        /// <summary>
+        /// Préchauffage (passe AAA 5, jury n°4 : saccades isolées en Haut) : <paramref name="on"/> = vrai déclenche une explosion de
+        /// but, une démolition, des étincelles et des braises pour que le rendu caché du préchauffage dessine chaque effet au moins
+        /// une fois (shaders des particules en maillage éclairé, lumières ponctuelles, ondes) ; faux remet tout à zéro, rien ne reste.
+        /// </summary>
+        void PrechaufferEffets(bool on)
+        {
+            if (confettisOr == null || eclairBut == null) return;
+            if (on)
+            {
+                EffetBut(0, new Vector3(FX + 2, GH * .95f, 0));
+                Demolition(0, Time.unscaledTime);
+                Etincelles(transform.TransformPoint(new Vector3(0, 1, 0)), 8, 6);
+                if (boostPs != null) { emis.position = transform.TransformPoint(new Vector3(4, 1, 0)); emis.startLifetime = .5f; emis.startSize = .3f; boostPs.Emit(emis, 4); }
+                return;
+            }
+            butT = -1; demoT = -1; gerbeA = -1; DernierBut = -1;
+            foreach (var t in new[] { boule, onde, ondeBut, ondeFine, flashSol, ondeBulle, ondeDemo }) if (t != null) t.gameObject.SetActive(false);
+            eclairBut.enabled = false; if (eclairDemo != null) eclairDemo.enabled = false;
+            for (int k = 0; k < NB_TRACES; k++) if (traces[k] != null) traces[k].gameObject.SetActive(false);
+            foreach (var ps in new[] { gerbes, debris, fumeeBut, fumeeNoire, contacts, boostPs }) if (ps != null) ps.Clear();
+            ViderConfettis();
+            emis = new ParticleSystem.EmitParams();
+        }
+
+        void ViderConfettis()
+        {
+            for (int k = 0; k < 2; k++) if (confettisCamp[k] != null && confettisCamp[k].particleCount > 0) confettisCamp[k].Clear();
+            if (confettisOr != null && confettisOr.particleCount > 0) confettisOr.Clear();
         }
 
         /// <summary>
@@ -601,11 +634,12 @@ namespace Kickdrive.Spectacle
             }
             emis.ResetRotation();
             if (!rejeu) { gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote; DernierBut = Time.unscaledTime; }
-            eclairBut.transform.localPosition = new Vector3(p.x - sx * 5, 6, p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .45f);
+            eclairBut.transform.localPosition = new Vector3(p.x - sx * 5, Mathf.Max(6, p.y + 2), p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .45f);
             // passe AAA 4 : aussi en Bas (une seule lumière, 1,6 s : rien pour un GPU intégré), c'est elle qui fait lire le but
             eclairBut.enabled = true;
             // confettis : deux canons au-dessus des poteaux, vers le terrain ; 3 sur 5 aux couleurs du camp, 2 sur 5 dorés
-            int n = Particules(rejeu ? 220 : 480);
+            // passe AAA 5 (jury n°4 : « confettis pendant le ralenti ») : aucun confetti rejoué au ralenti (ButAuRalenti vide aussi ceux du direct)
+            int n = rejeu ? 0 : Particules(480);
             var camp = confettisCamp[cote];
             for (int k = 0; k < n; k++)
             {

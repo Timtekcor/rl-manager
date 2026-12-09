@@ -134,7 +134,7 @@ namespace Kickdrive.Ecrans
         static (string c0, string c1, string sigle) Couleurs(Carriere C, string equipe)
         {
             var e = equipe != null ? C.Team(equipe) : null;
-            return e != null ? (e.Col[0], e.Col[1], e.Short) : ("#3b4659", "#8e9bb1", "?");
+            return e != null ? (e.Col[0], e.Col[1], e.Short) : ("#3b4659", "#8e9bb1", "");
         }
 
         static void Mien(VisualElement parent, Carriere C, string equipe)
