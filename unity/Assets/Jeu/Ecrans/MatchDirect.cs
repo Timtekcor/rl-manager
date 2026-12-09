@@ -468,8 +468,11 @@ namespace Kickdrive.Ecrans
                 // jury 4 : chaque réglage est un groupe (carte), ses choix ont un pictogramme (niveau en barres, style d'attaque
                 // dessiné), le choix courant est à la couleur du camp, et l'effet attendu est écrit dessous
                 var grp = El(c, "col", "md-cgrp");
+                // passe 12 (jury 11, n° 49) : dans le tiroir, la ligne « Boost » était coupée sous le chevron : chaque réglage tient
+                // sur UNE ligne (nom à gauche, choix à droite), le plan de jeu entier entre dans la hauteur du tiroir
+                if (compact) grp.AddToClassList("ec-cgrp-c");
                 L(grp, T("tac.n." + k), "tiny", "md-cgrp-t");
-                var seg = El(grp, "seg", "md-seg", "md-seg-ic"); seg.style.marginTop = 4;
+                var seg = El(grp, "seg", "md-seg", "md-seg-ic"); if (!compact) seg.style.marginTop = 4;
                 var bs = new List<Button>();
                 // jury 5 (bug) : l'aide décrivait toujours l'option extrême (« Rapide », « Haute ») sous une autre option choisie.
                 // Elle décrit maintenant l'option CHOISIE ; au survol ou au focus d'une autre option, son effet s'affiche à la place,
@@ -480,7 +483,7 @@ namespace Kickdrive.Ecrans
                     string txt = DescConsigne(k, v);
                     aide.EnableInClassList("ec-apercu", apercu);
                     aide.text = apercu ? T("u.ec.tac.apercu", ("o", T($"tac.o.{k}.{v}")), ("d", txt)) : txt;
-                    aide.style.display = string.IsNullOrEmpty(txt) || (compact && !apercu) ? DisplayStyle.None : DisplayStyle.Flex;
+                    aide.style.display = string.IsNullOrEmpty(txt) || compact ? DisplayStyle.None : DisplayStyle.Flex; // tiroir : l'effet en infobulle du choix
                 }
                 foreach (var v in vals)
                 {

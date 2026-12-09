@@ -636,3 +636,10 @@
 /* passe 12 (jury 11, n° 44) : « 0 - 5 » sous le titre de fin de manche : en Barlow à 16 px le tiret demi-cadratin se lisait comme un
    trait d'union ; la ligne passe dans la police des scores (Chakra Petch), où « 0 – 5 » est le même tiret que « 0 – 3 » au-dessus */
 .md-tpost-d { -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; letter-spacing: 0.3px; }
+
+/* ---------- passe 12 (jury 11, n° 49) : tiroir du direct, un réglage du plan de jeu par ligne (la ligne Boost n'est plus coupée) ---------- */
+.md-cgrp.ec-cgrp-c { flex-direction: row; align-items: center; padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
+.md-cgrp.ec-cgrp-c > .md-cgrp-t { width: 82px; flex-shrink: 0; margin: 0 8px 0 0; white-space: normal; }
+.md-cgrp.ec-cgrp-c > .md-seg { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-top: 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 42px; min-width: 0; padding: 3px 4px 2px 4px; }
+.md-cgrp.ec-cgrp-c > .md-cgrp-d { display: none; }
