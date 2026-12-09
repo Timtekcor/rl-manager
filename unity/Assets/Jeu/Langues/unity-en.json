@@ -4192,5 +4192,6 @@
   "u.eb.rec.niv.min": "Estimated level of {a} or more: your scouts cannot set a ceiling yet",
   "u.eb.gar.fleches": "up and down arrows to switch between players.",
   "u.eb.gar.saison2": "{p} {p|assist|assists}\n{m} {m|round played|rounds played}",
-  "u.eb.note.regle": "Level out of 99: green badge from 80, grey below 65."
+  "u.eb.note.regle": "Level out of 99: green badge from 80, grey below 65.",
+  "u.eb.tac.auto": "Auto"
 }

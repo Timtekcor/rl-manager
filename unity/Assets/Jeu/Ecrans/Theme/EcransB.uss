@@ -288,3 +288,22 @@
 .eb-gl-places { padding: 16px 20px; }
 .eb-gl-sil { margin: 6px 0 8px 0; align-items: center; }
 .eb-gl-kpis > .ds-kpi { padding: 14px 18px; }
+
+/* Tactique : rôle choisi à la couleur d'accent (comme toute sélection), libellé du rôle survolé, légende des sigles,
+   styles d'attaque en grille 3 + 2 centrée, carte 2c2 / 1c1 sous le terrain en lignes compactes */
+.tx-role.eb-role.on { background-color: rgba(255, 138, 31, 0.16); border-color: var(--club); color: var(--ink); border-bottom-width: 1px; border-bottom-color: var(--club); }
+.tx-role.eb-role.on:hover { background-color: rgba(255, 138, 31, 0.22); }
+.tx-role.eb-role.on > .tx-nat { color: var(--ink); }
+.eb-tac-role { margin-top: 2px; }
+.eb-tac-role.eb-survol { color: var(--bleu-t); }
+.eb-tac-leg { flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top-width: 1px; border-color: var(--line); }
+.eb-tac-leg-e { align-items: center; margin: 0 12px 4px 0; }
+.eb-tac-leg-s { font-size: var(--t-legende); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-right: 4px; }
+.seg.eb-seg-32 { justify-content: center; }
+.seg.eb-seg-32 > .seg-b { flex-basis: 32%; width: 32%; flex-grow: 0; flex-shrink: 0; padding: 0 4px; margin: 2px 0; font-size: var(--t-legende); }
+.eb-tac .tx-terrain { height: 340px; }
+.eb-tac-fl { align-items: center; margin-top: 6px; min-height: 44px; }
+.eb-tac-fn { width: 48px; flex-shrink: 0; }
+.eb-tac-fj { flex-grow: 1; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
+.eb-tac-fm { flex-shrink: 0; align-items: center; margin-left: 8px; }
+.eb-tac-fmt .btn.choisi { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); color: var(--ink); }
