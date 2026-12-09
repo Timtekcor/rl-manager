@@ -360,6 +360,8 @@ namespace Kickdrive.Ecrans
             var g = El(corps, "col", "mc-gauche");
             Interlocuteur(g, C, p);
             Dialogue(g, C, p);
+            // jury 5 : colonne gauche vide sur 380 px : les repères chiffrés de la négociation sous l'historique
+            if (etape == "club" || etape == "joueur") Reperes(g, C, p);
             // étape club : ce qui suit, pour que le joueur sache que le contrat se négocie ensuite avec l'agent
             if (etape == "club") L(g, T("u.mc.apres.club", ("j", p.Nom)), "tiny", "mute", "pr-txt", "mc-apres");
             // colonne droite : défile dans la fenêtre si l'écran est trop bas (la fenêtre ne dépasse jamais l'écran)
@@ -407,6 +409,31 @@ namespace Kickdrive.Ecrans
             Patience(c, nego.Patience, nego.PatienceMax, T("p13.nego.patience", ("n", Math.Max(0, nego.Patience)), ("m", nego.PatienceMax)));
         }
 
+        /// <summary>Repères de la négociation : demande, valeur estimée, dernière offre (avec l'écart), budget disponible.</summary>
+        static void Reperes(VisualElement g, Carriere C, Joueur p)
+        {
+            var c = El(g, "carte", "eb-mc-rep");
+            Composants.Section(c, T("u.eb.mc.reperes"));
+            bool club = nego.Etape == "club";
+            double dem = club ? nego.FeeDemande : nego.Demande?.Sal ?? 0;
+            var der = nego.Tours.LastOrDefault(t => t.Qui == "vous" && t.Offre != null && (club ? t.Offre.Fee > 0 : t.Offre.Sal > 0))?.Offre;
+            double? off = der == null ? (double?)null : club ? der.Fee : der.Sal;
+            void Ligne(string n, double v, string cl = null)
+            {
+                var l = El(c, "ligne", "eb-mc-rep-l"); L(l, n, "t-legende"); Sp(l);
+                var m = Eb.Montant(l, v, "t-fort"); if (cl != null) m.AddToClassList(cl);
+            }
+            Ligne(club ? T("u.eb.mc.demande.club") : T("u.eb.mc.demande.sal"), dem);
+            Ligne(T("fen.valeur"), Carriere.Value(p));
+            if (off != null)
+            {
+                Ligne(T("u.eb.mc.derniere"), off.Value);
+                if (dem > 0) { double e = (off.Value - dem) / dem * 100; var l = El(c, "ligne", "eb-mc-rep-l"); Sp(l); Composants.Delta(l, e, (e > 0 ? "+" : e < 0 ? "−" : "") + Math.Abs(Math.Round(e)) + " % " + T("u.eb.mc.vsdem"), true); }
+            }
+            else L(c, T("u.eb.mc.aucune"), "t-legende").style.marginTop = 4;
+            Ligne(T("trn.budgetclub"), C.S.Budget ?? 0, (C.S.Budget ?? 0) < (club ? dem : 0) ? "bad" : null);
+        }
+
         /// <summary>Jauge de patience : un cran par tour qu'il reste avant la rupture (couleur + nombre en bulle).</summary>
         static void Patience(VisualElement parent, int reste, int max, string bulle)
         {
@@ -414,6 +441,7 @@ namespace Kickdrive.Ecrans
             L(e, T("u.mc.patience").ToUpperInvariant(), "tiny");
             var cr = El(e, "ligne", "mc-pat-c");
             for (int i = 1; i <= Math.Max(1, max); i++) { var k = El(cr, "mc-pat-k"); if (i <= reste) k.AddToClassList(reste <= 1 ? "bas" : "on"); }
+            L(e, T("u.eb.mc.tours", ("n", Math.Max(0, reste))), "t-legende", "eb-mc-pat-t");
             e.tooltip = bulle;
         }
 
@@ -478,38 +506,45 @@ namespace Kickdrive.Ecrans
         {
             var c = El(d, "carte", "mc-form");
             L(c, T("u.mc.club.demande").ToUpperInvariant(), "b-surtitre");
-            L(c, Carriere.Eur(nego.FeeDemande), "mc-gros");
+            // jury 5 : quatre formats de montants sur la même fenêtre : un seul format abrégé, la valeur exacte en infobulle
+            Eb.Montant(c, nego.FeeDemande, "mc-gros");
             L(c, T("u.mc.valeur", ("v", Carriere.Keur(Carriere.Value(p)))), "tiny");
             var cl = C.ClauseDe(p);
             var cz = El(c, "ligne", "mc-clause");
             var cc = El(cz, "col"); cc.style.flexGrow = 1; cc.style.flexShrink = 1;
             if (cl != null)
             {
-                L(cc, T("u.mc.clause", ("e", Carriere.Eur(cl.Value))), "gras", "petit");
+                L(cc, T("u.mc.clause", ("e", Carriere.Keur(cl.Value))), "gras", "petit").tooltip = Carriere.Eur(cl.Value);
                 L(cc, T("u.mc.clause.d"), "tiny", "mute", "pr-txt");
                 var bc = B(cz, T("u.mc.payer"), () => Resultat(C.PayerClause(pid)), "btn", "s", "mc-clause-b");
-                bc.SetEnabled(cl.Value <= (C.S.Budget ?? 0));
+                if (cl.Value > (C.S.Budget ?? 0)) Composants.Desactiver(bc, T("u.eb.manque", ("c", Carriere.Keur(cl.Value - (C.S.Budget ?? 0)))));
             }
             else L(cc, T("u.mc.pasclause"), "tiny", "mute", "pr-txt");
 
             L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 14;
-            Label mot = null; Button go = null;
+            Label mot = null, ecart = null; Button go = null;
             double pas = Math.Max(500, Arr(nego.FeeDemande * .03, 500));
             void Maj()
             {
                 double q = nego.FeeDemande > 0 ? fee / nego.FeeDemande : 1;
                 int niv = q >= 1 ? 3 : q >= Carriere.CLUB_INSULTE ? 2 : 1;
                 mot.text = T("u.mc.clubrep." + niv); mot.EnableInClassList("good", niv == 3); mot.EnableInClassList("warn", niv == 2); mot.EnableInClassList("bad", niv == 1);
+                // écart à la demande, en direct
+                double e = nego.FeeDemande > 0 ? (fee - nego.FeeDemande) / nego.FeeDemande * 100 : 0;
+                ecart.text = Typo(T("u.eb.mc.ecart", ("e", (e > 0 ? "+" : e < 0 ? "−" : "") + Math.Abs(Math.Round(e)) + " %")));
+                ecart.EnableInClassList("good", e >= 0); ecart.EnableInClassList("warn", e < 0);
                 go.text = T("u.mc.proposer", ("e", Carriere.Keur(fee)));
                 go.SetEnabled(fee <= (C.S.Budget ?? 0) && fee > 0);
+                go.tooltip = fee > (C.S.Budget ?? 0) ? T("u.eb.manque", ("c", Carriere.Keur(fee - (C.S.Budget ?? 0)))) : Carriere.Eur(fee);
             }
-            Stepper(c, () => fee, v => fee = v, pas, 0, Math.Max(0, C.S.Budget ?? 0), v => Carriere.Eur(v), Maj);
-            mot = L(c, "", "petit", "gras", "mc-prevision");
-            L(c, T("u.mc.budget", ("b", Carriere.Eur(C.S.Budget ?? 0))) + " · " + T("u.mc.argent"), "tiny", "mute", "pr-txt");
+            Stepper(c, () => fee, v => fee = v, pas, 0, Math.Max(0, C.S.Budget ?? 0), v => Carriere.Keur(v), Maj);
+            var pv = El(c, "ligne", "eb-mc-prev");
+            mot = L(pv, "", "petit", "gras", "mc-prevision"); Sp(pv); ecart = L(pv, "", "t-legende", "t-num", "eb-mc-ecart");
+            L(c, T("u.mc.budget", ("b", Carriere.Keur(C.S.Budget ?? 0))) + " · " + T("u.mc.argent"), "tiny", "mute", "pr-txt").tooltip = Carriere.Eur(C.S.Budget ?? 0);
             var ac = El(c, "col", "mc-actions");
             go = B(ac, "", Transfert, "go");
             var acc = B(ac, T("u.mc.accepter.club", ("e", Carriere.Keur(nego.FeeDemande))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s");
-            acc.SetEnabled(nego.FeeDemande <= (C.S.Budget ?? 0));
+            if (nego.FeeDemande > (C.S.Budget ?? 0)) Composants.Desactiver(acc, T("u.eb.manque", ("c", Carriere.Keur(nego.FeeDemande - (C.S.Budget ?? 0)))));
             B(ac, T("u.mc.abandon"), Abandonner, "btn", "g", "s", "rouge");
             Maj();
             return go.enabledSelf ? go : acc;
@@ -529,7 +564,7 @@ namespace Kickdrive.Ecrans
             double coutDem = nego.FeeAccorde + nego.Demande.Prime + Agents.CommissionDe(ag, nego.Demande.Sal);
             var dl = El(dem, "ligne"); dl.style.marginTop = 10;
             var acc = B(dl, T("u.mc.accepter", ("e", Carriere.Keur(coutDem))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s", "mc-acc");
-            acc.SetEnabled(coutDem <= (C.S.Budget ?? 0));
+            if (coutDem > (C.S.Budget ?? 0)) Composants.Desactiver(acc, T("u.eb.manque", ("c", Carriere.Keur(coutDem - (C.S.Budget ?? 0)))));
             B(dl, T("u.mc.reprendre"), () => { brouillon = nego.Demande.Copie(); Fenetre_(); }, "btn", "g", "s").style.marginLeft = 8;
 
             // votre offre
@@ -552,7 +587,7 @@ namespace Kickdrive.Ecrans
             double a = Carriere.Ask(p), v = Carriere.Value(p);
             Rang(c, T("fen.neg.salaire"), r => Stepper(r, () => brouillon.Sal, x => brouillon.Sal = x, Math.Max(50, Arr(a * .03, 50)), 50, a * 3, x => T("u.mc.parmois", ("s", Carriere.Eur(x))), Maj));
             Rang(c, T("fen.neg.duree"), r => Seg(r, new[] { 1, 2, 3 }.Select(n => (n, T(n > 1 ? "fen.neg.saisons" : "fen.neg.saison", ("n", n)))).ToList(), () => brouillon.Dur, x => brouillon.Dur = x, Maj));
-            Rang(c, T("u.mc.prime"), r => Stepper(r, () => brouillon.Prime, x => brouillon.Prime = x, Math.Max(500, Arr(a * .5, 500)), 0, a * 12, x => x > 0 ? Carriere.Eur(x) : T("fen.neg.aucune"), Maj));
+            Rang(c, T("u.mc.prime"), r => Stepper(r, () => brouillon.Prime, x => brouillon.Prime = x, Math.Max(500, Arr(a * .5, 500)), 0, a * 12, x => x > 0 ? Carriere.Keur(x) : T("fen.neg.aucune"), Maj));
             var clauses = new[] { 0, 1, 1.5, 2, 3 };
             Rang(c, T("u.mc.clauselib"), r => Seg(r, clauses.Select(k => (k, k == 0 ? T("fen.neg.aucune") : Carriere.Keur(Arr(v * k, 1000)))).ToList(),
                 () => clauses.OrderBy(k => Math.Abs(Arr(v * k, 1000) - brouillon.Clause)).First(), x => brouillon.Clause = Arr(v * x, 1000), Maj), T("u.mc.clauselib.d"));
@@ -567,7 +602,7 @@ namespace Kickdrive.Ecrans
             if (FondArene.Reduit) jauge.style.transitionDuration = new List<TimeValue> { new TimeValue(0) };
             L(cv, T("u.mc.conv.d"), "tiny", "mute", "pr-txt");
             cout = L(c, "", "petit", "mc-cout");
-            L(c, T("u.mc.budget", ("b", Carriere.Eur(C.S.Budget ?? 0))), "tiny", "mute");
+            L(c, T("u.mc.budget", ("b", Carriere.Keur(C.S.Budget ?? 0))), "tiny", "mute").tooltip = Carriere.Eur(C.S.Budget ?? 0);
             var ac = El(c, "ligne", "mc-actions-l");
             go = B(ac, T("fen.neg.envoyer"), Contrat, "go");
             Sp(ac);
@@ -588,11 +623,15 @@ namespace Kickdrive.Ecrans
 
         static void Stepper(VisualElement parent, Func<double> get, Action<double> set, double pas, double min, double max, Func<double, string> fmt, Action maj)
         {
-            var s = El(parent, "ligne", "mc-step");
+            // jury 5 : « – » et « + » de 30 px : 44 px, et le pas écrit à côté (± 1 k€)
+            var s = El(parent, "ligne", "mc-step", "eb-step");
             Label val = null;
-            B(s, "-", () => { set(Math.Max(min, get() - pas)); val.text = Langue.Affiche(fmt(get())); maj(); }, "btn", "s", "mc-step-b");
-            val = L(s, fmt(get()), "mc-step-v");
-            B(s, "+", () => { set(Math.Min(Math.Max(min, max), get() + pas)); val.text = Langue.Affiche(fmt(get())); maj(); }, "btn", "s", "mc-step-b");
+            var moins = B(s, "−", () => { set(Math.Max(min, get() - pas)); val.text = Langue.Affiche(fmt(get())); val.tooltip = Carriere.Eur(get()); maj(); }, "btn", "s", "mc-step-b", "eb-step-b");
+            moins.tooltip = "− " + Carriere.Keur(pas);
+            val = L(s, fmt(get()), "mc-step-v"); val.tooltip = Carriere.Eur(get());
+            var plus = B(s, "+", () => { set(Math.Min(Math.Max(min, max), get() + pas)); val.text = Langue.Affiche(fmt(get())); val.tooltip = Carriere.Eur(get()); maj(); }, "btn", "s", "mc-step-b", "eb-step-b");
+            plus.tooltip = "+ " + Carriere.Keur(pas);
+            L(s, T("u.eb.mc.pas", ("p", Carriere.Keur(pas))), "t-legende", "eb-step-pas");
         }
 
         static void Seg<TV>(VisualElement parent, List<(TV v, string t)> opts, Func<TV> get, Action<TV> set, Action maj)
