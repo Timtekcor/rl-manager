@@ -76,6 +76,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Vest != null) o["vest"] = VestJson(S.Vest);
             if (S.Merc != null) o["merc"] = EtatMercato.EnJson(S.Merc);
             if (S.Presse != null) o["presse"] = EtatPresse.EnJson(S.Presse);
+            if (S.Acad != null) o["acad"] = EtatFormation.EnJson(S.Acad);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
         }
@@ -114,7 +115,7 @@ namespace Kickdrive.Coeur.Carriere
             return o;
         }
 
-        static JsonObjet JoueurJson(Joueur p)
+        internal static JsonObjet JoueurJson(Joueur p)
         {
             var o = new JsonObjet();
             o["id"] = T(p.Id); o["name"] = T(p.Nom); o["age"] = N(p.Age); o["nat"] = T(p.Nat); o["region"] = T(p.Region); o["role"] = T(p.Role);
@@ -280,7 +281,7 @@ namespace Kickdrive.Coeur.Carriere
         static readonly HashSet<string> CONNUS = new HashSet<string>
         {
             "v", "season", "year", "week", "teams", "players", "staff", "know", "watch", "inbox", "fin", "board", "event", "hist", "troph", "nid", "names", "user", "man",
-            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "merc", "presse",
+            "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "merc", "presse", "acad",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -396,6 +397,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "vest") is JsonObjet ve) S.Vest = LireVest(ve);
             if (Obj(o, "merc") is JsonObjet me) S.Merc = EtatMercato.DepuisJson(me);
             if (Obj(o, "presse") is JsonObjet pr) S.Presse = EtatPresse.DepuisJson(pr);
+            if (Obj(o, "acad") is JsonObjet ac) S.Acad = EtatFormation.DepuisJson(ac);
             Carriere.RumeursPresseVersMercato(S);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
@@ -421,7 +423,7 @@ namespace Kickdrive.Coeur.Carriere
 
         static StatsSaison LireSs(JsonObjet s) => s == null ? new StatsSaison() : new StatsSaison { Gp = Ent(s, "gp"), G = Ent(s, "g"), As = Ent(s, "as"), Sv = Ent(s, "sv"), Sh = Ent(s, "sh"), Mvp = Ent(s, "mvp") };
 
-        static Joueur LireJoueur(JsonObjet o)
+        internal static Joueur LireJoueur(JsonObjet o)
         {
             var p = new Joueur
             {

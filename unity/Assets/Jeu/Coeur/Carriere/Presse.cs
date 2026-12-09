@@ -273,11 +273,12 @@ namespace Kickdrive.Coeur.Carriere
             ["signature.media"] = 8, ["rumeur.interet"] = 8, ["rumeur.offre"] = 8, ["rumeur.depart"] = 8, ["rumeur.prolongation"] = 8, ["rivalite.fan"] = 8,
             ["conf.confiant"] = 8, ["conf.prudent"] = 8, ["conf.piquant"] = 8, ["conf.absent"] = 8, ["humeur.haut"] = 8, ["humeur.bas"] = 8,
             ["joueur.hype"] = 8, ["joueur.boude"] = 8, ["top10.caster"] = 8, ["jeune.fan"] = 8, ["adversaire.joueur"] = 8, ["article.media"] = 8,
+            ["academie.promu"] = 8, ["academie.eclosion"] = 8, ["pepite.signe"] = 8, // P18
         };
         public static readonly Dictionary<string, int> VARIANTES_ART = new Dictionary<string, int>
         {
             ["serie"] = 6, ["exploit"] = 6, ["retour"] = 6, ["jeune"] = 6, ["crise"] = 6, ["titre"] = 6, ["finale"] = 6, ["rivalite"] = 6,
-            ["conf_confiant"] = 6, ["conf_prudent"] = 6, ["conf_piquant"] = 6, ["trophee"] = 6,
+            ["conf_confiant"] = 6, ["conf_prudent"] = 6, ["conf_piquant"] = 6, ["trophee"] = 6, ["formation"] = 6,
         };
         /// <summary>Sujets de questions (presse.conf.q.&lt;sujet&gt;.1..3) ; réponses presse.conf.r.&lt;sujet&gt;.&lt;ton&gt;.1..2.</summary>
         public static readonly string[] SUJETS_PRESSE = { "objectif", "adversaire", "pression", "joueur", "rivalite", "finale", "defaite", "titre", "avenir", "proprio" };

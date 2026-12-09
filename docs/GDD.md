@@ -23,6 +23,7 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - **Clubs** : nom, sigle, couleurs, écusson dessiné par le jeu, réputation, budget, effectif, staff.
 - **Monde inventé seul** (#313) : clubs, joueurs, écussons et livrées sont créés par le jeu (`newWorld`, `formerMonde` dans `js/carriere/monde.js`). Chaque club commence avec 3 joueurs et chaque région avec un nombre fixe de joueurs libres (`MONDE_LIBRES`), comme le monde mesuré par l'équilibrage. Voir `docs/JURIDIQUE.md`.
 - Le monde vit seul : clubs de l'ordinateur qui recrutent (`aiMarket`), progression et déclin des joueurs, retraites, jeunes générés.
+- Renouvellement (P18, jeu Unity, § 21) : le potentiel s'érode après le pic, les jeunes éclosent ou déçoivent, les clubs de l'ordinateur lancent des jeunes formés chez eux ; la note moyenne du monde est mesurée sur 10 saisons (`FormationTests.MondeStableSurDixSaisons`).
 - État : **Solide**.
 
 ## 3. Joueurs
@@ -172,6 +173,7 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 ## 12. Installations (Club › Installations)
 
 - 4 bâtiments à 5 niveaux (`INST`) : centre d'entraînement (progression +8 % par niveau), salle d'analyse (connaissance +3 par semaine et par niveau), studio de création (streams +15 %, ventes de produits), académie (talent des jeunes +4 %).
+- Jeu Unity (P18, § 21) : l'académie fait aussi progresser l'équipe académie (+8 % par niveau), améliore la promotion annuelle (+5 % de qualité par niveau, un 3e jeune au niveau 3) et les chances d'y voir naître une pépite (+4 % par niveau).
 - Coût = base × 1,6 par niveau ; entretien 300 € par niveau et par semaine.
 - **Matériel** (onglet Matériel, ancien Base Camp fusionné par #319) : 8 catégories × 4 raretés, un équipement par catégorie ; chaque équipement ajoute de la progression à l'entraînement (+0,5 à +7,5 %), au plus +20 % au total, en plus du centre d'entraînement (`campProg`, appliqué dans `weekly`).
 - **Lieu de vie** (onglet Lieu de vie) : 6 lieux du garage au stade ; le lieu actif réduit la fraîcheur perdue à l'entraînement (0 à 60 %). Un lieu acheté reste acquis.
@@ -370,3 +372,36 @@ Les rumeurs sont celles du mercato (§ 8), seule source : la presse ne garde plu
 Série de 4 victoires ou plus, exploit (adversaire de 4 points de note de plus, en LAN ou en finale), retour d'un remplaçant (2 semaines de banc ou plus, puis homme du match ou 3 buts), jeune de 19 ans ou moins qui explose (5 buts + passes ou 2 MVP de manche dans une série), crise (4 défaites sur les 5 dernières séries, au plus une fois en 6 semaines), titre, finale perdue, rivalité née, conférence (selon le ton), trophée P14 d'un joueur du club. **À la une** (aussi dans la boîte) : titres et finales de LAN, exploits et jeunes en LAN, crise, rivalité née, trophées ; environ 3 à 6 messages par saison.
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Presse/Flux, fenêtre de conférence, articles au Bureau).
+
+## 21. Formation et détection (P18, #424, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateur, éclosions, formation de l'ordinateur) et `Detection.cs` (classement amateur, tournois, recruteurs, potentiel estimé, pépites) ; tests : `unity/Tests/Coeur.Tests/FormationTests.cs` ; textes : clés `p18.*`, `coeur.p18.*`, `presse.post.academie.*`, `presse.post.pepite.signe.*`, `coeur.presse.art.formation.*`. Tout est inventé (pseudos, clubs amateurs, tournois, rangs). Hasard : un générateur dérivé (graine de l'académie, saison, semaine, sel), jamais le hasard du monde. Sauvegarde : clé `acad` ; une vieille partie sans cette clé la crée à la première lecture (3 ou 4 jeunes, classement amateur).
+
+### Équipe académie (club du joueur)
+
+- 3 à 6 jeunes de 14 à 18 ans, **hors de l'effectif** et hors du monde tant qu'ils ne sont pas promus (ils ne touchent ni le match ni l'économie). Aucun salaire : le coût est l'entretien de l'installation Académie (§ 12).
+- Progression chaque semaine, comme l'entraînement de l'équipe pro : programme de l'académie (Équilibré, Mécaniques, Lecture du jeu, Mental : vitesse par famille d'attributs), **formateur** = l'entraîneur assistant (0,7 + niveau/20 × 0,6), installation Académie (+8 % par niveau), âge et écart au potentiel. Un prêt à un club amateur (jusqu'à l'intersaison) donne +20 % de progression mais le jeune ne joue plus le circuit de l'académie.
+- **Circuit amateur** : l'académie et 7 clubs amateurs inventés (force 40 à 66), une journée par semaine des semaines 2 à 19 (au meilleur des 5 manches, force = moyenne des 3 meilleurs jeunes présents). Chaque jeune aligné reçoit une note (4 à 10), des buts et des passes, et un peu d'expérience (jeu et mental). Bilan dans la boîte en fin de saison. Un jeune qui brille (note ≥ 8,8, moyenne ≥ 7 sur 4 matchs) fait réagir un fan sur Flux (au plus toutes les 4 semaines).
+- **Promotion** dans l'équipe pro (16 ans au moins, effectif pro de 5 au plus) : premier contrat de 3 saisons au salaire demandé (600 € au moins), connaissance 100, post Flux ; le joueur est noté « formé au club ». Quand il manque un joueur pour aligner un trio, l'académie promeut d'abord son meilleur jeune présent (16 ans ou plus) ; sinon un jeune est créé comme avant.
+- **Libération** : il devient agent libre dans le monde. À l'intersaison, un jeune de plus de 18 ans non promu part comme agent libre (prévenu en semaine 16).
+- **Caractère (P11)** : un jeune ambitieux (ambition ≥ 15, 17 ans ou plus, à 8 points de note du plus faible joueur pro) réclame sa promotion (une fois par saison, moral −4) ; s'il a 18 ans à l'intersaison sans avoir été promu, il part une fois sur deux. Promu, il gagne +10 de moral.
+- **Mercato (P13)** : pendant les fenêtres, un club plus réputé de la région peut offrir 110 à 170 % de la valeur d'un jeune qui se montre (note ≥ 58, potentiel ≥ 17, ou moyenne ≥ 7,4 sur 6 matchs ; au plus toutes les 3 semaines) : message avec réponse (accepter : il signe chez eux, l'indemnité entre dans le budget ; refuser : un ambitieux perd 8 de moral).
+- **Promotion annuelle** (intersaison) : 2 jeunes de 14 à 15 ans à l'essai (3 avec une Académie de niveau 3 ou plus), qualité selon la réputation, le formateur et l'installation. Le joueur les garde ou les refuse avant la semaine 2 (académie de 6 au plus) ; sans réponse, l'académie en garde assez pour rester à 3 jeunes, les autres partent dans le classement amateur (ils peuvent éclore ailleurs).
+
+### Détection
+
+- **Classement amateur en ligne** : 6 à 8 prospects par région (14 à 18 ans), pseudo inventé, cote (900 à 2 700, suit le niveau) et rang : Cuivre, Acier (1 500), Titane (1 680), Néon (1 840), Plasma (2 000), Zénith (2 160). Ils progressent comme des agents libres. Au moins un nouveau prospect par région chaque saison ; à 19 ans ils quittent le classement (agents libres dans le monde si leur note atteint 52 ou si c'est une pépite, sinon ils arrêtent).
+- **Tournois en ligne amateurs** semaines 4, 8, 12 et 16, un par région : trio vainqueur (cote +40, connaissance +6) et finalistes.
+- **Recruteurs** (`StaffClub.Scouts`, région fixée) : chaque semaine 3 prospects de leur région observés (connaissance +6 + jugement × 0,5) ; toutes les 2 semaines un **rapport** sur le prospect qu'ils jugent le plus prometteur : fourchette d'étoiles et de note, avis (À faire venir, À suivre, Pas pour nous), deux points forts et deux points faibles, caractère. Le premier rapport sur un prospect que le recruteur voit à 3,5–5 étoiles arrive dans la boîte. Un prospect **suivi** : connaissance +8 + jugement × 0,9 + 3 par niveau de salle d'analyse chaque semaine.
+- **Faire venir un prospect** à l'académie : connaissance 25 au moins, place libre, indemnité de formation (30 % de sa valeur, 1 000 € au moins). Une pépite refuse un club de réputation < 35 sans Académie de niveau 2.
+- **Potentiel caché** : jamais la valeur exacte au départ. Étoiles vraies = (potentiel × 5 − 40) / 11 (0,5 à 5, comme la recherche). Fourchette de largeur (1 − connaissance/100) × (3,2 − 0,11 × jugement), au moins une demi-étoile, décalée par un biais fixe par joueur d'au plus (1 − jugement/20) × 1,5 × (1 − connaissance/130) : un mauvais recruteur se trompe parfois. Valeur exacte (à la demi-étoile) seulement avec une connaissance de 90 et un jugement de 15 ou plus. Les jeunes de l'académie sont jugés par le formateur.
+- **Pépites** : 1 à 3 par saison dans le monde (1 sûre, une 2e une fois sur 2, une 3e une fois sur 5 ; mesuré ≈ 1,7), potentiel 18,6 à 19,6 ; aucun autre jeune ne naît au-dessus de 18,3. La première naît parfois dans votre promotion annuelle (6 % + 4 % par niveau d'Académie). Les clubs de l'ordinateur les repèrent aussi : une pépite de 15 ans ou plus rejoint l'académie d'un des 5 clubs les plus réputés de sa région 3 % des semaines (1 % pour un potentiel ≥ 16,5 à 16 ans), avec un post Flux, et un message si vos recruteurs la connaissaient ; elle passe pro à 18 ans.
+- **Presse (P12)** : posts Flux de promotion, de jeune qui éclabousse le circuit et de pépite signée (8 variantes chacun) ; article à la une quand la révélation de l'année (P14) est un joueur formé au club.
+
+### Éclore, stagner, décevoir (variance réelle) et renouvellement du monde
+
+- À chaque intersaison, le potentiel de chaque jeune de 21 ans ou moins (monde, académie, classement) bouge : éclosion (+0,8 à +2,5) avec 12 % + 12 % × q, déception (−0,8 à −2,5) avec 16 % − 8 % × q + 14 % × (potentiel − 13) × (1,3 − q) au-dessus de 13 (sauf les pépites), sinon ±0,3. q = qualité de l'environnement (0 à 1) : formation du club pour l'académie (formateur, installation), staff du club pour l'ordinateur, 0,2 pour un agent libre ou un prospect. Un potentiel très haut déçoit plus souvent : retour vers la moyenne.
+- Après le pic, le potentiel s'érode de 0,45 par saison au-delà du pic (1,2 au plus par saison).
+- Formation simplifiée de l'ordinateur : chaque intersaison, un club sur deux environ (50 % + 10 % × qualité du staff) lance un jeune formé chez lui (17 à 18 ans) à la place de son plus vieux joueur de 26 ans ou plus.
+- Mesuré (6 mondes, 10 saisons sans gestion) : note moyenne du monde 70,2 → 74,6 (+4,4 ; environ +8 avant P18, mesuré sur 4 de ces mondes), pente des 4 dernières saisons ≈ +0,45 par saison (déjà ≈ +0,5 avant P18 : elle vient de la sélection des agents libres par l'ordinateur, à revoir avec l'économie). `SaisonBornesTests` reste vert.
+- État : **Nouveau** (cœur et tests ; écrans à faire : Académie, classement amateur, rapports, fiche d'un jeune).
