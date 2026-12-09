@@ -229,7 +229,7 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
-            Col(en, "#", 36); L(en, T("stf.nom"), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 100); Col(en, T("u.ac.c.cote"), 60); Col(en, T("rec.connaissance"), 110); Col(en, T("gar.potentiel"), 100); Col(en, "", 100);
+            Col(en, "#", 36); L(en, T("stf.nom"), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 90); Col(en, T("gar.potentiel"), 90); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(15).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
@@ -240,12 +240,12 @@ namespace Kickdrive.Ecrans
                 L(l, (++n).ToString(), "lc-rang").style.width = 36;
                 var nm = El(l, "col"); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.minWidth = 0;
                 L(nm, x.Nom, "gras"); L(nm, T("fen.ans", ("n", x.Age)) + " · " + Regie.Role(x.Role) + " · " + x.Reg + (x.Club != null ? " · " + (C.Team(x.Club)?.Name ?? "") : ""), "tiny");
-                var rg = El(l, "ligne"); rg.style.width = 100; L(rg, T("p18.rang." + Carriere.RangDe(x.Cote)), "tag", "lc-rang-" + Carriere.RangDe(x.Cote));
-                L(l, x.Cote.ToString(), "petit").style.width = 60;
-                var kn = El(l, "ligne"); kn.style.width = 110; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 10;
-                var pt = El(l, "ligne"); pt.style.width = 100;
+                var rg = El(l, "ligne"); rg.style.width = 90; L(rg, T("p18.rang." + Carriere.RangDe(x.Cote)), "tag", "lc-rang-" + Carriere.RangDe(x.Cote));
+                L(l, x.Cote.ToString(), "petit").style.width = 54;
+                var kn = El(l, "ligne"); kn.style.width = 90; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 10;
+                var pt = El(l, "ligne"); pt.style.width = 90;
                 if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "?", "mute");
-                var ac = El(l, "ligne"); ac.style.width = 100; ac.style.justifyContent = Justify.FlexEnd;
+                var ac = El(l, "ligne"); ac.style.width = 76; ac.style.justifyContent = Justify.FlexEnd;
                 B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");
                 if (suivi) L(nm, T("u.ac.suivi"), "tag", "on").style.alignSelf = Align.FlexStart;
             }
