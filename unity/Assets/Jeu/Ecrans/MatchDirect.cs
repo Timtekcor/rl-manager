@@ -30,6 +30,13 @@ namespace Kickdrive.Ecrans
         static Evenement ev;
         /// <summary>Captures (-ralenti) : événements déjà joués par le cœur, montrés avant de reprendre la manche (les derniers avant un but).</summary>
         public static readonly Queue<Evenement> Rejeu = new Queue<Evenement>();
+        /// <summary>Score affiché avant les événements rejoués : celui de la manche, moins les buts encore à montrer.</summary>
+        static int[] ScoreAvantRejeu(int[] sc)
+        {
+            var r = (int[])sc.Clone();
+            foreach (var e in Rejeu) if (e.Kind == "goal" && e.Goal >= 0 && e.Goal < 2) r[e.Goal] = Math.Max(0, r[e.Goal] - 1);
+            return r;
+        }
         /// <summary>Commentateur et consultant (u.cast.*), et leurs répliques pour chaque événement regardé.</summary>
         static readonly Commentaire com = new Commentaire();
         static readonly Dictionary<Evenement, List<Commentaire.Replique>> repl = new Dictionary<Evenement, List<Commentaire.Replique>>();
@@ -104,7 +111,7 @@ namespace Kickdrive.Ecrans
             else { terrain = new Terrain2D(lec); scene.Add(terrain); }
             var bug = El(scene, "ligne", "md-bug");
             L(bug, u.Short, "md-bt", "b");
-            var sc = etape == "live" && d.G != null ? (Rejeu.Count > 0 && Rejeu.Peek().Sc != null ? Rejeu.Peek().Sc : d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
+            var sc = etape == "live" && d.G != null ? ScoreAvantRejeu(d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
             scA = L(bug, sc[0].ToString(), "md-bs");
             var bc = El(bug, "col", "md-bc");
             horloge = L(bc, etape == "post" ? T("u.md.fin") : "5:00", "md-clk");
@@ -323,14 +330,13 @@ namespace Kickdrive.Ecrans
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
-                // pseudos juste au-dessus des voitures (pas pendant l'entrée des équipes, qui a ses cartons) ; deux pseudos
+                // pseudos juste au-dessus du toit des voitures (aussi pendant l'entrée des équipes) ; deux pseudos
                 // qui se chevauchent sont écartés verticalement, le plus bas restant collé à sa voiture
-                bool montrer = !DiffusionTV.EntreeEnCours;
                 int n = 0;
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
-                    if (montrer && Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
+                    if (Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
                         posNoms[n++] = (i, p.x * r.width - 60, p.y * r.height - 16);
