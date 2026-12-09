@@ -436,3 +436,23 @@
 .md-live .md-bb-v { width: 32px; min-width: 32px; }
 .md-live .md-boosts.l .md-bb-v { -unity-text-align: middle-right; }
 .md-live .md-boosts.r .md-bb-v { -unity-text-align: middle-left; }
+/* ralenti (jury 8, n° 78) : « Enregistrer le clip » et « Passer » de la même hauteur (40 px), centrés sur la même ligne dans la
+   bande basse de 72 px ; légende du but en 24 logique (≈ 20 px réels, plancher 16 px), buteur en titre d'écran */
+.md-lb { height: 72px; max-height: 72px; }
+.md-ral-on > .md-clip.ec-clip { min-height: 40px; height: 40px; bottom: 16px; }
+.md-lb-bas > .tv-ral > .tv-passer, .tv-ral > .tv-passer { min-height: 40px; height: 40px; }
+.ec-ral-rap { font-size: var(--t-titre); letter-spacing: 0.5px; }
+.ec-ral-but { font-size: var(--t-ecran); }
+.ec-clip-t { font-size: var(--t-corps); }
+/* installations : progression en 4 crans (un par bâtiment), piste visible même à 0 */
+.ec-in-crans { margin-top: 10px; }
+.ec-in-cran { flex-grow: 1; flex-basis: 0; height: 6px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); overflow: hidden; }
+/* forme récente : les cases du Bureau (.fm), vides contournées */
+.fm.ec-fm-vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+/* compétition : enjeux de la prochaine épreuve au centre du héros (points, prime) */
+.ec-cx-enjeux { position: absolute; left: 36%; top: 28px; }
+.ec-cx-enjeu { min-width: 150px; margin-right: 24px; padding: 8px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); border-left-width: 2px; border-color: rgba(255, 255, 255, 0.2); }
+.ec-cx-enjeu > .t-titre { margin: 0; padding: 0; }
+.ec-cx-enjeu > .t-legende { margin: 2px 0 0 0; padding: 0; }
+.panneau-etroit .ec-cx-enjeux { left: 32%; }
+.panneau-etroit .ec-cx-enjeu { min-width: 120px; margin-right: 12px; }

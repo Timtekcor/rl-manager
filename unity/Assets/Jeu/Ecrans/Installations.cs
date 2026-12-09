@@ -82,7 +82,17 @@ namespace Kickdrive.Ecrans
             var kn = Composants.Kpi(kp, faits.ToString(), T("ins.construits"), unite: "/ " + tot, note: T("u.ec.in.niv.d", ("n", tot - faits)));
             kn.AddToClassList("dernier");
             // passe 8 (jury 7, n° 63) : la progression 0/20 en barre, pas seulement en chiffres
-            var pb = El(kn, "ec-in-prog"); var pr = El(pb, "ec-in-prog-v"); pr.style.width = Length.Percent(tot > 0 ? faits * 100f / tot : 0);
+            // passe 9 (jury 8) : la barre vide « sans repère » devient une piste à crans, un cran par bâtiment (niveaux de chacun) :
+            // à 0/20 on lit déjà les 4 étapes à franchir ; les niveaux construits remplissent les crans de gauche à droite
+            var pb = El(kn, "ligne", "ec-in-crans");
+            int nb = Math.Max(1, Carriere.INST.Length), parB = Math.Max(1, tot / nb);
+            for (int b = 0; b < nb; b++)
+            {
+                var cr = El(pb, "ec-in-cran"); if (b == nb - 1) cr.style.marginRight = 0;
+                int dans = Math.Max(0, Math.Min(parB, faits - b * parB));
+                var v = El(cr, "ec-in-prog-v"); v.style.width = Length.Percent(dans * 100f / parB);
+            }
+            pb.tooltip = T("u.ec.in.crans", ("n", nb), ("m", parB));
             var g = El(ec, "in-grille");
             foreach (var it in Carriere.INST) CarteInst(El(g, "carte", "in-c"), C, it);
         }
