@@ -26,8 +26,8 @@
 .compteur.pouls { scale: 1.08 1.08; }
 
 /* ---------- un écran = une question ---------- */
-.question { flex-shrink: 1; margin: 0 0 0 16px; padding: 0 0 0 14px; border-left-width: 1px; border-color: var(--line); font-size: 14px; color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.texte-grand .question { font-size: 13px; }
+.question { flex-shrink: 1; margin: 0 0 0 16px; padding: 0 0 0 14px; border-left-width: 1px; border-color: var(--line); font-size: var(--t-legende); color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texte-grand .question { font-size: var(--t-legende); }
 
 /* ---------- médaillons (Medaillon) : portrait avec l'écusson du club en pastille ---------- */
 .med-duo { flex-shrink: 0; }
@@ -38,17 +38,17 @@
 .fen-box.mes-box { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0; border-width: 0; padding: 0; background-color: var(--bg); align-items: center; justify-content: center; overflow: hidden; }
 .mes-carte { padding: 40px; }
 .mes-visage { border-radius: 120px; }
-.mes-detail { margin-top: 14px; font-size: 16px; color: var(--ink); opacity: 0.8; -unity-text-align: middle-center; white-space: normal; max-width: 760px; }
-.mes-valeur { font-size: 64px; margin-top: 6px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; }
-.mes-sous { font-size: 22px; color: var(--ink); max-width: 760px; }
-.texte-grand .mes-valeur { font-size: 56px; }
+.mes-detail { margin-top: 14px; font-size: var(--t-corps); color: var(--ink); opacity: 0.8; -unity-text-align: middle-center; white-space: normal; max-width: 760px; }
+.mes-valeur { font-size: var(--t-affiche-xl); margin-top: 6px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; }
+.mes-sous { font-size: var(--t-titre); color: var(--ink); max-width: 760px; }
+.texte-grand .mes-valeur { font-size: var(--t-affiche); }
 .mes-bas { margin-top: 30px; justify-content: center; }
 .mes-licenciement .mes-cat { color: var(--bad); }
 .mes-licenciement .mes-visage { border-color: rgba(255, 77, 106, 0.45); }
 .mes-promotion .mes-cat { color: var(--good); }
 .mes-signature .mes-cat { color: var(--club); }
-.mes-nom { font-size: 56px; }
-.texte-grand .mes-nom { font-size: 48px; }
+.mes-nom { font-size: var(--t-affiche); }
+.texte-grand .mes-nom { font-size: var(--t-affiche); }
 
 /* ---------- animations réduites : plus aucune transition ---------- */
 .anim-reduites *, .anim-reduites .seg > .seg-b, .anim-reduites .fen-voile > .fen-box, .anim-reduites .onglet.sous-b { transition-duration: 0s; }
@@ -64,34 +64,34 @@
 .aere .ecran { padding: 28px 40px; }
 .aere .carte { padding: 20px 22px; }
 .aere .ch { margin-bottom: 14px; }
-.aere .ch-t { font-size: 16px; letter-spacing: 2px; color: var(--ink); }
-.aere .tiny { font-size: 13px; }
-.aere .petit { font-size: 15px; }
+.aere .ch-t { font-size: var(--t-corps); letter-spacing: 2px; color: var(--ink); }
+.aere .tiny { font-size: var(--t-legende); }
+.aere .petit { font-size: var(--t-legende); }
 .aere .lc-row { padding: 10px 6px; }
-.aere .lc-row .tiny, .aere .lc-jeune .tiny, .aere .lc-rapport .tiny, .aere .lc-kv .tiny { font-size: 14px; }
+.aere .lc-row .tiny, .aere .lc-jeune .tiny, .aere .lc-rapport .tiny, .aere .lc-kv .tiny { font-size: var(--t-legende); }
 .aere .lc-duo { margin-bottom: 22px; }
 .aere .lc-g { margin-right: 22px; }
 .aere .lc-carte, .aere .lc-d > .carte, .aere .lc-duo > .lc-g > .carte { margin-bottom: 22px; }
 .aere .lc-kpis { margin-bottom: 8px; }
 .aere .kpi { padding: 16px 18px; }
-.aere .kpi > .kpi-v { font-size: 32px; }
-.aere .titre { font-size: 34px; }
+.aere .kpi > .kpi-v { font-size: var(--t-ecran); }
+.aere .titre { font-size: var(--t-ecran); }
 .aere .b-grille { margin-top: 24px; }
-.ecran-petit .aere .tiny { font-size: 14px; }
+.ecran-petit .aere .tiny { font-size: var(--t-legende); }
 
 /* passe AAA 2 : panneau court (1280×720 : environ 840 px logiques de haut). Le Bureau tenait en 248 + 240 px avant la rangée
    À traiter / Pouls / Classement, qui tombait sous le bord ; le bandeau et les Premiers pas se serrent, la rangée commence au-dessus du pli */
 .panneau-court .aere .ecran { padding: 16px 28px; }
 .panneau-court .b-bandeau { min-height: 0; padding: 16px 24px 18px 24px; }
-.panneau-court .b-geant { font-size: 40px; margin: 0; }
-.panneau-court .b-decompte { font-size: 32px; }
+.panneau-court .b-geant { font-size: var(--t-ecran); margin: 0; }
+.panneau-court .b-decompte { font-size: var(--t-titre); }
 .panneau-court .b-guide { margin-top: 12px; }
 .panneau-court .aere .b-guide { padding: 14px 18px; }
 .panneau-court .b-etape { padding: 10px 12px; }
-.panneau-court .b-etape-i { width: 26px; height: 26px; font-size: 14px; margin-right: 10px; }
-.panneau-court .b-etape-n { font-size: 14px; margin-top: 2px; }
+.panneau-court .b-etape-i { width: 26px; height: 26px; font-size: var(--t-legende); margin-right: 10px; }
+.panneau-court .b-etape-n { font-size: var(--t-legende); margin-top: 2px; }
 .panneau-court .b-etape-d { display: none; }
 .panneau-court .btn.s.b-etape-b { min-height: 30px; margin-top: 6px; }
 .panneau-court .b-grille { margin-top: 12px; }
-.panneau-court .b-kp-v { font-size: 24px; }
+.panneau-court .b-kp-v { font-size: var(--t-titre); }
 .panneau-court .b-joueur { padding: 8px 10px; }
