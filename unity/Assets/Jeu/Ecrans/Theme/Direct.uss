@@ -71,7 +71,7 @@
 .md-nom.o { background-color: rgba(110, 50, 8, 0.82); border-color: #ff9233; }
 
 /* ---------- ralenti épuré : bandes noires, un seul bandeau, rien d'autre ---------- */
-.md-lb { position: absolute; left: 0; right: 0; height: 10%; background-color: #000000; transition-property: translate; transition-duration: 0.32s; transition-timing-function: ease-out-cubic; }
+.md-lb { position: absolute; left: 0; right: 0; height: 10%; max-height: 60px; background-color: #000000; transition-property: translate; transition-duration: 0.32s; transition-timing-function: ease-out-cubic; }
 .md-lb-haut { top: 0; translate: 0 -101%; }
 .md-lb-bas { bottom: 0; translate: 0 101%; align-items: center; padding: 0 20px; }
 .md-ral-on > .md-lb { translate: 0 0; }
@@ -213,3 +213,6 @@
 .md-live .md-ban.o { background-color: rgba(214, 108, 18, 0.94); color: #ffffff; border-top-width: 3px; border-bottom-width: 3px; border-color: #ffc184; }
 .md-live .md-ban.n { background-color: rgba(8, 11, 17, 0.9); }
 .anim-reduites .md-live .md-ban { transition-duration: 0s; }
+
+/* ralenti plein écran (passe AAA 4) : l'en-tête et les commandes disparaissent, l'image 3D prend toute la hauteur */
+.md-ral-racine .md-haut, .md-ral-racine .md-ctl { display: none; }
