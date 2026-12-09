@@ -34,9 +34,12 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
             Bandeau(ec, C, u);
+            PresseUi.BureauConference(ec, C); // P12 : conférence de presse en attente
             Guide(ec, C);
             var grille = El(ec, "b-grille");
-            ATraiter(El(grille, "b-c1"), C, u);
+            var c1 = El(grille, "b-c1");
+            ATraiter(c1, C, u);
+            PresseUi.BureauUne(c1, C); // P12 : dernier article à la une
             var c2 = El(grille, "b-c2");
             Pouls(c2, C, u);
             VestiaireUi.Encart(c2, C, u);
@@ -172,7 +175,7 @@ namespace Kickdrive.Ecrans
         static readonly Regex RX_IMPORTANT = new Regex("Objectif de saison|Bilan de mi-saison|Ultimatum|licencié|Trésorerie|Contrats en fin|burn-out|Qualifiés pour|nouvel objectif|quitte le club|prend sa retraite|prolonger votre contrat|Contrat prolongé|Vous quittez|non renouvelé|L’académie promeut");
         /// <summary>Message qui arrête « Continuer » : une offre ou un contrat à traiter, ou une nouvelle du propriétaire ou de l'effectif.</summary>
         internal static bool Important(Message m) =>
-            m.Monde != true && ((m.Act != null && m.Act.Done != true && (m.Act.Type == "offer" || m.Act.Type == "mgrCtr")) || RX_IMPORTANT.IsMatch(m.Title ?? ""));
+            m.Monde != true && ((m.Act != null && m.Act.Done != true && (m.Act.Type == "offer" || m.Act.Type == "mgrCtr" || (m.Act.Type == "presse" && m.Act.From == "conf"))) || RX_IMPORTANT.IsMatch(m.Title ?? ""));
 
         static void Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
         {
@@ -233,7 +236,7 @@ namespace Kickdrive.Ecrans
             if (exp.Count == 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrat", couleur = Dessin.Club, titre = T("base.b.contrat", ("j", exp[0].Nom)), texte = T("base.b.contrat.d", ("s", Carriere.Keur(exp[0].Ct.Sal))), boutons = bientot("ctr") });
             else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
             // messages qui attendent une réponse d'abord (offre, contrat, vestiaire), puis les non lus
-            bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true;
+            bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true || PresseUi.Attend(C, x);
             foreach (var m in S.Inbox.Where(x => !x.Read || Attente(x)).OrderByDescending(x => Attente(x) ? 2 : Important(x) && !x.Read ? 1 : 0).Take(3))
             {
                 var w = MsgWho(m); var mm = m;
@@ -249,6 +252,8 @@ namespace Kickdrive.Ecrans
                         C.ContratRepondre(mm.Id, false); j.Sauver(); j.Afficher(new Bureau(), false);
                     };
                 };
+                else if (PresseUi.Attend(C, m)) bt = bs => B(bs, T("u.pr.conf.entrer"), () => PresseUi.Conference(mm.Act.Pid), "btn", "s");
+                else if (PresseUi.EstPresse(m) && m.Act.From == "article" && C.ArticleDe(m.Act.Pid) != null) bt = bs => B(bs, T("u.pr.art.lire"), () => { mm.Read = true; j.Sauver(); PresseUi.Article(mm.Act.Pid); }, "btn", "s");
                 else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("bur.ouvrir") + " " + T("onglet.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
                 o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Langue.Coeur(m.Title), texte = Langue.Coeur(m.Body), boutons = bt });
@@ -402,7 +407,7 @@ namespace Kickdrive.Ecrans
             RX_MERC = new Regex("recrute|Transfert|quitte|académie|contrat", RegexOptions.IgnoreCase),
             RX_FIN = new Regex("sponsor|budget|€", RegexOptions.IgnoreCase),
             RX_EQ = new Regex("moral|fatigue|blessure|forme", RegexOptions.IgnoreCase);
-        static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff), Violet = new Color32(0xb0, 0x7c, 0xff, 0xff);
+        static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff), Violet = new Color32(0xb0, 0x7c, 0xff, 0xff), Rose = new Color32(0xff, 0x7a, 0xc6, 0xff);
 
         /// <summary>msgWho : qui écrit et dans quelle rubrique (valeurs internes en français, textes par msgCatNom / msgDeNom).</summary>
         internal static (string de, Color couleur, string cat) MsgWho(Message m)
@@ -411,6 +416,8 @@ namespace Kickdrive.Ecrans
             if (m.Monde == true) return ("Rédaction", Mute, "Actu");
             // vestiaire (P11) : c'est le joueur qui écrit
             if (m.Act != null && m.Act.Type == "vest") return (Jeu.I?.C?.Pl(m.Act.Pid)?.Nom ?? "Vestiaire", Violet, "Vestiaire");
+            // presse (P12) : conférences et articles à la une, signés par le média
+            if (m.Act != null && m.Act.Type == "presse") return (Carriere.MediaNom(PresseUi.MediaDe(Jeu.I?.C, m)) ?? "Presse", Rose, "Presse");
             if (m.Act != null && m.Act.Type == "mgrCtr") return ("Propriétaire", Moyen, "Offre");
             if (m.Act != null && m.Act.Type == "offer") return ("Directeur sportif", Dessin.Club, "Offre");
             if (RX_COMP.IsMatch(m.Title)) return ("Analyste", Cyan, "Compétition");
@@ -420,8 +427,8 @@ namespace Kickdrive.Ecrans
             return ("Direction", Mute, "Info");
         }
 
-        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info", ["Vestiaire"] = "vest" };
-        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction", ["Vestiaire"] = "vest" };
+        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info", ["Vestiaire"] = "vest", ["Presse"] = "presse" };
+        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction", ["Vestiaire"] = "vest", ["Presse"] = "presse" };
         internal static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T(Langue.Existe("u.msg.cat." + k) ? "u.msg.cat." + k : "msg.cat." + k) : c).ToUpperInvariant();
         internal static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T(Langue.Existe("u.msg.de." + k) ? "u.msg.de." + k : "msg.de." + k) : w;
     }
