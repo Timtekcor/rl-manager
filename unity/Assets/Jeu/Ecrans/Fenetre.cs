@@ -41,15 +41,19 @@ namespace Kickdrive.Ecrans
         /// <summary>Opacité du voile des fenêtres (espace linéaire : 0,965 ≈ 85 % d'assombrissement perçu).</summary>
         public const float VOILE = .965f;
 
-        /// <summary>Décale le contenu du voile sous la barre de navigation de l'écran (classe « entete »), avec 16 px d'air.</summary>
+        /// <summary>Opacité du voile derrière un tiroir latéral (espace linéaire : 0,55 ≈ 30 % d'assombrissement perçu).</summary>
+        public const float VOILE_TIROIR = .55f;
+
+        /// <summary>
+        /// Décale le contenu du voile sous la barre de navigation de l'écran (classe « entete »), avec 16 px d'air.
+        /// Tiroir latéral (classe « fen-droite ») : il commence SOUS toute la navigation, fil d'Ariane et sous-onglets compris (classe
+        /// « sous », mesure réelle) : jury 9 (transversal n° 3), il recouvrait la ligne « ÉQUIPE · ACADÉMIE » dès y = 88. Le voile y est
+        /// plus léger : le tableau de l'écran reste lisible à gauche du tiroir.
+        /// </summary>
         public static void SousNav(VisualElement v)
         {
             if (v?.panel == null) return;
-            VisualElement ent = null;
-            v.panel.visualTree.Query(className: "entete").ForEach(e =>
-            {
-                if (ent == null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.height > 0 && !EstDans(e, v)) ent = e;
-            });
+            var ent = Barre(v, "entete");
             if (ent == null) return;
             float y = ent.worldBound.yMax - v.worldBound.y;
             if (float.IsNaN(y) || y < 0 || y > v.worldBound.height * .5f) return;
@@ -57,6 +61,37 @@ namespace Kickdrive.Ecrans
             float haut = tiroir ? y : y + 16, bas = tiroir ? 0 : 16;
             if (Math.Abs(v.resolvedStyle.paddingTop - haut) > .5f) v.style.paddingTop = haut;
             if (Math.Abs(v.resolvedStyle.paddingBottom - bas) > .5f) v.style.paddingBottom = bas;
+            if (!tiroir) return;
+            // la boîte (seul enfant du voile) descend sous la ligne des sous-onglets ; la marge s'ajoute au padding du voile (posé
+            // aussi par Eb.Tiroir à la hauteur de l'en-tête : les deux mesures restent d'accord, rien ne se renvoie la balle)
+            var sous = Barre(v, "sous");
+            float extra = 0;
+            if (sous != null)
+            {
+                float ys = sous.worldBound.yMax - ent.worldBound.yMax;
+                if (!float.IsNaN(ys) && ys > 0 && ys < 120) extra = ys;
+            }
+            var voileCoul = new UnityEngine.Color(4 / 255f, 6 / 255f, 10 / 255f, VOILE_TIROIR);
+            if (v.style.backgroundColor.value != voileCoul) v.style.backgroundColor = voileCoul;
+            foreach (var box in v.Children())
+            {
+                if (!box.ClassListContains("fen-box")) continue;
+                if (Math.Abs(box.resolvedStyle.marginTop - extra) > .5f) box.style.marginTop = extra;
+                // hauteur : le reste de la page sous la navigation (jamais plus : pas de débordement sous l'écran)
+                box.style.flexGrow = 1; box.style.flexShrink = 1; box.style.maxHeight = StyleKeyword.None;
+                if (box.style.height.keyword != StyleKeyword.Auto) box.style.height = StyleKeyword.Auto;
+            }
+        }
+
+        /// <summary>Premier élément visible de la classe donnée hors du voile (barre de navigation de l'écran courant).</summary>
+        static VisualElement Barre(VisualElement v, string classe)
+        {
+            VisualElement r = null;
+            v.panel.visualTree.Query(className: classe).ForEach(e =>
+            {
+                if (r == null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.height > 0 && !EstDans(e, v)) r = e;
+            });
+            return r;
         }
 
         static bool EstDans(VisualElement e, VisualElement p) { for (var x = e; x != null; x = x.hierarchy.parent) if (x == p) return true; return false; }
