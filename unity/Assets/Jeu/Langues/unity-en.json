@@ -4375,5 +4375,6 @@
   "u.ea.mg.tacite": "Without a reply from you, the extension is signed automatically in week {w}. Your current contract runs until then.",
   "u.ea.mg.tacite.1": "Without a reply from you, the extension is signed automatically next week. Your current contract runs until then.",
   "u.ea.mg.sal.actuel": "Current salary",
-  "u.ea.crea.niveau.bulle": "Team rating before the transfer window: it changes every week (transfers, form, training); the Office shows the current one."
+  "u.ea.crea.niveau.bulle": "Team rating before the transfer window: it changes every week (transfers, form, training); the Office shows the current one.",
+  "u.ea.ms.redac.mono": "Nw"
 }

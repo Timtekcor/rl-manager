@@ -169,7 +169,9 @@ namespace Kickdrive.Ecrans
             // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
             var tete = El(c, "ligne", "ms-tete");
             // jury 7 (n° 36) : un message de la rédaction porte le pictogramme du journal, plus la photo du joueur dont il parle
-            if (w.de == "Rédaction" && PresseUi.MediaDe(C, m) == null) Pastille(tete, w.couleur, "journal", 72, "journal");
+            // jury 10 (n° 73) : l'icône grise de document détonnait parmi les portraits et écussons : logo de la rédaction du jeu,
+            // monogramme sur plaque, du même dessin que les logos des médias (LogoMedia)
+            if (w.de == "Rédaction" && PresseUi.MediaDe(C, m) == null) LogoRedaction(tete, 72);
             else Visage(tete, C, m, w, 72);
             var dn = El(tete, "col", "ms-tete-n");
             L(dn, T("msg.de"), "tiny");
@@ -355,6 +357,17 @@ namespace Kickdrive.Ecrans
         {
             var nom = Bureau.MsgDeNom(w);
             return w == "Manager commercial" && Langue.Existe("u.ea.ms.de.commercial") ? T("u.ea.ms.de.commercial") : nom;
+        }
+
+        /// <summary>Logo de la rédaction (actus du monde) : plaque « pr-logo » comme les médias, monogramme « Ré ».</summary>
+        internal static VisualElement LogoRedaction(VisualElement p, float t)
+        {
+            var e = El(p, "pr-logo", "ea-logo-redac"); e.style.width = t; e.style.height = t; e.style.flexShrink = 0;
+            float r = Mathf.Max(4, t * .22f);
+            e.style.borderTopLeftRadius = r; e.style.borderTopRightRadius = r; e.style.borderBottomLeftRadius = r; e.style.borderBottomRightRadius = r;
+            var l = L(e, T("u.ea.ms.redac.mono"), "pr-logo-t"); l.style.fontSize = Mathf.Max(9, t * .38f);
+            e.tooltip = Bureau.MsgDeNom("Rédaction");
+            return e;
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t, string icone)

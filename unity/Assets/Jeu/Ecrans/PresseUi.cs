@@ -605,6 +605,17 @@ namespace Kickdrive.Ecrans
             var a = El("pr-av"); a.style.width = t; a.style.height = t;
             // passe interface 6 : un joueur garde son visage ; les autres comptes (fans, casters) ont un avatar généré, plus d'initiales
             if (joueur != null) a.Add(new Portrait(p.Nom, c0, c1, t, joueur.Id));
+            // jury 10 (n° 74) : les casters avaient un micro générique : portrait de diffusion dessiné, propre au pseudo, aux couleurs de
+            // la chaîne (violet Glint), rogné en disque comme les visages des joueurs
+            else if (p.Auteur == "caster")
+            {
+                var pd = new PortraitDessine("caster|" + p.Nom, new Color32(0x6d, 0x4a, 0xd8, 0xff), new Color32(0xb9, 0xa4, 0xff, 0xff));
+                pd.style.position = Position.Absolute; pd.style.left = 0; pd.style.top = 0; pd.style.right = 0; pd.style.bottom = 0;
+                var disque = new VisualElement { pickingMode = PickingMode.Ignore }; disque.style.width = t; disque.style.height = t;
+                disque.style.overflow = Overflow.Hidden;
+                disque.style.borderTopLeftRadius = t / 2; disque.style.borderTopRightRadius = t / 2; disque.style.borderBottomLeftRadius = t / 2; disque.style.borderBottomRightRadius = t / 2;
+                disque.Add(pd); a.Add(disque);
+            }
             else a.Add(new AvatarFlux(p.Nom, eq?.Col[0], eq?.Col[1], p.Auteur == "caster" ? "micro" : p.Auteur == "journaliste" || p.Auteur == "media" ? "flux" : "jaime", t));
             if (p.Auteur == "caster") L(a, "G", "pr-glint").tooltip = T("presse.auteur.caster");
             return a;

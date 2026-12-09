@@ -372,3 +372,4 @@
 .compact .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
 .compact .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
 .ea-mg-tacite { margin: 4px 0 8px 0; color: var(--mute); }
+.pr-logo.ea-logo-redac { background-color: #24506e; border-color: rgba(120, 200, 255, 0.45); } /* jury 10 (n° 73) : logo de la rédaction (Messages) */

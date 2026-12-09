@@ -20,8 +20,12 @@ namespace Kickdrive.Ecrans
         /// S.Week compte à partir de 0, l'affichage à partir de 1. Seule source : ne pas réécrire « S.Week + 1 » ailleurs.
         /// </summary>
         public static int NumSemaine(Partie S) => (S?.Week ?? 0) + 1;
-        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
-        public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
+        /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » reste tel quel.
+        /// Jury 10 (transversal 4) : « Major 1 » et « Major 2 » du calendrier prennent le nom officiel du cœur (« Major de printemps »,
+        /// « Major d'été »), le même que la frise, le tweet et le palmarès.</summary>
+        public static string Semaine(string l) =>
+            l == "Major 1" ? Epreuve(Carriere.NOM_MAJOR1) : l == "Major 2" ? Epreuve(Carriere.NOM_MAJOR2)
+            : l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
         /// <summary>Nom d'une épreuve tel que le cœur l'écrit (S.Event.Name, S.Hist[].Name, palmarès : « Major de printemps », « Open 2c2 »…), traduit.</summary>
         public static string Epreuve(string nom) => string.IsNullOrEmpty(nom) ? nom : Langue.Coeur(nom);
         /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
