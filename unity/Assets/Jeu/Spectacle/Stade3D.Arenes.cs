@@ -250,7 +250,7 @@ namespace Kickdrive.Spectacle
 
             // projecteurs accrochés aux ponts : quatre côté mur LED (contre-jour), deux de chaque côté et deux derrière la caméra
             Projecteurs(d, T, new[] { new Vector3(-60, 43, 46), new Vector3(-20, 43, 46), new Vector3(40, 43, -46), new Vector3(-74, 43, 0),
-                new Vector3(60, 43, 46), new Vector3(20, 43, 46), new Vector3(-40, 43, -46), new Vector3(74, 43, 0) }, new Color(.93f, .88f, 1f), .17f);
+                new Vector3(60, 43, 46), new Vector3(20, 43, 46), new Vector3(-40, 43, -46), new Vector3(74, 43, 0) }, new Color(.98f, .95f, 1f), .17f);
 
             // CO2 : jets blancs au pied des tribunes et du mur LED
             d.JetsType = 0;
@@ -452,7 +452,7 @@ namespace Kickdrive.Spectacle
 
             // couronne de projecteurs sous le toit : contre-jour depuis le fond et les côtés, face depuis le côté de la caméra
             Projecteurs(d, T, new[] { new Vector3(-60, 36, 80), new Vector3(-20, 37, 82), new Vector3(40, 40, -82), new Vector3(-100, 36, 10),
-                new Vector3(60, 36, 80), new Vector3(20, 37, 82), new Vector3(-40, 40, -82), new Vector3(100, 36, 10) }, new Color(.95f, .97f, 1f), .17f);
+                new Vector3(60, 36, 80), new Vector3(20, 37, 82), new Vector3(-40, 40, -82), new Vector3(100, 36, 10) }, new Color(1f, .97f, .91f), .17f);
             // passe 2 : hiérarchie plus nette (terrain éclairé par les projecteurs, cuvette plus sombre) : la lumière d'ensemble baisse un peu
             d.SolProjos = .55f;
 
@@ -522,7 +522,7 @@ namespace Kickdrive.Spectacle
                 var vise = new Vector3(p.x * .32f, 0, p.z * .22f);
                 var rot = Quaternion.LookRotation(vise - p);
                 var g = Groupe("Projecteur", T); g.transform.localPosition = p; g.transform.localRotation = rot;
-                var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.range = 320; l.spotAngle = 70; l.innerSpotAngle = 24;
+                var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.range = 320; l.spotAngle = 58; l.innerSpotAngle = 32;   // passe AAA 4 : faisceaux plus serrés, flaques de lumière sur le terrain
                 l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.renderMode = LightRenderMode.ForcePixel; l.enabled = false;
                 d.ProjosForce[i] = e * (vise - p).sqrMagnitude; l.intensity = d.ProjosForce[i];
                 d.Projos[i] = l;

@@ -25,7 +25,7 @@ namespace Kickdrive.Spectacle
         /// <summary>Réglage de lumière et d'image d'une arène, appliqué après le sien (multiplicateurs sur la lumière de l'arène).</summary>
         sealed class Etalon
         {
-            public float Cle = 1, ContreJour = 1, Ambiance = 1, Expo, Contraste, Saturation, Temperature, Teinte, Vignette;
+            public float Cle = 1, ContreJour = 1, Ambiance = 1, Projos = 1, Expo, Contraste, Saturation, Temperature, Teinte, Vignette;
             public Color CleVers = Color.white; public float CleMelange;
             public Color Filtre = Color.white;
             public Vector4 Ombres, Moyens, Hautes, Lift, Gamma, Gain;
@@ -38,7 +38,7 @@ namespace Kickdrive.Spectacle
         {
             if (cle == Arenes.PleinAir) return new Etalon
             {
-                Cle = 1.15f, ContreJour = 1.3f, Ambiance = .74f, Expo = .02f, Contraste = 18, Saturation = 12, Temperature = 24, Teinte = 5, Vignette = .24f,
+                Cle = 1.15f, ContreJour = 1.2f, Ambiance = .62f, Projos = 1.15f, Expo = .02f, Contraste = 18, Saturation = 12, Temperature = 24, Teinte = 5, Vignette = .24f,
                 CleVers = new Color(1f, .6f, .34f), CleMelange = .3f, Filtre = new Color(1.02f, .97f, .9f),
                 // ombres bleu canard, hautes lumières dorées : le contraste chaud / froid du couchant
                 Ombres = new Vector4(.94f, .98f, 1.08f, 0), Moyens = new Vector4(1.02f, 1f, .97f, 0), Hautes = new Vector4(1.06f, 1f, .88f, 0),
@@ -46,19 +46,21 @@ namespace Kickdrive.Spectacle
             };
             if (cle == Arenes.Finale) return new Etalon
             {
-                Cle = 1.25f, ContreJour = 1.5f, Ambiance = .55f, Expo = .06f, Contraste = 26, Saturation = 6, Temperature = -10, Teinte = 0, Vignette = .32f,
-                CleVers = new Color(.92f, .96f, 1f), CleMelange = .4f, Filtre = Color.white,
-                // noirs profonds et bleutés, hautes lumières or (l'accent de la finale)
-                Ombres = new Vector4(.93f, .97f, 1.1f, -.02f), Moyens = NEUTRE, Hautes = new Vector4(1.05f, 1.02f, .94f, .02f),
-                Lift = new Vector4(.97f, .98f, 1.04f, -.02f), Gamma = NEUTRE, Gain = new Vector4(1.01f, 1f, .98f, 0),
+                // passe AAA 4 (jury n°3 : « plat et noyé de bleu ») : projecteurs blanc neutre à chaud (~5000 K) plus forts, ambiance
+                // −35 %, contre-jour bleu plus discret, balance des blancs neutre ; noirs profonds à peine froids, hautes lumières or
+                Cle = 1.4f, ContreJour = 1.15f, Ambiance = .36f, Projos = 1.35f, Expo = .1f, Contraste = 30, Saturation = 4, Temperature = 2, Teinte = 0, Vignette = .34f,
+                CleVers = new Color(1f, .95f, .86f), CleMelange = .6f, Filtre = new Color(1.02f, 1f, .97f),
+                Ombres = new Vector4(.97f, .98f, 1.03f, -.03f), Moyens = new Vector4(1.01f, 1f, .98f, 0), Hautes = new Vector4(1.05f, 1.02f, .94f, .02f),
+                Lift = new Vector4(.99f, .99f, 1.01f, -.03f), Gamma = NEUTRE, Gain = new Vector4(1.02f, 1f, .97f, 0),
             };
             return new Etalon
             {
-                Cle = 1.2f, ContreJour = 1.35f, Ambiance = .62f, Expo = .05f, Contraste = 18, Saturation = -8, Temperature = -14, Teinte = -2, Vignette = .24f,
-                CleVers = new Color(.88f, .93f, 1f), CleMelange = .6f, Filtre = new Color(.98f, 1f, 1.03f),
-                // plateau propre : ombres légèrement froides, blancs neutres
-                Ombres = new Vector4(.95f, .98f, 1.08f, 0), Moyens = NEUTRE, Hautes = new Vector4(1f, 1.01f, 1.03f, 0),
-                Lift = new Vector4(.98f, .99f, 1.03f, -.015f), Gamma = NEUTRE, Gain = new Vector4(1f, 1f, 1.01f, 0),
+                // passe AAA 4 (jury n°3) : plateau propre mais plus contrasté et moins bleu : clé blanc neutre plus forte, ambiance
+                // −35 %, balance des blancs presque neutre, noirs plus profonds
+                Cle = 1.38f, ContreJour = 1.15f, Ambiance = .4f, Projos = 1.3f, Expo = .1f, Contraste = 24, Saturation = -4, Temperature = -3, Teinte = -2, Vignette = .28f,
+                CleVers = new Color(1f, .97f, .92f), CleMelange = .65f, Filtre = Color.white,
+                Ombres = new Vector4(.97f, .98f, 1.03f, -.01f), Moyens = NEUTRE, Hautes = new Vector4(1.01f, 1.01f, 1f, 0),
+                Lift = new Vector4(.99f, .99f, 1.01f, -.025f), Gamma = NEUTRE, Gain = new Vector4(1.01f, 1f, 1f, 0),
             };
         }
 
@@ -117,6 +119,9 @@ namespace Kickdrive.Spectacle
                 {
                     var l = decor.Projos[i]; if (l == null) continue;
                     bool ombre = n == Qualite.Haut && (i == 0 || i == 4);
+                    // passe AAA 4 : projecteurs plus forts (le terrain se détache de la cuvette), mêmes règles que QualiteArene
+                    if (l.enabled && decor.ProjosForce != null && i < decor.ProjosForce.Length)
+                        l.intensity = decor.ProjosForce[i] * (n == Qualite.Haut ? 1 : 2) * etalon.Projos;
                     l.shadows = ombre ? LightShadows.Soft : LightShadows.None;
                     l.shadowStrength = .55f; l.shadowNormalBias = .8f;
                 }
@@ -157,7 +162,7 @@ namespace Kickdrive.Spectacle
                 var l = ledLum[i] = g.AddComponent<Light>();
                 l.type = LightType.Point; l.range = 16; l.intensity = LED_FORCE; l.shadows = LightShadows.None;
                 l.cullingMask = 1 << COUCHE; l.renderMode = LightRenderMode.ForcePixel; l.enabled = false;
-                ledLumCote[i] = Color.Lerp(EQ[pos[i].x < 0 ? 0 : 1], Color.white, .15f);
+                ledLumCote[i] = Color.Lerp(EQ[pos[i].x < 0 ? 0 : 1], Color.white, .35f);
                 l.color = ledLumCote[i];
             }
 
@@ -176,7 +181,8 @@ namespace Kickdrive.Spectacle
             Qualite.Change += QualiteLumiere;
         }
 
-        const float LED_FORCE = 9f;
+        /// <summary>Force des lumières des LED (passe AAA 4 : 9 → 6, elles noyaient le bord du terrain de bleu et d'orange).</summary>
+        const float LED_FORCE = 6f;
 
         /* ---------- chaque image ---------- */
 
