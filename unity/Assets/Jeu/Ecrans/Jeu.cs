@@ -162,7 +162,7 @@ namespace Kickdrive.Ecrans
             }
             string capture = Arg("-capture");
             if (capture == null && !ChargerPartie()) NouveauMonde(Graine(DateTime.UtcNow.Ticks));
-            if (capture != null) { SansConseils = Arg("-conseils") == null; DemarrerCapture(capture); return; } // captures : conseils du coach seulement avec -conseils
+            if (capture != null) { SansConseils = !Drapeau("-conseils"); DemarrerCapture(capture); return; } // captures : conseils du coach seulement avec -conseils
             Afficher(new Accueil());
         }
 
