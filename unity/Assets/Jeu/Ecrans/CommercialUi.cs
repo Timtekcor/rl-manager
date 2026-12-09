@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Onglet Club › Commercial (P20, #426, docs/GDD.md § 21) : sponsors (contrats, satisfaction, offres, négociation), créateurs de
+    /// contenu et streams Glint des joueurs, base de fans (taille, régions, collection de maillots, journée des fans), maison d'équipe.
+    /// Les marques et la plateforme Glint sont inventées. Toutes les sommes passent par le cœur (Debiter / Crediter).
+    /// </summary>
+    public sealed class CommercialEcran : Ecran
+    {
+        /// <summary>Vue : sponsors, contenu, fans, maison.</summary>
+        public static string Vue = "sponsors";
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "com");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+            int no = C.OffresSponsors().Count;
+            LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
+                new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " (" + no + ")" : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
+                Vue, v => { Vue = v; Rafraichir(); });
+            if (Vue == "contenu") Contenu(ec, C, u);
+            else if (Vue == "fans") Fans(ec, C, u);
+            else if (Vue == "maison") Maison(ec, C);
+            else Sponsors(ec, C);
+            Regie.Cascade(racine);
+            LotC.FocusEcran(this, racine);
+            return racine;
+        }
+
+        /* ---------- sponsors ---------- */
+
+        void Sponsors(VisualElement ec, Carriere C)
+        {
+            var actifs = C.SponsorsActifs(); var offres = C.OffresSponsors(); var e = C.Club();
+            var kp = LotC.Kpis(ec);
+            LotC.Kpi(kp, Carriere.Keur(C.SponsorsParSemaine()), T("u.com.k.parsem"));
+            LotC.Kpi(kp, actifs.Count(c => c.Place == "partenaire") + "/" + Carriere.PARTENAIRES_MAX, T("u.com.k.partenaires"));
+            LotC.Kpi(kp, Math.Round(C.Attrait() * 100) + " %", T("u.com.k.attrait"), T("u.com.k.attrait.d"));
+            LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
+
+            var rx = El(ec, "ligne-haut", "lc-duo");
+            var g = LotC.Carte(rx, T("u.com.vos"), null, "lc-g");
+            foreach (var c in actifs.OrderBy(x => x.Place == "maillot" ? 0 : 1)) Contrat(g, C, c);
+            if (actifs.Count == 0) L(g, T("u.com.vos.vide"), "petit", "mute");
+
+            var d = El(rx, "col", "lc-d");
+            var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
+            if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
+            foreach (var o in offres) Offre(oc, C, o, Rafraichir);
+            int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
+            var ag = LotC.Carte(d, T("u.com.agence"));
+            L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
+            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), "go", "s", "lc-chercher");
+            b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
+            if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny").style.marginTop = 6; }
+        }
+
+        void Contrat(VisualElement g, Carriere C, ContratSponsor c)
+        {
+            var l = El(g, "col", "lc-sponsor");
+            var h = El(l, "ligne");
+            h.Add(new LogoMarque(c.Ligue ? T("p20.ligue") : c.Marque, c.Ligue ? "ligue" : c.Cat, 44));
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            L(tx, c.Ligue ? T("p20.ligue") : c.Marque, "titre-2");
+            L(tx, T("p20.place." + c.Place) + (c.Ligue ? "" : " · " + T("coeur.p20.cat." + c.Cat) + (c.Excl ? " · " + T("u.com.exclusif") : "")), "tiny");
+            var dr = El(h, "col"); dr.style.alignItems = Align.FlexEnd;
+            L(dr, Carriere.Keur(C.FixeDe(c)), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
+            if (c.Ligue) { L(l, T("u.com.ligue.d"), "tiny", "mute").style.marginTop = 6; return; }
+            var k = El(l, "ligne", "lc-sp-l");
+            L(k, T("u.com.fin", ("s", c.Fin)), "petit").style.marginRight = 14;
+            if (c.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(c.Top4))), "petit").style.marginRight = 14;
+            if (c.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(c.Titre))), "petit");
+            var sat = El(l, "ligne", "lc-sp-l");
+            L(sat, T("u.com.satis"), "tiny").style.width = 90;
+            var bar = new Barre(c.Satis, c.Satis >= 45 ? Regie.Bon : c.Satis >= 25 ? Regie.Moyen : Regie.Mauvais); sat.Add(bar);
+            LotC.Etat(sat, T(Carriere.SatisfactionCle(c)), c.Satis >= 45 ? 1 : c.Satis >= 25 ? 0 : -1).style.marginLeft = 10;
+            var act = El(l, "ligne", "lc-actions");
+            var id = c.Id;
+            int reste = c.DerActiv + Carriere.ACTIVATION_ECART - C.SemAbs;
+            var a = B(act, T("u.com.activer"), () => LotC.Res(C.ActiverSponsor(id), Rafraichir), "btn", "s");
+            a.tooltip = T("u.com.activer.d");
+            if (reste > 0) { a.SetEnabled(false); a.tooltip = T("p20.sp.activ.attente", ("n", reste)); }
+            a.style.marginRight = 8;
+            LotC.Confirmer(act, T("u.com.rompre", ("f", Carriere.Keur(c.Fixe * 6))), () => LotC.Res(C.RompreSponsor(id), Rafraichir));
+        }
+
+        /// <summary>Une offre de sponsor et ses boutons (aussi dans Messages).</summary>
+        public static void Offre(VisualElement parent, Carriere C, ContratSponsor o, Action apres)
+        {
+            var l = El(parent, "col", "lc-sponsor", "lc-offre-sp");
+            var h = El(l, "ligne");
+            h.Add(new LogoMarque(o.Marque, o.Cat, 40));
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            L(tx, o.Marque, "gras");
+            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny");
+            var dr = El(h, "col"); dr.style.alignItems = Align.FlexEnd;
+            L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
+            var k = El(l, "ligne", "lc-sp-l");
+            L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;
+            if (o.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(o.Top4))), "petit").style.marginRight = 12;
+            if (o.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(o.Titre))), "petit").style.marginRight = 12;
+            if (o.Excl) L(k, T("u.com.exclusif"), "tag");
+            int reste = o.Expire - C.SemAbs;
+            var pa = El(l, "ligne", "lc-sp-l");
+            L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Pips(pa, o.Patience, o.PatMax, Regie.Moyen);
+            Sp(pa);
+            if (reste >= 0) L(pa, T("u.mg.expire", ("n", LotC.Semaines(Math.Max(1, reste)))), "tiny");
+            var act = El(l, "ligne", "lc-actions");
+            var id = o.Id;
+            B(act, T("u.com.signer"), () => { var r = C.SignerSponsor(id); LotC.Res(r.Ok, r.Cle, r.Vals, apres); }, "go", "s").style.marginRight = 8;
+            B(act, T("u.com.negocier"), () => CommercialUi.Negocier(id, apres), "btn", "s").style.marginRight = 8;
+            B(act, T("u.com.refuser"), () => { C.RefuserSponsor(id); Jeu.I.Sauver(); apres?.Invoke(); }, "btn", "g", "s", "rouge");
+        }
+
+        /* ---------- contenu ---------- */
+
+        void Contenu(VisualElement ec, Carriere C, Equipe u)
+        {
+            var crea = C.Createurs();
+            var kp = LotC.Kpis(ec);
+            LotC.Kpi(kp, Carriere.Keur(crea.Sum(C.RevenuCreateur)), T("u.com.k.crea"));
+            LotC.Kpi(kp, Carriere.Keur(C.StreamsParSemaine()), T("u.com.k.streams"));
+            LotC.Kpi(kp, crea.Count + "/" + C.CreateursMax(), T("u.com.k.places"), T("u.com.k.places.d"));
+
+            var rx = El(ec, "ligne-haut", "lc-duo");
+            var g = LotC.Carte(rx, T("u.com.crea"), null, "lc-g");
+            if (crea.Count == 0) LotC.Vide(g, "flux", T("u.com.crea.vide"), T("u.com.crea.vide.d"));
+            foreach (var c in crea) Createur(g, C, c, true);
+            var v = LotC.Carte(rx, T("u.com.vivier"), T("u.com.vivier.d"), "lc-d");
+            var viv = C.VivierCreateurs();
+            if (viv.Count == 0) L(v, T("u.com.vivier.vide"), "petit", "mute");
+            foreach (var c in viv) Createur(v, C, c, false);
+
+            var st = LotC.Carte(ec, T("u.com.streams"), T("u.com.streams.d", ("f", LotC.Dec(Carriere.STREAM_FAT))));
+            foreach (var p in u.Roster.Select(C.Pl).Where(p => p != null))
+            {
+                var pid = p.Id;
+                var l = El(st, "ligne", "lc-row");
+                l.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id));
+                var tx = El(l, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+                L(tx, p.Nom, "gras"); L(tx, T("u.com.pop", ("n", Math.Round(p.Pop))) + " · " + T("u.com.session", ("f", Carriere.Keur(C.RevenuSession(p)))) + " · " + T("u.com.fatigue", ("n", Math.Round(p.Fat))), "tiny");
+                L(l, T("u.com.sessions"), "tiny").style.marginRight = 8;
+                LotC.Seg(l, Enumerable.Range(0, Carriere.STREAMS_MAX + 1).Select(n => (n.ToString(), n.ToString())), C.StreamsDe(pid).ToString(), k => LotC.Res(C.ProgrammerStreams(pid, int.Parse(k)), Rafraichir), "lc-streams");
+            }
+        }
+
+        void Createur(VisualElement g, Carriere C, Createur c, bool signe)
+        {
+            var l = El(g, "ligne", "lc-row", "lc-crea");
+            var av = El(l, "lc-crea-av", "s-" + c.Style); L(av, c.Nom.Substring(0, 1).ToUpperInvariant(), "lc-crea-i");
+            var tx = El(l, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            var t1 = El(tx, "ligne"); L(t1, c.Nom, "gras"); L(t1, T("p20.style." + c.Style), "tag").style.marginLeft = 8;
+            L(tx, T("u.com.abonnes", ("n", Carriere.Milliers((long)c.Audience))) + " · " + T("u.com.rev", ("f", Carriere.Keur(C.RevenuCreateur(c)))) + " · " + T("u.com.fans.sem", ("n", Math.Round(C.FansCreateur(c)))), "tiny");
+            L(tx, T("u.com.sal", ("f", Carriere.Keur(c.Sal))) + " · " + T("u.com.fiab", ("n", c.Fiab)), "tiny", c.Fiab < 55 ? "bad" : "mute");
+            var id = c.Id;
+            if (signe) LotC.Confirmer(l, T("u.com.separer", ("f", Carriere.Keur(c.Sal * 4))), () => LotC.Res(C.LibererCreateur(id), Rafraichir));
+            else B(l, T("u.com.recruter", ("f", Carriere.Keur(c.Sal * 2))), () => LotC.Res(C.RecruterCreateur(id), Rafraichir), "btn", "s");
+        }
+
+        /* ---------- fans ---------- */
+
+        void Fans(VisualElement ec, Carriere C, Equipe u)
+        {
+            var kp = LotC.Kpis(ec);
+            LotC.Kpi(kp, Carriere.Milliers((long)C.FansTaille()), T("u.com.k.fans"));
+            double cr = C.FansCroissance();
+            var kc = LotC.Kpi(kp, (cr >= 0 ? "+" : "−") + LotC.Dec(Math.Abs(cr)) + " %", T("u.com.k.croissance")); kc[0].AddToClassList(cr >= 0 ? "good" : "bad");
+            LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
+            LotC.Kpi(kp, Carriere.Milliers((long)Carriere.FansPlafond(u.Rep)), T("u.com.k.plafond"), T("u.com.k.plafond.d"));
+
+            var rx = El(ec, "ligne-haut", "lc-duo");
+            var g = LotC.Carte(rx, T("u.com.courbe"), null, "lc-g");
+            var hist = C.FansHistorique();
+            if (hist.Count < 2) L(g, T("u.com.courbe.vide"), "petit", "mute");
+            else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170));
+            var rg = LotC.Carte(rx, T("u.com.regions"), null, "lc-d");
+            var par = C.FansParRegion(); double tot = Math.Max(1, par.Sum(x => x.fans));
+            foreach (var (reg, f) in par.Take(7))
+            {
+                var l = El(rg, "ligne", "lc-row");
+                L(l, LotC.Region(reg), "petit").style.width = 150;
+                var b = new Barre(f / tot * 100, reg == u.Region ? Dessin.Club : Dessin.Bleu); l.Add(b);
+                L(l, Math.Round(f / tot * 100) + " %", "tiny").style.width = 46; l[2].style.marginLeft = 8;
+            }
+
+            var bas = El(ec, "ligne-haut", "lc-duo");
+            var col = LotC.Carte(bas, T("u.com.collection"), null, "lc-g");
+            L(col, T("u.com.collection.d"), "petit", "mute");
+            var k2 = El(col, "kpis");
+            LotC.Kpi(k2, Carriere.Keur(C.CollectionCout()), T("u.com.cout"));
+            LotC.Kpi(k2, Carriere.Keur(C.CollectionVentes()), T("u.com.ventes"));
+            int dc = C.CollectionDans();
+            var bc = B(col, T("u.com.collection.b"), () => LotC.Res(C.LancerCollection(), Rafraichir), "go", "s"); bc.style.alignSelf = Align.FlexStart;
+            if (dc > 0) { bc.SetEnabled(false); L(col, T("p20.col.attente", ("n", dc)), "tiny").style.marginTop = 6; }
+            if (C.Club().VenteRest > 0) L(col, T("u.com.collection.encours", ("n", C.Club().VenteRest), ("f", Carriere.Keur(C.Club().VenteSem))), "tiny", "good").style.marginTop = 6;
+
+            var jf = LotC.Carte(bas, T("u.com.journee"), null, "lc-d");
+            L(jf, T("u.com.journee.d"), "petit", "mute");
+            var k3 = El(jf, "kpis");
+            LotC.Kpi(k3, Carriere.Milliers((long)C.JourneeSpectateurs()), T("u.com.spect"));
+            LotC.Kpi(k3, Carriere.Keur(C.JourneeRecette() - C.JourneeCout()), T("u.com.bilan"));
+            int dj = C.JourneeDans();
+            var bj = B(jf, T("u.com.journee.b"), () => LotC.Res(C.OrganiserJourneeFans(), Rafraichir), "go", "s"); bj.style.alignSelf = Align.FlexStart;
+            if (dj > 0) { bj.SetEnabled(false); L(jf, T("p20.jf.attente", ("n", dj)), "tiny").style.marginTop = 6; }
+            else if (C.S.Event != null) { bj.SetEnabled(false); L(jf, T("p20.jf.tournoi"), "tiny").style.marginTop = 6; }
+        }
+
+        /* ---------- maison d'équipe ---------- */
+
+        void Maison(VisualElement ec, Carriere C)
+        {
+            int plafond = C.MaisonPlafond();
+            var kp = LotC.Kpis(ec);
+            LotC.Kpi(kp, Carriere.MAISON.Sum(x => C.MaisonNiv(x.k)) + "/" + Carriere.MAISON.Length * Carriere.MAISON_MAX, T("u.com.k.niveaux"));
+            LotC.Kpi(kp, Carriere.Keur(C.MaisonEntretien()), T("u.com.k.entretien"));
+            LotC.Kpi(kp, plafond.ToString(), T("u.com.k.plafondmaison"), T("u.com.k.plafondmaison.d"));
+            var g = El(ec, "ligne-haut", "lc-pieces");
+            foreach (var (k, _) in Carriere.MAISON)
+            {
+                int n = C.MaisonNiv(k); var kk = k;
+                var c = El(g, "carte", "lc-piece");
+                L(c, T("p20.piece." + k), "titre-2");
+                LotC.Pips(c, n, Carriere.MAISON_MAX);
+                L(c, T("u.com.niveau", ("n", n), ("m", Carriere.MAISON_MAX)), "tiny").style.marginTop = 4;
+                L(c, T("u.com.piece." + k), "petit", "mute", "lc-piece-d");
+                Sp(c);
+                if (n >= Carriere.MAISON_MAX) L(c, T("p20.maison.max"), "tiny", "good");
+                else
+                {
+                    var b = B(c, T("u.com.ameliorer", ("f", Carriere.Keur(Carriere.MaisonCout(k, n)))), () => LotC.Res(C.AmeliorerMaison(kk), Rafraichir), "btn", "s");
+                    if (n >= plafond) { b.SetEnabled(false); L(c, T("p20.maison.plafond", ("n", plafond)), "tiny").style.marginTop = 6; }
+                }
+            }
+            B(ec, T("u.com.lieux") + "  →", () => { Installations.Vue = "lieux"; Regie.Ouvrir("inst"); }, "btn", "g", "s").style.alignSelf = Align.FlexStart;
+        }
+    }
+
+    /// <summary>Fenêtre de négociation d'un sponsor (P20) : fixe, durée, primes, exclusivité ; la marque signe, contre-propose ou se retire.</summary>
+    public static class CommercialUi
+    {
+        static string offre; static double fixe, top4, titre; static int duree; static bool excl; static string dernier;
+
+        public static void Negocier(string id, Action apres)
+        {
+            var C = Jeu.I.C; var o = C.SponsorParId(id);
+            if (o == null || o.Etat != "offre") { Fenetre.Fermer(); apres?.Invoke(); return; }
+            if (offre != id) { offre = id; fixe = o.Fixe; top4 = o.Top4; titre = o.Titre; duree = o.Duree; excl = o.Excl; dernier = null; }
+            var box = Fenetre.Ouvrir(() => Negocier(id, apres), "lc-fen", "lc-fen-nego");
+            Fenetre.Tete(box, T("u.com.nego.t", ("m", o.Marque)));
+            var h = El(box, "ligne", "lc-rap-h");
+            h.Add(new LogoMarque(o.Marque, o.Cat, 48));
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1;
+            L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "gras");
+            L(tx, T("u.com.nego.actuelle", ("f", Carriere.Keur(o.Fixe)), ("d", o.Duree)), "petit", "mute");
+            var pa = El(h, "col"); pa.style.alignItems = Align.FlexEnd;
+            L(pa, T("u.com.patience"), "tiny"); LotC.Pips(pa, o.Patience, o.PatMax, Regie.Moyen);
+            if (dernier != null) L(box, dernier, "lc-nego-rep");
+
+            Pas(box, T("u.com.nego.fixe"), Carriere.Keur(fixe) + " " + T("u.com.parsem"), () => fixe = Math.Max(0, fixe - 250), () => fixe += 250);
+            var dl = El(box, "ligne", "lc-nego-l"); L(dl, T("u.mg.duree"), "petit").style.width = 180;
+            LotC.Seg(dl, new[] { 1, 2, 3 }.Select(n => (n.ToString(), T("u.mg.saisons", ("n", n)))), duree.ToString(), k => { duree = int.Parse(k); Fenetre.Refaire(); });
+            Pas(box, T("u.com.nego.top4"), Carriere.Keur(top4), () => top4 = Math.Max(0, top4 - 500), () => top4 += 500);
+            Pas(box, T("u.com.nego.titre"), Carriere.Keur(titre), () => titre = Math.Max(0, titre - 500), () => titre += 500);
+            var el = El(box, "ligne", "lc-nego-l"); L(el, T("u.com.exclusif"), "petit").style.width = 180;
+            LotC.Seg(el, new[] { ("non", T("u.com.non")), ("oui", T("u.com.oui")) }, excl ? "oui" : "non", k => { excl = k == "oui"; Fenetre.Refaire(); });
+            L(box, T("u.com.nego.d"), "tiny", "mute").style.marginTop = 8;
+
+            var act = El(box, "ligne", "lc-actions");
+            var go = B(act, T("u.com.nego.proposer"), () =>
+            {
+                var r = C.ProposerSponsor(id, fixe, duree, top4, titre, excl);
+                Jeu.I.Sauver();
+                if (r.Issue == "signe" || r.Issue == "rompu") { offre = null; Jeu.I.Toast(T(r.Cle, r.Vals)); Fenetre.Fermer(); apres?.Invoke(); return; }
+                dernier = T(r.Cle, r.Vals);
+                if (r.Issue == "contre" && r.Offre != null) { fixe = r.Offre.Fixe; top4 = r.Offre.Top4; titre = r.Offre.Titre; duree = r.Offre.Duree; excl = r.Offre.Excl; }
+                Fenetre.Refaire();
+            }, "go", "s");
+            go.style.marginRight = 8;
+            B(act, T("u.com.nego.accepter"), () => { var r = C.SignerSponsor(id); offre = null; Fenetre.Fermer(); LotC.Res(r.Ok, r.Cle, r.Vals, apres); }, "btn", "s");
+            LotC.FocusMemo(box, "nego-" + id, go);
+        }
+
+        static void Pas(VisualElement box, string nom, string val, Action moins, Action plus)
+        {
+            var l = El(box, "ligne", "lc-nego-l");
+            L(l, nom, "petit").style.width = 180;
+            B(l, "−", () => { moins(); Fenetre.Refaire(); }, "btn", "g", "s", "lc-pas");
+            L(l, val, "gras", "lc-nego-v");
+            B(l, "+", () => { plus(); Fenetre.Refaire(); }, "btn", "g", "s", "lc-pas");
+        }
+    }
+}

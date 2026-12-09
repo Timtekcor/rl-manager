@@ -156,7 +156,10 @@ namespace Kickdrive.Ecrans
                 Sp(bas);
                 // cérémonie des trophées pas encore vue (sautée ou chargée d'une sauvegarde) : on peut la lancer d'ici
                 if (Ceremonie.AMontrer(C) is TropheesSaison tr)
-                    B(bas, T("u.cer.voir", ("n", tr.Saison)), () => j.Afficher(new Ceremonie(tr, () => new Bureau())), "btn", "g", "cer-voir").style.marginRight = 12;
+                    B(bas, T("u.cer.voir", ("n", tr.Saison)), () => j.Afficher(new Ceremonie(tr, () => CeremonieHof.Ou(() => new Bureau()))), "btn", "g", "cer-voir").style.marginRight = 12;
+                // P21 : cérémonie du Hall of Fame pas encore vue
+                else if (C.S.Week <= 1 && C.S.Leg != null && C.CeremonieHallOfFame() is PromotionHof ph)
+                    B(bas, T("u.hi.cer.voir"), () => j.Afficher(new CeremonieHof(ph, () => new Bureau())), "btn", "g", "cer-voir").style.marginRight = 12;
                 Go(bas, T("bur.continuer"));
             }
         }
@@ -237,7 +240,7 @@ namespace Kickdrive.Ecrans
             if (exp.Count == 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrat", couleur = Dessin.Club, titre = T("base.b.contrat", ("j", exp[0].Nom)), texte = T("base.b.contrat.d", ("s", Carriere.Keur(exp[0].Ct.Sal))), boutons = bientot("ctr") });
             else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
             // messages qui attendent une réponse d'abord (offre, contrat, vestiaire), puis les non lus
-            bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true || PresseUi.Attend(C, x);
+            bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x);
             foreach (var m in S.Inbox.Where(x => !x.Read || Attente(x)).OrderByDescending(x => Attente(x) ? 2 : Important(x) && !x.Read ? 1 : 0).Take(3))
             {
                 var w = MsgWho(m); var mm = m;
@@ -255,6 +258,7 @@ namespace Kickdrive.Ecrans
                 };
                 else if (PresseUi.Attend(C, m)) bt = bs => B(bs, T("u.pr.conf.entrer"), () => PresseUi.Conference(mm.Act.Pid), "btn", "s");
                 else if (PresseUi.EstPresse(m) && m.Act.From == "article" && C.ArticleDe(m.Act.Pid) != null) bt = bs => B(bs, T("u.pr.art.lire"), () => { mm.Read = true; j.Sauver(); PresseUi.Article(mm.Act.Pid); }, "btn", "s");
+                else if (MessagesLotC.Attend(C, m)) bt = bs => MessagesLotC.Briefing(bs, mm);
                 else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("bur.ouvrir") + " " + T("onglet.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
                 o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Langue.Coeur(m.Title), texte = Langue.Coeur(m.Body), boutons = bt });
@@ -419,6 +423,7 @@ namespace Kickdrive.Ecrans
             if (m.Act != null && m.Act.Type == "vest") return (Jeu.I?.C?.Pl(m.Act.Pid)?.Nom ?? "Vestiaire", Violet, "Vestiaire");
             // presse (P12) : conférences et articles à la une, signés par le média
             if (m.Act != null && m.Act.Type == "presse") return (Carriere.MediaNom(PresseUi.MediaDe(Jeu.I?.C, m)) ?? "Presse", Rose, "Presse");
+            if (MessagesLotC.Qui(m) is var lc && lc != null) return lc.Value; // lot C : carrière, académie, commercial, histoire
             if (m.Act != null && m.Act.Type == "mgrCtr") return ("Propriétaire", Moyen, "Offre");
             if (m.Act != null && m.Act.Type == "offer") return ("Directeur sportif", Dessin.Club, "Offre");
             if (RX_COMP.IsMatch(m.Title)) return ("Analyste", Cyan, "Compétition");
@@ -428,8 +433,8 @@ namespace Kickdrive.Ecrans
             return ("Direction", Mute, "Info");
         }
 
-        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info", ["Vestiaire"] = "vest", ["Presse"] = "presse" };
-        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction", ["Vestiaire"] = "vest", ["Presse"] = "presse" };
+        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info", ["Vestiaire"] = "vest", ["Presse"] = "presse", ["Carrière"] = "carr", ["Académie"] = "acad", ["Commercial"] = "com", ["Histoire"] = "hist" };
+        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction", ["Vestiaire"] = "vest", ["Presse"] = "presse", ["Agent"] = "agent", ["Fédération"] = "fede", ["Formateur"] = "formateur", ["Recruteur"] = "recruteur" };
         internal static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T(Langue.Existe("u.msg.cat." + k) ? "u.msg.cat." + k : "msg.cat." + k) : c).ToUpperInvariant();
         internal static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T(Langue.Existe("u.msg.de." + k) ? "u.msg.de." + k : "msg.de." + k) : w;
     }

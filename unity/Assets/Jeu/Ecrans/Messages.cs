@@ -14,7 +14,7 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Message ouvert (UI.msgSel) et filtre (UI.msgF).</summary>
         public static string Sel, Filtre = "tous";
-        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Presse", "Finances", "Actu" };
+        static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Presse", "Carrière", "Académie", "Commercial", "Histoire", "Finances", "Actu" };
         /// <summary>Réaction du joueur à la réponse donnée à un message de vestiaire (gardée le temps de la session, pour la bulle).</summary>
         public static readonly Dictionary<string, Reponse> Reactions = new Dictionary<string, Reponse>();
         string refusArme;
@@ -23,7 +23,8 @@ namespace Kickdrive.Ecrans
         static string Casse(string s) => s.Length == 0 ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
         static bool Offre(Message m) => m.Act != null && m.Act.Type == "offer" && m.Act.Done != true;
         static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Bureau.MsgWho(m).cat == Filtre)).ToList();
-        static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Vestiaire" ? new[] { "squad" } : c == "Presse" ? new[] { "flux" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" } : new string[0];
+        static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Vestiaire" ? new[] { "squad" } : c == "Presse" ? new[] { "flux" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" }
+            : MessagesLotC.Onglet(c) is string lc ? new[] { lc } : new string[0];
 
         static void Ouvrir(Partie S, string id)
         {
@@ -77,7 +78,7 @@ namespace Kickdrive.Ecrans
                 L(h, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
-                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
+                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
             }
             if (L1.Count == 0) L(liste, T("msg.aucun"), "mute").style.paddingTop = 12;
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
@@ -148,6 +149,7 @@ namespace Kickdrive.Ecrans
                 else L(z, T("msg.traitee"), "tiny");
             }
             if (PresseUi.EstPresse(m)) PresseUi.Actions(c, C, m); // P12 : conférence de presse ou article à la une
+            MessagesLotC.Actions(c, C, m, () => j.Afficher(new Messages(), false)); // lot C : offre d'emploi, sélection, académie, détection, sponsor, créateur
             if (Offre(m))
             {
                 var o = El(c, "ligne", "ms-offre");

@@ -52,8 +52,9 @@ namespace Kickdrive.Ecrans
         /// <summary>La cérémonie si elle est due, sinon l'écran suivant.</summary>
         public static Ecran Ou(Func<Ecran> suite)
         {
+            // P21 : la cérémonie du Hall of Fame suit celle des trophées
             var t = AMontrer(Jeu.I.C);
-            return t != null ? new Ceremonie(t, suite) : suite();
+            return t != null ? new Ceremonie(t, () => CeremonieHof.Ou(suite)) : CeremonieHof.Ou(suite);
         }
 
         static void Marquer(Carriere C, int saison)

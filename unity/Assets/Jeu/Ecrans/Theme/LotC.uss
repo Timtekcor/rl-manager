@@ -1,0 +1,145 @@
+/* Kickdrive Manager · écrans du lot C : Académie (P18), Carrière (P19), Club commercial (P20), Histoire (P21).
+   Mêmes variables que Kickdrive.uss : aucune couleur d'état en dur (bon / moyen / mauvais suivent le mode daltonien en code). */
+
+/* ---------- commun ---------- */
+.lc-tete { margin-bottom: 14px; flex-wrap: wrap; }
+.lc-vues { flex-wrap: wrap; flex-shrink: 0; margin-top: 6px; }
+.lc-vues > .seg-b { flex-grow: 0; padding: 0 16px; }
+.lc-duo { margin-bottom: 16px; }
+.lc-g { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.lc-d { width: 400px; flex-shrink: 0; }
+.lc-d > .carte { margin-bottom: 16px; }
+.lc-carte { margin-bottom: 16px; }
+.lc-duo > .lc-g > .carte { margin-bottom: 16px; }
+.lc-kpis { margin-top: 0; }
+.lc-accent { border-left-width: 3px; border-left-color: var(--club); }
+.lc-en { padding: 0 10px 4px 10px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
+.lc-row { padding: 7px 4px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.lc-row.me { background-color: rgba(255, 138, 31, 0.10); border-radius: 8px; border-bottom-width: 0; }
+.lc-rang { width: 30px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.lc-kv { margin: 3px 0; }
+.lc-kv > Label { white-space: normal; }
+.lc-actions { margin-top: 12px; flex-wrap: wrap; }
+.lc-actions > .btn, .lc-actions > .go { margin-bottom: 6px; }
+.btn.lc-arme { color: var(--ink); background-color: rgba(255, 77, 106, 0.28); border-color: var(--bad); }
+.lc-pips { margin: 4px 0; }
+.lc-courbe { margin: 6px 0 8px 0; }
+.lc-chiffre { align-items: center; margin-left: 18px; }
+
+/* état vide : pastille d'icône, phrase, aide, bouton */
+.lc-vide { align-items: center; padding: 26px 12px; }
+.lc-vide-ic { width: 58px; height: 58px; border-radius: 29px; background-color: var(--s3); border-width: 1px; border-color: var(--line); align-items: center; justify-content: center; color: var(--mute); margin-bottom: 10px; }
+.lc-vide-t { font-size: 17px; -unity-text-align: middle-center; white-space: normal; }
+.lc-vide-a { max-width: 460px; -unity-text-align: middle-center; margin-top: 4px; }
+
+/* fenêtres */
+.fen-box.lc-fen { width: 760px; }
+.fen-box.lc-fen-ent { width: 860px; }
+.fen-box.lc-fen-nego { width: 760px; }
+.lc-rap-h { margin: 12px 0; }
+.lc-question { margin-top: 14px; }
+.lc-reponses { margin-top: 8px; flex-wrap: wrap; }
+.lc-reponses > .seg-b { white-space: normal; padding: 6px 10px; }
+.lc-nego-l { margin-top: 10px; }
+.lc-nego-v { width: 160px; -unity-text-align: middle-center; font-size: 18px; }
+.btn.lc-pas { width: 44px; padding: 0; -unity-text-align: middle-center; font-size: 20px; }
+.lc-nego-rep { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background-color: var(--s3); border-left-width: 3px; border-left-color: var(--warn); white-space: normal; }
+.lc-fiche-info { margin-top: 12px; }
+.lc-attrs { margin-top: 12px; }
+.lc-fiche-act { padding: 0 0 24px 0; }
+
+/* ---------- académie ---------- */
+.gx-l.lc-jeune { padding: 6px 10px; }
+.lc-cand { padding: 8px 4px; }
+.lc-apercu { margin-bottom: 16px; }
+.lc-pot { margin: 10px 0 6px 0; }
+.lc-prog > .seg-b { font-size: 13px; }
+.lc-mission { padding: 10px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.lc-reg { margin-top: 8px; }
+.lc-reg > .seg-b { min-height: 32px; font-size: 13px; padding: 0 4px; }
+.gx-l.lc-rapport { padding: 8px 10px; }
+.gx-l.lc-rapport.nl { border-left-width: 3px; border-left-color: var(--blue); }
+.tag.lc-rang-cuivre { color: #d98a4e; }
+.tag.lc-rang-acier { color: #c9d3e3; }
+.tag.lc-rang-titane { color: #9fb4cc; }
+.tag.lc-rang-neon { color: #3fd8ff; }
+.tag.lc-rang-plasma { color: #c9a7ff; }
+.tag.lc-rang-zenith { color: var(--warn); }
+
+/* ---------- carrière ---------- */
+.lc-hero { margin-bottom: 16px; overflow: hidden; }
+.lc-hero-l { align-items: center; flex-wrap: wrap; }
+.lc-hero-k { flex-shrink: 0; }
+.lc-palier { margin-left: 6px; color: rgba(142, 155, 177, 0.55); }
+.lc-palier.on { color: var(--club); }
+.lc-offre { padding: 14px; margin-bottom: 12px; border-radius: 12px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
+.lc-etapes { margin: 10px 0; }
+.lc-etape { font-size: 12px; letter-spacing: 1px; padding: 3px 10px; margin-right: 6px; border-radius: 10px; color: var(--mute); background-color: rgba(255, 255, 255, 0.04); }
+.lc-etape.fait { color: var(--ink); }
+.lc-etape.on { color: #10131a; background-color: var(--club); }
+.lc-nat { width: 46px; height: 32px; border-radius: 6px; background-color: var(--s4); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: 16px; }
+.lc-nat.petit-nat { width: 34px; height: 22px; font-size: 12px; }
+.lc-sel-h { margin-bottom: 12px; }
+.gx-l.lc-coche { padding: 6px 10px; }
+.lc-coche-c { width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; border-width: 1px; border-color: var(--line); -unity-text-align: middle-center; color: var(--club); }
+.gx-l.lc-coche.on .lc-coche-c { border-color: var(--club); }
+.lc-tableau { margin-top: 12px; }
+.lc-tour { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
+.lc-match { padding: 6px 8px; margin-top: 6px; border-radius: 8px; background-color: var(--s3); }
+.lc-match > .ligne { margin: 2px 0; opacity: 0.65; }
+.lc-match > .ligne.lc-gagne { opacity: 1; }
+.lc-match > .ligne.me > Label { color: var(--club); }
+
+/* ---------- club commercial ---------- */
+.lc-sponsor { padding: 12px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.lc-offre-sp { padding: 12px; margin-bottom: 10px; border-radius: 12px; background-color: var(--s3); border-bottom-width: 0; }
+.lc-sp-l { margin-top: 6px; flex-wrap: wrap; }
+.lc-sp-l > .jauge { max-width: 220px; }
+.lc-marque { align-items: center; justify-content: center; background-color: var(--s4); }
+.lc-marque-t { color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; margin: 0; }
+.lc-marque.c-boisson { background-color: #2c8a5a; }
+.lc-marque.c-peripherique { background-color: #3a4fb8; }
+.lc-marque.c-banque { background-color: #1f6a8a; }
+.lc-marque.c-telecom { background-color: #7a3fb0; }
+.lc-marque.c-auto { background-color: #a8432f; }
+.lc-marque.c-mode { background-color: #b03f78; }
+.lc-marque.c-alimentation { background-color: #b07a2c; }
+.lc-marque.c-assurance { background-color: #3f7d8f; }
+.lc-marque.c-ligue { background-color: var(--s4); border-width: 1px; border-color: var(--line); }
+.lc-crea { padding: 9px 4px; }
+.lc-crea-av { width: 40px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; background-color: var(--s4); flex-shrink: 0; }
+.lc-crea-av.s-humour { background-color: #b07a2c; }
+.lc-crea-av.s-analyse { background-color: #1f6a8a; }
+.lc-crea-av.s-freestyle { background-color: #7a3fb0; }
+.lc-crea-av.s-vlog { background-color: #2c8a5a; }
+.lc-crea-i { color: #ffffff; font-size: 18px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.lc-streams > .seg-b { width: 40px; flex-grow: 0; min-height: 32px; }
+.lc-pieces { flex-wrap: wrap; margin-bottom: 16px; }
+.lc-piece { width: 280px; min-height: 230px; margin: 0 16px 16px 0; }
+.lc-piece-d { margin-top: 8px; white-space: normal; }
+.lc-chercher { margin-bottom: 4px; }
+
+/* ---------- histoire ---------- */
+.lc-cats > .seg-b { font-size: 14px; }
+.lc-record { padding: 10px 6px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.lc-record.frais { border-left-width: 3px; border-left-color: var(--warn); }
+.lc-record-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--warn); margin-left: 12px; }
+.lc-promo { margin: 8px 0 10px 0; }
+.lc-hof { flex-wrap: wrap; }
+.lc-leg { width: 360px; margin: 0 16px 16px 0; }
+.lc-leg-note { align-items: center; padding: 6px 10px; border-radius: 10px; background-color: rgba(255, 197, 61, 0.12); }
+.lc-leg-note > .chiffre { color: var(--warn); }
+.lc-part { margin-top: 4px; }
+.lc-citation { margin-top: 8px; color: var(--mute); -unity-font-style: italic; white-space: normal; font-size: 14px; }
+.lc-citation-g { max-width: 760px; -unity-font-style: italic; }
+.lc-hommage { padding: 10px 4px; }
+.lc-saisons { width: 240px; flex-shrink: 0; margin-right: 16px; }
+.gx-l.lc-saison-b { padding: 8px 12px; }
+.lc-or { color: var(--warn); font-size: 18px; }
+.lc-arch { min-width: 0; }
+.lc-msg { margin-top: 12px; }
+
+/* ---------- 1280×720 et texte grand ---------- */
+.texte-grand .lc-d { width: 360px; }
+.texte-grand .lc-leg { width: 320px; }
+.texte-grand .lc-piece { width: 250px; }

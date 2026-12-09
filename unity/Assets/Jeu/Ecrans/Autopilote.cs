@@ -176,6 +176,8 @@ namespace Kickdrive.Ecrans
             // P14 : la cérémonie des trophées s'ouvre au passage à la nouvelle saison
             if (J.Courant is Ceremonie) yield return CeremonieVisite();
             else if (Ceremonie.AMontrer(J.C) != null) Erreur("la cérémonie des trophées ne s'est pas ouverte au début de la nouvelle saison");
+            // P21 : la cérémonie du Hall of Fame suit, s'il y a des intronisés
+            if (J.Courant is CeremonieHof) yield return CeremonieHofVisite();
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
             yield return PremiersPasFin();
@@ -188,6 +190,53 @@ namespace Kickdrive.Ecrans
             yield return CircuitFinSaison();
             yield return PresseFinSaison();
             yield return Finir();
+        }
+
+        /// <summary>Lot C : fiche d'un jeune de l'académie (puis Échap), agence de sponsors et fenêtre de négociation (un pas « + » à la manette, puis Échap).</summary>
+        IEnumerator LotCVisite()
+        {
+            AcademieEcran.Vue = "effectif";
+            yield return Cliquer(Onglet("acad"), "onglet " + T("onglet.acad"), Voie.Souris);
+            if (!(J.Courant is AcademieEcran)) { Erreur("l'onglet Académie ne s'ouvre pas"); yield break; }
+            var fiche = Bouton(T("u.ac.fiche"));
+            if (fiche == null) { AcademieEcran.Vue = "detection"; yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text.StartsWith(T("u.ac.v.detection"))), "Académie · détection", Voie.Clavier); fiche = Bouton(T("u.ac.voir")); }
+            if (fiche != null)
+            {
+                yield return Cliquer(fiche, "fiche d'un jeune ou d'un prospect", Voie.Manette);
+                if (!Fenetre.Ouverte) Erreur("la fiche de l'académie ne s'ouvre pas");
+                yield return Capturer("academie-fiche");
+                yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+                if (Fenetre.Ouverte) Erreur("Échap ne ferme pas la fiche de l'académie");
+            }
+            else Ecrire("académie : ni jeune ni prospect à ouvrir (rien à tester)");
+            CommercialEcran.Vue = "sponsors";
+            yield return Cliquer(Onglet("com"), "onglet " + T("onglet.com"), Voie.Souris);
+            if (!(J.Courant is CommercialEcran)) { Erreur("l'onglet Commercial ne s'ouvre pas"); yield break; }
+            var ch = Boutons().FirstOrDefault(b => b.ClassListContains("lc-chercher") && b.enabledSelf);
+            if (ch != null) yield return Cliquer(ch, "chercher des sponsors", Voie.Clavier);
+            var neg = Bouton(T("u.com.negocier"));
+            if (neg == null) { Ecrire("commercial : aucune offre de sponsor à négocier"); yield break; }
+            yield return Cliquer(neg, "négocier un sponsor", Voie.Souris);
+            if (!Fenetre.Ouverte) { Erreur("la fenêtre de négociation du sponsor ne s'ouvre pas"); yield break; }
+            yield return Capturer("commercial-nego");
+            var plus = Boutons().FirstOrDefault(b => b.ClassListContains("lc-pas") && b.text == "+" && DansFenetre(b));
+            yield return Cliquer(plus, "négociation · fixe +", Voie.Manette);
+            if (!Fenetre.Ouverte) Erreur("le pas « + » a fermé la négociation");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte) Erreur("Échap ne ferme pas la négociation du sponsor");
+        }
+
+        /// <summary>P21 : la cérémonie du Hall of Fame (après celle des trophées) : un intronisé de plus, puis B.</summary>
+        IEnumerator CeremonieHofVisite()
+        {
+            var ce = (CeremonieHof)J.Courant; int n = ce.Nombre;
+            yield return Attendre(.8f);
+            yield return Capturer("ceremonie-hof");
+            if (n > 1) { yield return Cliquer(Go(), "Hall of Fame · suivant", Voie.Clavier); if (!(J.Courant is CeremonieHof c2) || c2.Etape != 1) Erreur("« Suivant » ne passe pas à l'intronisé suivant"); }
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
+            if (J.Courant is CeremonieHof) Erreur("B ne passe pas la cérémonie du Hall of Fame");
+            else if (J.C.CeremonieHallOfFame() != null) Erreur("cérémonie du Hall of Fame passée mais pas marquée comme vue");
+            else Ecrire($"cérémonie du Hall of Fame : {n} étape(s), B l'a passée → {Ecran}");
         }
 
         /// <summary>P17 : l'onglet Analyse du bilan de série (série entière puis une manche), puis retour au résumé.</summary>
@@ -216,19 +265,21 @@ namespace Kickdrive.Ecrans
 
         IEnumerator Rubriques()
         {
-            var noms = new[] { ("squad", "garage"), ("tac", "tactique"), ("train", "entrainement"), ("staff", "staff"), ("rec", "recrutement"), ("comp", "competition"), ("fin", "finances"), ("msg", "messages"), ("flux", "flux"), ("home", "bureau-retour") };
+            var noms = new[] { ("squad", "garage"), ("tac", "tactique"), ("train", "entrainement"), ("staff", "staff"), ("rec", "recrutement"), ("comp", "competition"), ("fin", "finances"), ("msg", "messages"), ("flux", "flux"),
+                ("acad", "academie"), ("carr", "carriere"), ("com", "commercial"), ("hist", "histoire"), ("home", "bureau-retour") };
             foreach (var (cle, nom) in noms)
             {
                 yield return Cliquer(Onglet(cle), "onglet " + T("onglet." + cle), Prochaine());
                 if (Regie.Actif != cle) Erreur($"l'onglet {cle} n'est pas ouvert (Régie : {Regie.Actif})");
                 yield return Capturer(nom);
-                if (cle == "squad" || cle == "rec" || cle == "comp" || cle == "flux") yield return SousOnglets(nom);
+                if (cle == "squad" || cle == "rec" || cle == "comp" || cle == "flux" || cle == "acad" || cle == "carr" || cle == "com" || cle == "hist") yield return SousOnglets(nom);
             }
             yield return Club();
             yield return Fiches();
             yield return MercatoVisite();
             yield return ProfilVisite();
             yield return GarageVues();
+            yield return LotCVisite();
             // raccourcis de la Régie depuis Bureau › Régie : E puis Q (sous-onglets), 2 puis 1 (rubriques, clavier), RB puis LB (rubriques, manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "msg") Erreur($"E n'ouvre pas le sous-onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : sous-onglet suivant (Messages)");

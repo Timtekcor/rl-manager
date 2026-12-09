@@ -28,6 +28,11 @@ namespace Kickdrive.Ecrans
             ["flux"] = "<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M8 9h8M8 12h5\"/>",
             ["jaime"] = "<path d=\"M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20z\"/>",
             ["partage"] = "<path d=\"M4 9l3-3 3 3M7 6v9a2 2 0 0 0 2 2h6M20 15l-3 3-3-3M17 18V9a2 2 0 0 0-2-2H9\"/>",
+            // lot C : académie (toque), carrière (porte-documents), commercial (poignée de main stylisée), histoire (laurier)
+            ["acad"] = "<path d=\"M2.5 9L12 4.5 21.5 9 12 13.5z\"/><path d=\"M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5\"/>",
+            ["carr"] = "<rect x=\"3\" y=\"7.5\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3 12.5h18M12 11.5v2\"/>",
+            ["com"] = "<path d=\"M3 11l4-4 4 2 3-2 7 5M7 7l-4 4 5 5 2-1 3 2 4-3M10 15l2-2M12 17l2-2\"/>",
+            ["hist"] = "<path d=\"M12 20V9M8 20h8M12 9a4 4 0 0 1 4-4M12 9a4 4 0 0 0-4-4M6 14c-2-1-3-3-3-5M18 14c2-1 3-3 3-5M7 17c-2 0-3.5-1-4.5-2.5M17 17c2 0 3.5-1 4.5-2.5\"/>",
             ["micro"] = "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7\"/>",
         };
 

@@ -131,6 +131,7 @@ namespace Kickdrive.Ecrans
                 else if (courant is BilanSerie bs) bs.Continuer();
                 else if (courant is RapportAdversaire ra) ra.Retour();
                 else if (courant is Ceremonie ce) ce.Passer();
+                else if (courant is CeremonieHof ch) ch.Passer();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
@@ -375,6 +376,15 @@ namespace Kickdrive.Ecrans
                         if (Drapeau("-reponse")) Messages.Reactions[mv.Id] = C.RepondreVestiaire(mv.Id, Carriere.ChoixMessage(mv)[0]);
                     }
                 }
+                else if (Arg("-onglet") is string mt && mt != "vest")
+                {
+                    // lot C : -onglet mgrOffre|sponsor (créés tout de suite), acad|detect|mgrNat|createur (semaines jouées jusqu'au premier)
+                    if (mt == "mgrOffre") C.Approcher(C.S.Teams.Valeurs().Where(x => x.Id != C.S.User && x.Region == C.U().Region).OrderByDescending(x => x.Rep).Skip(2).FirstOrDefault());
+                    else if (mt == "sponsor") { C.S.Budget = Math.Max(C.S.Budget ?? 0, 10000); C.ChercherSponsors(); }
+                    else for (int n = 0; n < 300 && CarriereEnCours && !C.S.Inbox.Any(x => x.Act?.Type == mt); n++) Avancer();
+                    var ml = C.S.Inbox.FirstOrDefault(x => x.Act?.Type == mt);
+                    if (ml != null) { Messages.Sel = ml.Id; Messages.Filtre = "tous"; }
+                }
                 Afficher(new Messages());
             }
             else if (ecran == "convocation")
@@ -478,6 +488,77 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Encadrement());
+            }
+            else if (ecran == "academie")
+            {
+                // P18 : -onglet effectif|detection|formes|fiche|prospect|rapport ; -etape n semaines jouées d'abord (8 par défaut : rapports, circuit amateur)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons();
+                int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 8;
+                for (int i = 0; i < ns; i++) Avancer();
+                string o = Arg("-onglet") ?? "effectif";
+                AcademieEcran.Vue = o == "prospect" || o == "rapport" ? "detection" : o == "fiche" ? "effectif" : o;
+                Afficher(new AcademieEcran());
+                if (o == "fiche" && C.JeunesAcademie().FirstOrDefault() is JeuneAcademie ja) AcademieUi.FicheJeune(ja.J.Id);
+                else if (o == "prospect" && C.ClassementAmateurEnLigne(C.U().Region).FirstOrDefault() is Prospect px) AcademieUi.FicheProspect(px.Id);
+                else if (o == "rapport" && C.Rapports().FirstOrDefault() is RapportRecruteur rr) AcademieUi.Rapport(rr.Id);
+            }
+            else if (ecran == "carriere")
+            {
+                // P19 : -onglet profil|offres|entretien|palmares|selection|scene ; -saisons n saisons jouées d'abord (1 par défaut)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons(1);
+                for (int i = 0; i < etape; i++) Avancer();
+                string o = Arg("-onglet") ?? "profil";
+                if (o == "offres" || o == "entretien")
+                {
+                    // une approche d'un club voisin, comme en semaine 6 (capture seulement : rien n'est sauvegardé)
+                    var t = C.S.Teams.Valeurs().Where(x => x.Id != C.S.User && x.Region == C.U().Region).OrderByDescending(x => x.Rep).Skip(2).FirstOrDefault();
+                    var of = C.Approcher(t);
+                    if (o == "entretien" && of != null) C.RepondreApproche(of.Id, true);
+                    CarriereEcran.Vue = "offres"; Afficher(new CarriereEcran());
+                    if (o == "entretien" && of != null) CarriereUi.Entretien(of.Id, null);
+                }
+                else
+                {
+                    if (o == "selection" && C.SelectionDuManager() == null && C.ClassementNations().FirstOrDefault(n => n.Code == C.Pl(C.U().Roster[0])?.Nat) is NationInfo ni)
+                        C.Mgr().Sel = new Selection { Nat = ni.Code, Saison = C.ProchaineCoupe(), Attente = Drapeau("-attente") };
+                    CarriereEcran.Vue = o; Afficher(new CarriereEcran());
+                }
+            }
+            else if (ecran == "commercial")
+            {
+                // P20 : -onglet sponsors|nego|contenu|fans|maison ; -etape n semaines jouées d'abord (6 par défaut)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 6;
+                for (int i = 0; i < ns; i++) Avancer();
+                string o = Arg("-onglet") ?? "sponsors";
+                if ((o == "sponsors" || o == "nego") && C.OffresSponsors().Count == 0) { C.S.Budget = Math.Max(C.S.Budget ?? 0, 10000); C.ChercherSponsors(); }
+                CommercialEcran.Vue = o == "nego" ? "sponsors" : o;
+                Afficher(new CommercialEcran());
+                if (o == "nego" && C.OffresSponsors().FirstOrDefault() is ContratSponsor sp) CommercialUi.Negocier(sp.Id, null);
+            }
+            else if (ecran == "histoire" || ecran == "hof")
+            {
+                // P21 : -onglet records|hof|archives|club ; -saisons n saisons jouées d'abord (3 par défaut) ; « hof » : la cérémonie
+                // d'intronisation de la dernière promotion du Hall of Fame (-revelation k : k-ième étape)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                CaptureSaisons(3);
+                for (int i = 0; i < etape; i++) Avancer();
+                if (ecran == "hof")
+                {
+                    for (int sk = 0; sk < 6 && CarriereEnCours && C.HallOfFame().Count == 0; sk++) { int s0 = C.S.Season; for (int gk = 0; gk < 3000 && CarriereEnCours && C.S.Season == s0 && C.S.Chomage == null; gk++) Avancer(); }
+                    var hf = C.HallOfFame().FirstOrDefault();
+                    HistoireEcran.Vue = "hof";
+                    if (hf != null) Afficher(new CeremonieHof(C.Promotion(hf.Retraite), () => new HistoireEcran(), true, int.TryParse(Arg("-revelation"), out var rv) ? rv : 0));
+                    else Afficher(new HistoireEcran());
+                }
+                else
+                {
+                    HistoireEcran.Vue = Arg("-onglet") ?? "records";
+                    if (Arg("-cat") is string ct) HistoireEcran.Cat = ct;
+                    Afficher(new HistoireEcran());
+                }
             }
             else if (ecran == "chomage")
             {

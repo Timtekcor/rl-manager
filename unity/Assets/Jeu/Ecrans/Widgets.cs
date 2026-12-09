@@ -49,13 +49,13 @@ namespace Kickdrive.Ecrans
     {
         readonly float val; readonly Color col; float aff;
 
-        public Anneau(double v, Color c, float taille = 104)
+        public Anneau(double v, Color c, float taille = 104, string cle = "anneau")
         {
             val = Mathf.Clamp((float)v, 0, 100); col = c; aff = FondArene.Reduit ? val : 0;
             style.width = taille; style.height = taille; style.flexShrink = 0;
             style.justifyContent = Justify.Center; style.alignItems = Align.Center;
             generateVisualContent += Dessiner;
-            var l = new Compteur("anneau", v); l.AddToClassList("anneau-v"); Add(l);
+            var l = new Compteur(cle, v); l.AddToClassList("anneau-v"); Add(l);
             if (aff < val)
             {
                 float t0 = -1;

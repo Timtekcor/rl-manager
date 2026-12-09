@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Morceaux communs aux écrans du lot C (Académie P18, Carrière P19, Club commercial P20, Histoire P21) : réponses du cœur en bulle,
+    /// états vides, sélecteurs de vues, chiffres clés, fourchette d'étoiles, courbe, bouton à confirmer, noms des régions et des pays.
+    /// </summary>
+    public static class LotC
+    {
+        /* ---------- réponses du cœur ---------- */
+
+        /// <summary>Bulle d'info d'une réponse du cœur (texte p18.*, p20.*, mgr.*), puis sauvegarde et rafraîchissement si c'est fait.</summary>
+        public static bool Res(bool ok, string cle, (string, object)[] vals, Action apres = null)
+        {
+            var j = Jeu.I;
+            if (!string.IsNullOrEmpty(cle) && Langue.Existe(cle)) j.Toast(T(cle, vals ?? new (string, object)[0]));
+            if (ok) { j.Sauver(); apres?.Invoke(); }
+            return ok;
+        }
+        public static bool Res(ResultatFormation r, string okCle = null, Action apres = null) => Res(r.Ok, r.Ok ? okCle : r.Cle, r.Ok && r.Joueur != null ? new (string, object)[] { ("j", r.Joueur.Nom) } : r.Vals, apres);
+        public static bool Res(ResultatClub r, Action apres = null) => Res(r.Ok, r.Cle, r.Vals, apres);
+        public static bool Res(ResultatManager r, Action apres = null) => Res(r.Ok, r.Ok ? null : r.Raison, null, apres);
+
+        /* ---------- textes ---------- */
+
+        /// <summary>Nom d'une région (u.reg.EU…), ou sa clé.</summary>
+        public static string Region(string cle) => cle != null && Langue.Existe("u.reg." + cle) ? T("u.reg." + cle) : cle ?? "—";
+        /// <summary>Nom d'un pays (coeur.nation.FR…).</summary>
+        public static string Pays(string code) => code != null && Langue.Existe("coeur.nation." + code) ? T("coeur.nation." + code) : code ?? "—";
+        /// <summary>Nombre à une décimale, virgule en français.</summary>
+        public static string Dec(double v) { var s = Math.Round(v, 1).ToString("0.#", CultureInfo.InvariantCulture); return Langue.Code == "fr" ? s.Replace('.', ',') : s; }
+        /// <summary>Points signés à une décimale (« +2,5 », « −1 »).</summary>
+        public static string Signe(double v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Dec(Math.Abs(v));
+        /// <summary>Fourchette d'étoiles en mots (« 2,5 à 4 étoiles »).</summary>
+        public static string Etoiles(EstimationPotentiel e) => e == null ? "?" : e.Exacte ? T("p18.etoiles.exact", ("a", Dec(e.EtoilesMin))) : T("p18.etoiles", ("a", Dec(e.EtoilesMin)), ("b", Dec(e.EtoilesMax)));
+        /// <summary>Note en fourchette (« 54–61 »), ou exacte.</summary>
+        public static string Note(EstimationPotentiel e) => e == null ? "?" : e.OvrMin == e.OvrMax ? e.OvrMin.ToString() : e.OvrMin + "–" + e.OvrMax;
+        public static string Semaines(int n) => T(n > 1 ? "u.lc.semaines" : "u.lc.semaine", ("n", n));
+
+        /* ---------- éléments ---------- */
+
+        /// <summary>En-tête d'un écran du lot C : titre, sous-titre, et à droite le sélecteur de vues (premier .seg de la page : sous-onglets pour l'autopilote).</summary>
+        public static VisualElement Tete(VisualElement ec, string titre, string sous, IEnumerable<(string k, string nom)> vues, string actif, Action<string> choisir)
+        {
+            var ph = El(ec, "ligne", "lc-tete");
+            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
+            L(pt, titre, "titre");
+            if (!string.IsNullOrEmpty(sous)) L(pt, sous, "mute", "petit");
+            if (vues != null) Seg(ph, vues, actif, choisir, "lc-vues");
+            return ph;
+        }
+
+        /// <summary>Sélecteur (.seg) : un bouton par choix, l'actif en « on » ; gauche/droite passent d'un choix à l'autre (NavManette.Segments).</summary>
+        public static VisualElement Seg(VisualElement parent, IEnumerable<(string k, string nom)> choix, string actif, Action<string> choisir, params string[] classes)
+        {
+            var s = El(parent, "seg"); foreach (var c in classes) s.AddToClassList(c);
+            foreach (var (k, n) in choix)
+            {
+                var kk = k;
+                var b = B(s, n, () => choisir(kk), "seg-b");
+                if (k == actif) b.AddToClassList("on");
+            }
+            return s;
+        }
+
+        /// <summary>État vide soigné : icône dans une pastille, une phrase, une aide, et un bouton d'action facultatif.</summary>
+        public static VisualElement Vide(VisualElement parent, string icone, string titre, string aide, string action = null, Action faire = null)
+        {
+            var v = El(parent, "col", "lc-vide");
+            var ic = El(v, "lc-vide-ic"); ic.Add(new Icone(icone, 30));
+            L(v, titre, "gras", "lc-vide-t");
+            if (!string.IsNullOrEmpty(aide)) L(v, aide, "mute", "petit", "lc-vide-a");
+            if (action != null && faire != null) B(v, action, faire, "btn", "s").style.marginTop = 12;
+            return v;
+        }
+
+        /// <summary>Carte avec un titre (.ch du navigateur) ; rend la carte.</summary>
+        public static VisualElement Carte(VisualElement parent, string titre, string droite = null, params string[] classes)
+        {
+            var c = El(parent, "carte", "lc-carte"); foreach (var k in classes) c.AddToClassList(k);
+            var t = Regie.Titre(c, titre.ToUpperInvariant());
+            if (droite != null) L(t, droite, "tiny");
+            return c;
+        }
+
+        /// <summary>Rangée de chiffres clés (.kpis).</summary>
+        public static VisualElement Kpis(VisualElement parent) => El(parent, "kpis", "lc-kpis");
+        public static VisualElement Kpi(VisualElement kp, string v, string n, string aide = null)
+        {
+            var e = El(kp, "kpi"); L(e, v, "kpi-v"); L(e, n, "tiny");
+            if (aide != null) L(e, aide, "tiny", "mute").style.marginTop = 2;
+            return e;
+        }
+
+        /// <summary>Ligne libellé / valeur (fiches et détails).</summary>
+        public static Label Kv(VisualElement parent, string nom, string val, string classe = null)
+        {
+            var l = El(parent, "ligne", "lc-kv");
+            L(l, nom, "petit", "mute").style.flexGrow = 1;
+            var v = L(l, val, "gras", "petit"); if (classe != null) v.AddToClassList(classe);
+            return v;
+        }
+
+        /// <summary>Étiquette d'état colorée (bon, moyen, mauvais) ; suit le mode daltonien (couleurs de la Régie).</summary>
+        public static Label Etat(VisualElement parent, string texte, int niveau)
+        {
+            var l = L(parent, texte, "tag", niveau > 0 ? "etat-good" : niveau == 0 ? "etat-warn" : "etat-bad");
+            var c = niveau > 0 ? Regie.Bon : niveau == 0 ? Regie.Moyen : Regie.Mauvais;
+            l.style.color = c; l.style.backgroundColor = Dessin.A(c, .16f);
+            return l;
+        }
+
+        /// <summary>Bouton à confirmer d'un second appui (libérer, rompre, démissionner) : le premier change le texte en « Confirmer ».</summary>
+        public static Button Confirmer(VisualElement parent, string texte, Action faire, params string[] classes)
+        {
+            bool arme = false;
+            var b = B(parent, texte, null, classes.Length > 0 ? classes : new[] { "btn", "g", "s", "rouge" });
+            b.clicked += () =>
+            {
+                if (!arme) { arme = true; b.text = T("bur.confirmer"); b.AddToClassList("lc-arme"); return; }
+                faire();
+            };
+            b.RegisterCallback<BlurEvent>(_ => { if (arme) { arme = false; b.text = texte; b.RemoveFromClassList("lc-arme"); } });
+            return b;
+        }
+
+        /// <summary>Petits pas (niveau, patience) : n allumés sur total.</summary>
+        public static VisualElement Pips(VisualElement parent, int n, int total, Color? c = null)
+        {
+            var p = El(parent, "pips", "lc-pips");
+            for (int i = 0; i < total; i++) { var x = El(p, "pip"); if (i < n) { x.AddToClassList("on"); if (c != null) x.style.backgroundColor = c.Value; } }
+            return p;
+        }
+
+        /// <summary>Écusson d'un club du monde (ou pastille neutre).</summary>
+        public static VisualElement Ecu(Carriere C, string club, float t)
+        {
+            var e = club != null ? C.Team(club) : null;
+            return e != null ? new Ecusson(e.Col[0], e.Col[1], e.Short, t) : new Ecusson("#3b4659", "#8e9bb1", "?", t);
+        }
+
+        static object ecranVu; static int ecranIdx = -1;
+
+        /// <summary>
+        /// Focus d'un écran du lot C : à l'arrivée, le sélecteur de vues (gauche/droite changent de vue) ; après un clic qui reconstruit
+        /// le même écran (Rafraichir), le bouton appuyé reprend le focus et la page défile jusqu'à lui, au lieu de remonter en haut.
+        /// </summary>
+        public static void FocusEcran(Ecran e, VisualElement racine)
+        {
+            int i = ecranVu == e ? ecranIdx : -1;
+            if (ecranVu != e) { ecranVu = e; ecranIdx = -1; }
+            racine.RegisterCallback<FocusInEvent>(ev =>
+            {
+                if (ev.target is Button b) ecranIdx = racine.Query<Button>().ToList().IndexOf(b);
+            }, TrickleDown.TrickleDown);
+            racine.schedule.Execute(() =>
+            {
+                if (Fenetre.Ouverte) return;
+                var l = racine.Query<Button>().ToList();
+                var b = i >= 0 && i < l.Count && l[i].enabledInHierarchy ? l[i] : NavManette.SousOngletActif(racine);
+                if (b == null) return;
+                b.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(b);
+                b.Focus();
+            }).StartingIn(60);
+        }
+
+        static string focusFen; static int focusIdx = -1;
+
+        /// <summary>
+        /// Garde le focus d'une fenêtre reconstruite après un clic (Fenetre.Refaire) : le bouton appuyé (ou son voisin à la même place)
+        /// reprend le focus, au lieu du premier bouton de la fenêtre ; indispensable à la manette (pas +/−, réponses).
+        /// </summary>
+        public static void FocusMemo(VisualElement box, string cle, Button defaut = null)
+        {
+            if (focusFen != cle) { focusFen = cle; focusIdx = -1; }
+            box.RegisterCallback<FocusInEvent>(e =>
+            {
+                if (e.target is Button b) focusIdx = box.Query<Button>().ToList().IndexOf(b);
+            }, TrickleDown.TrickleDown);
+            int i = focusIdx;
+            box.schedule.Execute(() =>
+            {
+                var l = box.Query<Button>().ToList();
+                var b = i >= 0 && i < l.Count && l[i].enabledInHierarchy ? l[i] : defaut;
+                b?.Focus();
+            }).StartingIn(80);
+        }
+
+        /// <summary>Ouvre un onglet de la Régie sur une vue donnée (Messages → écrans du lot C).</summary>
+        public static void Aller(string onglet, Action vue = null) { vue?.Invoke(); Regie.Ouvrir(onglet); }
+    }
+
+    /// <summary>
+    /// Fourchette de potentiel en étoiles, dessinée : étoiles sûres pleines, étoiles possibles en contour doré, le reste éteint.
+    /// Lisible sans la couleur (plein / contour / vide) ; une estimation exacte n'a pas de contour.
+    /// </summary>
+    public sealed class EtoilesFourchette : VisualElement
+    {
+        readonly double mn, mx; readonly float t;
+
+        public EtoilesFourchette(EstimationPotentiel e, float taille = 16)
+        {
+            mn = e?.EtoilesMin ?? 0; mx = e?.EtoilesMax ?? 0; t = taille;
+            style.width = 5 * (taille + 2); style.height = taille; style.flexShrink = 0;
+            pickingMode = PickingMode.Ignore;
+            tooltip = LotC.Etoiles(e);
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var p = mgc.painter2D; var or = new Color32(0xff, 0xc5, 0x3d, 0xff);
+            for (int i = 0; i < 5; i++)
+            {
+                var c = new Vector2(i * (t + 2) + t / 2, t / 2);
+                double plein = Math.Max(0, Math.Min(1, mn - i)), possible = Math.Max(0, Math.Min(1, mx - i));
+                Etoile(p, c, t);
+                p.fillColor = new Color(1, 1, 1, .12f); p.Fill();
+                if (possible > 0)
+                {
+                    // contour doré : potentiel possible mais pas sûr
+                    Etoile(p, c, t); p.strokeColor = Dessin.A(or, .9f); p.lineWidth = 1.4f; p.Stroke();
+                }
+                if (plein > 0)
+                {
+                    // demi-étoile : on remplit la moitié gauche (triangle de découpe approximé par une étoile réduite en largeur)
+                    Etoile(p, c, t, plein >= 1 ? 1f : .5f); p.fillColor = or; p.Fill();
+                }
+            }
+        }
+
+        static void Etoile(Painter2D p, Vector2 c, float t, float part = 1f)
+        {
+            p.BeginPath();
+            for (int k = 0; k < 10; k++)
+            {
+                float a = -Mathf.PI / 2 + k * Mathf.PI / 5, rr = k % 2 == 0 ? t / 2 : t * .21f;
+                var v = new Vector2(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr);
+                if (part < 1f && v.x > 0) v.x = 0; // moitié gauche seulement
+                v += c;
+                if (k == 0) p.MoveTo(v); else p.LineTo(v);
+            }
+            p.ClosePath();
+        }
+    }
+
+    /// <summary>
+    /// Courbe simple (réputation du manager, base de fans) : ligne et aire légère, points aux extrémités, graduation min / max en texte.
+    /// Pas d'animation (rien ne gêne si les animations sont réduites).
+    /// </summary>
+    public sealed class CourbeLotC : VisualElement
+    {
+        readonly IList<double> v; readonly Color c; readonly double bas, haut;
+
+        public CourbeLotC(IList<double> valeurs, Color couleur, float largeur, float hauteur, double? min = null, double? max = null)
+        {
+            v = valeurs ?? new List<double>(); c = couleur;
+            bas = min ?? (v.Count > 0 ? v.Min() : 0); haut = max ?? (v.Count > 0 ? v.Max() : 1);
+            if (haut - bas < 1e-6) { haut = bas + 1; }
+            AddToClassList("lc-courbe");
+            style.height = hauteur; style.flexShrink = 0; if (largeur > 0) style.width = largeur; else style.flexGrow = 1;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; if (r.width < 4 || r.height < 4) return; var p = mgc.painter2D;
+            // lignes de repère
+            p.strokeColor = new Color(1, 1, 1, .06f); p.lineWidth = 1;
+            for (int i = 0; i <= 4; i++) { float y = r.y + 4 + (r.height - 8) * i / 4f; p.BeginPath(); p.MoveTo(new Vector2(r.x, y)); p.LineTo(new Vector2(r.xMax, y)); p.Stroke(); }
+            if (v.Count == 0) return;
+            Vector2 Pt(int i) => new Vector2(r.x + 6 + (r.width - 12) * (v.Count == 1 ? .5f : i / (float)(v.Count - 1)), r.y + 4 + (r.height - 8) * (1 - (float)((v[i] - bas) / (haut - bas))));
+            // aire
+            p.fillColor = Dessin.A(c, .12f);
+            p.BeginPath(); p.MoveTo(new Vector2(Pt(0).x, r.yMax)); for (int i = 0; i < v.Count; i++) p.LineTo(Pt(i)); p.LineTo(new Vector2(Pt(v.Count - 1).x, r.yMax)); p.ClosePath(); p.Fill();
+            // ligne
+            p.strokeColor = c; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
+            p.BeginPath(); p.MoveTo(Pt(0)); for (int i = 1; i < v.Count; i++) p.LineTo(Pt(i)); p.Stroke();
+            p.fillColor = c;
+            p.BeginPath(); p.Arc(Pt(v.Count - 1), 4, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+        }
+    }
+
+    /// <summary>Pastille d'une marque inventée (P20) : monogramme sur la couleur de sa catégorie (classes lc-marque.c-&lt;catégorie&gt;).</summary>
+    public sealed class LogoMarque : VisualElement
+    {
+        public LogoMarque(string marque, string cat, float taille)
+        {
+            AddToClassList("lc-marque"); AddToClassList("c-" + (cat ?? "x"));
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            float r = taille * .26f;
+            style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
+            var m = (marque ?? "?").Split(' ').Where(x => x.Length > 0 && char.IsUpper(x[0])).Select(x => x[0]).Take(2).ToArray();
+            var l = new Label(m.Length > 0 ? new string(m) : "?") { pickingMode = PickingMode.Ignore };
+            l.AddToClassList("lc-marque-t"); l.style.fontSize = Mathf.Max(9, taille * .38f); Add(l);
+            pickingMode = PickingMode.Ignore; tooltip = marque;
+        }
+    }
+}

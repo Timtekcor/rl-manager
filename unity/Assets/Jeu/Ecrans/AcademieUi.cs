@@ -1,0 +1,469 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Onglet Équipe › Académie (P18, #424, docs/GDD.md) : effectif des jeunes et leur progression, promotion annuelle, programme,
+    /// circuit amateur ; détection (missions des recruteurs par région, rapports, classement amateur en ligne, tournois) ;
+    /// joueurs formés au club. Fiche d'un jeune ou d'un prospect dans un tiroir (Fenetre), promotion en équipe première.
+    /// Le potentiel n'est jamais montré tel quel : seulement la fourchette d'étoiles que le club croit (formateur, recruteurs).
+    /// </summary>
+    public sealed class AcademieEcran : Ecran
+    {
+        /// <summary>Vue : effectif, detection, formes ; jeune choisi ; région du classement amateur (null = le monde).</summary>
+        public static string Vue = "effectif", Sel, RegClassement;
+
+        static readonly Color Or = new Color32(0xff, 0xc5, 0x3d, 0xff);
+
+        public override VisualElement Construire()
+        {
+            var j = Jeu.I; var C = j.C; var u = C.U(); var e = C.Academie();
+            var racine = El("col", "bureau");
+            Regie.Entete(racine, C, u, "acad");
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); racine.Add(ec);
+
+            int nr = C.Rapports().Count(r => !r.Lu);
+            LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
+                new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("formes", T("u.ac.v.formes")) },
+                Vue, v => { Vue = v; Rafraichir(); });
+
+            if (Vue == "detection") Detection(ec, C, u);
+            else if (Vue == "formes") Formes(ec, C, u);
+            else Effectif(ec, C, u);
+            Regie.Cascade(racine);
+            LotC.FocusEcran(this, racine);
+            return racine;
+        }
+
+        /* ---------- effectif ---------- */
+
+        void Effectif(VisualElement ec, Carriere C, Equipe u)
+        {
+            var e = C.Academie(); var jeunes = C.JeunesAcademie();
+            var kp = LotC.Kpis(ec);
+            LotC.Kpi(kp, jeunes.Count + "/" + Carriere.ACAD_MAX, T("u.ac.k.jeunes"));
+            LotC.Kpi(kp, Math.Round(C.QualiteFormation() * 100) + " %", T("u.ac.k.qualite"), T("u.ac.k.qualite.d", ("n", C.FormateurNiveau()), ("i", C.InstNiv("aca"))));
+            LotC.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"));
+            var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
+            LotC.Kpi(kp, rang > 0 ? rang + "/" + cl.Count : "—", T("u.ac.k.circuit"));
+
+            // promotion annuelle à décider
+            if (e.Candidats.Count > 0)
+            {
+                int reste = Math.Max(0, e.CandFin - C.SemAbs);
+                var cc = LotC.Carte(ec, T("u.ac.cand.t"), T("u.ac.cand.fin", ("n", LotC.Semaines(Math.Max(1, reste)))), "lc-accent");
+                L(cc, T("u.ac.cand.d"), "petit", "mute").style.marginBottom = 8;
+                foreach (var c in C.Candidats()) LigneCandidat(cc, C, u, c);
+            }
+
+            var rx = El(ec, "ligne-haut", "lc-duo");
+            var g = LotC.Carte(rx, T("u.ac.jeunes"), T("u.ac.jeunes.n", ("n", jeunes.Count), ("m", Carriere.ACAD_MAX)), "lc-g");
+            if (jeunes.Count == 0)
+                LotC.Vide(g, "acad", T("u.ac.vide.t"), T("u.ac.vide.d"), T("u.ac.vide.b"), () => { Vue = "detection"; Rafraichir(); });
+            else
+            {
+                if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
+                var en = El(g, "ligne", "lc-en");
+                L(en, T("stf.nom"), "tiny").style.flexGrow = 1;
+                Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 70); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
+                foreach (var y in jeunes) LigneJeune(g, C, u, y);
+            }
+            var d = El(rx, "col", "lc-d");
+            var sel = jeunes.FirstOrDefault(x => x.J.Id == Sel);
+            if (sel != null) Apercu(d, C, u, sel);
+            Programme(d, C);
+
+            // circuit amateur de l'académie
+            var bas = El(ec, "ligne-haut", "lc-duo");
+            var ca = LotC.Carte(bas, T("u.ac.ligue"), T("u.ac.ligue.d"), "lc-g");
+            if (cl.Count == 0) LotC.Vide(ca, "comp", T("u.ac.ligue.vide"), T("u.ac.ligue.vide.d"));
+            int i = 0;
+            foreach (var x in cl)
+            {
+                var l = El(ca, "ligne", "lc-row"); if (x.Club) l.AddToClassList("me");
+                L(l, (++i).ToString(), "lc-rang");
+                L(l, x.Club ? T("p18.nom.academie", ("c", u.Name)) : x.Nom, x.Club ? "gras" : "petit").style.flexGrow = 1;
+                L(l, x.V + "–" + x.D, "petit", "mute").style.width = 70;
+                L(l, (x.Gp - x.Gc >= 0 ? "+" : "") + (x.Gp - x.Gc), "petit", "mute").style.width = 50;
+                L(l, T("u.ac.pts", ("n", x.Pts)), "gras").style.width = 70;
+            }
+            var cm = LotC.Carte(bas, T("u.ac.matchs"), null, "lc-d");
+            var ms = C.MatchsAmateurs().Take(6).ToList();
+            if (ms.Count == 0) L(cm, T("u.ac.matchs.vide"), "petit", "mute");
+            foreach (var m in ms)
+            {
+                var l = El(cm, "ligne", "lc-row");
+                LotC.Etat(l, m.Pour > m.Contre ? T("u.ac.v") : T("u.ac.d1"), m.Pour > m.Contre ? 1 : -1).style.marginRight = 8;
+                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+                L(tx, T("u.ac.contre", ("a", m.Adv)) + "  " + m.Pour + "–" + m.Contre, "petit");
+                if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
+            }
+        }
+
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t, "tiny"); l.style.width = w; }
+
+        void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
+        {
+            var id = y.J.Id; var p = y.J;
+            var b = B(g, "", () => { Sel = id; Rafraichir(); }, "gx-l", "lc-jeune");
+            if (id == Sel) b.AddToClassList("on");
+            var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.minWidth = 0;
+            n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 34, id));
+            var tx = El(n, "col"); tx.style.marginLeft = 10; tx.style.flexShrink = 1;
+            L(tx, p.Nom, "gras");
+            var s = El(tx, "ligne");
+            L(s, T("fen.ans", ("n", p.Age)) + " · ", "tiny");
+            L(s, Regie.Role(p.Role), "tiny");
+            if (y.Pret != null) L(s, " · " + T("u.ac.prete"), "tiny");
+            int o = MoteurMatch.Ovr(p);
+            var ov = L(b, o.ToString(), "ovr", Obc(o)); ov.style.width = 70;
+            int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
+            var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 70;
+            var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesFourchette(C.PotentielEstime(id), 15));
+            var fo = El(b, "ligne"); fo.style.width = 120;
+            if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(fo, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1);
+            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : "—", "petit", "mute");
+        }
+
+        void LigneCandidat(VisualElement parent, Carriere C, Equipe u, JeuneAcademie c)
+        {
+            var id = c.J.Id; var p = c.J;
+            var l = El(parent, "ligne", "lc-row", "lc-cand");
+            l.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 40, id));
+            var tx = El(l, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            L(tx, p.Nom, "gras");
+            L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "tiny");
+            int o = MoteurMatch.Ovr(p); L(l, o.ToString(), "ovr", Obc(o)).style.marginRight = 12;
+            var et = El(l, "col"); et.style.width = 140; var e = C.PotentielEstime(id); et.Add(new EtoilesFourchette(e, 15)); L(et, LotC.Etoiles(e), "tiny");
+            B(l, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s").style.marginRight = 8;
+            B(l, T("u.ac.integrer"), () => LotC.Res(C.IntegrerCandidat(id), "u.ac.integre", Rafraichir), "go", "s").style.marginRight = 8;
+            LotC.Confirmer(l, T("u.ac.refuser"), () => LotC.Res(C.RefuserCandidat(id), "u.ac.refuse", Rafraichir));
+        }
+
+        void Apercu(VisualElement d, Carriere C, Equipe u, JeuneAcademie y)
+        {
+            var p = y.J; var id = p.Id;
+            var c = El(d, "carte", "lc-apercu");
+            var h = El(c, "ligne");
+            h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 64, id));
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexShrink = 1;
+            L(tx, p.Nom, "titre-2");
+            L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "petit", "mute");
+            var est = C.PotentielEstime(id);
+            var et = El(c, "ligne", "lc-pot"); et.Add(new EtoilesFourchette(est, 20)); L(et, LotC.Etoiles(est), "petit").style.marginLeft = 8;
+            LotC.Kv(c, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
+            LotC.Kv(c, T("u.ac.c.note"), MoteurMatch.Ovr(p) + (y.OvrArrivee > 0 ? "  (" + T("u.ac.arrivee", ("n", y.OvrArrivee)) + ")" : ""));
+            LotC.Kv(c, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) : T("u.ac.saisonam.0"));
+            if (y.Pret != null) LotC.Kv(c, T("u.ac.pret"), y.Pret);
+            var act = El(c, "ligne", "lc-actions");
+            B(act, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s");
+            var pro = B(act, T("u.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s");
+            if (p.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+            var act2 = El(c, "ligne", "lc-actions");
+            if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
+            else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
+            LotC.Confirmer(act2, T("u.ac.liberer"), () => LotC.Res(C.LibererJeune(id), "u.ac.libere", Rafraichir));
+            L(c, y.Pret == null ? T("u.ac.pret.d") : T("u.ac.rappel.d"), "tiny", "mute").style.marginTop = 8;
+        }
+
+        void Programme(VisualElement d, Carriere C)
+        {
+            var c = LotC.Carte(d, T("u.ac.k.programme"));
+            LotC.Seg(c, Carriere.PROGRAMMES.Keys.Select(k => (k, T("p18.prog." + k))), C.Programme, k => LotC.Res(C.ChoisirProgramme(k), null, Rafraichir), "lc-prog");
+            L(c, T("p18.prog." + C.Programme + ".d"), "petit", "mute").style.marginTop = 8;
+        }
+
+        /* ---------- détection ---------- */
+
+        void Detection(VisualElement ec, Carriere C, Equipe u)
+        {
+            var S = C.S; var d = C.Academie().Det;
+            var haut = El(ec, "ligne-haut", "lc-duo");
+
+            // missions des recruteurs : une région chacun
+            var rc = LotC.Carte(haut, T("u.ac.missions"), T("u.ac.missions.n", ("n", u.Staff.Scouts.Count)), "lc-g");
+            var scouts = u.Staff.Scouts.Select(id => S.Staff.Ou(id)).Where(s => s != null).ToList();
+            if (scouts.Count == 0) LotC.Vide(rc, "rec", T("u.ac.missions.vide"), T("u.ac.missions.vide.d"), T("u.ac.missions.vide.b"), () => Regie.Ouvrir("staff"));
+            foreach (var s in scouts)
+            {
+                var l = El(rc, "col", "lc-mission");
+                var h = El(l, "ligne");
+                h.Add(new Portrait(s.Name, "#2f80ff", "#8fb8ff", 36, s.Id));
+                var tx = El(h, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1;
+                L(tx, s.Name, "gras");
+                L(tx, T("rec.jugement", ("n", s.Judge)) + " · " + T("u.ac.mission", ("r", LotC.Region(s.Reg))), "tiny");
+                var sc = s;
+                LotC.Seg(l, Carriere.REG.Select(r => (r.Cle, r.Cle)), s.Reg, k => { sc.Reg = k; Jeu.I.Sauver(); Jeu.I.Toast(T("u.ac.mission.ok", ("j", sc.Name), ("r", LotC.Region(k)))); Rafraichir(); }, "lc-reg");
+            }
+            L(rc, T("u.ac.missions.d"), "tiny", "mute").style.marginTop = 8;
+
+            // rapports des recruteurs
+            var rp = LotC.Carte(haut, T("u.ac.rapports"), null, "lc-d");
+            var rapports = C.Rapports().Take(8).ToList();
+            if (rapports.Count == 0) LotC.Vide(rp, "msg", T("u.ac.rapports.vide"), T("u.ac.rapports.vide.d"));
+            foreach (var r in rapports)
+            {
+                var rr = r;
+                var b = B(rp, "", () => { C.RapportLu(rr.Id); Jeu.I.Sauver(); AcademieUi.Rapport(rr.Id); }, "gx-l", "lc-rapport");
+                if (!r.Lu) b.AddToClassList("nl");
+                var tx = El(b, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+                var t1 = El(tx, "ligne");
+                L(t1, r.Nom, "gras"); L(t1, "  " + T("fen.ans", ("n", r.Age)) + " · " + r.Reg, "tiny");
+                L(tx, T("u.ac.par", ("s", r.ScoutNom)) + " · " + T("msg.date", ("s", r.S), ("n", r.W + 1)), "tiny");
+                var dr = El(b, "col"); dr.style.alignItems = Align.FlexEnd;
+                LotC.Etat(dr, T("p18.avis." + r.Avis), r.Avis == "signer" ? 1 : r.Avis == "suivre" ? 0 : -1);
+                L(dr, T("p18.etoiles", ("a", LotC.Dec(r.EtoilesMin)), ("b", LotC.Dec(r.EtoilesMax))), "tiny").style.marginTop = 4;
+            }
+
+            // classement amateur en ligne
+            var bas = El(ec, "ligne-haut", "lc-duo");
+            var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
+            LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
+            var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
+            Col(en, "#", 36); L(en, T("stf.nom"), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 100); Col(en, T("u.ac.c.cote"), 60); Col(en, T("rec.connaissance"), 110); Col(en, T("gar.potentiel"), 100); Col(en, "", 100);
+            var lad = C.ClassementAmateurEnLigne(RegClassement).Take(15).ToList();
+            if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
+            int n = 0;
+            foreach (var x in lad)
+            {
+                var xx = x; bool suivi = d.Suivis.Contains(x.Id);
+                var l = El(cl, "ligne", "lc-row");
+                L(l, (++n).ToString(), "lc-rang").style.width = 36;
+                var nm = El(l, "col"); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.minWidth = 0;
+                L(nm, x.Nom, "gras"); L(nm, T("fen.ans", ("n", x.Age)) + " · " + Regie.Role(x.Role) + " · " + x.Reg + (x.Club != null ? " · " + (C.Team(x.Club)?.Name ?? "") : ""), "tiny");
+                var rg = El(l, "ligne"); rg.style.width = 100; L(rg, T("p18.rang." + Carriere.RangDe(x.Cote)), "tag", "lc-rang-" + Carriere.RangDe(x.Cote));
+                L(l, x.Cote.ToString(), "petit").style.width = 60;
+                var kn = El(l, "ligne"); kn.style.width = 110; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 10;
+                var pt = El(l, "ligne"); pt.style.width = 100;
+                if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "?", "mute");
+                var ac = El(l, "ligne"); ac.style.width = 100; ac.style.justifyContent = Justify.FlexEnd;
+                B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");
+                if (suivi) L(nm, T("u.ac.suivi"), "tag", "on").style.alignSelf = Align.FlexStart;
+            }
+
+            var dr2 = El(bas, "col", "lc-d");
+            // prospects suivis
+            var sv = LotC.Carte(dr2, T("u.ac.suivis"), d.Suivis.Count.ToString());
+            if (d.Suivis.Count == 0) L(sv, T("u.ac.suivis.vide"), "petit", "mute");
+            foreach (var id in d.Suivis.ToList())
+            {
+                var x = C.ProspectDe(id); if (x == null) continue; var xid = id;
+                var l = El(sv, "ligne", "lc-row");
+                var nm = El(l, "col"); nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                L(nm, x.Nom, "gras"); var kb = new Barre(x.Know, Dessin.Bleu); nm.Add(kb);
+                B(l, T("u.ac.voir"), () => AcademieUi.FicheProspect(xid), "btn", "g", "s").style.marginLeft = 8;
+            }
+            // tournois en ligne
+            var to = LotC.Carte(dr2, T("u.ac.tournois"));
+            var ts = C.TournoisAmateurs().Take(4).ToList();
+            if (ts.Count == 0) L(to, T("u.ac.tournois.vide"), "petit", "mute");
+            foreach (var t in ts)
+            {
+                var l = El(to, "col", "lc-row");
+                L(l, T("p18.tournoi." + t.Cle, ("n", t.N), ("r", t.Reg)), "gras", "petit");
+                L(l, T("u.ac.vainqueurs", ("l", string.Join(", ", t.Noms))), "tiny");
+            }
+        }
+
+        /* ---------- formés au club ---------- */
+
+        void Formes(VisualElement ec, Carriere C, Equipe u)
+        {
+            var rx = El(ec, "ligne-haut", "lc-duo");
+            var f = LotC.Carte(rx, T("u.ac.formes"), null, "lc-g");
+            var fl = C.FormesAuClub().OrderByDescending(x => MoteurMatch.Ovr(x.j)).ToList();
+            if (fl.Count == 0) LotC.Vide(f, "acad", T("u.ac.formes.vide"), T("u.ac.formes.vide.d"));
+            foreach (var (p, s) in fl)
+            {
+                var t = p.Team != null ? C.Team(p.Team) : null; var pid = p.Id;
+                var b = B(f, "", () => FicheJoueur.Ouvrir(pid), "gx-l");
+                b.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 34, p.Id));
+                var tx = El(b, "col"); tx.style.marginLeft = 10; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+                L(tx, p.Nom, "gras"); L(tx, T("u.ac.promu", ("s", s)) + " · " + (t != null ? t.Name : T("fen.libre")), "tiny");
+                if (t != null && t.Id == C.S.User) L(b, T("u.cer.votreclub"), "tag", "on").style.marginRight = 10;
+                int o = MoteurMatch.Ovr(p); L(b, o.ToString(), "ovr", Obc(o));
+            }
+            var pe = LotC.Carte(rx, T("u.ac.pepites"), null, "lc-d");
+            L(pe, T("u.ac.pepites.d"), "petit", "mute").style.marginBottom = 8;
+            var pl = C.PepitesHistorique().Where(x => x.Pid != null).Take(10).ToList();
+            if (pl.Count == 0) L(pe, T("u.ac.pepites.vide"), "petit", "mute");
+            foreach (var x in pl)
+            {
+                var p = C.Pl(x.Pid); var t = p?.Team != null ? C.Team(p.Team) : null;
+                var l = El(pe, "ligne", "lc-row");
+                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+                L(tx, x.Nom, "gras"); L(tx, T("u.ac.nee", ("s", x.S), ("r", x.Reg)) + " · " + (t != null ? t.Name : p != null ? T("fen.libre") : T("u.ac.disparu")), "tiny");
+                if (x.Club == C.S.User) L(l, T("u.cer.votreclub"), "tag", "on");
+                if (p != null) { int o = MoteurMatch.Ovr(p); L(l, o.ToString(), "ovr", Obc(o)).style.marginLeft = 8; }
+            }
+        }
+    }
+
+    /// <summary>Fenêtres de l'académie : fiche d'un jeune ou d'un prospect (tiroir à droite), rapport de recruteur, promotion.</summary>
+    public static class AcademieUi
+    {
+        /// <summary>Promotion en équipe première (premier contrat de 3 saisons), avec la bulle du cœur.</summary>
+        public static void Promouvoir(string pid, Action apres)
+        {
+            var C = Jeu.I.C; var nom = C.JeuneDe(pid)?.J.Nom;
+            var r = C.PromouvoirJeune(pid);
+            if (r.Ok) { AcademieEcran.Sel = null; Jeu.I.Toast(T("u.ac.promu.ok", ("j", nom), ("c", C.U().Name))); Jeu.I.Sauver(); apres?.Invoke(); }
+            else LotC.Res(r);
+        }
+
+        /// <summary>Fiche d'un jeune de l'académie (ou d'un candidat de la promotion annuelle).</summary>
+        public static void FicheJeune(string pid)
+        {
+            var j = Jeu.I; var C = j.C; var y = C.JeuneDe(pid); var u = C.U();
+            if (y == null) { Fenetre.Fermer(); return; }
+            bool candidat = C.Academie().Candidats.Contains(y);
+            var box = Fiche(() => FicheJeune(pid), y.J, u.Col[0], u.Col[1], T("p18.nom.academie", ("c", u.Name)), C.PotentielEstime(pid), 100, out var corps);
+            var kp = El(corps, "kpis", "fi-kpis");
+            int o = MoteurMatch.Ovr(y.J);
+            LotC.Kpi(kp, o.ToString(), T("u.ac.c.note"));
+            LotC.Kpi(kp, y.OvrArrivee > 0 ? (o - y.OvrArrivee >= 0 ? "+" : "") + (o - y.OvrArrivee) : "—", T("u.ac.c.prog"));
+            LotC.Kpi(kp, Math.Round(y.Know) + " %", T("u.ac.k.connu"));
+            LotC.Kpi(kp, Math.Round(y.J.Mor).ToString(), T("fen.moral"));
+            var info = El(corps, "carte", "lc-fiche-info");
+            LotC.Kv(info, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
+            if (!string.IsNullOrEmpty(y.Tendance)) LotC.Kv(info, T("u.ac.c.forme"), T("p18.tend." + y.Tendance));
+            LotC.Kv(info, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) + " · " + T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : T("u.ac.saisonam.0"));
+            if (y.Pret != null) LotC.Kv(info, T("u.ac.pret"), y.Pret);
+            L(info, T("u.ac.k.connu.d"), "tiny", "mute").style.marginTop = 6;
+            Attributs(corps, y.J, 100);
+            var act = El(corps, "ligne", "lc-actions", "lc-fiche-act");
+            if (candidat)
+            {
+                B(act, T("u.ac.integrer"), () => { if (LotC.Res(C.IntegrerCandidat(pid), "u.ac.integre")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } }, "go", "s");
+                LotC.Confirmer(act, T("u.ac.refuser"), () => { if (LotC.Res(C.RefuserCandidat(pid), "u.ac.refuse")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } });
+            }
+            else
+            {
+                var pro = B(act, T("u.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s");
+                if (y.J.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+                if (y.Pret == null) B(act, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(pid), "u.ac.prete.ok", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
+                else B(act, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(pid), "u.ac.rappele", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
+                LotC.Confirmer(act, T("u.ac.liberer"), () => { if (LotC.Res(C.LibererJeune(pid), "u.ac.libere")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } });
+            }
+            foreach (var b in act.Children()) b.style.marginRight = 8;
+        }
+
+        /// <summary>Fiche d'un prospect du classement amateur : ce que vos recruteurs en savent, suivre, faire venir à l'académie.</summary>
+        public static void FicheProspect(string id)
+        {
+            var j = Jeu.I; var C = j.C; var x = C.ProspectDe(id);
+            if (x == null) { Fenetre.Fermer(); return; }
+            var p = C.JoueurDe(x); var e = C.PotentielEstime(id);
+            bool suivi = C.ProspectsSuivis().Contains(id);
+            var box = Fiche(() => FicheProspect(id), p, "#2f80ff", "#8fb8ff", (x.Club != null ? C.Team(x.Club)?.Name : null) ?? T("u.ac.amateur", ("r", LotC.Region(x.Reg))), e, x.Know, out var corps);
+            var kp = El(corps, "kpis", "fi-kpis");
+            LotC.Kpi(kp, x.Know >= 10 ? LotC.Note(e) : "?", T("u.ac.c.note"));
+            LotC.Kpi(kp, T("p18.rang." + Carriere.RangDe(x.Cote)), T("u.ac.c.rang"), x.Cote.ToString());
+            LotC.Kpi(kp, Math.Round(x.Know) + " %", T("rec.connaissance"));
+            LotC.Kpi(kp, x.Titres.ToString(), T("u.ac.titres"));
+            var info = El(corps, "carte", "lc-fiche-info");
+            LotC.Kv(info, T("u.ac.juge"), T("rec.jugement", ("n", C.JugeRegion(x.Reg))));
+            if (x.Club == null) LotC.Kv(info, T("u.ac.prix"), Carriere.Keur(C.PrixProspect(x)));
+            if (!string.IsNullOrEmpty(x.Tendance)) LotC.Kv(info, T("u.ac.c.forme"), T("p18.tend." + x.Tendance));
+            L(info, x.Know < 25 ? T("u.ac.peu.connu") : T("u.ac.k.connu.d"), "tiny", "mute").style.marginTop = 6;
+            Attributs(corps, p, x.Know);
+            var act = El(corps, "ligne", "lc-actions", "lc-fiche-act");
+            B(act, suivi ? T("rec.nesuivre") : T("u.ac.suivre"), () => LotC.Res(C.SuivreProspect(id, !suivi), suivi ? null : "u.ac.suivi.ok", () => { j.Afficher(new AcademieEcran(), false); FicheProspect(id); }), "btn", "g", "s");
+            if (x.Club == null)
+            {
+                var rv = B(act, T("u.ac.recruter", ("f", Carriere.Keur(C.PrixProspect(x)))), () =>
+                {
+                    var r = C.RecruterProspect(id);
+                    if (LotC.Res(r, "u.ac.recrute.ok")) { Fenetre.Fermer(); AcademieEcran.Vue = "effectif"; AcademieEcran.Sel = r.Joueur?.Id; j.Afficher(new AcademieEcran(), false); }
+                }, "go", "s");
+                if (x.Know < 25) { rv.SetEnabled(false); rv.tooltip = T("p18.r.connu", ("n", 25)); }
+            }
+            else L(act, T("u.ac.autreclub", ("c", C.Team(x.Club)?.Name ?? "")), "petit", "mute");
+            foreach (var b in act.Children()) b.style.marginRight = 8;
+        }
+
+        /// <summary>Rapport d'un recruteur : ce qu'il croit, à la date du rapport (avis, fourchette, points forts et faibles, caractère).</summary>
+        public static void Rapport(string id)
+        {
+            var j = Jeu.I; var C = j.C; var r = C.Rapports().FirstOrDefault(x => x.Id == id);
+            if (r == null) { Fenetre.Fermer(); return; }
+            var box = Fenetre.Ouvrir(() => Rapport(id), "lc-fen");
+            Fenetre.Tete(box, T("u.ac.rapport.t", ("j", r.Nom)));
+            L(box, T("u.ac.par", ("s", r.ScoutNom)) + " · " + T("msg.datelong", ("s", r.S), ("n", r.W + 1)), "tiny");
+            var h = El(box, "ligne", "lc-rap-h");
+            h.Add(new Portrait(r.Nom, "#2f80ff", "#8fb8ff", 64, r.Pid));
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1;
+            L(tx, r.Nom, "titre-2");
+            L(tx, T("fen.ans", ("n", r.Age)) + " · " + Regie.Role(r.Role) + " · " + LotC.Region(r.Reg) + " · " + T("p18.rang." + Carriere.RangDe(r.Cote)), "petit", "mute");
+            LotC.Etat(h, T("p18.avis." + r.Avis), r.Avis == "signer" ? 1 : r.Avis == "suivre" ? 0 : -1);
+            var k = El(box, "kpis");
+            LotC.Kpi(k, T("p18.etoiles", ("a", LotC.Dec(r.EtoilesMin)), ("b", LotC.Dec(r.EtoilesMax))), T("gar.potentiel"));
+            LotC.Kpi(k, r.OvrMin == r.OvrMax ? r.OvrMin.ToString() : r.OvrMin + "–" + r.OvrMax, T("u.ac.c.note"));
+            var fo = El(box, "ligne-haut", "lc-duo");
+            var a = El(fo, "carte", "lc-g"); L(a, T("u.ac.forts").ToUpperInvariant(), "ch-t");
+            foreach (var f in r.Forts) L(a, "+ " + T("u.attr." + f), "good", "petit");
+            var b = El(fo, "carte", "lc-g"); L(b, T("u.ac.faibles").ToUpperInvariant(), "ch-t");
+            foreach (var f in r.Faibles) L(b, "− " + T("u.attr." + f), "bad", "petit");
+            if (r.Arch != null && Langue.Existe("p11.arch." + r.Arch)) L(box, T("u.ac.caractere", ("a", T("p11.arch." + r.Arch))), "petit").style.marginTop = 10;
+            var act = El(box, "ligne", "lc-actions");
+            if (C.ProspectDe(r.Pid) != null) B(act, T("u.ac.voir.prospect"), () => FicheProspect(r.Pid), "go", "s");
+            else L(act, T("u.ac.parti"), "petit", "mute");
+        }
+
+        /* ---------- morceaux de fiche ---------- */
+
+        static VisualElement Fiche(Action refaire, Joueur p, string c0, string c1, string club, EstimationPotentiel est, double know, out VisualElement corps)
+        {
+            var box = Fenetre.Ouvrir(refaire, "fen-fiche");
+            box.parent.AddToClassList("fen-droite");
+            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("fi-sv"); box.Add(sv);
+            var h = El(sv, "fi-tete");
+            h.Add(new FondBandeau(c0, c1));
+            var vi = El(h, "fi-visage"); vi.Add(new Portrait(p.Nom, c0, c1, 104, p.Id, true));
+            var hn = El(h, "col", "fi-id");
+            L(hn, club, "petit");
+            L(hn, p.Nom, "fi-nom");
+            var ri = El(hn, "ligne", "fi-ri");
+            L(ri, Regie.Role(p.Role), "tag", "r-" + p.Role);
+            L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
+            var pt = El(hn, "ligne"); pt.style.marginTop = 6; pt.Add(new EtoilesFourchette(est, 18)); L(pt, LotC.Etoiles(est), "petit").style.marginLeft = 8;
+            B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer");
+            corps = El(sv, "fi-corps");
+            // caractère (P11) en mots
+            if (know >= 25) VestiaireUi.Archetype(corps, Personnalites.De(p));
+            return box;
+        }
+
+        /// <summary>Attributs par groupe : exacts quand le club connaît bien le joueur, en fourchette sinon, « ? » s'il est inconnu.</summary>
+        static void Attributs(VisualElement corps, Joueur p, double know)
+        {
+            var at = El(corps, "ligne-haut", "fi-attrs", "lc-attrs");
+            double un = (1 - Math.Min(100, know) / 100) * 4;
+            foreach (var gr in new[] { "m", "j", "x" })
+            {
+                var c = El(at, "col", "fi-col");
+                L(c, T("u.grp." + gr), "fi-gr");
+                for (int a = 0; a < Attr.Nombre; a++)
+                {
+                    if (Attr.Groupes[a] != gr) continue;
+                    var l = El(c, "ligne", "fi-l");
+                    L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
+                    if (know < 10) { L(l, "?", "fi-l-v", "mute"); continue; }
+                    int v = (int)Math.Round(p.A[a]);
+                    int lo = (int)Math.Max(1, Math.Round(p.A[a] - un)), hi = (int)Math.Min(20, Math.Round(p.A[a] + un));
+                    var x = L(l, hi - lo <= 0 ? v.ToString() : lo + "–" + hi, "fi-l-v"); x.style.color = Garage.Vc(v);
+                }
+            }
+        }
+    }
+}
