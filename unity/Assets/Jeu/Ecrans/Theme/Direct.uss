@@ -135,3 +135,6 @@
 .daltonien .note-m.n-faible { color: #e67e22; }
 /* niveaux (Obc) : or l'élite, vert le bon, ardoise le reste ; le bleu est la couleur de votre équipe, pas celle d'une note */
 .ovr.o3 { background-color: #3a4660; color: var(--ink); }
+
+/* ---------- logos générés (Logo) : la forme est dessinée, plus de fond carré ---------- */
+.lc-marque.logo-gen { background-color: rgba(0, 0, 0, 0); border-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

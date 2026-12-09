@@ -139,38 +139,35 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Écusson d'un club (js/commun/ecussons.js, forme par défaut) : bouclier aux deux couleurs du club et son sigle.</summary>
+    /// <summary>
+    /// Écusson d'un club : logo généré à partir de son sigle et de ses couleurs (Logo : forme, motif, biseau) et son sigle en
+    /// monogramme. Passe AAA 3 : chaque club a désormais sa propre forme (écu, rond, hexagone, losange, badge, bouclier) et son
+    /// motif (parti, bande, chevron, étoile, éclair, fasce) au lieu du même bouclier pour tous.
+    /// </summary>
     public sealed class Ecusson : VisualElement
     {
-        Color c0, c1;
+        readonly Color c0, c1; readonly Logo.Forme forme; readonly Logo.Motif motif;
         public Ecusson(string col0, string col1, string sigle, float taille)
         {
-            c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Dessin.Couleur(col1, Dessin.Bleu);
+            c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Logo.Contraste(c0, Dessin.Couleur(col1, Dessin.Bleu));
+            (forme, motif) = Logo.Tirer(Logo.Graine((sigle ?? "") + "|" + col0 + "|" + col1), true);
             style.width = taille; style.height = taille; style.flexShrink = 0;
             generateVisualContent += Dessiner;
+            var (dy, k) = Logo.Place(forme);
             var l = new Label(sigle ?? "");
-            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * .2f; l.style.bottom = taille * .22f;
-            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); l.style.color = Color.white;
-            l.style.fontSize = Mathf.Max(8, taille * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
+            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * (.2f + dy); l.style.bottom = taille * (.2f - dy);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); Logo.Monogramme(l);
+            l.style.fontSize = Mathf.Max(8, taille * k * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
             l.pickingMode = PickingMode.Ignore;
-            // #369 : sous 24 px, le sigle (police de 8 px au moins) ne tient pas dans le bouclier ; le navigateur l'y écrit illisible, ici on ne garde que les couleurs
+            // #369 : sous 24 px, le sigle (police de 8 px au moins) ne tient pas dans l'écusson ; on ne garde que le logo
             if (taille < 24) l.style.display = DisplayStyle.None;
             Add(l);
         }
 
         void Dessiner(MeshGenerationContext mgc)
         {
-            float s = contentRect.width / 40f; var p = mgc.painter2D;
-            Vector2 P(float x, float y) => new Vector2(x * s, y * s);
-            p.fillColor = c0;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39));
-            p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Fill();
-            p.fillColor = c1;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39)); p.ClosePath(); p.Fill();
-            // joints arrondis : en onglet (par défaut), les pointes du haut et du bas du bouclier faisaient de longs traits blancs
-            p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = Mathf.Max(1, s * 1.2f); p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39));
-            p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Stroke();
+            var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width)) return;
+            Logo.Dessiner(mgc.painter2D, r, forme, motif, c0, c1);
         }
     }
 

@@ -340,19 +340,44 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Pastille d'une marque inventée (P20) : monogramme sur la couleur de sa catégorie (classes lc-marque.c-&lt;catégorie&gt;).</summary>
+    /// <summary>
+    /// Logo d'une marque inventée (P20) : passe AAA 3, logo généré à partir du nom de la marque (Logo : rond, hexagone, losange,
+    /// carré arrondi ou badge, avec son motif) à la couleur de sa catégorie, et son monogramme (une ou deux initiales).
+    /// </summary>
     public sealed class LogoMarque : VisualElement
     {
+        static readonly Dictionary<string, string> CAT = new Dictionary<string, string>
+        {
+            ["boisson"] = "#2c8a5a", ["peripherique"] = "#3a4fb8", ["banque"] = "#1f6a8a", ["telecom"] = "#7a3fb0", ["auto"] = "#a8432f",
+            ["mode"] = "#b03f78", ["alimentation"] = "#b07a2c", ["assurance"] = "#3f7d8f", ["ligue"] = "#3a4660",
+        };
+        readonly Color c0, c1; readonly Logo.Forme forme; readonly Logo.Motif motif;
+
         public LogoMarque(string marque, string cat, float taille)
         {
-            AddToClassList("lc-marque"); AddToClassList("c-" + (cat ?? "x"));
+            AddToClassList("lc-marque"); AddToClassList("c-" + (cat ?? "x")); AddToClassList("logo-gen");
             style.width = taille; style.height = taille; style.flexShrink = 0;
-            float r = taille * .26f;
-            style.borderTopLeftRadius = r; style.borderTopRightRadius = r; style.borderBottomLeftRadius = r; style.borderBottomRightRadius = r;
+            c0 = Dessin.Couleur(CAT.TryGetValue(cat ?? "", out var h) ? h : "#3a4660", Dessin.Bleu);
+            uint g = Logo.Graine(marque ?? "?");
+            // seconde couleur : un ton clair ou sombre de la catégorie, tiré de la graine (deux marques d'une même catégorie diffèrent)
+            c1 = g % 2 == 0 ? Color.Lerp(c0, Color.white, .5f) : Color.Lerp(c0, Color.black, .45f);
+            (forme, motif) = Logo.Tirer(g, false);
+            if (cat == "ligue") { forme = Logo.Forme.Hexagone; motif = Logo.Motif.Etoile; }
+            generateVisualContent += Dessiner;
             var m = (marque ?? "?").Split(' ').Where(x => x.Length > 0 && char.IsUpper(x[0])).Select(x => x[0]).Take(2).ToArray();
+            var (dy, k) = Logo.Place(forme);
             var l = new Label(m.Length > 0 ? new string(m) : "?") { pickingMode = PickingMode.Ignore };
-            l.AddToClassList("lc-marque-t"); l.style.fontSize = Mathf.Max(9, taille * .38f); Add(l);
+            l.AddToClassList("lc-marque-t"); Logo.Monogramme(l);
+            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * (.15f + dy); l.style.bottom = taille * (.15f - dy);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            l.style.fontSize = Mathf.Max(9, taille * k * (m.Length > 1 ? .3f : .38f)); Add(l);
             pickingMode = PickingMode.Ignore; tooltip = marque;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width)) return;
+            Logo.Dessiner(mgc.painter2D, r, forme, motif, c0, c1);
         }
     }
 }
