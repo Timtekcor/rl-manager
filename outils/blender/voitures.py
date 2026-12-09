@@ -593,14 +593,14 @@ SPECS["grillon"] = dict(
 )
 
 # 4. BISON : pick-up court, carré, benne, élargisseurs, arceau à projecteurs ; passe 2 : caisse et cabine abaissées (hauteur
-#    totale 1,75 m au lieu de 2,1 m, garde au sol 0,36 m), même empattement que les autres, pour une famille de gabarits cohérente
+#    totale 1,8 m au lieu de 2,1 m, cabine 1,62 m, garde au sol 0,37 m, roues de 0,5 m comme les autres), même empattement que les autres, pour une famille de gabarits cohérente
 SPECS["bison"] = dict(
     y=(-2.25, 2.25), hl=cles((0, 1.02), (.05, 1.07), (.95, 1.07), (1, .98)),
-    z0=cles((0, .42), (.06, .37), (.94, .37), (1, .44)), z1=cles((0, .94), (.05, .99), (.55, 1.0), (.9, .98), (1, .84)),
+    z0=cles((0, .42), (.06, .37), (.94, .37), (1, .44)), z1=cles((0, .98), (.05, 1.03), (.55, 1.04), (.9, 1.02), (1, .88)),
     rb=.1, rt=.12, ks=.97, elargisseurs=True,
-    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=.88, z1=cles((0, 1.56), (.7, 1.58), (1, 1.36)),
+    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=.92, z1=cles((0, 1.6), (.7, 1.62), (1, 1.4)),
              rb=.06, rt=.13, ks=.93, pav="Accent", montants=((.38, .46),)),
-    R=.54, w=.46, voie=.98, yav=1.45, yar=-1.45, jante="beadlock", crampons=True,
+    R=.5, w=.46, voie=.98, yav=1.45, yar=-1.45, jante="beadlock", crampons=True,
     livree=[(lambda l, p, t, n: l == "flanc" and p < .5 and .1 < t < .9, "Club"),
             (lambda l, p, t, n: l == "dessus" and t > .68 and p > .5, "Club")],
 )
