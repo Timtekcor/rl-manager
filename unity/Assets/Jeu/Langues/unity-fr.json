@@ -3975,5 +3975,10 @@
   "u.ec.com.hum.bon": "▲ enthousiastes : streams et ventes en hausse",
   "u.ec.com.hum.moy": "= partagés : gagnez pour les réchauffer",
   "u.ec.com.hum.bas": "▼ mécontents : streams et ventes en baisse",
-  "u.ec.com.nlibres": "{n|place libre|places libres}"
+  "u.ec.com.nlibres": "{n|place libre|places libres}",
+  "u.ec.pq.cle.p": "La cause n° 1 de la défaite",
+  "u.ec.pq.cle.g": "La clé n° 1 de la victoire",
+  "u.ec.pq.manches": "manches où elle a pesé",
+  "u.ec.pq.barre.p": "Série perdue {a} – {b}",
+  "u.ec.pq.barre.g": "Série gagnée {a} – {b}"
 }

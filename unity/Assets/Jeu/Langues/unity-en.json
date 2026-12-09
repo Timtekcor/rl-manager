@@ -3975,5 +3975,10 @@
   "u.ec.com.hum.bon": "▲ excited: streams and sales up",
   "u.ec.com.hum.moy": "= mixed: win to warm them up",
   "u.ec.com.hum.bas": "▼ unhappy: streams and sales down",
-  "u.ec.com.nlibres": "{n|free slot|free slots}"
+  "u.ec.com.nlibres": "{n|free slot|free slots}",
+  "u.ec.pq.cle.p": "The number-one reason you lost",
+  "u.ec.pq.cle.g": "The number-one key to the win",
+  "u.ec.pq.manches": "games where it mattered",
+  "u.ec.pq.barre.p": "Series lost {a}–{b}",
+  "u.ec.pq.barre.g": "Series won {a}–{b}"
 }

@@ -187,3 +187,15 @@
 .ec-jauge-p { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .ec-jauge-r { height: 6px; border-radius: 2px; }
 .ec-jauge-v { margin: 0 0 0 8px; }
+
+/* ================= BILAN DE SÉRIE ================= */
+.ec-pq-ong { align-self: center; margin-top: 16px; }
+.ec-pq-cause { margin: 12px 0 0 0; padding: 18px 22px; align-items: center; border-left-width: 3px; border-left-color: var(--bad); }
+.ec-pq-cause.g { border-left-color: var(--good); }
+.ec-pq-cause-i { width: 48px; height: 48px; flex-shrink: 0; }
+.ec-pq-cause-t { font-size: var(--t-titre); white-space: normal; margin-top: 2px; }
+.ec-pq-cause-n { align-items: flex-end; flex-shrink: 0; margin-left: 24px; }
+.ec-pq-cause-n > .t-ecran { padding: 0; margin: 0; }
+/* barre d'actions collée en bas de l'écran (hors défilement) */
+.pq-bas.ec-pq-barre { flex-shrink: 0; margin: 0; padding: 10px 40px; align-items: center; background-color: var(--s1); border-top-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-pq-barre-t { margin: 0; }

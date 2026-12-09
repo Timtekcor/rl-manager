@@ -46,17 +46,15 @@ namespace Kickdrive.Ecrans
             var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
 
             // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------
-            var og = El(ec, "seg", "an-onglets");
-            Button bo = null;
-            foreach (var k in new[] { "resume", "analyse" })
-            {
-                var kk = k; var b = B(og, T("u.an.onglet." + k), () => Voir(kk), "seg-b");
-                if (Onglet == k) { b.AddToClassList("on"); bo = b; }
-            }
+            // passe interface 6 : le composant d'onglets commun ; barre d'actions collée en bas de l'écran (plus coupée au pli)
+            var ks = new[] { "resume", "analyse" };
+            var og = Composants.Onglets(ec, "pq.onglet", ks.Select(k => T("u.an.onglet." + k)).ToList(), Array.IndexOf(ks, Onglet), i => Voir(ks[i]));
+            og.AddToClassList("ec-pq-ong");
+            Button bo = og.Query<Button>().ToList().ElementAtOrDefault(Math.Max(0, Array.IndexOf(ks, Onglet)));
             if (Onglet == "analyse")
             {
                 AnalyseVue.Construire(ec, r, MancheSel, i => { MancheSel = i; Rafraichir(); });
-                var f = BasDePage(ec);
+                var f = BasDePage(racine);
                 if (construit && bo != null) f = bo;
                 f.schedule.Execute(() => f.Focus()).StartingIn(60);
                 if (!construit) ec.schedule.Execute(() => ec.scrollOffset = Vector2.zero).StartingIn(140);
@@ -70,6 +68,7 @@ namespace Kickdrive.Ecrans
             L(tt, r.Gagne ? T("u.pq.gagne") : T("u.pq.perdu"), "titre");
             L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "mute", "petit");
 
+            CauseUne(ec);
             var grille = El(ec, "pq-grille");
             int i = 0;
             foreach (var x in r.Manches)
@@ -94,7 +93,7 @@ namespace Kickdrive.Ecrans
                 Decisions(cd, r.Decisions, true);
             }
 
-            var go = BasDePage(ec);
+            var go = BasDePage(racine);
             if (construit && bo != null) go = bo;
             go.schedule.Execute(() => go.Focus()).StartingIn(60);
             // le focus du bouton du bas faisait défiler la vue : elle s'ouvre en haut, sur le score de la série
@@ -106,9 +105,31 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
-        Button BasDePage(VisualElement ec)
+        /// <summary>
+        /// Jury 5 : les 9 raisons avaient toutes le même poids. La cause qui revient le plus souvent dans la série (contre vous si la
+        /// série est perdue, pour vous si elle est gagnée) passe en tête, en grand, avec le nombre de manches où elle a pesé.
+        /// </summary>
+        void CauseUne(VisualElement ec)
         {
-            var bas = El(ec, "ligne", "pq-bas");
+            var toutes = r.Manches.SelectMany((x, i) => Pourquoi.Raisons(x.G, x.Evs).Select(ra => (ra, i))).Where(z => z.ra.Bon == r.Gagne).ToList();
+            if (toutes.Count == 0) return;
+            var top = toutes.GroupBy(z => z.ra.F.K).OrderByDescending(gp => gp.Select(z => z.i).Distinct().Count()).ThenBy(gp => gp.Min(z => z.i)).First();
+            var ex = top.First().ra;
+            int n = top.Select(z => z.i).Distinct().Count();
+            var c = El(ec, "carte", "ligne-haut", "ec-pq-cause", r.Gagne ? "g" : "p");
+            var ic = new IconePq(ex.F.Icone, ex.Bon); ic.AddToClassList("ec-pq-cause-i"); c.Add(ic);
+            var tx = El(c, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.marginLeft = 18;
+            L(tx, T(r.Gagne ? "u.ec.pq.cle.g" : "u.ec.pq.cle.p").ToUpperInvariant(), "t-surtitre");
+            L(tx, Texte(ex, r.Tac), "t-corps", "t-fort", "ec-pq-cause-t");
+            var m = El(c, "col", "ec-pq-cause-n");
+            L(m, Composants.Tab(n + "/" + r.Manches.Count), "t-ecran", "t-num");
+            L(m, T("u.ec.pq.manches"), "t-legende");
+        }
+
+        Button BasDePage(VisualElement racine)
+        {
+            var bas = El(racine, "ligne", "pq-bas", "ec-pq-barre");
+            L(bas, T(r.Gagne ? "u.ec.pq.barre.g" : "u.ec.pq.barre.p", ("a", r.Wa), ("b", r.Wb)), "t-legende", "ec-pq-barre-t");
             Sp(bas);
             B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
             return B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
