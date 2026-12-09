@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "com");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);

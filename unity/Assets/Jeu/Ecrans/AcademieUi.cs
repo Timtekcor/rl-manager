@@ -26,7 +26,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U(); var e = C.Academie();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "acad");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -211,7 +211,7 @@ namespace Kickdrive.Ecrans
 
             // rapports des recruteurs
             var rp = LotC.Carte(haut, T("u.ac.rapports"), null, "lc-d");
-            var rapports = C.Rapports().Take(8).ToList();
+            var rapports = C.Rapports().Take(5).ToList();
             if (rapports.Count == 0) LotC.Vide(rp, "msg", T("u.ac.rapports.vide"), T("u.ac.rapports.vide.d"));
             foreach (var r in rapports)
             {
@@ -233,7 +233,7 @@ namespace Kickdrive.Ecrans
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
             Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
-            var lad = C.ClassementAmateurEnLigne(RegClassement).Take(15).ToList();
+            var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
             foreach (var x in lad)

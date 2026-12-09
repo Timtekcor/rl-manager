@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "hist");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -54,7 +54,7 @@ namespace Kickdrive.Ecrans
             L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
             // derniers records tombés
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
-            var rc = C.RecordsRecents(8);
+            var rc = C.RecordsRecents(6);
             if (rc.Count == 0) L(d, T("u.hi.recents.vide"), "petit", "mute");
             foreach (var r in rc)
             {
@@ -100,7 +100,7 @@ namespace Kickdrive.Ecrans
                 var gr = El(ec, "ligne-haut", "lc-hof");
                 foreach (var l in g) CarteLegende(gr, C, l);
             }
-            var rt = C.Retraites().Where(x => !x.Hof).Take(12).ToList();
+            var rt = C.Retraites().Where(x => !x.Hof).Take(8).ToList();
             var hm = LotC.Carte(ec, T("u.hi.hommages"));
             if (rt.Count == 0) L(hm, T("u.hi.hommages.vide"), "petit", "mute");
             foreach (var l in rt) Hommage(hm, C, l);

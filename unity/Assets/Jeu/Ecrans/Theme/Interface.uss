@@ -57,3 +57,24 @@
 .tv-e-haut > .tv-e-sur { flex-shrink: 0; white-space: nowrap; }
 .tv-joueur > .tiny { white-space: nowrap; flex-shrink: 0; }
 .tv-joueur > .tv-j-nom { white-space: nowrap; }
+
+/* ---------- 5e vérification : écrans denses aérés (Bureau, Académie, Commercial, Histoire : racine « aere ») ----------
+   « tableau de bord web plus que jeu » : marges plus larges, textes secondaires plus grands, titres de carte à l'encre (hiérarchie),
+   chiffres clés plus gros ; les listes de ces écrans montrent moins de lignes (Académie 10 au classement, 5 rapports ; Histoire). */
+.aere .ecran { padding: 28px 40px; }
+.aere .carte { padding: 20px 22px; }
+.aere .ch { margin-bottom: 14px; }
+.aere .ch-t { font-size: 16px; letter-spacing: 2px; color: var(--ink); }
+.aere .tiny { font-size: 13px; }
+.aere .petit { font-size: 15px; }
+.aere .lc-row { padding: 10px 6px; }
+.aere .lc-row .tiny, .aere .lc-jeune .tiny, .aere .lc-rapport .tiny, .aere .lc-kv .tiny { font-size: 14px; }
+.aere .lc-duo { margin-bottom: 22px; }
+.aere .lc-g { margin-right: 22px; }
+.aere .lc-carte, .aere .lc-d > .carte, .aere .lc-duo > .lc-g > .carte { margin-bottom: 22px; }
+.aere .lc-kpis { margin-bottom: 8px; }
+.aere .kpi { padding: 16px 18px; }
+.aere .kpi > .kpi-v { font-size: 32px; }
+.aere .titre { font-size: 34px; }
+.aere .b-grille { margin-top: 24px; }
+.ecran-petit .aere .tiny { font-size: 14px; }
