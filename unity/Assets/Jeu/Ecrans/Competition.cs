@@ -96,15 +96,17 @@ namespace Kickdrive.Ecrans
                 Enjeu(T("u.ec.cx.prime", ("v", Carriere.Keur(Carriere.PRIZE[ev][0]))), T("u.ec.cx.prime.l"), T("u.ec.cx.prime.d", ("v", Carriere.Keur(Carriere.PRIZE[ev][Carriere.PRIZE[ev].Length - 1]))));
                 // passe 10 (jury 9, n° 52) : 330 px vides dans le héros : le favori de la région (même règle qu'au Bureau : niveau
                 // public, EcC.Niveau), l'adversaire à surveiller dans l'épreuve
+                // passe 11 (jury 10, n° 21) : le favori devient la troisième pastille de la même ligne, trois pastilles de même largeur
                 var fav = S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => EcC.Niveau(C, t)).FirstOrDefault();
                 if (fav != null)
                 {
-                    var fb = El(h, "ligne", "ec-cx-favb");
-                    L(fb, T("u.ea.bur.fav"), "t-legende", "mute", "ec-cx-fav-t");
+                    var k = El(enj, "col", "ec-cx-enjeu", "ec-cx-enjeu-fav");
+                    var fb = El(k, "ligne", "ec-cx-fav-l");
                     fb.Add(new Ecusson(fav.Col[0], fav.Col.Length > 1 ? fav.Col[1] : null, "", 22));
-                    L(fb, fav.Name, "t-corps", "t-fort", "ec-cx-fav-n");
+                    Composants.Ellipse(L(fb, fav.Name, "t-corps", "t-fort", "t-une-ligne", "ec-cx-fav-n"));
                     Composants.PastilleNote(fb, EcC.Niveau(C, fav));
-                    fb.tooltip = T("u.ec.cx.niv.d");
+                    L(k, T("u.ec.cx.fav.l"), "t-legende", "mute");
+                    k.tooltip = T("u.ec.cx.niv.d");
                 }
             }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
@@ -116,7 +118,8 @@ namespace Kickdrive.Ecrans
             var fm = El(fl, "forme"); fm.style.marginTop = 0;
             var lf = (S.Form ?? new List<string>()).Take(5).ToList();
             foreach (var r in lf) L(fm, r, "fm", r == "V" ? "v" : "d").tooltip = T(r == "V" ? "u.ec.cx.fm.v" : "u.ec.cx.fm.d");
-            for (int i = lf.Count; i < 5; i++) El(fm, "fm", "ec-fm-vide");
+            // passe 11 (jury 10, n° 22) : case à venir pleine (--s3) avec un tiret, lisible sur le fond orangé du héros
+            for (int i = lf.Count; i < 5; i++) L(fm, "–", "fm", "ec-fm-vide").tooltip = T("u.ec.cx.forme0");
             L(fl, lf.Count > 0 ? Bilan(S.Form) : T("u.ec.cx.forme0"), lf.Count > 0 ? "t-corps" : "t-legende", lf.Count > 0 ? "t-fort" : "mute").style.marginLeft = 10;
             Parcours(ec, C);
             var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
@@ -196,7 +199,7 @@ namespace Kickdrive.Ecrans
                 // jury 5 : un classement « 1 à 5 » à 0 point est un ordre arbitraire. Sans points : favoris rangés par réputation,
                 // sans numéro de rang, la réputation en colonne, et la phrase qui dit quand le vrai classement commence
                 var nx = Bureau.NextInfo(S);
-                L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
+                L(c, nx != null ? T("u.cx.zero", ("e", NomOfficiel(nx.Value.i)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
                 L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
                 // passe 8 (jury 7, n° 96-97) : les favoris sont rangés par NIVEAU D'ÉQUIPE, la même mesure (C.M.TeamOvr) que le
                 // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
@@ -407,7 +410,8 @@ namespace Kickdrive.Ecrans
             Sp(h);
             if (x.Actuelle) L(h, T("bur.obj.encours"), "tag", "on");
             else if (x.Mercato) L(h, T("u.cir.mercato"), "tag", "cx-merc");
-            L(c, x.NomCle != null ? T(x.NomCle, ("n", x.N)) : Regie.Semaine(x.Label), "gras", "cx-sem-l");
+            // passe 11 (jury 10, n° 4) : un seul nom pour un Major, partout « Major de printemps » / « Major d'été » (plus « Major 1 »)
+            L(c, x.NomCle == "circuit.ev.major" && Langue.Existe("coeur.ev.major" + x.N) ? T("coeur.ev.major" + x.N) : x.NomCle != null ? T(x.NomCle, ("n", x.N)) : Regie.Semaine(x.Label), "gras", "cx-sem-l");
             if (x.Ev == null) return;
             L(c, T(x.Lan ? "circuit.niv.lan" : "circuit.niv.regional"), "tiny", x.Lan ? "cx-lan-t" : "cx-reg-t");
             if (x.Lieu != null && x.Lieu.Lan && x.Lieu.Ville != null)

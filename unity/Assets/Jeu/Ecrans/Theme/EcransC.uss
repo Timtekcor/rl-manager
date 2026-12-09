@@ -525,3 +525,13 @@
 .md.md-post { padding-left: 48px; padding-right: 48px; }
 .md-post .tv-hdm.ec-hdm { left: 0; bottom: 0; border-radius: 0 12px 0 8px; }
 .md-pq.ec-pq-haut { margin: 8px 0 8px 0; }
+
+/* ---------- passe 11 (jury 10, n° 21-22) : Compétition, trois pastilles d'enjeu de même largeur sur une ligne, forme à venir pleine ---------- */
+.ec-cx-enjeux { left: 33%; }
+.ec-cx-enjeu { width: 206px; min-width: 0; flex-shrink: 0; margin-right: 14px; }
+.ec-cx-fav-l { align-items: center; height: 31px; }
+.ec-cx-fav-l > .ec-cx-fav-n { margin: 0 8px 0 8px; flex-shrink: 1; min-width: 0; }
+.cx-next > .b-geant { max-width: 32%; white-space: normal; }
+.panneau-etroit .ec-cx-enjeux { left: 31%; }
+.panneau-etroit .ec-cx-enjeu { width: 172px; margin-right: 10px; }
+.fm.ec-fm-vide { background-color: var(--s3); border-width: 0; color: var(--mute); -unity-text-align: middle-center; }
