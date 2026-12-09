@@ -28,12 +28,12 @@ namespace Kickdrive.Spectacle
             for (int i = 0; i < 6; i++)
             {
                 var m = ombreVoitureM[i] = Lum(Transparent, new Color(OMBRE.r, OMBRE.g, OMBRE.b, 0)); m.SetTexture("_BaseMap", tex);
-                m.renderQueue = 2990;   // avant les autres transparents (halo de la voiture, traces) : il assombrit, ils éclairent par-dessus
+                m.renderQueue = 2991;   // après le voile de brins (2990), avant les autres transparents (halo, traces) : il assombrit, ils éclairent par-dessus
                 var g = Forme("Ombre de contact", R, quad, m); g.GetComponent<MeshRenderer>().receiveShadows = false;
                 ombreVoiture[i] = g.transform; g.SetActive(false);
             }
             ombreBalleM = Lum(Transparent, new Color(OMBRE.r, OMBRE.g, OMBRE.b, 0)); ombreBalleM.SetTexture("_BaseMap", tex);
-            ombreBalleM.renderQueue = 2990;
+            ombreBalleM.renderQueue = 2991;
             var gb = Forme("Ombre du ballon", R, quad, ombreBalleM); gb.GetComponent<MeshRenderer>().receiveShadows = false;
             ombreBalle = gb.transform; gb.SetActive(false);
         }

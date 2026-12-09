@@ -557,7 +557,7 @@ namespace Kickdrive.Spectacle
         /// onde de choc en bulle tournée vers la caméra, ondes au sol et dans la cage, gerbe d'étincelles et d'éclats aux couleurs du
         /// camp, fumée volumineuse qui jaillit puis retombe, confettis (rectangles éclairés) aux couleurs du camp et or. La secousse de
         /// la caméra vient de SurBut / ButAuRalenti. <paramref name="rejeu"/> : explosion rejouée au ralenti (moins de confettis,
-        /// pas de gerbes en tribune). Bas : mêmes éléments, quantités réduites (Particules), sans lumière ponctuelle.
+        /// pas de gerbes en tribune). Bas : mêmes éléments, quantités réduites (Particules), lumière ponctuelle comprise (passe AAA 4).
         /// </summary>
         void EffetBut(int cote, Vector3 p, bool rejeu = false)
         {
@@ -602,7 +602,8 @@ namespace Kickdrive.Spectacle
             emis.ResetRotation();
             if (!rejeu) { gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote; DernierBut = Time.unscaledTime; }
             eclairBut.transform.localPosition = new Vector3(p.x - sx * 5, 6, p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .45f);
-            eclairBut.enabled = Qualite.Niveau != Qualite.Bas;
+            // passe AAA 4 : aussi en Bas (une seule lumière, 1,6 s : rien pour un GPU intégré), c'est elle qui fait lire le but
+            eclairBut.enabled = true;
             // confettis : deux canons au-dessus des poteaux, vers le terrain ; 3 sur 5 aux couleurs du camp, 2 sur 5 dorés
             int n = Particules(rejeu ? 220 : 480);
             var camp = confettisCamp[cote];
