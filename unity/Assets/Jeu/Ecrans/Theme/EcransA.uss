@@ -373,3 +373,7 @@
 .compact .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
 .ea-mg-tacite { margin: 4px 0 8px 0; color: var(--mute); }
 .pr-logo.ea-logo-redac { background-color: #24506e; border-color: rgba(120, 200, 255, 0.45); } /* jury 10 (n° 73) : logo de la rédaction (Messages) */
+/* jury 10 (n° 51 et 52) : effets d'une réponse en ligne, au même retrait (12 px) que le texte de la bulle */
+.fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0 12px; margin-top: 8px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 6px 6px 0; padding: 1px 8px; }
+.fen-pr-conf .pr-reps { align-items: stretch; }
