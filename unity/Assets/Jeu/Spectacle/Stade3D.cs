@@ -260,6 +260,7 @@ namespace Kickdrive.Spectacle
             cam.fieldOfView = 36; cam.nearClipPlane = .5f; cam.farClipPlane = 900; cam.depth = -5; cam.allowHDR = true;
             var cd = camDonnees = cam.GetUniversalAdditionalCameraData();
             cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; cd.volumeLayerMask = 1 << COUCHE; cd.renderShadows = true;
+            cd.stopNaN = true; // un NaN (reflet HDR, projecteur très fort) étalé par le bloom rendait l'image noire (tuile Carrière en Haut)
 
             var lgo = new GameObject("Rampe"); lgo.layer = COUCHE; lgo.transform.SetParent(R, false);
             soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
