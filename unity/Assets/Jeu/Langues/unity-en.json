@@ -3960,5 +3960,12 @@
   "u.ec.in.ent.d": "Each level adds a weekly upkeep.",
   "u.ec.in.niv.d": "{n|level|levels} left to build",
   "u.ec.in.niv": "Lvl {n}/{m}",
-  "u.ec.in.reco": "Recommended"
+  "u.ec.in.reco": "Recommended",
+  "u.ec.sk.cr": "enough for {n|livery|liveries}",
+  "u.ec.sk.eur": "up to {n|livery|liveries} from the budget",
+  "u.ec.sk.eq": "equipped: {n}",
+  "u.ec.sk.aucune": "no livery equipped",
+  "u.ec.sk.ferme.d": "No real-money purchases in the game. Matches pay into the club budget; credits already earned remain usable.",
+  "u.ec.sk.acheter": "Buy · {p}",
+  "u.ec.sk.crmanque": "{n} short."
 }

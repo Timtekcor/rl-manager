@@ -160,3 +160,18 @@
 /* les effets : corps, l'effet du prochain niveau en vert avec sa forme */
 .in-e > .tiny { font-size: var(--t-legende); }
 .in-e > .gras { font-size: var(--t-corps); }
+
+/* ================= CLUB · BOUTIQUE ================= */
+.ec-sk-kpis { margin: 16px 0 12px 0; }
+.ec-sk-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-sk-ach { align-items: center; margin-bottom: 4px; }
+.ec-sk-grille { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
+.ec-sk-tuile { width: 188px; margin: 0 12px 12px 0; padding: 8px 8px 10px 8px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-sk-vi { height: 90px; border-radius: 4px; align-items: center; justify-content: center; overflow: hidden; }
+.ec-sk-nl { align-items: center; margin-top: 8px; }
+.ec-sk-n { margin: 0 0 0 6px; flex-shrink: 1; }
+.ec-sk-et { margin-top: 4px; min-height: 22px; align-items: center; }
+.ec-sk-px { color: var(--ink); }
+.ec-sk-px-non { color: var(--mute); }
+.sk-t { height: 600px; }
+.sk-ac > .sk-b { min-height: 36px; }

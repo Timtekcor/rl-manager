@@ -3960,5 +3960,12 @@
   "u.ec.in.ent.d": "Chaque niveau ajoute un entretien hebdomadaire.",
   "u.ec.in.niv.d": "{n|niveau reste|niveaux restent} à construire",
   "u.ec.in.niv": "Niv. {n}/{m}",
-  "u.ec.in.reco": "Recommandé"
+  "u.ec.in.reco": "Recommandé",
+  "u.ec.sk.cr": "de quoi acheter {n|livrée|livrées}",
+  "u.ec.sk.eur": "{n|livrée|livrées} sur le budget au plus",
+  "u.ec.sk.eq": "équipée : {n}",
+  "u.ec.sk.aucune": "aucune livrée équipée",
+  "u.ec.sk.ferme.d": "Aucun achat en argent réel dans le jeu. Les matchs rapportent au budget du club ; les crédits déjà gagnés restent utilisables.",
+  "u.ec.sk.acheter": "Acheter · {p}",
+  "u.ec.sk.crmanque": "Il manque {n}."
 }
