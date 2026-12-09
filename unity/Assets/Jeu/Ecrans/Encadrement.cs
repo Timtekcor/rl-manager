@@ -55,6 +55,7 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var racine = El("col", "bureau", "eb-sx");
             Regie.Entete(racine, C, u, "staff");
+            Eb.AccorderVisages(C); // jury 11 : portrait accordé au prénom (« Léo Jansen » avait un visage de femme)
             Eb.Compact(racine); // passe 11 : à 1280×720, la colonne Apport s'efface (le nom garde sa place)
             // jury 7 : plus jamais de barre de défilement horizontale native (elle s'affichait sous le marché)
             var ec = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -62,7 +63,7 @@ namespace Kickdrive.Ecrans
             var libres = S.Staff.Valeurs().Where(s => s.Team == null).ToList();
 
             // en-tête : titre et bascule Votre staff / Marché (même patron que Cartes / Liste du Garage)
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var ph = El(ec, "ligne", "eb-sx-tete"); ph.style.marginBottom = 14;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T("onglet.staff"), "titre");
             L(pt, Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".", "mute", "petit");
@@ -132,15 +133,19 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
-        static void LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi)
+        const float LNOM = 300, LAPPORT = 240;
+
+        static VisualElement LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi, bool fixe = false)
         {
             var l = B(parent, "", clic, "eb-tr");
             if (choisi) Composants.Choisir(l, true);
             var n = El(l, "ligne", "eb-td-nom");
+            if (fixe) { n.style.flexGrow = 0; n.style.flexBasis = LNOM; n.style.width = LNOM; n.style.flexShrink = 0; }
             n.Add(new Portrait(s.Name, Medaillon.N0, Medaillon.N1, Medaillon.S, s.Id)); Composants.Ellipse(L(n, s.Name, "gras")).style.marginLeft = 10;
             // jury 10 : le rôle était encore à 550 px du nom : Rôle en largeur fixe, puis ce qu'apporte le poste (colonne souple)
             var rc = Eb.Cellule(l, 190); L(rc, RoleNom(s.Role), "t-legende", "t-fort");
             var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-apport"); Composants.Ellipse(L(ac, Eb.ImpStaff(s.Role), "t-legende"));
+            if (fixe) { ac.style.flexGrow = 0; ac.style.flexBasis = LAPPORT; ac.style.width = LAPPORT; ac.style.flexShrink = 0; }
             var sk = Eb.Cellule(l, 140, true);
             int np = NotePoste(s);
             var c = L(sk, Composants.Tab(np.ToString()), "t-num", "eb-sk"); c.style.color = Vc(np); L(sk, "/20", "t-legende").style.marginLeft = 2;
@@ -151,6 +156,7 @@ namespace Kickdrive.Ecrans
             else Composants.Delta(gc, gn, (gn > 0 ? "+" : gn < 0 ? "−" : "±") + Math.Abs(gn), true).tooltip = s.Role == "scout" ? T("u.eb.stf.gain.rec2") : T("u.eb.stf.gain.d");
             Eb.Montant(Eb.Cellule(l, 100, true), s.Sal);
             L(Eb.Cellule(l, 64, true), Composants.Tab(s.Age.ToString()), "t-num");
+            return l;
         }
 
         /// <summary>
@@ -165,14 +171,19 @@ namespace Kickdrive.Ecrans
             var top = libres.Where(s => Gain(C, s) > 0 && (s.Role != "scout" || u.Staff.Scouts.Count < 3))
                 .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
             if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
-            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), 0), new Eb.Colonne(T("u.eb.stf.note"), 140, null, true),
-                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true) };
+            // jury 11 : 350 px vides entre Nom et Rôle, 400 entre Apport et Note : colonnes de largeur fixe, Note juste après Apport,
+            // et la place restante sert à l'action de la ligne (Embaucher, comme au pied du marché)
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), LNOM), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), LAPPORT), new Eb.Colonne(T("u.eb.stf.note"), 140, null, true),
+                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true), new Eb.Colonne("", 0) };
             var ent = Eb.EnTete(c, cols, null, false, null);
             if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
-                LigneMarche(c, C, s, false, () => { Vue = "marche"; Filtre = r; Sel = id; j.Afficher(new Encadrement(), false); }, false);
+                var l = LigneMarche(c, C, s, false, () => { Vue = "marche"; Filtre = r; Sel = id; j.Afficher(new Encadrement(), false); }, false, true);
+                var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-act");
+                var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
+                if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
             }
         }
 
@@ -206,6 +217,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I;
             var c = El(p, "carte", "sx-poste", "eb-sx-carte");
+            c.tooltip = Eb.ImpStaff(r); // en compact (1280×720) la ligne « âge · apport » s'efface : l'apport reste en infobulle
             if (s == null) c.AddToClassList("vac");
             var h = El(c, "ligne");
             if (s != null)
@@ -218,7 +230,7 @@ namespace Kickdrive.Ecrans
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "t-surtitre", "eb-sx-role");
             Composants.Ellipse(L(n, s != null ? s.Name : T("stf.vacant"), "gras", "sx-nom"));
-            L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + Eb.ImpStaff(r) : Eb.ImpStaff(r), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + Eb.ImpStaff(r) : Eb.ImpStaff(r), "t-legende", "eb-sx-desc").style.whiteSpace = WhiteSpace.Normal;
             var bas = El(c, "ligne", "eb-sx-bas"); bas.style.marginTop = 10;
             if (s != null)
             {
@@ -316,7 +328,10 @@ namespace Kickdrive.Ecrans
             }
             var meme = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == sel.Role).ToList();
             var ln = El(z, "ligne", "eb-sx-rang-l");
-            L(ln, T("u.eb.stf.rangmarche", ("r", Eb.RangDe(meme.Select(x => (double)NotePoste(x)), NotePoste(sel))), ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            // jury 11 : « 1er ex æquo/6 sur le marché au poste recruteur » : une phrase entière, le nombre de candidats écrit
+            var notes = meme.Select(x => (double)NotePoste(x)).ToList();
+            L(ln, T("u.eb.stf.rangm2", ("r", Eb.Rang(notes, NotePoste(sel))), ("e", Eb.ExAequo(notes, NotePoste(sel)) ? T("u.eb.exaequo") : ""), ("n", notes.Count),
+                ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende").style.whiteSpace = WhiteSpace.Normal;
         }
 
         static string ColNote() => Filtre == "scout" ? T("stf.jugement") : Filtre == "tous" ? T("u.eb.stf.note") : T("stf.competence");

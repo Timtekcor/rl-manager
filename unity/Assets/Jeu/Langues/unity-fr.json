@@ -4414,12 +4414,14 @@
   "u.eb.trn.gain.repos": "Récupération",
   "u.eb.trn.gain.stream": "Revenus du club",
   "u.eb.stf.apport": "Apport",
-  "u.eb.rang.eg": "{r}{r|er|e} ex æquo/{n}",
+  "u.eb.rang.eg": "{r}{r|er|e} ex æquo sur {n}",
   "u.eb.fi.rangeff.eg": "{r}{r|er|e} ex æquo de l’effectif ({n})",
   "u.eb.ac.prog.court": "Voir la carte Programme",
   "u.eb.ac.qualite.court": "Assistant {n}/20 · niveau {i}",
   "u.eb.ac.qualite.court.vac": "Assistant vacant · niveau {i}",
   "u.eb.rec.pot.court": "Dès 30 % connu",
   "u.eb.rec.val.court": "Dès 20 % connu",
-  "u.eb.gar.vert": "Chiffre vert dès 15 sur 20."
+  "u.eb.gar.vert": "Chiffre vert dès 15 sur 20.",
+  "u.eb.exaequo": " ex æquo",
+  "u.eb.stf.rangm2": "{r}{r|er|e}{e} sur {n} candidats libres au poste {p}"
 }

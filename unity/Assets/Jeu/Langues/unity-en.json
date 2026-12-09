@@ -4421,5 +4421,7 @@
   "u.eb.ac.qualite.court.vac": "No assistant · level {i}",
   "u.eb.rec.pot.court": "From 30% known",
   "u.eb.rec.val.court": "From 20% known",
-  "u.eb.gar.vert": "Green figure from 15 out of 20."
+  "u.eb.gar.vert": "Green figure from 15 out of 20.",
+  "u.eb.exaequo": " (joint)",
+  "u.eb.stf.rangm2": "No. {r}{e} of {n} free candidates for the {p} role"
 }

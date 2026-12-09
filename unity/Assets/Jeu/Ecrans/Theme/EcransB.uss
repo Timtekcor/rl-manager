@@ -608,3 +608,24 @@
 .eb-compact .eb-gl-meta > .eb-gl-role { padding: 1px 6px; }
 .eb-compact .eb-gc-act { margin-top: 8px; padding: 2px 16px 8px 16px; }
 .eb-compact .eb-gar-tete > .col > .petit { display: none; }
+/* Staff : action Embaucher au bout de chaque meilleure recrue (colonnes fixes, plus de trou entre Nom et Rôle) */
+.eb-sx-act { justify-content: flex-end; }
+.eb-sx-act > .btn { min-height: 30px; }
+.eb-sx-cand > .eb-tr { min-height: 40px; }
+/* Staff en compact (1280×720) : titre et sous-titre sur une ligne, cartes de poste plus basses (ligne « âge · apport » en
+   infobulle) : le tableau des meilleures recrues montre au moins deux lignes au-dessus du pli */
+.eb-sx-tete > .col { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-sx-tete > .col > .petit { margin: 0 0 8px 16px; }
+.eb-compact .eb-sx-tete { margin-bottom: 4px; }
+.eb-compact .eb-sx-tete .titre { font-size: var(--t-titre); margin: 0; }
+.eb-compact .eb-sx-tete > .col > .petit { margin-bottom: 2px; }
+.eb-compact .eb-sx-grille { margin-top: 8px; }
+.eb-compact .eb-sx-cel > .sx-poste { padding: 10px 12px; }
+.eb-compact .eb-sx-desc { display: none; }
+.eb-compact .eb-sx-carte > .eb-sx-bas { margin-top: 6px; }
+.eb-compact .eb-sx-bilan-d { margin-top: 2px; }
+.eb-compact .eb-sx-regs { margin-top: 4px; }
+.eb-compact .eb-sx-masse { margin-top: 4px; }
+.eb-compact .eb-sx-cand { margin-top: 8px; padding: 10px 16px 8px 16px; }
+.eb-compact .eb-sx-cand > .eb-th { min-height: 28px; }
+.eb-compact .eb-sx-cand > .eb-tr { min-height: 34px; }
