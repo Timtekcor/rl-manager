@@ -183,6 +183,8 @@ namespace Kickdrive.Spectacle
             }
             else { if (special) { special = false; couper = true; angleVu = -1; BloomCamBut(false); } return false; }
             special = true;
+            // un changement de caméra demandé juste avant : le ralenti ou l'entrée le recouvre, il sera pris au retour du match
+            if (bascule) { vueAppliquee = Vue; voitureAppliquee = CamVoiture; bascule = false; noirCible = 0; }
             MajNoir(dt);
             // caméra à l'épaule très légère sur les plans rapprochés (pas avec les animations réduites)
             if (!AnimReduites && !(entree && PlanEntree == 0))
