@@ -241,6 +241,14 @@
 /* ---------- bureau (provisoire, U3a) ---------- */
 .ecran { flex-grow: 1; padding: 24px 32px; }
 .entete { flex-direction: row; align-items: center; padding: 12px 18px; background-color: var(--s1); border-bottom-width: 1px; border-color: var(--line); }
+/* en-tête à 1280×720 (4e vérification : « Paramètr/es », « Me/nu ») : les boutons gardent leur largeur, le nom du club cède */
+.entete > .btn { flex-shrink: 0; white-space: nowrap; }
+.entete > .col { flex-shrink: 1; min-width: 0; overflow: hidden; }
+.entete > .puce-kpi { flex-shrink: 0; }
+.ecran-petit .entete { padding: 10px 12px; }
+.ecran-petit .rub-kbd { display: none; }
+.ecran-petit .onglet.rub { padding: 8px 9px; }
+.ecran-petit .puce-kpi { margin-left: 14px; }
 .kpis { flex-direction: row; margin: 16px 0; }
 .kpi { flex-grow: 1; flex-basis: 0; margin-right: 12px; padding: 14px 16px; border-radius: 12px; background-color: var(--s2); border-left-width: 3px; border-color: var(--club); }
 .kpi > .kpi-v { font-size: 28px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }

@@ -113,7 +113,7 @@ namespace Kickdrive.Ecrans
             foreach (var x in lignes)
             {
                 var l = El(jr, "ligne", "lc-row");
-                L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.width = 90;
+                L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.width = 124;
                 L(l, Langue.Existe(x.Cle) ? T(x.Cle) : x.Cle, "petit").style.flexGrow = 1;
                 L(l, LotC.Signe(x.D), "gras", x.D >= 0 ? "good" : "bad");
             }
@@ -234,7 +234,7 @@ namespace Kickdrive.Ecrans
             foreach (var t in pm.Titres.Take(12))
             {
                 var l = El(ti, "ligne", "lc-row");
-                L(l, T("u.ac.saison", ("s", t.S)), "tiny").style.width = 80;
+                L(l, T("u.ac.saison", ("s", t.S)), "tiny").style.width = 104;
                 L(l, Regie.Epreuve(t.Nom), "gras", "petit").style.flexGrow = 1;
                 L(l, t.NomClub ?? "", "tiny");
             }
@@ -348,7 +348,7 @@ namespace Kickdrive.Ecrans
                 l.Add(LotC.Ecu(C, m.Club, 22));
                 var tx = El(l, "col"); tx.style.marginLeft = 8; tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0;
                 L(tx, m.Nom, "gras"); L(tx, C.Team(m.Club)?.Name ?? T("u.mg.sansposte"), "tiny", "lc-wrap");
-                L(l, T("u.mg.titres.n", ("n", m.Titres)), "tiny").style.width = 80;
+                L(l, T("u.mg.titres.n", ("n", m.Titres)), "tiny").style.width = 104;
                 L(l, Math.Round(m.Rep).ToString(), "gras").style.width = 40;
             }
             if (!place) LigneMoi(g, C, ++n, moi);
@@ -358,7 +358,7 @@ namespace Kickdrive.Ecrans
             foreach (var m in mv)
             {
                 var l = El(d, "ligne", "lc-row");
-                L(l, T("u.ac.saison", ("s", m.S)), "tiny").style.width = 80;
+                L(l, T("u.ac.saison", ("s", m.S)), "tiny").style.width = 104;
                 L(l, T("mgr.mouv." + m.Type, ("m", m.Nom), ("d", C.Team(m.De)?.Name ?? "—"), ("v", C.Team(m.Vers)?.Name ?? "—")), "petit", "lc-wrap");
             }
         }
@@ -370,7 +370,7 @@ namespace Kickdrive.Ecrans
             l.Add(LotC.Ecu(C, C.S.User, 22));
             var tx = El(l, "col"); tx.style.marginLeft = 8; tx.style.flexGrow = 1;
             L(tx, string.IsNullOrEmpty(C.S.Man) ? T("u.mg.vous") : C.S.Man, "gras"); L(tx, C.U()?.Name ?? "", "tiny");
-            L(l, T("u.mg.titres.n", ("n", C.PalmaresDuManager().Records.Titres)), "tiny").style.width = 80;
+            L(l, T("u.mg.titres.n", ("n", C.PalmaresDuManager().Records.Titres)), "tiny").style.width = 104;
             L(l, Math.Round(rep).ToString(), "gras").style.width = 40;
         }
     }

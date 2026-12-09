@@ -74,7 +74,7 @@ namespace Kickdrive.Ecrans
                 if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
                 var en = El(g, "ligne", "lc-en");
                 L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1;
-                Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 70); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
+                Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 96); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
             var d = El(rx, "col", "lc-d");
@@ -110,7 +110,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny"); l.style.width = w; }
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny"); l.style.width = w; l.style.flexShrink = 0; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -128,7 +128,7 @@ namespace Kickdrive.Ecrans
             int o = MoteurMatch.Ovr(p);
             var ov = L(b, o.ToString(), "ovr", Obc(o)); ov.style.width = 70;
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
-            var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 70;
+            var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96;
             var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesFourchette(C.PotentielEstime(id), 15));
             var fo = El(b, "ligne"); fo.style.width = 120;
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(fo, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1);

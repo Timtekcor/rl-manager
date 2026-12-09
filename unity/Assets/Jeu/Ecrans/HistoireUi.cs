@@ -59,7 +59,7 @@ namespace Kickdrive.Ecrans
             foreach (var r in rc)
             {
                 var l = El(d, "col", "lc-row");
-                L(l, Carriere.NomRecord(r.Cle), "gras", "petit");
+                L(l, Carriere.NomRecord(r.Cle), "gras", "petit", "lc-wrap");
                 L(l, T("u.hi.battu", ("j", r.Nom), ("v", Carriere.ValeurRecord(r)), ("s", r.S)), "tiny");
             }
         }
@@ -68,7 +68,7 @@ namespace Kickdrive.Ecrans
         {
             var l = El(c, "ligne", "lc-record");
             var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
-            L(tx, Carriere.NomRecord(r.Cle), "gras");
+            L(tx, Carriere.NomRecord(r.Cle), "gras", "lc-wrap");
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
             L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
@@ -228,7 +228,7 @@ namespace Kickdrive.Ecrans
             if (a.Records.Count + a.Intronises.Count + a.Retraites.Count > 0)
             {
                 var hs = LotC.Carte(d2, T("u.hi.marquant"));
-                foreach (var k in a.Records.Distinct()) L(hs, "▲ " + Carriere.NomRecord(k), "petit");
+                foreach (var k in a.Records.Distinct()) L(hs, "▲ " + Carriere.NomRecord(k), "petit", "lc-wrap");
                 if (a.Intronises.Count > 0) L(hs, T("u.hi.intronises", ("l", string.Join(", ", a.Intronises))), "petit", "good");
                 if (a.Retraites.Count > 0) L(hs, T("u.hi.retraites", ("l", string.Join(", ", a.Retraites))), "tiny");
             }

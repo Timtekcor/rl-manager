@@ -2,11 +2,11 @@
    La carte est dessinée à sa taille réelle (1080×1350 ou 1920×1080 px) : tailles en pixels de l'image finale. */
 
 /* ---------- avis et filigrane ---------- */
-.pt-avis { position: absolute; right: 24px; top: 88px; width: 400px; padding: 14px 16px; border-radius: 12px; background-color: rgb(21, 28, 40); border-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
-.pt-avis-p { width: 9px; height: 9px; border-radius: 5px; background-color: var(--good); margin-right: 8px; }
-.pt-avis-nom { margin-top: 6px; white-space: normal; }
-.pt-avis-ch { white-space: normal; margin: 2px 0 6px 0; letter-spacing: 0; }
-.pt-avis-b { margin-top: 10px; }
+.pt-avis { flex-shrink: 0; flex-direction: row; align-items: center; min-height: 56px; padding: 8px 24px; background-color: rgb(21, 28, 40); border-top-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
+.pt-avis-p { width: 9px; height: 9px; border-radius: 5px; background-color: var(--good); margin-right: 12px; flex-shrink: 0; }
+.pt-avis-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-right: 16px; }
+.pt-avis-nom { margin-left: 10px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+.pt-avis-ch { margin-top: 2px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
 .pt-filigrane { position: absolute; right: 22px; bottom: 18px; flex-direction: row; align-items: center; padding: 6px 12px; border-radius: 8px; background-color: rgba(8, 11, 17, 0.55); }
 .pt-filigrane-p { width: 8px; height: 8px; border-radius: 2px; rotate: 45deg; background-color: var(--club); margin-right: 8px; }
 .pt-filigrane-t { font-size: 15px; letter-spacing: 2px; color: rgba(238, 243, 250, 0.9); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }

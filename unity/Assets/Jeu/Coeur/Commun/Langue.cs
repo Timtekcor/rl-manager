@@ -137,7 +137,7 @@ namespace Kickdrive.Coeur.Commun
         sealed class Modele { public string Cle; public Regex Rx; public string[] Noms; public int Lettres; }
         static List<Modele> modeles;
         static Dictionary<string, string> exacts;
-        static readonly Regex PLACE = new Regex(@"\{(\w+)\}"), PHRASES = new Regex(@"(?<=[.!?])\s+");
+        static readonly Regex PLACE = new Regex(@"\{(\w+)(?:\|([^{}]*))?\}"), PHRASES = new Regex(@"(?<=[.!?])\s+");
 
         static void Compiler()
         {
@@ -153,6 +153,12 @@ namespace Kickdrive.Coeur.Commun
                 {
                     string lit = f.Substring(i, m.Index - i); rx.Append(ElisionRx(lit)); lettres += lit.Length;
                     string n = m.Groups[1].Value;
+                    // pluriel {n|saison|saisons} : l'une ou l'autre forme (la valeur n est reconnue ailleurs dans le modèle)
+                    if (m.Groups[2].Success)
+                    {
+                        rx.Append("(?:" + string.Join("|", m.Groups[2].Value.Split('|').Select(Regex.Escape).OrderByDescending(x => x.Length)) + ")");
+                        i = m.Index + m.Length; continue;
+                    }
                     // une valeur ne traverse ni « · » ni une fin de phrase
                     if (noms.Contains(n)) rx.Append(@"\k<" + n + ">"); else { rx.Append("(?<" + n + @">(?:(?!\. )[^·])*?)"); noms.Add(n); }
                     i = m.Index + m.Length;
@@ -181,18 +187,26 @@ namespace Kickdrive.Coeur.Commun
         public static string Coeur(string texte) => Code == "fr" || string.IsNullOrEmpty(texte) ? texte : Coeur(texte, 0, out _);
 
         /// <summary>
-        /// Texte montré à l'écran : formats de jeu en « 2v2 » (Formats) et, en anglais, virgule décimale entre deux chiffres remplacée
-        /// par un point (« 2,6 k€ » → « 2.6 k€ ») : les montants écrits en français par le cœur se lisent à l'anglaise.
+        /// Texte montré à l'écran : formats de jeu en « 2v2 » (Formats) et, en anglais, montants à l'anglaise : virgule décimale entre
+        /// deux chiffres remplacée par un point (« 2,6 k€ » → « 2.6 k€ »), puis séparateur des milliers d'un montant en euros en virgule
+        /// (« 1 250 000 € » → « 1,250,000 € ») : les montants écrits en français par le cœur se lisent à l'anglaise.
         /// </summary>
         public static string Affiche(string t)
         {
             t = Formats(t);
-            if (Code != "en" || string.IsNullOrEmpty(t) || t.IndexOf(',') < 0) return t;
-            char[] r = null;
-            for (int i = 1; i + 1 < t.Length; i++)
-                if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1])) (r ??= t.ToCharArray())[i] = '.';
-            return r == null ? t : new string(r);
+            if (Code != "en" || string.IsNullOrEmpty(t)) return t;
+            if (t.IndexOf(',') >= 0)
+            {
+                char[] r = null;
+                for (int i = 1; i + 1 < t.Length; i++)
+                    if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1])) (r ??= t.ToCharArray())[i] = '.';
+                if (r != null) t = new string(r);
+            }
+            if (t.IndexOf('€') >= 0) t = MILLIERS_EUR.Replace(t, m => m.Value.Replace(' ', ',').Replace('\u00A0', ',').Replace('\u202F', ','));
+            return t;
         }
+
+        static readonly Regex MILLIERS_EUR = new Regex(@"(?<![\d.,])\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?=[ \u00A0\u202F]?[kM]?€)", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Affichage seulement : les formats de jeu « 3c3 », « 2c2 », « 1c1 » s'affichent « 3v3 », « 2v2 », « 1v1 » (FR et EN). Les clés,

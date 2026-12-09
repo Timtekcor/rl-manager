@@ -283,6 +283,9 @@ namespace Kickdrive.Ecrans
             if (C?.S != null) MiseEnScene.Observer(C);
         }
 
+        /// <summary>Pose une bande (avis d'enregistrement) sous l'écran, dans le flux : l'écran rétrécit d'autant, rien n'est recouvert.</summary>
+        public void Docker(VisualElement bande) { bande.RemoveFromHierarchy(); racine.Insert(racine.IndexOf(scene) + 1, bande); }
+
         /// <summary>Retire tout de suite l'avis court en cours (un avis d'enregistrement le remplace).</summary>
         public void CacherToast() { toast?.RemoveFromClassList("vu"); }
 

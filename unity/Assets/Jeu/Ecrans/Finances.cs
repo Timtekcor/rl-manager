@@ -140,7 +140,7 @@ namespace Kickdrive.Ecrans
             generateVisualContent += Dessiner;
             foreach (var v in new[] { lo, (lo + hi) / 2, hi })
             {
-                var l = new Label(Carriere.Keur(Math.Round(v))); l.AddToClassList("tiny"); l.pickingMode = PickingMode.Ignore;
+                var l = new Label(Langue.Affiche(Carriere.Keur(Math.Round(v)))); l.AddToClassList("tiny"); l.pickingMode = PickingMode.Ignore;
                 l.style.position = Position.Absolute; l.style.left = 0; l.style.width = G - 8; l.style.unityTextAlign = TextAnchor.MiddleRight;
                 l.userData = v; Add(l);
             }

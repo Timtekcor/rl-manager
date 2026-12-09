@@ -125,7 +125,7 @@ namespace Kickdrive.Ecrans
             var t = El(box, "ligne", "pr-conf-tete");
             t.Add(new LogoMedia(c.Media, 52));
             var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
-            L(tc, (T("presse.conf.titre") + " · " + T("presse.conf.ctx." + c.Contexte)).ToUpperInvariant(), "b-surtitre");
+            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
             L(tc, T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media))), "tiny");
             if (c.Adv != null && C.Team(c.Adv) is Equipe adv)
@@ -416,6 +416,10 @@ namespace Kickdrive.Ecrans
             L(box, T("u.pr.art.signe", ("m", Carriere.MediaNom(a.Media))), "tiny", "mute").style.marginTop = 16;
         }
 
+        /// <summary>Contexte d'une conférence : « rivalite » se dit avant le match (« Match de rivalité ») ou après une élimination par un
+        /// rival (4e vérification : un surtitre d'avant-match coiffait « Que s'est-il passé sur … ? »).</summary>
+        static string Contexte(ConferencePresse c) => T(c.Moment == "apres" && c.Contexte == "rivalite" ? "presse.conf.ctx.rivalite.apres" : "presse.conf.ctx." + c.Contexte);
+
         /* ---------- Bureau ---------- */
 
         /// <summary>Bandeau « Vous êtes attendu en conférence de presse » (s'il y en a une en attente).</summary>
@@ -425,7 +429,7 @@ namespace Kickdrive.Ecrans
             var e = El(parent, "carte", "pr-b-conf");
             var ic = El(e, "pr-b-conf-i"); ic.Add(new Icone("micro", 30));
             var col = El(e, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 14;
-            L(col, (T("presse.conf.titre") + " · " + T("presse.conf.ctx." + c.Contexte)).ToUpperInvariant(), "b-surtitre");
+            L(col, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
             L(col, T("u.pr.conf.attendu", ("e", Regie.Epreuve(c.Event) ?? "")), "b-tt");
             L(col, T("u.pr.conf.attendu.d", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)), ("n", c.Q.Count)), "mute", "petit");
             e.Add(new LogoMedia(c.Media, 44) { style = { marginRight = 14 } });

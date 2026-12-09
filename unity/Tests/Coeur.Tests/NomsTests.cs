@@ -64,5 +64,29 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(Langue.Coeur("Open 2c2"), Is.EqualTo("Open 2c2"), "le cœur reste en français ; la conversion se fait à l’affichage");
             Assert.That(Langue.Affiche(Langue.Coeur("Open 2c2")), Is.EqualTo("Open 2v2"));
         }
+
+        /// <summary>4e vérification : montants du bandeau et des compteurs à l'anglaise (« 47.8 k€ », « 1,250,000 € ») ; pluriels des
+        /// modèles du cœur (« 1 saison ») reconnus et traduits.</summary>
+        [Test]
+        public void Montants_Anglais_Et_Pluriels_Du_Coeur()
+        {
+            string E(string t) => t.Replace('\u00A0', ' ').Replace('\u202F', ' ');
+            Langue.Choisir("en");
+            Assert.That(E(Langue.Affiche(Carriere.Carriere.Keur(47800))), Is.EqualTo("47.8 k€"));
+            Assert.That(E(Langue.Affiche(Carriere.Carriere.Eur(1250000))), Is.EqualTo("1,250,000 €"));
+            Assert.That(Langue.Affiche("Budget : 12 500 € · semaine 3 120 joueurs"), Is.EqualTo("Budget : 12,500 € · semaine 3 120 joueurs"), "seuls les montants en euros");
+            Assert.That(Langue.Affiche("-2 500 €, 999 €"), Is.EqualTo("-2,500 €, 999 €"));
+            Langue.Choisir("fr");
+            Assert.That(Langue.Affiche(Carriere.Carriere.Eur(1250000)), Is.EqualTo(Carriere.Carriere.Eur(1250000)), "le français garde ses espaces");
+            string un = Langue.TxFr("coeur.leg.ret.1", ("j", "Nox"), ("c", "Ember"), ("g", 24), ("n", "1"), ("b", "1"), ("t", "0"));
+            string deux = Langue.TxFr("coeur.leg.ret.1", ("j", "Nox"), ("c", "Ember"), ("g", 31), ("n", "9"), ("b", "120"), ("t", "4"));
+            Assert.That(un, Does.Contain("1 saison, 1 but,")); Assert.That(deux, Does.Contain("9 saisons, 120 buts,"));
+            Langue.Choisir("en");
+            Assert.That(Langue.Coeur(un, out bool ok1), Does.Contain("1 season, 1 goal,")); Assert.That(ok1);
+            Assert.That(Langue.Coeur(deux, out bool ok2), Does.Contain("9 seasons, 120 goals,")); Assert.That(ok2);
+            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("t", 1), ("m", 0), ("w", 0), ("g", 2)), Does.StartWith("1 season · 1 title"));
+            Langue.Choisir("fr");
+            Assert.That(Langue.Tx("u.hi.palmares", ("s", 1), ("t", 1), ("m", 0), ("w", 0), ("g", 2)), Does.StartWith("1 saison · 1 titre"));
+        }
     }
 }

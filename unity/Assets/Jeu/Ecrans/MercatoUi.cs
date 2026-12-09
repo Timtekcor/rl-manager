@@ -590,9 +590,9 @@ namespace Kickdrive.Ecrans
         {
             var s = El(parent, "ligne", "mc-step");
             Label val = null;
-            B(s, "-", () => { set(Math.Max(min, get() - pas)); val.text = fmt(get()); maj(); }, "btn", "s", "mc-step-b");
+            B(s, "-", () => { set(Math.Max(min, get() - pas)); val.text = Langue.Affiche(fmt(get())); maj(); }, "btn", "s", "mc-step-b");
             val = L(s, fmt(get()), "mc-step-v");
-            B(s, "+", () => { set(Math.Min(Math.Max(min, max), get() + pas)); val.text = fmt(get()); maj(); }, "btn", "s", "mc-step-b");
+            B(s, "+", () => { set(Math.Min(Math.Max(min, max), get() + pas)); val.text = Langue.Affiche(fmt(get())); maj(); }, "btn", "s", "mc-step-b");
         }
 
         static void Seg<TV>(VisualElement parent, List<(TV v, string t)> opts, Func<TV> get, Action<TV> set, Action maj)

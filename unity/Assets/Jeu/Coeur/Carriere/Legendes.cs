@@ -46,6 +46,9 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>Passage en cours (Cur, Stint saisons) et le plus long (BestClub, Best saisons).</summary>
         public int Stint, Best;
         public string Cur, BestClub, UClub;
+        /// <summary>Scène internationale (Majors et Mondial, 3c3), base des records de joueur (GDD § 21) : manches, buts, passes, arrêts
+        /// et MVP de la saison en cours (remis à zéro en fin de saison), buts internationaux en carrière (depuis le début du suivi).</summary>
+        public int IGp, IG, IAs, ISv, IMvp, IGc;
     }
 
     /// <summary>Un joueur retraité marquant (et peut-être au Hall of Fame). Les noms sont copiés : il survit à sa disparition du monde.</summary>
@@ -95,6 +98,10 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>Archives, la saison la plus récente en tête.</summary>
         public List<ArchiveSaison> Archives = new List<ArchiveSaison>();
         public List<string> Vus = new List<string>();
+        /// <summary>Base des records de joueur : 2 = scène internationale (P22, 4e vérification). Une sauvegarde plus ancienne (cumul de
+        /// toutes les manches de tous les circuits) perd ses records de joueur, qui se réinstallent sur la nouvelle base.</summary>
+        public const int BASE_RECORDS = 2;
+        static readonly string[] RECORDS_ANCIENNE_BASE = { "j.buts_saison", "j.passes_saison", "j.arrets_saison", "j.mvp_saison", "j.buts_carriere", "j.titres_carriere", "c.buts_saison" };
 
         /* ---------- sauvegarde ---------- */
         public static JsonObjet EnJson(EtatLegendes e)
@@ -108,6 +115,7 @@ namespace Kickdrive.Coeur.Carriere
             var a = new JsonTableau(); foreach (var x in e.Anciens) a.Add(LegendeJson(x)); o["anc"] = a;
             var ar = new JsonTableau(); foreach (var x in e.Archives) ar.Add(ArchiveSaison.EnJson(x)); o["arch"] = ar;
             o["vus"] = JL.Textes(e.Vus);
+            o["base"] = JL.N(BASE_RECORDS);
             return o;
         }
 
@@ -124,6 +132,9 @@ namespace Kickdrive.Coeur.Carriere
             foreach (var x in JL.Tab(o, "anc")) e.Anciens.Add(LireLegende(x));
             foreach (var x in JL.Tab(o, "arch")) e.Archives.Add(ArchiveSaison.DepuisJson(x));
             e.Vus = JL.ListeTextes(o, "vus");
+            if (JL.Ent(o, "base") < BASE_RECORDS)
+                foreach (var k in e.Records.Cles.ToList())
+                    if (RECORDS_ANCIENNE_BASE.Contains(k.Split('@')[0])) e.Records.Retirer(k);
             return e;
         }
 
@@ -144,12 +155,13 @@ namespace Kickdrive.Coeur.Carriere
             Val = JL.Nb(o, "v"), Prec = JL.Nb(o, "p"), S = JL.Ent(o, "s"), W = JL.Ent(o, "w"), Annee = JL.Ent(o, "an"), Battu = JL.Ent(o, "b"), Bas = JL.Vrai(o, "bas"),
         };
 
-        /// <summary>Carnet en tableau compact : 15 nombres puis 3 textes.</summary>
+        /// <summary>Carnet en tableau compact : 15 nombres, 3 textes, puis les 6 nombres de la scène internationale.</summary>
         static JsonTableau CarnetJson(Carnet c)
         {
             var t = new JsonTableau();
             foreach (var v in new[] { c.Sa, c.Pre, c.As, c.Sv, c.Mvp, c.Pic, c.Maj, c.Mon, c.Su, c.Gu, c.Bu, c.Tu, c.Stint, c.Best, 0 }) t.Add(JL.N(v));
             t.Add(JsonNoeud.De(c.Cur)); t.Add(JsonNoeud.De(c.BestClub)); t.Add(JsonNoeud.De(c.UClub));
+            foreach (var v in new[] { c.IGp, c.IG, c.IAs, c.ISv, c.IMvp, c.IGc }) t.Add(JL.N(v));
             return t;
         }
 
@@ -162,6 +174,7 @@ namespace Kickdrive.Coeur.Carriere
             {
                 Sa = I(0), Pre = I(1), As = I(2), Sv = I(3), Mvp = I(4), Pic = I(5), Maj = I(6), Mon = I(7), Su = I(8), Gu = I(9), Bu = I(10), Tu = I(11), Stint = I(12), Best = I(13),
                 Cur = S(15), BestClub = S(16), UClub = S(17),
+                IGp = I(18), IG = I(19), IAs = I(20), ISv = I(21), IMvp = I(22), IGc = I(23),
             };
         }
 
@@ -365,12 +378,14 @@ namespace Kickdrive.Coeur.Carriere
                 foreach (var p in l) { double v = f(p); if (v > bv) { bv = v; b = p; } }
                 if (b != null) Proposer(cle, bv, b.Id, b.Nom, b.Team, annoncer, portee);
             }
-            Meilleur("j.buts_saison", p => p.Ss?.G ?? 0, actifs); Meilleur("j.passes_saison", p => p.Ss?.As ?? 0, actifs);
-            Meilleur("j.arrets_saison", p => p.Ss?.Sv ?? 0, actifs); Meilleur("j.mvp_saison", p => p.Ss?.Mvp ?? 0, actifs);
-            Meilleur("j.buts_carriere", p => p.Car.G, actifs); Meilleur("j.titres_carriere", p => p.Car.T, actifs);
+            // stats de joueur : scène internationale seulement (Majors et Mondial, 3c3) ; titres : Majors et Mondiaux (GDD § 21)
+            Carnet K(Joueur p) => Legendes().Carnets.Ou(p.Id);
+            Meilleur("j.buts_saison", p => K(p)?.IG ?? 0, actifs); Meilleur("j.passes_saison", p => K(p)?.IAs ?? 0, actifs);
+            Meilleur("j.arrets_saison", p => K(p)?.ISv ?? 0, actifs); Meilleur("j.mvp_saison", p => K(p)?.IMvp ?? 0, actifs);
+            Meilleur("j.buts_carriere", p => K(p)?.IGc ?? 0, actifs); Meilleur("j.titres_carriere", p => (K(p)?.Maj ?? 0) + (K(p)?.Mon ?? 0), actifs);
             Meilleur("j.note", p => Ovr(p), actifs);
             var u = U();
-            Meilleur("c.buts_saison", p => p.Ss?.G ?? 0, actifs.Where(p => p.Team == S.User), S.User);
+            Meilleur("c.buts_saison", p => K(p)?.IG ?? 0, actifs.Where(p => p.Team == S.User), S.User);
             Proposer("c.points", u.Pts.Ss, null, u.Name, u.Id, annoncer, S.User);
             Proposer("c.titres_saison", S.Hist.Count(x => x.S == S.Season && x.Place == 1), null, u.Name, u.Id, annoncer, S.User);
             var top = S.Teams.Valeurs().OrderByDescending(t => t.Pts.Ss).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault();
@@ -379,6 +394,21 @@ namespace Kickdrive.Coeur.Carriere
                 foreach (var ep in S.Circuit.Epreuves.OrderBy(x => x.Cle, StringComparer.Ordinal))
                     Proposer("w.public", ep.Public, null, ep.Nom, ep.Vainqueur, false, null, null, ep.Ville != null ? NomVille(ep.Ville) : null);
             Proposer("m.titres", S.Troph.Count, null, S.Man, u.Id, false);
+        }
+
+        /// <summary>Après chaque manche officielle (MoteurMatch.ApresManche) : stats de la scène internationale (Majors et Mondial, 3c3)
+        /// dans le carnet de chaque joueur. Les Opens régionaux, le 2c2, le 1c1 et la Coupe des nations (moteur à part) n'y entrent pas.</summary>
+        void LegendesManche(Manche g, ContexteMatch ctx)
+        {
+            if (g == null || ctx == null || !ctx.Lan || ctx.N != 3 || S?.User == null || S.Event == null || IsOpen(S.Event.Type)) return;
+            foreach (var sd in g.S)
+                foreach (var x in sd.Pl.Concat(sd.Sortis))
+                {
+                    if (x.P == null || !S.Players.Contient(x.P.Id)) continue;
+                    var c = CarnetDe(x.P, true);
+                    c.IGp++; c.IG += x.St.G; c.IAs += x.St.As; c.ISv += x.St.Sv; c.IGc += x.St.G;
+                    if (g.Mvp == x) c.IMvp++;
+                }
         }
 
         /// <summary>Fin d'un tournoi (ApplyResults) : séries de victoires, Majors et Mondiaux des joueurs, plus jeune vainqueur.</summary>
@@ -453,6 +483,7 @@ namespace Kickdrive.Coeur.Carriere
             RecordsDuPalmares(true);
             ArchiverSaison();
             L.SaisonV = L.SaisonD = 0;
+            foreach (var c in L.Carnets.Valeurs()) c.IGp = c.IG = c.IAs = c.ISv = c.IMvp = 0;
         }
 
         /// <summary>Records tirés du palmarès du circuit : trophées de MVP (joueur), titres mondiaux (club), meilleur manager.</summary>

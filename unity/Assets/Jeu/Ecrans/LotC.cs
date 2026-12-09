@@ -285,7 +285,7 @@ namespace Kickdrive.Ecrans
             if (graduation != null)
                 foreach (var (val, haut0) in new[] { (haut, true), (bas, false) })
                 {
-                    var l = new Label(graduation(val)) { pickingMode = PickingMode.Ignore };
+                    var l = new Label(Langue.Affiche(graduation(val))) { pickingMode = PickingMode.Ignore };
                     l.AddToClassList("tiny"); l.style.position = Position.Absolute; l.style.left = 0; l.style.width = G - 8; l.style.unityTextAlign = TextAnchor.MiddleRight;
                     if (haut0) l.style.top = 0; else l.style.bottom = 0;
                     Add(l);

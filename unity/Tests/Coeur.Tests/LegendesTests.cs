@@ -93,6 +93,12 @@ namespace Kickdrive.Coeur.Tests
             var c2 = new Carriere.Carriere(c.S.Seed.Value) { S = S2 };
             for (int i = 0; i < 8; i++) { Pas(c); Pas(c2); }
             Assert.That(Sauvegarde.Ecrire(c2.S), Is.EqualTo(Sauvegarde.Ecrire(c.S)), "la partie relue continue pareil");
+            // sauvegarde d'avant la base internationale des records (4e vérification) : ses records de joueur (cumul de toutes les manches)
+            // sont retirés et se réinstallent ; les autres restent
+            var ob = Sauvegarde.EnJson(c.S); ((JsonObjet)ob.Get("leg")).Retirer("base");
+            var Sb = Sauvegarde.Lire(ob.Ecrire());
+            Assert.That(Sb.Leg.Records.Cles.Any(k => k.StartsWith("j.buts_") || k.StartsWith("j.titres_carriere") || k.StartsWith("c.buts_saison")), Is.False);
+            Assert.That(Sb.Leg.Records.Ou("j.note"), Is.Not.Null);
             // sauvegarde d'avant P21 : les archives sont reconstruites depuis S.Hist et le palmarès
             var o = Sauvegarde.EnJson(c.S); o.Retirer("leg");
             var S3 = Sauvegarde.Lire(o.Ecrire());
@@ -102,7 +108,7 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(L3.Archives.Select(a => a.S), Is.EqualTo(new[] { 2, 1 }));
             Assert.That(L3.Archives.All(a => a.Reconstruite && a.Parcours.Resultats.Count > 0 && a.ChampionNom != null));
             Assert.That(c3.Record("m.titres") != null || c3.S.Troph.Count == 0);
-            Assert.That(c3.Record("j.buts_saison"), Is.Not.Null, "records du moment repris");
+            Assert.That(c3.Record("j.note"), Is.Not.Null, "records du moment repris");
             for (int i = 0; i < 4; i++) Pas(c3);
             Assert.That(Sauvegarde.Lire(Sauvegarde.Ecrire(c3.S)).Leg, Is.Not.Null);
         }
@@ -129,9 +135,9 @@ namespace Kickdrive.Coeur.Tests
                 }
                 foreach (var p in x.S.Players.Valeurs())
                 {
-                    if (p.Ss == null) continue;
-                    maxG[s0] = Math.Max(maxG.TryGetValue(s0, out var a) ? a : 0, p.Ss.G); maxSv[s0] = Math.Max(maxSv.TryGetValue(s0, out var b) ? b : 0, p.Ss.Sv);
-                    maxGp[s0] = Math.Max(maxGp.TryGetValue(s0, out var d) ? d : 0, p.Ss.Gp);
+                    var k = x.Carnet(p.Id); if (k == null) continue; // stats de la scène internationale (Majors et Mondial, 3c3)
+                    maxG[s0] = Math.Max(maxG.TryGetValue(s0, out var a) ? a : 0, k.IG); maxSv[s0] = Math.Max(maxSv.TryGetValue(s0, out var b) ? b : 0, k.ISv);
+                    maxGp[s0] = Math.Max(maxGp.TryGetValue(s0, out var d) ? d : 0, k.IGp);
                 }
             });
             Assert.That(fin.Keys, Is.EquivalentTo(new[] { 1, 2 }));
@@ -192,6 +198,38 @@ namespace Kickdrive.Coeur.Tests
             TestContext.WriteLine($"buts saison {rb.Val} ({rb.Nom}), club {c.Record("c.buts_saison")?.Val}, manches max {maxGp}, records S2 {a2.Records.Count}");
         }
 
+        /// <summary>
+        /// Records crédibles pour un fan d'e-sport (4e vérification : « 304 buts en une saison, 791 buts et 16 titres en carrière dès la
+        /// saison 3 »). Les records de joueur comptent la scène internationale (manches 3c3 des Majors et du Mondial) et les titres en
+        /// carrière sont les Majors et Mondiaux : ordres de grandeur bornés sur six saisons, et après deux saisons seulement.
+        /// </summary>
+        [TestCase(77), TestCase(2026)]
+        public void RecordsCredibles_OrdresDeGrandeur(long graine)
+        {
+            var c = Debut(graine);
+            int maxIGp = 0;
+            Jusqua(c, 3, x => { foreach (var p in x.S.Players.Valeurs()) maxIGp = Math.Max(maxIGp, x.Carnet(p.Id)?.IGp ?? 0); });
+            // deux saisons jouées : 3 épreuves internationales par saison au plus (2 Majors, 1 Mondial) → 6 titres au plus
+            var t3 = c.Record("j.titres_carriere"); var bc3 = c.Record("j.buts_carriere");
+            Assert.That(t3?.Val ?? 0, Is.LessThanOrEqualTo(6), "titres en carrière après deux saisons : Majors et Mondiaux seulement");
+            Assert.That(bc3?.Val ?? 0, Is.LessThanOrEqualTo(260), "buts en carrière après deux saisons");
+            Jusqua(c, 7, x => { foreach (var p in x.S.Players.Valeurs()) maxIGp = Math.Max(maxIGp, x.Carnet(p.Id)?.IGp ?? 0); });
+            double V(string k) => c.Record(k)?.Val ?? 0;
+            TestContext.WriteLine($"6 saisons : buts {V("j.buts_saison")}, passes {V("j.passes_saison")}, arrêts {V("j.arrets_saison")}, MVP {V("j.mvp_saison")}, "
+                + $"buts carrière {V("j.buts_carriere")}, titres carrière {V("j.titres_carriere")}, club {V("c.buts_saison")}, manches internationales max {maxIGp}");
+            Assert.That(maxIGp, Is.InRange(10, 3 * 4 * 7), "manches internationales d'un joueur en une saison : 3 LAN de 4 tours au plus, séries au meilleur des 7");
+            Assert.That(V("j.buts_saison"), Is.InRange(20, 150), "buts en une saison (Majors et Mondial)");
+            Assert.That(V("j.passes_saison"), Is.InRange(5, 110), "passes en une saison");
+            Assert.That(V("j.arrets_saison"), Is.InRange(10, 200), "arrêts en une saison");
+            Assert.That(V("j.mvp_saison"), Is.InRange(3, 60), "MVP de manche en une saison");
+            Assert.That(V("j.buts_carriere"), Is.InRange(V("j.buts_saison"), 6 * 110), "buts en carrière en six saisons");
+            Assert.That(V("j.titres_carriere"), Is.InRange(1, 3 * 6), "Majors et Mondiaux en carrière en six saisons");
+            Assert.That(V("c.buts_saison"), Is.LessThanOrEqualTo(V("j.buts_saison")), "record du club sous le record du monde");
+            // moyenne du détenteur : moins de 3 buts par manche internationale
+            var rb = c.Record("j.buts_saison");
+            Assert.That(rb.Val / Math.Max(1, maxIGp), Is.LessThanOrEqualTo(3));
+        }
+
         /// <summary>Dix saisons : records cohérents, Hall of Fame peuplé raisonnablement, anciens devenus staff, archives, taille bornée.</summary>
         [TestCase(2027), TestCase(31)]
         public void DixSaisons(long graine)
@@ -202,7 +240,7 @@ namespace Kickdrive.Coeur.Tests
             var vusEnRetraite = new HashSet<string>();
             Jusqua(c, 11, x =>
             {
-                foreach (var p in x.S.Players.Valeurs()) { maxButsSaison = Math.Max(maxButsSaison, p.Ss?.G ?? 0); maxButsCarriere = Math.Max(maxButsCarriere, p.Car.G); }
+                foreach (var p in x.S.Players.Valeurs()) { var k = x.Carnet(p.Id); if (k == null || p.Team == null) continue; maxButsSaison = Math.Max(maxButsSaison, k.IG); maxButsCarriere = Math.Max(maxButsCarriere, k.IGc); }
             });
             var L = c.Legendes();
             TestContext.WriteLine($"10 saisons en {(DateTime.Now - debut).TotalSeconds:F0} s");

@@ -84,7 +84,7 @@ namespace Kickdrive.Ecrans
             if (c.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(c.Top4))), "petit").style.marginRight = 14;
             if (c.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(c.Titre))), "petit");
             var sat = El(l, "ligne", "lc-sp-l");
-            L(sat, T("u.com.satis"), "tiny").style.width = 90;
+            var ls = L(sat, T("u.com.satis"), "tiny"); ls.style.minWidth = 90; ls.style.flexShrink = 0; ls.style.marginRight = 10;
             var bar = new Barre(c.Satis, c.Satis >= 45 ? Regie.Bon : c.Satis >= 25 ? Regie.Moyen : Regie.Mauvais); sat.Add(bar);
             LotC.Etat(sat, T(Carriere.SatisfactionCle(c)), c.Satis >= 45 ? 1 : c.Satis >= 25 ? 0 : -1).style.marginLeft = 10;
             var act = El(l, "ligne", "lc-actions");
@@ -195,9 +195,9 @@ namespace Kickdrive.Ecrans
             foreach (var (reg, f) in par.Take(7))
             {
                 var l = El(rg, "ligne", "lc-row");
-                L(l, LotC.Region(reg), "petit").style.width = 150;
+                var lr = L(l, LotC.Region(reg), "petit"); lr.style.width = 180; lr.style.flexShrink = 0;
                 var b = new Barre(f / tot * 100, reg == u.Region ? Dessin.Club : Dessin.Bleu); l.Add(b);
-                L(l, Math.Round(f / tot * 100) + " %", "tiny").style.width = 46; l[2].style.marginLeft = 8;
+                var lp = L(l, Math.Round(f / tot * 100) + " %", "tiny"); lp.style.width = 58; lp.style.flexShrink = 0; l[2].style.marginLeft = 8;
             }
 
             var bas = El(ec, "ligne-haut", "lc-duo");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kickdrive.Coeur.Commun;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -27,7 +28,9 @@ namespace Kickdrive.Ecrans
 
         public Compteur(string cle, double v, Func<double, string> fmt = null)
         {
-            fmt = fmt ?? (x => Math.Round(x).ToString());
+            // texte montré : même formatage que Ui.L (« 47,8 k€ » en français, « 47.8 k€ » en anglais)
+            var brut = fmt ?? (x => Math.Round(x).ToString());
+            fmt = x => Langue.Affiche(brut(x));
             AddToClassList("compteur");
             text = fmt(v);
             bool connu = VU.TryGetValue(cle, out var de); VU[cle] = v;

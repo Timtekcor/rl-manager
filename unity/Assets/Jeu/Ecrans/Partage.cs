@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Partage;
@@ -136,26 +137,27 @@ namespace Kickdrive.Ecrans
         /* ---------- avis à l'écran ---------- */
 
         /// <summary>
-        /// Avis en haut à droite, sous le bandeau (opaque, il ne cache aucun bouton principal, qui sont en bas) : ce qui a été enregistré, le chemin, « Ouvrir le dossier » et « OK ». Ne prend pas le focus (le match
-        /// continue) ; atteignable aux flèches, se ferme seul après 10 secondes.
+        /// Avis d'enregistrement : bande opaque posée sous l'écran, dans le flux (Jeu.Docker) — l'écran rétrécit de sa hauteur le temps
+        /// de l'avis, donc il ne recouvre jamais un bouton (4e vérification : il cachait Carte de saison, Photo du Bureau et Clip). Ce qui
+        /// a été enregistré, le chemin, « Ouvrir le dossier » et « OK ». Ne prend pas le focus (le match continue) ; atteignable aux
+        /// flèches, se ferme seul après 10 secondes.
         /// </summary>
         public static void Avis(string titreCle, string chemin, string[] tous = null)
         {
             if (Jeu.I?.Calque == null) return;
             avis?.RemoveFromHierarchy();
             Jeu.I.CacherToast();
-            var a = avis = El("col", "pt-avis");
-            var t = El(a, "ligne");
-            El(t, "pt-avis-p");
+            var a = avis = El("ligne", "pt-avis");
+            El(a, "pt-avis-p");
+            var tx = El(a, "col", "pt-avis-tx");
+            var t = El(tx, "ligne");
             L(t, T(titreCle), "gras");
             // plusieurs fichiers écrits ensemble (carte de saison en deux formats) : tous sont cités
-            foreach (var f in tous != null && tous.Length > 0 ? tous : new[] { chemin }) L(a, Path.GetFileName(f), "petit", "pt-avis-nom");
-            L(a, Path.GetDirectoryName(chemin), "tiny", "pt-avis-ch");
-            L(a, T("partage.local"), "tiny", "mute");
-            var b = El(a, "ligne", "pt-avis-b");
-            B(b, T("partage.ouvrir"), () => OuvrirDossier(Path.GetDirectoryName(chemin)), "btn", "s");
-            B(b, T("partage.ok"), Fermer, "btn", "g", "s").style.marginLeft = 8;
-            var cq = Jeu.I.Calque; cq.Insert(Math.Max(0, cq.childCount - 1), a);
+            L(t, string.Join(" · ", (tous != null && tous.Length > 0 ? tous : new[] { chemin }).Select(Path.GetFileName)), "petit", "pt-avis-nom");
+            L(tx, Path.GetDirectoryName(chemin) + " · " + T("partage.local"), "tiny", "mute", "pt-avis-ch");
+            B(a, T("partage.ouvrir"), () => OuvrirDossier(Path.GetDirectoryName(chemin)), "btn", "g", "s");
+            B(a, T("partage.ok"), Fermer, "btn", "g", "s").style.marginLeft = 8;
+            Jeu.I.Docker(a);
             var moi = a;
             a.schedule.Execute(() => { if (avis == moi && !(moi.panel?.focusController?.focusedElement is VisualElement f && moi.Contains(f))) Fermer(); }).StartingIn(10000);
         }
