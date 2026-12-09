@@ -93,6 +93,31 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(Carriere.Carriere.ChanceOffre(10), Is.EqualTo(0));
         }
 
+        [TestCase(11), TestCase(2027)]
+        public void SeuilsDeReputationAppliquesPartout(long graine)
+        {
+            // 5e vérification : un club approchait un manager de réputation 9 et deux fédérations l'appelaient, alors que
+            // l'écran annonce « à partir de 25 » (offres) et 45 (sélection). Le cœur applique les seuils sur tous les chemins.
+            var c = Debut(graine);
+            c.Mgr().Rep = 9;
+            var t = TriJs.Trier(c.S.Teams.Valeurs().Where(x => x.Id != c.S.User).ToList(), (a, b) => a.Rep - b.Rep)[0];
+            Assert.That(c.Approcher(t), Is.Null, "approche refusée sous le seuil");
+            var nat = c.ClassementNations().Last().Code;
+            Assert.That(c.RepPourDiriger(nat), Is.GreaterThanOrEqualTo(Carriere.Carriere.REP_SELECTION));
+            Assert.That(c.NommerSelection(nat, c.ProchaineCoupe(), true), Is.Null, "nomination refusée sous le seuil");
+            Assert.That(c.SelectionDuManager(), Is.Null);
+            // deux saisons (une Coupe des nations proposée en semaine 18) : ni approche ni sélection, et aucun message
+            Jusqua(c, 3, 0, () => c.Mgr().Rep = Math.Min(c.Mgr().Rep, Carriere.Carriere.REP_OFFRES - 1));
+            Assert.That(c.OffresRecues(), Is.Empty);
+            Assert.That(c.Mgr().Coupes.All(x => x.NatJoueur == null), Is.True);
+            Assert.That(c.S.Inbox.Any(m => m.Act?.Type == "mgrOffre" || m.Act?.Type == "mgrNat"), Is.False);
+            // au-dessus des seuils, les mêmes appels réussissent
+            c.Mgr().Rep = Carriere.Carriere.REP_OFFRES;
+            Assert.That(c.Approcher(t), Is.Not.Null);
+            c.Mgr().Rep = c.RepPourDiriger(nat);
+            Assert.That(c.NommerSelection(nat, c.ProchaineCoupe(), true), Is.Not.Null);
+        }
+
         /// <summary>Meilleures réponses de l'entretien pour un profil de propriétaire.</summary>
         static string[] Bonnes(Equipe t) => Carriere.Carriere.ProfilClub(t) == "ambition" ? new[] { "titre", "stars", "investir" }
             : Carriere.Carriere.ProfilClub(t) == "projet" ? new[] { "progresser", "jeunes", "equilibre" } : new[] { "stabilite", "jeunes", "economies" };

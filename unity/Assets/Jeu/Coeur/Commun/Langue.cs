@@ -199,11 +199,28 @@ namespace Kickdrive.Coeur.Commun
             {
                 char[] r = null;
                 for (int i = 1; i + 1 < t.Length; i++)
-                    if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1])) (r ??= t.ToCharArray())[i] = '.';
+                    if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1]) && !MilliersAnglais(t, i)) (r ??= t.ToCharArray())[i] = '.';
                 if (r != null) t = new string(r);
             }
             if (t.IndexOf('€') >= 0) t = MILLIERS_EUR.Replace(t, m => m.Value.Replace(' ', ',').Replace('\u00A0', ',').Replace('\u202F', ','));
             return t;
+        }
+
+        /// <summary>Virgule déjà anglaise des milliers (« 1,150 € », « 382,500 € ») : 1 à 3 chiffres devant (ou un autre groupe), exactement
+        /// 3 chiffres derrière. Elle reste une virgule : Affiche peut passer deux fois sur un texte (T puis L) sans faire « 1.150 € ».</summary>
+        static bool MilliersAnglais(string t, int i)
+        {
+            int a = i - 1; while (a >= 0 && char.IsDigit(t[a])) a--;
+            int nAvant = i - 1 - a; if (nAvant < 1 || nAvant > 3) return false;
+            if (a >= 0 && (t[a] == '.' || t[a] == ',' && (a == 0 || !char.IsDigit(t[a - 1])))) return false;
+            int b = i + 1; while (b < t.Length && char.IsDigit(t[b])) b++;
+            if (b - i - 1 != 3) return false;
+            if (b < t.Length && t[b] == '.' && b + 1 < t.Length && char.IsDigit(t[b + 1])) return false;
+            // un montant (€ plus loin sur le même nombre) ou un nombre déjà groupé en milliers
+            int c = b; while (c < t.Length && (t[c] == ',' || char.IsDigit(t[c]))) c++;
+            while (c < t.Length && (t[c] == ' ' || t[c] == '\u00A0' || t[c] == '\u202F')) c++;
+            bool euros = c < t.Length && (t[c] == '€' || c + 1 < t.Length && (t[c] == 'k' || t[c] == 'M') && t[c + 1] == '€');
+            return euros || a >= 0 && t[a] == ',' || b < t.Length && t[b] == ',';
         }
 
         static readonly Regex MILLIERS_EUR = new Regex(@"(?<![\d.,])\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?=[ \u00A0\u202F]?[kM]?€)", RegexOptions.CultureInvariant);

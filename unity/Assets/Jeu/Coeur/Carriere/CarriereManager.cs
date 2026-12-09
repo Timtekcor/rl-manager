@@ -515,10 +515,11 @@ namespace Kickdrive.Coeur.Carriere
             return pool.Count == 0 ? null : pool[(int)Math.Floor(h.Rnd() * pool.Count)];
         }
 
-        /// <summary>Approche discrète d'un club (aussi pour les tests et les captures).</summary>
+        /// <summary>Approche discrète d'un club (aussi pour les tests et les captures). Aucun club n'approche un manager sous
+        /// <see cref="REP_OFFRES"/> de réputation : le seuil affiché par l'écran Carrière vaut pour tous les chemins.</summary>
         public OffreEmploi Approcher(Equipe t)
         {
-            var e = Mgr(); if (e == null || t == null || t.Id == S.User) return null;
+            var e = Mgr(); if (e == null || t == null || t.Id == S.User || e.Rep < REP_OFFRES) return null;
             var o = new OffreEmploi { Id = "o" + e.Nid++, Club = t.Id, Etape = "approche", S = S.Season, W = S.Week, Expire = SemAbs + DELAI_REPONSE };
             e.Offres.Add(o);
             if (e.Offres.Count > EtatManager.OFFRES_MAX) e.Offres.RemoveRange(0, e.Offres.Count - EtatManager.OFFRES_MAX);

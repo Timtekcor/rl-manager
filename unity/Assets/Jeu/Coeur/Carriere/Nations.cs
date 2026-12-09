@@ -121,6 +121,20 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>API UI : mandat de sélectionneur du joueur (null s'il n'en a pas).</summary>
         public Selection SelectionDuManager() => S.Mgr?.Sel;
 
+        /// <summary>Réputation demandée pour diriger une nation : au moins <see cref="REP_SELECTION"/>, plus pour une nation forte.</summary>
+        public double RepPourDiriger(string nat)
+        {
+            var n = ClassementNations().FirstOrDefault(x => x.Code == nat);
+            return Math.Max(REP_SELECTION, n == null ? 80 : RepPourNation(n.Rang - 1));
+        }
+
+        /// <summary>Nomination directe (tests et captures) : refusée sous la réputation demandée, comme la proposition de la semaine 18.</summary>
+        public Selection NommerSelection(string nat, int saison, bool attente)
+        {
+            var e = S.Mgr; if (e == null || nat == null || e.Rep < RepPourDiriger(nat)) return null;
+            return e.Sel = new Selection { Nat = nat, Saison = saison, Attente = attente };
+        }
+
         /// <summary>API UI : joueurs d'un pays (en club ou libres), le meilleur en premier.</summary>
         public List<Joueur> JoueursDuPays(string nat) =>
             TriJs.Trier(S.Players.Valeurs().Where(p => p.Nat == nat).ToList(), (a, b) => { double d = Ovr(b) - Ovr(a); return d != 0 ? d : string.CompareOrdinal(a.Id, b.Id); });

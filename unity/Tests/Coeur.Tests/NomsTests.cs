@@ -76,6 +76,12 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(E(Langue.Affiche(Carriere.Carriere.Eur(1250000))), Is.EqualTo("1,250,000 €"));
             Assert.That(Langue.Affiche("Budget : 12 500 € · semaine 3 120 joueurs"), Is.EqualTo("Budget : 12,500 € · semaine 3 120 joueurs"), "seuls les montants en euros");
             Assert.That(Langue.Affiche("-2 500 €, 999 €"), Is.EqualTo("-2,500 €, 999 €"));
+            // 5e vérification : « 1.150 €/month », « 382.500 € » venaient d'un second passage (T puis L) : Affiche est idempotent
+            foreach (var x in new[] { Carriere.Carriere.Eur(1150) + "/mois", Carriere.Carriere.Eur(382500), Carriere.Carriere.Eur(1250000), "2,6 k€ et 1,5 M€", "12,500 € · 3,14" })
+                Assert.That(E(Langue.Affiche(Langue.Affiche(x))), Is.EqualTo(E(Langue.Affiche(x))), x);
+            Assert.That(E(Langue.Affiche(Langue.Affiche(Carriere.Carriere.Eur(1150) + "/mois"))), Is.EqualTo("1,150 €/mois"));
+            Assert.That(E(Langue.Affiche(Langue.Affiche(Carriere.Carriere.Eur(382500)))), Is.EqualTo("382,500 €"));
+            Assert.That(Langue.Affiche("2,6 k€ per month"), Is.EqualTo("2.6 k€ per month"), "les décimales françaises restent converties");
             Langue.Choisir("fr");
             Assert.That(Langue.Affiche(Carriere.Carriere.Eur(1250000)), Is.EqualTo(Carriere.Carriere.Eur(1250000)), "le français garde ses espaces");
             string un = Langue.TxFr("coeur.leg.ret.1", ("j", "Nox"), ("c", "Ember"), ("g", 24), ("n", "1"), ("b", "1"), ("t", "0"));
