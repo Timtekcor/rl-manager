@@ -109,3 +109,26 @@
 .ec-nonobs { align-items: center; padding: 4px 10px; border-radius: 2px; background-color: var(--s4); }
 .ec-nonobs > .icone { color: var(--mute); margin-right: 6px; }
 .ec-nonobs-t { font-size: var(--t-legende); color: var(--ink); margin: 0; }
+
+/* ================= CLUB · FINANCES ================= */
+.ec-fin-tete { margin: 16px 0 12px 0; align-items: stretch; }
+.ec-fin-heros { width: 34%; flex-shrink: 0; margin-right: 16px; padding: 18px 22px; border-left-width: 3px; border-left-color: var(--club); }
+.ec-fin-heros > .t-affiche { margin: 2px 0 4px 0; padding: 0; }
+.ec-fin-heros-ctx { align-items: center; flex-wrap: wrap; }
+.ec-fin-kpis { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-fin-kpis > .ds-kpi { margin-right: 16px; }
+.ec-fin-kpis > .ds-kpi.dernier { margin-right: 0; }
+/* alerte : icône, phrase, action ; liseré à la couleur de l'état */
+.ec-alerte { align-items: center; margin: 0 0 16px 0; padding: 10px 14px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-left-width: 3px; }
+.ec-alerte.warn { border-left-color: var(--warn); }
+.ec-alerte.bad { border-left-color: var(--bad); }
+.ec-alerte.good { border-left-color: var(--good); }
+.ec-alerte > .icone { margin-right: 12px; color: var(--mute); }
+.ec-alerte.warn > .icone { color: var(--warn); }
+.ec-alerte.bad > .icone { color: var(--bad); }
+.ec-alerte-t { flex-grow: 1; flex-shrink: 1; margin: 0 12px 0 0; }
+.ec-ligne { align-items: stretch; }
+.ec-courbe-lg { align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.ec-courbe-lg > .t-legende { margin: 0 18px 0 8px; }
+.ec-lg-plein { width: 18px; height: 3px; border-radius: 2px; background-color: var(--club); }
+.ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: #a9b4c8; border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }

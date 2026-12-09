@@ -3933,5 +3933,19 @@
   "u.ec.tac.style.long": "Long shots: shoot whenever possible; many shots, fewer on target.",
   "u.ec.tac.demo.0": "Never: everyone holds position, no demos attempted.",
   "u.ec.tac.demo.1": "Opportunistic: a demo when it comes, without breaking shape.",
-  "u.ec.tac.demo.2": "Systematic: numerical advantage, but players out of position."
+  "u.ec.tac.demo.2": "Systematic: numerical advantage, but players out of position.",
+  "u.ec.fin.excedent": "surplus",
+  "u.ec.fin.deficit": "deficit",
+  "u.ec.fin.parsem": "that is {v} per week",
+  "u.ec.fin.sem": "{v} this week",
+  "u.ec.fin.debut": "First week: the trend appears next week.",
+  "u.ec.fin.rec": "Income / month",
+  "u.ec.fin.rec.d": "sponsors and {s} from streams",
+  "u.ec.fin.rec.d.aide": "sponsors, league aid and {s} from streams",
+  "u.ec.fin.dep": "Expenses / month",
+  "u.ec.fin.partsal": "{p}% on wages",
+  "u.ec.fin.rien": "No running costs.",
+  "u.ec.fin.voirspons": "See sponsors",
+  "u.ec.fin.lg.reel": "Recorded balance",
+  "u.ec.fin.lg.proj": "Projection: {v} in {n|week|weeks}"
 }

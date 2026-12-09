@@ -3933,5 +3933,19 @@
   "u.ec.tac.style.long": "Tirs de loin : on frappe dès que possible ; beaucoup de tirs, moins cadrés.",
   "u.ec.tac.demo.0": "Jamais : chacun reste à sa place, aucune démo tentée.",
   "u.ec.tac.demo.1": "Opportuniste : une démo quand elle se présente, sans sortir du plan.",
-  "u.ec.tac.demo.2": "Systématique : supériorité numérique, mais des joueurs hors position."
+  "u.ec.tac.demo.2": "Systématique : supériorité numérique, mais des joueurs hors position.",
+  "u.ec.fin.excedent": "excédent",
+  "u.ec.fin.deficit": "déficit",
+  "u.ec.fin.parsem": "soit {v} par semaine",
+  "u.ec.fin.sem": "{v} cette semaine",
+  "u.ec.fin.debut": "Première semaine : la tendance arrive la semaine prochaine.",
+  "u.ec.fin.rec": "Recettes / mois",
+  "u.ec.fin.rec.d": "sponsors et {s} de streams",
+  "u.ec.fin.rec.d.aide": "sponsors, aide de la ligue et {s} de streams",
+  "u.ec.fin.dep": "Dépenses / mois",
+  "u.ec.fin.partsal": "{p} % en salaires",
+  "u.ec.fin.rien": "Aucune dépense courante.",
+  "u.ec.fin.voirspons": "Voir les sponsors",
+  "u.ec.fin.lg.reel": "Solde relevé",
+  "u.ec.fin.lg.proj": "Projection : {v} dans {n|semaine|semaines}"
 }
