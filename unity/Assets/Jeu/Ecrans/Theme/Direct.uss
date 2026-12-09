@@ -239,3 +239,25 @@
 .md-live .md-bug .dx-elan-t { display: none; }
 .md-live .md-bug > .dx-elan { margin-top: 6px; }
 .md-live .md-bug .dx-elan-b { height: 4px; border-radius: 2px; }
+
+/* ---------- jury 4 : consignes lisibles (pictogrammes, choix courant à la couleur du camp, groupes) ---------- */
+.md-seg-ic > .seg-b.seg-ic { flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 4px 6px 3px 6px; }
+.md-tiroir .md-seg-ic > .seg-b.seg-ic { min-height: 46px; padding: 4px 6px 3px 6px; }
+.seg-ic > .icone { margin-bottom: 2px; color: var(--mute); }
+.seg-ic-t { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-center; white-space: nowrap; color: var(--mute); }
+.seg-ic:hover > .seg-ic-t, .seg-ic:hover > .icone { color: var(--ink); }
+/* choix courant : fond et liseré bleu (votre camp), texte et pictogramme blancs */
+.md-seg-ic > .seg-b.seg-ic.on { background-color: rgba(61, 140, 255, 0.24); border-width: 1px; border-color: #3d8cff; }
+.md-seg-ic > .seg-ic.on > .seg-ic-t { color: #ffffff; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.md-seg-ic > .seg-ic.on > .icone { color: #9cc6ff; }
+.md-seg-ic > .seg-ic.dx-rec > .icone, .md-seg-ic > .seg-ic.dx-rec > .seg-ic-t { color: var(--warn); }
+/* chaque joueur et chaque réglage du plan de jeu : une carte, liseré à gauche */
+.dx-cj { padding: 8px 10px 10px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(61, 140, 255, 0.7); }
+.md-cgrp { margin-top: 8px; padding: 8px 10px 8px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(255, 255, 255, 0.14); }
+.md-cgrp-t { letter-spacing: 1.5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-cgrp-d { margin-top: 6px; white-space: normal; font-size: 11px; }
+/* jury 4 : tiroir ouvert, le bandeau du commentaire se range entre les jauges de gauche et celles de droite (décalées à gauche
+   du tiroir) au lieu de passer sous les jauges orange */
+.md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 600px; width: auto; min-width: 0; max-width: none; translate: 0 14px; }
+.md-live .md-scene.md-tir-on > .tv-duo.on { translate: 0 0; }
+.panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 560px; }

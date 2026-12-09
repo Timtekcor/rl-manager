@@ -418,17 +418,34 @@ namespace Kickdrive.Ecrans
             foreach (var (k, vals) in Tactique.TACK)
             {
                 if (k == "kick") continue;
-                L(c, T("tac.n." + k), "tiny").style.marginTop = 8;
-                var seg = El(c, "seg", "md-seg"); seg.style.marginTop = 4;
+                // jury 4 : chaque réglage est un groupe (carte), ses choix ont un pictogramme (niveau en barres, style d'attaque
+                // dessiné), le choix courant est à la couleur du camp, et l'effet attendu est écrit dessous
+                var grp = El(c, "col", "md-cgrp");
+                L(grp, T("tac.n." + k), "tiny", "md-cgrp-t");
+                var seg = El(grp, "seg", "md-seg", "md-seg-ic"); seg.style.marginTop = 4;
                 var bs = new List<Button>();
                 foreach (var v in vals)
                 {
                     var vv = v; Button b = null;
-                    b = B(seg, T($"tac.o.{k}.{v}"), () => { Tactique.Fixer(u.Tac, k, vv); foreach (var x in bs) x.EnableInClassList("on", x == b); Jeu.I.Sauver(); }, "seg-b");
+                    b = BoutonIcone(seg, PictoConsigne(k, v), T($"tac.o.{k}.{v}"), () => { Tactique.Fixer(u.Tac, k, vv); foreach (var x in bs) x.EnableInClassList("on", x == b); Jeu.I.Sauver(); });
                     if (Tactique.Valeur(u.Tac, k) == v) b.AddToClassList("on");
                     bs.Add(b);
                 }
+                if (Langue.Existe("tac.dd." + k)) L(grp, T("tac.dd." + k), "tiny", "mute", "md-cgrp-d");
             }
+        }
+
+        /// <summary>Jury 4 : pictogramme d'un choix de consigne (clé de <see cref="Icone.ICON"/>).</summary>
+        static string PictoConsigne(string k, string v) => k == "style" ? "s-" + v : v == "0" ? "niv0" : v == "1" ? "niv1" : v == "2" ? "niv2" : "c-" + v;
+
+        /// <summary>Jury 4 : bouton segmenté avec pictogramme au-dessus du libellé (tiroir des consignes).</summary>
+        static Button BoutonIcone(VisualElement seg, string picto, string texte, Action action)
+        {
+            var b = B(seg, "", action, "seg-b", "seg-ic");
+            b.Add(new Icone(picto, 16));
+            L(b, texte, "seg-ic-t").pickingMode = PickingMode.Ignore;
+            b.tooltip = texte;
+            return b;
         }
 
         /* ---------- en direct ---------- */
@@ -951,31 +968,31 @@ namespace Kickdrive.Ecrans
                 // la dernière réaction du joueur dans cette manche reste affichée quand l'écran se reconstruit
                 var der = d.G == null ? null : d.Decisions.LastOrDefault(x => x.Pid == pid && x.Manche == d.Games.Count + 1 && (x.Type == "cj" || x.Type == "rec"));
                 if (der != null) Reaction(rea, T((der.Type == "rec" ? "u.dx.rec." : "u.dx.cons.r.") + der.Reaction), der.Reaction);
-                var seg = El(l, "seg", "md-seg"); seg.style.marginTop = 4;
+                var seg = El(l, "seg", "md-seg", "md-seg-ic"); seg.style.marginTop = 4;
                 var bs = new List<Button>();
                 d.Consignes.TryGetValue(pid, out var cur);
                 foreach (var c in new[] { "libre", "att", "def", "demo" })
                 {
                     var cc = c; Button b = null;
-                    b = B(seg, T("u.dx.cons." + c), () =>
+                    b = BoutonIcone(seg, "c-" + c, T("u.dx.cons." + c), () =>
                     {
                         var r = d.Consigne(pid, cc == "libre" ? null : cc);
                         foreach (var x in bs) x.EnableInClassList("on", x == b);
                         if (cc != "libre") { Reaction(rea, T("u.dx.cons.r." + r), r); if (d.G != null) LigneDecision(d.Decisions.Last()); }
                         else rea.text = "";
                         Jeu.I.Sauver();
-                    }, "seg-b");
+                    });
                     if ((cur ?? "libre") == c) b.AddToClassList("on");
                     bs.Add(b);
                 }
                 if (d.G != null)
                 {
                     Button rb = null;
-                    rb = B(seg, T("u.dx.recadrer"), () =>
+                    rb = BoutonIcone(seg, "c-rec", T("u.dx.recadrer"), () =>
                     {
                         var x = d.Recadrer(pid); if (x == null) return;
                         Reaction(rea, T("u.dx.rec." + x.Reaction), x.Reaction); rb.SetEnabled(false); LigneDecision(x); Jeu.I.Sauver();
-                    }, "seg-b", "dx-rec");
+                    }); rb.AddToClassList("dx-rec");
                     rb.SetEnabled(d.Bord != null && !d.Bord.Recadres.Contains(pid) && !d.G.Done);
                 }
             }
