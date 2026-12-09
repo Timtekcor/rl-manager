@@ -77,7 +77,9 @@ namespace Kickdrive.Ecrans
             }
             var n = Bureau.NextInfo(S);
             var h = El(ec, "carte", "cx-next");
-            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
+            // passe 10 (jury 9, transversal n° 4) : les barres obliques traversaient les cases de forme (sans texte, donc pas vues
+            // comme obstacle) : elles se posent dans le vide du milieu du héros, entre les enjeux et la forme
+            h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));
             L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
             L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
             L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");

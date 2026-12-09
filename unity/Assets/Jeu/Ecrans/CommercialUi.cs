@@ -115,6 +115,8 @@ namespace Kickdrive.Ecrans
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
             for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
+            if (g.Query(className: "libre").ToList().Count > 0)
+                L(c, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "t-legende", "ec-com-aide");
         }
 
         static VisualElement Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
@@ -134,7 +136,7 @@ namespace Kickdrive.Ecrans
                 e.AddToClassList("libre");
                 L(e, "+", "com-case-plus");
                 L(e, T("u.com.libre"), "gras", "com-case-n");
-                L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
+                // passe 10 (jury 9, n° 46) : la marche à suivre n'est plus répétée dans chaque case (une ligne sous la rangée)
             }
             return e;
         }
@@ -203,10 +205,12 @@ namespace Kickdrive.Ecrans
             // jury 3 : « Exclusif » à côté du nom de la marque (toujours au même endroit), plus dans la ligne des montants où il passait à la ligne
             var nm = El(tx, "ligne"); L(nm, o.Marque, "gras");
             if (o.Excl) L(nm, T("u.com.exclusif"), "tag").style.marginLeft = 8;
-            var cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
-            L(tx, cat, "tiny", "ec-com-cat").tooltip = cat; // passe 9 : une ligne (le nom complet en infobulle), la carte perd 18 px
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
+            // passe 10 (jury 9, n° 44) : « Sponsor maillot… », « Partenaire · op… » : l'emplacement et le secteur sur leur propre
+            // ligne, pleine largeur de la carte, en entier (retour à la ligne permis)
+            var cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
+            L(l, cat, "tiny", "ec-com-cat");
             var k = El(l, "ligne", "lc-sp-l");
             L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;
             if (o.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(o.Top4))), "petit").style.marginRight = 12;

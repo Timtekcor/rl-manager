@@ -418,7 +418,7 @@
 .lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
 .lc-offre-sp .lc-sp-l { margin-top: 6px; }
 .lc-offre-sp .lc-actions { margin-top: 8px; }
-.ec-com-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.ec-com-cat { white-space: normal; margin: 6px 0 0 0; color: var(--mute); }
 .com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
 .com-empl .com-case-p { margin-bottom: 6px; }
 .com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
@@ -476,3 +476,7 @@
 .ec-hdm-act-sc { margin: 0; color: var(--ink); -unity-text-align: middle-right; }
 .ec-hdm-act-v { color: var(--mute); margin: 4px 0 0 0; white-space: normal; }
 .panneau-etroit .ec-hdm-act { display: none; }
+
+/* ---------- passe 10 (jury 9, n° 44-46) : Commercial ---------- */
+.com-empl > .com-case { min-height: 104px; }
+.ec-com-aide { margin-top: 10px; color: var(--mute); white-space: normal; }
