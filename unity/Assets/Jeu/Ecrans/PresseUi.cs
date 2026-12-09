@@ -208,7 +208,7 @@ namespace Kickdrive.Ecrans
             {
                 var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
                 var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
-                e.Add(new LogoMedia(md.cle, 48));
+                e.Add(new LogoMedia(md.cle, 40));
                 Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
                 if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
