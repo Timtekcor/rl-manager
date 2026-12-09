@@ -4175,5 +4175,9 @@
   "u.ec.fin.dans": "prévu dans {n} {n|semaine|semaines}",
   "u.ec.fin.derniere": "dernière semaine de la saison",
   "u.ec.fin.finsaison.d": "Solde prévu à la fin de la saison au rythme actuel ({v} par semaine), hors gains de tournoi et transferts.",
-  "u.ec.cx.rangrep": "Rang à la réputation (avant les premiers points)"
+  "u.ec.cx.rangrep": "Rang à la réputation (avant les premiers points)",
+  "u.ec.fin.depuis": "{v} depuis le début de la saison {n}",
+  "u.ec.fin.dans.d": "{v} d'ici {n} {n|semaine|semaines}",
+  "u.ec.in.pasreco": "Possible, mais le chantier recommandé ({n}) coûte moins cher.",
+  "u.ec.in.reco.d": "Recommandé : le chantier le moins cher que votre budget permet."
 }

@@ -155,7 +155,10 @@
 .ec-in-jauge { align-items: center; margin-top: 4px; }
 .ec-in-seg { width: 28px; height: 8px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
 .ec-in-seg.on { background-color: var(--club); }
-.ec-in-seg.suiv { background-color: rgba(255, 138, 31, 0.22); border-width: 1px; border-color: rgba(255, 138, 31, 0.6); }
+/* passe 8 (jury 7, n° 61) : le prochain niveau n'est PAS construit : contour gris, jamais orange */
+.ec-in-seg.suiv { background-color: rgba(255, 255, 255, 0.04); border-width: 1px; border-color: rgba(255, 255, 255, 0.32); }
+.ec-in-prog { height: 6px; margin-top: 10px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ec-in-prog-v { height: 100%; border-radius: 2px; background-color: var(--good); }
 .ec-in-reco { flex-shrink: 0; margin-left: 12px; }
 /* les effets : corps, l'effet du prochain niveau en vert avec sa forme */
 .in-e > .tiny { font-size: var(--t-legende); }
