@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
             var sous = El("sous", "ea-opt-sous"); racine.Insert(racine.IndexOf(ec), sous);
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("acc.parametres").ToUpperInvariant(), "ariane-r"); L(ar, " · " + noms[io].ToUpperInvariant(), "ariane-o");
-            L(sous, T("u.ea.opt.q2"), "question");
+            L(sous, cles[io] == "credits" ? T("u.ea.opt.q.cred") : cles[io] == "sauvegarde" ? T("u.ea.opt.q.sv") : T("u.ea.opt.q2"), "question"); // jury 10 (n° 62) : une question par onglet
             Sp(sous);
             var so = El(sous, "ligne", "sous-o");
             for (int i = 0; i < cles.Count; i++)
@@ -284,7 +284,7 @@ namespace Kickdrive.Ecrans
                 Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
             var cs = Carte(dC, "ea-son", T("opt.son"));
-            Ligne(cs, T("opt.son"), T("opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
+            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
             Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
@@ -296,7 +296,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
-            var ci = Carte(dC, "msg", T("u.opt.interface"));
+            var ci = Carte(dC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
             if (Viser == "interface" && ec is ScrollView sv)
             {
                 // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas
@@ -342,7 +342,7 @@ namespace Kickdrive.Ecrans
         {
             var l = El(c, "ligne", "opt-l");
             var g = El(l, "col"); g.style.flexGrow = 1; g.style.flexShrink = 1; g.style.marginRight = 24;
-            L(g, t, "t-corps", "t-fort"); L(g, d, "t-legende", "t-retour");
+            L(g, t, "t-corps", "t-fort"); L(g, d, "t-legende", "t-retour").tooltip = d;
             droite(El(l, "ligne", "ea-opt-ld")); // la commande de droite garde sa largeur : « Licence », « Ouvrir le dossier » sur une ligne
         }
 
@@ -384,7 +384,7 @@ namespace Kickdrive.Ecrans
             var cc0Txt = Resources.Load<TextAsset>("Licences/CC0-Textures");
             if (cc0Txt != null)
             {
-                var tx = Carte(dC, "ea-licence", T("u.cred.textures"));
+                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier de 80 px
                 foreach (var ligne in cc0Txt.text.Split('\n'))
                 {
                     var l = ligne.Trim();

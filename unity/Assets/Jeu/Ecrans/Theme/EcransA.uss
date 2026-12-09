@@ -379,3 +379,5 @@
 .fen-pr-conf .pr-reps { align-items: stretch; }
 .pf-b.ea-pf-b { height: 84px; padding: 6px; } /* jury 10 (n° 44) : grilles plus basses, les noms des écussons au-dessus du pli */
 .fen-profil > .fen-tete { margin-bottom: 4px; }
+.ea-cred .opt-l { height: 80px; min-height: 80px; }
+.ea-cred .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
