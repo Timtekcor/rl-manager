@@ -92,6 +92,8 @@ namespace Kickdrive.Spectacle
         {
             ledMat = Mat(Color.black, .5f, 0, Color.white, TextureLed());
             ledMat.SetTexture("_EmissionMap", ledMat.GetTexture("_BaseMap"));
+            // passe 4 : détail photographique de la pelouse (Stade3D.Matieres.cs), le gazon vient d'être construit
+            MatiereGazon();
             contreJour = R.Find("Contre-jour")?.GetComponent<Light>();
             volume = R.GetComponentInChildren<Volume>();
             var prof = volume.sharedProfile;
@@ -150,7 +152,10 @@ namespace Kickdrive.Spectacle
             d.Racine = Groupe("Arène studio", R); var T = d.Racine.transform;
             Color violet = new Color(.54f, .24f, 1f), magenta = new Color(1f, .17f, .84f);
             d.Parvis = Mat(new Color(.03f, .03f, .045f), .66f, .2f);
-            d.Reflet = Reflet(dir =>
+            // passe 4 : sol de plateau en dalles de caoutchouc lustrées (tuiles de 2 m sur le parvis de 420 m)
+            PoserMatiere(d.Parvis, Caoutchouc, .58f, Vector2.one * 210);
+            // passe 4 : HDRI du studio photo (boîtes à lumière) s'il est là ; sinon la cubemap faite par le code
+            d.Reflet = CielStudio != null ? CielStudio : Reflet(dir =>
             {
                 // boîte noire, bandes de néon violettes et magenta à hauteur de tribune, mur LED devant
                 float e = dir.y; var c = new Color(.01f, .008f, .02f);
@@ -187,7 +192,7 @@ namespace Kickdrive.Spectacle
             boite.Boite(new Vector3(-118, 27, -19), new Vector3(2, 56, 186), Quaternion.identity);
             boite.Boite(new Vector3(118, 27, -19), new Vector3(2, 56, 186), Quaternion.identity);
             boite.Boite(new Vector3(0, 55, -19), new Vector3(240, 2, 186), Quaternion.identity);
-            Piece("Salle", T, boite, Mat(new Color(.025f, .022f, .035f), .3f));
+            Habiller(Piece("Salle", T, boite, Mat(new Color(.025f, .022f, .035f), .3f)), Peint, .3f, 3f);
 
             // mur LED en arc derrière le terrain (9 panneaux), écran du score au centre
             // passe 2 (jury : « mur de vagues violettes saturé qui écrase la lecture ») : luminance plafonnée, couleurs moins
@@ -221,7 +226,7 @@ namespace Kickdrive.Spectacle
             GrilleStudio(T);
             MurStudio(T, rayon, cz, ang, PAN, violet, magenta);
             DeskStudio(d, T, violet);
-            Piece("Ponts", T, cadre, Mat(new Color(.02f, .02f, .025f), .4f));
+            Habiller(Piece("Ponts", T, cadre, Mat(new Color(.02f, .02f, .025f), .4f)), Peint, .4f, 1.5f);
 
             // néons : liserés verticaux sur les murs, ligne au pied et au sommet du mur LED
             var neon = new Lot();
@@ -274,8 +279,10 @@ namespace Kickdrive.Spectacle
             };
             d.Racine = Groupe("Arène plein air", R); var T = d.Racine.transform;
             d.Parvis = Mat(new Color(.25f, .2f, .17f), .22f);
+            PoserMatiere(d.Parvis, Beton, .22f, Vector2.one * 105);
             System.Func<Vector3, Color> ciel = dir => Ciel(dir, soleilDir);
-            d.Reflet = Reflet(ciel);
+            // passe 4 : HDRI du toit au crépuscule (ciel violet, lampadaires) s'il est là
+            d.Reflet = CielPleinAir != null ? CielPleinAir : Reflet(ciel);
 
             // ciel (dôme), soleil, collines, ville, brume chaude
             var dome = new Lot();
@@ -314,7 +321,7 @@ namespace Kickdrive.Spectacle
 
             var terre = new Lot();
             terre.Quad(new Vector3(-650, -.25f, -650), new Vector3(650, -.25f, -650), new Vector3(650, -.25f, 650), new Vector3(-650, -.25f, 650), Vector3.up);
-            Piece("Terre", T, terre, Mat(new Color(.1f, .085f, .07f), .15f));
+            Habiller(Piece("Terre", T, terre, Mat(new Color(.1f, .085f, .07f), .15f)), Beton, .15f, 6f);
             Brume(T, 205, 40, new Color(1f, .45f, .25f, .3f), 2950);
             Brume(T, 470, 120, new Color(1f, .55f, .32f, .8f), 2940);
 
@@ -351,8 +358,8 @@ namespace Kickdrive.Spectacle
             foreach (float lx in new[] { -8f, 8f }) mats.Boite(new Vector3(ecranPos.x, 7.5f, ecranPos.z) + ry * new Vector3(lx, 0, 1.5f), new Vector3(1.4f, 15, 1.4f), ry);
             d.EcranForce = 1.15f;
             TableauEcran(d, T, ecranPos, yaw, 26, 13, cadre);
-            Piece("Mâts", T, mats, Mat(new Color(.3f, .3f, .33f), .5f, .7f));
-            Piece("Cadre", T, cadre, Mat(new Color(.05f, .05f, .06f), .4f));
+            Habiller(Piece("Mâts", T, mats, Mat(new Color(.3f, .3f, .33f), .5f, .7f)), Galva, .5f, 1.5f);
+            Habiller(Piece("Cadre", T, cadre, Mat(new Color(.05f, .05f, .06f), .4f)), Peint, .4f, 1.5f);
             Piece("Rampes", T, lampes, Mat(Color.white, .5f, 0, new Color(2.4f, 2.2f, 1.9f)));
 
             // les rampes des quatre mâts éclairent vraiment le terrain (deux spots par mât, blanc chaud) ; le soleil rasant reste la lumière principale
@@ -387,7 +394,9 @@ namespace Kickdrive.Spectacle
             };
             d.Racine = Groupe("Arène finale", R); var T = d.Racine.transform;
             d.Parvis = Mat(new Color(.05f, .06f, .08f), .55f, .1f);
-            d.Reflet = Reflet(dir =>
+            PoserMatiere(d.Parvis, Beton, .5f, Vector2.one * 105);   // béton lissé
+            // passe 4 : HDRI d'une salle couverte à gradins (désaturé, refroidi) s'il est là
+            d.Reflet = CielFinale != null ? CielFinale : Reflet(dir =>
             {
                 // cuvette sombre, couronne de projecteurs sous le toit, ruban LED entre les anneaux
                 float e = dir.y; var c = new Color(.012f, .015f, .03f);
@@ -419,7 +428,8 @@ namespace Kickdrive.Spectacle
             d.Ruban.SetTexture("_EmissionMap", d.Ruban.GetTexture("_BaseMap"));
             d.RubanRepos = new Color(.5f, .7f, 1.6f); d.RubanVitesse = .06f;
             Piece("Ruban", T, ruban, d.Ruban);
-            Piece("Toit", T, toit, Mat(new Color(.05f, .055f, .07f), .35f, .3f));
+            // passe 4 : dessous du toit en tôle perforée (trous peints dans la texture : aucun coût de transparence)
+            Habiller(Piece("Toit", T, toit, Mat(new Color(.05f, .055f, .07f), .35f, .3f)), Perfore, .35f, .8f);
             Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(1.5f, 1.5f, 1.4f)));
             Piece("Anneau LED", T, anneau, ledMat);
 
@@ -429,10 +439,10 @@ namespace Kickdrive.Spectacle
             // écartés et un peu moins larges (bord intérieur à 37 m du centre au lieu de 26) : hors de la zone du score quand la
             // caméra de diffusion est centrée ; quand elle suit le jeu d'un côté, l'écran qui passe sous le score s'éteint (MasquerEcrans)
             foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 52, 23.4f, B + 14.4f), 0, 30, 14f, cadre);
-            Piece("Cadre", T, cadre, Mat(new Color(.03f, .03f, .04f), .5f, .4f));
+            Habiller(Piece("Cadre", T, cadre, Mat(new Color(.03f, .03f, .04f), .5f, .4f)), Peint, .5f, 1.5f);
             // cube vidéo au-dessus du centre, porté par la charpente (hors du cadre de la caméra de diffusion)
             CubeVideo(d, T, fer, A + 29, 34.9f);
-            Piece("Charpente", T, fer, MatCharpente());
+            Habiller(Piece("Charpente", T, fer, MatCharpente()), Galva, .55f, 1.5f);
 
             d.LyreRepos = new Color(.6f, .75f, 1f, .04f);
             var lyres = new List<Vector3>();
@@ -685,7 +695,12 @@ namespace Kickdrive.Spectacle
             if (contreJour != null) { contreJour.color = d.CjCouleur; contreJour.intensity = d.CjForce; contreJour.transform.localRotation = Quaternion.Euler(d.CjAngles); }
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = d.AmbCiel; RenderSettings.ambientEquatorColor = d.AmbHorizon; RenderSettings.ambientGroundColor = d.AmbSol;
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = d.Reflet; RenderSettings.reflectionIntensity = d.RefletForce;
+            // passe 4 : la vitrine (Grand Dôme vide, deux voitures) reflète le studio photo, comme une présentation de voiture
+            bool vit = lecVitrine != null && L == lecVitrine && CielStudio != null;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = vit ? CielStudio : d.Reflet;
+            RenderSettings.reflectionIntensity = d.RefletForce;
+            SondeVitrine(vit);
+            TeinteGazon(d.Cle);
             expoBase = d.Expo;
             reglage.postExposure.value = expoBase; reglage.contrast.Override(d.Contraste); reglage.saturation.Override(d.Saturation); reglage.colorFilter.Override(d.Filtre);
             balance.temperature.Override(d.Temperature); balance.tint.Override(d.Teinte);

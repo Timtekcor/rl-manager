@@ -23,10 +23,11 @@ namespace Kickdrive.Spectacle
             public void Poser(Stade3D st, Transform T, Color siege, Color beton)
             {
                 st.Piece("Dossiers", T, Dossiers, st.Mat(siege, .35f));
-                st.Piece("Escaliers", T, Marches, st.Mat(beton * 1.35f, .2f));
-                st.Piece("Vomitoires", T, Beton, st.Mat(beton, .2f));
+                // passe 4 : béton photographié (Stade3D.Matieres.cs), garde-corps galvanisés ; sans les fichiers, comme avant
+                st.Habiller(st.Piece("Escaliers", T, Marches, st.Mat(beton * 1.35f, .2f)), st.Beton, .2f, 2f);
+                st.Habiller(st.Piece("Vomitoires", T, Beton, st.Mat(beton, .2f)), st.Beton, .2f, 2f);
                 st.Piece("Vomitoires (bouches)", T, Noir, st.Mat(new Color(.006f, .006f, .009f), 0));
-                st.Piece("Garde-corps", T, Metal, st.Mat(new Color(.16f, .17f, .19f), .7f, .85f));
+                st.Habiller(st.Piece("Garde-corps", T, Metal, st.Mat(new Color(.16f, .17f, .19f), .7f, .85f)), st.Galva, .7f, 1f);
             }
         }
 

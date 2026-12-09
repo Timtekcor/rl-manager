@@ -80,7 +80,7 @@ namespace Kickdrive.Spectacle
             foreach (float x in new[] { -74f, 74f }) foreach (float z in new[] { -46f, 46f }) Treillis(l, new Vector3(x, 0, z), new Vector3(x, Y + .5f, z), 1.1f, Vector3.forward);
             // élingues vers le plafond
             foreach (float x in new[] { -74f, -37f, 0f, 37f, 74f }) foreach (float z in new[] { -46f, -15f, 15f, 46f }) Poutre(l, new Vector3(x, Y + .45f, z), new Vector3(x, 54, z), .05f);
-            Piece("Grille d'éclairage", T, l, MatCharpente());
+            Habiller(Piece("Grille d'éclairage", T, l, MatCharpente()), Galva, .55f, 1.5f);
         }
 
         /// <summary>
@@ -106,7 +106,7 @@ namespace Kickdrive.Spectacle
                 for (float y = 8; y < 38; y += 5) cadre.Boite((p0 + p1) / 2 + Vector3.up * y + (new Vector3(0, 0, cz) - (p0 + p1) / 2).normalized * .12f,
                     new Vector3(.12f, .12f, Vector3.Distance(p0, p1)), r);
             }
-            Piece("Caissons du mur LED", T, cadre, Mat(new Color(.02f, .02f, .028f), .45f, .3f));
+            Habiller(Piece("Caissons du mur LED", T, cadre, Mat(new Color(.02f, .02f, .028f), .45f, .3f)), Peint, .45f, 1.5f);
             // logo du jeu : panneau fixe devant le mur, au centre, en bas
             var tex = TextureLogo(violet, magenta);
             var m = Mat(Color.black, .5f, 0, Color.white * .85f, tex); m.SetTexture("_EmissionMap", tex);
@@ -181,7 +181,7 @@ namespace Kickdrive.Spectacle
                 cadre.Boite(pos + Vector3.down * 2.6f, new Vector3(.6f, 2.4f, .6f), Quaternion.identity);
                 TableauEcran(d, T, pos, 0, 6, 3, cadre);
             }
-            Piece("Totems", T, cadre, Mat(new Color(.02f, .02f, .025f), .4f));
+            Habiller(Piece("Totems", T, cadre, Mat(new Color(.02f, .02f, .025f), .4f)), Peint, .4f, 1.5f);
         }
 
         /* ---------- dôme : charpente, projecteurs, anneau LED, cube vidéo ---------- */
@@ -253,7 +253,7 @@ namespace Kickdrive.Spectacle
                         new Vector2(0, 0), new Vector2(1.4f, 0), new Vector2(1.4f, 1), new Vector2(0, 1));
                 }
             }
-            Piece("Cube vidéo", T, cadre, Mat(new Color(.025f, .025f, .03f), .5f, .4f));
+            Habiller(Piece("Cube vidéo", T, cadre, Mat(new Color(.025f, .025f, .03f), .5f, .4f)), Peint, .5f, 1.5f);
             Piece("Cube vidéo (bandeaux)", T, bande, ledMat);
             // poutres maîtresses et élingues
             const float Yp = 50f;

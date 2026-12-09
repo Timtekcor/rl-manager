@@ -171,6 +171,8 @@ namespace Kickdrive.Spectacle
             // carbone sergé (texture en UV métriques des modèles) sous un vernis : lisse, un peu métallique, la trame accroche la lumière
             var carbone = Mat(new Color32(0x2a, 0x2d, 0x34, 0xff), .82f, .4f, null, TextureCarbone());
             carbone.SetTextureScale("_BaseMap", new Vector2(CARBONE, CARBONE));
+            // passe 4 : carbone photographié (Fabric004 : trame, relief et lissé) s'il est là, tuiles de 16 cm ; sinon la trame faite par le code
+            PoserMatiere(carbone, Carbone, .82f, new Vector2(6, 6));
             matsVoiture[i] = new[] { corps, club, clubL, noir, vitre, neon, accent[team], carbone, ecusson[team] };
             // vernis : épais et miroir sur la peinture, plus fin sur les bandes et le carbone, une couche sur les vitres
             Vernir(corps, 1f, .94f); Vernir(club, .8f, .9f); Vernir(accent[team], .8f, .9f); Vernir(ecusson[team], .8f, .9f); Vernir(carbone, .9f, .9f); Vernir(vitre, 1f, .97f);
