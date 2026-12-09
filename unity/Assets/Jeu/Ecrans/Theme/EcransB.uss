@@ -405,3 +405,5 @@
     background-color: var(--s3); border-radius: 4px; font-size: var(--t-corps); white-space: nowrap; }
 .eb-tac .tx-terrain { height: 290px; }
 .eb-tac .tx-m .kv { margin: 0; min-height: 30px; }
+.seg.eb-seg-32 > .seg-b.on, .seg.eb-seg-32 > .seg-b.on:hover { background-color: rgba(255, 138, 31, 0.14); border-color: var(--club); color: var(--ink); }
+.seg.eb-seg-32 > .seg-b:hover { background-color: var(--s4); }
