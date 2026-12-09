@@ -63,6 +63,16 @@ namespace Kickdrive.Ecrans
             Tuile(l2, "", ArtTuile.Sujet.Editeur, new Color32(0xd5, 0x6c, 0xff, 0xff), T("u.ed.tuile"), T("u.ed.tuile.d"), EditeurMonde.Ouvrir);
             Tuile(l2, "", ArtTuile.Sujet.Reglages, new Color32(0x9a, 0xd8, 0x4a, 0xff), T("acc.parametres"), T("acc.opt.d"), () => j.Afficher(new Reglages(() => new Accueil())));
 
+            // entrée : les tuiles apparaissent en fondu, la Carrière d'abord (cascade de 35 ms, 220 ms chacune ; rien si animations réduites)
+            if (!FondArene.Reduit)
+            {
+                int k = 0;
+                foreach (var t in tuiles.Query<Button>(className: "tuile").ToList())
+                {
+                    var tt = t; tt.AddToClassList("acc-in");
+                    tt.schedule.Execute(() => tt.AddToClassList("vu")).StartingIn(Anim.CASCADE_0 + Anim.CASCADE_PAS * k++);
+                }
+            }
             var bas = El(acc, "acc-bas");
             Sp(bas);
             L(bas, T("acc.legal", ("v", Application.version)), "acc-legal").style.unityTextAlign = TextAnchor.MiddleRight;

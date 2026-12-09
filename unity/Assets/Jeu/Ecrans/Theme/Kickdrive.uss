@@ -149,10 +149,12 @@
     border-top-color: rgba(255, 255, 255, 0.13);
     overflow: hidden;
     justify-content: flex-end;
-    transition-property: translate, scale, border-color;
-    transition-duration: 200ms;
+    transition-property: translate, scale, border-color, opacity;
+    transition-duration: 200ms, 200ms, 200ms, 220ms;
     transition-timing-function: ease-out;
 }
+.tuile.acc-in { opacity: 0; }
+.tuile.acc-in.vu { opacity: 1; }
 .tuile:hover { translate: 0 -4px; border-color: rgba(255, 255, 255, 0.28); }
 .tuile:active { scale: 0.985 0.985; translate: 0 -2px; }
 /* focus clavier et manette : anneau net à la couleur du club (jamais seulement un changement de teinte) */
