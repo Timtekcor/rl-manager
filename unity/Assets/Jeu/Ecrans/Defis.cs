@@ -260,12 +260,32 @@ namespace Kickdrive.Ecrans
             int n = Carriere.SCENARIOS.Sum(x => R.De(x.Id)?.Medaille ?? 0);
             var lm = El(mc, "ligne");
             L(lm, Composants.Tab(n + " / " + Carriere.SCENARIOS.Length * 3), "t-ecran");
-            L(lm, T("u.df.medailles.d"), "tiny").style.marginLeft = 12;
+            // jury 6 : « médailles sur les 8 scénari » coupé : la légende passe à la ligne dans la carte
+            var lmd = L(lm, T("u.df.medailles.d"), "tiny", "t-retour"); lmd.style.marginLeft = 12;
+            lm.style.alignItems = Align.Center;
             // progression vers les 24 médailles (barre de 6 px qui se remplit, comme les jauges du système de design)
             var pr = El(mc, "ea-barre"); var pf = El(pr, "ea-barre-r"); pf.style.width = Length.Percent(100f * n / Math.Max(1, Carriere.SCENARIOS.Length * 3));
             var cm = El(mc, "ligne"); cm.style.marginTop = 12;
             for (int m = 3; m >= 1; m--) { int nb = Carriere.SCENARIOS.Count(x => (R.De(x.Id)?.Medaille ?? 0) == m); DefisUi.Pastille(cm, m).tooltip = DefisUi.NomMedaille(m); L(cm, "× " + nb, "t-corps", "t-num").style.marginLeft = 6; El(cm).style.width = 16; }
             L(mc, T("u.df.local"), "tiny").style.marginTop = 10;
+
+            // jury 6 : la colonne de droite était vide sur 330 px : le prochain scénario à relever (le plus facile sans médaille d'or)
+            var prochain = Enumerable.Range(0, Carriere.SCENARIOS.Length)
+                .Where(x => (R.De(Carriere.SCENARIOS[x].Id)?.Medaille ?? 0) < 3)
+                .OrderBy(x => R.De(Carriere.SCENARIOS[x].Id) != null ? 1 : 0).ThenBy(x => Carriere.SCENARIOS[x].Difficulte).ThenBy(x => x)
+                .Select(x => (int?)x).FirstOrDefault();
+            var pc = El(d2, "carte", "ea-df-prochain"); pc.style.marginTop = 16;
+            Regie.Titre(pc, T("u.ea.df.prochain"));
+            if (prochain == null) { Composants.EtatVide(pc, "defi", T("u.ea.df.toutor")); return; }
+            int kp = prochain.Value; var dp = Carriere.SCENARIOS[kp]; var rp = R.De(dp.Id);
+            var lp = El(pc, "ligne", "ea-df-pr-l");
+            var ip = new Icone(IconeScenario(dp.Id), 28); ip.style.color = CouleurDifficulte(dp.Difficulte); lp.Add(ip);
+            var tp = El(lp, "col", "ea-df-pr-t");
+            Composants.Ellipse(L(tp, DefisUi.Titre(dp), "t-corps", "t-fort"));
+            L(tp, T("u.reg." + dp.Region) + " · " + DefisUi.Duree(dp.Duree), "t-legende");
+            Difficulte(pc, dp.Difficulte);
+            L(pc, rp != null && rp.Medaille > 0 ? T("u.ea.df.viser", ("m", DefisUi.NomMedaille(rp.Medaille + 1))) : T("u.ea.df.premier"), "t-legende", "t-retour").style.marginTop = 8;
+            B(pc, T("u.ea.df.relever") + " →", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(kp, kp * 7919 + 1), out _), null), "btn", "s", "ea-df-pr-b");
         }
 
         /// <summary>Pictogramme du récit de chaque scénario (illustration de la carte).</summary>

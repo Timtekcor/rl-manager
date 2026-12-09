@@ -199,3 +199,9 @@
 /* ---------- Profil (passe 7) : grilles de 5 colonnes fixes sur toutes les rangées, jamais de défilement horizontal ---------- */
 .ea-pf-cell { width: 20%; padding: 0 12px 12px 0; flex-shrink: 0; }
 .ea-pf-cell > .pf-b.ea-pf-b { flex-grow: 0; flex-basis: auto; width: auto; margin: 0; }
+
+/* ---------- Défis (passe 7) : bandeau sur toute la largeur de la carte, prochain défi conseillé dans la colonne de droite ---------- */
+.ea-df-bandeau { align-self: stretch; width: auto; margin: 0; }
+.ea-df-pr-l { align-items: center; margin-bottom: 8px; }
+.ea-df-pr-t { margin-left: 12px; flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-df-pr-b { align-self: flex-start; margin-top: 12px; }
