@@ -12,6 +12,11 @@ Lancer (un FBX par voiture dans le dossier de sortie ; rendus de contrôle facul
   blender -b --factory-startup -P outils/blender/voitures.py -- unity/Assets/Jeu/Spectacle/Modeles [dossier_rendus|-] [nom... | alignement]
 (le rendu Cycles sur processeur prend 1 à 2 minutes par voiture ; « - » = sans rendu)
 
+Finition (lot « triple A ») : ailes galbées dans la coque (hanches au droit des roues, bosses d'aile calculées pour couvrir
+le passage de roue), ligne de caisse sur le flanc, optiques à diodes plaquées sur la coque par lancer de rayon (boîtier noir,
+feu de jour, projecteurs cerclés ; feux arrière en double filet), pneus à flanc bas marqué (bourrelet et filet Accent) et
+rainures, jantes à branches effilées et voile creusé, écrous. Budget : LOD0 13 à 16 k triangles roues comprises, LOD1 3 à 4 k.
+
 Repère Blender : avant vers +Y, haut +Z, roues sur l'axe X, sol à z = 0, origine au centre de la voiture au sol ; mètres.
 Gabarit commun (comme Voiture.fbx) : 2,1 à 2,4 m de large, 3,9 à 4,7 m de long. Export comme voiture.py : dans Unity l'avant est
 vers -Z, le stade fait le demi-tour.
@@ -108,10 +113,12 @@ def courbe(t, pts):
 
 # ---------------------------------------------------------------- coques par sections
 
-def section(hl, z0, z1, rb, rt, ks, d):
+def section(hl, z0, z1, rb, rt, ks, d, ai=0.0):
     """Section (x, z) d'une coque, du bas au centre, côté droit puis côté gauche ; chaque segment a une étiquette
-    (bas, coinb, flanc, coinh, dessus) et sa place dans l'étiquette, pour peindre la livrée par bandes."""
-    nb, ns, nt, top = (3, 3, 4, (.64, .3)) if d == 0 else (1, 1, 2, (.4,))
+    (bas, coinb, flanc, coinh, dessus) et sa place dans l'étiquette, pour peindre la livrée par bandes.
+    ai : bosse d'aile (m), levée du haut de la section vers l'extérieur seulement (ailes galbées au-dessus des roues,
+    le capot reste creux au milieu)."""
+    nb, ns, nt, top = (3, 5, 5, (.78, .56, .3)) if d == 0 else (1, 2, 3, (.62, .3))
     h = z1 - z0
     rb = min(rb, hl * .9, h * .45)
     xs = hl * ks
@@ -131,6 +138,8 @@ def section(hl, z0, z1, rb, rt, ks, d):
     for k in range(1, ns + 2):
         u = k / (ns + 1)
         bombe = math.sin(u * math.pi) * .025 * hl  # flanc légèrement galbé
+        if d == 0:
+            bombe += .014 * math.exp(-((u - .62) / .09) ** 2)  # ligne de caisse : arête douce qui accroche un reflet
         aj((p0[0] + (p1[0] - p0[0]) * u + bombe, p0[1] + (p1[1] - p0[1]) * u), "flanc")
     for k in range(1, nt + 1):
         a = math.radians(90 * k / nt)
@@ -138,6 +147,12 @@ def section(hl, z0, z1, rb, rt, ks, d):
     for f in top:
         aj((f * (xs - rt), z1), "dessus")
     aj((0, z1), "dessus")
+    if ai > 1e-4:
+        # bosse d'aile : pondérée par la hauteur (le bas de caisse ne bouge pas) et par l'écart au centre (capot creux)
+        def lisse(a, b, v):
+            u = min(1, max(0, (v - a) / (b - a)))
+            return u * u * (3 - 2 * u)
+        pts = [(x, z + ai * lisse(.22, .68, x / hl) * lisse(.35, 1.0, (z - z0) / max(1e-3, h))) for (x, z) in pts]
     # place de chaque segment dans son étiquette (0 en bas / à l'extérieur, 1 en haut / au centre)
     place = []
     for i, l in enumerate(lab):
@@ -156,8 +171,8 @@ def lofter(nom, y0, y1, n, prof, peindre, d, angle=38):
     for i in range(n + 1):
         t = i / n
         t = .5 - .5 * math.cos(t * math.pi)  # sections resserrées aux bouts, où la forme tourne
-        hl, z0, z1, rb, rt, ks = prof(t)
-        pts, segs = section(hl, z0, z1, rb, rt, ks, d)
+        pr = prof(t)
+        pts, segs = section(*pr[:6], d, pr[6] if len(pr) > 6 else 0)
         y = y0 + (y1 - y0) * t
         rangs.append((t, [bm.verts.new((x, y, z)) for (x, z) in pts]))
     m = len(rangs[0][1])
@@ -271,8 +286,62 @@ def echappement(i, x, y, z, r, d, incl=0):
         scene().collection.objects.link(e)
 
 
+COQUE = [None]  # coque en cours (posée par construire) : les optiques se plaquent sur sa surface
+
+
+def surface(x, y, z, sens):
+    """Point et normale de la coque devant (x, y, z) le long de l'axe Y (sens +1 : avant, −1 : arrière) ; None si rien à moins de 35 cm."""
+    o = COQUE[0]
+    if o is None:
+        return None
+    ok, p, nrm, _ = o.ray_cast(Vector((x, y + sens * 1.2, z)), Vector((0, -sens, 0)), distance=2.4)
+    if not ok or abs(p.y - y) > .35 or nrm.y * sens < .25:
+        return None
+    return p, nrm
+
+
 def phare(nom, x, y, z, larg, haut, prof, mat, rot=(0, 0, 0), d=0):
-    boite(nom, (x, y, z), (larg, prof, haut), mat, rot, min(larg, haut) * .3, d)
+    """Optique : boîtier noir plaqué sur la coque (orienté par sa normale) et diodes : feu de jour en filet et deux projecteurs
+    cerclés de chrome pour les phares, double filet pour les feux arrière. Sans coque devant (arceau, pare-chocs), à la place donnée."""
+    sens = 1 if y > 0 else -1
+    hit = surface(x, y, z, sens)
+    if hit:
+        p, nrm = hit
+        q = nrm.to_track_quat("Y", "Z")
+        base = Matrix.Translation(p - nrm * .012) @ q.to_matrix().to_4x4()
+    else:
+        e = [math.radians(a) for a in rot]
+        from mathutils import Euler
+        base = Matrix.Translation((x, y + sens * prof / 2 - sens * .02, z)) @ Euler(e).to_matrix().to_4x4()
+        if sens < 0:
+            base = base @ Matrix.Rotation(math.pi, 4, "Z")
+    pieces = []
+
+    def poser(o, loc):
+        o.matrix_world = base @ Matrix.Translation(loc) @ o.matrix_world
+        pieces.append(o)
+
+    # boîtier (dépasse de 2 cm de la coque, chanfreiné)
+    b = boite(nom + "_b", (0, 0, 0), (larg + .04, .04, haut + .04), "Noir", (0, 0, 0), min(larg, haut) * .2, d)
+    poser(b, (0, 0, 0))
+    if d or haut < .1:
+        poser(boite(nom, (0, 0, 0), (larg * .94, .02, haut * (.55 if mat == "Phares" else .45)), mat, (0, 0, 0), 0), (0, .02, 0))
+        if mat == "Feux" and d == 0 and haut >= .05:
+            poser(boite(nom, (0, 0, 0), (larg * .94, .02, haut * .14), mat, (0, 0, 0), 0), (0, .02, -haut * .42))
+        return
+    if mat == "Phares":
+        # feu de jour : filet fin sur le haut du boîtier
+        poser(boite(nom, (0, 0, 0), (larg * .92, .02, max(.018, haut * .14)), mat, (0, 0, 0), 0), (0, .02, haut * .38))
+        nl = 2 if larg > haut * 1.6 else 1
+        r = min(haut * .3, larg / (nl * 2) * .7)
+        for k in range(nl):
+            xx = (k - (nl - 1) / 2) * larg / nl
+            poser(cylindre(nom + "_c", (0, 0, 0), (0, .03, 0), r * 1.25, "Jante", 16), (xx, 0, -haut * .08))
+            poser(cylindre(nom, (0, 0, 0), (0, .036, 0), r, mat, 16), (xx, 0, -haut * .08))
+    else:
+        # feux arrière : deux filets lumineux et une bande sombre entre eux
+        for zz in (haut * .3, -haut * .3):
+            poser(boite(nom, (0, 0, 0), (larg * .94, .02, haut * .16), mat, (0, 0, 0), 0), (0, .02, zz))
 
 
 # ---------------------------------------------------------------- roues
@@ -297,35 +366,54 @@ def tour(bm, prof, n, mats, dents=0.0):
 
 def roue(nom, x, y, R, w, style, d, crampons=False):
     s = 1 if x > 0 else -1
-    n = 20 if d == 0 else 12
-    Rr = R * .66  # rayon de la jante
+    n = 24 if d == 0 else 12
+    Rr = R * .72  # rayon de la jante (pneu à flanc bas, plus sportif)
     h = w / 2
+    fl = R - Rr  # hauteur du flanc
     bm = bmesh.new()
     if d == 0:
-        prof = [(-h + .03, Rr - .02), (-h, Rr + .04), (-h - .01, R - .12), (-h + .02, R - .04), (-h + .08, R),
-                (-.03, R), (-.02, R - .02), (.02, R - .02), (.03, R),
-                (h - .08, R), (h - .02, R - .04), (h + .01, R - .12), (h, Rr + .04), (h - .03, Rr - .02)]
+        # pneu : épaulements arrondis, deux rainures sur la bande de roulement, flanc extérieur marqué (bourrelet de
+        # protection de jante et filet à la troisième couleur, qui accroche la lumière quand la roue tourne)
+        prof = [(-h + .03, Rr - .02), (-h, Rr + .03), (-h - .012, Rr + .5 * fl), (-h - .004, R - .07), (-h + .02, R - .025), (-h + .06, R),
+                (-.11, R), (-.1, R - .018), (-.075, R - .018), (-.065, R),
+                (.065, R), (.075, R - .018), (.1, R - .018), (.11, R),
+                (h - .06, R), (h - .02, R - .025), (h + .004, R - .07), (h + .014, Rr + .6 * fl), (h + .02, Rr + .5 * fl),
+                (h + .02, Rr + .4 * fl), (h + .012, Rr + .32 * fl), (h + .016, Rr + .14 * fl), (h, Rr + .03), (h - .03, Rr - .02)]
+        if crampons:
+            # pneu à crampons : pas de rainures (les crampons font la bande de roulement), plus de côtés pour un rond net
+            prof = prof[:6] + prof[14:]
+            n = 32
+        mp = ["Pneu"] * (len(prof) - 1)
+        mp[len(prof) - 6] = "Accent"
     else:
         prof = [(-h, Rr), (-h, R - .08), (-h + .06, R), (h - .06, R), (h, R - .08), (h, Rr)]
-    tour(bm, prof, n, ["Pneu"] * (len(prof) - 1), .022 if crampons else 0)
-    # jante : tambour, rebord, voile en retrait (sombre) pour que les branches ressortent
-    jp = [(-h + .03, Rr - .03), (h - .03, Rr - .03), (h - .01, Rr - .01), (h - .02, Rr - .07), (h - .14, Rr - .1), (h - .16, .1), (h - .16, 0.001)]
+        mp = ["Pneu"] * (len(prof) - 1)
+    tour(bm, prof, n, mp, .022 if crampons else 0)
+    # jante : tambour, rebord chanfreiné (reflet net), voile en retrait (sombre) pour que les branches ressortent
+    jp = [(-h + .03, Rr - .03), (h - .03, Rr - .03), (h - .008, Rr - .012), (h - .004, Rr - .035), (h - .02, Rr - .05),
+          (h - .12, Rr - .07), (h - .15, .1), (h - .15, 0.001)]
+    jm = ["Jante", "Jante", "Jante", "Jante", "Carbone", "Carbone", "Carbone"]
     if d:
         jp = [(-h + .03, Rr - .03), (h - .02, Rr - .03), (h - .03, Rr - .08), (h - .15, .001)]
-    tour(bm, jp, n, ["Jante", "Jante", "Jante", "Carbone", "Carbone", "Carbone"][:len(jp) - 1])
+        jm = ["Jante", "Jante", "Carbone"]
+    tour(bm, jp, n, jm)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = piece(nom, bm, None, 40)
     parts = [o]
-    xb = h - .075
+    xb = h - .06
+    creux = .045 if d == 0 else 0  # voile concave : le moyeu est en retrait, les branches plongent vers lui
     # disque de frein (vu entre les branches)
-    parts.append(cylindre(nom + "_d", (h - .2, 0, 0), (h - .17, 0, 0), Rr * .78, "Jante", 16 if d == 0 else 8))
-    # branches selon le style
+    parts.append(cylindre(nom + "_d", (h - .2, 0, 0), (h - .17, 0, 0), Rr * .8, "Jante", 20 if d == 0 else 8))
+    # branches selon le style : effilées vers le moyeu et creusées
     def branche(a, larg, ep, r0, r1, vrille=0):
         b = boite(nom + "_b", (xb, 0, 0), (ep, larg, r1 - r0), "Jante", (0, 0, 0), .01 if d == 0 else 0, 1)
         appliquer(b)
         me = b.data
         for v in me.vertices:
             v.co.z += (r0 + r1) / 2
+            u = min(1, max(0, (v.co.z - r0) / max(1e-3, r1 - r0)))
+            v.co.y *= .7 + .5 * u
+            v.co.x -= creux * (1 - u) ** 1.5
         me.transform(Matrix.Rotation(math.radians(vrille), 4, "Z") if vrille else Matrix.Identity(4))
         me.transform(Matrix.Rotation(a, 4, "X"))
         b.location = (0, 0, 0)
@@ -337,14 +425,14 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
 
     if style == "etoile5":
         for k in range(5):
-            branche(2 * math.pi * k / 5, .075, .05, .06, Rr - .04)
+            branche(2 * math.pi * k / 5, .075, .05, .06, Rr - .035)
     elif style == "double6":
         for k in range(5):
             for e in (-.12, .12):
-                branche(2 * math.pi * k / 5 + e, .035, .045, .07, Rr - .04)
+                branche(2 * math.pi * k / 5 + e, .035, .045, .07, Rr - .035)
     elif style == "turbine":
         for k in range(8 if d == 0 else 5):
-            branche(2 * math.pi * k / (8 if d == 0 else 5), .055, .03, .06, Rr - .04, 28)
+            branche(2 * math.pi * k / (8 if d == 0 else 5), .055, .03, .06, Rr - .035, 28)
     elif style == "beadlock":
         for k in range(6):
             branche(2 * math.pi * k / 6, .12, .06, .06, Rr - .06)
@@ -357,8 +445,14 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
         parts.append(cylindre(nom + "_p", (xb - .02, 0, 0), (xb + .015, 0, 0), Rr - .05, "Jante", n, Rr - .09))
         for k in range(3):
             branche(2 * math.pi * k / 3, .06, .03, .1, Rr - .1, 0)
-    # cache-moyeu à la troisième couleur
-    parts.append(cylindre(nom + "_m", (xb - .02, 0, 0), (xb + .04, 0, 0), .085, "Accent", 16 if d == 0 else 8, .06))
+    # cache-moyeu à la troisième couleur et écrous
+    xm = xb - creux
+    parts.append(cylindre(nom + "_m", (xm - .02, 0, 0), (xm + .035, 0, 0), .075, "Accent", 16 if d == 0 else 8, .05))
+    if d == 0:
+        for k in range(5):
+            a = 2 * math.pi * (k + .5) / 5
+            parts.append(cylindre(nom + "_e", (xm - .01, math.cos(a) * .1, math.sin(a) * .1), (xm + .022, math.cos(a) * .1, math.sin(a) * .1),
+                                  .014, "Jante", 6))
     for p in parts[1:]:
         appliquer(p)
     with bpy.context.temp_override(active_object=o, selected_editable_objects=parts, selected_objects=parts):
@@ -419,7 +513,40 @@ def cles(*kv):
 
 
 def prof_de(sp):
-    return lambda t: (courbe(t, sp["hl"]), courbe(t, sp["z0"]), courbe(t, sp["z1"]), courbe(t, sp["rb"]), courbe(t, sp["rt"]), courbe(t, sp["ks"]))
+    """Profil de la coque (hl, z0, z1, rb, rt, ks, ai) : avec des hanches (élargissement en ellipse au droit de chaque roue,
+    pour que les ailes couvrent le pneu) et des bosses d'aile assez hautes pour couvrir le passage de roue, sauf si la
+    voiture n'a pas de passages (grillon) ou a ses propres élargisseurs (bison)."""
+    y0, y1 = sp["y"]
+    roues = []
+    if sp.get("puits", True) and not sp.get("elargisseurs"):
+        for yw in (sp["yav"], sp["yar"]):
+            tw = (yw - y0) / (y1 - y0)
+            hl_w = courbe(tw, sp["hl"])
+            z1_w = courbe(tw, sp["z1"])
+            hanche = max(0.0, sp["voie"] + sp["w"] / 2 + .02 - hl_w)
+            sig = (sp["R"] + .42) / (y1 - y0)
+            # bosse : assez haute partout au-dessus du passage de roue (cercle de rayon R + 0,08 centré à R + 0,02, voir
+            # construire), avec 10 cm de marge, en tenant compte de la chute du capot devant et derrière la roue
+            bosse, rc = .06, sp["R"] + .08
+            for k in range(-8, 9):
+                dy = rc * k / 8.5
+                t = tw + dy / (y1 - y0)
+                if not 0 <= t <= 1:
+                    continue
+                g = math.exp(-((t - tw) / sig) ** 2 * 1.6)
+                haut = sp["R"] + .02 + math.sqrt(max(0, rc * rc - dy * dy)) + .1
+                bosse = max(bosse, (haut - courbe(t, sp["z1"])) / max(g, .35) / .92)
+            roues.append((tw, sig, hanche, bosse))
+
+    def prof(t):
+        hl = courbe(t, sp["hl"])
+        ai = 0.0
+        for tw, sig, hanche, bosse in roues:
+            g = math.exp(-((t - tw) / sig) ** 2 * 1.6)
+            hl += hanche * g
+            ai = max(ai, bosse * g)
+        return (hl, courbe(t, sp["z0"]), courbe(t, sp["z1"]), courbe(t, sp["rb"]), courbe(t, sp["rt"]), courbe(t, sp["ks"]), ai)
+    return prof
 
 
 SPECS = {}
@@ -445,7 +572,7 @@ SPECS["comete"] = dict(
              rb=.1, rt=.26, ks=.8, pav="Club", montants=((.62, .67),)),
     R=.52, w=.4, voie=.92, yav=1.4, yar=-1.42, jante="etoile5",
     livree=[(lambda l, p, t, n: l == "flanc" and p > .5 and .25 < t < .95, "Club"),
-            (lambda l, p, t, n: l == "coinh" and t > .62, "Accent")],
+            (lambda l, p, t, n: l == "coinh" and p < .3 and t > .55, "Accent")],
 )
 
 # 3. GRILLON : buggy, coque étroite et haute, roues à nu, arceau, gros aileron perché
@@ -453,7 +580,7 @@ SPECS["grillon"] = dict(
     y=(-1.75, 1.95), hl=cles((0, .56), (.2, .68), (.7, .66), (1, .42)),
     z0=cles((0, .62), (.5, .56), (1, .64)), z1=cles((0, 1.05), (.3, 1.08), (.6, 1.0), (.95, .86), (1, .78)),
     rb=.16, rt=.2, ks=.86, cab=None, puits=False,
-    R=.6, w=.44, voie=1.0, yav=1.5, yar=-1.42, jante="beadlock", crampons=True,
+    R=.6, w=.44, voie=.93, yav=1.5, yar=-1.42, jante="beadlock", crampons=True,
     livree=[(lambda l, p, t, n: l == "dessus" and p > .6 and t > .55, "Club"),
             (lambda l, p, t, n: l == "flanc" and p < .5 and .2 < t < .8, "Accent")],
 )
@@ -462,7 +589,7 @@ SPECS["grillon"] = dict(
 SPECS["bison"] = dict(
     y=(-2.25, 2.25), hl=cles((0, 1.02), (.05, 1.07), (.95, 1.07), (1, .98)),
     z0=cles((0, .48), (.06, .44), (.94, .44), (1, .5)), z1=cles((0, 1.1), (.05, 1.15), (.55, 1.16), (.9, 1.14), (1, .98)),
-    rb=.1, rt=.12, ks=.97,
+    rb=.1, rt=.12, ks=.97, elargisseurs=True,
     cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=1.0, z1=cles((0, 1.86), (.7, 1.88), (1, 1.62)),
              rb=.06, rt=.13, ks=.93, pav="Accent", montants=((.38, .46),)),
     R=.58, w=.46, voie=.98, yav=1.45, yar=-1.42, jante="beadlock", crampons=True,
@@ -497,7 +624,7 @@ SPECS["puce"] = dict(
 
 def details(nom, sp, d):
     """Pièces propres à chaque modèle : ailerons, prises d'air, phares, feux, néons, échappements."""
-    hl, z0, z1, rb, rt, ks = prof_de(sp)(1)
+    hl, z0, z1, rb, rt, ks = prof_de(sp)(1)[:6]
     y0, y1 = sp["y"]
     L = y1 - y0
     Y = lambda t: y0 + L * t
@@ -508,11 +635,7 @@ def details(nom, sp, d):
         if sp.get("puits", True):
             boite("Neon", (s * (hlm - .1), (sp["yav"] + sp["yar"]) / 2, P(.5)[1] + .02), (.05, sp["yav"] - sp["yar"] - 2 * sp["R"] - .3, .05), "Neon", biseau=0)
 
-    if sp.get("puits", True) and nom != "bison":
-        # ailes au-dessus des roues, à la couleur de la carrosserie
-        for s in (-1, 1):
-            for yy in (sp["yav"], sp["yar"]):
-                arche("Aile", s * (sp["voie"] - .07), yy, sp["R"], sp["R"] + .05, sp["w"] + .2, .06, "Carrosserie", 16, 164, d)
+    # (les ailes font partie de la coque : hanches et bosses d'aile de prof_de, plus de bandeaux rapportés)
     if nom == "lame":
         boite("Aileron", (0, Y(.03), 1.08), (2.0, .42, .05), "Club", (6, 0, 0), .02, d)
         for x in (-.55, .55):
@@ -631,7 +754,7 @@ def details(nom, sp, d):
             boite("Ailette", (x, -2.3, .36), (.03, .42, .26), "Carbone", (0, 0, 0), .008, d)
         for s in (-1, 1):
             boite("Prise", (s * .99, -.2, .62), (.14, .7, .26), "Carbone", (0, 0, s * 6), .05, d)
-            boite("Lame", (s * .66, 2.12, .45), (.62, .06, .05), "Phares", (-20, 0, s * 26), .015, d)
+            phare("Phare", s * .6, 2.2, .44, .46, .07, .1, "Phares", (-20, 0, s * 26), d)
             boite("Retro", (s * .72, .65, .93), (.2, .08, .08), "Carbone", (0, 0, 0), .025, d)
         phare("Feux", 0, -2.345, .8, 1.9, .05, .06, "Feux", (0, 0, 0), d)
         boite("Filet", (0, 2.3, .3), (1.2, .1, .03), "Lueur", biseau=0)
@@ -654,9 +777,10 @@ def construire(nom, d):
     """Une voiture à un niveau de détail : coque, cabine, détails, roues ; renvoie (carrosserie, roues)."""
     sp = SPECS[nom]
     avant = set(scene().objects)
-    n = 22 if d == 0 else 12
+    n = 34 if d == 0 else 18
     y0, y1 = sp["y"]
     coque = lofter("Coque", y0, y1, n, prof_de(sp), peinture(sp["livree"]), d)
+    COQUE[0] = None
     if sp.get("puits", True) or nom == "bison":
         # passages de roue et benne creusés par booléen ; le creux prend le noir du coupeur
         coupe = []
@@ -664,8 +788,10 @@ def construire(nom, d):
             for yy in (sp["yav"], sp["yar"]):
                 if not sp.get("puits", True):
                     continue
-                c = cylindre("Puits", (s * (sp["voie"] - sp["w"] / 2 - .07), yy, sp["R"] + .02), (s * 2, yy, sp["R"] + .02),
-                             sp["R"] + .08, "Noir", 20 if d == 0 else 12)
+                # LOD1 : passage un peu plus bas (sa coque plus grossière suit moins bien la bosse d'aile)
+                zc = sp["R"] + (.02 if d == 0 else -.03)
+                c = cylindre("Puits", (s * (sp["voie"] - sp["w"] / 2 - .07), yy, zc), (s * 2, yy, zc),
+                             sp["R"] + .08, "Noir", 32 if d == 0 else 16)
                 coupe.append(c)
         if nom == "bison":
             coupe.append(boite("Benne", (0, -1.46, 1.55), (1.8, 1.55, 1.2), "Carbone", biseau=0))
@@ -682,7 +808,10 @@ def construire(nom, d):
         c = sp["cab"]
         pc = lambda t: (courbe(t, c["hl"]), courbe(t, c["z0"]), courbe(t, c["z1"]), courbe(t, c["rb"]), courbe(t, c["rt"]), courbe(t, c["ks"]))
         lofter("Cabine", c["y"][0], c["y"][1], 12 if d == 0 else 7, pc, habitacle(c["pav"], c["montants"]), d, 40)
+    bpy.context.view_layer.update()
+    COQUE[0] = coque
     details(nom, sp, d)
+    COQUE[0] = None
     corps = [o for o in scene().objects if o not in avant and o.type == "MESH"]
     for o in corps:
         appliquer(o)
@@ -802,14 +931,25 @@ def studio():
     lampe("Cle", (5, 5, 6), 2400, 3)
     lampe("Remplissage", (-6, 3, 3), 700, 4)
     lampe("Contre", (0, -7, 4), 1600, 3)
+    lampe("Plafond", (0, 0, 7), 900, 6)  # grand softbox : long reflet sur le capot et le toit, comme un studio auto
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     sc.collection.objects.link(cam)
     sc.camera = cam
     sc.render.engine = "CYCLES"
-    sc.cycles.samples = 40
-    sc.cycles.use_denoising = False
-    sc.render.resolution_x, sc.render.resolution_y = 1000, 620
+    rapide = os.environ.get("RAPIDE")
+    sc.cycles.samples = 24 if rapide else 64
+    sc.cycles.use_denoising = True
+    try:
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        sc.cycles.use_denoising = False
+    sc.cycles.max_bounces = 6
+    sc.render.resolution_x, sc.render.resolution_y = (700, 434) if rapide else (1000, 620)
     sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except Exception:
+        pass
     return cam
 
 
@@ -851,6 +991,8 @@ def exporter(nom):
         rendre(cam, (6.4, 7.2, 3.0), os.path.join(RENDUS, "%s_avant.png" % nom))
         rendre(cam, (-6.0, -7.0, 3.4), os.path.join(RENDUS, "%s_arriere.png" % nom))
         rendre(cam, (10.5, 0, 1.2), os.path.join(RENDUS, "%s_profil.png" % nom), 50, (0, 0, .8))
+        rendre(cam, (.01, .5, 12), os.path.join(RENDUS, "%s_dessus.png" % nom), 50, (0, 0, 0))
+        rendre(cam, (2.6, 3.4, .75), os.path.join(RENDUS, "%s_detail.png" % nom), 50, (.9, 1.6, .55))
         for o in lod1:
             o.hide_render = False
         for o in dims:
@@ -859,19 +1001,37 @@ def exporter(nom):
 
 
 def alignement():
-    """Rendu de contrôle : les six silhouettes côte à côte (LOD0), vues de trois quarts."""
+    """Rendus de contrôle : les six silhouettes côte à côte (LOD0) avec le ballon du jeu (1,45 m de rayon) pour l'échelle,
+    de trois quarts face, puis de profil (chaque voiture tournée d'un quart de tour sur son pivot)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materiaux()
+    pivots = []
     for k, nom in enumerate(SPECS):
         avant = set(scene().objects)
         construire(nom, 0)
+        piv = bpy.data.objects.new("Pivot_" + nom, None)
+        scene().collection.objects.link(piv)
         for o in scene().objects:
-            if o not in avant and o.parent is None:
-                o.location.x += (k - 2.5) * 3.2
+            if o not in avant and o.parent is None and o is not piv:
+                o.parent = piv
+        piv.location.x = (k - 2.5) * 3.2
+        pivots.append(piv)
     apercu_finition()
     cam = studio()
     scene().render.resolution_x, scene().render.resolution_y = 1600, 600
-    rendre(cam, (3, 22, 8), os.path.join(RENDUS, "alignement.png"), 30, (0, 0, .6))
+    # échelle commune : le ballon du jeu (1,45 m de rayon) au bout de la rangée
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.45, location=(3.5 * 3.2, 0, 1.45), segments=48, ring_count=24)
+    balle = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    balle.data.materials.append(bpy.data.materials["Accent"])
+    rendre(cam, (3, 24, 8), os.path.join(RENDUS, "alignement.png"), 30, (1.6, 0, .6))
+    for k, piv in enumerate(pivots):
+        piv.rotation_euler.z = math.radians(-90)
+        piv.location.x = (k - 2.5) * 5.4
+    balle.location.x = 3.5 * 5.4
+    bpy.data.objects["Plafond"].data.energy = 3000
+    bpy.data.objects["Plafond"].data.size = 20
+    rendre(cam, (1.6, 40, 2.4), os.path.join(RENDUS, "alignement_profil.png"), 30, (1.6, 0, 1.1))
 
 
 for nom in [n for n in (CHOIX or list(SPECS)) if n in SPECS]:

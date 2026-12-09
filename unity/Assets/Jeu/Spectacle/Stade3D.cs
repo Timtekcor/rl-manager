@@ -315,9 +315,7 @@ namespace Kickdrive.Spectacle
 
             // voitures et ballon
             for (int i = 0; i < 6; i++) Voiture(R, i);
-            var bgo = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bgo.GetComponent<Collider>());
-            bgo.name = "Ballon"; bgo.layer = COUCHE; bgo.transform.SetParent(R, false); bgo.transform.localScale = Vector3.one * BR * 2;
-            bgo.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(.82f, .85f, .9f), .62f, .1f, new Color(.25f, .28f, .35f), TextureBallon());
+            var bgo = CreerBallon(R);   // panneaux, coutures et liseré : Stade3D.Ballon.cs
             balle = bgo.transform;
             traineeBalle = bgo.AddComponent<TrailRenderer>();
             // traînée du ballon : ruban étroit au bord adouci (texture en dégradé), qui ne fait plus un cône clair vu de derrière une voiture
