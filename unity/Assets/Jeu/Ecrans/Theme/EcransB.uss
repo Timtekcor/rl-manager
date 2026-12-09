@@ -407,3 +407,10 @@
 .eb-tac .tx-m .kv { margin: 0; min-height: 30px; }
 .seg.eb-seg-32 > .seg-b.on, .seg.eb-seg-32 > .seg-b.on:hover { background-color: rgba(255, 138, 31, 0.14); border-color: var(--club); color: var(--ink); }
 .seg.eb-seg-32 > .seg-b:hover { background-color: var(--s4); }
+
+/* Négociation : voile dense, fenêtre sous la navigation, deux colonnes qui finissent à la même hauteur */
+.fen-voile.eb-voile-dense { background-color: rgba(8, 11, 17, 0.88); }
+.mc-droite > .mc-droite-sv { flex-grow: 1; }
+.mc-droite-sv > .unity-scroll-view__content-viewport { flex-grow: 1; }
+.mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { min-height: 100%; }
+.eb-mc-rep > .mc-apres { margin-top: 12px; white-space: normal; }

@@ -4043,7 +4043,7 @@
   "u.eb.rec.val.inc": "Value is estimated from 20% knowledge",
   "u.eb.rec.seuil30": "At 30%, the player's potential is revealed",
   "u.eb.mc.ecart": "{e} vs the asking price",
-  "u.eb.mc.pas": "steps of {p}",
+  "u.eb.mc.pas": "Step: {p}",
   "u.eb.mc.reperes": "Key figures",
   "u.eb.mc.demande.club": "Club's asking price",
   "u.eb.mc.demande.sal": "Requested salary",

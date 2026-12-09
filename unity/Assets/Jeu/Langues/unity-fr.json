@@ -4043,7 +4043,7 @@
   "u.eb.rec.val.inc": "Valeur estimée à partir de 20 % de connaissance",
   "u.eb.rec.seuil30": "À 30 %, le potentiel du joueur apparaît",
   "u.eb.mc.ecart": "{e} par rapport à la demande",
-  "u.eb.mc.pas": "pas de {p}",
+  "u.eb.mc.pas": "Pas : {p}",
   "u.eb.mc.reperes": "Repères",
   "u.eb.mc.demande.club": "Demande du club",
   "u.eb.mc.demande.sal": "Salaire demandé",
