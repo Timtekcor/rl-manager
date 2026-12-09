@@ -103,4 +103,41 @@ namespace Kickdrive.Ecrans
             return b;
         }
     }
+
+    /// <summary>
+    /// Passe 9 (jury 8, n° 77) : dégradé vertical vers le noir de diffusion, dessiné (USS n'a pas de dégradé). Posé sous le panneau
+    /// du face-à-face : le bas de l'image (là où le cadrage 3D du stade s'arrête) devient un sol sombre continu, comme le bas d'une
+    /// image de télévision, au lieu d'une bande noire nette sous le panneau.
+    /// </summary>
+    public sealed class DegradeBas : VisualElement
+    {
+        readonly Color c;
+        public DegradeBas(Color couleur)
+        {
+            c = couleur; pickingMode = PickingMode.Ignore; AddToClassList("ec-degrade-bas");
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            float w = layout.width, h = layout.height;
+            if (float.IsNaN(w) || w < 1 || h < 1) return;
+            // trois paliers : transparent, mi-hauteur à 70 %, bas plein : la transition ne se voit pas
+            float[] y = { 0, h * .45f, h };
+            float[] a = { 0, .72f, .96f };
+            var m = mgc.Allocate(6, 12);
+            for (int i = 0; i < 3; i++)
+            {
+                Color32 k = new Color(c.r, c.g, c.b, a[i]);
+                m.SetNextVertex(new Vertex { position = new Vector3(0, y[i], Vertex.nearZ), tint = k });
+                m.SetNextVertex(new Vertex { position = new Vector3(w, y[i], Vertex.nearZ), tint = k });
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                ushort b = (ushort)(i * 2);
+                m.SetNextIndex(b); m.SetNextIndex((ushort)(b + 1)); m.SetNextIndex((ushort)(b + 3));
+                m.SetNextIndex(b); m.SetNextIndex((ushort)(b + 3)); m.SetNextIndex((ushort)(b + 2));
+            }
+        }
+    }
 }

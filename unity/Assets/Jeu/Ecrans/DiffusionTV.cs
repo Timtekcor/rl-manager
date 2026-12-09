@@ -285,6 +285,8 @@ namespace Kickdrive.Ecrans
             scene.AddToClassList("tv-entree-on");
             entree = El(scene, "col", "tv-entree");
             if (!duo.Lan) entree.AddToClassList("studio");
+            // passe 9 (jury 8, n° 77) : sol sombre en dégradé sous les cartons (plus de bande noire nette sous le face-à-face)
+            entree.Add(new DegradeBas(new Color32(0x05, 0x07, 0x0c, 0xff)));
             var haut = El(entree, "ligne", "tv-e-haut");
             // jury 5 : même plaque que « EN DIRECT » (pastille, fond opaque) au lieu d'un texte orange de 11 px
             var pl = El(haut, "ligne", "tv-live", "ec-e-plaque"); El(pl, "tv-live-p"); L(pl, T("u.tv.entree").ToUpperInvariant(), "tv-live-t");
