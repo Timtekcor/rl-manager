@@ -3922,5 +3922,7 @@
   "u.ea.opt.image": "Picture",
   "u.ea.opt.acces": "Accessibility",
   "u.ea.opt.partage": "Sharing",
-  "u.ea.opt.volui.off": "Turn on sound and interface sounds to set this volume."
+  "u.ea.opt.volui.off": "Turn on sound and interface sounds to set this volume.",
+  "u.ea.df.med.aucune": "No medal yet: finish the scenario to earn one",
+  "u.ea.df.diff": "Difficulty {n} out of 5"
 }

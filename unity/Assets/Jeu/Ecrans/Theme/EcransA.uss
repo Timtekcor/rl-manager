@@ -35,3 +35,19 @@
 .ea-opt-carte { padding: 16px 20px 4px 20px; margin-bottom: 16px; }
 .ea-opt-ct { align-items: center; }
 .ea-opt-ci { color: var(--mute); margin: 0 12px 12px 0; }
+
+/* ---------- Défis : grille 4 × 2 illustrée, difficulté lisible, progression des médailles ---------- */
+.ea-df-grille { margin-top: 0; margin-right: -16px; }
+.df-carte.ea-df-carte { width: auto; flex-grow: 1; flex-basis: 22%; min-width: 0; min-height: 232px; margin: 0 16px 16px 0; padding: 0; border-radius: 8px; overflow: hidden; }
+.df-carte.ea-df-carte:hover { border-color: rgba(255, 255, 255, 0.18); }
+.ea-df-bandeau { height: 80px; flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 16px; }
+.ea-df-ic { margin-left: 4px; }
+.ea-df-num { font-size: var(--t-titre); color: rgba(255, 255, 255, 0.35); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-df-corps { padding: 12px 16px 16px 16px; flex-grow: 1; }
+.ea-df-corps > .df-carte-t { margin: 0 0 2px 0; }
+.ea-df-diff { flex-direction: row; align-items: center; margin: 12px 0; }
+.ea-df-pt { width: 10px; height: 10px; border-radius: 999px; margin-right: 4px; background-color: var(--s4); }
+.ea-df-badge { margin-left: 8px; padding: 0 8px; border-radius: 2px; border-width: 1px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-df-pied { align-items: center; margin-top: 4px; }
+.ea-barre { height: 6px; border-radius: 2px; background-color: var(--s4); margin-top: 12px; }
+.ea-barre-r { height: 100%; border-radius: 2px; background-color: var(--warn); }
