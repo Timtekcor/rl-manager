@@ -3980,5 +3980,6 @@
   "u.ec.pq.cle.g": "La clé n° 1 de la victoire",
   "u.ec.pq.manches": "manches où elle a pesé",
   "u.ec.pq.barre.p": "Série perdue {a} – {b}",
-  "u.ec.pq.barre.g": "Série gagnée {a} – {b}"
+  "u.ec.pq.barre.g": "Série gagnée {a} – {b}",
+  "u.ec.boost": "Boost"
 }

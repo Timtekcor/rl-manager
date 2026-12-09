@@ -211,3 +211,6 @@
 .ec-filtre-n.g { color: var(--victoire); }
 .ec-filtre-n.p { color: var(--defaite); }
 .ec-an-cmp .ds-cmp-l { width: 200px; }
+.ec-boost-t { font-size: var(--t-etiq); letter-spacing: 2px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 2px 0; padding: 0 6px; align-self: flex-start; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+.md-boosts.r > .ec-boost-t { align-self: flex-end; }
+.md-seg-ic > .seg-b.seg-ic { min-height: 52px; }

@@ -351,6 +351,8 @@ namespace Kickdrive.Ecrans
         void Jauges(VisualElement scene)
         {
             boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
+            // jury 5 : les nombres 37 / 29 / 36 n'avaient pas d'unité : en-tête « BOOST » sur chaque colonne
+            foreach (var bx in new[] { boostG, boostD }) L(bx, T("u.ec.boost").ToUpperInvariant(), "ec-boost-t").pickingMode = PickingMode.Ignore;
             for (int i = 0; i < 6; i++)
             {
                 var l = El(i < 3 ? boostG : boostD, "col", "md-bb", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore;
@@ -488,7 +490,7 @@ namespace Kickdrive.Ecrans
         static Button BoutonIcone(VisualElement seg, string picto, string texte, Action action)
         {
             var b = B(seg, "", action, "seg-b", "seg-ic");
-            b.Add(new Icone(picto, 16));
+            b.Add(new Icone(picto, 20)); // jury 5 : pictogrammes de 20 px (au lieu de 16), libellés en légende
             L(b, texte, "seg-ic-t").pickingMode = PickingMode.Ignore;
             b.tooltip = texte;
             return b;
