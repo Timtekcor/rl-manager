@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Passe interface 6 (écrans d'équipe et de mercato : Garage, fiche joueur, Tactique, Entraînement, Staff, Recrutement,
+    /// négociation) : petits composants qui manquaient au système de design commun (Composants.cs), styles dans Theme/EcransB.uss.
+    ///   Eb.Noter(C) / Eb.Serie(C, id, "o")   relevé hebdomadaire par joueur (note, moral, fraîcheur, valeur), pour les tendances
+    ///   Eb.Tendance(parent, serie)          sparkline, ou un tiret expliqué en infobulle tant qu'il n'y a qu'un relevé
+    ///   Eb.FormeEquipe(parent, C)           5 pastilles V/D des dernières séries du club
+    ///   Eb.Montant(parent, eur)             un seul format abrégé (« 25 k€ »), la valeur exacte en infobulle
+    ///   Eb.EnTete(...)                      en-tête de tableau triable (flèche ▲▼ sur la colonne active)
+    ///   Eb.Jauge(parent, v, max, seuil)     jauge épaisse avec repère de seuil
+    ///   Eb.Empilee(parent, segments)        barre empilée (apports d'une activité)
+    ///   Eb.Progression(parent, n, m)        barre de progression vers un palier, avec « 2/5 »
+    ///   new Silhouette(taille)              poste vacant (gris, sans visage)
+    /// Rien ici ne touche à la simulation : le relevé est de l'affichage, gardé dans Partie.Autres (« eb.suivi »).
+    /// </summary>
+    public static class Eb
+    {
+        /* ---------- relevé hebdomadaire par joueur ---------- */
+
+        const string CLE = "eb.suivi";
+        const int RELEVES = 8;
+
+        /// <summary>
+        /// Note la semaine en cours pour chaque joueur de votre effectif : note (o), moral (m), fraîcheur (f), valeur (v).
+        /// Une ligne par semaine (la même semaine est remplacée), 8 semaines au plus ; les joueurs partis sont retirés.
+        /// </summary>
+        public static void Noter(Carriere C)
+        {
+            var S = C?.S; var u = C?.U(); if (S == null || u == null) return;
+            var o = S.Autres.Get(CLE) as JsonObjet;
+            if (o == null) { o = new JsonObjet(); S.Autres[CLE] = o; }
+            int cle = S.Season * 100 + S.Week;
+            var w = Liste(o, "w");
+            bool meme = w.Count > 0 && (int)w[w.Count - 1] == cle;
+            if (!meme) { w.Add(cle); Ecrire(o, "w", w); }
+            var ids = new HashSet<string>();
+            foreach (var id in u.Roster)
+            {
+                var p = C.Pl(id); if (p == null) continue;
+                ids.Add(id);
+                Ajouter(o, id + ".o", MoteurMatch.Ovr(p, u.RoleDe(id)), meme);
+                Ajouter(o, id + ".m", Math.Round(p.Mor), meme);
+                Ajouter(o, id + ".f", Math.Round(100 - p.Fat), meme);
+                Ajouter(o, id + ".v", Math.Round(Carriere.Value(p)), meme);
+            }
+            foreach (var k in o.Cles.ToList())
+            {
+                int i = k.LastIndexOf('.');
+                if (k != "w" && i > 0 && !ids.Contains(k.Substring(0, i))) o.Retirer(k);
+            }
+        }
+
+        static void Ajouter(JsonObjet o, string k, double v, bool remplacer)
+        {
+            var l = Liste(o, k);
+            if (remplacer && l.Count > 0) l[l.Count - 1] = v; else l.Add(v);
+            Ecrire(o, k, l);
+        }
+
+        static List<double> Liste(JsonObjet o, string k)
+        {
+            var l = new List<double>();
+            if (o?.Get(k) is JsonTableau t) foreach (var n in t.Elements) if (n is JsonNombre x) l.Add(x.V);
+            return l;
+        }
+
+        static void Ecrire(JsonObjet o, string k, List<double> l)
+        {
+            var t = new JsonTableau();
+            foreach (var v in l.Skip(Math.Max(0, l.Count - RELEVES))) t.Add(JsonNoeud.De(v));
+            o[k] = t;
+        }
+
+        /// <summary>Série relevée d'un joueur (o : note, m : moral, f : fraîcheur, v : valeur), la plus ancienne d'abord.
+        /// Le moral reprend aussi le relevé du Bureau (« pouls ») s'il est plus long.</summary>
+        public static List<double> Serie(Carriere C, string pid, string k)
+        {
+            var l = Liste(C?.S?.Autres.Get(CLE) as JsonObjet, pid + "." + k);
+            if (k == "m")
+            {
+                var b = Liste(C?.S?.Autres.Get("pouls") as JsonObjet, "j." + pid);
+                if (b.Count > l.Count) l = b;
+            }
+            return l;
+        }
+
+        /// <summary>Écart entre les deux derniers relevés (null s'il n'y en a qu'un).</summary>
+        public static double? Ecart(List<double> s) => s != null && s.Count >= 2 ? s[s.Count - 1] - s[s.Count - 2] : (double?)null;
+
+        /// <summary>Écart depuis le premier relevé (null s'il n'y en a qu'un).</summary>
+        public static double? Depuis(List<double> s) => s != null && s.Count >= 2 ? s[s.Count - 1] - s[0] : (double?)null;
+
+        /// <summary>Sparkline de la série, ou un tiret gris qui dit en infobulle pourquoi il n'y a pas encore de tendance.</summary>
+        public static VisualElement Tendance(VisualElement parent, List<double> serie, bool hausseBonne = true, float largeur = 48, float hauteur = 16)
+        {
+            VisualElement e;
+            if (serie != null && serie.Count >= 2) { e = new Sparkline(serie, largeur, hauteur, hausseBonne); e.tooltip = T("u.eb.tendance", ("n", serie.Count)); e.pickingMode = PickingMode.Position; }
+            else
+            {
+                var l = new Label("—"); l.AddToClassList("eb-tend-vide"); l.style.width = largeur;
+                l.tooltip = T("u.eb.tendance.vide"); e = l;
+            }
+            parent?.Add(e);
+            return e;
+        }
+
+        /* ---------- forme du club ---------- */
+
+        /// <summary>5 dernières séries du club en pastilles V/D (la plus récente à droite) ; état vide expliqué sinon.</summary>
+        public static VisualElement FormeEquipe(VisualElement parent, Carriere C, int n = 5)
+        {
+            var e = El("ligne", "eb-forme");
+            var f = C?.S?.Form;
+            if (f == null || f.Count == 0)
+            {
+                var l = L(e, T("u.eb.forme.vide"), "t-legende"); l.AddToClassList("eb-forme-vide");
+            }
+            else
+            {
+                foreach (var r in f.Take(n).Reverse())
+                {
+                    var p = L(e, r == "V" ? T("u.eb.v") : T("u.eb.d"), "eb-fp", r == "V" ? "eb-fp-v" : "eb-fp-d");
+                    p.tooltip = r == "V" ? T("u.eb.victoire") : T("u.eb.defaite");
+                }
+            }
+            parent?.Add(e);
+            return e;
+        }
+
+        /* ---------- montants ---------- */
+
+        /// <summary>Montant au format abrégé unique (« 25 k€ »), valeur exacte (« 25 000 € ») en infobulle.</summary>
+        public static Label Montant(VisualElement parent, double eur, params string[] classes)
+        {
+            var l = L(Composants.Tab(Carriere.Keur(eur)), classes);
+            l.AddToClassList("t-num"); l.enableRichText = true;
+            l.tooltip = Carriere.Eur(eur);
+            parent?.Add(l);
+            return l;
+        }
+
+        /// <summary>Sépare un montant abrégé en valeur et unité pour un KPI : « 83 k€ » → (« 83 », « k€ »).</summary>
+        public static (string v, string u) Unite(string montant)
+        {
+            if (string.IsNullOrEmpty(montant)) return ("—", null);
+            int i = montant.LastIndexOf(' ');
+            return i > 0 ? (montant.Substring(0, i), montant.Substring(i + 1)) : (montant, null);
+        }
+
+        /* ---------- tableau triable ---------- */
+
+        /// <summary>Colonne d'un tableau : libellé, largeur (0 = souple), clé de tri (null = non triable), alignement à droite.</summary>
+        public struct Colonne
+        {
+            public string Nom, Tri; public float L; public bool Droite, Bulle;
+            public Colonne(string nom, float l, string tri = null, bool droite = false) { Nom = nom; L = l; Tri = tri; Droite = droite; Bulle = false; }
+        }
+
+        /// <summary>En-tête de tableau : colonnes triables au clic (flèche ▲▼ sur la colonne active, focusables au clavier).</summary>
+        public static VisualElement EnTete(VisualElement parent, IList<Colonne> cols, string tri, bool desc, Action<string> trier, params string[] classes)
+        {
+            var en = El(parent, "eb-th");
+            foreach (var c in classes) en.AddToClassList(c);
+            foreach (var c in cols)
+            {
+                VisualElement cell;
+                if (c.Tri != null && trier != null)
+                {
+                    var k = c.Tri;
+                    var b = B(en, c.Nom + (tri == k ? (desc ? "  ▼" : "  ▲") : ""), () => trier(k), "eb-th-b");
+                    if (tri == k) b.AddToClassList("on");
+                    b.tooltip = T("u.eb.trier", ("c", c.Nom));
+                    cell = b;
+                }
+                else cell = L(en, c.Nom, "eb-th-l");
+                if (c.Droite) cell.AddToClassList("eb-droite");
+                if (c.L <= 0) { cell.style.flexGrow = 1; cell.style.flexShrink = 1; cell.style.flexBasis = 0; }
+                else { cell.style.width = c.L; cell.style.flexShrink = 0; }
+            }
+            return en;
+        }
+
+        /// <summary>Cellule de largeur fixe d'une ligne de tableau (alignée à droite pour les chiffres).</summary>
+        public static VisualElement Cellule(VisualElement ligne, float l, bool droite = false)
+        {
+            var c = El(ligne, "eb-td"); c.style.width = l; c.style.flexShrink = 0;
+            if (droite) c.AddToClassList("eb-droite");
+            return c;
+        }
+
+        /* ---------- jauges ---------- */
+
+        /// <summary>Jauge épaisse (0 à max) avec un repère vertical au seuil (fatigue critique, demande du club…) et sa légende.</summary>
+        public static VisualElement Jauge(VisualElement parent, double v, double max, Color col, double? seuil = null, string seuilTexte = null)
+        {
+            var z = El(parent, "eb-jauge");
+            var i = El(z, "eb-jauge-i");
+            float p = Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100;
+            i.style.width = Length.Percent(p); i.style.backgroundColor = col;
+            if (seuil != null && max > 0)
+            {
+                var s = El(z, "eb-jauge-s");
+                s.style.left = Length.Percent(Mathf.Clamp01((float)(seuil.Value / max)) * 100);
+                if (seuilTexte != null) { s.tooltip = seuilTexte; s.pickingMode = PickingMode.Position; }
+            }
+            return z;
+        }
+
+        /// <summary>Barre empilée : un segment par apport (valeur, couleur, nom), largeur proportionnelle à <paramref name="max"/>.</summary>
+        public static VisualElement Empilee(VisualElement parent, IList<(double v, Color c, string nom)> segs, double max)
+        {
+            var z = El(parent, "eb-empile");
+            var tip = new List<string>();
+            foreach (var (v, c, nom) in segs)
+            {
+                if (v <= 0) continue;
+                var s = El(z, "eb-empile-s");
+                s.style.width = Length.Percent(Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100); s.style.backgroundColor = c;
+                tip.Add(nom + " " + Math.Round(v * 100) + " %");
+            }
+            z.tooltip = tip.Count > 0 ? string.Join(" · ", tip) : T("u.eb.trn.rien");
+            return z;
+        }
+
+        /// <summary>Progression vers le dernier palier : barre continue et « n/m » à droite.</summary>
+        public static VisualElement Progression(VisualElement parent, int n, int m, string bulle = null)
+        {
+            var z = El(parent, "ligne", "eb-prog");
+            var piste = El(z, "eb-prog-p");
+            var i = El(piste, "eb-prog-i"); i.style.width = Length.Percent(m > 0 ? 100f * Mathf.Clamp(n, 0, m) / m : 0);
+            L(z, Composants.Tab(n + "/" + m), "eb-prog-t", "t-num");
+            if (bulle != null) z.tooltip = bulle;
+            return z;
+        }
+
+        /// <summary>Petit badge « ! » ou mot coloré dans une cellule (fatigue critique, contrat qui finit…), toujours avec une forme.</summary>
+        public static Label Alerte(VisualElement parent, string texte, string classe, string bulle = null)
+        {
+            var l = L(parent, texte, "tag", classe); if (bulle != null) l.tooltip = bulle;
+            return l;
+        }
+
+        /// <summary>Rang d'une valeur dans une liste (1 = la plus haute).</summary>
+        public static int Rang(IEnumerable<double> tous, double v) => 1 + tous.Count(x => x > v);
+
+        /// <summary>« 2e/4 » (anglais : « 2nd/4 »).</summary>
+        public static string RangTexte(int r, int n) => T("u.eb.rang", ("r", r), ("n", n));
+
+        /* ---------- comparaison au poste ---------- */
+
+        /// <summary>
+        /// Moyenne Offensif / Défensif / Mécanique et note des titulaires du monde qui jouent ce rôle (référence de la fiche),
+        /// et leur nombre. Affichage seulement.
+        /// </summary>
+        public static (int[] st, int ovr, int n) MoyennePoste(Carriere C, string role)
+        {
+            var S = C.S; var acc = new double[3]; double ovr = 0; int n = 0;
+            foreach (var t in S.Teams.Valeurs())
+            {
+                if (t?.Starters == null) continue;
+                foreach (var id in t.Starters)
+                {
+                    var p = C.Pl(id); if (p == null) continue;
+                    var r = t.RoleDe(id) ?? p.Role; if (r != role) continue;
+                    var s = Carriere.Stats3(p, t.RoleDe(id));
+                    for (int i = 0; i < 3 && i < s.Length; i++) acc[i] += s[i];
+                    ovr += MoteurMatch.Ovr(p, t.RoleDe(id)); n++;
+                }
+            }
+            if (n == 0) return (null, 0, 0);
+            return (acc.Select(x => (int)Math.Round(x / n)).ToArray(), (int)Math.Round(ovr / n), n);
+        }
+    }
+
+    /// <summary>Silhouette grise d'un poste vacant (tête et épaules), dans un médaillon au contour pointillé.</summary>
+    public sealed class Silhouette : VisualElement
+    {
+        public Silhouette(float taille)
+        {
+            AddToClassList("eb-silhouette");
+            style.width = taille; style.height = taille; style.flexShrink = 0;
+            style.borderTopLeftRadius = taille / 2; style.borderTopRightRadius = taille / 2; style.borderBottomLeftRadius = taille / 2; style.borderBottomRightRadius = taille / 2;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext m)
+        {
+            var r = contentRect; float k = Mathf.Min(r.width, r.height) / 100f; if (k <= 0) return;
+            var p = m.painter2D; var c = new Color(0.66f, 0.71f, 0.78f, .35f);
+            Vector2 P(float x, float y) => new Vector2(r.x + x * k, r.y + y * k);
+            p.fillColor = c;
+            p.BeginPath(); p.Arc(P(50, 40), 17 * k, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+            p.BeginPath(); p.MoveTo(P(20, 92)); p.BezierCurveTo(P(22, 70), P(36, 62), P(50, 62)); p.BezierCurveTo(P(64, 62), P(78, 70), P(80, 92)); p.ClosePath(); p.Fill();
+        }
+    }
+}

@@ -117,12 +117,22 @@ namespace Kickdrive.Ecrans
             sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("rec.fleches") + " " + T("rec.fourchettes") : T("rec.nsuivis", ("n", S.Watch.Count));
 
             zoneTable.Clear();
-            var en = El(zoneTable, "rx-l", "rx-en");
-            Col(en, T("trn.c.joueur"), 0, true); Col(en, T("trn.c.age"), 50); Col(en, T("gar.role"), 120); Col(en, T("sai.equipe"), 190);
-            Col(en, T("gar.niveau"), 80); Col(en, T("rec.pot"), 96); Col(en, T("rec.connu"), 70); Col(en, T("rec.valeur"), 90);
+            // jury 5 (D12) : une colonne vide sur toutes les lignes est masquée (potentiel, valeur), la connaissance garde sa jauge
+            // ou un œil barré « à observer » ; les en-têtes trient la liste (même tri que la liste déroulante)
+            bool pot = ps.Any(p => StarsEst(C, p) != null), val = ps.Any(p => C.Know(p.Id) >= 20);
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("trn.c.joueur"), 0), new Eb.Colonne(T("trn.c.age"), 56, Vue == "recherche" ? "age" : null, true),
+                new Eb.Colonne(T("gar.role"), 150), new Eb.Colonne(T("sai.equipe"), 190), new Eb.Colonne(T("gar.niveau"), 130, Vue == "recherche" ? "ovr" : null) };
+            if (pot) cols.Add(new Eb.Colonne(T("rec.pot"), 100));
+            cols.Add(new Eb.Colonne(T("rec.connaissance"), 130, Vue == "recherche" ? "know" : null));
+            if (val) cols.Add(new Eb.Colonne(T("rec.valeur"), 90, Vue == "recherche" ? "val" : null, true));
+            Eb.EnTete(zoneTable, cols, FTri, FTri == "ovr" || FTri == "know", k => { FTri = k; Jeu.I.Afficher(new Recrutement(), false); }, "eb-rx-th");
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("rx-t"); zoneTable.Add(sv);
-            foreach (var p in ps) Ligne(sv, C, p);
-            if (ps.Count == 0) L(sv, Vue == "suivis" ? T("rec.aucunsuivi.d") : T("rec.aucunfiltre"), "petit", "mute").style.paddingTop = 12;
+            foreach (var p in ps) Ligne(sv, C, p, pot, val);
+            if (ps.Count == 0)
+            {
+                if (Vue == "suivis") Composants.EtatVide(sv, "oeil-barre", T("rec.aucunsuivi.d"), T("rec.v.recherche"), () => { Vue = "recherche"; Jeu.I.Afficher(new Recrutement(), false); });
+                else Composants.EtatVide(sv, "vide", T("rec.aucunfiltre"), T("u.eb.rec.raz"), () => { FQ = ""; FReg = ""; FRole = ""; FAge = 30; FLibres = false; FConnus = false; Jeu.I.Afficher(new Recrutement(), false); });
+            }
 
             zoneApercu.Clear();
             Apercu(zoneApercu, C, Sel != null ? C.Pl(Sel) : null);
@@ -134,33 +144,43 @@ namespace Kickdrive.Ecrans
             return c;
         }
 
-        void Ligne(VisualElement sv, Carriere C, Joueur p)
+        void Ligne(VisualElement sv, Carriere C, Joueur p, bool pot, bool val)
         {
             var S = C.S; var t = p.Team != null ? C.Team(p.Team) : null;
-            var b = B(sv, "", () => { Sel = p.Id; Remplir(); }, "rx-l", "gx-l");
-            if (p.Id == Sel) b.AddToClassList("on");
-            var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.overflow = Overflow.Hidden;
-            n.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 32, p.Id));
-            var nn = El(n, "col"); nn.style.marginLeft = 10;
-            var ln = El(nn, "ligne");
-            L(ln, p.Nom, "gras");
-            L(ln, p.Nat, "tiny").style.marginLeft = 6;
-            if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(ln, T("rec.suivi"), "tag").style.marginLeft = 6;
-            var a = L(b, p.Age.ToString(), "petit"); a.style.width = 50;
-            var rc = El(b, "ligne"); rc.style.width = 120; RoleTag(rc, p.Role);
-            var tc = El(b, "ligne"); tc.style.width = 190;
-            if (t != null) { tc.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 18)); L(tc, t.Name, "petit").style.marginLeft = 6; }
-            else L(tc, T("rec.libre"), "petit", "good");
-            var oc = El(b, "ligne"); oc.style.width = 80; Niveau(oc, C, p, true);
-            // jury 4 : plus de colonnes de « ? » et de « 0 % » : un état explicite (« — » en gris, « Non observé »), et la
-            // connaissance en mini-jauge à côté de son pourcentage
+            var b = B(sv, "", () => { Sel = p.Id; Remplir(); }, "eb-tr", "eb-rx-tr");
+            if (p.Id == Sel) Composants.Choisir(b, true);
+            var n = El(b, "ligne", "eb-td-nom");
+            var (c0, c1, _) = Medaillon.Couleurs(p.Team);
+            n.Add(new Portrait(p.Nom, c0, c1, Medaillon.S, p.Id));
+            var nn = El(n, "ligne"); nn.style.marginLeft = 10; nn.style.flexShrink = 1; nn.style.minWidth = 0; nn.style.alignItems = Align.Center;
+            Composants.Ellipse(L(nn, p.Nom, "gras"));
+            L(nn, p.Nat, "t-legende").style.marginLeft = 6;
+            if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(nn, T("rec.suivi"), "tag").style.marginLeft = 6;
+            L(Eb.Cellule(b, 56, true), Composants.Tab(p.Age.ToString()), "t-num");
+            RoleTag(Eb.Cellule(b, 150), p.Role);
+            var tc = Eb.Cellule(b, 190);
+            if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")).style.marginLeft = 6; }
+            else L(tc, T("rec.libre"), "t-legende", "good");
+            // niveau : la valeur (ou la fourchette) en 15/700 et une barre de fourchette de 48 px
+            var oc = Eb.Cellule(b, 130);
+            var (lo, hi) = Fourchette(C, p);
+            L(oc, Composants.Tab(lo == hi ? lo.ToString() : lo + "–" + hi), "t-num", "eb-rx-niv", lo == hi ? Obc(lo) : "x").style.width = 64;
+            var bf = new BarreFourchette(lo, hi, lo == hi ? Dessin.Club : Dessin.Bleu, 8); bf.style.width = 48; oc.Add(bf);
+            oc.tooltip = lo == hi ? T("u.eb.rec.niv.exact") : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
             double kn = C.Know(p.Id);
-            var st = StarsEst(C, p);
-            var et = L(b, st == null ? "—" : Etoiles(st), "rx-et"); et.style.width = 96; if (st == null) et.AddToClassList("rx-inconnu");
-            var kc = El(b, "ligne", "rx-k"); kc.style.width = 70;
-            if (kn < 1) L(kc, T("u.rec.nonobs"), "tiny", "rx-inconnu");
-            else { var jb = new Barre(kn, Dessin.Bleu); jb.AddToClassList("rx-k-b"); kc.Add(jb); L(kc, Math.Round(kn) + " %", "tiny").style.marginLeft = 6; }
-            var v = L(b, kn >= 20 ? Carriere.Keur(Carriere.Value(p)) : "—", "petit"); v.style.width = 90; if (kn < 20) v.AddToClassList("rx-inconnu");
+            if (pot)
+            {
+                var st = StarsEst(C, p);
+                var et = L(Eb.Cellule(b, 100), st == null ? "—" : Etoiles(st), "rx-et"); if (st == null) { et.AddToClassList("rx-inconnu"); et.tooltip = T("u.eb.rec.pot.inc"); }
+            }
+            var kc = Eb.Cellule(b, 130);
+            if (kn < 1) { var ic = new Icone("oeil-barre", 16); ic.AddToClassList("eb-rx-oeil"); kc.Add(ic); L(kc, T("u.eb.rec.aobs"), "t-legende").style.marginLeft = 6; kc.tooltip = T("u.eb.rec.aobs.d"); }
+            else { var jb = new Barre(kn, Dessin.Bleu); jb.AddToClassList("eb-rx-k"); kc.Add(jb); L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num").style.marginLeft = 8; }
+            if (val)
+            {
+                var vc = Eb.Cellule(b, 90, true);
+                if (kn >= 20) Eb.Montant(vc, Carriere.Value(p)); else L(vc, "—", "t-legende").tooltip = T("u.eb.rec.val.inc");
+            }
         }
 
         void Filtres(VisualElement c)
@@ -176,9 +196,17 @@ namespace Kickdrive.Ecrans
             Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), 135);
             var tris = new[] { "ovr", "know", "age", "val" };
             Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), FTri, v => FTri = v, 220);
-            var f2 = El(c, "ligne", "rx-f");
-            Bascule(f2, T("rec.libres"), FLibres, v => FLibres = v);
-            Bascule(f2, T("rec.bienconnus"), FConnus, v => FConnus = v);
+            // jury 5 : « Agents libres » et « Bien connus » sans état actif visible : des pastilles de filtre avec le nombre de résultats
+            var f2 = El(c, "ligne", "ms-f", "eb-rx-pf");
+            Pastille(f2, T("rec.libres"), FLibres, () => { bool a = FLibres; FLibres = true; int n = Filtrer(Jeu.I.C).Count; FLibres = a; return n; }, v => FLibres = v);
+            Pastille(f2, T("rec.bienconnus"), FConnus, () => { bool a = FConnus; FConnus = true; int n = Filtrer(Jeu.I.C).Count; FConnus = a; return n; }, v => FConnus = v);
+        }
+
+        void Pastille(VisualElement f, string texte, bool on, Func<int> compte, Action<bool> fixer)
+        {
+            var b = B(f, "", () => { fixer(!on); Jeu.I.Afficher(new Recrutement(), false); }, "ms-fb");
+            if (on) b.AddToClassList("on");
+            L(b, (on ? "✓ " : "") + texte); L(b, Composants.Tab(compte().ToString()), "ms-n");
         }
 
         void Choix(VisualElement f, List<string> cles, List<string> noms, string cur, Action<string> fixer, float w)
@@ -186,13 +214,6 @@ namespace Kickdrive.Ecrans
             var dd = new DropdownField(noms, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.style.width = w; dd.style.marginRight = 8;
             dd.RegisterValueChangedCallback(e => { fixer(cles[noms.IndexOf(e.newValue)]); Remplir(); });
             f.Add(dd);
-        }
-
-        void Bascule(VisualElement f, string texte, bool on, Action<bool> fixer)
-        {
-            var b = B(f, (on ? "✓ " : "") + texte, null, "btn", "g", "s", "rx-b");
-            if (on) b.AddToClassList("on");
-            b.clicked += () => { bool v = !b.ClassListContains("on"); fixer(v); b.EnableInClassList("on", v); b.text = (v ? "✓ " : "") + texte; Remplir(); };
         }
 
         void Apercu(VisualElement d, Carriere C, Joueur p)
@@ -235,19 +256,16 @@ namespace Kickdrive.Ecrans
                 rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
             }
             else L(c, T("u.rec.radar.inconnu"), "tiny", "mute", "rx-radar-v");
-            var stt = El(c, "ligne", "rx-stats");
+            // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
+            var stt = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
             var stE = StarsEst(C, p);
-            foreach (var (n, v, cls) in new[] { (T("gar.potentiel"), stE == null ? "—" : Etoiles(stE), stE == null ? "rx-inconnu" : "etoiles"),
-                (T("rec.connaissance"), k < 1 ? T("u.rec.nonobs") : Math.Round(k) + " %", k < 1 ? "rx-inconnu-t" : ""),
-                (T("rec.valeur"), k >= 20 ? Carriere.Keur(Carriere.Value(p)) : "—", k >= 20 ? "" : "rx-inconnu") })
-            {
-                var s = El(stt, "col", "rx-s");
-                var lv = L(s, v, "gx-v"); if (cls != "") lv.AddToClassList(cls);
-                L(s, n, "tiny");
-            }
-            L(c, T("rec.connrec"), "tiny").style.marginTop = 14;
-            c.Add(new Barre(k, Dessin.Bleu));
-            L(c, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "tiny", "mute").style.marginTop = 4;
+            Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc")).AddToClassList("eb-kpi-pot");
+            if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
+            else Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc"));
+            var kh = El(c, "ligne"); kh.style.marginTop = 14;
+            L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
+            Eb.Jauge(c, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));
+            L(c, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
 
             // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet
             var ag = C.AgentDe(p.Id);
@@ -265,7 +283,7 @@ namespace Kickdrive.Ecrans
                 var lc = El(mz, "ligne"); lc.style.marginTop = 4;
                 Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
                 var cv = C.ClauseDe(p);
-                L(lc, k < 20 ? "?" : cv != null ? Carriere.Eur(cv.Value) : T("fen.neg.aucune"), "petit");
+                var lcv = L(lc, k < 20 ? "—" : cv != null ? Carriere.Keur(cv.Value) : T("fen.neg.aucune"), "petit"); lcv.tooltip = k < 20 ? T("u.eb.rec.val.inc") : cv != null ? Carriere.Eur(cv.Value) : null;
             }
             foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
 

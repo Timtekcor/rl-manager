@@ -169,7 +169,7 @@ namespace Kickdrive.Ecrans
             var act = El(c, "ligne", "lc-actions");
             B(act, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s");
             var pro = B(act, T("u.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s");
-            if (p.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+            if (p.Age < 16) Composants.Desactiver(pro, T("p18.r.jeune", ("n", 16)));
             var act2 = El(c, "ligne", "lc-actions");
             if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
             else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
@@ -247,7 +247,7 @@ namespace Kickdrive.Ecrans
                 L(l, x.Cote.ToString(), "petit").style.width = 54;
                 var kn = El(l, "ligne"); kn.style.width = 118; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 18;
                 var pt = El(l, "ligne"); pt.style.width = 104;
-                if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "?", "mute");
+                if (x.Know >= 10) pt.Add(new EtoilesFourchette(C.PotentielEstime(x.Id), 14)); else L(pt, "—", "mute").tooltip = T("u.eb.rec.pot.inc");
                 var ac = El(l, "ligne"); ac.style.width = 76; ac.style.justifyContent = Justify.FlexEnd;
                 B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");
                 if (suivi) L(nm, T("u.ac.suivi"), "tag", "on").style.alignSelf = Align.FlexStart;
@@ -352,7 +352,7 @@ namespace Kickdrive.Ecrans
             else
             {
                 var pro = B(act, T("u.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s");
-                if (y.J.Age < 16) { pro.SetEnabled(false); pro.tooltip = T("p18.r.jeune", ("n", 16)); }
+                if (y.J.Age < 16) Composants.Desactiver(pro, T("p18.r.jeune", ("n", 16)));
                 if (y.Pret == null) B(act, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(pid), "u.ac.prete.ok", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 else B(act, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(pid), "u.ac.rappele", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 LotC.Confirmer(act, T("u.ac.liberer"), () => { if (LotC.Res(C.LibererJeune(pid), "u.ac.libere")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } });
@@ -369,7 +369,7 @@ namespace Kickdrive.Ecrans
             bool suivi = C.ProspectsSuivis().Contains(id);
             var box = Fiche(() => FicheProspect(id), p, "#2f80ff", "#8fb8ff", (x.Club != null ? C.Team(x.Club)?.Name : null) ?? T("u.ac.amateur", ("r", LotC.Region(x.Reg))), e, x.Know, out var corps);
             var kp = El(corps, "kpis", "fi-kpis");
-            LotC.Kpi(kp, x.Know >= 10 ? LotC.Note(e) : "?", T("u.ac.c.note"));
+            LotC.Kpi(kp, x.Know >= 10 ? LotC.Note(e) : "—", T("u.ac.c.note"));
             LotC.Kpi(kp, T("p18.rang." + Carriere.RangDe(x.Cote)), T("u.ac.c.rang"), x.Cote.ToString());
             LotC.Kpi(kp, Math.Round(x.Know) + " %", T("rec.connaissance"));
             LotC.Kpi(kp, x.Titres.ToString(), T("u.ac.titres"));
@@ -388,7 +388,7 @@ namespace Kickdrive.Ecrans
                     var r = C.RecruterProspect(id);
                     if (LotC.Res(r, "u.ac.recrute.ok")) { Fenetre.Fermer(); AcademieEcran.Vue = "effectif"; AcademieEcran.Sel = r.Joueur?.Id; j.Afficher(new AcademieEcran(), false); }
                 }, "go", "s");
-                if (x.Know < 25) { rv.SetEnabled(false); rv.tooltip = T("p18.r.connu", ("n", 25)); }
+                if (x.Know < 25) Composants.Desactiver(rv, T("p18.r.connu", ("n", 25)));
             }
             else L(act, T("u.ac.autreclub", ("c", C.Team(x.Club)?.Name ?? "")), "petit", "mute");
             foreach (var b in act.Children()) b.style.marginRight = 8;
@@ -461,7 +461,7 @@ namespace Kickdrive.Ecrans
                     if (Attr.Groupes[a] != gr) continue;
                     var l = El(c, "ligne", "fi-l");
                     L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
-                    if (know < 10) { L(l, "?", "fi-l-v", "mute"); continue; }
+                    if (know < 10) { L(l, "—", "fi-l-v", "mute").tooltip = T("u.eb.fi.attr.inc"); continue; }
                     int v = (int)Math.Round(p.A[a]);
                     int lo = (int)Math.Max(1, Math.Round(p.A[a] - un)), hi = (int)Math.Min(20, Math.Round(p.A[a] + un));
                     var x = L(l, hi - lo <= 0 ? v.ToString() : lo + "–" + hi, "fi-l-v"); x.style.color = Garage.Vc(v);

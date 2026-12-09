@@ -1,0 +1,159 @@
+/* =====================================================================================================================
+   Passe interface 6 · écrans d'équipe et de mercato (Garage, fiche joueur, Tactique, Entraînement, Staff, Recrutement,
+   négociation). Préfixe eb-. Seulement des variables du système de design (Theme/Kickdrive.uss) ; composants C# dans
+   Ecrans/EcransB.cs (Eb.*). Importé en dernier : ces règles l'emportent à spécificité égale sur Kickdrive.uss.
+   ===================================================================================================================== */
+
+/* ---------- composants Eb ---------- */
+.eb-tend-vide { color: var(--mute); font-size: var(--t-legende); -unity-text-align: middle-center; }
+.eb-forme { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.eb-fp { width: 28px; height: 28px; margin-right: 6px; border-radius: 4px; -unity-text-align: middle-center; font-size: var(--t-etiq); letter-spacing: 1px;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: #10131a; padding: 0; }
+.eb-fp-v { background-color: var(--victoire); }
+.eb-fp-d { background-color: var(--defaite); }
+.eb-forme-vide { white-space: normal; }
+
+.t-num { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.eb-droite { justify-content: flex-end; -unity-text-align: middle-right; }
+
+/* tableau dense triable */
+.eb-th { flex-direction: row; align-items: center; min-height: 36px; padding: 0 12px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
+.eb-th-l, .eb-th-b { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal;
+    margin: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.eb-th-b { background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 4px; min-height: 32px; transition-property: color, background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-th-b:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
+.eb-th-b.on { color: var(--ink); }
+.eb-th-l.eb-droite, .eb-th-b.eb-droite { -unity-text-align: middle-right; }
+.eb-tr { flex-direction: row; align-items: center; min-height: 44px; padding: 0 12px 0 9px; margin: 0; border-radius: 4px; border-width: 0; border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left;
+    transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-tr:hover { background-color: var(--s3); }
+.eb-tr.ds-choisi { border-left-color: var(--club); }
+.eb-td { flex-direction: row; align-items: center; padding: 0 4px; overflow: hidden; }
+.eb-td-nom { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; align-items: center; padding: 0 4px; }
+
+/* jauge à seuil, barre empilée, progression */
+.eb-jauge { height: 10px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); margin: 8px 0 4px 0; }
+.eb-jauge-i { height: 100%; border-radius: 2px; }
+.eb-jauge-s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background-color: var(--ink); }
+.eb-empile { flex-direction: row; height: 10px; border-radius: 2px; overflow: hidden; background-color: rgba(255, 255, 255, 0.06); }
+.eb-empile-s { height: 100%; }
+.eb-prog { align-items: center; flex-shrink: 0; }
+.eb-prog-p { flex-grow: 1; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.10); }
+.eb-prog-i { height: 100%; border-radius: 2px; background-color: var(--club); }
+.eb-prog-t { margin-left: 8px; font-size: var(--t-legende); color: var(--ink); white-space: nowrap; }
+
+.eb-silhouette { border-width: 1px; border-color: rgba(169, 180, 200, 0.45); background-color: var(--s1); }
+
+/* ---------- Garage ---------- */
+.eb-gl { min-height: 56px; padding: 8px 10px; }
+.eb-gl-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 10px; overflow: hidden; }
+.eb-gl-nom { flex-shrink: 1; }
+.eb-gl-meta { align-items: center; margin-top: 2px; flex-wrap: nowrap; }
+.eb-gl-role { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-gl-age { margin-left: 8px; white-space: nowrap; flex-shrink: 0; }
+.eb-gl-tend { width: 48px; margin-right: 8px; flex-shrink: 0; align-items: center; }
+.eb-gl > .gx-m { width: 44px; margin: 0 8px 0 0; }
+.eb-vide-c { padding: 12px 8px; }
+.eb-vide-c > .ds-vide-i { margin-bottom: 6px; }
+
+.eb-gc { padding: 0; }
+.eb-gc-heros { align-items: center; padding: 24px 24px 20px 24px; overflow: hidden; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.eb-gc-portrait { width: 156px; height: 156px; border-radius: 10px; border-width: 2px; border-color: rgba(255, 255, 255, 0.12); border-bottom-width: 4px;
+    background-color: rgba(0, 0, 0, 0.25); align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+.eb-gc-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 20px; }
+.eb-gc-sur { color: var(--club); }
+.eb-gc-nom { margin: 0; padding: 2px 0; }
+.eb-gc-ri { align-items: center; margin-top: 4px; }
+.eb-gc-car { justify-content: flex-start; margin-top: 8px; flex-wrap: wrap; }
+.eb-gc-note { align-items: center; flex-shrink: 0; margin-left: 16px; }
+.eb-kpis { padding: 16px 24px 0 24px; align-items: stretch; }
+.eb-kpis > .ds-kpi { padding: 12px 14px; }
+.eb-kpi-pot .ds-kpi-note { color: var(--warn); letter-spacing: 1px; }
+.eb-gc-radar { margin: 12px 0 0 0; padding: 16px 0 8px 0; align-items: center; }
+.eb-gc-act { align-items: center; padding: 12px 24px 20px 24px; border-top-width: 1px; border-color: var(--line); margin-top: 8px; }
+.eb-gc > .gx-swap { margin: 0 24px 20px 24px; }
+.eb-tab { padding: 8px 12px 16px 12px; }
+
+/* ---------- Fiche joueur ---------- */
+.eb-fi-tete { padding: 24px 168px 24px 24px; }
+.fi-fermer.eb-fi-fermer { top: 24px; right: 24px; background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); }
+.eb-fi-tete > .fi-niv { margin-left: 16px; }
+.eb-fi-kpis { padding: 0; margin-bottom: 16px; }
+.eb-fi-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-fi-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-fi-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
+.eb-fi-cmp { margin-bottom: 16px; padding: 16px 20px; }
+.eb-cmp-leg { margin-bottom: 6px; }
+.eb-fi-ab { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.06); margin: 0 0 4px 0; }
+.eb-fi-ab-i { height: 100%; border-radius: 2px; opacity: 0.8; }
+.fi-gr { color: var(--mute); }
+
+/* caractère : barre continue de 6 px (au lieu de 5 traits) */
+.eb-crans { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); flex-direction: row; align-self: center; }
+.eb-crans-i { height: 100%; border-radius: 2px; background-color: #b07cff; }
+.eb-crans-r { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--s2); }
+.vs-crans-rel > .eb-crans-i { background-color: var(--blue); }
+.vs-fac-v { color: var(--ink); }
+
+/* ---------- Tactique ---------- */
+.tx-ligne.eb-txl.on { background-color: var(--s2); border-color: var(--line); border-left-width: 3px; border-left-color: var(--good); }
+.tx-ligne.eb-txl { border-left-width: 3px; }
+.eb-txl-tit { flex-shrink: 0; }
+.tx-role { min-height: 32px; font-size: var(--t-legende); }
+.seg.eb-seg-2l > .seg-b { flex-basis: 30%; flex-grow: 1; flex-shrink: 0; white-space: nowrap; min-height: 36px; padding: 0 8px; margin: 2px 0; }
+.eb-tac-aide { margin-top: 6px; white-space: normal; color: var(--mute); padding: 2px 0 2px 10px; border-left-width: 2px; border-color: var(--line); }
+.eb-tac-aide.eb-survol { color: var(--bleu-t); border-color: var(--blue); }
+.tx-tok > .tag { background-color: rgba(8, 11, 17, 0.88); }
+
+/* ---------- Entraînement ---------- */
+.seg.eb-trn-pre { width: 460px; flex-shrink: 1; }
+.eb-trn-perso { margin-left: 8px; }
+.eb-trn-leg { align-items: center; margin-bottom: 10px; }
+.eb-trn-leg > .t-surtitre { margin-right: 16px; }
+.eb-leg-c { width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+.eb-jour { padding: 14px 12px; min-width: 0; }
+.eb-jour > .ligne > .tr-act { flex-shrink: 1; min-width: 0; margin: 0 4px; }
+.tr-fl { width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; }
+.eb-jauge-g { margin-bottom: 4px; }
+.eb-trn-budget { padding: 0; margin-top: 16px; }
+.eb-trn-budget > .ds-kpi { margin-right: 0; }
+
+/* ---------- Staff ---------- */
+.eb-sx-role { color: var(--club); }
+.sx-poste.vac { opacity: 1; border-color: rgba(169, 180, 200, 0.25); background-color: var(--s1); }
+.sx-poste > .ligne > .col { min-width: 0; }
+.eb-sk { font-size: var(--t-corps); }
+.eb-sx-kpis { padding: 0; margin-top: 12px; }
+.eb-sx-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-sx-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-sx-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
+
+/* ---------- Recrutement ---------- */
+.eb-rx-th { padding: 0 12px; }
+.eb-rx-tr { min-height: 44px; margin-top: 2px; }
+.eb-rx-niv { font-size: var(--t-corps); white-space: nowrap; }
+.eb-rx-niv.o1 { color: var(--warn); }
+.eb-rx-niv.o2 { color: var(--good); }
+.eb-rx-niv.o3, .eb-rx-niv.x { color: var(--ink); }
+.eb-rx-k { flex-grow: 0; width: 48px; height: 6px; }
+.eb-rx-oeil { color: var(--mute); }
+.eb-rx-pf { margin-bottom: 8px; }
+
+/* ---------- Négociation ---------- */
+.mc-dial { flex-basis: 160px; min-height: 120px; }
+.eb-mc-rep { flex-shrink: 0; margin-top: 12px; padding: 14px 16px; }
+.eb-mc-rep-l { align-items: center; min-height: 28px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.mc-pat { min-width: 120px; }
+.mc-pat-k { width: 24px; height: 10px; border-radius: 2px; margin-left: 4px; }
+.eb-mc-pat-t { margin-top: 4px; white-space: nowrap; }
+.eb-step { align-items: center; margin-top: 6px; }
+.mc-step-b.eb-step-b { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: var(--t-titre); }
+.eb-step-pas { margin-left: 12px; white-space: nowrap; }
+.eb-mc-prev { align-items: center; margin-top: 8px; }
+.eb-mc-ecart { white-space: nowrap; }
+.eb-mc-ecart.good { color: var(--good); }
+.eb-mc-ecart.warn { color: var(--warn); }
+.mc-rang-v .eb-step-pas { display: none; }
+.mc-rang-v .mc-step-v { min-width: 120px; }
+.eb-vide-c { flex-grow: 0; }

@@ -8,3 +8,4 @@
 @import url("Direct.uss");
 @import url("Composants.uss");
 @import url("EcransA.uss");
+@import url("EcransB.uss");
