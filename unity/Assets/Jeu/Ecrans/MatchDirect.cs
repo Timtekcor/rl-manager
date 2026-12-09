@@ -458,7 +458,9 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>tacQuick : les cinq réglages du plan de jeu, modifiables sans quitter le match (pris en compte au pas suivant).</summary>
-        static void Consignes(VisualElement c, Equipe u)
+        /// <param name="compact">Tiroir du direct (passe 11, jury 10, n° 66 : tiroir coupé sur « Pression ») : l'effet de l'option
+        /// n'est écrit qu'en aperçu (survol, focus) ; l'option choisie garde son effet en infobulle.</param>
+        static void Consignes(VisualElement c, Equipe u, bool compact = false)
         {
             foreach (var (k, vals) in Tactique.TACK)
             {
@@ -478,7 +480,7 @@ namespace Kickdrive.Ecrans
                     string txt = DescConsigne(k, v);
                     aide.EnableInClassList("ec-apercu", apercu);
                     aide.text = apercu ? T("u.ec.tac.apercu", ("o", T($"tac.o.{k}.{v}")), ("d", txt)) : txt;
-                    aide.style.display = string.IsNullOrEmpty(txt) ? DisplayStyle.None : DisplayStyle.Flex;
+                    aide.style.display = string.IsNullOrEmpty(txt) || (compact && !apercu) ? DisplayStyle.None : DisplayStyle.Flex;
                 }
                 foreach (var v in vals)
                 {
@@ -540,6 +542,15 @@ namespace Kickdrive.Ecrans
             ctl.AddToClassList("md-ctl-direct");
             sceneM.Add(ctl);
             sceneM.Add(cote); cote.AddToClassList("md-tiroir");
+            // passe 11 (jury 10, n° 66) : ombre portée de 24 px sur le bord gauche du tiroir (la voiture n'est plus « coupée net »)
+            var omb = new VisualElement { pickingMode = PickingMode.Ignore }; omb.AddToClassList("ec-tir-ombre");
+            omb.generateVisualContent += mgc =>
+            {
+                var r = mgc.visualElement.contentRect; if (r.width < 1 || r.height < 1) return;
+                var n0 = new Color(0, 0, 0, 0); var n1 = new Color(0, 0, 0, .4f);
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, r.height), n0, n1, n1, n0);
+            };
+            cote.Add(omb);
             // passe 7 : le tiroir défile proprement : fondu de 32 px en bas (hors défilement) et marge sous le dernier bloc (« Pression » coupé)
             cote.contentContainer.style.paddingBottom = 40;
             var fondu = new VisualElement { pickingMode = PickingMode.Ignore }; fondu.AddToClassList("ec-tir-fondu");
@@ -611,8 +622,8 @@ namespace Kickdrive.Ecrans
             }
             ongCons.clicked += () => Onglet("cons"); ongFil.clicked += () => Onglet("fil");
             consJ = El(pCons, "col"); ConsJoueurs(d);
-            Regie.Titre(pCons, T("tac.plan")).style.marginTop = 24;
-            Consignes(pCons, d.U);
+            Regie.Titre(pCons, T("tac.plan")).style.marginTop = 16;
+            Consignes(pCons, d.U, true);
             feed = El(pFil, "col", "md-feed");
             // fil reconstruit dans l'ordre : événements de la manche et décisions prises (temps mort, consignes, recadrage)
             var vus = d.Feed.Where(x => !Rejeu.Contains(x)).ToList();
@@ -736,6 +747,7 @@ namespace Kickdrive.Ecrans
             float now = Time.unscaledTime;
             float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
             lec.AvecRalenti = vitesse < 4;
+            Fete(now);
             lec.Tick(dtl, now);
             clip?.Tick(now);
             if (clipBtn != null) { bool v = clip.Disponible(now); if (v != (clipBtn.style.display == DisplayStyle.Flex)) clipBtn.style.display = v ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -798,6 +810,25 @@ namespace Kickdrive.Ecrans
                             else if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && y > posNoms[b].y && y - posNoms[b].y < hb / 2 + 56) k = b;
                         }
                         if (k < 0) break;
+                        // passe 11 (jury 10, n° 63 : « Keven » et « Oxyey » empilés à 720p, la voiture cachée) : d'abord DE CÔTÉ, du
+                        // côté de sa voiture, à hauteur égale, si la place est libre et que la plaque reste au-dessus de sa voiture
+                        // (décalage d'au plus sa largeur) ; sinon elle monte comme avant
+                        if (essai == 0)
+                        {
+                            float wk = LargeurNom(posNoms[k].i), sens = x >= posNoms[k].x ? 1 : -1;
+                            float xs = posNoms[k].x + sens * ((wa + wk) / 2 + 8);
+                            if (Mathf.Abs(xs - x) <= wa && xs - wa / 2 >= 4 && xs + wa / 2 <= r.width - 4)
+                            {
+                                bool libre = true;
+                                for (int b = 0; b < a && libre; b++)
+                                {
+                                    if (posNoms[b].y < -9000) continue;
+                                    float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
+                                    if (Mathf.Abs(posNoms[b].x - xs) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (ha + hb) / 2 + 3) libre = false;
+                                }
+                                if (libre) { x = xs; y = posNoms[k].y; break; }
+                            }
+                        }
                         y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
                         if (y0 - y > 2 * ha + 8) { trop = true; break; }
                     }
@@ -1291,6 +1322,9 @@ namespace Kickdrive.Ecrans
             var g = d.Last; var x0 = d.Manches.Last();
             bool fini = d.Finie;
             lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
+            // passe 11 (jury 10, n° 36) : plus de terrain vide derrière le résultat : les voitures du vainqueur font un tour d'honneur
+            feteCamp = (fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1]) ? 0 : 1;
+            Fete(Time.unscaledTime, true);
             TitrePost(d, g, fini);
 
             if (fini)
@@ -1334,6 +1368,29 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>Camp qui célèbre après la manche ou la série (0 vous, 1 l'adversaire), −1 hors de l'après-match.</summary>
+        int feteCamp = -1;
+
+        /// <summary>
+        /// Passe 11 (jury 10, n° 36) : scène vivante derrière le résultat. Les voitures du vainqueur tournent lentement autour du ballon
+        /// posé au rond central (tour d'honneur, une voiture tous les 120°), les autres restent à l'engagement. Affichage seul : la
+        /// manche est finie, rien du résultat n'est lu ni changé. Animations réduites : voitures garées en étoile autour du ballon.
+        /// </summary>
+        void Fete(float now, bool placer = false)
+        {
+            if (etape != "post" || feteCamp < 0) return;
+            float t = FondArene.Reduit ? 0 : now * .6f * (feteCamp == 0 ? 1 : -1);
+            int k = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                var c = lec.V[i];
+                if (c.team != feteCamp || !c.vis || c.absent) continue;
+                float a = t + k++ * 2.0944f;
+                c.tx = Mathf.Cos(a) * .2f; c.ty = Mathf.Sin(a) * .26f;
+                if (placer || FondArene.Reduit) { c.x = c.tx; c.y = c.ty; c.a = a + (feteCamp == 0 ? 1.5708f : -1.5708f); c.s = 0; }
+            }
+        }
+
         /// <summary>Vue de fin de série affichée (série par défaut ; le choix reste le temps de la session).</summary>
         static bool vueSerie = true;
         /// <summary>Captures : vue de fin de série imposée (-manche : la dernière manche).</summary>
@@ -1343,12 +1400,13 @@ namespace Kickdrive.Ecrans
         static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0)
         {
             Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
-            Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
-            // passe 7 : le tableau des joueurs juste sous les chiffres, entièrement visible sans défiler ; les raisons ensuite
-            Stats(cote, g, d);
-            var pq = El(cote, "col", "md-pq"); pq.style.marginTop = 16;
+            // passe 11 (jury 10, n° 38) : « Pourquoi vous avez perdu » restait sous le pli sur les trois captures : la cause en tête
+            // du panneau, puis les chiffres et le tableau des joueurs
+            var pq = El(cote, "col", "md-pq", "ec-pq-haut");
             L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
             BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
+            Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
+            Stats(cote, g, d);
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
         }

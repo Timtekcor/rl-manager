@@ -171,7 +171,7 @@ namespace Kickdrive.Spectacle
                     Color cote = b.Camp < 2 ? EQ[b.Camp] : Color.gray, club = b.Camp == 0 ? clubA : b.Camp == 1 ? clubB : Color.gray;
                     if (b.Camp < 2)
                         p.Maillot = r < .58f ? Color.Lerp(cote, Color.white, h.Val() * .15f) * (.78f + h.Val() * .22f)
-                            : r < .8f ? Color.Lerp(club, Color.white, h.Val() * .12f) * (.75f + h.Val() * .2f)
+                            : r < .68f ? Color.Lerp(club, Color.white, h.Val() * .12f) * (.75f + h.Val() * .2f)
                             : r < .88f ? new Color(.72f, .73f, .76f) : Neutre(h);
                     else
                         p.Maillot = r < .17f ? EQ[0] * (.75f + h.Val() * .2f) : r < .34f ? EQ[1] * (.75f + h.Val() * .2f) : Neutre(h);
@@ -181,7 +181,10 @@ namespace Kickdrive.Spectacle
                     p.Pantalon = Color.Lerp(new Color(.08f, .09f, .12f), new Color(.3f, .3f, .33f), h.Val());
                     float ra = h.Val();
                     p.Accessoire = b.Camp < 2 ? (ra < .035f ? (byte)2 : ra < .28f ? (byte)1 : (byte)0) : (byte)0;
-                    p.Acc = b.Camp < 2 ? (h.Val() < .7f ? cote : Color.Lerp(club, Color.white, .1f)) : Color.white;
+                    // passe 11 (jury 10, n° 47) : drapeaux et écharpes TOUJOURS à la couleur du camp (bande claire en second) : la
+                    // seconde couleur d'un club (vert de Cyclone) mêlée à l'orange donnait au ralenti, tourné vers le virage orange, un
+                    // public « vert, blanc et orange » qu'on ne voyait pas en direct ; le club reste sur une partie des maillots
+                    p.Acc = b.Camp < 2 ? Color.Lerp(cote, Color.white, h.Val() * .08f) : Color.white;
                     float rt = h.Val();
                     p.Tete = rt < .22f ? (byte)1 : rt < .37f ? (byte)2 : rt < .55f ? (byte)3 : (byte)0;
                     // perspective aérienne : plus loin de la caméra de diffusion, un peu moins saturé et plus sombre (masse douce)

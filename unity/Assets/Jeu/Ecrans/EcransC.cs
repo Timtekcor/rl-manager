@@ -82,7 +82,7 @@ namespace Kickdrive.Ecrans
             {
                 l.Add(new Icone("oeil-barre", 14));
                 var x = new Label(T("u.ec.est.non")); x.AddToClassList("t-legende"); x.AddToClassList("ec-est-t"); l.Add(x);
-                l.tooltip = T("u.ec.nonobs.d");
+                l.tooltip = T("u.ec.est.non.d"); // passe 11 (jury 10, n° 5) : ne contredit plus le niveau affiché à côté
             }
             parent?.Add(l);
             return l;

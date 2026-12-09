@@ -60,6 +60,8 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
             var racine = El("col", "bureau");
+            // l'atelier 3D et ses vignettes restent le temps de la Boutique (elle se reconstruit à chaque choix) ; libérés en la quittant
+            racine.RegisterCallback<DetachFromPanelEvent>(_ => { if (!(Jeu.I.Courant is Boutique)) Liberer(); });
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -105,8 +107,16 @@ namespace Kickdrive.Ecrans
                     var b = El(gr, "col", "ec-sk-tuile");
                     Composants.Cliquable(b, () => { Sel = id; j.Afficher(this, false); });
                     Composants.Choisir(b, x.Id == Sel);
-                    var vi = El(b, "ec-sk-vi"); vi.style.backgroundColor = Dessin.A(Dessin.Couleur(x.C0, Dessin.Club), .14f);
-                    var vo = new Voiture(Voiture.CarrosserieDeFinition(x.Tier), x.C0, x.C1, 150, x.Tier); // passe 10 : silhouette et reflet de la finition vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
+                    var vi = El(b, "ec-sk-vi");
+                    // passe 11 (jury 10, n° 10) : vignette 3D de la voiture du match peinte à la livrée (Spectacle.Atelier) ; si le rendu
+                    // n'est pas possible ou sort noir, l'aplat et la silhouette 2D de la finition restent
+                    var tx = Vignette(x);
+                    if (tx != null) { vi.AddToClassList("ec-sk-vi-3d"); vi.style.backgroundImage = new StyleBackground(Background.FromTexture2D(tx)); vi.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover); }
+                    else
+                    {
+                        vi.style.backgroundColor = Dessin.A(Dessin.Couleur(x.C0, Dessin.Club), .14f);
+                        var vo = new Voiture(Voiture.CarrosserieDeFinition(x.Tier), x.C0, x.C1, 150, x.Tier); vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
+                    }
                     var nl = El(b, "ligne", "ec-sk-nl");
                     var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; nl.Add(ecu);
                     L(nl, x.N, "t-corps", "t-fort", "ec-sk-n").pickingMode = PickingMode.Ignore; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
@@ -124,9 +134,11 @@ namespace Kickdrive.Ecrans
             h.Add(new Ecusson(k.C0, k.C1, k.Sigle, 64));
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
             L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
-            L(hn, k.N.ToUpperInvariant(), "titre-2");
-            // passe 10 : aperçu de 300 px, l'aide du bas tient dans le panneau
-            var vit = El(ap, "sk-v"); vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
+            L(hn, k.N, "titre-2"); // passe 11 (jury 10, n° 12) : même casse que la carte (« Cobalt Aurora »)
+            // passe 11 (jury 10, n° 11) : grand aperçu 3D qui tourne lentement, finition visible (reflets) ; secours : silhouette 2D
+            var vit = El(ap, "sk-v");
+            if (Apercu(k)) Tourne(vit);
+            else { vit.Add(new Voiture(Voiture.CarrosserieDeFinition(k.Tier), k.C0, k.C1, 300, k.Tier)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f); }
             // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)
             var etv = El(ap, "ligne", "ec-sk-etat"); Etat(etv, k, own, eq); if (etv.childCount == 0) etv.style.display = DisplayStyle.None;
             var ac = El(ap, "col", "ec-sk-ac");
@@ -139,11 +151,7 @@ namespace Kickdrive.Ecrans
             {
                 // jury 5 : deux boutons « Acheter » qui disent avec quoi ; celui qui n'est pas possible est désactivé avec la raison
                 bool okE = cash >= Carriere.SKEUR, okC = Credits(sh) >= SKCR;
-                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
-                    T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
-                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
-                    T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
-                // passe 8 (jury 7, n° 110) : un achat impossible le DIT sous les boutons (pas seulement en infobulle)
+                // passe 8 (jury 7, n° 110) : un achat impossible le DIT ; passe 11 (jury 10, n° 13) : au-dessus des boutons, jamais coupé
                 if (!okE || !okC)
                 {
                     var pq = El(ac, "col", "ec-sk-pq");
@@ -151,10 +159,74 @@ namespace Kickdrive.Ecrans
                     if (!okC) L(pq, T("u.ec.sk.pq.cr", ("n", CrTxt(SKCR - Credits(sh)))), "t-legende", "ec-sk-pq-l");
                     if (!okE && !okC) L(pq, T("u.ec.sk.pq.d"), "t-legende", "mute", "ec-sk-pq-l");
                 }
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
+                    T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
+                EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
+                    T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
             }
             L(ap, T("u.shop.portee"), "t-legende", "mute", "ec-sk-portee");
             Regie.Cascade(racine);
             return racine;
+        }
+
+        /* ---------- rendu 3D des livrées (passe 11, jury 10 n° 10 et 11) ---------- */
+        static Kickdrive.Spectacle.Atelier atelier;
+        static bool atelierEssaye;
+        static readonly Dictionary<string, Texture2D> vignettes = new Dictionary<string, Texture2D>();
+        static string apercuDe; static bool apercuOk;
+        /// <summary>Taille des vignettes (rendues au double puis réduites) et du grand aperçu, en pixels.</summary>
+        const int VW = 384, VH = 180, AW = 704, AH = 380;
+
+        static Kickdrive.Spectacle.Atelier Atelier()
+        {
+            if (atelier == null && !atelierEssaye) { atelierEssaye = true; atelier = Kickdrive.Spectacle.Atelier.Ouvrir(); }
+            return atelier;
+        }
+
+        /// <summary>Modèle 3D d'une finition : le modèle du match de la carrosserie de la silhouette 2D (même voiture en 2D et en 3D).</summary>
+        static int Modele3D(Livree x) => Kickdrive.Spectacle.Stade3D.DE_CONCESSION[Voiture.CarrosserieDeFinition(x.Tier)];
+
+        /// <summary>Vignette 3D d'une livrée, rendue une fois puis gardée ; null si l'atelier n'est pas disponible ou si l'image sort noire.</summary>
+        static Texture2D Vignette(Livree x)
+        {
+            if (vignettes.TryGetValue(x.Id, out var t)) return t;
+            var a = Atelier(); if (a == null) return null;
+            t = a.Vignette(Modele3D(x), Dessin.Couleur(x.C0, Dessin.Club), Dessin.Couleur(x.C1, Dessin.Bleu), Finition(x.Tier), VW, VH);
+            vignettes[x.Id] = t; // null gardé aussi : pas de nouvel essai à chaque reconstruction
+            return t;
+        }
+
+        static bool Apercu(Livree k)
+        {
+            if (apercuDe == k.Id) return apercuOk;
+            var a = Atelier(); if (a == null) return false;
+            apercuDe = k.Id;
+            apercuOk = a.PreparerApercu(Modele3D(k), Dessin.Couleur(k.C0, Dessin.Club), Dessin.Couleur(k.C1, Dessin.Bleu), Finition(k.Tier), AW, AH);
+            return apercuOk;
+        }
+
+        /// <summary>Grand aperçu : la texture de l'atelier, plateau qui tourne lentement (9° par seconde ; fixe avec les animations réduites).</summary>
+        static void Tourne(VisualElement vit)
+        {
+            vit.AddToClassList("ec-sk-v3d");
+            vit.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(atelier.Apercu));
+            vit.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            if (FondArene.Reduit) return;
+            float t0 = Time.unscaledTime;
+            vit.schedule.Execute(() =>
+            {
+                if (atelier == null || atelier.Apercu == null || vit.panel == null) return;
+                atelier.Tourner(-(Time.unscaledTime - t0) * 9f);
+                vit.MarkDirtyRepaint();
+            }).Every(33);
+        }
+
+        /// <summary>Libère l'atelier, ses textures et les vignettes (en quittant la Boutique).</summary>
+        static void Liberer()
+        {
+            foreach (var t in vignettes.Values) if (t != null) UnityEngine.Object.Destroy(t);
+            vignettes.Clear();
+            atelier?.Liberer(); atelier = null; atelierEssaye = false; apercuDe = null; apercuOk = false;
         }
 
         static void Etat(VisualElement p, Livree x, List<string> own, string eq)
@@ -175,7 +247,7 @@ namespace Kickdrive.Ecrans
             j.Sauver(); j.Afficher(this, false); j.Toast(T("u.shop.ok", ("n", k.N)));
         }
 
-        static string CrTxt(double n) { var t = n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); return T("u.shop.credits", ("n", Langue.Code == "en" ? t : t.Replace(",", " "))); }
+        static string CrTxt(double n) { var t = n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture); return T("u.shop.credits", ("n", Langue.Code == "en" ? t : t.Replace(",", "\u00A0"))); }
 
         internal static void Kpi(VisualElement kp, string v, string n) { var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny"); }
     }

@@ -509,7 +509,8 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(ac, "ligne", "ec-hdm-act-l");
                 double tj = e.T; int sec = (int)Math.Max(0, Math.Round(tj > 300 ? tj - 300 : 300 - tj));
-                L(l, T("u.ec.hdm.act.m", ("n", m)) + " · " + (tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}", "t-legende", "t-num", "ec-hdm-act-q");
+                // passe 11 (jury 10, n° 35) : colonne heure de largeur fixe en chasse fixe, puis 12 px avant l'action (« 3:30Passe » collé)
+                L(l, T("u.ec.hdm.act.m", ("n", m)) + " · " + Composants.Tab((tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}"), "t-legende", "t-num", "ec-hdm-act-q");
                 L(l, T(but ? "u.ec.hdm.act.but" : "u.ec.hdm.act.passe"), "t-corps", "t-fort", "ec-hdm-act-k");
                 if (e.Sc != null && e.Sc.Length >= 2) L(l, $"{e.Sc[0]} – {e.Sc[1]}", "t-num", "ec-hdm-act-sc");
             }

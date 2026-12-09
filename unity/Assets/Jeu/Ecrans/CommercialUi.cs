@@ -57,9 +57,19 @@ namespace Kickdrive.Ecrans
             // passe 9 (jury 8, n° 45) : « Attrait 97 % » se lisait comme une note sur 100, invraisemblable pour un club de réputation
             // 20. C.Attrait() est un COEFFICIENT sur les offres des marques (0,7 à 1,4 ; 1 = un club de votre rang) : on affiche
             // l'écart signé (−3 %), sa couleur, et l'échelle en infobulle
-            var ka = Composants.Kpi(kp, AttraitTexte(C.Attrait()), T("u.com.k.attrait"),
-                serie: hf.Count >= 2 ? hf.Skip(Math.Max(0, hf.Count - 8)).ToList() : null, note: T("u.ec.com.attrait.n"));
+            var ka = Composants.Kpi(kp, AttraitTexte(C.Attrait()), T("u.com.k.attrait"), note: T("u.ec.com.attrait.n"));
             ka.tooltip = T("u.ec.com.attrait.d");
+            // passe 11 (jury 10, n° 42) : la tendance des fans (ce qui fait bouger l'attrait) en courbe lisible de 64 × 20 avec sa valeur
+            // (« +1,2 % de fans en 8 semaines »), au lieu d'une ligne presque plate de 40 × 8 sans repère
+            if (hf.Count >= 2 && ka.Q(className: "ds-kpi-ctx") is VisualElement ctxa)
+            {
+                var sr = hf.Skip(Math.Max(0, hf.Count - 8)).ToList();
+                double v0 = Math.Max(1, sr[0]), pc = (sr[sr.Count - 1] - v0) / v0 * 100;
+                var tl = El("ligne", "ec-com-tend");
+                var sp = new Sparkline(sr, 64, 20, true); tl.Add(sp);
+                L(tl, T("u.ec.com.tend", ("v", (pc >= 0 ? "+" : "−") + Math.Abs(pc).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")) + " %"), ("n", sr.Count)), "t-legende", "ec-com-tend-t");
+                ctxa.Insert(0, tl);
+            }
             double hu = C.HumeurFans();
             // passe 8 (jury 7, n° 55) : l'humeur en badge (Enthousiastes / Partagés / Mécontents) puis sa conséquence, sans « = » en tête
             var kh = Composants.Kpi(kp, Math.Round(hu).ToString(), T("u.com.k.humeur"), unite: "/ 100",
@@ -113,7 +123,18 @@ namespace Kickdrive.Ecrans
             var cm = Case(g, C, maillot, T("p20.place.maillot"), offres, false);
             if (maillot == null && ligue != null) L(cm, T("u.ec.com.ligue.attente", ("c", Carriere.Keur(C.FixeDe(ligue)))), "tiny", "lc-wrap", "ec-com-ligue");
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
-            for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
+            foreach (var pt in parts.Take(Carriere.PARTENAIRES_MAX)) Case(g, C, pt, T("p20.place.partenaire"), offres, false);
+            // passe 11 (jury 10, n° 40) : plus trois cases « Partenaire · Libre » identiques de 160 px : les places de partenaire
+            // libres tiennent dans UNE case compacte qui les compte (pastilles), à côté de la case détaillée du maillot
+            int libres = Carriere.PARTENAIRES_MAX - Math.Min(parts.Count, Carriere.PARTENAIRES_MAX);
+            if (libres > 0)
+            {
+                var cl = El(g, "col", "com-case", "libre", "ec-com-libres-c");
+                L(cl, T("p20.place.partenaire").ToUpperInvariant(), "tiny", "com-case-p");
+                var pl = El(cl, "ligne", "ec-com-slots");
+                for (int i = 0; i < libres; i++) El(pl, "ec-com-slot");
+                L(cl, T("u.ec.com.plibres", ("n", libres)), "gras", "com-case-n");
+            }
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
             if (g.Query(className: "libre").ToList().Count > 0)
                 L(c, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "t-legende", "ec-com-aide");
@@ -209,8 +230,10 @@ namespace Kickdrive.Ecrans
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
             // passe 10 (jury 9, n° 44) : « Sponsor maillot… », « Partenaire · op… » : l'emplacement et le secteur sur leur propre
             // ligne, pleine largeur de la carte, en entier (retour à la ligne permis)
+            // passe 11 (jury 10, n° 43) : carte plus compacte (la deuxième proposition n'est plus coupée sous le pli) : emplacement et
+            // secteur sous le nom (une ligne de moins)
             var cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
-            L(l, cat, "tiny", "ec-com-cat");
+            L(tx, cat, "tiny", "ec-com-cat");
             var k = El(l, "ligne", "lc-sp-l");
             L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;
             if (o.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(o.Top4))), "petit").style.marginRight = 12;
@@ -225,6 +248,7 @@ namespace Kickdrive.Ecrans
             B(act, T("u.com.signer"), () => { var r = C.SignerSponsor(id); LotC.Res(r.Ok, r.Cle, r.Vals, apres); }, "go", "s").style.marginRight = 8;
             B(act, T("u.com.negocier"), () => CommercialUi.Negocier(id, apres), "btn", "s").style.marginRight = 8;
             B(act, T("u.com.refuser"), () => { C.RefuserSponsor(id); Jeu.I.Sauver(); apres?.Invoke(); }, "btn", "g", "s", "rouge");
+
         }
 
         /* ---------- contenu ---------- */

@@ -69,6 +69,10 @@ namespace Kickdrive.Spectacle
         public event Action Volet;
         /// <summary>Index de la voiture qui a marqué le dernier but (−1 inconnue), pour la caméra derrière le buteur.</summary>
         public int Buteur = -1;
+        /// <summary>Passe 11 (jury 10, n° 48) : position du ballon au moment du tir du dernier but (repère du terrain) ; la caméra
+        /// « derrière le buteur » se pose sur l'axe tir → but. <see cref="TirConnu"/> faux sans but (captures -ralenti).</summary>
+        public Vector2 TirBalle;
+        public bool TirConnu;
         /// <summary>Premier angle du ralenti d'un but (0 d'habitude ; les captures -angle n commencent à l'angle n).</summary>
         public int PremierAngle;
         /// <summary>Le ralenti suit les buts (coupé à la vitesse ×4, comme dans le navigateur).</summary>
@@ -109,7 +113,7 @@ namespace Kickdrive.Spectacle
                 c.a = Mathf.Atan2(-c.y, -c.x);
             }
             Balle = b0 = b1 = Vector2.zero; Z = 0; bh = 0; ButA = -1; CacheBalle = false; reset = false; premier = true; Kind = "";
-            recN = 0; rpA = -1; Buteur = -1; if (Ralenti) { Ralenti = false; RalentiAngle = -1; RalentiChange?.Invoke(false); AngleChange?.Invoke(-1); }
+            recN = 0; rpA = -1; Buteur = -1; TirConnu = false; if (Ralenti) { Ralenti = false; RalentiAngle = -1; RalentiChange?.Invoke(false); AngleChange?.Invoke(-1); }
         }
 
         /// <summary>rdEvent : nouvelles cibles des voitures et nouveau trajet du ballon, pour un pas qui dure ms millisecondes.</summary>
@@ -137,6 +141,7 @@ namespace Kickdrive.Spectacle
             if (ev.Kind == "goal")
             {
                 ButA = now + bdur; ButCote = ev.Goal; reset = true; Buteur = -1;
+                TirBalle = b0; TirConnu = true;
                 string bn = ev.Act?.P?.Nom;
                 if (ev.Pos != null && bn != null) for (int i = 0; i < 6; i++) if (ev.Pos[i] != null && ev.Pos[i].Name == bn) Buteur = i;
             }

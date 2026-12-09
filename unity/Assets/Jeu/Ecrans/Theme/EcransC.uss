@@ -507,3 +507,68 @@
 .ec-but-txt { padding: 10px 24px 12px 16px; }
 .ec-but-det { white-space: nowrap; }
 .ec-but.petit .ec-but-det { white-space: normal; }
+
+/* ---------- passe 11 (jury 10, n° 10-13) : Boutique, livrées rendues en 3D (Spectacle.Atelier) ---------- */
+.ec-sk-vi.ec-sk-vi-3d { background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.sk-ap .sk-v.ec-sk-v3d { height: 190px; padding: 0; margin: 4px 0 8px 0; background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.ec-sk-ac > .ec-sk-pq { margin: 0 0 10px 0; }
+
+/* ---------- passe 11 (jury 10, n° 5 et 20) : « Pas encore observé par vos recruteurs » passe à la ligne au lieu de déborder ---------- */
+.cx-riv .ec-est { flex-shrink: 1; }
+.cx-riv .ec-est-t { white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 35) : actions décisives, colonne heure fixe et 12 px avant l'action ---------- */
+.ec-hdm-act { width: 310px; }
+.ec-hdm-act-q { width: 104px; margin: 0 12px 0 0; white-space: nowrap; -unity-text-align: middle-left; }
+
+/* ---------- passe 11 (jury 10, n° 37-39) : fin de manche, marges de 40 px, carte HDM calée sur le cadre, cause en tête ---------- */
+.md.md-post { padding-left: 48px; padding-right: 48px; }
+.md-post .tv-hdm.ec-hdm { left: 0; bottom: 0; border-radius: 0 12px 0 8px; }
+.md-pq.ec-pq-haut { margin: 8px 0 8px 0; }
+
+/* ---------- passe 11 (jury 10, n° 21-22) : Compétition, trois pastilles d'enjeu de même largeur sur une ligne, forme à venir pleine ---------- */
+.ec-cx-enjeux { left: 33%; }
+.ec-cx-enjeu { width: 206px; min-width: 0; flex-shrink: 0; margin-right: 14px; }
+.ec-cx-fav-l { align-items: center; height: 31px; }
+.ec-cx-fav-l > .ec-cx-fav-n { margin: 0 8px 0 8px; flex-shrink: 1; min-width: 0; }
+.cx-next > .b-geant { max-width: 32%; white-space: normal; }
+.panneau-etroit .ec-cx-enjeux { left: 31%; }
+.panneau-etroit .ec-cx-enjeu { width: 172px; margin-right: 10px; }
+.fm.ec-fm-vide { background-color: var(--s3); border-width: 0; color: var(--mute); -unity-text-align: middle-center; }
+
+/* ---------- passe 11 (jury 10, n° 40-43) : Commercial, emplacements compacts, tendance des fans lisible, propositions compactes ---------- */
+.com-empl > .com-case { min-height: 0; }
+.com-empl > .com-case.ec-com-libres-c { flex-grow: 1; }
+.ec-com-tend { align-items: center; margin: 0 0 4px 0; }
+.ec-com-tend-t { margin: 0 0 0 8px; color: var(--mute); }
+.lc-offre-sp .ec-com-cat { margin: 2px 0 0 0; }
+
+/* ---------- passe 11 (jury 10, n° 72 et transversal 1) : Finances, opérations à côté de la courbe, bilan de saison dessous ---------- */
+.ec-fin-ops > .tr-ligne > .t-num { min-width: 96px; -unity-text-align: middle-right; }
+.ec-fin-ops-n { margin: 6px 0 0 0; }
+.ec-fin-sai { flex-grow: 1; min-width: 0; }
+
+/* ---------- passe 11 (jury 10, transversal 1) : Installations, cartes basses (les quatre bâtiments au-dessus du pli) ---------- */
+.ec-in-kpis { margin: 0 0 12px 0; }
+.in-grille > .in-c { padding-top: 14px; padding-bottom: 14px; margin-bottom: 12px; }
+.ec-in-tete { margin-bottom: 6px; }
+.ec-in-d { margin: 0 0 8px 0; white-space: normal; }
+.ec-in-eff { align-items: center; }
+.ec-in-eff > .in-e { min-width: 0; padding: 8px 10px; }
+.ec-in-act { flex-shrink: 0; width: 38%; margin-left: 10px; align-items: stretch; }
+.ec-in-act > .ec-in-bt { margin: 0; }
+.ec-in-act > .ec-in-ent { margin: 4px 0 0 0; -unity-text-align: upper-center; }
+
+/* ---------- passe 11 (jury 10, n° 53) : bilan, rappel chiffré de la cause n° 1 dans chaque manche ---------- */
+.ec-pq-rappel { align-items: center; margin: 10px 0 2px 0; padding: 6px 10px; border-radius: 4px; background-color: var(--s1); }
+.ec-pq-rappel-i { width: 24px; height: 24px; flex-shrink: 0; }
+.ec-pq-rappel-t { margin: 0 0 0 10px; white-space: normal; flex-shrink: 1; }
+
+/* ---------- passe 11 (jury 10, n° 67) : entrée des équipes, face-à-face à 40 px du bas, coins bas arrondis ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 48px; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding-bottom: 20px; }
+
+/* ---------- passe 11 (jury 10, n° 66) : ombre portée du tiroir des consignes ---------- */
+.md-tiroir > .ec-tir-ombre { position: absolute; left: -24px; top: 0; bottom: 0; width: 24px; }
+.md-ral-on .ec-tir-ombre { display: none; }
