@@ -4243,5 +4243,8 @@
   "u.eb.stf.rangmarche": "{r} on the market as {p}",
   "u.eb.stf.renvoi.now": "{j} goes back to the market, at no cost ({c}/month saved).",
   "u.eb.stf.note": "Role rating",
-  "u.eb.stf.note.d": "Skill; for a scout, his judgement (what matters in that role)"
+  "u.eb.stf.note.d": "Skill; for a scout, his judgement (what matters in that role)",
+  "u.eb.trn.parjour": "Fatigue day by day",
+  "u.eb.trn.vacant": "vacant",
+  "u.eb.trn.vacant.d": "Vacant role: nobody gives the team this bonus."
 }

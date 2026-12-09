@@ -4243,5 +4243,8 @@
   "u.eb.stf.rangmarche": "{r} sur le marché au poste {p}",
   "u.eb.stf.renvoi.now": "{j} repartira sur le marché, sans indemnité ({c}/mois économisés).",
   "u.eb.stf.note": "Note du poste",
-  "u.eb.stf.note.d": "Compétence ; pour un recruteur, son jugement (ce qui compte à son poste)"
+  "u.eb.stf.note.d": "Compétence ; pour un recruteur, son jugement (ce qui compte à son poste)",
+  "u.eb.trn.parjour": "Fatigue jour par jour",
+  "u.eb.trn.vacant": "vacant",
+  "u.eb.trn.vacant.d": "Poste vacant : personne n’apporte ce bonus à l’équipe."
 }

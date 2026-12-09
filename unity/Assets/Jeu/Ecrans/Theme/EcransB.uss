@@ -337,3 +337,16 @@
 .eb-sx-profil > .ds-cmp { margin-bottom: 6px; }
 .eb-sx-rang-l { margin-top: 8px; }
 .eb-sx-rang-l > Label { color: var(--mute); }
+
+/* Entraînement : poste vacant en gris (plus de « 4/20 »), fatigue prévue lisible, fatigue jour par jour dans la carte Charge */
+.eb-trn-st-vac { color: var(--mute); margin-left: 8px; white-space: nowrap; -unity-font-style: italic; }
+.lien.eb-trn-st-emb { align-self: flex-start; margin: 2px 0 0 0; padding: 0; min-height: 0; font-size: var(--t-legende); }
+.eb-trn-fp { font-size: var(--t-corps); }
+.eb-trn-gj { align-items: stretch; margin-top: 6px; }
+.eb-trn-gj-c { flex-grow: 1; flex-basis: 0; min-width: 0; align-items: center; }
+.eb-trn-gj-v { white-space: nowrap; margin-bottom: 2px; }
+.eb-trn-gj-h, .eb-trn-gj-b { width: 14px; height: 44px; }
+.eb-trn-gj-h { justify-content: flex-end; border-bottom-width: 1px; border-color: var(--line); }
+.eb-trn-gj-b { justify-content: flex-start; }
+.eb-trn-gj-i { width: 100%; border-radius: 2px; }
+.eb-trn-gj-j { color: var(--mute); margin-top: 4px; white-space: nowrap; }

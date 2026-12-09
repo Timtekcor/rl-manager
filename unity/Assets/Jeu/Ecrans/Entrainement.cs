@@ -277,7 +277,23 @@ namespace Kickdrive.Ecrans
             var gr = El(c, "ligne", "eb-jauge-g"); L(gr, T("trn.ch.legere"), "t-legende"); Sp(gr); L(gr, T("trn.ch.haute"), "t-legende");
             var al = u.Roster.Select(C.Pl).Where(p => FatPrevue(C, p) >= 88).ToList();
             if (al.Count > 0) { var a = L(c, "! " + T(al.Count > 1 ? "trn.burnout.n" : "trn.burnout.1", ("j", string.Join(", ", al.Select(p => p.Nom)))), "t-legende", "bad"); a.style.marginTop = 8; a.style.whiteSpace = WhiteSpace.Normal; }
-            var lg = L(c, T("trn.legende"), "t-legende"); lg.style.marginTop = 8; lg.style.whiteSpace = WhiteSpace.Normal;
+            // jury 8 : 200 px de vide sous le texte : la fatigue ajoutée (▲) ou reprise (▼) jour par jour, autour d'un axe zéro
+            Composants.Section(c, T("u.eb.trn.parjour")).style.marginTop = 16;
+            double fmax = Math.Max(1, S.Plan.Max(a => Math.Abs(Carriere.ACT[a].F)));
+            var gj = El(c, "ligne", "eb-trn-gj");
+            for (int i = 0; i < S.Plan.Count; i++)
+            {
+                double f = Carriere.ACT[S.Plan[i]].F;
+                var k = El(gj, "col", "eb-trn-gj-c");
+                L(k, f == 0 ? "=" : (f > 0 ? "+" : "−") + Math.Abs(f), "t-legende", "t-num", "eb-trn-gj-v").style.color = f > 0 ? Regie.Moyen : f < 0 ? Regie.Bon : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
+                var haut = El(k, "eb-trn-gj-h"); var bas = El(k, "eb-trn-gj-b");
+                var barre = El(f >= 0 ? haut : bas, "eb-trn-gj-i");
+                barre.style.height = Length.Percent((float)(Math.Abs(f) / fmax * 100)); barre.style.backgroundColor = f > 0 ? Regie.Moyen : Regie.Bon;
+                var jn = T("u.jour." + i);
+                L(k, jn.Length > 3 ? jn.Substring(0, 3).ToUpperInvariant() : jn.ToUpperInvariant(), "t-legende", "eb-trn-gj-j");
+                k.tooltip = T("u.act." + S.Plan[i]) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();
+            }
+            var lg = L(c, T("trn.legende"), "t-legende"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
 
         }
 
@@ -294,6 +310,17 @@ namespace Kickdrive.Ecrans
                 var h = El(e, "ligne"); h.style.alignItems = Align.Center;
                 Composants.Ellipse(L(h, Regie.Staff(r), "t-legende", "t-fort")).style.flexShrink = 1;
                 Sp(h);
+                // jury 8 : un poste vacant n'est plus noté « 4/20 » (valeur par défaut des calculs) : « vacant » en gris, barre vide,
+                // et un lien Embaucher qui ouvre le marché du staff sur ce poste
+                if (C.StaffOf(r) == null)
+                {
+                    var vl = L(h, T("u.eb.trn.vacant"), "t-legende", "eb-trn-st-vac"); vl.tooltip = T("u.eb.trn.vacant.d");
+                    e.Add(new Barre(0, Dessin.Bleu));
+                    var rr = r;
+                    var lb = B(e, T("stf.embaucher") + " →", () => { Encadrement.Vue = "marche"; Encadrement.Filtre = rr; Encadrement.Sel = null; Regie.Ouvrir("staff"); }, "lien", "eb-trn-st-emb");
+                    lb.tooltip = T("stf.imp." + r);
+                    continue;
+                }
                 L(h, Composants.Tab(C.SkillOf(r) + "/20"), "t-num", "eb-trn-st-v");
                 e.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
                 Composants.Ellipse(L(e, T("stf.imp." + r), "t-legende"));
