@@ -298,7 +298,7 @@
 .ea-mg-courbe { margin-top: 4px; }
 .ea-mg-c-grad { color: var(--mute); padding: 0; }
 .ea-mg-c-pal { color: rgba(142, 155, 177, 0.70); padding: 0; letter-spacing: 1px; }
-.ea-mg-c-pal.on { color: var(--club); }
+.ea-mg-c-pal.on { color: var(--ink); } /* jury 10 (n° 9) : plus d’orange, confondu avec la courbe */
 .ea-mg-c-val { color: var(--ink); padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ea-mg-c-val.on { color: var(--club); }
 .ea-mg-c-axe { color: var(--mute); padding: 0; }
@@ -371,3 +371,4 @@
 .compact .bureau .ea-saut { margin: 2px 0; }
 .compact .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
 .compact .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
+.ea-mg-tacite { margin: 4px 0 8px 0; color: var(--mute); }

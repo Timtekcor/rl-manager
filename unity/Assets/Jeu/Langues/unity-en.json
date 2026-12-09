@@ -4368,5 +4368,11 @@
   "u.ea.bur.aller.ctr": "Open contracts",
   "u.ea.bur.aller.tac": "Open tactics",
   "u.ea.bur.aller.train": "Open training",
-  "u.ea.bur.aller.msg": "Open the message"
+  "u.ea.bur.aller.msg": "Open the message",
+  "u.ea.mg.offre": "Offered length",
+  "u.ea.mg.offre.v": "{n} {n|season|seasons} (end of season {s})",
+  "u.ea.mg.offre.sal": "Offered salary",
+  "u.ea.mg.tacite": "Without a reply from you, the extension is signed automatically in week {w}. Your current contract runs until then.",
+  "u.ea.mg.tacite.1": "Without a reply from you, the extension is signed automatically next week. Your current contract runs until then.",
+  "u.ea.mg.sal.actuel": "Current salary"
 }

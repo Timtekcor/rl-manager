@@ -71,7 +71,10 @@ namespace Kickdrive.Ecrans
             Chiffre(kp, pm.Records.SeriesJouees > 0 ? LotC.Dec(pm.Records.PctVictoires) + " %" : "—", T("u.mg.k.victoires"));
             // jury 6 : une seule réputation à l'écran, celle du manager (0 à 100, l'anneau). Le 4e chiffre dit d'où elle vient
             // (écart depuis la prise de fonctions), plus un « max. » plus grand que l'anneau qui semblait le contredire.
-            double ecart = e != null ? Math.Round(rep - e.Rep0, 1) : 0;
+            // jury 10 (n° 6) : « ±0 » sous une courbe qui va de 10 à 9 : Rep0 est remis à zéro à chaque fin de saison (Coeur). Une
+            // seule source : le premier point de la courbe (l'arrivée) et l'anneau, arrondis comme les étiquettes de la courbe.
+            double depart = e != null && e.Courbe.Count > 0 ? e.Courbe[0].Rep : e?.Rep0 ?? rep;
+            double ecart = e != null ? Math.Round(rep) - Math.Round(depart) : 0;
             // jury 7 (n° 14) : plus de « = » seul en guise de valeur : « ±0 » (stable) en gris
             Chiffre(kp, ecart == 0 ? "±0" : LotC.Signe(ecart), T("u.ea.mg.depuis"), ecart > 0 ? "good" : ecart < 0 ? "bad" : "mute");
             an.tooltip = T("u.ea.mg.rep.bulle", ("n", Math.Round(rep)), ("m", Math.Round(e?.RepMax ?? rep)));
@@ -119,20 +122,29 @@ namespace Kickdrive.Ecrans
             var ct = LotC.Carte(d, T("u.mg.contrat"));
             if (S.Contrat != null)
             {
-                // fin de contrat : pendant la prolongation proposée (début de saison), l'ancien contrat est fini, pas « saison 1 » en saison 2
-                if (S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season)
+                // jury 10 (n° 7) : « échu (fin de saison 1) » en saison 2 avec un salaire et un objectif actifs. État réel (Coeur,
+                // Club.ContratFinSaison / ContratAuto) : à la fin du contrat le propriétaire propose une prolongation ; l'ancien contrat
+                // court tant qu'elle attend, et sans réponse elle est signée d'office au passage en semaine 4 (S.Week ≥ 3).
+                var offre = S.Inbox.FirstOrDefault(x => x.Act != null && x.Act.Type == "mgrCtr" && x.Act.Done != true);
+                if (S.Contrat.Attente == true || offre != null)
                 {
-                    // jury 6 : « prolongation proposée (voir Message » sortait de la carte ; valeur courte, et un vrai lien vers le message
-                    // jury 8 (n° 15) : une date, puis l'état en pastille et le lien vers le message
-                    // jury 9 (n° 12) : « saison 1 » en saison 2 se lisait comme une erreur : l'ancien contrat est dit échu, avec sa saison
-                    var fin = Kv(ct, T("u.mg.contrat.fin"), T("u.ea.mg.echu", ("s", Math.Min(S.Season, C.ContratFin() ?? S.Season))));
                     var pl = El(ct, "ligne", "ea-mg-prolong");
                     L(pl, T("u.ea.mg.prolong"), "tag", "ea-tag-warn");
                     Sp(pl);
-                    B(pl, T("u.ea.mg.voirmsg") + " →", () => Jeu.I.Afficher(new Messages()), "lien", "ea-mg-lien");
+                    B(pl, T("u.ea.mg.voirmsg") + " →", () => { if (offre != null) Messages.Sel = offre.Id; Jeu.I.Afficher(new Messages()); }, "lien", "ea-mg-lien");
+                    if (offre != null)
+                    {
+                        Kv(ct, T("u.ea.mg.offre"), T("u.ea.mg.offre.v", ("n", offre.Act.Dur), ("s", S.Season + offre.Act.Dur - 1)));
+                        Kv(ct, T("u.ea.mg.offre.sal"), Carriere.Keur(offre.Act.Sal * 1000) + " " + T("u.mg.parmois"));
+                        L(ct, S.Week >= 2 ? T("u.ea.mg.tacite.1") : T("u.ea.mg.tacite", ("w", 4)), "t-legende", "t-retour", "ea-mg-tacite");
+                    }
+                    Kv(ct, T("u.ea.mg.sal.actuel"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
                 }
-                else Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
-                Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                else
+                {
+                    Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
+                    Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
+                }
             }
             if (S.Board != null)
             {
@@ -153,7 +165,7 @@ namespace Kickdrive.Ecrans
                 if (LotC.Res(r)) { Jeu.I.Toast(T("u.mg.demission.ok", ("r", LotC.Signe(r.DRep)))); Jeu.I.Afficher(new Bureau()); }
             }, "btn", "g", "s", "ea-contour-rouge"); // jury 7 (n° 15) : contour rouge, le second appui confirme
             if (bl != null) { if (dem is Button db) Composants.Desactiver(db, T(bl)); else dem.SetEnabled(false); L(ct, T(bl), "t-legende", "t-retour"); }
-            else L(ct, T("u.mg.demission.d"), "tiny", "mute").style.marginTop = 6;
+            else dem.tooltip = T("u.mg.demission.d"); // passe 11 : la mise en garde passe en infobulle, la carte tient au-dessus du pli
 
             ct.AddToClassList("ea-etire");
             var jr = LotC.Carte(gc, T("u.mg.journal")); jr.AddToClassList("ea-etire");
@@ -472,7 +484,7 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed class CourbeReputation : VisualElement
     {
-        const float G = 44, H = 220, BAS = 26, HAUT = 22; // marge gauche (graduations), hauteur, place des étiquettes en bas et en haut
+        const float G = 44, H = 184, BAS = 26, HAUT = 22; // passe 11 : 184 (journal au-dessus du pli à 1600×900) // marge gauche (graduations), hauteur, place des étiquettes en bas et en haut
         readonly IList<double> v; readonly IList<string> etq; readonly double yb, yh; readonly string palier;
         readonly List<(Label l, int i)> valeurs = new List<(Label, int)>();
         readonly List<(Label l, int i)> axes = new List<(Label, int)>();
@@ -496,7 +508,7 @@ namespace Kickdrive.Ecrans
                 if (z - a < (yh - yb) * .12) continue;
                 var l = Lab(T("mgr.rep." + (i + 1)), "ea-mg-c-pal");
                 if ("mgr.rep." + (i + 1) == palier) l.AddToClassList("on");
-                paliers.Add((l, (a + z) / 2));
+                paliers.Add((l, a)); // jury 10 (n° 9) : nom posé à gauche, au pied de sa bande
             }
             for (int i = 0; i < v.Count; i++)
             {
@@ -524,11 +536,12 @@ namespace Kickdrive.Ecrans
         {
             if (float.IsNaN(layout.width) || layout.width < G + 40) return;
             foreach (var (l, y) in graduations) { l.style.left = 0; l.style.width = G - 10; l.style.top = Y(y) - 10; l.style.unityTextAlign = TextAnchor.MiddleRight; }
-            foreach (var (l, y) in paliers) { l.style.right = 20; l.style.top = Y(y) - 10; }
-            foreach (var (l, i) in valeurs) { l.style.left = X(i) - 30; l.style.width = 60; l.style.top = Y(v[i]) - 30; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
-            // jury 9 (n° 13 et 14) : « 0 » collé à « Arrivée · S1 » et « Aujourd'hui » rogné au bord droit : la graduation du pied n'a
-            // pas d'étiquette (son filet reste), la 1re étiquette d'axe part du point vers la droite, la dernière finit sur son point
-            foreach (var (l, y) in graduations) l.style.display = y <= yb + 1e-6 ? DisplayStyle.None : DisplayStyle.Flex;
+            // jury 10 (n° 9) : le nom du palier était loin de sa bande, à droite : à gauche, juste au-dessus du bas de sa bande
+            foreach (var (l, y) in paliers) { l.style.left = G + 8; l.style.top = Y(y) - 24; }
+            // jury 10 (n° 8) : la valeur touchait son point et la ligne : 8 px d'air au-dessus du point
+            foreach (var (l, i) in valeurs) { l.style.left = X(i) - 30; l.style.width = 60; l.style.top = Y(v[i]) - 36; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
+            // jury 10 (n° 8) : l'axe va de son pied (0) à son sommet, toutes graduations écrites ; la 1re étiquette d'axe part du point
+            // vers la droite (jury 9, n° 13 : plus de « 0 » collé à « Arrivée · S1 »), la dernière finit sur son point
             foreach (var (l, i) in axes)
             {
                 bool prem = i == 0 && v.Count > 1, der = i == v.Count - 1 && v.Count > 1;
@@ -550,7 +563,7 @@ namespace Kickdrive.Ecrans
                 double a = Math.Max(b0, yb), z = Math.Min(b1, yh); if (z <= a) continue;
                 float ya = Y(a), yz = Y(z);
                 bool on = "mgr.rep." + (i + 1) == palier;
-                p.fillColor = on ? Dessin.A(Dessin.Club, .07f) : new Color(1, 1, 1, i % 2 == 0 ? .015f : .035f);
+                p.fillColor = on ? new Color(1, 1, 1, .06f) : new Color(1, 1, 1, i % 2 == 0 ? .015f : .035f);
                 p.BeginPath(); p.MoveTo(new Vector2(r.x, yz)); p.LineTo(new Vector2(r.xMax, yz)); p.LineTo(new Vector2(r.xMax, ya)); p.LineTo(new Vector2(r.x, ya)); p.ClosePath(); p.Fill();
                 if (b0 > yb && b0 < yh) { p.strokeColor = new Color(1, 1, 1, .14f); p.lineWidth = 1; p.BeginPath(); p.MoveTo(new Vector2(r.x, ya)); p.LineTo(new Vector2(r.xMax, ya)); p.Stroke(); }
             }
