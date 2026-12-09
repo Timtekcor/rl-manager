@@ -1,0 +1,816 @@
+"""Kickdrive Manager · les 6 voitures du match (P25, #431), modélisées par script (Blender 4.0 et plus, sans interface).
+
+Six silhouettes inventées (aucune voiture réelle ni d'un autre jeu) :
+  lame     coupé bas en coin, capot très long            (voiture « Dart » de la Concession)
+  comete   fastback, toit fuyant jusqu'à la queue        (« Aster »)
+  grillon  buggy, roues avant à nu, arceau, gros aileron (« Spectre »)
+  bison    pick-up court, haut et carré, benne, arceau   (« Bastion »)
+  vortex   hypercar, bulle avancée, aileron de requin
+  puce     compacte, toit haut, hayon presque droit
+
+Lancer (un FBX par voiture dans le dossier de sortie ; rendus de contrôle facultatifs, en Cycles) :
+  blender -b --factory-startup -P outils/blender/voitures.py -- unity/Assets/Jeu/Spectacle/Modeles [dossier_rendus|-] [nom... | alignement]
+(le rendu Cycles sur processeur prend 1 à 2 minutes par voiture ; « - » = sans rendu)
+
+Repère Blender : avant vers +Y, haut +Z, roues sur l'axe X, sol à z = 0, origine au centre de la voiture au sol ; mètres.
+Gabarit commun (comme Voiture.fbx) : 2,1 à 2,4 m de large, 3,9 à 4,7 m de long. Export comme voiture.py : dans Unity l'avant est
+vers -Z, le stade fait le demi-tour.
+
+Chaque FBX contient deux niveaux de détail, nommés pour le LODGroup d'Unity : Carrosserie_LOD0/_LOD1 et Roue_XX_LOD0/_LOD1
+(XX = AG, AD, RG, RD ; origine au moyeu, pour tourner), et des points vides Echappement_N (sortie du boost, flamme vers -Y).
+Masques de livrée = noms des matériaux, remplacés par le stade au lancement :
+  Carrosserie (couleur principale, celle du côté), Club (secondaire, livrée du club), Accent (troisième couleur),
+  Lueur (filets lumineux à la couleur du club), Neon (néons de bas de caisse, couleur du côté),
+  Vitre, Noir, Carbone, Phares, Feux, Pneu, Jante, Echappement (intérieur des sorties, lumineux).
+"""
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+SORTIE = argv[0] if argv else "."
+RENDUS = argv[1] if len(argv) > 1 and argv[1] != "-" else None
+CHOIX = argv[2:]
+
+MATS = ["Carrosserie", "Club", "Accent", "Lueur", "Neon", "Vitre", "Noir", "Carbone", "Phares", "Feux", "Pneu", "Jante", "Echappement"]
+MI = {n: i for i, n in enumerate(MATS)}
+# couleurs des rendus de contrôle seulement (le jeu remplace tous ces matériaux)
+APERCU = {
+    "Carrosserie": ((.06, .25, .85), .25, .4, None), "Club": ((.95, .72, .08), .3, .5, None), "Accent": ((.92, .93, .96), .3, .2, None),
+    "Lueur": ((1, .75, .1), .4, 0, (1, .75, .1)), "Neon": ((.2, .5, 1), .5, 0, (.2, .5, 1)), "Vitre": ((.01, .015, .03), .05, .2, None),
+    "Noir": ((.018, .019, .022), .55, .1, None), "Carbone": ((.035, .037, .042), .3, .3, None), "Phares": ((1, 1, .95), .3, 0, (1, 1, .9)),
+    "Feux": ((1, .05, .05), .3, 0, (1, .05, .05)), "Pneu": ((.02, .02, .022), .85, 0, None), "Jante": ((.6, .62, .66), .22, .95, None),
+    "Echappement": ((1, .45, .1), .4, 0, (1, .45, .1)),
+}
+
+
+def materiaux():
+    for n in MATS:
+        c, rug, met, em = APERCU[n]
+        m = bpy.data.materials.new(n)
+        m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*c, 1)
+        b.inputs["Roughness"].default_value = rug
+        b.inputs["Metallic"].default_value = met
+        if em:
+            b.inputs["Emission Color"].default_value = (*em, 1)
+            b.inputs["Emission Strength"].default_value = 5
+
+
+def scene():
+    return bpy.context.scene
+
+
+def piece(nom, bm, mat=None, angle=35):
+    """Objet à partir d'un bmesh ; tous les matériaux dans le même ordre (indices globaux) ; mat=None garde les indices du bmesh."""
+    if mat is not None:
+        for f in bm.faces:
+            f.material_index = MI[mat]
+    me = bpy.data.meshes.new(nom)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(nom, me)
+    scene().collection.objects.link(o)
+    for n in MATS:
+        me.materials.append(bpy.data.materials[n])
+    for p in me.polygons:
+        p.use_smooth = True
+    me.use_auto_smooth = True
+    me.auto_smooth_angle = math.radians(angle)
+    return o
+
+
+def appliquer(o):
+    with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]):
+        for m in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+
+
+def courbe(t, pts):
+    """Interpolation douce (smoothstep) entre des clés (t, valeur) ; une valeur seule = constante."""
+    if not isinstance(pts, (list, tuple)):
+        return pts
+    if t <= pts[0][0]:
+        return pts[0][1]
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t <= t1:
+            u = (t - t0) / max(1e-6, t1 - t0)
+            u = u * u * (3 - 2 * u)
+            return v0 + (v1 - v0) * u
+    return pts[-1][1]
+
+
+# ---------------------------------------------------------------- coques par sections
+
+def section(hl, z0, z1, rb, rt, ks, d):
+    """Section (x, z) d'une coque, du bas au centre, côté droit puis côté gauche ; chaque segment a une étiquette
+    (bas, coinb, flanc, coinh, dessus) et sa place dans l'étiquette, pour peindre la livrée par bandes."""
+    nb, ns, nt, top = (3, 3, 4, (.64, .3)) if d == 0 else (1, 1, 2, (.4,))
+    h = z1 - z0
+    rb = min(rb, hl * .9, h * .45)
+    xs = hl * ks
+    rt = min(rt, xs * .9, h * .45)
+    pts, lab = [(0, z0)], []
+
+    def aj(p, l):
+        pts.append(p)
+        lab.append(l)
+
+    aj((.5 * (hl - rb), z0), "bas")
+    aj((hl - rb, z0), "bas")
+    for k in range(1, nb + 1):
+        a = math.radians(-90 + 90 * k / nb)
+        aj((hl - rb + rb * math.cos(a), z0 + rb + rb * math.sin(a)), "coinb")
+    p0, p1 = (hl, z0 + rb), (xs, z1 - rt)
+    for k in range(1, ns + 2):
+        u = k / (ns + 1)
+        bombe = math.sin(u * math.pi) * .025 * hl  # flanc légèrement galbé
+        aj((p0[0] + (p1[0] - p0[0]) * u + bombe, p0[1] + (p1[1] - p0[1]) * u), "flanc")
+    for k in range(1, nt + 1):
+        a = math.radians(90 * k / nt)
+        aj((xs - rt + rt * math.cos(a), z1 - rt + rt * math.sin(a)), "coinh")
+    for f in top:
+        aj((f * (xs - rt), z1), "dessus")
+    aj((0, z1), "dessus")
+    # place de chaque segment dans son étiquette (0 en bas / à l'extérieur, 1 en haut / au centre)
+    place = []
+    for i, l in enumerate(lab):
+        idx = [j for j, m in enumerate(lab) if m == l]
+        place.append((idx.index(i) + .5) / len(idx))
+    anneau = pts + [(-x, z) for (x, z) in reversed(pts[1:-1])]
+    segs = [(l, p, 1) for l, p in zip(lab, place)] + [(l, p, -1) for l, p in reversed(list(zip(lab, place)))]
+    return anneau, segs
+
+
+def lofter(nom, y0, y1, n, prof, peindre, d, angle=38):
+    """Coque fermée : n sections de y0 (t = 0, arrière) à y1 (t = 1, avant) ; prof(t) = (hl, z0, z1, rb, rt, ks) ;
+    peindre(étiquette, place, côté, t, normale) = nom de matériau."""
+    bm = bmesh.new()
+    rangs, segs = [], None
+    for i in range(n + 1):
+        t = i / n
+        t = .5 - .5 * math.cos(t * math.pi)  # sections resserrées aux bouts, où la forme tourne
+        hl, z0, z1, rb, rt, ks = prof(t)
+        pts, segs = section(hl, z0, z1, rb, rt, ks, d)
+        y = y0 + (y1 - y0) * t
+        rangs.append((t, [bm.verts.new((x, y, z)) for (x, z) in pts]))
+    m = len(rangs[0][1])
+    infos = []
+    for (ta, a), (tb, b) in zip(rangs, rangs[1:]):
+        for i in range(m):
+            j = (i + 1) % m
+            f = bm.faces.new((a[i], a[j], b[j], b[i]))
+            l, p, cote = segs[i]
+            infos.append((f, l, p, cote, (ta + tb) / 2))
+    for (t, r), sens in ((rangs[0], True), (rangs[-1], False)):
+        f = bm.faces.new(list(reversed(r)) if sens else r)
+        infos.append((f, "bout", .5, 0, t))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f, l, p, cote, t in infos:
+        f.normal_update()
+        f.material_index = MI[peindre(l, p, cote, t, f.normal)]
+    return piece(nom, bm, None, angle)
+
+
+# ---------------------------------------------------------------- pièces dures
+
+def boite(nom, centre, taille, mat, rot=(0, 0, 0), biseau=.03, d=0):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=taille, verts=bm.verts)
+    o = piece(nom, bm, mat, 30)
+    o.rotation_euler = [math.radians(a) for a in rot]
+    o.location = centre
+    if biseau > 0:
+        b = o.modifiers.new("Biseau", "BEVEL")
+        b.width = min(biseau, min(taille) * .45)
+        b.segments = 2 if d == 0 else 1
+        b.limit_method = "ANGLE"
+        b.harden_normals = True
+        w = o.modifiers.new("Normales", "WEIGHTED_NORMAL")
+        w.keep_sharp = True
+    return o
+
+
+def cylindre(nom, p0, p1, r, mat, segs=16, r1=None, biseau=0):
+    """Cylindre (ou tronc de cône) de p0 à p1."""
+    p0, p1 = Vector(p0), Vector(p1)
+    v = p1 - p0
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r if r1 is None else r1, depth=v.length)
+    q = Vector((0, 0, 1)).rotation_difference(v.normalized())
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=q.to_matrix())
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(p0 + p1) / 2)
+    o = piece(nom, bm, mat, 40)
+    if biseau:
+        b = o.modifiers.new("Biseau", "BEVEL")
+        b.width = biseau
+        b.segments = 1
+        b.limit_method = "ANGLE"
+        b.harden_normals = True
+    return o
+
+
+def tube(nom, pts, r, mat, d):
+    """Tube soudé le long d'une ligne brisée (arceaux, bras de suspension)."""
+    segs = 8 if d == 0 else 5
+    for a, b in zip(pts, pts[1:]):
+        cylindre(nom, a, b, r, mat, segs)
+    if d == 0:
+        for p in pts[1:-1]:
+            bm = bmesh.new()
+            bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=r * 1.02)
+            bmesh.ops.translate(bm, verts=bm.verts, vec=p)
+            piece(nom + "_n", bm, mat, 60)
+
+
+def arche(nom, x, y, zc, r, larg, ep, mat, a0=8, a1=172, d=0, dx=0):
+    """Passage de roue en bandeau (élargisseur), centré sur l'axe de la roue."""
+    bm = bmesh.new()
+    n = 12 if d == 0 else 6
+    rangs = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        cy, cz = math.cos(a), math.sin(a)
+        rang = []
+        for (ddx, dr) in ((-larg / 2, 0), (larg / 2, 0), (larg / 2 + dx, ep), (-larg / 2, ep)):
+            rang.append(bm.verts.new((x + ddx, y + cy * (r + dr), zc + cz * (r + dr))))
+        rangs.append(rang)
+    for a_, b_ in zip(rangs, rangs[1:]):
+        for k in range(4):
+            j = (k + 1) % 4
+            bm.faces.new((a_[k], b_[k], b_[j], a_[j]))
+    bm.faces.new(list(reversed(rangs[0])))
+    bm.faces.new(rangs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = piece(nom, bm, mat, 45)
+    b = o.modifiers.new("Biseau", "BEVEL")
+    b.width = min(.02, ep * .3)
+    b.segments = 1
+    b.limit_method = "ANGLE"
+    b.harden_normals = True
+    return o
+
+
+def echappement(i, x, y, z, r, d, incl=0):
+    """Sortie d'échappement : canule chromée, fond lumineux, et le point Echappement_i d'où sort la flamme du boost."""
+    segs = 16 if d == 0 else 8
+    dz = math.sin(math.radians(incl)) * .25
+    cylindre("Echap", (x, y + .22, z - dz), (x, y, z), r, "Jante", segs)
+    cylindre("Echap_in", (x, y + .02, z), (x, y - .005, z), r * .78, "Echappement", segs)
+    if d == 0:
+        e = bpy.data.objects.new("Echappement_%d" % i, None)
+        e.empty_display_size = .2
+        e.location = (x, y - .05, z)
+        scene().collection.objects.link(e)
+
+
+def phare(nom, x, y, z, larg, haut, prof, mat, rot=(0, 0, 0), d=0):
+    boite(nom, (x, y, z), (larg, prof, haut), mat, rot, min(larg, haut) * .3, d)
+
+
+# ---------------------------------------------------------------- roues
+
+def tour(bm, prof, n, mats, dents=0.0):
+    """Révolution d'un profil (x, r) autour de l'axe X ; mats[k] = matériau du segment k ; dents : creux des crampons (un segment sur deux)."""
+    rangs = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        creux = dents if i % 2 else 0
+        rang = []
+        for k, (x, r) in enumerate(prof):
+            rr = r - (creux if 0 < k < len(prof) - 1 and r > prof[0][1] + .08 else 0)
+            rang.append(bm.verts.new((x, math.cos(a) * rr, math.sin(a) * rr)))
+        rangs.append(rang)
+    for i in range(n):
+        a_, b_ = rangs[i], rangs[(i + 1) % n]
+        for k in range(len(prof) - 1):
+            f = bm.faces.new((a_[k], a_[k + 1], b_[k + 1], b_[k]))
+            f.material_index = MI[mats[k]]
+
+
+def roue(nom, x, y, R, w, style, d, crampons=False):
+    s = 1 if x > 0 else -1
+    n = 20 if d == 0 else 12
+    Rr = R * .66  # rayon de la jante
+    h = w / 2
+    bm = bmesh.new()
+    if d == 0:
+        prof = [(-h + .03, Rr - .02), (-h, Rr + .04), (-h - .01, R - .12), (-h + .02, R - .04), (-h + .08, R),
+                (-.03, R), (-.02, R - .02), (.02, R - .02), (.03, R),
+                (h - .08, R), (h - .02, R - .04), (h + .01, R - .12), (h, Rr + .04), (h - .03, Rr - .02)]
+    else:
+        prof = [(-h, Rr), (-h, R - .08), (-h + .06, R), (h - .06, R), (h, R - .08), (h, Rr)]
+    tour(bm, prof, n, ["Pneu"] * (len(prof) - 1), .022 if crampons else 0)
+    # jante : tambour, rebord, voile en retrait (sombre) pour que les branches ressortent
+    jp = [(-h + .03, Rr - .03), (h - .03, Rr - .03), (h - .01, Rr - .01), (h - .02, Rr - .07), (h - .14, Rr - .1), (h - .16, .1), (h - .16, 0.001)]
+    if d:
+        jp = [(-h + .03, Rr - .03), (h - .02, Rr - .03), (h - .03, Rr - .08), (h - .15, .001)]
+    tour(bm, jp, n, ["Jante", "Jante", "Jante", "Carbone", "Carbone", "Carbone"][:len(jp) - 1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = piece(nom, bm, None, 40)
+    parts = [o]
+    xb = h - .075
+    # disque de frein (vu entre les branches)
+    parts.append(cylindre(nom + "_d", (h - .2, 0, 0), (h - .17, 0, 0), Rr * .78, "Jante", 16 if d == 0 else 8))
+    # branches selon le style
+    def branche(a, larg, ep, r0, r1, vrille=0):
+        b = boite(nom + "_b", (xb, 0, 0), (ep, larg, r1 - r0), "Jante", (0, 0, 0), .01 if d == 0 else 0, 1)
+        appliquer(b)
+        me = b.data
+        for v in me.vertices:
+            v.co.z += (r0 + r1) / 2
+        me.transform(Matrix.Rotation(math.radians(vrille), 4, "Z") if vrille else Matrix.Identity(4))
+        me.transform(Matrix.Rotation(a, 4, "X"))
+        b.location = (0, 0, 0)
+        parts.append(b)
+        # boite() pose la position : la remettre au moyeu
+        for v in me.vertices:
+            v.co.x += xb
+        return b
+
+    if style == "etoile5":
+        for k in range(5):
+            branche(2 * math.pi * k / 5, .075, .05, .06, Rr - .04)
+    elif style == "double6":
+        for k in range(5):
+            for e in (-.12, .12):
+                branche(2 * math.pi * k / 5 + e, .035, .045, .07, Rr - .04)
+    elif style == "turbine":
+        for k in range(8 if d == 0 else 5):
+            branche(2 * math.pi * k / (8 if d == 0 else 5), .055, .03, .06, Rr - .04, 28)
+    elif style == "beadlock":
+        for k in range(6):
+            branche(2 * math.pi * k / 6, .12, .06, .06, Rr - .06)
+        if d == 0:
+            for k in range(8):
+                a = 2 * math.pi * k / 8
+                parts.append(cylindre(nom + "_v", (h - .02, math.cos(a) * (Rr - .02), math.sin(a) * (Rr - .02)),
+                                      (h + .005, math.cos(a) * (Rr - .02), math.sin(a) * (Rr - .02)), .014, "Carbone", 6))
+    elif style == "plein":
+        parts.append(cylindre(nom + "_p", (xb - .02, 0, 0), (xb + .015, 0, 0), Rr - .05, "Jante", n, Rr - .09))
+        for k in range(3):
+            branche(2 * math.pi * k / 3, .06, .03, .1, Rr - .1, 0)
+    # cache-moyeu à la troisième couleur
+    parts.append(cylindre(nom + "_m", (xb - .02, 0, 0), (xb + .04, 0, 0), .085, "Accent", 16 if d == 0 else 8, .06))
+    for p in parts[1:]:
+        appliquer(p)
+    with bpy.context.temp_override(active_object=o, selected_editable_objects=parts, selected_objects=parts):
+        bpy.ops.object.join()
+    if s < 0:
+        # roue gauche = roue droite en miroir (normales recalculées par l'angle de lissage)
+        with bpy.context.temp_override(object=o, active_object=o):
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.scale(bm, vec=(-1, 1, 1), verts=bm.verts)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bm.to_mesh(o.data)
+        bm.free()
+    o.location = (x, y, R)
+    return o
+
+
+# ---------------------------------------------------------------- les six voitures
+
+def peinture(regles):
+    """Livrée par règles : liste de (fonction(étiquette, place, t, n) -> bool, matériau) ; sinon Carrosserie.
+    Bas de caisse et dessous toujours en noir."""
+    def p(l, pl, cote, t, n):
+        if l == "bas" or (l == "coinb" and pl < .5) or n.z < -.6:
+            return "Noir"
+        for f, m in regles:
+            if f(l, pl, t, n):
+                return m
+        return "Carrosserie"
+    return p
+
+
+def habitacle(pavillon, montants=(), bas="Noir"):
+    """Peinture d'une cabine : vitres sur les flancs et le pare-brise, arceau de toit (coins hauts) à la carrosserie,
+    pavillon (dessus plat) au matériau donné, montants B noirs aux t indiqués."""
+    def p(l, pl, cote, t, n):
+        if l == "bout":
+            return "Carrosserie"
+        if l in ("bas", "coinb"):
+            return bas
+        if l == "coinh":
+            return "Carrosserie"
+        if l == "dessus" and n.z > .93:
+            return pavillon
+        if l == "flanc":
+            for (a, b) in montants:
+                if a <= t <= b:
+                    return "Noir"
+            if pl < .2:
+                return "Carrosserie"
+        return "Vitre"
+    return p
+
+
+def cles(*kv):
+    return list(kv)
+
+
+def prof_de(sp):
+    return lambda t: (courbe(t, sp["hl"]), courbe(t, sp["z0"]), courbe(t, sp["z1"]), courbe(t, sp["rb"]), courbe(t, sp["rt"]), courbe(t, sp["ks"]))
+
+
+SPECS = {}
+
+# 1. LAME : coupé bas en coin, capot très long, petite cabine reculée, aileron bas
+SPECS["lame"] = dict(
+    y=(-2.3, 2.35), hl=cles((0, .93), (.06, 1.01), (.25, 1.07), (.75, 1.05), (.93, .97), (1, .78)),
+    z0=cles((0, .42), (.08, .3), (.92, .3), (1, .36)), z1=cles((0, .8), (.07, .9), (.3, .92), (.55, .86), (.85, .68), (1, .48)),
+    rb=.17, rt=cles((0, .22), (1, .15)), ks=.9,
+    cab=dict(y=(-1.4, .55), hl=cles((0, .64), (.4, .74), (1, .64)), z0=.72, z1=cles((0, .92), (.25, 1.3), (.6, 1.34), (1, .9)),
+             rb=.1, rt=.22, ks=.78, pav="Club", montants=((.48, .54),)),
+    R=.5, w=.4, voie=.94, yav=1.45, yar=-1.5, jante="turbine",
+    livree=[(lambda l, p, t, n: l == "dessus" and p > .5 and .03 < t < .97, "Club"),
+            (lambda l, p, t, n: l == "flanc" and .5 < p < .75 and .12 < t < .9, "Accent")],
+)
+
+# 2. COMETE : fastback, toit qui file jusqu'à la queue, becquet intégré
+SPECS["comete"] = dict(
+    y=(-2.25, 2.3), hl=cles((0, .9), (.08, 1.02), (.3, 1.06), (.7, 1.04), (.92, .95), (1, .8)),
+    z0=cles((0, .44), (.08, .34), (.92, .34), (1, .4)), z1=cles((0, .92), (.1, .98), (.4, 1.0), (.8, .84), (1, .62)),
+    rb=.2, rt=cles((0, .26), (1, .2)), ks=.9,
+    cab=dict(y=(-2.05, .6), hl=cles((0, .58), (.45, .8), (1, .7)), z0=.84, z1=cles((0, 1.0), (.2, 1.22), (.6, 1.5), (.78, 1.5), (1, 1.0)),
+             rb=.1, rt=.26, ks=.8, pav="Club", montants=((.62, .67),)),
+    R=.52, w=.4, voie=.92, yav=1.4, yar=-1.42, jante="etoile5",
+    livree=[(lambda l, p, t, n: l == "flanc" and p > .5 and .25 < t < .95, "Club"),
+            (lambda l, p, t, n: l == "coinh" and t > .62, "Accent")],
+)
+
+# 3. GRILLON : buggy, coque étroite et haute, roues à nu, arceau, gros aileron perché
+SPECS["grillon"] = dict(
+    y=(-1.75, 1.95), hl=cles((0, .56), (.2, .68), (.7, .66), (1, .42)),
+    z0=cles((0, .62), (.5, .56), (1, .64)), z1=cles((0, 1.05), (.3, 1.08), (.6, 1.0), (.95, .86), (1, .78)),
+    rb=.16, rt=.2, ks=.86, cab=None, puits=False,
+    R=.6, w=.44, voie=1.0, yav=1.5, yar=-1.42, jante="beadlock", crampons=True,
+    livree=[(lambda l, p, t, n: l == "dessus" and p > .6 and t > .55, "Club"),
+            (lambda l, p, t, n: l == "flanc" and p < .5 and .2 < t < .8, "Accent")],
+)
+
+# 4. BISON : pick-up court, haut et carré, benne, élargisseurs, arceau à projecteurs
+SPECS["bison"] = dict(
+    y=(-2.25, 2.25), hl=cles((0, 1.02), (.05, 1.07), (.95, 1.07), (1, .98)),
+    z0=cles((0, .48), (.06, .44), (.94, .44), (1, .5)), z1=cles((0, 1.1), (.05, 1.15), (.55, 1.16), (.9, 1.14), (1, .98)),
+    rb=.1, rt=.12, ks=.97,
+    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=1.0, z1=cles((0, 1.86), (.7, 1.88), (1, 1.62)),
+             rb=.06, rt=.13, ks=.93, pav="Accent", montants=((.38, .46),)),
+    R=.58, w=.46, voie=.98, yav=1.45, yar=-1.42, jante="beadlock", crampons=True,
+    livree=[(lambda l, p, t, n: l == "flanc" and p < .5 and .1 < t < .9, "Club"),
+            (lambda l, p, t, n: l == "dessus" and t > .68 and p > .5, "Club")],
+)
+
+# 5. VORTEX : hypercar, taille de guêpe, bulle vitrée avancée, aileron de requin, grande aile
+SPECS["vortex"] = dict(
+    y=(-2.35, 2.35), hl=cles((0, 1.0), (.1, 1.1), (.3, 1.08), (.5, .96), (.7, 1.08), (.88, 1.05), (1, .76)),
+    z0=cles((0, .34), (.08, .28), (.92, .28), (1, .3)), z1=cles((0, .86), (.12, .9), (.3, .78), (.5, .74), (.75, .7), (.9, .56), (1, .38)),
+    rb=.14, rt=cles((0, .22), (.5, .26), (1, .16)), ks=.88,
+    cab=dict(y=(-.95, 1.05), hl=cles((0, .5), (.4, .66), (1, .5)), z0=.55, z1=cles((0, .86), (.3, 1.2), (.62, 1.2), (1, .66)),
+             rb=.1, rt=.32, ks=.72, pav="Vitre", montants=()),
+    R=.5, w=.42, voie=.96, yav=1.5, yar=-1.5, jante="double6",
+    livree=[(lambda l, p, t, n: l == "dessus" and p > .66 and t < .45, "Club"),
+            (lambda l, p, t, n: l == "flanc" and p > .5 and .38 < t < .62, "Accent"),
+            (lambda l, p, t, n: l == "coinh" and t > .72, "Club")],
+)
+
+# 6. PUCE : compacte, courte et haute, hayon presque droit, becquet de toit
+SPECS["puce"] = dict(
+    y=(-1.95, 1.95), hl=cles((0, .96), (.08, 1.02), (.9, 1.02), (1, .9)),
+    z0=cles((0, .4), (.08, .34), (.92, .34), (1, .4)), z1=cles((0, 1.0), (.1, 1.03), (.75, .98), (.92, .86), (1, .68)),
+    rb=.22, rt=.24, ks=.93,
+    cab=dict(y=(-1.86, .72), hl=cles((0, .82), (.5, .86), (1, .78)), z0=.9, z1=cles((0, 1.6), (.08, 1.7), (.72, 1.72), (1, 1.06)),
+             rb=.1, rt=.24, ks=.86, pav="Accent", montants=((.48, .54),)),
+    R=.47, w=.38, voie=.92, yav=1.25, yar=-1.22, jante="plein",
+    livree=[(lambda l, p, t, n: l == "flanc" and .25 < p < .75 and .15 < t < .88, "Club")],
+)
+
+
+def details(nom, sp, d):
+    """Pièces propres à chaque modèle : ailerons, prises d'air, phares, feux, néons, échappements."""
+    hl, z0, z1, rb, rt, ks = prof_de(sp)(1)
+    y0, y1 = sp["y"]
+    L = y1 - y0
+    Y = lambda t: y0 + L * t
+    P = prof_de(sp)
+    # néons de bas de caisse (couleur du côté) entre les roues
+    for s in (-1, 1):
+        hlm = P(.5)[0]
+        if sp.get("puits", True):
+            boite("Neon", (s * (hlm - .1), (sp["yav"] + sp["yar"]) / 2, P(.5)[1] + .02), (.05, sp["yav"] - sp["yar"] - 2 * sp["R"] - .3, .05), "Neon", biseau=0)
+
+    if sp.get("puits", True) and nom != "bison":
+        # ailes au-dessus des roues, à la couleur de la carrosserie
+        for s in (-1, 1):
+            for yy in (sp["yav"], sp["yar"]):
+                arche("Aile", s * (sp["voie"] - .07), yy, sp["R"], sp["R"] + .05, sp["w"] + .2, .06, "Carrosserie", 16, 164, d)
+    if nom == "lame":
+        boite("Aileron", (0, Y(.03), 1.08), (2.0, .42, .05), "Club", (6, 0, 0), .02, d)
+        for x in (-.55, .55):
+            boite("Pied", (x, Y(.06), .95), (.06, .22, .28), "Carbone", (-15, 0, 0), .015, d)
+        for x in (-.98, .98):
+            boite("Derive", (x, Y(.03), 1.04), (.04, .5, .18), "Carbone", (6, 0, 0), .012, d)
+        boite("Diffuseur", (0, Y(.015), .36), (1.6, .3, .14), "Carbone", (0, 0, 0), .02, d)
+        for x in (-.5, 0, .5):
+            boite("Ailette", (x, Y(.02), .36), (.03, .32, .2), "Carbone", (0, 0, 0), .008, d)
+        for x in (-.36, .36):
+            boite("Ecope", (x, Y(.72), .9), (.26, .5, .06), "Carbone", (-6, 0, 0), .02, d)
+        for x in (-1.0, 1.0):
+            boite("Prise", (x * 1.02, Y(.32), .66), (.1, .5, .2), "Carbone", (0, 0, 0), .03, d)
+        for x in (-.62, .62):
+            phare("Phare", x, Y(.965), .5, .42, .06, .3, "Phares", (-18, 0, x * 18), d)
+        phare("Feux", 0, Y(.006), .78, 1.6, .06, .14, "Feux", (0, 0, 0), d)
+        boite("Lame", (0, Y(.99), .33), (1.5, .2, .04), "Lueur", biseau=.01, d=d)
+        for i, x in enumerate((-.14, .14)):
+            echappement(i, x, Y(.0) - .02, .48, .07, d)
+    elif nom == "comete":
+        boite("Becquet", (0, Y(.03), .99), (1.7, .3, .06), "Club", (-10, 0, 0), .02, d)
+        boite("Diffuseur", (0, Y(.015), .42), (1.5, .3, .16), "Carbone", (0, 0, 0), .02, d)
+        for x in (-1.0, 1.0):
+            boite("Ouie", (x * 1.04, Y(.7), .74), (.06, .4, .12), "Carbone", (0, 0, 0), .02, d)
+            boite("Retro", (x * .82, Y(.66), 1.08), (.22, .1, .1), "Carbone", (0, 0, 0), .03, d)
+        for x in (-.6, .6):
+            phare("Phare", x * .92, Y(.962), .6, .42, .07, .3, "Phares", (-10, 0, x * 22), d)
+        for x in (-.62, .62):
+            phare("Feux", x, Y(.008), .84, .6, .07, .14, "Feux", (0, 0, 0), d)
+        boite("Filet", (0, Y(.008), .84), (.5, .1, .03), "Lueur", biseau=0)
+        for i, x in enumerate((-.7, -.56, .56, .7)):
+            echappement(i, x, Y(0) - .02, .5, .055, d)
+    elif nom == "grillon":
+        yc = .1
+        # habitacle ouvert : baquet, pare-brise, arceau
+        boite("Baquet", (0, -.15, 1.05), (.7, .7, .5), "Carbone", (-8, 0, 0), .06, d)
+        boite("Parebrise", (0, .75, 1.22), (1.0, .05, .34), "Vitre", (-28, 0, 0), .02, d)
+        arc = [(-.6, -1.0, .95), (-.55, -.85, 1.85), (-.45, .1, 1.92), (-.6, .7, 1.12)]
+        tube("Arceau", arc, .05, "Club", d)
+        tube("Arceau", [(-x, y, z) for (x, y, z) in arc], .05, "Club", d)
+        tube("Arceau", [(-.55, -.85, 1.85), (.55, -.85, 1.85)], .05, "Club", d)
+        tube("Arceau", [(-.45, .1, 1.92), (.45, .1, 1.92)], .05, "Club", d)
+        tube("Arceau", [(-.55, -.85, 1.85), (0, -1.55, 1.0), (.55, -.85, 1.85)], .04, "Club", d)
+        # bras de suspension vers les moyeux
+        for s in (-1, 1):
+            for yy, R in ((sp["yav"], sp["R"]), (sp["yar"], sp["R"])):
+                tube("Bras", [(s * .5, yy - .18, .72), (s * (sp["voie"] - .2), yy, R)], .035, "Carbone", d)
+                tube("Bras", [(s * .5, yy + .18, .82), (s * (sp["voie"] - .2), yy, R + .06)], .035, "Carbone", d)
+                cylindre("Amorti", (s * .42, yy, 1.0), (s * (sp["voie"] - .25), yy, R + .14), .05, "Accent", 10 if d == 0 else 6)
+            # garde-boue arrière seulement : roues avant à nu
+            arche("Garde", s * sp["voie"], sp["yar"], sp["R"], sp["R"] + .08, sp["w"] + .14, .06, "Carrosserie", 15, 165, d)
+        # gros aileron perché
+        boite("Aileron", (0, -1.75, 1.72), (1.9, .62, .06), "Club", (10, 0, 0), .02, d)
+        for x in (-.96, .96):
+            boite("Flasque", (x, -1.75, 1.7), (.04, .7, .34), "Accent", (10, 0, 0), .012, d)
+        for x in (-.4, .4):
+            boite("Mat", (x, -1.62, 1.35), (.06, .14, .72), "Carbone", (-12, 0, 0), .015, d)
+        # moteur arrière à nu, pare-chocs tubulaire, rampe de phares
+        boite("Moteur", (0, -1.35, 1.08), (.8, .6, .36), "Carbone", (0, 0, 0), .05, d)
+        tube("Parechoc", [(-.55, 2.05, .7), (-.35, 2.18, .58), (.35, 2.18, .58), (.55, 2.05, .7)], .04, "Carbone", d)
+        for x in (-.22, .22):
+            phare("Phare", x, 1.9, .9, .22, .1, .12, "Phares", (0, 0, 0), d)
+        for x in (-.4, .4):
+            phare("Feux", x, -1.76, .92, .18, .1, .1, "Feux", (0, 0, 0), d)
+        boite("Filet", (0, 1.96, .76), (.5, .06, .03), "Lueur", biseau=0)
+        for i, x in enumerate((-.2, .2)):
+            echappement(i, x, -1.7, 1.28, .075, d, 25)
+    elif nom == "bison":
+        # benne : creusée dans la coque (booléen dans construire), ridelles et arceau
+        tube("Arceau", [(-.92, -.72, 1.14), (-.82, -.72, 1.95), (.82, -.72, 1.95), (.92, -.72, 1.14)], .055, "Carbone", d)
+        for x in (-.5, -.17, .17, .5):
+            phare("Phare", x, -.66, 2.04, .24, .14, .12, "Phares", (0, 0, 0), d)
+        for s in (-1, 1):
+            for yy in (sp["yav"], sp["yar"]):
+                arche("Elargisseur", s * (1.04), yy, sp["R"], sp["R"] + .1, .2, .07, "Carbone", 5, 175, d, .05 * s)
+            boite("Marchepied", (s * 1.06, .1, .46), (.18, 1.3, .06), "Carbone", (0, 0, 0), .02, d)
+            boite("Retro", (s * .98, .72, 1.42), (.12, .12, .2), "Carbone", (0, 0, 0), .03, d)
+        boite("Parechoc", (0, 2.22, .56), (2.1, .24, .26), "Carbone", (0, 0, 0), .05, d)
+        boite("Parechoc", (0, -2.22, .58), (2.1, .2, .22), "Carbone", (0, 0, 0), .05, d)
+        boite("Calandre", (0, 2.215, .9), (1.3, .06, .3), "Carbone", (0, 0, 0), .02, d)
+        for x in (-.3, 0, .3):
+            boite("Barre", (x, 2.235, .9), (.24, .04, .04), "Lueur", biseau=0)
+        for x in (-.82, .82):
+            phare("Phare", x, 2.21, .9, .34, .22, .1, "Phares", (0, 0, 0), d)
+            phare("Feux", x, -2.235, .9, .16, .4, .06, "Feux", (0, 0, 0), d)
+        boite("Hayon", (0, -2.245, .97), (1.5, .02, .1), "Club", biseau=0)
+        for i, x in enumerate((-.75,)):
+            echappement(i, x, -2.28, .45, .07, d)
+    elif nom == "vortex":
+        # aileron de requin, ailes, prises d'air, phares en lame
+        bm = bmesh.new()
+        prof = [(-.95, 1.12), (-2.2, .92), (-2.3, .82), (-1.0, .86)]
+        vs = [bm.verts.new((x, y, z)) for (y, z) in prof for x in (-.025, .025)]
+        for a, b, c, e in ((0, 2, 4, 6),):
+            pass
+        g = [vs[i] for i in (0, 2, 4, 6)]
+        dr = [vs[i] for i in (1, 3, 5, 7)]
+        bm.faces.new(list(reversed(g)))
+        bm.faces.new(dr)
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new((g[i], g[j], dr[j], dr[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = piece("Requin", bm, "Club", 30)
+        b = o.modifiers.new("Biseau", "BEVEL")
+        b.width = .012
+        b.segments = 2 if d == 0 else 1
+        b.harden_normals = True
+        boite("Aile", (0, -2.2, 1.28), (2.15, .48, .05), "Club", (8, 0, 0), .02, d)
+        for x in (-1.06, 1.06):
+            boite("Flasque", (x, -2.2, 1.18), (.04, .58, .38), "Carbone", (8, 0, 0), .012, d)
+        for x in (-.35, .35):
+            tube("Col", [(x, -1.86, .82), (x, -2.0, 1.2), (x, -2.16, 1.24)], .03, "Carbone", d)
+        boite("Diffuseur", (0, -2.3, .34), (1.9, .4, .2), "Carbone", (0, 0, 0), .02, d)
+        for x in (-.7, -.35, 0, .35, .7):
+            boite("Ailette", (x, -2.3, .36), (.03, .42, .26), "Carbone", (0, 0, 0), .008, d)
+        for s in (-1, 1):
+            boite("Prise", (s * .99, -.2, .62), (.14, .7, .26), "Carbone", (0, 0, s * 6), .05, d)
+            boite("Lame", (s * .66, 2.12, .45), (.62, .06, .05), "Phares", (-20, 0, s * 26), .015, d)
+            boite("Retro", (s * .72, .65, .93), (.2, .08, .08), "Carbone", (0, 0, 0), .025, d)
+        phare("Feux", 0, -2.345, .8, 1.9, .05, .06, "Feux", (0, 0, 0), d)
+        boite("Filet", (0, 2.3, .3), (1.2, .1, .03), "Lueur", biseau=0)
+        echappement(0, 0, -2.34, .56, .09, d)
+    elif nom == "puce":
+        boite("Becquet", (0, -1.8, 1.66), (1.5, .34, .05), "Club", (-6, 0, 0), .02, d)
+        boite("Diffuseur", (0, -1.94, .42), (1.4, .16, .14), "Carbone", (0, 0, 0), .02, d)
+        for s in (-1, 1):
+            cylindre("Phare", (s * .62, 1.82, .76), (s * .62, 1.94, .76), .15, "Phares", 16 if d == 0 else 8)
+            cylindre("Cerclage", (s * .62, 1.8, .76), (s * .62, 1.9, .76), .18, "Carbone", 16 if d == 0 else 8)
+            phare("Feux", s * .78, -1.94, 1.0, .16, .34, .06, "Feux", (0, 0, 0), d)
+            boite("Retro", (s * .92, .52, 1.12), (.18, .1, .12), "Carbone", (0, 0, 0), .03, d)
+            boite("Bavette", (s * 1.0, -.0, .5), (.06, 1.2, .1), "Accent", (0, 0, 0), .02, d)
+        boite("Calandre", (0, 1.94, .58), (.8, .06, .16), "Carbone", (0, 0, 0), .02, d)
+        boite("Filet", (0, 1.965, .58), (.6, .02, .03), "Lueur", biseau=0)
+        echappement(0, .55, -1.98, .42, .065, d)
+
+
+def construire(nom, d):
+    """Une voiture à un niveau de détail : coque, cabine, détails, roues ; renvoie (carrosserie, roues)."""
+    sp = SPECS[nom]
+    avant = set(scene().objects)
+    n = 22 if d == 0 else 12
+    y0, y1 = sp["y"]
+    coque = lofter("Coque", y0, y1, n, prof_de(sp), peinture(sp["livree"]), d)
+    if sp.get("puits", True) or nom == "bison":
+        # passages de roue et benne creusés par booléen ; le creux prend le noir du coupeur
+        coupe = []
+        for s in (-1, 1):
+            for yy in (sp["yav"], sp["yar"]):
+                if not sp.get("puits", True):
+                    continue
+                c = cylindre("Puits", (s * (sp["voie"] - sp["w"] / 2 - .07), yy, sp["R"] + .02), (s * 2, yy, sp["R"] + .02),
+                             sp["R"] + .08, "Noir", 20 if d == 0 else 12)
+                coupe.append(c)
+        if nom == "bison":
+            coupe.append(boite("Benne", (0, -1.46, 1.55), (1.8, 1.55, 1.2), "Carbone", biseau=0))
+        for c in coupe:
+            appliquer(c)
+            m = coque.modifiers.new("Coupe", "BOOLEAN")
+            m.operation = "DIFFERENCE"
+            m.solver = "EXACT"
+            m.object = c
+            m.material_mode = "TRANSFER"
+            appliquer(coque)
+            bpy.data.objects.remove(c)
+    if sp.get("cab"):
+        c = sp["cab"]
+        pc = lambda t: (courbe(t, c["hl"]), courbe(t, c["z0"]), courbe(t, c["z1"]), courbe(t, c["rb"]), courbe(t, c["rt"]), courbe(t, c["ks"]))
+        lofter("Cabine", c["y"][0], c["y"][1], 12 if d == 0 else 7, pc, habitacle(c["pav"], c["montants"]), d, 40)
+    details(nom, sp, d)
+    corps = [o for o in scene().objects if o not in avant and o.type == "MESH"]
+    for o in corps:
+        appliquer(o)
+    with bpy.context.temp_override(active_object=coque, selected_editable_objects=corps, selected_objects=corps):
+        bpy.ops.object.join()
+    with bpy.context.temp_override(object=coque, active_object=coque):
+        bpy.ops.object.material_slot_remove_unused()
+    coque.name = "Carrosserie_LOD%d" % d
+    roues = []
+    for k, x, y in (("AG", -1, sp["yav"]), ("AD", 1, sp["yav"]), ("RG", -1, sp["yar"]), ("RD", 1, sp["yar"])):
+        r = roue("Roue_%s_LOD%d" % (k, d), x * sp["voie"], y, sp["R"], sp["w"], sp["jante"], d, sp.get("crampons", False))
+        with bpy.context.temp_override(object=r, active_object=r):
+            bpy.ops.object.material_slot_remove_unused()
+        roues.append(r)
+    return coque, roues
+
+
+def nettoyer(o):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0001)
+    bmesh.ops.dissolve_degenerate(bm, dist=.0001, edges=bm.edges)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def triangles(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def studio():
+    sc = scene()
+    w = bpy.data.worlds.new("Monde")
+    sc.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (.05, .06, .08, 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = .5
+    bpy.ops.mesh.primitive_plane_add(size=40)
+    sol = bpy.context.object
+    sol.name = "Sol"
+    m = bpy.data.materials.new("Sol")
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.06, .065, .075, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .55
+    sol.data.materials.append(m)
+
+    def lampe(nom, pos, e, taille):
+        l = bpy.data.lights.new(nom, "AREA")
+        l.energy = e
+        l.size = taille
+        o = bpy.data.objects.new(nom, l)
+        sc.collection.objects.link(o)
+        o.location = pos
+        o.rotation_euler = (Vector((0, 0, .8)) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+
+    lampe("Cle", (5, 5, 6), 2400, 3)
+    lampe("Remplissage", (-6, 3, 3), 700, 4)
+    lampe("Contre", (0, -7, 4), 1600, 3)
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 40
+    sc.cycles.use_denoising = False
+    sc.render.resolution_x, sc.render.resolution_y = 1000, 620
+    sc.view_settings.view_transform = "AgX"
+    return cam
+
+
+def rendre(cam, pos, chemin, lens=55, cible=(0, 0, .7)):
+    cam.location = pos
+    cam.rotation_euler = (Vector(cible) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = lens
+    scene().render.filepath = chemin
+    bpy.ops.render.render(write_still=True)
+    print("rendu", chemin)
+
+
+def exporter(nom):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    materiaux()
+    bilan = {}
+    for d in (0, 1):
+        coque, roues = construire(nom, d)
+        objs = [coque] + roues
+        for o in objs:
+            nettoyer(o)
+        bilan[d] = (triangles(coque), sum(triangles(r) for r in roues))
+    chemin = os.path.join(SORTIE, "Voiture_%s.fbx" % nom.capitalize())
+    bpy.ops.export_scene.fbx(filepath=chemin, use_selection=False, object_types={"MESH", "EMPTY"}, apply_unit_scale=True,
+                             apply_scale_options="FBX_SCALE_UNITS", axis_forward="Z", axis_up="Y", bake_space_transform=True,
+                             mesh_smooth_type="FACE", use_mesh_modifiers=True, add_leaf_bones=False, path_mode="STRIP")
+    dims = [o for o in scene().objects if o.name.endswith("LOD0")]
+    xs = [(o.matrix_world @ Vector(c)) for o in dims for c in o.bound_box]
+    taille = tuple(round(max(v[i] for v in xs) - min(v[i] for v in xs), 2) for i in range(3))
+    print("BILAN %s : LOD0 %d tris (coque %d + roues %d), LOD1 %d tris (coque %d + roues %d), taille %s, %s" % (
+        nom, sum(bilan[0]), bilan[0][0], bilan[0][1], sum(bilan[1]), bilan[1][0], bilan[1][1], taille, chemin))
+    if RENDUS:
+        cam = studio()
+        lod1 = [o for o in scene().objects if o.name.endswith("LOD1")]
+        for o in lod1:
+            o.hide_render = True
+        rendre(cam, (6.4, 7.2, 3.0), os.path.join(RENDUS, "%s_avant.png" % nom))
+        rendre(cam, (-6.0, -7.0, 3.4), os.path.join(RENDUS, "%s_arriere.png" % nom))
+        rendre(cam, (10.5, 0, 1.2), os.path.join(RENDUS, "%s_profil.png" % nom), 50, (0, 0, .8))
+        for o in lod1:
+            o.hide_render = False
+        for o in dims:
+            o.hide_render = True
+        rendre(cam, (6.4, 7.2, 3.0), os.path.join(RENDUS, "%s_lod1.png" % nom))
+
+
+def alignement():
+    """Rendu de contrôle : les six silhouettes côte à côte (LOD0), vues de trois quarts."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    materiaux()
+    for k, nom in enumerate(SPECS):
+        avant = set(scene().objects)
+        construire(nom, 0)
+        for o in scene().objects:
+            if o not in avant and o.parent is None:
+                o.location.x += (k - 2.5) * 3.2
+    cam = studio()
+    scene().render.resolution_x, scene().render.resolution_y = 1600, 600
+    rendre(cam, (3, 22, 8), os.path.join(RENDUS, "alignement.png"), 30, (0, 0, .6))
+
+
+for nom in [n for n in (CHOIX or list(SPECS)) if n in SPECS]:
+    exporter(nom)
+if RENDUS and (not CHOIX or "alignement" in CHOIX):
+    alignement()

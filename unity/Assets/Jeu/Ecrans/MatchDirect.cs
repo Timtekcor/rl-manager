@@ -314,6 +314,9 @@ namespace Kickdrive.Ecrans
                 // livrée achetée et équipée en Boutique sur les voitures du club (g3Livery) ; inversée si l'adversaire est le club de la livrée
                 var sk = Boutique.Equipee(Jeu.I.C); Color? ca = Club(D?.U); Vector2? fa = null;
                 if (sk != null && D?.U != null) { ca = Dessin.Couleur(D.O?.Name == sk.N ? sk.C1 : sk.C0); fa = Boutique.Finition(sk.Tier); }
+                // P25 : troisième couleur de la livrée et modèle de voiture de chaque joueur
+                st.Accents(Accent(D?.U), Accent(D?.O));
+                st.ModeleDe = ModeleDe;
                 st.Activer(lec, w, h, ca, Club(D?.O), fa);
             }
             else st.Taille(w, h);
@@ -693,6 +696,28 @@ namespace Kickdrive.Ecrans
             var lv = e != null ? Jeu.I?.C?.S?.Pack?.Carrosserie(e.Id) : null;
             if (lv != null) return Dessin.Couleur(lv);
             return e?.Col != null && e.Col.Length > 0 && !string.IsNullOrEmpty(e.Col[0]) ? Dessin.Couleur(e.Col[0]) : (Color?)null;
+        }
+
+        /// <summary>Accent de la livrée d'un club (P25) : troisième couleur du pack P24, sinon seconde couleur du club.</summary>
+        static Color? Accent(Coeur.Moteur.Equipe e)
+        {
+            var lv = e != null ? Jeu.I?.C?.S?.Pack?.Livrees.Ou(e.Id) : null;
+            if (lv != null && lv.Couleurs.Count > 2 && !string.IsNullOrEmpty(lv.Couleurs[2])) return Dessin.Couleur(lv.Couleurs[2]);
+            return e?.Col != null && e.Col.Length > 1 && !string.IsNullOrEmpty(e.Col[1]) ? Dessin.Couleur(e.Col[1]) : (Color?)null;
+        }
+
+        /// <summary>Modèle 3D d'un joueur du match (P25) : celui de sa voiture de la Concession, sinon −1 (le stade le tire de son pseudo).</summary>
+        static int ModeleDe(string nom)
+        {
+            var C = Jeu.I?.C; if (C == null || D == null) return -1;
+            foreach (var e in new[] { D.U, D.O })
+                if (e != null)
+                    foreach (var id in e.Roster)
+                    {
+                        var p = C.Pl(id);
+                        if (p != null && p.Nom == nom && p.Vh is int v && v >= 0 && v < Stade3D.DE_CONCESSION.Length) return Stade3D.DE_CONCESSION[v];
+                    }
+            return -1;
         }
 
         static string Temps(double s) { int x = (int)Math.Max(0, Math.Round(s)); return $"{x / 60}:{x % 60:00}"; }

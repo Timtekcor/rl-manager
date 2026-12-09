@@ -50,6 +50,8 @@ namespace Kickdrive.Ecrans.Editeur
             // sons du match synthétisés (U4c)
             new GameObject("Sons").AddComponent<Spectacle.Sons>();
             stade.Modele = Modele("Assets/Jeu/Spectacle/Modeles/Voiture.fbx");
+            // P25 : les six voitures (outils/blender/voitures.py), deux niveaux de détail chacune
+            stade.Modeles = System.Array.ConvertAll(Spectacle.Stade3D.MODELES, n => Modele("Assets/Jeu/Spectacle/Modeles/Voiture_" + n + ".fbx"));
             var go = new GameObject("Jeu");
             var doc = go.AddComponent<UIDocument>(); doc.panelSettings = ps;
             var jeu = go.AddComponent<Jeu>();
