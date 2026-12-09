@@ -74,7 +74,41 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - Fenêtre de mercato en milieu de saison.
 - **Règle d'effectif régional** (P4, #318) : au plus un joueur importé (d'une autre région) parmi les 3 titulaires. L'effectif garde au moins 2 joueurs de la région : libérer ou vendre le dernier est refusé. Les titulaires complétés automatiquement respectent la règle. Les clubs de l'IA ne recrutent que dans leur région.
 - **Clauses** (P4, #318), choisies à la signature ou à la prolongation : indemnité de départ (aucune, 3 ou 6 mois de salaire, versée si on libère le joueur ; 3 mois pour les anciens contrats) et part des gains (0, 5 ou 10 % des gains de tournoi du club, versée au joueur). Une clause généreuse rend le joueur plus facile à convaincre (6 mois d'indemnité ≈ +3,6 % de salaire, 10 % des gains ≈ +10 %).
-- État : **Fait** pour la 1.0 ; agents et clause libératoire négociée restent des idées pour une mise à jour.
+- État : **Fait** pour la 1.0 (version navigateur). Le jeu Unity va plus loin avec le mercato d'intersaison P13 ci-dessous.
+
+### Mercato d'intersaison (P13, #419, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Mercato.cs` et `Agents.cs` ; tests : `unity/Tests/Coeur.Tests/MercatoTests.cs` ; textes : clés `p13.*` et `coeur.p13.*`. Sauvegarde : clé `merc` (négociations, rumeurs, journal, annonces, refus) et `cl` (clause libératoire) dans le contrat ; une partie d'avant P13 se charge sans eux. Hasard : générateur dérivé de la graine de la partie, jamais celui du monde.
+
+**Fenêtres** : semaines 0, 1, 9 et 20 (`Merc`). L'**intersaison** va de la semaine 20 aux semaines 0 et 1 de la saison suivante ; la **journée de clôture** est la semaine 1 (et la semaine 9 pour la fenêtre d'hiver). Un agent libre se signe toute l'année ; un joueur sous contrat ne s'achète que fenêtre ouverte.
+
+**Agents** : 36 agents inventés (prénom + nom tirés de listes fixes), 4 styles. L'agent d'un joueur se déduit de son id et de son caractère (P11) : un mercenaire ou une star va plutôt chez un requin, un fidèle chez un loyal, un jeune ou un discret chez un protecteur. 17 ans ou moins : pas d'agent (la famille négocie, patience 4, tolérance 0,4).
+
+| Style | Nombre | Commission (% d'une saison de salaire, payée à la signature) | Patience (tours) | Exigence (salaire demandé) | Tolérance sous sa demande | Particularité |
+|---|---|---|---|---|---|---|
+| Requin | 12 | 10 % | 3 | +12 % | 0,15 | prime de 3 mois, veut une clause libératoire et 6 mois d'indemnité ; pousse au départ un joueur ≥ 72 dans un club de réputation < 60 (35 % par semaine de mercato) ; boude 6 semaines après une rupture |
+| Loyal | 10 | 5 % | 5 | +3 % | 0,4 | seuil −0,05 |
+| Pressé | 8 | 7 % | 2 | +6 % | 0,5 | prime d'un mois, seuil −0,15 |
+| Protecteur | 6 | 6 % | 4 | +5 % | 0,3 | compte deux fois le rôle promis |
+
+**Négociation en plusieurs tours** (`OuvrirNego`, `ProposerTransfert`, `PayerClause`, `ProposerContrat`, `AccepterContreOffre`) :
+1. **Club vendeur** (joueur sous contrat) : demande = valeur × 1,25 si c'est un de ses 2 meilleurs × 1,15 s'il est plus réputé que vous × 0,6 si le contrat finit cette saison (0,85 la suivante). Offre ≥ demande : accord. Offre ≥ 75 % : contre-offre à (2 × demande + offre) / 3, patience −1. En dessous : offre insultante, patience −2. Patience du club : 3 ; à 0, le joueur n'est plus à vendre pendant la fenêtre. **Clause libératoire** : la payer saute cette étape, le club ne peut pas refuser. L'argent ne part qu'à la signature du joueur.
+2. **Agent** : il ouvre avec sa demande (salaire = prix × (1 + exigence), durée 2 saisons, 3 à partir de 27 ans, prime selon le style, clause libératoire de 1,5 × la valeur si ambition ≥ 13 ou requin, 6 mois d'indemnité si requin, 5 % des gains si ego ≥ 14, rôle titulaire s'il est au niveau de vos titulaires). Score d'une offre = (salaire équivalent / prix − 1) × 5 + réputation ((rép. du club − (note − 25 + 1,5 × (ambition − 10))) / 25) + rôle (titulaire +0,35, rotation 0 ou −0,2 si ambition ≥ 14, remplaçant −0,45 ; × 2 chez un protecteur) + prolongation (loyauté × 0,04 + (confiance P11 − 50) / 100) − 0,15 pour 1 saison après 24 ans, +0,1 pour 3 saisons à 27 ans et plus, −0,1 pour 3 saisons si ambition ≥ 15 et 23 ans au plus + clauses P4 + clause libératoire (0,25 × (2 − clause / valeur), borné 0–1, × 1,4 si ambition ≥ 13 ; aucune clause : −0,15 si ambition ≥ 14 ou requin) − 5 × exigence, ± 0,05 de bruit. Salaire équivalent = salaire + prime × 1,1 (1,3 chez un requin) / (12 × durée). L'agent signe si le score atteint son **ancre** = max(seuil du style, score de sa demande − tolérance). Sinon contre-offre (vos termes, salaire monté juste ce qu'il faut ; s'il dépasse de 25 % sa demande, il revient à sa demande), patience −1 ; plus de 0,7 sous l'ancre : offre insultante, retour à sa demande, patience −2. Patience à 0 : rupture, l'agent ne vous reparle pas avant 4 semaines (6 pour un requin), et pour une prolongation le joueur perd 5 de moral et 5 de confiance. Une négociation s'efface après 3 semaines ; un joueur dont la demande dépasserait 2,2 × son prix refuse d'entrée (« le projet ne l'intéresse pas »).
+3. **Signature** : indemnité + prime + commission débitées (lignes « Transfert : … », catégorie Recrutement), clauses écrites au contrat, moral +6, confiance +4. **Rôle promis** titulaire ou rotation = promesse P11 (4 semaines, 3 titularisations ; 6 semaines, 3). Effectif de 5 joueurs au plus.
+
+**Joueur qui veut partir** (P11 `VeutPartir`) : il refuse de prolonger ; pendant chaque semaine de mercato, un club (celui de la rumeur, sinon un des 4 plus réputés qui ont les moyens, de sa région d'abord) offre 80 à 100 % de sa valeur. Refuser (ou laisser l'offre sans réponse jusqu'à la clôture) : moral −8 (−12 si ego ≥ 15), confiance −8, rancune +1. Au **2e refus**, s'il a un ego ≥ 13, une loyauté ≤ 8 ou un agent requin, il lance un ultimatum et **force son départ à la clôture** : vendu au club le plus réputé qui peut payer 75 % de sa valeur. Sinon il « fait la grève » : moral ramené à 25. Pour un joueur qui ne veut pas partir, refuser une offre garde la règle d'avant (ambition > 13 : moral −10).
+
+**Clause libératoire de vos joueurs** : pendant chaque semaine de mercato, le club le plus réputé que vous, qui a l'argent et pour qui le joueur est au niveau (note ≥ son trio − 2), la paie avec 20 % de chances (+25 % si le joueur veut partir, +15 % avec un agent requin). Vous ne pouvez pas refuser. Vos anciens contrats n'ont pas de clause ; ceux de l'ordinateur sans clause écrite en ont une dans 45 % des cas, de 40 à 80 mois de salaire.
+
+**Mercato de l'ordinateur** (en plus de `aiMarket`, inchangé) : chaque semaine de fenêtre, par club, 8 % de chances (4 % hors intersaison, + fiabilité × 0,6 si une rumeur plausible le cite) de faire une offre à un club moins réputé de sa région pour un joueur qui dépasse son plus faible de 4 points : offre 85–105 % de la valeur, le vendeur demande 100 % (125 % pour un de ses 2 meilleurs, +15 % le dernier jour), contre-offre à mi-chemin acceptée jusqu'à 120 % (130 % le dernier jour), sinon l'acheteur lève la clause si elle tient dans 70 % de son budget et 2 fois la valeur. En intersaison seulement : **super-équipe** (40 % par région et par fenêtre, une au plus : un des 3 clubs les plus réputés prend le meilleur joueur d'un club plus petit, ou paie sa clause si le vendeur est dans les 4 plus réputés), **échange** (20 %, un au plus : deux clubs s'échangent des joueurs de note voisine, ±3, à des postes qui leur manquent), **pépites** (4 % par club, deux au plus par région : un agent libre de 18 ans au plus, potentiel ≥ 15). **Plafond** : après un transfert, le trio de l'acheteur ne dépasse pas de plus de 3 points le meilleur trio des autres clubs de la région. Effectif stable (le plus faible de l'acheteur s'en va, le vendeur signe le meilleur agent libre de sa région). Journée de clôture : 1 à 3 transferts de dernière minute (1 en semaine 9). Mesuré sur 3 saisons (3 mondes) : 10 à 40 transferts par intersaison, 1 à 10 en hiver ; aucun club ne change plus de 3 joueurs par fenêtre. Super-équipe : ses 3 meilleurs joueurs sont dans le top de la région (5 pour 8 clubs, 6 pour 12, 8 pour 16).
+
+**Rumeurs** : 3 à 6 par semaine les semaines 8, 19, 20 et 0 ; 65 % plausibles (ce que le club veut vraiment, fiabilité 55–90), le reste de l'intox (15–60). En mots : peu fiable (< 45), plausible, source sûre (≥ 70). Une rumeur plausible pousse le club à passer à l'acte ; à la clôture, chaque rumeur est confirmée (le joueur est dans ce club) ou démentie. Pour vos joueurs : une rumeur (et un message) sur celui qui veut partir, sinon 35 % sur votre meilleur joueur ; l'offre suit pendant la fenêtre. Branchement presse (P12) : `IEcouteMercato` (`Rumeur`, `Transfert`).
+
+**Journal et annonces** : chaque mouvement est journalisé (type transfert, clause, échange, libre, premier contrat, départ forcé, vente, recrue, prolongation ; majeur si note ≥ 75 ou indemnité ≥ 50 000 €). Chaque transfert de votre club et chaque transfert majeur produit une **annonce officielle** (club et couleurs, joueur, âge, note, indemnité, salaire, fin de contrat, record du mercato, citation du joueur selon son caractère : 7 familles × arrivée, prolongation, départ × 2 phrases). Bilan de clôture dans les actualités du monde : nombre de transferts, dont ceux du dernier jour.
+
+**Équilibrage** (`SaisonBornesTests`, 12 mondes, 2 saisons sans gestion) : budget ×1,16 en moyenne (×1,07 avant P13, borne 0,6–1,3 : des joueurs qui veulent partir finissent vendus quand le manager ne répond pas), note moyenne 74,4 (+3,9), meilleure contre dernière 91 %.
+
+- État : **Nouveau** (cœur et tests ; écrans à brancher).
 
 ## 9. Compétitions
 
@@ -170,7 +204,7 @@ Presque un second jeu, façon Ultimate Team :
 
 ## 18. Ce que le concept promettait et qui n'existe pas encore
 
-- Agents de joueurs.
+- Agents de joueurs : faits dans le jeu Unity (P13, § 8).
 - Burn-out et relations entre coéquipiers (le moral existe ; la relation manager-joueur et le vestiaire existent depuis P11, voir § 19).
 - Méta qui change d'une saison à l'autre.
 
