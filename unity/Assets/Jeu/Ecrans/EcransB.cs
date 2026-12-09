@@ -257,6 +257,46 @@ namespace Kickdrive.Ecrans
         /// <summary>« 2e/4 » (anglais : « 2nd/4 »).</summary>
         public static string RangTexte(int r, int n) => T("u.eb.rang", ("r", r), ("n", n));
 
+        /* ---------- boutons (passe 7 : un bouton ne passe jamais à la ligne) ---------- */
+
+        /// <summary>Bouton qui garde son texte sur une ligne : largeur = texte, jamais écrasé par ses voisins.</summary>
+        public static T Fixe<T>(T b) where T : VisualElement
+        {
+            if (b == null) return null;
+            b.AddToClassList("eb-b"); b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap;
+            return b;
+        }
+
+        /// <summary>
+        /// Composants.Desactiver, puis le texte du bouton passe dans un Label enfant : un bouton qui a un enfant (le cadenas)
+        /// ne se mesure plus sur son propre texte, qui se cassait lettre par lettre (« Pr / om / vo / ir », jury 6, académie).
+        /// Sans effet si le texte est déjà dans un enfant.
+        /// </summary>
+        public static Button Off(Button b, string raison)
+        {
+            if (b == null) return null;
+            bool texte = !string.IsNullOrEmpty(b.text);
+            Composants.Desactiver(b, raison);
+            if (!texte) return b; // bouton-carte (titre et description en enfants) : il garde ses retours à la ligne
+            if (!string.IsNullOrEmpty(b.text) && b.childCount > 0)
+            {
+                var l = new Label(b.text) { pickingMode = PickingMode.Ignore };
+                l.AddToClassList("eb-b-t");
+                b.text = ""; b.Add(l);
+            }
+            return Fixe(b);
+        }
+
+        /// <summary>KPI inconnu (jury 6) : un cadenas à la place du « — », la phrase de seuil reste dessous.</summary>
+        public static VisualElement Verrou(VisualElement kpi)
+        {
+            var v = kpi?.Q<Label>(className: "ds-kpi-v"); if (v == null) return kpi;
+            v.style.display = DisplayStyle.None;
+            var ic = new Icone("cadenas", 24); ic.AddToClassList("eb-verrou"); v.parent.Insert(0, ic);
+            kpi.AddToClassList("eb-kpi-verrou");
+            return kpi;
+        }
+
         /* ---------- comparaison au poste ---------- */
 
         /// <summary>

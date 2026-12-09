@@ -114,7 +114,9 @@ namespace Kickdrive.Ecrans
             var tous = Vue == "recherche" ? Filtrer(C) : null;
             var ps = Vue == "suivis" ? Liste(C) : tous.Take(60).ToList();
             if (Sel == null || C.Pl(Sel) == null || C.Pl(Sel).Team == S.User) Sel = ps.FirstOrDefault()?.Id;
-            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("rec.fleches") + " " + T("rec.fourchettes") : T("rec.nsuivis", ("n", S.Watch.Count));
+            // jury 6 : l'intro passait sur deux lignes : l'explication des fourchettes passe en infobulle
+            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("rec.fleches") : T("rec.nsuivis", ("n", S.Watch.Count));
+            sousTitre.tooltip = Vue == "recherche" ? T("rec.fourchettes") : null;
 
             zoneTable.Clear();
             // jury 5 (D12) : une colonne vide sur toutes les lignes est masquée (potentiel, valeur), la connaissance garde sa jauge
@@ -174,7 +176,8 @@ namespace Kickdrive.Ecrans
                 var et = L(Eb.Cellule(b, 100), st == null ? "—" : Etoiles(st), "rx-et"); if (st == null) { et.AddToClassList("rx-inconnu"); et.tooltip = T("u.eb.rec.pot.inc"); }
             }
             var kc = Eb.Cellule(b, 130);
-            if (kn < 1) { var ic = new Icone("oeil-barre", 16); ic.AddToClassList("eb-rx-oeil"); kc.Add(ic); L(kc, T("u.eb.rec.aobs"), "t-legende").style.marginLeft = 6; kc.tooltip = T("u.eb.rec.aobs.d"); }
+            // jury 6 : « À observer » répété sur toutes les lignes : l'icône seule, le mot en infobulle
+            if (kn < 1) { var ic = new Icone("oeil-barre", 16); ic.AddToClassList("eb-rx-oeil"); kc.Add(ic); kc.tooltip = T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d"); }
             else { var jb = new Barre(kn, Dessin.Bleu); jb.AddToClassList("eb-rx-k"); kc.Add(jb); L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num").style.marginLeft = 8; }
             if (val)
             {
@@ -190,7 +193,7 @@ namespace Kickdrive.Ecrans
             var q = new TextField { value = FQ }; q.AddToClassList("rx-q"); q.textEdition.placeholder = T("rec.pseudo"); q.textEdition.hidePlaceholderOnFocus = true;
             q.RegisterValueChangedCallback(e => { FQ = e.newValue; Remplir(); });
             f.Add(q);
-            Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, 170);
+            Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, 200);
             Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Values).ToList(), FRole, v => FRole = v, 190);
             var ages = new[] { 17, 19, 21, 23, 25, 30 };
             Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), 135);
@@ -259,9 +262,11 @@ namespace Kickdrive.Ecrans
             // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
             var stt = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
             var stE = StarsEst(C, p);
-            Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc")).AddToClassList("eb-kpi-pot");
+            var kpot = Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc"));
+            kpot.AddToClassList("eb-kpi-pot");
+            if (stE == null) Eb.Verrou(kpot);
             if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
-            else Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc"));
+            else Eb.Verrou(Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc")));
             var kh = El(c, "ligne"); kh.style.marginTop = 14;
             L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
             Eb.Jauge(c, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));

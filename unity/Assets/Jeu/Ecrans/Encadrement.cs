@@ -32,11 +32,13 @@ namespace Kickdrive.Ecrans
             L(ec, T("onglet.staff"), "titre");
             L(ec, T("stf.d"), "mute", "petit");
 
-            var postes = El(ec, "ligne-haut", "sx-postes");
+            // jury 6 : rangées sur une grille de 4 colonnes égales (gouttière 16 px), cartes de même hauteur
+            var postes = El(ec, "ligne-haut", "sx-postes", "eb-sx-rang");
             foreach (var r in POSTES) Poste(postes, C, u, C.StaffOf(r), r);
-            var rec = El(ec, "ligne-haut", "sx-postes");
+            var rec = El(ec, "ligne-haut", "sx-postes", "eb-sx-rang");
             foreach (var id in u.Staff.Scouts.ToList()) Poste(rec, C, u, S.Staff.Ou(id), "scout");
             if (u.Staff.Scouts.Count < 3) Poste(rec, C, u, null, "scout");
+            BilanStaff(rec, C, u, Math.Max(1, 4 - rec.childCount));
 
             L(ec, T("stf.marche").ToUpperInvariant(), "b-surtitre").style.marginTop = 20;
             var bf = El(ec, "ligne", "ms-f"); bf.style.marginTop = 10;
@@ -90,6 +92,24 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
+        /// <summary>Emplacement libre de la rangée des recruteurs : ce que fait le service et ce qu'il coûte (plus de trou, jury 6).
+        /// Occupe <paramref name="k"/> colonnes de la grille (largeur = k colonnes + k − 1 gouttières).</summary>
+        static void BilanStaff(VisualElement p, Carriere C, Equipe u, int k)
+        {
+            var c = El(p, "carte", "sx-poste", "eb-sx-bilan");
+            c.style.flexGrow = k; c.style.flexBasis = (k - 1) * 16;
+            int n = u.Staff.Scouts.Count;
+            L(c, T("u.eb.stf.rec.t", ("n", n)).ToUpperInvariant(), "t-surtitre");
+            L(c, T("u.eb.stf.rec.d"), "t-legende", "eb-sx-bilan-d");
+            double masse = 0;
+            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
+            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            var m = El(c, "ligne", "eb-sx-masse");
+            L(m, T("u.eb.stf.masse"), "t-legende");
+            Eb.Montant(m, masse, "eb-sx-masse-v");
+            L(m, T("u.eb.stf.parmois"), "t-legende");
+        }
+
         static void Poste(VisualElement p, Carriere C, Equipe u, Staff s, string r)
         {
             var j = Jeu.I;
@@ -102,18 +122,19 @@ namespace Kickdrive.Ecrans
                 fe.AddToClassList("fedit"); fe.Add(new Portrait(s.Name, u.Col[0], u.Col[1], 52, s.Id)); h.Add(fe);
             }
             else h.Add(new Silhouette(52)); // jury 5 : un poste vacant prend une silhouette, plus un « + » de 12 px
+            h.AddToClassList("eb-sx-h");
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "t-surtitre", "eb-sx-role");
             Composants.Ellipse(L(n, s != null ? s.Name : T("stf.vacant"), "gras", "sx-nom"));
             L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + T("stf.imp." + r) : T("stf.imp." + r), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-            var bas = El(c, "ligne"); bas.style.marginTop = 10;
+            var bas = El(c, "ligne", "eb-sx-bas"); bas.style.marginTop = 10;
             if (s != null)
             {
                 var k = El(bas, "col"); k.style.flexGrow = 1;
                 L(k, r == "scout" ? T("stf.jugement") + " " + s.Judge + "/20 · " + s.Reg : T("stf.competence") + " " + s.Skill + "/20", "t-legende");
                 k.Add(new Barre((r == "scout" ? s.Judge : s.Skill) * 5));
                 var sid = s.Id;
-                B(bas, T("stf.renvoyer"), () => Renvoyer(C, u, sid), "btn", "g", "s").style.marginLeft = 12;
+                Eb.Fixe(B(bas, T("stf.renvoyer"), () => Renvoyer(C, u, sid), "btn", "g", "s")).style.marginLeft = 12;
             }
             else
             {
@@ -121,7 +142,7 @@ namespace Kickdrive.Ecrans
                 var best = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == r).OrderByDescending(x => r == "scout" ? x.Judge : x.Skill).FirstOrDefault();
                 var k = El(bas, "col"); k.style.flexGrow = 1; k.style.flexShrink = 1;
                 if (best != null) L(k, T("u.eb.stf.meilleur", ("n", r == "scout" ? best.Judge : best.Skill), ("s", Carriere.Keur(best.Sal))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-                var rr = r; B(bas, T("stf.embaucher"), () => { Filtre = rr; Sel = null; j.Afficher(new Encadrement(), false); }, "btn", "s").style.marginLeft = 8;
+                var rr = r; Eb.Fixe(B(bas, T("stf.embaucher"), () => { Filtre = rr; Sel = null; j.Afficher(new Encadrement(), false); }, "btn", "s")).style.marginLeft = 8;
             }
         }
 
@@ -161,8 +182,8 @@ namespace Kickdrive.Ecrans
             else info = T("stf.nrec", ("n", u.Staff.Scouts.Count));
             var li = L(c, info, "t-legende", "rx-txt"); li.style.marginTop = 12; if (cls != null) li.AddToClassList(cls);
             var sid = sel.Id;
-            var b = B(c, T("stf.embaucher"), () => Embaucher(C, u, sid), "go"); b.style.marginTop = 14;
-            if (sel.Role == "scout" && u.Staff.Scouts.Count >= 3) Composants.Desactiver(b, T("stf.3rec"));
+            var b = Eb.Fixe(B(c, T("stf.embaucher"), () => Embaucher(C, u, sid), "go")); b.style.marginTop = 14; b.style.alignSelf = Align.FlexStart;
+            if (sel.Role == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
         }
 
         /// <summary>hire : un recruteur de plus (3 au maximum), ou le nouveau titulaire du poste (l'ancien repart sur le marché).</summary>
