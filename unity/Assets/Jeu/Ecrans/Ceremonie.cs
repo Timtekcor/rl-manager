@@ -78,7 +78,9 @@ namespace Kickdrive.Ecrans
             var ti = El(haut, "col"); ti.style.flexGrow = 1;
             L(ti, T("circuit.nom").ToUpperInvariant(), "b-surtitre");
             L(ti, T("circuit.tr.titre", ("n", t.Saison)) + " · " + t.Annee, "titre");
-            var passer = B(haut, T("u.cer.passer"), Passer, "btn", "g", "s", "cer-passer");
+            // texte et badge de touche côte à côte dans le bouton (le texte propre du bouton passerait sous le badge)
+            var passer = B(haut, "", Passer, "btn", "g", "s", "cer-passer");
+            L(passer, T("u.cer.passer"), "cer-passer-t");
             L(passer, "B", "cer-kbd");
 
             var scene = El(racine, "cer-scene");

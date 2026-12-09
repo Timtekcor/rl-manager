@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
             niv = Niveau(mor);
             AddToClassList("vs-humeur");
             style.width = taille; style.height = taille; style.flexShrink = 0;
-            tooltip = T("p11.humeur") + " : " + T(Personnalites.HumeurCle(mor));
+            tooltip = T("u.p11.etiq", ("l", T("p11.humeur")), ("v", T(Personnalites.HumeurCle(mor))));
             pickingMode = PickingMode.Position;
             generateVisualContent += Dessiner;
         }
@@ -209,7 +209,7 @@ namespace Kickdrive.Ecrans
             e.Add(new Humeur(p.Mor, 20));
             L(e, T(Personnalites.HumeurCle(p.Mor)), "petit").style.marginLeft = 6;
             L(e, "·", "mute").style.marginLeft = 8;
-            L(e, T("p11.relation") + " : " + T(Personnalites.RelationCle(r.Conf)), "petit").style.marginLeft = 8;
+            L(e, T("u.p11.etiq", ("l", T("p11.relation")), ("v", T(Personnalites.RelationCle(r.Conf)))), "petit").style.marginLeft = 8;
             Badges(hc, C, p).style.marginTop = 4;
 
             // la réponse qu'il vient de donner
@@ -222,6 +222,8 @@ namespace Kickdrive.Ecrans
                 var f = B(ac, T("fen.fermer"), () => { Derniere = null; Fenetre.Fermer(); }, "btn", "s");
                 if (retour != null) f.style.marginLeft = 8;
                 focus = focus ?? f;
+                // après une réponse : seulement la réplique, les effets et les boutons (les sujets, tous bloqués 2 semaines, n'ont plus rien à dire)
+                if (Derniere.Ok) { var fr = focus; box.schedule.Execute(() => fr.Focus()).StartingIn(90); return; }
             }
 
             // sujets

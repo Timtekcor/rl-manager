@@ -987,7 +987,9 @@
 .cx-lan-t { color: var(--club); }
 .cx-reg-t { color: var(--blue); }
 .cx-lieu { white-space: normal; margin-top: 2px; }
-.cx-vq { margin-top: 4px; }
+.cx-vq { margin-top: 4px; align-items: flex-start; overflow: hidden; }
+.cx-vq > * { flex-shrink: 0; }
+.cx-vq > .cx-vq-n { margin-left: 6px; flex-shrink: 1; flex-grow: 1; min-width: 0; white-space: normal; }
 .cx-q { white-space: normal; margin-top: 4px; color: var(--warn); }
 .tag.cx-merc { background-color: rgba(47, 128, 255, 0.18); color: #8db8ff; }
 .cx-top { flex-direction: row; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left; transition-property: border-color, translate; transition-duration: 150ms; }
@@ -1015,8 +1017,9 @@
 /* ---------- Cérémonie des trophées (P14) : révélations successives, lisible à 3 mètres ---------- */
 .cer { background-color: var(--bg); padding: 28px 48px; }
 .cer-haut { align-items: flex-start; }
-.cer-passer { flex-direction: row; }
-.cer-kbd { margin-left: 8px; font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 0 5px; }
+.cer-passer { flex-direction: row; align-items: center; flex-shrink: 0; min-width: 120px; justify-content: center; }
+.cer-passer-t { white-space: nowrap; flex-shrink: 0; padding: 0; margin: 0; }
+.cer-kbd { flex-shrink: 0; white-space: nowrap; margin-left: 8px; font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 0 5px; }
 .cer-scene { flex-grow: 1; align-items: center; justify-content: center; }
 .cer-carte { align-items: center; max-width: 1100px; }
 .cer-cat { font-size: 20px; letter-spacing: 6px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-bottom: 18px; -unity-text-align: middle-center; }
@@ -1027,7 +1030,7 @@
 .cer-eq { margin-top: 6px; justify-content: center; }
 .cer-sous { font-size: 18px; color: var(--mute); margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
 .cer-stats { margin-top: 22px; justify-content: center; }
-.cer-stat { align-items: center; width: 130px; padding: 10px; margin: 0 6px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.04); }
+.cer-stat { align-items: center; width: 140px; padding: 10px; margin: 0 6px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.04); }
 .cer-stat-v { font-size: 30px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .cer-mien { margin-top: 14px; font-size: 14px; }
 .cer-type { flex-direction: row; justify-content: center; }

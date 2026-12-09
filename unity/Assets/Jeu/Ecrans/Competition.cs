@@ -223,7 +223,7 @@ namespace Kickdrive.Ecrans
                 var t = C.Team(x.Resultat.Vainqueur);
                 var r = El(c, "ligne", "cx-vq");
                 if (t != null) r.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 18));
-                var vn = L(r, T("u.cir.vainqueur", ("e", x.Resultat.VainqueurNom)), "petit", "gras"); vn.style.marginLeft = 6; vn.style.flexShrink = 1;
+                L(r, T("u.cir.vainqueur", ("e", x.Resultat.VainqueurNom)), "petit", "gras", "cx-vq-n");
             }
             var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
             if (mien != null) L(c, T("u.cir.vous", ("p", Langue.Coeur(Carriere.PlTxt(mien.Place)))), "tiny", mien.Place == 1 ? "good" : "mute");
@@ -347,9 +347,9 @@ namespace Kickdrive.Ecrans
                     L(l, Regie.Epreuve(e.Nom), "gras");
                     L(l, (e.Ville != null ? T("coeur.ville." + e.Ville) : T("circuit.lieu.enligne")) + (e.Public > 0 ? " · " + T("circuit.lieu.public", ("n", Carriere.Milliers(e.Public))) : ""), "tiny");
                     var w = C.Team(e.Vainqueur);
-                    var r = El(l, "ligne"); r.style.marginTop = 4;
+                    var r = El(l, "ligne", "cx-vq");
                     if (w != null) r.Add(new Ecusson(w.Col[0], w.Col[1], w.Short, 18));
-                    var vn = L(r, T("u.cir.vainqueur", ("e", e.VainqueurNom ?? "?")), "petit"); vn.style.marginLeft = 6; vn.style.flexShrink = 1;
+                    L(r, T("u.cir.vainqueur", ("e", e.VainqueurNom ?? "?")), "petit", "cx-vq-n");
                     if (e.FinalisteNom != null) L(l, T("u.cer.finale", ("e", e.FinalisteNom)), "tiny");
                 }
                 if (t.Epreuves.Count == 0) L(ep, "–", "mute");

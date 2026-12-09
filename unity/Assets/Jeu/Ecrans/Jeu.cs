@@ -232,6 +232,9 @@ namespace Kickdrive.Ecrans
             return null;
         }
 
+        /// <summary>Option sans valeur de la ligne de commande (-promesse, -remplacant…) : présente où qu'elle soit, même en dernier.</summary>
+        static bool Drapeau(string nom) => Array.IndexOf(Environment.GetCommandLineArgs(), nom) >= 0;
+
         void DemarrerCapture(string fichier)
         {
             modeCapture = true;
@@ -253,7 +256,7 @@ namespace Kickdrive.Ecrans
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 CaptureSaisons();
                 for (int i = 0; i < etape; i++) Avancer();
-                if (Arg("-promesse") != null) C.Convoquer(C.U().Starters[0], "titulaire");
+                if (Drapeau("-promesse")) C.Convoquer(C.U().Starters[0], "titulaire");
                 Afficher(new Bureau());
             }
             else if (ecran == "garage")
@@ -262,9 +265,9 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 if (Arg("-onglet") is string o) Garage.Onglet = o;
                 if (Arg("-vue") is string gv) Garage.Vue = gv;
-                if (Arg("-remplacant") != null) Garage.SignerRemplacant(C);
+                if (Drapeau("-remplacant")) Garage.SignerRemplacant(C);
                 // -promesse : promesse de temps de jeu au premier remplaçant (avertissement du Garage), sinon au premier titulaire
-                if (Arg("-promesse") != null) { var u = C.U(); var rp = u.Roster.FirstOrDefault(x => !u.Starters.Contains(x)) ?? u.Starters[0]; C.Convoquer(rp, "rotation"); Garage.Sel = rp; }
+                if (Drapeau("-promesse")) { var u = C.U(); var rp = u.Roster.FirstOrDefault(x => !u.Starters.Contains(x)) ?? u.Starters[0]; C.Convoquer(rp, "rotation"); Garage.Sel = rp; }
                 Afficher(new Garage());
             }
             else if (ecran == "tactique")
@@ -328,7 +331,7 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 if (ecran == "boutique") { if (Arg("-onglet") is string o) Boutique.Sel = o; Afficher(new Boutique(), false); }
                 else { if (int.TryParse(Arg("-onglet"), out var vi)) Concession.Sel = vi; Afficher(new Concession(), false); }
-                var achat = Arg("-achat") != null ? scene.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf && (b.ClassListContains("sk-eur") || b.ClassListContains("vh-b"))) : null;
+                var achat = Drapeau("-achat") ? scene.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf && (b.ClassListContains("sk-eur") || b.ClassListContains("vh-b"))) : null;
                 if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; achat.SendEvent(ev); }
             }
             else if (ecran == "fiche")
@@ -363,7 +366,7 @@ namespace Kickdrive.Ecrans
                     if (mv != null)
                     {
                         Messages.Sel = mv.Id; Messages.Filtre = "tous";
-                        if (Arg("-reponse") != null) Messages.Reactions[mv.Id] = C.RepondreVestiaire(mv.Id, Carriere.ChoixMessage(mv)[0]);
+                        if (Drapeau("-reponse")) Messages.Reactions[mv.Id] = C.RepondreVestiaire(mv.Id, Carriere.ChoixMessage(mv)[0]);
                     }
                 }
                 Afficher(new Messages());

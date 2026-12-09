@@ -426,7 +426,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>
-        /// P11 : « Convoquer » depuis la fiche, un sujet choisi au clavier, la réponse du joueur en bulle ; les sujets sont ensuite grisés
+        /// P11 : « Convoquer » depuis la fiche, un sujet choisi au clavier, la réponse du joueur en bulle ; les sujets ne sont plus affichés
         /// (une convocation toutes les deux semaines) et « Retour à la fiche » rouvre la fiche.
         /// </summary>
         IEnumerator Convocation()
@@ -441,7 +441,7 @@ namespace Kickdrive.Ecrans
             if (Racine.Q(className: "vs-rep") == null || J.C.Rel(pid).Souv.Count == avant) Erreur("la convocation n'a pas donné de réponse du joueur");
             else Ecrire($"convocation : réponse du joueur, ton « {J.C.Rel(pid).Souv[0].Ton} »");
             yield return Capturer("convocation-reponse");
-            if (Boutons().Any(b => DansFenetre(b) && b.ClassListContains("vs-sujet") && b.enabledInHierarchy)) Erreur("des sujets restent ouverts juste après une convocation");
+            if (Racine.Q(className: "vs-sujets") != null) Erreur("les sujets restent affichés sous la réponse du joueur");
             yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.text != null && b.text.StartsWith("← ")), "Convocation · " + T("u.p11.conv.fiche"), Voie.Souris);
             if (!Fenetre.Ouverte || FicheJoueur.Id != pid) Erreur("« Retour à la fiche » ne rouvre pas la fiche");
         }
