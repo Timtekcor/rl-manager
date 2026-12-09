@@ -3105,6 +3105,7 @@
   "u.ac.refuse": "{j} ira tenter sa chance ailleurs.",
   "u.ac.origine": "Arrivée",
   "u.ac.saison": "saison {s}",
+  "u.ea.mg.echu": "échu (fin de saison {s})",
   "u.ac.arrivee": "{n} à son arrivée",
   "u.ac.saisonam": "Circuit amateur",
   "u.ac.saisonam.v": "{m} matchs · {v} victoires · {b} buts · {p} passes",

@@ -124,7 +124,12 @@ namespace Kickdrive.Ecrans
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat", "ea-ms-cat"); cat.style.color = Lisible(cc); cat.style.backgroundColor = Dessin.A(cc, .12f);
                 cat.style.borderTopColor = cat.style.borderBottomColor = cat.style.borderLeftColor = cat.style.borderRightColor = Dessin.A(cc, .55f);
                 // jury 7 (n° 35) : nom court de l'expéditeur dans la liste (« Commercial »), le nom complet en infobulle
-                var de = Composants.Ellipse(L(bas, DeCourt(w.de), "tiny", "ea-ms-de")); de.tooltip = Bureau.MsgDeNom(w.de);
+                // jury 9 (n° 36) : « COMMERCIAL Co… » : l'expéditeur qui répète la rubrique ne s'écrit plus (nom complet en infobulle de
+                // la pastille) ; un autre expéditeur garde sa place, la pastille « À répondre » ne le coupe plus (il cède en premier
+                // seulement s'il est long)
+                string dc = DeCourt(w.de);
+                if (string.Equals(dc?.Trim(), Bureau.MsgCatNom(w.cat)?.Trim(), StringComparison.OrdinalIgnoreCase)) cat.tooltip = Bureau.MsgDeNom(w.de);
+                else { var de = Composants.Ellipse(L(bas, dc, "tiny", "ea-ms-de")); de.tooltip = Bureau.MsgDeNom(w.de); }
                 // « réponse attendue » ne se coupe plus en bout de ligne (« réponse atte ») : une étiquette courte qui garde sa largeur
                 if (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x))
                     L(bas, T("u.ea.ms.arep"), "tiny", "ea-ms-arep").tooltip = T("msg.reponse");

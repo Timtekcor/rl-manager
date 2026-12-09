@@ -124,7 +124,8 @@ namespace Kickdrive.Ecrans
                 {
                     // jury 6 : « prolongation proposée (voir Message » sortait de la carte ; valeur courte, et un vrai lien vers le message
                     // jury 8 (n° 15) : une date, puis l'état en pastille et le lien vers le message
-                    var fin = Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", Math.Min(S.Season, C.ContratFin() ?? S.Season))));
+                    // jury 9 (n° 12) : « saison 1 » en saison 2 se lisait comme une erreur : l'ancien contrat est dit échu, avec sa saison
+                    var fin = Kv(ct, T("u.mg.contrat.fin"), T("u.ea.mg.echu", ("s", Math.Min(S.Season, C.ContratFin() ?? S.Season))));
                     var pl = El(ct, "ligne", "ea-mg-prolong");
                     L(pl, T("u.ea.mg.prolong"), "tag", "ea-tag-warn");
                     Sp(pl);
@@ -525,7 +526,16 @@ namespace Kickdrive.Ecrans
             foreach (var (l, y) in graduations) { l.style.left = 0; l.style.width = G - 10; l.style.top = Y(y) - 10; l.style.unityTextAlign = TextAnchor.MiddleRight; }
             foreach (var (l, y) in paliers) { l.style.right = 20; l.style.top = Y(y) - 10; }
             foreach (var (l, i) in valeurs) { l.style.left = X(i) - 30; l.style.width = 60; l.style.top = Y(v[i]) - 30; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
-            foreach (var (l, i) in axes) { l.style.left = X(i) - 70; l.style.width = 140; l.style.bottom = 0; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
+            // jury 9 (n° 13 et 14) : « 0 » collé à « Arrivée · S1 » et « Aujourd'hui » rogné au bord droit : la graduation du pied n'a
+            // pas d'étiquette (son filet reste), la 1re étiquette d'axe part du point vers la droite, la dernière finit sur son point
+            foreach (var (l, y) in graduations) l.style.display = y <= yb + 1e-6 ? DisplayStyle.None : DisplayStyle.Flex;
+            foreach (var (l, i) in axes)
+            {
+                bool prem = i == 0 && v.Count > 1, der = i == v.Count - 1 && v.Count > 1;
+                l.style.width = 160; l.style.bottom = 0; l.style.right = StyleKeyword.Auto;
+                l.style.left = prem ? X(i) - 8 : der ? X(i) + 8 - 160 : X(i) - 80;
+                l.style.unityTextAlign = prem ? TextAnchor.MiddleLeft : der ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            }
         }
 
         void Dessiner(MeshGenerationContext mgc)

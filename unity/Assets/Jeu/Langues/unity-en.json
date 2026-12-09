@@ -3105,6 +3105,7 @@
   "u.ac.refuse": "{j} will try their luck elsewhere.",
   "u.ac.origine": "Joined",
   "u.ac.saison": "season {s}",
+  "u.ea.mg.echu": "expired (end of season {s})",
   "u.ac.arrivee": "{n} on arrival",
   "u.ac.saisonam": "Amateur league",
   "u.ac.saisonam.v": "{m} matches · {v} wins · {b} goals · {p} assists",

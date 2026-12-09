@@ -261,6 +261,10 @@
 .ms-liste .ms-l { height: 96px; min-height: 96px; flex-shrink: 0; padding-top: 10px; padding-bottom: 10px; }
 .ea-ms-fil > .col > .ea-ms-h > .t-fort { padding: 0; }
 .ms-liste .ms-l.on { background-color: rgba(255, 138, 31, 0.12); border-color: rgba(255, 138, 31, 0.35); border-left-color: var(--club); }
+/* jury 9 (n° 37) : la ligne choisie sortait orange franc (12 % d'orange mélangé en LINÉAIRE ≈ 38 % perçu) et le titre orange s'y
+   perdait : fond --s2 à peine chauffé (opaque, donc sans mélange), titre et textes en --ink */
+.ms-liste .ms-l.on, .ms-liste .ms-l.on:hover, .ms-liste .ms-l.on:focus { background-color: #2a221e; }
+.ms-liste .ms-l.on .ms-t, .ms-liste .ms-l.on .ea-ms-de, .ms-liste .ms-l.on .ea-ms-date { color: var(--ink); }
 /* Création : formulaire centré dans la hauteur, sélecteur de monde à un seul choix (chevrons éteints, cadenas sur le monde) */
 .ea-crea-g { justify-content: center; }
 .btn.ea-chev.ea-chev-off { opacity: 1; color: var(--mute); background-color: rgba(0, 0, 0, 0); border-color: var(--line); }
