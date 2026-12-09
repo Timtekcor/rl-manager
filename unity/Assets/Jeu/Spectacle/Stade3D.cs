@@ -272,6 +272,8 @@ namespace Kickdrive.Spectacle
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             // vignette légère et ronde (cadre « caméra de diffusion », pas un tunnel)
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(.24f); vg.smoothness.Override(.38f); vg.rounded.Override(false);
+            // noirs un peu plus profonds et légèrement froids (contraste de stade de nuit), sans toucher aux hautes lumières
+            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(.985f, 1f, 1.03f, -.018f));
             reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
             vol.sharedProfile = prof;
 

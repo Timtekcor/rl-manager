@@ -248,7 +248,7 @@ namespace Kickdrive.Spectacle
                 new Vector3(-40, 3, 55), new Vector3(0, 3, 56), new Vector3(40, 3, 55) };
             d.Jets = Jets(T, "CO2", Lum(Transparent, new Color(.92f, .9f, 1f, .55f)), 400, true);
 
-            d.Public = new Foule(this, T, "Public", sieges, 0.58f, new Color(1f, .9f, 1.05f), true);
+            d.Public = new Foule(this, T, "Public", sieges, .54f, new Color(1f, .9f, 1.05f), true);
             return d;
         }
 
@@ -458,7 +458,7 @@ namespace Kickdrive.Spectacle
                 l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.enabled = false;
             }
 
-            d.Public = new Foule(this, T, "Public", sieges, .72f, new Color(.92f, .96f, 1.05f), true);
+            d.Public = new Foule(this, T, "Public", sieges, .66f, new Color(.92f, .96f, 1.05f), true);
             return d;
         }
 
