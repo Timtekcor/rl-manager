@@ -61,6 +61,7 @@ namespace Kickdrive.Ecrans
             if (Arg("-autopilote") is string ap)
             {
                 Autopilote.Dossier = Path.GetFullPath(ap);
+                SansConseils = true; // les conseils du coach (Conseils.cs) masqueraient des boutons aux clics de l'outil
                 // -testeur profil : un des 5 testeurs simulés (debutant, fanrl, manette, gestion, anglophone), voir Autopilote.ProfilTesteurs.cs
                 Autopilote.ProfilTesteur = Arg("-testeur");
                 dossierSauvegarde = Path.Combine(Autopilote.Dossier, "sauvegarde-" + (Autopilote.ProfilTesteur ?? Arg("-langue") ?? "fr"));
@@ -182,7 +183,7 @@ namespace Kickdrive.Ecrans
             }
             string capture = Arg("-capture");
             if (capture == null && !ChargerPartie()) NouveauMonde(Graine(DateTime.UtcNow.Ticks));
-            if (capture != null) { DemarrerCapture(capture); return; }
+            if (capture != null) { SansConseils = !Drapeau("-conseils"); DemarrerCapture(capture); return; } // captures : conseils du coach seulement avec -conseils
             Afficher(new Accueil());
         }
 
@@ -238,6 +239,9 @@ namespace Kickdrive.Ecrans
             catch (Exception e) { Toast("Sauvegarde impossible : " + e.Message); }
         }
 
+        /// <summary>Pas de conseils du coach (autopilote).</summary>
+        public bool SansConseils;
+
         public void Afficher(Ecran e, bool animer = true)
         {
             // carrière sans club (licencié, contrat fini, départ) : les écrans du club laissent la place aux offres
@@ -254,6 +258,7 @@ namespace Kickdrive.Ecrans
             v.style.flexGrow = 1;
             scene.Add(v);
             // Premiers pas du Bureau : l'étape de cet écran est faite
+            Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
             if (animer && !FondArene.Reduit) { v.AddToClassList("entree"); v.schedule.Execute(() => v.AddToClassList("vu")).StartingIn(20); }
         }
