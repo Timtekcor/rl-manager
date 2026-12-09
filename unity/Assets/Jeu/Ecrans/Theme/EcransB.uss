@@ -583,3 +583,28 @@
 .eb-tac .seg.eb-seg-32 > .seg-b { min-height: 34px; margin: 3px 4px; }
 .eb-tac .eb-tac-aide { margin-top: 4px; }
 .eb-compact .eb-tac .titre, .eb-compact.eb-tac .titre { font-size: var(--t-titre); margin: 0; }
+
+/* ===================== passe 12 (jury 11) ===================== */
+/* Garage · cartes : titre et sous-titre sur une ligne (≈ 50 px gagnés), actions sous les KPI (au-dessus du radar),
+   attributs en lignes de 24 px : « Constance » et la barre d'actions tiennent au-dessus du pli à 1600×900 */
+.eb-gar-tete > .col { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-gar-tete > .col > .petit { margin: 0 0 8px 16px; }
+.eb-gc-act { border-top-width: 0; border-bottom-width: 1px; margin-top: 12px; padding: 4px 24px 12px 24px; }
+.eb-gc-radar { margin: 0; padding: 10px 0 6px 0; }
+.gx-db > .kv.attr { height: 24px; }
+.gx-db > .ds-section { margin: 6px 0 0 0; min-height: 22px; }
+.eb-attr-regle { padding: 4px 10px; margin-bottom: 4px; }
+/* pastille CLÉ centrée sur SA ligne (plus entre deux lignes), et la ligne clé teintée sur toute sa largeur */
+.kv.attr.eb-attr.eb-attr-k { background-color: rgba(255, 138, 31, 0.07); }
+.eb-attr-slot { align-items: center; align-self: stretch; }
+.eb-attr-slot > .eb-attr-cle { height: 16px; padding: 0 3px; -unity-text-align: middle-center; font-size: var(--t-etiq); }
+/* Garage en compact (1280×720) : les noms des titulaires ne sont plus jamais remplacés par « … » ; l'âge (repris dans
+   le héros) s'efface, les jauges rétrécissent, la pastille de rôle a sa place entière */
+.eb-gl-nom { flex-shrink: 0; }
+.eb-gl-age2 { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eb-compact .eb-gl-age2 { display: none; }
+.eb-compact .eb-gl > .gx-m { width: 30px; margin: 0 6px 0 0; }
+.eb-compact .eb-gl-id { margin-left: 8px; }
+.eb-compact .eb-gl-meta > .eb-gl-role { padding: 1px 6px; }
+.eb-compact .eb-gc-act { margin-top: 8px; padding: 2px 16px 8px 16px; }
+.eb-compact .eb-gar-tete > .col > .petit { display: none; }

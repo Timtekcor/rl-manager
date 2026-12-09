@@ -4247,7 +4247,7 @@
   "u.eb.rec.niv.min": "Estimated level of {a} or more: your scouts cannot set a ceiling yet",
   "u.eb.gar.fleches": "up and down arrows to switch between players.",
   "u.eb.gar.saison2": "{p} {p|assist|assists}\n{m} {m|round played|rounds played}",
-  "u.eb.note.regle": "Level out of 99: green badge from 80, grey below 65.",
+  "u.eb.note.regle": "Level out of 99: green badge from 80, neutral from 65 to 79, grey below 65.",
   "u.eb.tac.auto": "Auto",
   "u.ec.fin.depuis": "{v} this season",
   "u.ec.fin.dans.d": "{v} by season end (wk {f})",
@@ -4420,5 +4420,6 @@
   "u.eb.ac.qualite.court": "Assistant {n}/20 · level {i}",
   "u.eb.ac.qualite.court.vac": "No assistant · level {i}",
   "u.eb.rec.pot.court": "From 30% known",
-  "u.eb.rec.val.court": "From 20% known"
+  "u.eb.rec.val.court": "From 20% known",
+  "u.eb.gar.vert": "Green figure from 15 out of 20."
 }
