@@ -1,3 +1,4 @@
+using System.Linq;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
@@ -64,6 +65,15 @@ namespace Kickdrive.Ecrans
                         var eo = new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 26); eo.pickingMode = PickingMode.Ignore; lv.Add(eo);
                         L(lv, o.Name, "tu-prochain-n").pickingMode = PickingMode.Ignore;
                         L(pm, Regie.Epreuve(S.Event.Name), "tu-prochain-e").pickingMode = PickingMode.Ignore;
+                    }
+                    // jury 4 : résumé de la carrière sous le prochain match (rang dans la région, budget)
+                    var reg = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
+                    int rang = reg.FindIndex(t => t.Id == S.User) + 1;
+                    if (rang > 0)
+                    {
+                        var rs = L(bloc, T("u.acc.resume", ("r", rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang))),
+                            ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region), ("b", Carriere.Keur(S.Budget ?? 0))), "tu-resume");
+                        rs.pickingMode = PickingMode.Ignore;
                     }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }

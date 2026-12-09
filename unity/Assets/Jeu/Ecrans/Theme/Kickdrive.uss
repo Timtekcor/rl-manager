@@ -1679,3 +1679,4 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .rx-k { align-items: center; flex-shrink: 0; }
 .rx-k > .rx-k-b { flex-grow: 0; width: 28px; height: 5px; }
 .cx-zero { margin: 0 0 8px 0; white-space: normal; }
+.tu-resume { margin-top: 8px; padding: 6px 12px; border-radius: 8px; background-color: rgba(5, 7, 12, 0.78); font-size: 13px; color: var(--ink); -unity-text-align: middle-right; }

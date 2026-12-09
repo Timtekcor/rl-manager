@@ -3902,5 +3902,6 @@
   "u.tv.nonobs": "not scouted",
   "u.rec.nonobs": "Not scouted",
   "u.cx.zero": "No points scored yet: the standings take shape at the first tournament ({e}, week {s}).",
-  "u.cx.zero.court": "No points scored yet: the standings take shape at the first tournament."
+  "u.cx.zero.court": "No points scored yet: the standings take shape at the first tournament.",
+  "u.acc.resume": "{r} · {reg} · budget {b}"
 }
