@@ -771,6 +771,7 @@ namespace Kickdrive.Ecrans
                 DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti"); MatchDirect.Rejeu.Clear();
                 DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
                 if (Drapeau("-hommedumatch")) o = "fin";
+                MatchDirect.VueSerie = !Drapeau("-manche"); // fin de série : panneau « Série » (par défaut) ou « Manche n » avec -manche
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", Arg("-camera") ?? "tv", Arg("-camera") == "voiture" ? 0 : -1);
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }

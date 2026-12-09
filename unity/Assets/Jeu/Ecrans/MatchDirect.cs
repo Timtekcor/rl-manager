@@ -845,6 +845,8 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Vue de fin de série affichée (série par défaut ; le choix reste le temps de la session).</summary>
         static bool vueSerie = true;
+        /// <summary>Captures : vue de fin de série imposée (-manche : la dernière manche).</summary>
+        internal static bool VueSerie { set => vueSerie = value; }
 
         /// <summary>Après une manche : titre, chiffres, pourquoi gagné ou perdu, décisions et tableau des joueurs de cette manche.</summary>
         static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0)

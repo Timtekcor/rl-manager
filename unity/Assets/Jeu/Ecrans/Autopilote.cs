@@ -731,7 +731,7 @@ namespace Kickdrive.Ecrans
                 if (Fenetre.Ouverte || C.NegoDe(cible.Id) != null) Erreur("« Abandonner » ne ferme pas la négociation"); else Ecrire("négociation abandonnée");
             }
             // prolongation depuis les Contrats
-            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("onglet.ctr")), "Recrutement · " + T("onglet.ctr"), Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("sous-b") && b.text == T("onglet.ctr")), "Mercato · " + T("onglet.ctr"), Voie.Souris); // « Contrats » n'est plus qu'au sous-onglet (passe AAA 2)
             yield return Cliquer(Boutons().FirstOrDefault(b => !DansFenetre(b) && b.text == T("u.mc.prolonger")), "Contrats · " + T("u.mc.prolonger"), Voie.Clavier);
             yield return Attendre(.4f);
             if (MercatoUi.Nego == null) Ecrire("prolongation refusée d'entrée (bulle d'info)");
