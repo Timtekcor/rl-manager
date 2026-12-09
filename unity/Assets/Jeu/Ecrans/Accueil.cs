@@ -100,7 +100,10 @@ namespace Kickdrive.Ecrans
             {
                 var r = mgc.visualElement.contentRect; if (r.width < 2) return;
                 var n = new Color(0.03f, 0.04f, 0.07f, 1);
-                Dessin.Degrade(mgc, r, Dessin.A(n, .55f), Dessin.A(n, 0f), Dessin.A(n, .35f), Dessin.A(n, .92f));
+                // passe AAA 3 : voile franc sous le titre (« Carrière » ne s'écrit plus sur la voiture de la vitrine) : sombre à gauche
+                // sur toute la hauteur, qui s'efface vers le milieu, et bas de l'image assombri
+                Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .72f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
+                Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
             };
             img.style.display = voile.style.display = DisplayStyle.None;
             // sous le libellé et le badge : juste au-dessus du dessin
@@ -121,8 +124,7 @@ namespace Kickdrive.Ecrans
         static void Logo(VisualElement parent)
         {
             var l = El(parent, "ligne", "acc-marque");
-            El(l, "acc-logo-barre");
-            L(l, "KICKDRIVE", "acc-logo"); L(l, "MANAGER", "acc-logo", "acc-logo-b");
+            l.Add(new LogoJeu(44));   // passe AAA 3 : logo dessiné (emblème, plaques obliques à biseau, barre d'accent)
         }
 
         static Button Tuile(VisualElement parent, string cls, ArtTuile.Sujet art, Color accent, string titre, string sous, System.Action action, string badge = null)

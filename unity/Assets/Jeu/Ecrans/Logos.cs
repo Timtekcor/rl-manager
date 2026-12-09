@@ -191,4 +191,78 @@ namespace Kickdrive.Ecrans
             l.style.textShadow = new TextShadow { offset = new Vector2(0, 1), blurRadius = 2, color = new Color(0, 0, 0, .7f) };
         }
     }
+
+    /// <summary>
+    /// Passe AAA 3 (jury 2, point 6) : le logo du jeu dessiné (et non plus deux mots dans une police) : un emblème oblique (deux
+    /// lames qui forment un « K » de vitesse, avec biseau), « KICKDRIVE » sur une plaque oblique sombre à biseau clair et barre
+    /// d'accent, « MANAGER » en réserve sur une plaque à la couleur du club. Une seule hauteur à choisir ; tout suit.
+    /// </summary>
+    public sealed class LogoJeu : VisualElement
+    {
+        public LogoJeu(float h)
+        {
+            AddToClassList("logo-jeu"); pickingMode = PickingMode.Ignore;
+            style.flexDirection = FlexDirection.Row; style.alignItems = Align.Center; style.flexShrink = 0; style.height = h;
+            var em = new VisualElement { pickingMode = PickingMode.Ignore }; em.style.width = h * .95f; em.style.height = h; em.style.marginRight = h * .12f;
+            em.generateVisualContent += Embleme; Add(em);
+            Add(new Plaque("KICKDRIVE", h, false));
+            var b = new Plaque("MANAGER", h * .78f, true); b.style.marginLeft = -h * .14f; b.style.alignSelf = Align.FlexEnd; Add(b);
+        }
+
+        static void Embleme(MeshGenerationContext mgc)
+        {
+            var e = mgc.visualElement; float w = e.layout.width, h = e.layout.height; if (float.IsNaN(w) || w < 2) return;
+            var p = mgc.painter2D; float k = h * .26f;
+            void Lame(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
+            { p.fillColor = col; p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.LineTo(c); p.LineTo(d); p.ClosePath(); p.Fill(); }
+            Color club = Dessin.Club, sombre = Color.Lerp(Dessin.Club, Color.black, .35f), clair = Color.Lerp(Dessin.Club, Color.white, .35f);
+            // fût oblique, puis les deux lames du « K » ; chaque pièce a son biseau (face claire en haut, face sombre en bas)
+            Lame(new Vector2(k, 0), new Vector2(k + h * .22f, 0), new Vector2(h * .22f, h), new Vector2(0, h), sombre);
+            Lame(new Vector2(k, 0), new Vector2(k + h * .22f, 0), new Vector2(k + h * .17f, h * .2f), new Vector2(k - h * .05f, h * .2f), clair);
+            Lame(new Vector2(w * .56f, 0), new Vector2(w, 0), new Vector2(w * .5f, h * .52f), new Vector2(w * .2f, h * .52f), club);
+            Lame(new Vector2(w * .2f, h * .52f), new Vector2(w * .5f, h * .52f), new Vector2(w * .86f, h), new Vector2(w * .5f, h), sombre);
+            p.strokeColor = new Color(1, 1, 1, .45f); p.lineWidth = Mathf.Max(1, h * .04f);
+            p.BeginPath(); p.MoveTo(new Vector2(w * .58f, h * .03f)); p.LineTo(new Vector2(w * .97f, h * .03f)); p.Stroke();
+        }
+
+        /// <summary>Plaque oblique (parallélogramme) avec son mot : sombre à biseau et barre d'accent, ou pleine à la couleur du club.</summary>
+        sealed class Plaque : VisualElement
+        {
+            readonly bool pleine;
+            public Plaque(string mot, float h, bool pleine)
+            {
+                this.pleine = pleine; pickingMode = PickingMode.Ignore;
+                style.height = h; style.justifyContent = Justify.Center; style.paddingLeft = h * .42f; style.paddingRight = h * .42f;
+                generateVisualContent += Dessiner;
+                var l = new Label(mot) { pickingMode = PickingMode.Ignore }; l.AddToClassList("logo-jeu-t"); if (pleine) l.AddToClassList("plein");
+                l.style.fontSize = h * (pleine ? .5f : .56f); l.style.letterSpacing = h * (pleine ? .1f : .12f);
+                l.style.paddingLeft = 0; l.style.paddingRight = 0; l.style.marginLeft = 0; l.style.marginRight = 0;
+                Add(l);
+            }
+
+            void Dessiner(MeshGenerationContext mgc)
+            {
+                float w = layout.width, h = layout.height; if (float.IsNaN(w) || w < 2) return;
+                var p = mgc.painter2D; float k = h * .3f;
+                void Para(float y0, float y1, Color c)
+                {
+                    float x0 = k * (1 - y0 / h), x1 = k * (1 - y1 / h);
+                    p.fillColor = c; p.BeginPath();
+                    p.MoveTo(new Vector2(x0, y0)); p.LineTo(new Vector2(w - k + x0, y0)); p.LineTo(new Vector2(w - k + x1, y1)); p.LineTo(new Vector2(x1, y1));
+                    p.ClosePath(); p.Fill();
+                }
+                if (pleine)
+                {
+                    Para(0, h, Dessin.Club);
+                    Para(0, h * .16f, Color.Lerp(Dessin.Club, Color.white, .3f));
+                    Para(h * .86f, h, Color.Lerp(Dessin.Club, Color.black, .3f));
+                    return;
+                }
+                Para(0, h, new Color32(0x12, 0x18, 0x24, 0xf2));
+                Para(0, h * .5f, new Color(1, 1, 1, .045f));                   // biseau : moitié haute plus claire
+                Para(0, Mathf.Max(1, h * .05f), new Color(1, 1, 1, .28f));     // arête claire
+                Para(h * .88f, h, Dessin.Club);                                // barre d'accent
+            }
+        }
+    }
 }

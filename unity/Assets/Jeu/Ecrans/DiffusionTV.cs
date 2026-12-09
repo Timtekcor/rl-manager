@@ -175,7 +175,7 @@ namespace Kickdrive.Ecrans
 
             volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
             if (FondArene.Reduit) volet.AddToClassList("r");
-            L(volet, "KICKDRIVE", "acc-logo", "tv-volet-l"); L(volet, "MANAGER", "acc-logo", "acc-logo-b", "tv-volet-l");
+            volet.Add(new LogoJeu(64));
 
             lec.Volet += Voler;
             lec.AngleChange += a =>

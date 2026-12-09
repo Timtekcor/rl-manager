@@ -110,25 +110,13 @@ namespace Kickdrive.Ecrans
             float a1 = Mathf.Sin(t * .23f) * .22f, a2 = Mathf.Sin(t * .19f + 1.7f) * .22f;
             Faisceau(mgc, new Vector2(w * .12f, -10), a1 + .35f, h * 1.1f, Dessin.A(Dessin.Bleu, .10f));
             Faisceau(mgc, new Vector2(w * .88f, -10), a2 - .35f, h * 1.1f, Dessin.A(Accent, .08f));
-            // sol : grille en perspective
-            var p = mgc.painter2D; var c = Dessin.A(Accent, .5f);
-            Vector2 fuite = new Vector2(w * .5f, hz - h * .05f);
-            p.lineWidth = 1.2f;
-            for (int i = -14; i <= 14; i++)
-            {
-                float x = w * .5f + i * w * .11f;
-                p.strokeColor = Dessin.A(c, .06f + .06f * (1 - Mathf.Abs(i) / 14f));
-                p.BeginPath(); p.MoveTo(Vector2.Lerp(fuite, new Vector2(x, h), (hz - fuite.y) / (h - fuite.y))); p.LineTo(new Vector2(x, h)); p.Stroke();
-            }
-            float dec = (t * .35f) % 1f;
-            for (int k = 0; k < 14; k++)
-            {
-                float z = (k + 1 - dec) / 14f; float y = hz + (h - hz) * z * z;
-                p.strokeColor = Dessin.A(c, .03f + .12f * z * z);
-                p.BeginPath(); p.MoveTo(new Vector2(0, y)); p.LineTo(new Vector2(w, y)); p.Stroke();
-            }
+            // passe AAA 3 : plus de sol en grille lumineuse (cliché « synthwave », jury 2) : un sol sombre qui reçoit la lueur des
+            // projecteurs, avec un reflet doux de l'horizon
+            Dessin.HaloDans(mgc, new Rect(0, hz, w, h - hz), new Vector2(w * .3f, hz), w * .45f, (h - hz) * .7f, Dessin.A(Dessin.Bleu, .07f));
+            Dessin.HaloDans(mgc, new Rect(0, hz, w, h - hz), new Vector2(w * .72f, hz), w * .4f, (h - hz) * .6f, Dessin.A(Accent, .06f));
+            var p = mgc.painter2D;
             // ligne d'horizon nette
-            p.strokeColor = Dessin.A(Accent, .45f); p.lineWidth = 2;
+            p.strokeColor = Dessin.A(Accent, .28f); p.lineWidth = 1.5f;
             p.BeginPath(); p.MoveTo(new Vector2(0, hz)); p.LineTo(new Vector2(w, hz)); p.Stroke();
         }
 
@@ -202,18 +190,14 @@ namespace Kickdrive.Ecrans
         {
             var r = contentRect; float w = r.width, h = r.height; if (w < 2 || h < 2) return;
             if (sujet == Sujet.Carriere) { Stade(mgc, w, h); return; }
-            var fond = new Color32(0x0c, 0x11, 0x1b, 0xff);
-            Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, acc, .08f), Color.Lerp(fond, acc, .16f), new Color32(0x08, 0x0a, 0x10, 0xff), new Color32(0x08, 0x0a, 0x10, 0xff));
-            Halo(mgc, new Vector2(w * .92f, h * .05f), w * .75f, h * .85f, Dessin.A(acc, .26f));
-            // grand pictogramme en filigrane, coupé par le bord droit (profondeur sans illustration chargée)
-            var cle = Picto(sujet);
-            if (Icone.ICON.TryGetValue(cle, out var svg))
-            {
-                float taille = Mathf.Min(h * 1.05f, w * .9f), k = taille / 24f;
-                var e = Svg.Etat.Defaut(k); e.Fond = null; e.Trait = Dessin.A(acc, .16f); e.Largeur = 1.3f; e.Rond = true;
-                e.Dep = new Vector2(w - taille * .72f, h * .02f - taille * .06f);
-                Svg.Dessiner(mgc.painter2D, svg, e);
-            }
+            // passe AAA 3 : un accent chaud (or des Défis) sur le fond bleu nuit virait au moutarde boueux ; il reçoit un fond noir
+            // chaud et un halo plus court et plus franc
+            bool chaud = acc.r > acc.b + .3f && acc.g > .5f;
+            var fond = chaud ? new Color32(0x12, 0x0f, 0x0a, 0xff) : new Color32(0x0c, 0x11, 0x1b, 0xff);
+            var bas = chaud ? new Color32(0x0a, 0x09, 0x07, 0xff) : new Color32(0x08, 0x0a, 0x10, 0xff);
+            Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, acc, chaud ? .04f : .08f), Color.Lerp(fond, acc, chaud ? .1f : .16f), bas, bas);
+            Halo(mgc, new Vector2(w * .92f, h * .05f), w * (chaud ? .5f : .75f), h * (chaud ? .7f : .85f), Dessin.A(acc, chaud ? .2f : .26f));
+            // passe AAA 3 : plus de grand pictogramme en filigrane (cliché, jury 2) ; la tuile garde son halo, son liseré et son voile
             // liseré lumineux en haut à gauche (la « lumière » vient de la régie)
             Dessin.Degrade(mgc, new Rect(0, 0, w * .5f, 2), Dessin.A(acc, .9f), Dessin.A(acc, 0), Dessin.A(acc, 0), Dessin.A(acc, .9f));
             // voile bas : le titre et la description restent lisibles sur le filigrane

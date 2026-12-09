@@ -138,3 +138,7 @@
 
 /* ---------- logos générés (Logo) : la forme est dessinée, plus de fond carré ---------- */
 .lc-marque.logo-gen { background-color: rgba(0, 0, 0, 0); border-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/* ---------- logo du jeu dessiné (LogoJeu) ---------- */
+.logo-jeu-t { color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
+.logo-jeu-t.plein { color: #10131a; }
