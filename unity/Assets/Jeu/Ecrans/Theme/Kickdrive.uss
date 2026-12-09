@@ -250,6 +250,11 @@
 /* ---------- bulle d'info (toast) ---------- */
 .toast { position: absolute; bottom: 28px; left: 50%; translate: -50% 20px; padding: 12px 20px; border-radius: 12px; background-color: var(--s4); border-width: 1px; border-color: var(--line); opacity: 0; transition-property: opacity, translate; transition-duration: 200ms; }
 .toast.vu { opacity: 1; translate: -50% 0; }
+/* conseils du coach (Conseils.cs, P27) : en bas à droite, au-dessus de l'écran, une fois par écran */
+.conseil { position: absolute; right: 24px; bottom: 24px; width: 420px; padding: 14px 16px; border-radius: 12px; background-color: var(--s4); border-width: 1px; border-left-width: 4px; border-color: var(--line); border-left-color: var(--club); }
+.conseil-de { color: var(--club); letter-spacing: 1px; }
+.conseil-t { margin-top: 4px; font-size: 17px; }
+.conseil-d { margin-top: 4px; white-space: normal; }
 
 /* entrée des écrans : décélérée, 300 ms */
 .entree { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 300ms; transition-timing-function: ease-out-cubic; }
