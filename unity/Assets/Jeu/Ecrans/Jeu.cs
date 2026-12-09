@@ -631,6 +631,7 @@ namespace Kickdrive.Ecrans
             {
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
+                if (Arg("-onglet") is string so) Encadrement.Vue = so; // jury 7 : « marche » = marché du staff
                 Afficher(new Encadrement());
             }
             else if (ecran == "academie")
