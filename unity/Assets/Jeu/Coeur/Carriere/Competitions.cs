@@ -247,6 +247,7 @@ namespace Kickdrive.Coeur.Carriere
             bool uA = m.A == S.User;
             m.Wa = uA ? r.Wa : r.Wb; m.Wb = uA ? r.Wb : r.Wa; m.W = r.Wa > r.Wb ? S.User : o.Id;
             ProgressEvent();
+            PresseVerifier();
             return r;
         }
     }
