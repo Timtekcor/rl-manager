@@ -27,9 +27,17 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "hist");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
-            LotC.Tete(ec, T("leg.titre"), T("u.hi.d"),
-                new[] { ("records", T("leg.records")), ("hof", T("leg.hof")), ("archives", T("leg.archives")), ("club", T("leg.club")) },
-                Vue, v => { Vue = v; Rafraichir(); });
+            // jury 7 (n° 101) : plus trois niveaux de navigation empilés : les catégories de records (avec leur nombre) et les autres
+            // vues tiennent dans UN seul sélecteur à droite du titre
+            var vues = new List<(string k, string nom)>();
+            foreach (var k in Carriere.CATEGORIES_RECORDS)
+            {
+                int nb = C.Records(k).Count;
+                vues.Add(("rec:" + k, T("leg.cat." + k) + (nb > 0 ? "  " + nb : "")));
+            }
+            vues.Add(("hof", T("leg.hof"))); vues.Add(("archives", T("leg.archives"))); vues.Add(("club", T("leg.club")));
+            LotC.Tete(ec, T("leg.titre"), T("u.hi.d"), vues, Vue == "records" ? "rec:" + Cat : Vue,
+                v => { if (v.StartsWith("rec:")) { Vue = "records"; Cat = v.Substring(4); } else Vue = v; Rafraichir(); });
             if (Vue == "hof") Hof(ec, C);
             else if (Vue == "archives") Archives(ec, C);
             else if (Vue == "club") Club(ec, C, u);
@@ -47,16 +55,7 @@ namespace Kickdrive.Ecrans
             var g = El(rx, "col", "lc-g");
             // passe interface 6 (jury 5 : 4 niveaux de navigation) : la catégorie n'est plus un 3e rang d'onglets mais un filtre en
             // pastilles, avec le nombre de records de chacune
-            var fl = El(g, "ligne", "ea-filtres");
-            foreach (var k in Carriere.CATEGORIES_RECORDS)
-            {
-                var kk = k;
-                var b = B(fl, "", () => { Cat = kk; Rafraichir(); }, "ea-filtre");
-                if (k == Cat) b.AddToClassList("on");
-                L(b, T("leg.cat." + k));
-                int nb = C.Records(k).Count; if (nb > 0) L(b, Composants.Tab(nb.ToString()), "ea-filtre-n");
-            }
-            var c = El(g, "carte", "lc-carte"); c.style.marginTop = 12;
+            var c = El(g, "carte", "lc-carte");
             var recs = C.Records(Cat);
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
             foreach (var r in recs) Record(c, C, r);
@@ -81,7 +80,8 @@ namespace Kickdrive.Ecrans
                     // jury 6 : titres sur 2 lignes dans la colonne : le titre court (sans la précision entre parenthèses) sur une ligne,
                     // le titre complet en infobulle
                     string nomRec = Carriere.NomRecord(r.Cle);
-                    Composants.Ellipse(L(tx, System.Text.RegularExpressions.Regex.Replace(nomRec, @"\s*\([^)]*\)\s*$", ""), "t-legende")).tooltip = nomRec;
+                    // jury 7 (n° 99) : plus de titre tronqué (« … au Mon… ») : le titre court passe sur deux lignes s'il le faut
+                    L(tx, System.Text.RegularExpressions.Regex.Replace(nomRec, @"\s*\([^)]*\)\s*$", ""), "t-legende", "t-retour").tooltip = nomRec;
                     var vl = El(tx, "ligne"); vl.style.alignItems = Align.FlexEnd;
                     L(vl, Composants.Tab(Carriere.ValeurRecord(r)), "t-titre", "ea-frise-v");
                     Composants.Ellipse(L(vl, r.Nom ?? "—", "t-corps", "t-fort")).style.marginLeft = 8;
@@ -112,7 +112,9 @@ namespace Kickdrive.Ecrans
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
             L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
-            if (r.PrecNom != null) L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
+            // jury 7 (n° 100) : toujours trois lignes (hauteur fixe) : « record établi » quand il n'a jamais été battu
+            if (r.PrecNom == null) L(tx, T("u.ea.hi.etabli"), "tiny", "mute");
+            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
             var vc = El(l, "col", "lc-record-vc");
             L(vc, Carriere.ValeurRecord(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);
@@ -120,7 +122,7 @@ namespace Kickdrive.Ecrans
             // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
             var meta = El(l, "col", "ea-rec-meta");
             if (r.S == C.S.Season) { l.AddToClassList("frais"); L(meta, T("u.hi.saison"), "tag", "on"); }
-            if (r.Battu > 0) L(meta, T("u.hi.battu.n", ("n", r.Battu)), "tiny");
+            L(meta, r.Battu > 0 ? T("u.hi.battu.n", ("n", r.Battu)) : T("u.ea.hi.jamais"), "tiny", r.Battu > 0 ? "t-fort" : "mute");
         }
 
         /* ---------- Hall of Fame ---------- */
