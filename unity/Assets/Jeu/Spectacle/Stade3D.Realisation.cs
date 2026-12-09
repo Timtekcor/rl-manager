@@ -180,7 +180,13 @@ namespace Kickdrive.Spectacle
             if (entree) CamEntree(AnimReduites ? 0 : now - planDebut, out pos, out voulu, out fov);
             else if (L.Ralenti && L.RalentiAngle >= 0)
             {
-                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; angleDebut = now; ralCote = bw.z >= 0 ? -1 : 1; }
+                if (L.RalentiAngle != angleVu)
+                {
+                    angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; angleDebut = now;
+                    // caméra du but : au poteau opposé à l'endroit où le ballon entre (connu par l'explosion du but), sinon à son arrivée
+                    float zEntree = L.ButCote >= 0 && butCentre.sqrMagnitude > 1 ? butCentre.z : bw.z;
+                    ralCote = zEntree >= 0 ? -1 : 1;
+                }
                 CamRalenti(bw, out pos, out voulu, out fov);
             }
             else { if (special) { special = false; couper = true; angleVu = -1; BloomCamBut(false); } return false; }
@@ -208,7 +214,7 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = expoBase + eclair * (camBut ? .35f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0) + ExpoNoir;
+            reglage.postExposure.value = expoBase + eclair * (camBut ? .7f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0) + ExpoNoir;
             // profondeur de champ sur le sujet (Moyen, Haut), flou de mouvement léger
             MajObjectif(dt, entree ? 4 : 3, Vector3.Distance(camPos, voulu));
             return true;
@@ -216,17 +222,17 @@ namespace Kickdrive.Spectacle
 
         bool bloomBut;
         float angleDebut;
-        /// <summary>Caméra du but : coin de la cage où elle se place (−1 / 1 en z), opposé au côté d'où vient le ballon au début du plan.</summary>
+        /// <summary>Caméra du but : poteau à côté duquel elle se place (−1 / 1 en z), opposé à l'endroit où le ballon entre.</summary>
         float ralCote = 1;
 
-        /// <summary>Bloom de l'arène, réduit de moitié et plus sélectif pendant la caméra du but.</summary>
+        /// <summary>Bloom de l'arène, un peu réduit et plus sélectif pendant la caméra du but (l'explosion se passe à ~12 m de l'objectif).</summary>
         void BloomCamBut(bool but)
         {
             if (but == bloomBut) return;
             bloomBut = but;
             float force = decor?.BloomForce ?? 1.15f, seuil = decor?.BloomSeuil ?? 1.05f;
-            bloom.intensity.Override(but ? force * .45f : force);
-            bloom.threshold.Override(but ? seuil + .45f : seuil);
+            bloom.intensity.Override(but ? force * .75f : force);
+            bloom.threshold.Override(but ? seuil + .2f : seuil);
         }
 
         /// <summary>
@@ -244,11 +250,49 @@ namespace Kickdrive.Spectacle
                     float s = PlanEntree == 1 ? 1 : -1;
                     pos = new Vector3(s * (-12 + t * .8f), 3.4f + t * .12f, s * (6 - t * .4f)); voulu = new Vector3(s * -36, 1.6f, s * -6); fov = 46; break;
                 case 3:
-                    pos = new Vector3(0, 14 + t * .9f, -54 + t * .7f); voulu = new Vector3(0, 2, 0); fov = 55; break;
+                    PlanFaceAFace(t, out pos, out voulu, out fov); break;
                 default:
                     float a = -1.9f + t * .16f;
                     pos = new Vector3(Mathf.Cos(a) * 110, 44 - t * 3f, Mathf.Sin(a) * 92); voulu = new Vector3(0, 2, 0); fov = 46; break;
             }
+        }
+
+        /// <summary>
+        /// Face-à-face (passe 3, jury : « la carte VS couvre 40 % de l'image et cache les voitures orange ») : grue haute depuis la
+        /// tribune (comme le rail de diffusion), qui cadre les six voitures dans la moitié HAUTE de l'image (centre des voitures à ~35 %
+        /// au-dessus du milieu, toutes entre −5 % et +80 % de la demi-hauteur) et sur 90 % de la largeur ; le tiers bas reste au terrain
+        /// vide, pour la carte VS (à garder dans le tiers bas, ≤ 30 % de la hauteur, ≤ 60 % de la largeur, centrée).
+        /// </summary>
+        void PlanFaceAFace(float t, out Vector3 pos, out Vector3 voulu, out float fov)
+        {
+            pos = new Vector3(0, 21 + t * .5f, -60 + t * .6f);
+            voulu = new Vector3(0, -4, 6); fov = 52;
+            var c = Vector3.zero; int n = 0;
+            for (int i = 0; i < 6; i++) if (voitures[i].gameObject.activeSelf) { c += voitures[i].localPosition; n++; }
+            if (n == 0) return;
+            c /= n; c.y = 1;
+            // repère de la caméra tournée vers le centre des voitures
+            var av = (c - pos).normalized;
+            var dr = Vector3.Cross(Vector3.up, av).normalized;
+            var ht = Vector3.Cross(av, dr);
+            float hx = 0, ymin = 0, ymax = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                if (!voitures[i].gameObject.activeSelf) continue;
+                var d = voitures[i].localPosition + Vector3.up - pos;
+                float z = Mathf.Max(1, Vector3.Dot(d, av));
+                hx = Mathf.Max(hx, (Mathf.Abs(Vector3.Dot(d, dr)) + 3f) / z);
+                float y = Vector3.Dot(d, ht) / z;
+                ymin = Mathf.Min(ymin, y - .02f); ymax = Mathf.Max(ymax, y + .03f);
+            }
+            float asp = Mathf.Max(.5f, cam.aspect);
+            // demi-ouverture verticale (tangente) : largeur sur 90 % de l'image, hauteur des voitures sur 85 % de la demi-hauteur
+            float tv = Mathf.Max(hx / asp / .9f, (ymax - ymin) / .85f, .2f);
+            fov = Mathf.Clamp(2 * Mathf.Atan(tv) * Mathf.Rad2Deg, 34, 66);
+            tv = Mathf.Tan(fov * .5f * Mathf.Deg2Rad);
+            // le milieu des voitures à +0,35 de la demi-hauteur : l'axe de la caméra plonge d'autant sous lui
+            float ymil = (ymin + ymax) * .5f;
+            voulu = pos + (av + ht * (ymil - .35f * tv)).normalized * 40;
         }
 
         /// <summary>
@@ -275,8 +319,8 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>
-        /// Les trois angles du ralenti : derrière le buteur (bas, qui pousse lentement), au ras du mur latéral en longue focale, depuis
-        /// le fond du but (au ras du sol, sous le toit du filet).
+        /// Les trois angles du ralenti : derrière le buteur (bas, qui pousse lentement), au ras du mur latéral en longue focale, et la
+        /// caméra du but, posée devant la ligne à côté d'un poteau (jamais derrière le filet).
         /// </summary>
         void CamRalenti(Vector3 bw, out Vector3 pos, out Vector3 voulu, out float fov)
         {
@@ -288,15 +332,14 @@ namespace Kickdrive.Spectacle
                     pos = new Vector3(Mathf.Clamp(bw.x - sgn * 9, -FX + 3, FX - 3), 3.2f, -FZ + 3.5f); voulu = bw; fov = 34 - t * .8f; break;
                 case 2:
                 {
-                    // caméra du but (passe 2, jury : « ballon énorme au premier plan ») : dans le coin haut du fond de la cage, sous la
-                    // barre, du côté opposé à l'arrivée du ballon ; le ballon entre en diagonale à ~10 m au lieu de foncer dans l'objectif.
-                    // S'il s'approche quand même à moins de ~11 m, la visée glisse vers le jeu et la focale s'ouvre : il sort du cadre
-                    // par le côté au lieu de le remplir.
-                    pos = new Vector3(sgn * (FX + GD - 1.5f), GH - 1.4f, ralCote * (GW - 1.6f));
-                    float d = Vector3.Distance(pos, bw), pres = Mathf.Clamp01((11f - d) / 5f);
-                    var jeu = new Vector3(sgn * (FX - 16f), 2.2f, bw.z * .5f);
-                    voulu = Vector3.Lerp(Vector3.Lerp(bw, new Vector3(0, 2, 0), .1f), jeu, pres * .6f);
-                    fov = Mathf.Lerp(54f, 64f, pres); break;
+                    // caméra du but (passe 3, jury : « filet en avant-plan, moiré ») : elle ne regarde plus à travers le filet. Posée
+                    // devant la ligne de but (3 à 4 m), à 4,5 m à l'extérieur du poteau opposé à l'entrée du ballon, à 2,2 m de haut :
+                    // l'ouverture de la cage d'un côté de l'image, le ballon qui arrive de l'autre, puis l'explosion vue de face par la
+                    // bouche du but. Léger travelling vers la ligne et focale qui se resserre ; le ballon reste à plus de ~12 m.
+                    pos = new Vector3(sgn * (FX - 4f + Mathf.Min(t, 4) * .25f), 2.2f + Mathf.Min(t, 4) * .1f, ralCote * (GW + 4.5f));
+                    var bouche = new Vector3(sgn * (FX + 1.5f), 2.4f, 0);
+                    voulu = Vector3.Lerp(bw, bouche, .42f);
+                    fov = 56f - Mathf.Min(t, 4) * 1.5f; break;
                 }
                 default:
                 {
