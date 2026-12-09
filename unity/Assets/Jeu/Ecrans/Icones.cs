@@ -39,6 +39,8 @@ namespace Kickdrive.Ecrans
             ["reglages"] = "<path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>",
             ["defi"] = "<path d=\"M7.5 3h3l2.5 6M16.5 3h-3l-1.2 3\"/><circle cx=\"12\" cy=\"15\" r=\"6\"/><path d=\"M12 12v6M9.5 14.5L12 12\"/>",
             ["crayon"] = "<path d=\"M4 20l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z\"/><path d=\"M14 7l3 3M4 20h16\"/>",
+            // match en direct : capture d'écran (appareil photo)
+            ["photo"] = "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8.5 7l1.5-3h4l1.5 3\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>",
             ["micro"] = "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7\"/>",
         };
 

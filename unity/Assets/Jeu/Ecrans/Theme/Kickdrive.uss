@@ -651,13 +651,16 @@
 .md-scene { flex-grow: 1; min-height: 520px; border-radius: 14px; background-color: #070b12; border-width: 1px; border-color: var(--line); overflow: hidden; }
 .t2d { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .t2d-nom { width: 120px; -unity-text-align: middle-center; font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; }
-.md-bug { position: absolute; top: 14px; left: 0; right: 0; justify-content: center; }
-.md-bt { padding: 6px 14px; font-size: 18px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; }
-.md-bt.b { background-color: #3d8cff; border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
-.md-bt.o { background-color: #ff9233; border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
-.md-bs { min-width: 52px; padding: 4px 10px; background-color: var(--s1); -unity-text-align: middle-center; font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.md-bc { min-width: 110px; padding: 3px 10px; background-color: rgba(3, 5, 10, 0.92); align-items: center; justify-content: center; }
-.md-clk { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* score TV (habillage broadcast) : une plaque opaque accrochée au bord haut de l'image, liseré à la couleur de l'arène (Diffusion.uss),
+   écussons, sigles aux couleurs des équipes, score à chiffres de largeur fixe, horloge, et la barre d'élan intégrée dessous */
+.md-bug { position: absolute; top: 0; left: 50%; translate: -50% 0; padding: 8px 12px 8px 12px; background-color: #05070c; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; border-top-width: 3px; border-color: var(--club); border-left-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-color: rgba(255, 255, 255, 0.08); border-right-color: rgba(255, 255, 255, 0.08); border-bottom-color: rgba(255, 255, 255, 0.08); }
+.md-bug-r { flex-direction: row; align-items: stretch; height: 44px; }
+.md-bt { min-width: 76px; padding: 0 14px; font-size: 20px; color: #ffffff; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 2px; }
+.md-bt.b { background-color: #2f7af0; border-top-left-radius: 8px; border-bottom-left-radius: 8px; border-top-width: 2px; border-top-color: #7fb2ff; }
+.md-bt.o { background-color: #f2831f; border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-top-width: 2px; border-top-color: #ffc184; }
+.md-bs { min-width: 56px; padding: 0 8px; background-color: #121926; -unity-text-align: middle-center; font-size: 30px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-bc { min-width: 104px; padding: 0 12px; background-color: #020308; align-items: center; justify-content: center; border-left-width: 1px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.md-clk { font-size: 22px; letter-spacing: 1px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-clks { font-size: 12px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-boosts { position: absolute; bottom: 14px; width: 156px; padding: 8px 10px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.84); }
 .md-boosts.l { left: 14px; }
@@ -669,6 +672,26 @@
 .md-ban.n { font-size: 30px; }
 .md-cast { position: absolute; left: 27%; right: 27%; bottom: 16px; padding: 10px 16px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.86); border-left-width: 3px; border-color: var(--club); }
 .md-ctl { margin-top: 12px; align-items: center; min-height: 48px; flex-shrink: 0; }
+/* barre d'outils du direct : [Temps mort] | réalisation (vitesse, vue, caméra : légende au-dessus du segment) | capture ;
+   « Finir la manche » et « Résultat immédiat » sont dans l'en-tête (.md-haut-act) */
+.md-ctl-direct > .md-g2 { flex-direction: column; align-items: flex-start; margin-left: 16px; padding-left: 16px; border-left-width: 1px; border-color: var(--line); }
+.md-ctl-direct > .md-g2 > .tiny { margin: 0 0 4px 2px; font-size: 11px; letter-spacing: 2px; }
+.md-ctl-direct > .md-g2 > .seg { padding: 2px; }
+.md-ctl-direct > .md-g2 > .seg > .seg-b { min-height: 32px; padding: 0 12px; flex-grow: 0; }
+.md-capture { flex-direction: row; align-items: center; padding: 0 14px; }
+.md-capture > .icone { color: var(--mute); }
+.md-capture:hover > .icone { color: var(--ink); }
+.md-capture-t { margin-left: 8px; font-size: 14px; }
+.md-haut-act { margin-right: 16px; align-items: center; }
+/* colonne de droite en direct : onglets */
+.md-ong { flex-shrink: 0; margin-bottom: 16px; border-bottom-width: 1px; border-color: var(--line); }
+.md-ong-b { flex-grow: 1; flex-basis: 0; min-height: 40px; margin: 0; padding: 0 8px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 0; color: var(--mute); font-size: 14px; letter-spacing: 1.5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; transition-property: color, border-color; transition-duration: 150ms; }
+.md-ong-b:hover { color: var(--ink); }
+.md-ong-b:focus { color: var(--ink); background-color: var(--s3); }
+.md-ong-b.on { color: var(--ink); border-bottom-color: var(--club); }
+/* nouveau commentaire pendant qu'on regarde les consignes : le libellé passe à la couleur du club (sans clignoter) */
+.md-ong-b.neuf { color: var(--club); }
+.md-ong-p { flex-shrink: 0; }
 /* en direct la barre passe sur deux rangées selon le texte du temps mort et la caméra : sa hauteur est réservée (5e vérification :
    elle sautait de 40 px d'un plan à l'autre) */
 .md-ctl.md-ctl-direct { min-height: 96px; align-content: flex-start; }
@@ -677,7 +700,7 @@
 .md-fl { padding: 7px 0 7px 0; border-bottom-width: 1px; border-color: var(--line); }
 .md-fl.gb { border-left-width: 3px; border-left-color: #3d8cff; padding-left: 8px; }
 .md-fl.go2 { border-left-width: 3px; border-left-color: #ff9233; padding-left: 8px; }
-.md-ral { position: absolute; top: 118px; left: 50%; translate: -50% 0; align-items: center; padding: 6px 14px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); border-width: 1px; border-color: rgba(255, 75, 110, 0.6); }
+.md-ral { position: absolute; top: 104px; left: 50%; translate: -50% 0; align-items: center; padding: 6px 14px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); border-width: 1px; border-color: rgba(255, 75, 110, 0.6); }
 .md-ral-p { width: 9px; height: 9px; border-radius: 5px; background-color: #ff4b6e; margin-right: 8px; }
 .md-ral-t { font-size: 13px; letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .md-voile { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(255, 255, 255, 0); transition-property: background-color; transition-duration: 0.4s; transition-timing-function: ease-out; }
@@ -1147,6 +1170,11 @@
 .ra-chg { margin-top: 10px; }
 /* ---------- P15 · direct interactif (MatchDirect.cs) : élan, temps mort, moment clé, consignes individuelles ---------- */
 .dx-elan { position: absolute; top: 66px; left: 50%; translate: -50% 0; width: 360px; padding: 5px 10px 7px 10px; border-radius: 8px; background-color: rgba(8, 11, 17, 0.78); }
+.md-bug > .dx-elan { position: relative; top: 0; left: 0; translate: 0 0; width: auto; padding: 0 2px; margin-top: 8px; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.md-bug .dx-elan-t { margin-bottom: 4px; }
+.md-bug .dx-elan-t > .md-cb, .md-bug .dx-elan-t > .md-co { display: none; }
+.md-bug .dx-elan-n { font-size: 11px; letter-spacing: 3px; color: var(--mute); }
+.md-bug .dx-elan-b { height: 6px; border-radius: 3px; }
 .dx-elan-t { align-items: center; margin-bottom: 4px; }
 .dx-elan-n { font-size: 12px; letter-spacing: 2.5px; }
 .dx-elan-b { height: 10px; border-radius: 5px; background-color: #ff9233; overflow: hidden; border-width: 1px; border-color: rgba(255, 255, 255, 0); transition-property: border-color; transition-duration: 200ms; }

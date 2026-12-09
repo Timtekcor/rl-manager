@@ -2,8 +2,8 @@
    bleu #3d8cff et orange #ff9233 = couleurs des équipes sur le terrain, comme le score (.md-bt). Durées 120 à 400 ms. */
 
 /* écussons autour du score, pastille « en direct » */
-.tv-ecu { margin: 0 8px; align-self: center; }
-.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 10px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); }
+.tv-ecu { margin: 0 10px; align-self: center; }
+.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 12px; min-height: 28px; border-radius: 6px; background-color: #05070c; }
 .tv-live-p { width: 8px; height: 8px; border-radius: 4px; background-color: var(--bad); margin-right: 8px; }
 .tv-live-t { font-size: 12px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 
@@ -17,7 +17,7 @@
 .tv-duo-t { font-size: 16px; color: var(--ink); white-space: normal; }
 
 /* ralenti : angle et bouton Passer, sous le bandeau « Ralenti » */
-.tv-ral { position: absolute; top: 158px; left: 0; right: 0; justify-content: center; align-items: center; }
+.tv-ral { position: absolute; top: 144px; left: 0; right: 0; justify-content: center; align-items: center; }
 .tv-ral-a { padding: 5px 12px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); font-size: 13px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .tv-passer { margin-left: 10px; flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-width: 116px; }
 .tv-passer-t { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-left; }
@@ -92,8 +92,11 @@
 
 /* habillage selon l'arène du match (DiffusionTV.Habillage) : même couleur que les filets de son écran géant (Stade3D.Arenes, Decor.Accent) */
 .tv-a-studio .tv-live, .tv-a-pleinair .tv-live, .tv-a-finale .tv-live { border-bottom-width: 2px; }
-.tv-a-studio .md-bc, .tv-a-pleinair .md-bc, .tv-a-finale .md-bc { border-bottom-width: 3px; }
-.tv-a-studio .tv-live, .tv-a-studio .md-bc { border-color: #b05cff; }
-.tv-a-pleinair .tv-live, .tv-a-pleinair .md-bc { border-color: #ff6f91; }
-.tv-a-finale .tv-live, .tv-a-finale .md-bc { border-color: #e8c467; }
+.tv-a-studio .tv-live { border-color: #b05cff; }
+.tv-a-pleinair .tv-live { border-color: #ff6f91; }
+.tv-a-finale .tv-live { border-color: #e8c467; }
+/* liseré du haut de la plaque du score à la couleur de l'arène (seul ce bord : les autres restent discrets) */
+.tv-a-studio .md-bug { border-top-color: #b05cff; }
+.tv-a-pleinair .md-bug { border-top-color: #ff6f91; }
+.tv-a-finale .md-bug { border-top-color: #e8c467; }
 .glyphe-a { align-self: center; }

@@ -62,7 +62,10 @@ namespace Kickdrive.Ecrans
         static readonly IComparer<(int i, float x, float y)> ParY = Comparer<(int i, float x, float y)>.Create((a, b) => b.y.CompareTo(a.y));
         float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
-        VisualElement boostG, boostD, feed, ctl, cote, castB;
+        VisualElement boostG, boostD, feed, ctl, cote, castB, actH;
+        /// <summary>Colonne de droite en direct : deux onglets (consignes, fil du match) au lieu de trois blocs empilés.</summary>
+        static string ongletCote = "cons";
+        Button ongFil;
         Button finir, tmBtn;
         float banFin, castFin;
         /// <summary>Habillage TV (P16) : entrée des équipes, duo de casters, ralenti multi-angles, stats télé, homme du match.</summary>
@@ -95,6 +98,8 @@ namespace Kickdrive.Ecrans
             L(ti, $"{Regie.Epreuve(S.Event.Name)} · BO{d.Bo}{(S.Event.Lan ? " · LAN" : "")}", "tiny");
             var vs = El(ti, "ligne"); L(vs, u.Name, "md-eq"); L(vs, "vs", "md-vs", "mute"); L(vs, o.Name, "md-eq");
             Sp(haut);
+            // en direct : « Finir la manche » et « Résultat immédiat » (on quitte le direct) rangés ici, loin des réglages de la réalisation
+            actH = El(haut, "ligne", "md-haut-act");
             Boite(haut, T("u.md.serie"), $"{d.Wa} – {d.Wb}");
             int nm = Math.Min(d.Games.Count + (etape == "post" ? 0 : 1), d.Bo);
             Boite(haut, T("u.md.manche"), $"{nm} / {d.Bo}");
@@ -114,7 +119,10 @@ namespace Kickdrive.Ecrans
                 image3D.RegisterCallback<DetachFromPanelEvent>(_ => { if (Stade3D.I != null && Stade3D.I.L == lec) Stade3D.I.Desactiver(); });
             }
             else { terrain = new Terrain2D(lec); scene.Add(terrain); }
-            var bug = El(scene, "ligne", "md-bug");
+            // score TV : une seule plaque opaque accrochée au haut de l'image (écussons, sigles, score, horloge, élan) ;
+            // rien du stade (écrans géants, bandeaux LED) ne passe plus entre ses morceaux
+            var plaque = El(scene, "col", "md-bug");
+            var bug = El(plaque, "ligne", "md-bug-r");
             L(bug, u.Short, "md-bt", "b");
             var sc = etape == "live" && d.G != null ? ScoreAvantRejeu(d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
             scA = L(bug, sc[0].ToString(), "md-bs");
@@ -126,7 +134,7 @@ namespace Kickdrive.Ecrans
             horlogeS = L(bc, etape == "live" ? (d.G != null && d.G.Ot && tj > 300 ? T("u.md.prol") : "") : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
             scB = L(bug, sc[1].ToString(), "md-bs");
             L(bug, o.Short, "md-bt", "o");
-            Elan(scene, u, o);
+            Elan(plaque, u, o);
             boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
             banniere = L(scene, "", "md-ban"); banniere.style.display = DisplayStyle.None;
             castB = El(scene, "col", "md-cast"); castL = L(castB, "", "petit", "rx-txt"); castB.style.display = DisplayStyle.None;
@@ -289,12 +297,28 @@ namespace Kickdrive.Ecrans
             }
             Vues(d);
             Sp(ctl);
-            finir = B(ctl, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
-            B(ctl, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
-            B(ctl, T("partage.capture.bouton"), Partage.Capturer, "btn", "g", "s").style.marginLeft = 8;
-            consJ = El(cote, "col"); ConsJoueurs(d);
-            Regie.Titre(cote, T("u.md.direct")).style.marginTop = 18;
-            feed = El(cote, "col", "md-feed");
+            var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
+            cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t");
+            finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
+            B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
+            // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
+            var ong = El(cote, "ligne", "md-ong");
+            var pCons = El(cote, "col", "md-ong-p"); var pFil = El(cote, "col", "md-ong-p");
+            var ongCons = B(ong, T("u.md.ong.cons"), null, "md-ong-b");
+            ongFil = B(ong, T("u.md.ong.fil"), null, "md-ong-b");
+            void Onglet(string k)
+            {
+                ongletCote = k;
+                pCons.style.display = k == "cons" ? DisplayStyle.Flex : DisplayStyle.None;
+                pFil.style.display = k == "fil" ? DisplayStyle.Flex : DisplayStyle.None;
+                ongCons.EnableInClassList("on", k == "cons"); ongFil.EnableInClassList("on", k == "fil");
+                if (k == "fil") ongFil.RemoveFromClassList("neuf");
+            }
+            ongCons.clicked += () => Onglet("cons"); ongFil.clicked += () => Onglet("fil");
+            consJ = El(pCons, "col"); ConsJoueurs(d);
+            Regie.Titre(pCons, T("tac.plan")).style.marginTop = 24;
+            Consignes(pCons, d.U);
+            feed = El(pFil, "col", "md-feed");
             // fil reconstruit dans l'ordre : événements de la manche et décisions prises (temps mort, consignes, recadrage)
             var vus = d.Feed.Where(x => !Rejeu.Contains(x)).ToList();
             var dec = d.Decisions.Where(x => x.Manche == d.Games.Count + 1).ToList();
@@ -313,8 +337,7 @@ namespace Kickdrive.Ecrans
                 L(at, Typo(T(d.Games.Count == 0 ? "u.md.attente" : "u.md.attente.n", ("c", DiffusionTV.Nom(false)), ("a", DiffusionTV.Nom(true)),
                     ("u", d.U.Name), ("o", d.O.Name), ("n", d.Bo), ("m", d.Games.Count + 1))), "petit", "rx-txt").style.flexShrink = 1;
             }
-            Regie.Titre(cote, T("u.md.consignesdirect")).style.marginTop = 18;
-            Consignes(cote, d.U);
+            Onglet(ongletCote);
             if (ev != null) Hud(ev);
             MajElan(d);
             if (TempsMortAuDebut) { TempsMortAuDebut = false; ctl.schedule.Execute(() => OuvrirTempsMort(d)).StartingIn(300); }
@@ -533,6 +556,7 @@ namespace Kickdrive.Ecrans
             }
             feed.Q(className: "md-attente")?.RemoveFromHierarchy();
             feed.Insert(0, l);
+            if (ongletCote != "fil") ongFil?.AddToClassList("neuf");
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);
         }
 

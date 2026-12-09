@@ -91,7 +91,9 @@ namespace Kickdrive.Ecrans
             {
                 var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 36); ea.AddToClassList("tv-ecu");
                 var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
-                bug.Insert(0, ea); bug.Add(eb);
+                // écussons dans la rangée du score (la plaque .md-bug porte aussi la barre d'élan dessous)
+                var rang = bug.Q(className: "md-bug-r") ?? bug;
+                rang.Insert(0, ea); rang.Add(eb);
                 // l'écran géant de l'arène ne doit jamais passer sous le score (Stade3D.MasquerEcrans) : zone du bandeau et de l'élan
                 bug.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
                 scene.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
