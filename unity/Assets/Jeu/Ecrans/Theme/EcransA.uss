@@ -99,3 +99,15 @@
 .ea-pal-warn .ds-kpi-note { color: var(--warn); }
 /* le décompte (« Semaine prochaine ») passe en métadonnée : l'épreuve est le seul héros du bandeau */
 .b-bandeau .b-decompte { font-size: var(--t-titre); }
+
+/* ---------- Messages : non-lu = point + gras (le liseré orange reste à la sélection), fil des actus, dates relatives ---------- */
+.ms-l.nl { border-left-color: rgba(0, 0, 0, 0); }
+.ms-l.nl.on { border-left-color: var(--club); }
+.ea-ms-point { width: 8px; height: 8px; border-radius: 999px; background-color: var(--club); margin-right: 8px; flex-shrink: 0; }
+.ea-ms-point.lu { background-color: rgba(0, 0, 0, 0); }
+.ms-l.nl .ms-t { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; color: var(--ink); }
+.ms-l .ms-t { font-size: var(--t-corps); }
+.ea-ms-date { margin-left: 8px; flex-shrink: 0; white-space: nowrap; }
+.ea-ms-fil-i { width: 36px; height: 36px; margin-left: 16px; border-radius: 999px; align-items: center; justify-content: center; background-color: var(--s3); color: var(--mute); flex-shrink: 0; }
+.ea-ms-vide { padding: 12px 8px; flex-grow: 0; }
+.ms-cite .petit { font-size: var(--t-corps); }

@@ -3953,5 +3953,12 @@
   "u.ea.bur.moral.bas": "fragile morale",
   "u.ea.bur.fat.haute": "high fatigue: rest them",
   "u.ea.bur.fat.moy": "keep an eye on it",
-  "u.ea.bur.fat.ok": "fresh"
+  "u.ea.bur.fat.ok": "fresh",
+  "u.ea.ms.fil": "+ {n} more world {n|story|stories}",
+  "u.ea.ms.fil.d": "This week's transfers and news, grouped",
+  "u.ea.ms.tous": "See all messages",
+  "u.ea.ms.saison": "season {s}",
+  "u.ea.ms.cette": "this week",
+  "u.ea.ms.derniere": "last week",
+  "u.ea.ms.ilya": "{n} wk ago"
 }

@@ -66,29 +66,53 @@ namespace Kickdrive.Ecrans
             var liste = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; liste.AddToClassList("ms-liste"); liste.AddToClassList("carte"); boite.Add(liste);
             var m0 = S.Inbox.FirstOrDefault(x => x.Id == Sel && L1.Contains(x));
             Button actif = null;
+            // passe interface 6 (jury 5) : les actus du monde d'une même semaine (« Officiel : … rejoint … ») sont regroupées en un fil :
+            // la plus récente reste, les autres tiennent en une ligne « + n autres actus » qui ouvre le filtre Actu
+            var fils = new Dictionary<(int, int), int>();
+            if (Filtre == "tous")
+                foreach (var g in L1.Where(x => Bureau.MsgWho(x).cat == "Actu").GroupBy(x => (x.S, x.W)))
+                    if (g.Count() >= 3) fils[g.Key] = 0;
             foreach (var x in L1)
             {
                 var w = Bureau.MsgWho(x); var id = x.Id;
+                if (w.cat == "Actu" && fils.TryGetValue((x.S, x.W), out var vus) && !(m0 != null && x.Id == m0.Id))
+                {
+                    fils[(x.S, x.W)] = vus + 1;
+                    if (vus == 1)
+                    {
+                        int reste = L1.Count(y => y.S == x.S && y.W == x.W && Bureau.MsgWho(y).cat == "Actu") - 1;
+                        var fb = B(liste, "", () => { Filtre = "Actu"; Sel = null; j.Afficher(new Messages(), false); }, "ms-l", "ea-ms-fil");
+                        var pi = El(fb, "ea-ms-fil-i"); pi.Add(new Icone("world", 16));
+                        var ft = El(fb, "col"); ft.style.flexGrow = 1; ft.style.flexShrink = 1; ft.style.marginLeft = 10;
+                        L(ft, T("u.ea.ms.fil", ("n", reste)), "t-corps", "t-fort");
+                        L(ft, T("u.ea.ms.fil.d"), "t-legende");
+                        L(fb, DateRel(S, x), "t-legende");
+                    }
+                    if (vus >= 1) continue;
+                }
                 var b = B(liste, "", () => { Ouvrir(S, id); j.Afficher(new Messages(), false); }, "ms-l");
                 if (!x.Read) b.AddToClassList("nl");
                 if (m0 != null && x.Id == m0.Id) { b.AddToClassList("on"); actif = b; }
-                Visage(b, C, x, w, 34);
+                // non lu : point de 8 px et titre en gras (le liseré orange reste à la sélection seule)
+                var pt8 = El(b, "ea-ms-point"); if (x.Read) pt8.AddToClassList("lu"); else pt8.tooltip = T("msg.f.nl");
+                Visage(b, C, x, w, 36);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
                 var h = El(t, "ligne");
-                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
-                L(h, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
+                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1; ti.tooltip = ti.text;
+                var dl = L(h, DateRel(S, x), "t-legende", "ea-ms-date"); dl.tooltip = T("msg.datelong", ("s", x.S), ("n", x.W + 1));
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
                 L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
             }
-            if (L1.Count == 0) L(liste, T("msg.aucun"), "mute").style.paddingTop = 12;
+            if (L1.Count == 0) Composants.EtatVide(liste, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"),
+                Filtre != "tous" ? T("u.ea.ms.tous") : null, () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
 
             var lect = El(boite, "carte", "ms-lect");
             if (m0 == null)
             {
                 lect.AddToClassList("vide");
-                L(lect, Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"), "mute");
+                Composants.EtatVide(lect, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"));
             }
             else Lecture(lect, C, m0);
 
@@ -225,7 +249,7 @@ namespace Kickdrive.Ecrans
                     if (jx.Any(js.Contains) || cx.Any(cs.Contains)) lies.Add(x);
                     if (lies.Count >= 4) break;
                 }
-            if (lies.Count == 0) { L(z, T("u.msg.lies.aucun"), "petit", "mute").style.marginTop = 6; return; }
+            if (lies.Count == 0) { Composants.EtatVide(z, "msg", T("u.msg.lies.aucun")).AddToClassList("ea-ms-vide"); return; }
             foreach (var x in lies)
             {
                 var id = x.Id; var w = Bureau.MsgWho(x);
@@ -235,8 +259,16 @@ namespace Kickdrive.Ecrans
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
                 L(t, Langue.Coeur(x.Title), "petit", "gras", "ms-t");
                 var cat = L(t, Bureau.MsgCatNom(w.cat) + " · " + Bureau.MsgDeNom(w.de), "tiny"); cat.style.color = w.couleur;
-                L(b, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
+                L(b, DateRel(C.S, x), "t-legende").style.marginLeft = 8;
             }
+        }
+
+        /// <summary>Date relative en semaines de jeu (« cette semaine », « sem. dernière », « il y a 3 sem. ») ; une autre saison : « saison 1 ».</summary>
+        static string DateRel(Partie S, Message m)
+        {
+            if (m.S != S.Season) return T("u.ea.ms.saison", ("s", m.S));
+            int d = Math.Max(0, S.Week - m.W);
+            return d == 0 ? T("u.ea.ms.cette") : d == 1 ? T("u.ea.ms.derniere") : T("u.ea.ms.ilya", ("n", d));
         }
 
         /// <summary>offerYes : vente acceptée, sauf si elle casse la règle régionale.</summary>
