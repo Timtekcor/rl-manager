@@ -81,7 +81,8 @@ namespace Kickdrive.Ecrans
             // comme obstacle) : elles se posent dans le vide du milieu du héros, entre les enjeux et la forme
             h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));
             L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
-            L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
+            // passe 10 (jury 9, n° 51) : le nom officiel de l'épreuve, le même que la frise du parcours (« Major de printemps », pas « Major 1 »)
+            L(h, n != null ? NomOfficiel(n.Value.i) : T("bur.finsaison"), "b-geant");
             L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
             // passe 9 (jury 8, n° 73) : 1 000 px de vide entre « Open 1 » et la forme : ce que l'épreuve rapporte au vainqueur (points
             // du circuit et prime, tables du cœur PTS et PRIZE), au centre du héros
@@ -128,6 +129,10 @@ namespace Kickdrive.Ecrans
                 Tableau(c, C, S.LastEvent.Br, null);
             }
         }
+
+        /// <summary>Nom officiel d'une épreuve du calendrier (celui du cœur au lancement : Carriere.NOM_MAJOR1…), traduit.</summary>
+        static string NomOfficiel(Semaine i) =>
+            i.Ev == "major" ? Regie.Epreuve(i.N == 1 ? Carriere.NOM_MAJOR1 : Carriere.NOM_MAJOR2) : i.Ev == "worlds" ? Regie.Epreuve(Carriere.NOM_MONDIAL) : Regie.Semaine(i.L);
 
         static string Bilan(List<string> forme)
         {
