@@ -356,6 +356,70 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /* ---------- passe 10 (jury 9) ---------- */
+
+        /// <summary>
+        /// Synergie du trio décomposée avec la formule du moteur (MoteurMatch.TrioSyn, qui fait foi pour le total) :
+        /// ententes = moyenne des 3 paires × 0,75 ; rôles = +12 / +4 / −10 ; communication = moyenne × 1,1 ; −7 sans ancre ni polyvalent.
+        /// Jury 9 : « 55 » à côté de paires à 41, 58 et 51 ; la carte dit maintenant d'où vient chaque point. Affichage seulement.
+        /// </summary>
+        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus; public double Moyenne; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
+
+        public static SynDetail Synergie(Carriere C, Equipe u)
+        {
+            var d = new SynDetail { Paires = new List<(string, string, int)>(), RolesJoues = new List<string>() };
+            var ids = u?.Starters; if (ids == null || ids.Count < 3) return d;
+            var js = ids.Take(3).Select(id => C.M.Jr(u, id)).ToList(); if (js.Any(x => x == null)) return d;
+            double somme = 0;
+            foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
+            {
+                double ch = js[a].Chem.TryGetValue(ids[b], out var x) ? x : 15; somme += ch;
+                d.Paires.Add((js[a].Nom, js[b].Nom, (int)Outils.RoundJs(ch)));
+            }
+            d.Moyenne = somme / 3;
+            d.RolesJoues = ids.Take(3).Select((id, i) => u.RoleDe(id) ?? js[i].Role).ToList();
+            int nd = d.RolesJoues.Distinct().Count();
+            d.Total = C.M.TrioSyn(u);
+            d.Ententes = (int)Outils.RoundJs(d.Moyenne * .75);
+            d.Roles = nd == 3 ? 12 : nd == 2 ? 4 : -10;
+            d.Malus = !d.RolesJoues.Contains("AN") && !d.RolesJoues.Contains("PO") ? -7 : 0;
+            int com = (int)Outils.RoundJs(js.Average(p => p.A[Attr.Com]) * 1.1), reste = d.Total - d.Ententes - d.Roles - d.Malus;
+            // l'arrondi se reporte sur la communication (les parts font toujours le total affiché) ; au-delà, le total est plafonné (0 à 100)
+            if (Math.Abs(reste - com) <= 1) d.Com = reste; else { d.Com = com; d.Plafond = true; }
+            return d;
+        }
+
+        static string Signe(int v) => v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0";
+
+        /// <summary>« 55 = ententes 38 + rôles +4 + communication 13 », la formule complète en infobulle.</summary>
+        public static Label SynergieFormule(VisualElement parent, SynDetail d)
+        {
+            if (d.Paires == null || d.Paires.Count == 0) return null;
+            string s = T("u.eb.syn.formule", ("t", d.Total), ("e", d.Ententes), ("r", Signe(d.Roles)), ("c", d.Com));
+            if (d.Malus != 0) s += " " + T("u.eb.syn.malus", ("m", Signe(d.Malus)));
+            if (d.Plafond) s += " " + T("u.eb.syn.plafond");
+            var l = L(parent, s, "t-legende", "eb-syn-formule");
+            l.style.whiteSpace = WhiteSpace.Normal;
+            l.tooltip = T("u.eb.syn.formule.d", ("m", Math.Round(d.Moyenne)));
+            return l;
+        }
+
+        /// <summary>Alerte quand deux (ou trois) titulaires jouent le même rôle : pastille « ! » et phrase, null s'il n'y a pas de doublon.</summary>
+        public static VisualElement AlerteRoles(VisualElement parent, SynDetail d)
+        {
+            if (d.RolesJoues == null || d.RolesJoues.Count < 3) return null;
+            var g = d.RolesJoues.GroupBy(x => x).OrderByDescending(x => x.Count()).First();
+            if (g.Count() < 2) return null;
+            var z = El(parent, "ligne", "eb-alerte-roles");
+            L(z, "!", "eb-alerte-i");
+            var l = L(z, T(g.Count() >= 3 ? "u.eb.gar.syn.trois" : "u.eb.gar.syn.deux", ("r", Regie.Role(g.Key))), "t-legende", "eb-alerte-t");
+            l.style.whiteSpace = WhiteSpace.Normal; l.style.flexShrink = 1;
+            return z;
+        }
+
+        /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
+        public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);
+
         /* ---------- comparaison au poste ---------- */
 
         /// <summary>
@@ -379,6 +443,64 @@ namespace Kickdrive.Ecrans
             }
             if (n == 0) return (null, 0, 0);
             return (acc.Select(x => (int)Math.Round(x / n)).ToArray(), (int)Math.Round(ovr / n), n);
+        }
+    }
+
+    /// <summary>
+    /// Fourchette d'étoiles des écrans d'équipe (jury 9 : « 0,5 à 2,5 étoiles » se dessinait comme 3 étoiles dorées) :
+    /// le minimum sûr en or plein (demi-étoile vraiment coupée en deux), la part seulement possible en or pâle sans contour,
+    /// le reste en gris. La fourchette en mots reste en infobulle.
+    /// </summary>
+    public sealed class EtoilesEb : VisualElement
+    {
+        readonly double mn, mx; readonly float t;
+        static readonly Color OR = new Color32(0xff, 0xc5, 0x3d, 0xff);
+
+        public EtoilesEb(EstimationPotentiel e, float taille = 16)
+        {
+            mn = e?.EtoilesMin ?? 0; mx = e?.EtoilesMax ?? 0; t = taille;
+            style.width = 5 * (taille + 2); style.height = taille; style.flexShrink = 0;
+            pickingMode = PickingMode.Position;
+            tooltip = LotC.Etoiles(e);
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var p = mgc.painter2D;
+            for (int i = 0; i < 5; i++)
+            {
+                var c = new Vector2(i * (t + 2) + t / 2, t / 2);
+                double sur = Math.Max(0, Math.Min(1, mn - i)), possible = Math.Max(0, Math.Min(1, mx - i));
+                Remplir(p, c, 1, new Color(1, 1, 1, .12f));
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .32f));
+                if (sur > 0) Remplir(p, c, (float)sur, OR);
+            }
+        }
+
+        /// <summary>Étoile remplie sur la fraction gauche <paramref name="part"/> (découpe verticale exacte, Sutherland-Hodgman).</summary>
+        void Remplir(Painter2D p, Vector2 c, float part, Color col)
+        {
+            var pts = new List<Vector2>();
+            for (int k = 0; k < 10; k++)
+            {
+                float a = -Mathf.PI / 2 + k * Mathf.PI / 5, rr = k % 2 == 0 ? t / 2 : t * .21f;
+                pts.Add(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr);
+            }
+            if (part < .999f)
+            {
+                float xc = c.x - t / 2 + t * part; var o = new List<Vector2>();
+                for (int k = 0; k < pts.Count; k++)
+                {
+                    var a = pts[k]; var b = pts[(k + 1) % pts.Count];
+                    bool ina = a.x <= xc, inb = b.x <= xc;
+                    if (ina) o.Add(a);
+                    if (ina != inb) { float q = (xc - a.x) / (b.x - a.x); o.Add(new Vector2(xc, a.y + q * (b.y - a.y))); }
+                }
+                pts = o;
+            }
+            if (pts.Count < 3) return;
+            p.fillColor = col; p.BeginPath(); p.MoveTo(pts[0]); for (int k = 1; k < pts.Count; k++) p.LineTo(pts[k]); p.ClosePath(); p.Fill();
         }
     }
 

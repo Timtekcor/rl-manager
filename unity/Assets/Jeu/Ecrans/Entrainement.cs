@@ -90,7 +90,7 @@ namespace Kickdrive.Ecrans
                 B(h, "‹", () => Changer(S, ii, -1), "tr-fl").tooltip = T("u.eb.trn.prec");
                 // jury 6 : « VOD rev… » : un nom court quand le nom complet ne tient pas (le nom complet en infobulle)
                 var n = L(h, Langue.Existe("u.eb.trn.court." + a) ? T("u.eb.trn.court." + a) : T("u.act." + a), "tr-act"); n.style.flexGrow = 1; Composants.Ellipse(n);
-                n.tooltip = T("u.act." + a);
+                n.tooltip = Langue.Existe("u.eb.trn.court." + a) ? null : T("u.act." + a);
                 B(h, "›", () => Changer(S, ii, 1), "tr-fl").tooltip = T("u.eb.trn.suiv");
                 L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "t-legende");
                 var em = Eb.Empilee(c, new[] { (act.M, APC[0], noms[0]), (act.J, APC[1], noms[1]), (act.X, APC[2], noms[2]) }, max); em.style.marginTop = 10;
@@ -291,9 +291,10 @@ namespace Kickdrive.Ecrans
                 barre.style.height = Length.Percent((float)(Math.Abs(f) / fmax * 100)); barre.style.backgroundColor = f > 0 ? Regie.Moyen : Regie.Bon;
                 var jn = T("u.jour." + i);
                 L(k, jn.Length > 3 ? jn.Substring(0, 3).ToUpperInvariant() : jn.ToUpperInvariant(), "t-legende", "eb-trn-gj-j");
-                k.tooltip = T("u.act." + S.Plan[i]) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();
+                k.tooltip = (Langue.Existe("u.eb.trn.court." + S.Plan[i]) ? T("u.eb.trn.court." + S.Plan[i]) : T("u.act." + S.Plan[i])) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();
             }
-            var lg = L(c, T("trn.legende"), "t-legende"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
+            // jury 9 : « Vidéo » comme la carte du jour (plus « VOD review »)
+            var lg = L(c, T("u.eb.trn.legende"), "t-legende"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
 
         }
 
@@ -318,12 +319,12 @@ namespace Kickdrive.Ecrans
                     e.Add(new Barre(0, Dessin.Bleu));
                     var rr = r;
                     var lb = B(e, T("stf.embaucher") + " →", () => { Encadrement.Vue = "marche"; Encadrement.Filtre = rr; Encadrement.Sel = null; Regie.Ouvrir("staff"); }, "lien", "eb-trn-st-emb");
-                    lb.tooltip = T("stf.imp." + r);
+                    lb.tooltip = Eb.ImpStaff(r);
                     continue;
                 }
                 L(h, Composants.Tab(C.SkillOf(r) + "/20"), "t-num", "eb-trn-st-v");
                 e.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
-                Composants.Ellipse(L(e, T("stf.imp." + r), "t-legende"));
+                Composants.Ellipse(L(e, Eb.ImpStaff(r), "t-legende"));
             }
         }
     }

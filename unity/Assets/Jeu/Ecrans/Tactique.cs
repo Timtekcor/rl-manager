@@ -90,6 +90,8 @@ namespace Kickdrive.Ecrans
             // jury 7 : les sigles ont une légende écrite, une fois pour toutes
             var lg = El(c, "ligne", "eb-tac-leg");
             foreach (var rr in RK) { var e = El(lg, "ligne", "eb-tac-leg-e"); L(e, rr, "eb-tac-leg-s"); L(e, Regie.Role(rr), "t-legende"); }
+            // jury 9 : le conseil « trois rôles différents » restait muet quand deux titulaires jouent Ancre défensive : alerte écrite
+            var al = Eb.AlerteRoles(c, Eb.Synergie(C, u)); if (al != null) al.style.marginTop = 10;
             L(c, T("tac.conseil"), "tiny", "mute").style.marginTop = 8;
         }
 
@@ -165,7 +167,8 @@ namespace Kickdrive.Ecrans
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role; var pos = RPOS[r];
                 int k = used[r] = (used.TryGetValue(r, out var v) ? v : 0) + 1; float cc = (k - 1) - (nr[r] - 1) / 2f;
-                float x = pos.x + cc * 8, y = Mathf.Clamp(pos.y + cc * 36, 12, 88);
+                // jury 9 : deux jetons du même rôle se touchaient (étiquette sur le portrait) : écart vertical plus grand
+                float x = pos.x + cc * 12, y = Mathf.Clamp(pos.y + cc * 50, 8, 92);
                 var tok = El(terrain, "tx-tok");
                 tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
                 tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54, p.Id));
@@ -176,16 +179,19 @@ namespace Kickdrive.Ecrans
             if (imp > 1) L(c, T("tac.imports"), "bad", "petit").style.marginTop = 10;
             if (u.Starters.Count == 3)
             {
+                // jury 9 : « 55 » à côté de paires à 41, 58 et 51 : les ententes de paires (même arrondi que le moteur), puis la
+                // décomposition du total, qui vient de MoteurMatch.TrioSyn (la même source que le Garage et le Bureau)
+                var d = Eb.Synergie(C, u);
                 var pr = El(c, "col"); pr.style.marginTop = 12;
-                foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
+                L(pr, T("u.eb.syn.paires", ("m", Math.Round(d.Moyenne))).ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+                foreach (var (a, b, v) in d.Paires)
                 {
-                    var pa = C.Pl(u.Starters[a]); var pb = C.Pl(u.Starters[b]);
-                    double v = Outils.RoundJs(pa.Chem.TryGetValue(pb.Id, out var ch) ? ch : 15);
                     var l = El(pr, "kv");
-                    L(l, pa.Nom + " + " + pb.Nom, "petit").style.width = 220;
+                    L(l, a + " + " + b, "petit").style.width = 220;
                     l.Add(new Barre(v));
-                    var n = new Compteur("ch" + pa.Id + pb.Id, v); n.AddToClassList("kv-n"); l.Add(n);
+                    var n = new Compteur("ch" + a + b, v); n.AddToClassList("kv-n"); l.Add(n);
                 }
+                Eb.SynergieFormule(pr, d);
             }
         }
 
@@ -210,6 +216,7 @@ namespace Kickdrive.Ecrans
                     var vv = v; var kk = k;
                     var b = B(seg, T($"tac.o.{k}.{v}"), () => { Fixer(u.Tac, kk, vv); Recharger(); }, "seg-b");
                     if (cur == v) b.AddToClassList("on");
+                    if (vals.Length > 3 && vals.Length % 2 == 1 && v == vals[vals.Length - 1]) b.AddToClassList("eb-seg-seul"); // jury 9 : plus de « Tirs de loin » pleine largeur
                     b.tooltip = Aide(k, v);
                     b.RegisterCallback<PointerEnterEvent>(_ => { if (vv == cur) return; aide.text = Typo(T("u.eb.tac.apercu") + " " + Aide(kk, vv)); aide.AddToClassList("eb-survol"); });
                     b.RegisterCallback<PointerLeaveEvent>(_ => { aide.text = Typo(Aide(kk, cur)); aide.RemoveFromClassList("eb-survol"); });

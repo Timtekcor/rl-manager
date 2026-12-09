@@ -62,7 +62,8 @@ namespace Kickdrive.Ecrans
             L(hn, p.Nom, "fi-nom");
             var ri = El(hn, "ligne", "fi-ri");
             L(ri, Regie.Role(role), "tag", "r-" + role);
-            L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat + " (" + p.Region + ")", "petit").style.marginLeft = 8;
+            // jury 9 : « ES (EU) » ici, « ES » au Garage : le même format partout, la région en infobulle
+            var ln = L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit"); ln.style.marginLeft = 8; ln.tooltip = LotC.Region(p.Region);
             // jury 7 : les étoiles sur leur propre ligne (plus de point médian collé), comme dans le Recrutement
             var est = Garage.StarsEst(C, p);
             var le = L(hn, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles", "eb-fi-etoiles"); le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");

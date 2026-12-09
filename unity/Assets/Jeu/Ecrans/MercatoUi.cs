@@ -321,6 +321,9 @@ namespace Kickdrive.Ecrans
 
         static Carriere Cr => Jeu.I.C;
 
+        /// <summary>Pied d'actions fixe de la colonne droite (jury 9), rempli par FormClub et FormAgent.</summary>
+        static VisualElement pied;
+
         static void Fenetre_()
         {
             var C = Cr; var p = C.Pl(pid);
@@ -373,12 +376,15 @@ namespace Kickdrive.Ecrans
             var dc = El(corps, "col", "mc-droite");
             var d = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             d.AddToClassList("mc-droite-sv"); dc.Add(d);
+            // jury 9 : « Abandonner » était coupé sous le chevron : les actions passent dans un pied fixe, sous la zone qui défile
+            pied = El(dc, "col", "eb-mc-pied");
             Button focus;
             if (etape == "club") focus = FormClub(d, C, p);
             else if (etape == "joueur") focus = FormAgent(d, C, p);
             else focus = Issue(d, C, p);
             // la dernière carte de droite s'étire jusqu'au bas de la colonne de gauche (même bas des deux côtés)
             if (d.contentContainer.childCount > 0) d.contentContainer[d.contentContainer.childCount - 1].style.flexGrow = 1;
+            if (pied.childCount == 0) pied.style.display = DisplayStyle.None;
             PresseUi.Focus(box, focus);
         }
 
@@ -563,11 +569,13 @@ namespace Kickdrive.Ecrans
             var pv = El(c, "col", "eb-mc-prev");
             mot = L(pv, "", "petit", "gras", "mc-prevision"); ecart = L(pv, "", "t-legende", "t-num", "eb-mc-ecart");
             L(c, T("u.mc.budget", ("b", Carriere.Keur(C.S.Budget ?? 0))) + " · " + T("u.mc.argent"), "tiny", "mute", "pr-txt").tooltip = Carriere.Eur(C.S.Budget ?? 0);
-            var ac = El(c, "col", "mc-actions");
+            var ac = El(pied ?? c, "col", "mc-actions", "eb-mc-pied-a");
             go = B(ac, "", Transfert, "go");
-            var acc = B(ac, T("u.mc.accepter.club", ("e", Carriere.Keur(nego.FeeDemande))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s");
+            // les deux actions secondaires côte à côte : le pied reste bas (44 + 36 px)
+            var ac2 = El(ac, "ligne", "eb-mc-pied-l");
+            var acc = B(ac2, T("u.mc.accepter.club", ("e", Carriere.Keur(nego.FeeDemande))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s");
             if (nego.FeeDemande > (C.S.Budget ?? 0)) Eb.Off(acc, T("u.eb.manque", ("c", Carriere.Keur(nego.FeeDemande - (C.S.Budget ?? 0)))));
-            B(ac, T("u.mc.abandon"), Abandonner, "btn", "g", "s", "rouge");
+            B(ac2, T("u.mc.abandon"), Abandonner, "btn", "g", "s", "rouge");
             Maj();
             return go.enabledSelf ? go : acc;
         }
@@ -625,7 +633,7 @@ namespace Kickdrive.Ecrans
             L(cv, T("u.mc.conv.d"), "tiny", "mute", "pr-txt");
             cout = L(c, "", "petit", "mc-cout");
             L(c, T("u.mc.budget", ("b", Carriere.Keur(C.S.Budget ?? 0))), "tiny", "mute").tooltip = Carriere.Eur(C.S.Budget ?? 0);
-            var ac = El(c, "ligne", "mc-actions-l");
+            var ac = El(pied ?? c, "ligne", "mc-actions-l", "eb-mc-pied-a");
             go = B(ac, T("fen.neg.envoyer"), Contrat, "go");
             Sp(ac);
             B(ac, T("u.mc.abandon"), Abandonner, "btn", "g", "s", "rouge");
