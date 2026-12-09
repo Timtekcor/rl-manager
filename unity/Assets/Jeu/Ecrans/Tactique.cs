@@ -200,7 +200,7 @@ namespace Kickdrive.Ecrans
                 L(bloc, T("tac.n." + k), "gras");
                 // jury 5 : « Mixt/e » coupé : les cinq styles d'attaque passent sur deux lignes de pastilles entières
                 var seg = El(bloc, "seg"); seg.style.marginTop = 6;
-                if (vals.Length > 3) seg.AddToClassList("eb-seg-32"); // jury 7 : 5 styles en grille 3 + 2 centrée (plus « Tirs de loin » seul)
+                if (vals.Length > 3) seg.AddToClassList("eb-seg-32"); // jury 8 : 5 styles en pastilles séparées sur 2 colonnes, avec gouttières (la grille 3 + 2 était collée)
                 string cur = Valeur(u.Tac, k);
                 // jury 5 : l'aide décrivait une autre option que celle choisie : elle décrit l'option choisie, et l'option survolée
                 // seulement pendant le survol, dans un style distinct (« Aperçu »)
