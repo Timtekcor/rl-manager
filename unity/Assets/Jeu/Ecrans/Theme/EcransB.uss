@@ -307,3 +307,13 @@
 .eb-tac-fj { flex-grow: 1; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
 .eb-tac-fm { flex-shrink: 0; align-items: center; margin-left: 8px; }
 .eb-tac-fmt .btn.choisi { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); color: var(--ink); }
+
+/* Entraînement : le staff en rangée sous le tableau, la charge sur toute la hauteur, flèche des listes lisible */
+.eb-trn-bas { align-items: stretch; }
+.eb-trn .tr-d > .carte { flex-grow: 1; }
+.eb-trn-pied { align-items: center; margin-top: 10px; padding: 8px 8px 0 8px; border-top-width: 1px; border-color: var(--line); flex-wrap: wrap; }
+.eb-trn-st { margin-top: 6px; margin-right: -16px; }
+.eb-trn-st-e { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.eb-trn-st-e > .ligne { margin-bottom: 4px; }
+.eb-trn-st-v { font-size: var(--t-legende); color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.eb-trn .tr-focus .unity-base-popup-field__arrow { -unity-background-image-tint-color: rgba(255, 255, 255, 0.6); }
