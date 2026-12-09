@@ -4258,5 +4258,10 @@
   "u.eb.ac.promo.age": "Promotion possible à {n} ans : {j} en a {a}.",
   "u.eb.rec.v.suivis": "Suivis",
   "u.eb.rec.radar.court": "Profil d’attributs visible dès 40 % de connaissance.",
-  "u.eb.fi.rangeff": "{r}{r|er|e} de l’effectif ({n})"
+  "u.eb.fi.rangeff": "{r}{r|er|e} de l’effectif ({n})",
+  "u.eb.gar.cle": "Clé",
+  "u.eb.gar.cles": "les 3 attributs qui pèsent le plus dans la note du rôle {r} (pas forcément les plus hauts).",
+  "u.eb.gar.syn.ok": "Trois rôles différents : bonus de rôles au maximum. La communication et les affinités font le reste.",
+  "u.eb.gar.syn.deux": "Deux joueurs au rôle {r} : la synergie plafonne (bonus de rôles +4 au lieu de +12 avec trois rôles différents).",
+  "u.eb.gar.syn.trois": "Trois joueurs au rôle {r} : la synergie perd 10 points. Variez les rôles."
 }

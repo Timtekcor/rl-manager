@@ -379,3 +379,22 @@
 /* Fiche joueur : le contexte d'un KPI passe à la ligne au lieu d'être coupé (« Courbe après 2 rel… ») */
 .eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: normal; overflow: visible; text-overflow: clip; }
 .eb-fi-kpis .ds-kpi-ctx { flex-wrap: wrap; }
+
+/* Garage : attributs clés du rôle marqués par une pastille « CLÉ » (règle écrite en tête), plus de fond orange plein */
+.eb-attr-regle { align-items: center; margin: 0 0 8px 0; padding: 8px 10px; border-radius: 4px; background-color: var(--s1); }
+.eb-attr-regle > .t-legende { flex-shrink: 1; margin-left: 8px; }
+.eb-attr-cle { font-size: var(--t-etiq); letter-spacing: 1px; color: var(--club); border-width: 1px; border-color: var(--club); border-radius: 2px; padding: 0 4px;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: nowrap; flex-shrink: 0; margin: 0; }
+.kv.attr.eb-attr.eb-attr-k { background-color: rgba(0, 0, 0, 0); }
+.eb-attr-pt { margin-right: 8px; }
+/* Garage · liste : chiffres collés au bord droit de leur colonne, comme l'en-tête */
+.eb-td.eb-droite > Label, .eb-td.eb-droite > .ds-note { margin-right: 0; padding-right: 0; -unity-text-align: middle-right; }
+.eb-th-l.eb-droite, .eb-th-b.eb-droite { padding-right: 4px; }
+/* synergie : une barre par paire, conseil exact avec lien vers la Tactique */
+.eb-syn-p { align-items: center; margin-top: 6px; }
+.eb-syn-n { width: 200px; flex-shrink: 0; }
+.eb-syn-b { flex-grow: 1; margin: 0 12px; }
+.eb-syn-v { width: 32px; -unity-text-align: middle-right; flex-shrink: 0; }
+.eb-syn-cons { align-items: center; margin-top: 12px; }
+.eb-syn-alerte { color: var(--warn); }
+.lien.eb-syn-lien { margin-left: 12px; }
