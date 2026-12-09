@@ -736,6 +736,7 @@ namespace Kickdrive.Ecrans
             float now = Time.unscaledTime;
             float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
             lec.AvecRalenti = vitesse < 4;
+            Fete(now);
             lec.Tick(dtl, now);
             clip?.Tick(now);
             if (clipBtn != null) { bool v = clip.Disponible(now); if (v != (clipBtn.style.display == DisplayStyle.Flex)) clipBtn.style.display = v ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -1291,6 +1292,9 @@ namespace Kickdrive.Ecrans
             var g = d.Last; var x0 = d.Manches.Last();
             bool fini = d.Finie;
             lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
+            // passe 11 (jury 10, n° 36) : plus de terrain vide derrière le résultat : les voitures du vainqueur font un tour d'honneur
+            feteCamp = (fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1]) ? 0 : 1;
+            Fete(Time.unscaledTime, true);
             TitrePost(d, g, fini);
 
             if (fini)
@@ -1331,6 +1335,29 @@ namespace Kickdrive.Ecrans
                 var b = B(ctl, "▶  " + T("u.md.regarder", ("n", d.Games.Count + 1)), () => Lancer(d), "go"); b.style.marginRight = 10;
                 B(ctl, T("u.md.simfin"), () => { d.SimulerFin(); Fin(d); }, "btn", "g");
                 b.schedule.Execute(() => b.Focus()).StartingIn(60);
+            }
+        }
+
+        /// <summary>Camp qui célèbre après la manche ou la série (0 vous, 1 l'adversaire), −1 hors de l'après-match.</summary>
+        int feteCamp = -1;
+
+        /// <summary>
+        /// Passe 11 (jury 10, n° 36) : scène vivante derrière le résultat. Les voitures du vainqueur tournent lentement autour du ballon
+        /// posé au rond central (tour d'honneur, une voiture tous les 120°), les autres restent à l'engagement. Affichage seul : la
+        /// manche est finie, rien du résultat n'est lu ni changé. Animations réduites : voitures garées en étoile autour du ballon.
+        /// </summary>
+        void Fete(float now, bool placer = false)
+        {
+            if (etape != "post" || feteCamp < 0) return;
+            float t = FondArene.Reduit ? 0 : now * .6f * (feteCamp == 0 ? 1 : -1);
+            int k = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                var c = lec.V[i];
+                if (c.team != feteCamp || !c.vis || c.absent) continue;
+                float a = t + k++ * 2.0944f;
+                c.tx = Mathf.Cos(a) * .2f; c.ty = Mathf.Sin(a) * .26f;
+                if (placer || FondArene.Reduit) { c.x = c.tx; c.y = c.ty; c.a = a + (feteCamp == 0 ? 1.5708f : -1.5708f); c.s = 0; }
             }
         }
 
