@@ -3985,7 +3985,7 @@
   "u.eb.gar.jauges": "Morale {m}/100 · freshness {f}%",
   "u.eb.gar.saison": "{p} {p|assist|assists} · {m} {m|game|games}",
   "u.eb.fatigue.haute": "High fatigue: risk of injury and loss of form",
-  "u.eb.fi.valeur.n": "Trend after 2 readings",
+  "u.eb.fi.valeur.n": "Trend from 2 readings",
   "u.eb.fi.valeur.est": "Estimate, {k}% known",
   "u.eb.fi.valeur.inc": "Send a scout",
   "u.eb.fi.salaire": "Monthly salary",
@@ -4257,5 +4257,6 @@
   "u.eb.ac.titres.n": "Amateur titles",
   "u.eb.ac.promo.age": "Promotion possible at {n}: {j} is {a}.",
   "u.eb.rec.v.suivis": "Followed",
-  "u.eb.rec.radar.court": "Attribute profile visible from 40% knowledge."
+  "u.eb.rec.radar.court": "Attribute profile visible from 40% knowledge.",
+  "u.eb.fi.rangeff": "{r} of {n} in the squad"
 }

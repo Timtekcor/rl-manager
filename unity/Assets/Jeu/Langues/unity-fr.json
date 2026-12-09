@@ -3985,7 +3985,7 @@
   "u.eb.gar.jauges": "Moral {m}/100 · fraîcheur {f} %",
   "u.eb.gar.saison": "{p} {p|passe décisive|passes décisives} · {m} {m|manche|manches}",
   "u.eb.fatigue.haute": "Fatigue élevée : risque de blessure et de baisse de forme",
-  "u.eb.fi.valeur.n": "Courbe après 2 relevés",
+  "u.eb.fi.valeur.n": "Courbe dès 2 relevés",
   "u.eb.fi.valeur.est": "Estimée, {k} % connu",
   "u.eb.fi.valeur.inc": "Envoyez un recruteur",
   "u.eb.fi.salaire": "Salaire mensuel",
@@ -4257,5 +4257,6 @@
   "u.eb.ac.titres.n": "Titres amateurs",
   "u.eb.ac.promo.age": "Promotion possible à {n} ans : {j} en a {a}.",
   "u.eb.rec.v.suivis": "Suivis",
-  "u.eb.rec.radar.court": "Profil d’attributs visible dès 40 % de connaissance."
+  "u.eb.rec.radar.court": "Profil d’attributs visible dès 40 % de connaissance.",
+  "u.eb.fi.rangeff": "{r}{r|er|e} de l’effectif ({n})"
 }

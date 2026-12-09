@@ -28,6 +28,9 @@ namespace Kickdrive.Ecrans
             ("mec", new Color32(0xb0, 0x7c, 0xff, 0xff), new[] { (Attr.Aer, 3.0), (Attr.Dri, 2.0), (Attr.Vit, 2.0), (Attr.Fla, 1.0), (Attr.Kic, 1.0) }),
         };
 
+        /// <summary>Rang dans l'effectif en clair (« 1er de l'effectif »), le total en infobulle du parent.</summary>
+        internal static string RangEff(int r, int n) => T("u.eb.fi.rangeff", ("r", r), ("n", n));
+
         public static void Ouvrir(string id)
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var p = C.Pl(id);
@@ -70,7 +73,8 @@ namespace Kickdrive.Ecrans
             if (mine)
             {
                 var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
-                if (ro.Count > 1) L(nv, Composants.Tab(Eb.RangTexte(Eb.Rang(ro.Select(x => (double)MoteurMatch.Ovr(x, u.RoleDe(x.Id))), MoteurMatch.Ovr(p, u.RoleDe(id))), ro.Count)), "t-legende", "t-num").tooltip = T("u.eb.fi.rangeq");
+                // jury 8 : « 1er/3 » sans dire de quoi : « 1er de l'effectif »
+                if (ro.Count > 1) L(nv, RangEff(Eb.Rang(ro.Select(x => (double)MoteurMatch.Ovr(x, u.RoleDe(x.Id))), MoteurMatch.Ovr(p, u.RoleDe(id))), ro.Count), "t-legende").tooltip = T("u.eb.fi.rangeq");
             }
             var fermer = B(h, "✕  " + T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer", "eb-fi-fermer");
 
@@ -104,12 +108,9 @@ namespace Kickdrive.Ecrans
                 var sf = Eb.Serie(C, id, "f");
                 Composants.Kpi(kp, Math.Round(100 - p.Fat).ToString(), T("fen.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? (df >= 0 ? "+" : "−") + Math.Abs(Math.Round(df)) : null,
                     serie: sf.Count >= 2 ? sf : null,
-                    rang: sf.Count < 2 ? Eb.RangTexte(Eb.Rang(u.Roster.Select(C.Pl).Where(x => x != null).Select(x => 100 - x.Fat), 100 - p.Fat), u.Roster.Count) : null);
+                    note: sf.Count < 2 && u.Roster.Count > 1 ? RangEff(Eb.Rang(u.Roster.Select(C.Pl).Where(x => x != null).Select(x => 100 - x.Fat), 100 - p.Fat), u.Roster.Count) : null);
             }
             else Composants.Kpi(kp, Math.Round(k).ToString(), T("fen.connaissance"), unite: "%", note: T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"));
-
-            // caractère (P11) : en mots ; pour nos joueurs, humeur, relation, promesse, souvenirs et « Convoquer »
-            VestiaireUi.BlocFiche(corps, C, p, mine, k);
 
             // stats (statsHtml)
             var st = El(corps, "carte", "fi-st");
@@ -130,6 +131,10 @@ namespace Kickdrive.Ecrans
                 double up = C.UpgCost(p);
                 L(st, up > 0 ? T("fen.palier", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("fen.palier.max"), "tiny", "mute").style.marginTop = 8;
             }
+
+            // jury 8 : STATS était coupée en bas du tiroir : elle passe au-dessus du caractère (P11) : en mots ; pour nos joueurs,
+            // humeur, relation, promesse, souvenirs et « Convoquer »
+            VestiaireUi.BlocFiche(corps, C, p, mine, k);
 
             // comparaison au poste : le joueur face à la moyenne des titulaires du monde qui jouent son rôle
             if (v3 != null)

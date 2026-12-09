@@ -375,3 +375,7 @@
 .eb-rx-nat { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .rx-radar-v { color: var(--mute); margin-top: 12px; }
 .rx-ap > .eb-sx-kpis { margin-top: 14px; }
+
+/* Fiche joueur : le contexte d'un KPI passe à la ligne au lieu d'être coupé (« Courbe après 2 rel… ») */
+.eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: normal; overflow: visible; text-overflow: clip; }
+.eb-fi-kpis .ds-kpi-ctx { flex-wrap: wrap; }
