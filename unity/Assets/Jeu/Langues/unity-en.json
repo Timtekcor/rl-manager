@@ -4199,5 +4199,8 @@
   "u.ec.camp.b": "blue",
   "u.ec.camp.o": "orange",
   "u.ec.camp.en": "in {k}",
-  "u.ec.camp.d": "{c} plays in {k} on the pitch (blue on the left for your club, orange on the right for the opponent)."
+  "u.ec.camp.d": "{c} plays in {k} on the pitch (blue on the left for your club, orange on the right for the opponent).",
+  "u.ec.forts": "Highlights · game {n}",
+  "u.ec.forts.zero": "The goals of this game are in the match feed.",
+  "u.ec.forts.plus": "+ {n} more {n|goal|goals} (match feed)"
 }

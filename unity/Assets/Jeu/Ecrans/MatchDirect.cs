@@ -208,9 +208,15 @@ namespace Kickdrive.Ecrans
             var lbB = El(scene, "ligne", "md-lb", "md-lb-bas");
             var ral = El(lbH, "ligne", "md-ral", "ec-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
             ral.pickingMode = PickingMode.Ignore;
-            var ralSc = L(lbH, "", "ec-ral-sc"); ralSc.pickingMode = PickingMode.Ignore; ralSc.enableRichText = true;
+            // passe 8 (jury 7, n° 118) : score du ralenti en grand (titre d'écran), encadré des deux écussons avec leur filet de club,
+            // sigles à la couleur du camp ; nom du buteur en titre (24) et le détail du but en corps, sur une ligne
+            var ralPl = El(lbH, "ligne", "ec-ral-plaque"); ralPl.pickingMode = PickingMode.Ignore;
+            EcC.Marque(ralPl, u, 0, 28);
+            var ralSc = L(ralPl, "", "ec-ral-sc"); ralSc.pickingMode = PickingMode.Ignore; ralSc.enableRichText = true;
+            EcC.Marque(ralPl, o, 1, 28);
             // passe 7 : écusson du club du buteur devant le rappel du but
             var ralEcu = El(lbB, "ec-ral-ecu"); ralEcu.pickingMode = PickingMode.Ignore;
+            var ralBut = L(lbB, "", "ec-ral-but"); ralBut.pickingMode = PickingMode.Ignore;
             var ralRap = L(lbB, "", "ec-ral-rap"); ralRap.pickingMode = PickingMode.Ignore; ralRap.enableRichText = true;
             Sp(lbB);
             var cadre = El(scene, "ec-ral-cadre"); cadre.pickingMode = PickingMode.Ignore;
@@ -229,12 +235,15 @@ namespace Kickdrive.Ecrans
                 {
                     // score réduit (celui d'après le but) et rappel du but rejoué
                     // passe 7 : sigles à la couleur du camp (comme la plaque de score)
-                    ralSc.text = $"<color=#{ColorUtility.ToHtmlStringRGB(EcC.BleuT)}>{u.Short}</color>  <b>{scA?.text} – {scB?.text}</b>  <color=#{ColorUtility.ToHtmlStringRGB(EcC.OrangeT)}>{o.Short}</color>";
+                    ralSc.text = $"<color=#{ColorUtility.ToHtmlStringRGB(EcC.BleuT)}>{u.Short}</color>   {scA?.text} – {scB?.text}   <color=#{ColorUtility.ToHtmlStringRGB(EcC.OrangeT)}>{o.Short}</color>";
                     var b = dernierBut;
-                    ralRap.text = b?.Act?.P != null ? $"<b>{b.Act.P.Nom.ToUpperInvariant()}</b>   {Typo(LigneBut(b, d))}" : "";
+                    ralBut.text = b?.Act?.P != null ? b.Act.P.Nom.ToUpperInvariant() : "";
+                    ralBut.style.display = b?.Act?.P != null ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (b != null) ralBut.style.color = EcC.CampTexte(b.Goal == 0 ? 0 : 1);
+                    ralRap.text = b?.Act?.P != null ? Typo(LigneBut(b, d)) : "";
                     ralEcu.Clear();
                     var eqB = b == null ? null : b.Goal == 0 ? u : o;
-                    if (eqB?.Col != null && eqB.Col.Length > 0 && b?.Act?.P != null) { var ee = new Ecusson(eqB.Col[0], eqB.Col.Length > 1 ? eqB.Col[1] : null, eqB.Short, 28); ee.pickingMode = PickingMode.Ignore; ralEcu.Add(ee); ralEcu.style.display = DisplayStyle.Flex; }
+                    if (eqB?.Col != null && eqB.Col.Length > 0 && b?.Act?.P != null) { EcC.Marque(ralEcu, eqB, b.Goal == 0 ? 0 : 1, 32); ralEcu.style.display = DisplayStyle.Flex; }
                     else ralEcu.style.display = DisplayStyle.None;
                     carton?.Cacher();
                 }
@@ -1241,7 +1250,15 @@ namespace Kickdrive.Ecrans
                 sous = T("u.md.post.serie", ("a", d.Wa), ("b", d.Wb), ("n", d.Bo));
             }
             L(tp, sur, "md-tpost-s").pickingMode = PickingMode.Ignore;
-            L(tp, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
+            if (fini) L(tp, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
+            else
+            {
+                // passe 8 : fin de manche, les deux écussons (filet du club) encadrent « EMB 1 – 6 CYC » écrit aux couleurs de camp
+                var lg = El(tp, "ligne", "ec-tpost-l"); lg.pickingMode = PickingMode.Ignore;
+                EcC.Marque(lg, d.U, 0, 44);
+                L(lg, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
+                EcC.Marque(lg, d.O, 1, 44);
+            }
             sousL = L(tp, sous, "md-tpost-d"); sousL.pickingMode = PickingMode.Ignore;
             tp.RegisterCallback<GeometryChangedEvent>(_ => tp.MarkDirtyRepaint());
             int i = image3D != null ? sceneM.IndexOf(image3D) : -1;
@@ -1339,7 +1356,7 @@ namespace Kickdrive.Ecrans
             L(en, T("u.md.moy"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
             {
-                L(t, (i == 0 ? d.U.Name : d.O.Name).ToUpperInvariant(), "tiny", i == 0 ? "md-cb" : "md-co").style.marginTop = 8;
+                EquipeTitre(t, d, i);
                 // cumul par joueur, dans l'ordre d'apparition (titulaires d'abord)
                 var ordre = new List<string>(); var cumul = new Dictionary<string, (Joueur p, int g, int a, int s, int sh, int dm, double rt, int n, int mvp)>();
                 foreach (var m in manches)
@@ -1395,6 +1412,14 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>Passe 8 : titre d'équipe du tableau des joueurs : écusson et filet du club, nom à la couleur du camp.</summary>
+        static void EquipeTitre(VisualElement t, SerieDirecte d, int camp)
+        {
+            var r = El(t, "ligne", "ec-eq-titre"); r.style.marginTop = 8;
+            EcC.Marque(r, camp == 0 ? d.U : d.O, camp, 18);
+            L(r, (camp == 0 ? d.U.Name : d.O.Name).ToUpperInvariant(), "tiny", camp == 0 ? "md-cb" : "md-co").style.marginLeft = 8;
+        }
+
         /// <summary>En-tête d'une colonne du tableau des joueurs en toutes lettres (B, P, A, T, D).</summary>
         static string EnTete(string k) => T("u.tv.c." + (k == "b" ? "g" : k == "p" ? "as" : k == "a" ? "sv" : k == "t" ? "sh" : "dm"));
 
@@ -1408,7 +1433,7 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < 2; i++)
             {
                 var sd = g.S[i];
-                L(t, (i == 0 ? d.U.Name : d.O.Name).ToUpperInvariant(), "tiny", i == 0 ? "md-cb" : "md-co").style.marginTop = 8;
+                EquipeTitre(t, d, i);
                 foreach (var x in sd.Pl.Concat(sd.Sortis))
                 {
                     var l = El(t, "ligne", "md-sl");

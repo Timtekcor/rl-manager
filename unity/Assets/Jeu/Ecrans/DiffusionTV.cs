@@ -427,15 +427,35 @@ namespace Kickdrive.Ecrans
         /// <summary>Les 3 stats clés d'une plaque télé (tirs, arrêts, possession).</summary>
         static List<StatTele> Cles(List<StatTele> l) => l.Where(s => s.Cle == "tirs" || s.Cle == "arrets" || s.Cle == "possession").ToList();
 
+        /// <summary>
+        /// Passe 8 (jury 7, n° 69) : fin de manche. Les chiffres d'équipe (tirs, arrêts, possession) sont dans la colonne de droite ;
+        /// la plaque du centre montre désormais les temps forts de la manche : ses buts (minute, club avec écusson et filet, buteur,
+        /// passeur), les trois derniers au plus, à la couleur du camp. Aucune statistique en double.
+        /// </summary>
         void Stats()
         {
-            var p = El(scene, "col", "tv-stats");
+            var x0 = d.Manches.Count > 0 ? d.Manches.Last() : null;
+            var p = El(scene, "col", "tv-stats", "ec-forts");
             var h = El(p, "ligne", "tv-stats-h");
-            h.Add(new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 28));
-            Sp(h); L(h, T("u.tv.stats", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
-            h.Add(new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 28));
-            // passe 7 : la plaque centrale garde 3 stats clés (le détail est dans la colonne de droite : plus de stats en double)
-            Barres(p, Cles(Diffusion.Stats(new[] { d.Manches.Last() })));
+            EcC.Marque(h, d.U, 0, 28);
+            Sp(h); L(h, T("u.ec.forts", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
+            EcC.Marque(h, d.O, 1, 28);
+            var buts = x0?.Evs == null ? new List<Evenement>() : x0.Evs.Where(e => e != null && e.Kind == "goal" && e.Goal >= 0 && e.Goal < 2).ToList();
+            if (buts.Count == 0) { L(p, T("u.ec.forts.zero"), "t-corps", "ec-forts-vide"); Reveler(p); return; }
+            foreach (var e in buts.Skip(Math.Max(0, buts.Count - 3)))
+            {
+                int camp = e.Goal == 0 ? 0 : 1; var t = camp == 0 ? d.U : d.O;
+                var l = El(p, "ligne", "ec-fort", camp == 0 ? "b" : "o");
+                double tj = e.T; int sec = (int)Math.Max(0, Math.Round(tj > 300 ? tj - 300 : 300 - tj));
+                L(l, (tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}", "t-num", "ec-fort-t");
+                var mk = El(l, "ec-fort-mk"); mk.style.backgroundColor = EcC.Camp(camp);
+                EcC.Marque(l, t, camp, 22);
+                var tx = El(l, "col", "ec-fort-tx");
+                var nm = L(tx, e.Act?.P?.Nom ?? t.Short, "t-corps", "t-fort", "ec-fort-n"); nm.style.color = EcC.CampTexte(camp);
+                L(tx, e.Assist?.P != null && e.Assist != e.Act ? T("u.md.but.passe", ("j", e.Assist.P.Nom)) : T("u.ec.but.solo"), "t-legende", "ec-fort-d");
+                if (e.Sc != null && e.Sc.Length >= 2) L(l, $"{e.Sc[0]} – {e.Sc[1]}", "t-num", "ec-fort-sc");
+            }
+            if (buts.Count > 3) L(p, T("u.ec.forts.plus", ("n", buts.Count - 3)), "t-legende", "ec-forts-plus");
             Reveler(p);
         }
 
@@ -461,12 +481,10 @@ namespace Kickdrive.Ecrans
             var cart = El(nt, "ligne", "ec-hdm-cart");
             L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
-            var st = El(scene, "col", "tv-stats", "serie");
-            L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
-            Barres(st, Cles(Diffusion.Stats(d.Manches)));
+            // passe 8 (jury 7, n° 69) : plus de plaque « Statistiques de la série » ici : les mêmes chiffres sont dans la colonne de
+            // droite (vue Série). Le carton de l'homme du match est seul sur l'image.
             c.AddToClassList("ec-hdm");
             if (FondArene.Reduit) c.AddToClassList("vu"); else c.schedule.Execute(() => c.AddToClassList("vu")).StartingIn(30);
-            Reveler(st);
         }
     }
 

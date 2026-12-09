@@ -345,3 +345,31 @@
 .ec-but-pl { flex-direction: row; align-items: center; }
 .ec-but-ecu { align-items: center; }
 .ec-bug-f { width: 24px; height: 3px; margin: 2px 0 3px 0; }
+
+/* ---------- passe 8 : ralenti (jury 7, n° 118) : score héros, buteur en titre ---------- */
+.md-lb { max-height: 72px; }
+.ec-ral-plaque { position: absolute; left: 50%; top: 50%; translate: -50% -50%; flex-direction: row; align-items: center; padding: 4px 16px; border-radius: 2px; background-color: #0b0f17; border-bottom-width: 2px; border-color: rgba(255, 255, 255, 0.24); }
+.ec-ral-plaque > .ec-ral-sc { position: relative; left: auto; right: auto; top: auto; bottom: auto; translate: 0 0; padding: 0 16px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: var(--t-ecran); letter-spacing: 2px; }
+.ec-ral-but { font-size: var(--t-titre); letter-spacing: 1.5px; margin: 0 14px 0 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-ral-rap { font-size: var(--t-corps); }
+
+/* ---------- passe 8 : fin de manche (jury 7, n° 69-70) ---------- */
+/* plaque centrale : temps forts (les buts), plus les chiffres déjà dans la colonne de droite */
+.ec-forts { border-color: rgba(255, 255, 255, 0.24); }
+.ec-fort { flex-direction: row; align-items: center; padding: 8px 0; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.ec-fort-t { width: 56px; flex-shrink: 0; font-size: var(--t-corps); color: var(--mute); -unity-text-align: middle-left; }
+.ec-fort-mk { width: 4px; height: 32px; border-radius: 2px; margin-right: 12px; flex-shrink: 0; }
+.ec-fort > .ec-marque { margin-right: 12px; }
+.ec-fort-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ec-fort-n { margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-fort-d { margin: 0; padding: 0; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-fort-sc { flex-shrink: 0; margin-left: 12px; font-size: var(--t-titre); color: var(--ink); }
+.ec-forts-vide, .ec-forts-plus { margin-top: 8px; color: var(--mute); white-space: normal; }
+/* tableau des joueurs : badges MVP / HDM à droite du nom, sur la même ligne (la ligne ne double plus de hauteur) */
+.md-sl-n { flex-direction: row; align-items: center; min-width: 0; }
+.md-sl-n > .md-sl-nom { flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-sl-n > .md-badges { flex-direction: row; flex-shrink: 0; margin: 0 0 0 8px; }
+.md-sl-n > .md-badges > * { margin: 0 4px 0 0; }
+.ec-eq-titre { align-items: center; }
+.ec-tpost-l { align-items: center; }
+.ec-tpost-l > .md-tpost-t { margin: 0 20px; }
