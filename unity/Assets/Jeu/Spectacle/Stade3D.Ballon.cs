@@ -12,6 +12,9 @@ namespace Kickdrive.Spectacle
     /// </summary>
     public sealed partial class Stade3D
     {
+        /// <summary>Matériaux fichiers qui ne servent qu'à garder dans le jeu les variantes de shader créées par le code (relief du ballon : _NORMALMAP ; vernis : _CLEARCOAT), donnés par le script de construction.</summary>
+        public Material[] Variantes;
+
         /// <summary>Divisions de chaque panneau (6 × N² × 2 triangles : 3 456 pour N = 24, silhouette ronde même en gros plan).</summary>
         const int BALLON_N = 24;
         /// <summary>Taille d'une case de l'atlas (3 × 2 panneaux).</summary>

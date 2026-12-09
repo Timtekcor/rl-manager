@@ -46,6 +46,9 @@ namespace Kickdrive.Ecrans.Editeur
             stade.Lit = Materiau("Lit", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
             stade.Transparent = Materiau("Transparent", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 0, UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
             stade.Additif = Materiau("Additif", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 2, UnityEngine.Rendering.BlendMode.One));
+            // P25 finition : vernis des voitures (Complex Lit, _CLEARCOAT) et relief du ballon (_NORMALMAP) ; sans matériau fichier, ces variantes seraient retirées du jeu
+            stade.Verni = Materiau("Verni", "Universal Render Pipeline/Complex Lit", m => { m.EnableKeyword("_CLEARCOAT"); m.EnableKeyword("_EMISSION"); m.SetFloat("_ClearCoat", 1); m.SetFloat("_ClearCoatMask", 1); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
+            stade.Variantes = new[] { stade.Verni, Materiau("LitRelief", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }) };
             cam.gameObject.AddComponent<AudioListener>();
             // sons du match synthétisés (U4c)
             new GameObject("Sons").AddComponent<Spectacle.Sons>();
