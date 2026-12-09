@@ -477,3 +477,21 @@
 .eb-mc-pied-l > .btn { flex-grow: 1; flex-basis: 0; white-space: nowrap; margin: 0 4px; }
 .mc-actions-l.eb-mc-pied-a { align-items: center; }
 .mc-dial { flex-grow: 0; flex-shrink: 1; flex-basis: auto; max-height: 300px; min-height: 96px; }
+
+/* =====================================================================================================================
+   Passe 11 · finition (jury 10).
+   ===================================================================================================================== */
+
+/* Synergie (Garage et Tactique) : une seule présentation, ententes par paire puis calcul du total du moteur ligne à ligne */
+.eb-syn-trio { align-items: stretch; }
+.eb-syn-large > .eb-syn-pz { flex-grow: 3; flex-basis: 0; min-width: 0; margin-right: 32px; }
+.eb-syn-large > .eb-syn-dz { flex-grow: 2; flex-basis: 0; min-width: 0; margin-top: 0; }
+.eb-syn-dz { margin-top: 14px; }
+.eb-syn-l { align-items: center; min-height: 30px; padding: 3px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.eb-syn-ln { width: 112px; flex-shrink: 0; color: var(--ink); }
+.eb-syn-ld { flex-grow: 1; flex-shrink: 1; min-width: 0; color: var(--mute); }
+.eb-syn-lv { width: 76px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--ink); white-space: nowrap; }
+.eb-syn-l.eb-syn-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: var(--line); margin-top: 2px; }
+.eb-syn-tot > .eb-syn-lv { color: var(--club); }
+/* Tactique : aile écrite sous le rôle quand deux titulaires jouent le même rôle */
+.eb-tac-aile { color: var(--ink); background-color: rgba(8, 11, 17, 0.88); border-radius: 4px; padding: 0 6px; margin-top: 2px; white-space: nowrap; }

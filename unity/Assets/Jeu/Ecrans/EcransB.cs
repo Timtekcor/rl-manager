@@ -363,7 +363,7 @@ namespace Kickdrive.Ecrans
         /// ententes = moyenne des 3 paires × 0,75 ; rôles = +12 / +4 / −10 ; communication = moyenne × 1,1 ; −7 sans ancre ni polyvalent.
         /// Jury 9 : « 55 » à côté de paires à 41, 58 et 51 ; la carte dit maintenant d'où vient chaque point. Affichage seulement.
         /// </summary>
-        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus; public double Moyenne; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
+        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, ComMoy; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
 
         public static SynDetail Synergie(Carriere C, Equipe u)
         {
@@ -378,18 +378,67 @@ namespace Kickdrive.Ecrans
             }
             d.Moyenne = somme / 3;
             d.RolesJoues = ids.Take(3).Select((id, i) => u.RoleDe(id) ?? js[i].Role).ToList();
-            int nd = d.RolesJoues.Distinct().Count();
+            int nd = d.RolesJoues.Distinct().Count(); d.NbRoles = nd;
             d.Total = C.M.TrioSyn(u);
             d.Ententes = (int)Outils.RoundJs(d.Moyenne * .75);
             d.Roles = nd == 3 ? 12 : nd == 2 ? 4 : -10;
             d.Malus = !d.RolesJoues.Contains("AN") && !d.RolesJoues.Contains("PO") ? -7 : 0;
-            int com = (int)Outils.RoundJs(js.Average(p => p.A[Attr.Com]) * 1.1), reste = d.Total - d.Ententes - d.Roles - d.Malus;
+            d.ComMoy = js.Average(p => p.A[Attr.Com]);
+            int com = (int)Outils.RoundJs(d.ComMoy * 1.1), reste = d.Total - d.Ententes - d.Roles - d.Malus;
             // l'arrondi se reporte sur la communication (les parts font toujours le total affiché) ; au-delà, le total est plafonné (0 à 100)
             if (Math.Abs(reste - com) <= 1) d.Com = reste; else { d.Com = com; d.Plafond = true; }
             return d;
         }
 
         static string Signe(int v) => v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0";
+
+        /// <summary>
+        /// Passe 11 (jury 10) : UNE présentation de la synergie, la même au Garage et à la Tactique. Le total est celui du moteur
+        /// (MoteurMatch.TrioSyn) ; sa décomposition ligne à ligne écrit la pondération (« moyenne des paires 50 × 0,75 → 38 »),
+        /// et les paires sont libellées comme des ententes sur 100 (plus de « Moyenne 50 » qui semblait contredire « ententes 38 »).
+        /// <paramref name="large"/> : paires et calcul côte à côte (Garage) ; sinon l'un sous l'autre (Tactique).
+        /// </summary>
+        public static VisualElement SynergieTrio(VisualElement parent, Carriere C, Equipe u, bool large)
+        {
+            var d = Synergie(C, u);
+            if (d.Paires == null || d.Paires.Count == 0) return null;
+            var z = El(parent, large ? "ligne-haut" : "col", "eb-syn-trio");
+            if (large) z.AddToClassList("eb-syn-large");
+            // ententes par paire (sur 100)
+            var pz = El(z, "col", "eb-syn-pz");
+            L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var parNom = new Dictionary<string, Joueur>();
+            foreach (var id in u.Starters) { var jp = C.Pl(id); if (jp != null && !parNom.ContainsKey(jp.Nom)) parNom[jp.Nom] = jp; }
+            foreach (var (a, b, ch) in d.Paires)
+            {
+                var pl = El(pz, "ligne", "eb-syn-p");
+                var pp = El(pl, "ligne", "eb-syn-pp");
+                foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
+                Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
+                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
+                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
+            }
+            // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
+            var dz = El(z, "col", "eb-syn-dz");
+            L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.Moyenne, 1))), d.Ententes.ToString());
+            SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
+            SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
+            if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
+            var tl = SynLigne(dz, T("u.eb.syn.l.total"), d.Plafond ? T("u.eb.syn.plafond") : null, d.Total + " / 100");
+            tl.AddToClassList("eb-syn-tot");
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.Moyenne, 1)));
+            return z;
+        }
+
+        static VisualElement SynLigne(VisualElement parent, string nom, string detail, string valeur)
+        {
+            var l = El(parent, "ligne", "eb-syn-l");
+            L(l, nom, "t-legende", "t-fort", "eb-syn-ln");
+            var dl = L(l, detail ?? "", "t-legende", "eb-syn-ld"); dl.style.whiteSpace = WhiteSpace.Normal;
+            L(l, Composants.Tab(valeur), "t-num", "eb-syn-lv");
+            return l;
+        }
 
         /// <summary>« 55 = ententes 38 + rôles +4 + communication 13 », la formule complète en infobulle.</summary>
         public static Label SynergieFormule(VisualElement parent, SynDetail d)
@@ -416,6 +465,16 @@ namespace Kickdrive.Ecrans
             l.style.whiteSpace = WhiteSpace.Normal; l.style.flexShrink = 1;
             return z;
         }
+
+        /// <summary>
+        /// Ordre de l'effectif sur tous les écrans d'équipe (jury 10 : Lumux, Keven, Lynek à la Tactique, Keven, Lynek, Lumux au
+        /// Garage) : titulaires d'abord, puis note dans le rôle joué décroissante, puis nom.
+        /// </summary>
+        public static List<string> Ordre(Carriere C, Equipe u) =>
+            u.Roster.Where(id => C.Pl(id) != null)
+                .OrderByDescending(id => u.Starters.Contains(id) ? 1 : 0)
+                .ThenByDescending(id => MoteurMatch.Ovr(C.Pl(id), u.RoleDe(id)))
+                .ThenBy(id => C.Pl(id).Nom, StringComparer.Ordinal).ToList();
 
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
         public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);

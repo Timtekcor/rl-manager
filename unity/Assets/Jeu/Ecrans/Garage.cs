@@ -39,8 +39,9 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ps = u.Roster.Select(C.Pl).OrderByDescending(p => u.Starters.Contains(p.Id) ? 1 : 0).ThenByDescending(p => MoteurMatch.Ovr(p)).ToList();
-            var st = u.Starters.Select(C.Pl).ToList();
+            // jury 10 : un seul ordre sur tous les écrans d'équipe (titulaires, puis note dans le rôle joué)
+            var ps = Eb.Ordre(C, u).Select(C.Pl).ToList();
+            var st = ps.Where(p => u.Starters.Contains(p.Id)).ToList();
             var banc = ps.Where(p => !u.Starters.Contains(p.Id)).ToList();
             if (!ps.Any(p => p.Id == Sel)) Sel = (st.FirstOrDefault() ?? ps.FirstOrDefault())?.Id;
             var sel = Sel != null ? C.Pl(Sel) : null;
@@ -172,8 +173,8 @@ namespace Kickdrive.Ecrans
             // jury 7 : humeur et relation forment un seul bloc insécable : à 720p il passe entier à la ligne (plus de « · Neutre » seul)
             var hr = El(ca, "ligne", "eb-gc-hum");
             hr.Add(new Humeur(sel.Mor, 20));
-            L(hr, T(Personnalites.HumeurCle(sel.Mor)), "t-legende").style.marginLeft = 6;
-            L(hr, "· " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
+            // jury 10 : « Correct  · Neutre » (deux marges + une espace) : un seul libellé, un seul séparateur
+            L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
             hr.tooltip = T("p11.humeur") + " · " + T("p11.relation");
             VestiaireUi.Badges(id, C, sel).style.marginTop = 4;
             var nz = El(heros, "col", "eb-gc-note");
@@ -507,24 +508,9 @@ namespace Kickdrive.Ecrans
             var v = new Compteur("gsyn", syn); v.AddToClassList("b-kp-v"); t.Add(v);
             L(t, "/ 100", "mute").style.marginLeft = 6;
             var bar = new Barre(syn, Dessin.Club); bar.AddToClassList("epaisse"); c.Add(bar);
-            var l = El(c, "ligne"); l.style.marginTop = 10; l.style.flexWrap = Wrap.Wrap;
-            // jury 8 : une barre par paire (la carte était à moitié vide) et un conseil exact : la synergie compte les rôles différents
-            // du trio (MoteurMatch.TrioSyn : trois rôles +12, deux +4, un seul −10), on dit donc quels rôles sont en double
-            // jury 9 : la colonne était centrée (align-items de .ligne) : les paires faisaient la largeur de leur texte, sans barre,
-            // au milieu de 360 px de vide. Colonne étirée, portraits de la paire, et la décomposition du total sous les paires.
-            l.style.flexDirection = FlexDirection.Column; l.style.alignItems = Align.Stretch;
-            var d = Eb.Synergie(C, u);
-            var parId = st.GroupBy(p => p.Nom).ToDictionary(g => g.Key, g => g.First());
-            foreach (var (a, b, ch) in d.Paires)
-            {
-                var pl = El(l, "ligne", "eb-syn-p");
-                var pp = El(pl, "ligne", "eb-syn-pp");
-                foreach (var nm in new[] { a, b }) if (parId.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
-                Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
-                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
-                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
-            }
-            var fz = Eb.SynergieFormule(c, d); if (fz != null) fz.style.marginTop = 10;
+            // jury 10 : une seule présentation (la même qu'à la Tactique) : ententes par paire sur 100, et le calcul du total
+            // du moteur ligne à ligne (« moyenne des paires 50 × 0,75 → 38 »), plus de « 55 » sans lien visible avec 41, 58 et 51
+            var tz = Eb.SynergieTrio(c, C, u, true); if (tz != null) tz.style.marginTop = 12;
             var roles = st.Select(p => u.RoleDe(p.Id) ?? p.Role).ToList();
             var dbl = roles.GroupBy(x => x).Where(g => g.Count() > 1).ToList();
             var cs = El(c, "ligne", "eb-syn-cons");

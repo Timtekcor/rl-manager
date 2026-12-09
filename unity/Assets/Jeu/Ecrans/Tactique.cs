@@ -57,7 +57,7 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I;
             var c = El(col, "carte");
             Regie.Titre(c, T("tac.effectif"));
-            foreach (var id in u.Roster)
+            foreach (var id in Eb.Ordre(C, u)) // jury 10 : même ordre qu'au Garage et à l'Entraînement
             {
                 var p = C.Pl(id); bool on = u.Starters.Contains(id); var r = u.RoleDe(id) ?? p.Role;
                 // jury 5 (D8) : plus de fond orange plein sur les titulaires (on aurait dit trois sélections) : carte neutre et badge
@@ -127,7 +127,7 @@ namespace Kickdrive.Ecrans
                 var fin = El(h, "ligne", "eb-tac-fm");
                 L(fin, pk != null ? T("gar.f.choix") : T("u.eb.tac.auto"), "t-legende").tooltip = pk != null ? null : T("gar.f.auto");
                 if (pk != null) Eb.Fixe(B(fin, T("gar.f.autob"), () => { S.Picks.Remove(n); Recharger(); }, "btn", "g", "s")).style.marginLeft = 8;
-                foreach (var id in u.Roster)
+                foreach (var id in Eb.Ordre(C, u))
                 {
                     var pid = id; int nn = n;
                     var b = Eb.Fixe(B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g"));
@@ -168,12 +168,14 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role; var pos = RPOS[r];
                 int k = used[r] = (used.TryGetValue(r, out var v) ? v : 0) + 1; float cc = (k - 1) - (nr[r] - 1) / 2f;
                 // jury 9 : deux jetons du même rôle se touchaient (étiquette sur le portrait) : écart vertical plus grand
-                float x = pos.x + cc * 12, y = Mathf.Clamp(pos.y + cc * 50, 8, 92);
+                // jury 10 : deux Ancres à deux hauteurs « sans raison visible » : même colonne, une aile chacune, écrite sous le rôle
+                float x = pos.x, y = Mathf.Clamp(pos.y + cc * 46, 8, 92);
                 var tok = El(terrain, "tx-tok");
                 tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
                 tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54, p.Id));
                 L(tok, p.Nom, "tx-tok-n");
                 L(tok, Regie.Role(r), "tag", "r-" + r);
+                if (nr[r] > 1) L(tok, T(cc < 0 ? "u.eb.tac.aile.g" : cc > 0 ? "u.eb.tac.aile.d" : "u.eb.tac.aile.a"), "t-legende", "eb-tac-aile");
             }
             int imp = u.Starters.Count(id => Carriere.IsImport(C.Pl(id), u));
             if (imp > 1) L(c, T("tac.imports"), "bad", "petit").style.marginTop = 10;
@@ -181,17 +183,9 @@ namespace Kickdrive.Ecrans
             {
                 // jury 9 : « 55 » à côté de paires à 41, 58 et 51 : les ententes de paires (même arrondi que le moteur), puis la
                 // décomposition du total, qui vient de MoteurMatch.TrioSyn (la même source que le Garage et le Bureau)
-                var d = Eb.Synergie(C, u);
-                var pr = El(c, "col"); pr.style.marginTop = 12;
-                L(pr, T("u.eb.syn.paires", ("m", Math.Round(d.Moyenne))).ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-                foreach (var (a, b, v) in d.Paires)
-                {
-                    var l = El(pr, "kv");
-                    L(l, a + " + " + b, "petit").style.width = 220;
-                    l.Add(new Barre(v));
-                    var n = new Compteur("ch" + a + b, v); n.AddToClassList("kv-n"); l.Add(n);
-                }
-                Eb.SynergieFormule(pr, d);
+                // jury 10 : « Moyenne 50 » puis « ententes 38 » à 100 px d'écart : la même présentation qu'au Garage, le total du
+                // moteur (MoteurMatch.TrioSyn) décomposé ligne à ligne avec sa pondération, les paires libellées comme des ententes
+                var tz = Eb.SynergieTrio(c, C, u, false); if (tz != null) tz.style.marginTop = 12;
             }
         }
 

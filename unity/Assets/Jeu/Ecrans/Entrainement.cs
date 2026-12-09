@@ -119,7 +119,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
             }
-            foreach (var id in u.Roster)
+            foreach (var id in Eb.Ordre(C, u)) // jury 10 : même ordre que le Garage et la Tactique
             {
                 var p = C.Pl(id);
                 // jury 6 : lignes de 80 px ramenées à 48 : nom et âge sur une ligne, fraîcheur en chiffre à côté de sa barre
