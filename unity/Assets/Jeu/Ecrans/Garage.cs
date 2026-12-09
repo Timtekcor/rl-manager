@@ -130,14 +130,16 @@ namespace Kickdrive.Ecrans
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
             Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom"));
+            // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
+            var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.flexShrink = 0; nl.Add(hu);
             if (C.PromesseDe(p.Id) != null) L(nl, T("u.p11.promis"), "tag", "vs-prom-p").style.marginLeft = 6;
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
             var ml = El(n, "ligne", "eb-gl-meta");
             L(ml, Regie.Role(r), "tag", "r-" + r, "eb-gl-role");
             L(ml, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age");
-            var hu = new Humeur(p.Mor, 20); hu.style.marginRight = 8; b.Add(hu);
-            // forme : tendance de la note sur les dernières semaines relevées
-            var tz = El(b, "eb-gl-tend"); Eb.Tendance(tz, Eb.Serie(C, p.Id, "o"));
+            // forme : tendance de la note sur les dernières semaines relevées (rien tant qu'il n'y a qu'un relevé : le tiret prenait la place du rôle)
+            var so = Eb.Serie(C, p.Id, "o");
+            if (so.Count >= 2) { var tz = El(b, "eb-gl-tend"); Eb.Tendance(tz, so); }
             var m = El(b, "gx-m");
             m.Add(new Barre(p.Mor, Dessin.Bleu)); m.Add(new Barre(100 - p.Fat, Regie.Bon));
             m.tooltip = T("u.eb.gar.jauges", ("m", Math.Round(p.Mor)), ("f", Math.Round(100 - p.Fat)));
@@ -194,7 +196,7 @@ namespace Kickdrive.Ecrans
             var pr = El(c, "gx-profil", "eb-gc-radar");
             var A = sel.A;
             pr.Add(new Radar(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), 240));
-            L(pr, T("u.eb.radar.echelle"), "t-legende").style.marginTop = 4;
+            pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
 
             // actions : la fiche, la convocation, le palier d'amélioration (progression et prix)
             var am = El(c, "ligne", "eb-gc-act");
@@ -206,9 +208,9 @@ namespace Kickdrive.Ecrans
             double cout = C.UpgCost(sel);
             var bu = B(am, cout == 0 ? T("u.gar.upg.max") : T("u.gar.upg", ("c", Carriere.Keur(cout))), () => Ameliorer(C, u, sel), "btn", "s");
             bu.style.marginLeft = 12;
-            if (cout == 0) Composants.Desactiver(bu, T("trn.max"));
-            else if (C.UpgAttente(sel)) Composants.Desactiver(bu, T("u.gar.upg.attente", ("s", S.Season + 1)));
-            else if ((S.Budget ?? 0) < cout) Composants.Desactiver(bu, T("u.eb.manque", ("c", Carriere.Keur(cout - (S.Budget ?? 0)))));
+            if (cout == 0) Eb.Off(bu, T("trn.max"));
+            else if (C.UpgAttente(sel)) Eb.Off(bu, T("u.gar.upg.attente", ("s", S.Season + 1)));
+            else if ((S.Budget ?? 0) < cout) Eb.Off(bu, T("u.eb.manque", ("c", Carriere.Keur(cout - (S.Budget ?? 0)))));
 
             if (!tit && st.Count > 0)
             {
@@ -315,14 +317,22 @@ namespace Kickdrive.Ecrans
         {
             var S = C.S;
             var c = El(ec, "carte", "gx-tab", "eb-tab");
-            var cols = new[]
+            // jury 6 : la colonne Forme n'affichait que des tirets : elle n'apparaît qu'après deux relevés
+            bool forme = ps.Any(p => Eb.Serie(C, p.Id, "o").Count >= 2);
+            var cols = new List<Eb.Colonne>
             {
                 new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), 64, "age", true),
-                new Eb.Colonne(T("gar.niveau"), 84, "ovr", true), new Eb.Colonne(T("u.eb.forme.c"), 76, "forme"), new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
+                new Eb.Colonne(T("gar.niveau"), 84, "ovr", true),
+            };
+            if (forme) cols.Add(new Eb.Colonne(T("u.eb.forme.c"), 76, "forme"));
+            cols.AddRange(new[]
+            {
+                new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
                 new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 70, "buts", true),
                 new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 210, "upg"),
-            };
-            Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
+            });
+            var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
+            if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -337,7 +347,7 @@ namespace Kickdrive.Ecrans
                 L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
                 L(Eb.Cellule(b, 64, true), Composants.Tab(p.Age.ToString()), "t-num");
                 Composants.PastilleNote(Eb.Cellule(b, 84, true), MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
-                Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
+                if (forme) Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
                 var st = StarsEst(C, p);
                 L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
                 var mc = Eb.Cellule(b, 84, true);
@@ -349,13 +359,49 @@ namespace Kickdrive.Ecrans
                 Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
                 var fin = Eb.Cellule(b, 64, true);
                 var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
-                var up = Eb.Cellule(b, 210);
+                var up = Eb.Cellule(b, 210); up.AddToClassList("eb-col-sep");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
             }
             var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "t-legende");
             bt.enableRichText = true; bt.style.marginTop = 12;
+            BilanEffectif(ec, C, u, ps);
+        }
+
+        /// <summary>
+        /// Sous le tableau de la vue Liste (jury 6 : 430 px de vide sous 3 lignes) : l'effectif en 4 chiffres et les places libres,
+        /// sur la même grille que les cartes du Garage.
+        /// </summary>
+        static void BilanEffectif(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
+        {
+            if (ps.Count == 0) return;
+            var r = El(ec, "ligne-haut", "eb-gl-bas");
+            var kp = El(r, "ligne", "eb-kpis", "eb-gl-kpis");
+            var st = u.Starters.Select(C.Pl).Where(x => x != null).ToList(); if (st.Count == 0) st = ps;
+            double niv = st.Average(p => (double)MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
+            Composants.Kpi(kp, Math.Round(niv).ToString(), T("gar.niveau"), note: T("u.eb.gar.k.niv.d", ("n", st.Count))).tooltip = T("u.eb.gar.k.niv.d", ("n", st.Count));
+            double masse = ps.Sum(p => p.Ct?.Sal ?? 0);
+            var (mv, mu) = Eb.Unite(Carriere.Keur(masse));
+            Composants.Kpi(kp, mv, T("gar.salaire"), unite: mu, note: T("u.eb.stf.parmois")).tooltip = Carriere.Eur(masse);
+            double mor = ps.Average(p => p.Mor);
+            Composants.Kpi(kp, Math.Round(mor).ToString(), T("bur.moral"), unite: "/100", note: T(Personnalites.HumeurCle(mor)));
+            var las = ps.OrderByDescending(p => p.Fat).First();
+            Composants.Kpi(kp, Math.Round(100 - ps.Average(p => p.Fat)).ToString(), T("bur.fraicheur"), unite: "%", note: T("u.eb.gar.k.fat.d", ("j", las.Nom)));
+            // places libres : une silhouette par place, et le chemin vers le recrutement
+            const int MAX = 5;
+            int libres = Math.Max(0, MAX - ps.Count);
+            var pl = El(r, "carte", "eb-gl-places");
+            Composants.Section(pl, T("u.eb.gar.places", ("n", ps.Count), ("m", MAX)));
+            var sl = El(pl, "ligne", "eb-gl-sil");
+            for (int i = 0; i < MAX; i++)
+            {
+                if (i < ps.Count) { var p = ps[i]; var pp = new Portrait(p.Nom, u.Col[0], u.Col[1], 44, p.Id); pp.tooltip = p.Nom; pp.style.marginRight = 8; sl.Add(pp); }
+                else { var si = new Silhouette(44); si.style.marginRight = 8; sl.Add(si); }
+            }
+            var bas = El(pl, "ligne", "eb-gl-pl-bas");
+            var d = L(bas, libres > 0 ? T("u.eb.gar.places.d", ("l", libres)) : T("u.eb.gar.places.plein"), "t-legende"); d.style.whiteSpace = WhiteSpace.Normal; d.style.flexShrink = 1; d.style.flexGrow = 1;
+            if (libres > 0) Eb.Fixe(B(bas, T("u.eb.gar.recruter"), () => Regie.Ouvrir("rec"), "btn", "s")).style.marginLeft = 12;
         }
 
         static VisualElement Cell(VisualElement l, float w) { var c = El(l, "ligne"); c.style.width = w; c.style.flexShrink = 0; return c; }

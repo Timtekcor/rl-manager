@@ -157,3 +157,68 @@
 .mc-rang-v .eb-step-pas { display: none; }
 .mc-rang-v .mc-step-v { min-width: 120px; }
 .eb-vide-c { flex-grow: 0; }
+
+/* =====================================================================================================================
+   Passe 7 · finition (jury 6). Un bouton ne passe jamais à la ligne ; cartes d'une rangée de même hauteur ; plus de vides.
+   ===================================================================================================================== */
+
+/* boutons (Eb.Fixe, Eb.Off) : largeur = texte, texte sur une ligne ; le texte d'un bouton désactivé passe dans un Label à côté du cadenas */
+.eb-b { flex-shrink: 0; white-space: nowrap; }
+.eb-b-t { margin: 0; padding: 0; white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-center; }
+.eb-verrou { color: var(--mute); margin: 6px 0 4px 0; }
+.eb-kpi-verrou .ds-kpi-note { color: var(--mute); white-space: normal; }
+
+/* Garage · cartes : le badge de rôle reste entier, l'âge cède la place */
+.eb-gl-role { flex-shrink: 0; overflow: visible; }
+.eb-gl-age { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eb-gl-nom { min-width: 0; }
+/* à 1280×720 : les 4 KPI passent en 2×2 plutôt que de tronquer (« POTEN… », « 0 manc / he ») */
+.panneau-etroit .eb-gc .eb-kpis { flex-wrap: wrap; }
+.panneau-etroit .eb-gc .eb-kpis > .ds-kpi { flex-basis: 40%; min-width: 40%; margin-bottom: 12px; }
+.panneau-etroit .eb-gc .ds-kpi-note { white-space: normal; }
+
+/* Garage · liste : gouttière entre « Fin » et « Amélioration », bilan de l'effectif sous le tableau */
+.eb-col-sep { padding-left: 20px; }
+.eb-gl-bas { margin-top: 16px; align-items: stretch; }
+.eb-gl-kpis { flex-grow: 2; flex-basis: 0; padding: 0; margin-right: 16px; align-items: stretch; }
+.eb-gl-kpis > .ds-kpi { padding: 16px 20px; }
+.eb-gl-places { flex-grow: 1; flex-basis: 0; padding: 16px 20px; min-width: 0; }
+.eb-gl-sil { margin: 8px 0 12px 0; align-items: center; }
+.eb-gl-pl-bas { align-items: center; }
+
+/* Fiche joueur et académie : tiroir */
+.fen-box.fen-fiche.eb-ac-fiche { width: 640px; }
+.eb-ac-fiche .fi-gr { margin-bottom: 4px; }
+
+/* Tactique : boutons de rôle de 36 px, le rôle choisi marqué aussi par un trait (pas seulement la couleur) */
+.tx-role { min-height: 36px; }
+.tx-role.on { border-bottom-width: 3px; border-bottom-color: var(--ink); }
+.seg.eb-seg-2l > .seg-b { flex-basis: 50%; width: 50%; flex-grow: 0; flex-shrink: 0; padding: 0 8px; }
+
+/* Entraînement : noms d'activité qui tiennent, lignes de 48 px, fraîcheur chiffrée */
+.eb-jour .tr-fl { width: 28px; height: 28px; border-radius: 14px; }
+.eb-trn-l { padding: 6px 8px; min-height: 48px; }
+.eb-trn-nom { align-items: center; flex-shrink: 1; min-width: 0; }
+.eb-trn-age { margin-left: 8px; white-space: nowrap; flex-shrink: 0; }
+.eb-trn-fr { align-items: center; }
+.eb-trn-fv { font-size: var(--t-corps); color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.eb-trn-fp { margin-left: 6px; white-space: nowrap; }
+.eb-trn-mo { align-items: center; }
+.eb-trn-budget { padding: 20px 24px; margin-top: 16px; }
+
+/* Staff : grille de 4 colonnes égales (gouttière 16 px), cartes de même hauteur, actions alignées en bas */
+.sx-postes.eb-sx-rang { align-items: stretch; margin-right: -16px; }
+.eb-sx-rang > .sx-poste { width: auto; flex-basis: 0; flex-grow: 1; flex-shrink: 1; margin-right: 16px; min-width: 0; }
+.eb-sx-h { flex-grow: 1; align-items: flex-start; }
+.eb-sx-bas { align-items: center; }
+.eb-sx-bilan { justify-content: flex-start; border-color: rgba(169, 180, 200, 0.18); background-color: var(--s1); }
+.eb-sx-bilan-d { white-space: normal; margin-top: 6px; color: var(--mute); }
+.eb-sx-masse { align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.eb-sx-masse-v { font-size: var(--t-corps); color: var(--ink); margin: 0 4px; }
+
+/* Négociation */
+.mc-inter.eb-mc-inter { align-items: flex-start; }
+.eb-mc-prev { align-items: flex-start; }
+.eb-mc-prev > .mc-prevision { margin: 8px 0 2px 0; white-space: normal; }
+.eb-mc-val { align-items: center; flex-wrap: wrap; }
+.mc-form .mc-actions > .btn, .mc-form .mc-actions > .go { white-space: nowrap; }

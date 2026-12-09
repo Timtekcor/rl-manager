@@ -168,13 +168,13 @@ namespace Kickdrive.Ecrans
             if (y.Pret != null) LotC.Kv(c, T("u.ac.pret"), y.Pret);
             var act = El(c, "ligne", "lc-actions");
             B(act, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s");
-            var pro = B(act, T("u.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s");
-            if (p.Age < 16) Composants.Desactiver(pro, T("p18.r.jeune", ("n", 16)));
+            var pro = B(act, T("u.eb.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s"); pro.tooltip = T("u.eb.ac.promouvoir.d");
+            if (p.Age < 16) Eb.Off(pro, T("p18.r.jeune", ("n", 16)));
             var act2 = El(c, "ligne", "lc-actions");
             if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
             else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
             LotC.Confirmer(act2, T("u.ac.liberer"), () => LotC.Res(C.LibererJeune(id), "u.ac.libere", Rafraichir));
-            foreach (var x in act.Children().Concat(act2.Children())) x.style.marginRight = 8;
+            foreach (var x in act.Children().Concat(act2.Children())) { x.style.marginRight = 8; Eb.Fixe(x); }
             L(c, y.Pret == null ? T("u.ac.pret.d") : T("u.ac.rappel.d"), "tiny", "mute").style.marginTop = 8;
         }
 
@@ -351,13 +351,13 @@ namespace Kickdrive.Ecrans
             }
             else
             {
-                var pro = B(act, T("u.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s");
-                if (y.J.Age < 16) Composants.Desactiver(pro, T("p18.r.jeune", ("n", 16)));
+                var pro = B(act, T("u.eb.ac.promouvoir"), () => Promouvoir(pid, () => { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); }), "go", "s"); pro.tooltip = T("u.eb.ac.promouvoir.d");
+                if (y.J.Age < 16) Eb.Off(pro, T("p18.r.jeune", ("n", 16)));
                 if (y.Pret == null) B(act, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(pid), "u.ac.prete.ok", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 else B(act, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(pid), "u.ac.rappele", () => { j.Afficher(new AcademieEcran(), false); FicheJeune(pid); }), "btn", "g", "s");
                 LotC.Confirmer(act, T("u.ac.liberer"), () => { if (LotC.Res(C.LibererJeune(pid), "u.ac.libere")) { Fenetre.Fermer(); j.Afficher(new AcademieEcran(), false); } });
             }
-            foreach (var b in act.Children()) b.style.marginRight = 8;
+            foreach (var b in act.Children()) { b.style.marginRight = 8; Eb.Fixe(b); }
         }
 
         /// <summary>Fiche d'un prospect du classement amateur : ce que vos recruteurs en savent, suivre, faire venir à l'académie.</summary>
@@ -388,10 +388,10 @@ namespace Kickdrive.Ecrans
                     var r = C.RecruterProspect(id);
                     if (LotC.Res(r, "u.ac.recrute.ok")) { Fenetre.Fermer(); AcademieEcran.Vue = "effectif"; AcademieEcran.Sel = r.Joueur?.Id; j.Afficher(new AcademieEcran(), false); }
                 }, "go", "s");
-                if (x.Know < 25) Composants.Desactiver(rv, T("p18.r.connu", ("n", 25)));
+                if (x.Know < 25) Eb.Off(rv, T("p18.r.connu", ("n", 25)));
             }
             else L(act, T("u.ac.autreclub", ("c", C.Team(x.Club)?.Name ?? "")), "petit", "mute");
-            foreach (var b in act.Children()) b.style.marginRight = 8;
+            foreach (var b in act.Children()) { b.style.marginRight = 8; Eb.Fixe(b); }
         }
 
         /// <summary>Rapport d'un recruteur : ce qu'il croit, à la date du rapport (avis, fourchette, points forts et faibles, caractère).</summary>
@@ -428,6 +428,7 @@ namespace Kickdrive.Ecrans
         {
             var box = Fenetre.Ouvrir(refaire, "fen-fiche");
             box.parent.AddToClassList("fen-droite");
+            box.AddToClassList("eb-ac-fiche"); Profondeur.Poser(box, 3); // jury 6 : tiroir sur les deux cinquièmes droits, la colonne NOTE de la liste reste visible
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("fi-sv"); box.Add(sv);
             var h = El(sv, "fi-tete");
@@ -455,7 +456,7 @@ namespace Kickdrive.Ecrans
             foreach (var gr in new[] { "m", "j", "x" })
             {
                 var c = El(at, "col", "fi-col");
-                L(c, T("u.grp." + gr), "fi-gr");
+                L(c, T("u.grp." + gr).ToUpperInvariant(), "fi-gr", "t-surtitre");
                 for (int a = 0; a < Attr.Nombre; a++)
                 {
                     if (Attr.Groupes[a] != gr) continue;

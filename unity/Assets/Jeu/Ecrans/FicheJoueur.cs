@@ -65,6 +65,12 @@ namespace Kickdrive.Ecrans
             var nv = El(h, "col", "fi-niv");
             Niveau(nv, C, p, mine ? u.RoleDe(id) : null, mine);
             L(nv, T("fen.niveau"), "t-legende").style.marginTop = 4;
+            // jury 6 : la note gagne un contexte : son rang dans l'effectif
+            if (mine)
+            {
+                var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+                if (ro.Count > 1) L(nv, Composants.Tab(Eb.RangTexte(Eb.Rang(ro.Select(x => (double)MoteurMatch.Ovr(x, u.RoleDe(x.Id))), MoteurMatch.Ovr(p, u.RoleDe(id))), ro.Count)), "t-legende", "t-num").tooltip = T("u.eb.fi.rangeq");
+            }
             var fermer = B(h, "✕  " + T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer", "eb-fi-fermer");
 
             var corps = El(sv, "fi-corps");
@@ -104,7 +110,7 @@ namespace Kickdrive.Ecrans
 
             // stats (statsHtml)
             var st = El(corps, "carte", "fi-st");
-            L(st, T("fen.stats"), "fi-h3").style.marginBottom = 8;
+            L(st, T("fen.stats").ToUpperInvariant(), "t-surtitre").style.marginBottom = 8;
             var v3 = !mine && k < 40 ? null : Stats3(p, mine ? u.RoleDe(id) : null);
             for (int i = 0; i < STATS.Length; i++)
             {
@@ -171,13 +177,13 @@ namespace Kickdrive.Ecrans
             // traits et statistiques
             var bas = El(corps, "ligne-haut", "fi-bas");
             var tr = El(bas, "col", "fi-moitie");
-            L(tr, T("fen.traits"), "fi-h3").style.marginBottom = 6;
+            L(tr, T("fen.traits").ToUpperInvariant(), "t-surtitre").style.marginBottom = 6;
             var tl = El(tr, "ligne"); tl.style.flexWrap = Wrap.Wrap;
             if (k < 40) L(tl, T("fen.traits.inconnus"), "mute", "petit");
             else if (p.Traits.Count == 0) L(tl, T("fen.traits.aucun"), "mute", "petit");
             else foreach (var x in p.Traits) { var e = L(tl, x, "tag"); e.style.marginRight = 6; e.style.marginBottom = 6; }
             var sa = El(bas, "col", "fi-moitie");
-            L(sa, T("fen.statistiques"), "fi-h3").style.marginBottom = 6;
+            L(sa, T("fen.statistiques").ToUpperInvariant(), "t-surtitre").style.marginBottom = 6;
             L(sa, T("u.fi.bilan", ("gp", p.Ss.Gp), ("g", p.Ss.G), ("gm", Ceremonie.ParManche(p.Ss.G, p.Ss.Gp)), ("as", p.Ss.As), ("sv", p.Ss.Sv), ("mvp", p.Ss.Mvp), ("cg", p.Car.G), ("ct", p.Car.T)), "petit", "mute", "fi-texte");
 
             // actions
@@ -192,6 +198,8 @@ namespace Kickdrive.Ecrans
                 B(ac, p.Team != null ? T("fen.offre", ("c", Carriere.Keur(Carriere.Value(p)))) : T("fen.proposer"), () => Negocier(id, false), "btn");
                 B(ac, S.Watch.Contains(id) ? T("fen.observer.non") : T("fen.observer"), () => Observer(id), "btn", "g");
             }
+            foreach (var b in ac.Children()) Eb.Fixe(b);
+            Profondeur.Poser(box, 3); // jury 6 : ombre sur le bord du tiroir
             box.schedule.Execute(() => fermer.Focus()).StartingIn(40);
         }
 

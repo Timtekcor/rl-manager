@@ -131,9 +131,9 @@ namespace Kickdrive.Ecrans
         {
             var c = El(corps, "carte", "fi-car");
             var h = El(c, "ligne"); h.style.marginBottom = 10;
-            L(h, T("p11.caractere"), "fi-h3");
+            L(h, T("p11.caractere").ToUpperInvariant(), "t-surtitre"); // jury 6 : surtitre unique (capitales, gris)
             Sp(h);
-            if (mine) B(h, T("p11.convoquer"), () => Convoquer(p.Id, () => FicheJoueur.Ouvrir(p.Id)), "btn", "s", "vs-convoquer");
+            if (mine) Eb.Fixe(B(h, T("p11.convoquer"), () => Convoquer(p.Id, () => FicheJoueur.Ouvrir(p.Id)), "btn", "s", "vs-convoquer"));
             if (!mine && know < 40) { L(c, T("u.p11.inconnu"), "mute", "petit"); return; }
             var k = Personnalites.De(p);
             var g = El(c, "ligne-haut");
@@ -162,11 +162,11 @@ namespace Kickdrive.Ecrans
             if (C.PromesseDe(p.Id) is Promesse pr)
             {
                 var pe = El(droite, "vs-prom");
-                L(pe, T("p11.promesses").ToUpperInvariant(), "b-surtitre");
+                L(pe, T("p11.promesses").ToUpperInvariant(), "t-surtitre");
                 L(pe, PromTexte(pr), "gras", "petit");
                 L(pe, PromSuivi(pr), "tiny");
             }
-            L(droite, T("p11.souvenirs").ToUpperInvariant(), "b-surtitre").style.marginTop = 12;
+            L(droite, T("p11.souvenirs").ToUpperInvariant(), "t-surtitre").style.marginTop = 12;
             if (r.Souv.Count == 0) L(droite, T("u.p11.souv.aucun"), "tiny", "mute");
             foreach (var s in r.Souv)
             {
@@ -230,7 +230,7 @@ namespace Kickdrive.Ecrans
 
             // sujets
             var sujets = C.Sujets(pid);
-            L(sv, T("u.p11.conv.sujets").ToUpperInvariant(), "b-surtitre").style.marginTop = 16;
+            L(sv, T("u.p11.conv.sujets").ToUpperInvariant(), "t-surtitre").style.marginTop = 16;
             var tous = sujets.All(x => !x.Ok) && sujets.Select(x => x.Pourquoi).Distinct().Count() == 1 ? sujets[0].Pourquoi : null;
             if (tous != null) L(sv, T(tous), "tag", "etat-warn", "vs-bloque");
             var g = El(sv, "vs-sujets");
@@ -242,7 +242,7 @@ namespace Kickdrive.Ecrans
                 L(b, T("p11.sujet." + sj + ".d"), "tiny", "vs-sujet-d");
                 if (!s.Ok)
                 {
-                    Composants.Desactiver(b, T(s.Pourquoi));
+                    Eb.Off(b, T(s.Pourquoi));
                     if (tous == null) L(b, T(s.Pourquoi), "tiny", "warn", "vs-sujet-d");
                 }
                 else if (focus == null) focus = b;

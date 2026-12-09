@@ -67,7 +67,7 @@ namespace Kickdrive.Ecrans
                 Sp(h);
                 Composants.PastilleNote(h, MoteurMatch.Ovr(p, u.RoleDe(id)));
                 var bt = B(h, on ? T("tac.banc") : T("tac.titulaire"), () => Titulaire(C, u, id), "btn", "s", on ? "g" : "x");
-                bt.style.marginLeft = 10; bt.style.minWidth = 96;
+                bt.style.marginLeft = 10; bt.style.minWidth = 96; Eb.Fixe(bt);
                 var roles = El(l, "tx-roles");
                 foreach (var rr in RK)
                 {
@@ -110,12 +110,12 @@ namespace Kickdrive.Ecrans
                 L(h, $"{n}c{n}", "gx-v", "petit-v");
                 L(h, pk != null ? T("gar.f.choix") : T("gar.f.auto"), "tiny").style.marginLeft = 8;
                 Sp(h);
-                if (pk != null) B(h, T("gar.f.autob"), () => { S.Picks.Remove(n); Recharger(); }, "btn", "g", "s");
+                if (pk != null) Eb.Fixe(B(h, T("gar.f.autob"), () => { S.Picks.Remove(n); Recharger(); }, "btn", "g", "s"));
                 var bs = El(c, "ligne"); bs.style.flexWrap = Wrap.Wrap; bs.style.marginTop = 6; bs.style.marginBottom = 6;
                 foreach (var id in u.Roster)
                 {
                     var pid = id; int nn = n;
-                    var b = B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g");
+                    var b = Eb.Fixe(B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g"));
                     b.style.marginRight = 6; b.style.marginBottom = 6;
                     if (cur.Contains(id)) b.AddToClassList("choisi");
                 }

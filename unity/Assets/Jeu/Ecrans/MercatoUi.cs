@@ -378,7 +378,7 @@ namespace Kickdrive.Ecrans
         /// <summary>En face : le club vendeur (écusson, patience) ou l'agent (style, commission, patience).</summary>
         static void Interlocuteur(VisualElement g, Carriere C, Joueur p)
         {
-            var c = El(g, "ligne", "mc-inter");
+            var c = El(g, "ligne", "mc-inter", "eb-mc-inter"); // jury 6 : PATIENCE calé sur la ligne du surtitre, pas centré
             if (nego.Etape == "club")
             {
                 var t = C.Team(nego.Club);
@@ -508,7 +508,16 @@ namespace Kickdrive.Ecrans
             L(c, T("u.mc.club.demande").ToUpperInvariant(), "b-surtitre");
             // jury 5 : quatre formats de montants sur la même fenêtre : un seul format abrégé, la valeur exacte en infobulle
             Eb.Montant(c, nego.FeeDemande, "mc-gros");
-            L(c, T("u.mc.valeur", ("v", Carriere.Keur(Carriere.Value(p)))), "tiny");
+            // jury 6 : la demande gagne un écart à la valeur estimée (rouge quand le club demande plus que la valeur)
+            var vl = El(c, "ligne", "eb-mc-val");
+            L(vl, T("u.mc.valeur", ("v", Carriere.Keur(Carriere.Value(p)))), "tiny");
+            double val = Carriere.Value(p);
+            if (val > 0 && nego.FeeDemande > 0)
+            {
+                double ev = (nego.FeeDemande - val) / val * 100;
+                var dv = Composants.Delta(vl, ev, (ev > 0 ? "+" : ev < 0 ? "−" : "") + Math.Abs(Math.Round(ev)) + " %", false);
+                dv.style.marginLeft = 8; dv.tooltip = T("u.eb.mc.vsval");
+            }
             var cl = C.ClauseDe(p);
             var cz = El(c, "ligne", "mc-clause");
             var cc = El(cz, "col"); cc.style.flexGrow = 1; cc.style.flexShrink = 1;
@@ -517,7 +526,7 @@ namespace Kickdrive.Ecrans
                 L(cc, T("u.mc.clause", ("e", Carriere.Keur(cl.Value))), "gras", "petit").tooltip = Carriere.Eur(cl.Value);
                 L(cc, T("u.mc.clause.d"), "tiny", "mute", "pr-txt");
                 var bc = B(cz, T("u.mc.payer"), () => Resultat(C.PayerClause(pid)), "btn", "s", "mc-clause-b");
-                if (cl.Value > (C.S.Budget ?? 0)) Composants.Desactiver(bc, T("u.eb.manque", ("c", Carriere.Keur(cl.Value - (C.S.Budget ?? 0)))));
+                if (cl.Value > (C.S.Budget ?? 0)) Eb.Off(bc, T("u.eb.manque", ("c", Carriere.Keur(cl.Value - (C.S.Budget ?? 0)))));
             }
             else L(cc, T("u.mc.pasclause"), "tiny", "mute", "pr-txt");
 
@@ -538,13 +547,14 @@ namespace Kickdrive.Ecrans
                 go.tooltip = fee > (C.S.Budget ?? 0) ? T("u.eb.manque", ("c", Carriere.Keur(fee - (C.S.Budget ?? 0)))) : Carriere.Eur(fee);
             }
             Stepper(c, () => fee, v => fee = v, pas, 0, Math.Max(0, C.S.Budget ?? 0), v => Carriere.Keur(v), Maj);
-            var pv = El(c, "ligne", "eb-mc-prev");
-            mot = L(pv, "", "petit", "gras", "mc-prevision"); Sp(pv); ecart = L(pv, "", "t-legende", "t-num", "eb-mc-ecart");
+            // jury 6 : la prévision et l'écart sortaient de la carte sur une seule ligne : la phrase passe à la ligne, l'écart en dessous
+            var pv = El(c, "col", "eb-mc-prev");
+            mot = L(pv, "", "petit", "gras", "mc-prevision"); ecart = L(pv, "", "t-legende", "t-num", "eb-mc-ecart");
             L(c, T("u.mc.budget", ("b", Carriere.Keur(C.S.Budget ?? 0))) + " · " + T("u.mc.argent"), "tiny", "mute", "pr-txt").tooltip = Carriere.Eur(C.S.Budget ?? 0);
             var ac = El(c, "col", "mc-actions");
             go = B(ac, "", Transfert, "go");
             var acc = B(ac, T("u.mc.accepter.club", ("e", Carriere.Keur(nego.FeeDemande))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s");
-            if (nego.FeeDemande > (C.S.Budget ?? 0)) Composants.Desactiver(acc, T("u.eb.manque", ("c", Carriere.Keur(nego.FeeDemande - (C.S.Budget ?? 0)))));
+            if (nego.FeeDemande > (C.S.Budget ?? 0)) Eb.Off(acc, T("u.eb.manque", ("c", Carriere.Keur(nego.FeeDemande - (C.S.Budget ?? 0)))));
             B(ac, T("u.mc.abandon"), Abandonner, "btn", "g", "s", "rouge");
             Maj();
             return go.enabledSelf ? go : acc;
@@ -564,7 +574,7 @@ namespace Kickdrive.Ecrans
             double coutDem = nego.FeeAccorde + nego.Demande.Prime + Agents.CommissionDe(ag, nego.Demande.Sal);
             var dl = El(dem, "ligne"); dl.style.marginTop = 10;
             var acc = B(dl, T("u.mc.accepter", ("e", Carriere.Keur(coutDem))), () => Resultat(C.AccepterContreOffre(pid)), "btn", "s", "mc-acc");
-            if (coutDem > (C.S.Budget ?? 0)) Composants.Desactiver(acc, T("u.eb.manque", ("c", Carriere.Keur(coutDem - (C.S.Budget ?? 0)))));
+            if (coutDem > (C.S.Budget ?? 0)) Eb.Off(acc, T("u.eb.manque", ("c", Carriere.Keur(coutDem - (C.S.Budget ?? 0)))));
             B(dl, T("u.mc.reprendre"), () => { brouillon = nego.Demande.Copie(); Fenetre_(); }, "btn", "g", "s").style.marginLeft = 8;
 
             // votre offre
