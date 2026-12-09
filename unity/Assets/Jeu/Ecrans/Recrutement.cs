@@ -143,11 +143,13 @@ namespace Kickdrive.Ecrans
             if (pot) cols.Add(new Eb.Colonne(T("rec.pot"), 110));
             if (connu) cols.Add(new Eb.Colonne(T("rec.connaissance"), 140, Vue == "recherche" ? "know" : null));
             if (val) cols.Add(new Eb.Colonne(T("rec.valeur"), 90, Vue == "recherche" ? "val" : null, true));
+            // jury 11 : 340 px vides à droite de l'équipe : la région du joueur (où il faut un recruteur pour l'observer) avant l'équipe
+            cols.Add(new Eb.Colonne(T("u.eb.rec.region"), 92));
             cols.Add(new Eb.Colonne(T("sai.equipe"), 0));
             var en = Eb.EnTete(zoneTable, cols, FTri, FTri == "ovr" || FTri == "know", k => { FTri = k; Jeu.I.Afficher(new Recrutement(), false); }, "eb-rx-th");
             if (en.childCount > 2) en[2].AddToClassList("eb-col-sep");
             if (pot && en.childCount > 4) en[4].AddToClassList("eb-col-sep");
-            if (en.childCount > 0) { en[0].AddToClassList("eb-rx-nomc"); en[en.childCount - 1].AddToClassList("eb-col-sep"); }
+            if (en.childCount > 0) { en[0].AddToClassList("eb-rx-nomc"); en[en.childCount - 1].AddToClassList("eb-col-sep"); en[en.childCount - 2].AddToClassList("eb-col-sep"); }
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("rx-t"); zoneTable.Add(sv);
             foreach (var p in ps) Ligne(sv, C, p, pot, val, connu);
             if (ps.Count == 0)
@@ -216,6 +218,8 @@ namespace Kickdrive.Ecrans
                 var vc = Eb.Cellule(b, 90, true);
                 if (kn >= 20) Eb.Montant(vc, Carriere.Value(p)); else L(vc, "—", "t-legende").tooltip = T("u.eb.rec.val.inc");
             }
+            var rg = Eb.Cellule(b, 92); rg.AddToClassList("eb-col-sep");
+            L(rg, p.Region ?? "—", "tag", "eb-rx-reg").tooltip = LotC.Region(p.Region);
             var tc = El(b, "eb-td", "eb-td-souple", "eb-col-sep");
             if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); var tn = Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")); tn.style.marginLeft = 6; tn.tooltip = t.Name; }
             else L(tc, T("rec.libre"), "t-legende", "good");
@@ -299,6 +303,12 @@ namespace Kickdrive.Ecrans
             if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
             else Eb.Verrou(Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.court"))).tooltip = T("u.eb.rec.val.inc");
             FourchetteVue(c, C, p);
+            // jury 11 : « Connaissance des recruteurs » était coupée sous le fondu : elle suit le niveau estimé, le radar vient après
+            var kh = El(c, "ligne"); kh.style.marginTop = 12;
+            L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
+            Eb.Jauge(c, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));
+            L(c, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
             if (k >= 40)
             {
@@ -306,11 +316,6 @@ namespace Kickdrive.Ecrans
                 rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
             }
             else L(c, T("u.eb.rec.radar.court"), "t-legende", "rx-radar-v").style.whiteSpace = WhiteSpace.Normal;
-            var kh = El(c, "ligne"); kh.style.marginTop = 14;
-            L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
-            Eb.Jauge(c, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));
-            L(c, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-
             // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet
             var ag = C.AgentDe(p.Id);
             var mz = El(c, "col", "mc-ap");

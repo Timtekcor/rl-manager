@@ -4431,5 +4431,6 @@
   "u.eb.ac.h.note": "Rating",
   "u.eb.ac.h.prog": "Progress",
   "u.eb.ac.h.forme": "Form",
-  "u.eb.ac.h.forme.d": "The youngster's trend when known, otherwise their average rating on the amateur circuit."
+  "u.eb.ac.h.forme.d": "The youngster's trend when known, otherwise their average rating on the amateur circuit.",
+  "u.eb.rec.region": "Region"
 }

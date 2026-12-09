@@ -4431,5 +4431,6 @@
   "u.eb.ac.h.note": "Note",
   "u.eb.ac.h.prog": "Progrès",
   "u.eb.ac.h.forme": "Forme",
-  "u.eb.ac.h.forme.d": "Tendance du jeune quand elle est connue, sinon sa note moyenne sur le circuit amateur."
+  "u.eb.ac.h.forme.d": "Tendance du jeune quand elle est connue, sinon sa note moyenne sur le circuit amateur.",
+  "u.eb.rec.region": "Région"
 }

@@ -652,3 +652,8 @@
 .eb-trn-proj { margin: 8px 12px 0 12px; color: var(--mute); }
 /* Tiroirs (fiche joueur, jeune de l'académie) : second voile plein cadre sous l'ombre et la boîte */
 .eb-tiroir-voile { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 10, 0.34); }
+/* Recrutement : colonne Région (pastille courte, nom entier en infobulle) */
+.tag.eb-rx-reg { font-size: var(--t-legende); letter-spacing: 0; padding: 1px 8px; background-color: var(--s2); color: var(--ink); }
+/* Négociation : la fenêtre prend la hauteur disponible sous la navigation (l'encadré Repères n'est plus coupé en bas) */
+.fen-box.fen-mc-nego { max-height: 97%; }
+.eb-mc-rep { margin-bottom: 4px; }
