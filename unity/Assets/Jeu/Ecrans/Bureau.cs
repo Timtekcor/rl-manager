@@ -227,7 +227,7 @@ namespace Kickdrive.Ecrans
             var exp = u.Roster.Select(C.Pl).Where(p => p.Ct != null && p.Ct.End <= S.Season).ToList();
             if (exp.Count == 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrat", couleur = Dessin.Club, titre = T("base.b.contrat", ("j", exp[0].Nom)), texte = T("base.b.contrat.d", ("s", Carriere.Keur(exp[0].Ct.Sal))), boutons = bientot("ctr") });
             else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
-            foreach (var m in S.Inbox.Where(x => !x.Read || (x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr") && x.Act.Done != true)).Take(3))
+            foreach (var m in S.Inbox.Where(x => !x.Read || (x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr") && x.Act.Done != true)).OrderByDescending(x => Important(x) && !x.Read).Take(3))
             {
                 var w = MsgWho(m); var mm = m;
                 Action<VisualElement> bt;
