@@ -205,3 +205,7 @@
 .ea-df-pr-l { align-items: center; margin-bottom: 8px; }
 .ea-df-pr-t { margin-left: 12px; flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .ea-df-pr-b { align-self: flex-start; margin-top: 12px; }
+
+/* ---------- Histoire (passe 7) : colonne d'état fixe à droite des records, valeurs alignées ---------- */
+.ea-rec-meta { width: 96px; flex-shrink: 0; margin-left: 16px; align-items: flex-end; justify-content: center; }
+.ea-rec-meta > Label { white-space: nowrap; margin: 2px 0; }

@@ -78,7 +78,10 @@ namespace Kickdrive.Ecrans
                     var l = El(frise, "ligne", "ea-frise-l");
                     l.Add(Visage(C, r, 40));
                     var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0; tx.style.marginLeft = 12;
-                    L(tx, Carriere.NomRecord(r.Cle), "t-legende", "t-retour");
+                    // jury 6 : titres sur 2 lignes dans la colonne : le titre court (sans la précision entre parenthèses) sur une ligne,
+                    // le titre complet en infobulle
+                    string nomRec = Carriere.NomRecord(r.Cle);
+                    Composants.Ellipse(L(tx, System.Text.RegularExpressions.Regex.Replace(nomRec, @"\s*\([^)]*\)\s*$", ""), "t-legende")).tooltip = nomRec;
                     var vl = El(tx, "ligne"); vl.style.alignItems = Align.FlexEnd;
                     L(vl, Composants.Tab(Carriere.ValeurRecord(r)), "t-titre", "ea-frise-v");
                     Composants.Ellipse(L(vl, r.Nom ?? "—", "t-corps", "t-fort")).style.marginLeft = 8;
@@ -114,8 +117,10 @@ namespace Kickdrive.Ecrans
             L(vc, Carriere.ValeurRecord(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);
             if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");
-            if (r.S == C.S.Season) { l.AddToClassList("frais"); L(l, T("u.hi.saison"), "tag", "on").style.marginLeft = 10; }
-            if (r.Battu > 0) L(l, T("u.hi.battu.n", ("n", r.Battu)), "tiny").style.marginLeft = 10;
+            // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
+            var meta = El(l, "col", "ea-rec-meta");
+            if (r.S == C.S.Season) { l.AddToClassList("frais"); L(meta, T("u.hi.saison"), "tag", "on"); }
+            if (r.Battu > 0) L(meta, T("u.hi.battu.n", ("n", r.Battu)), "tiny");
         }
 
         /* ---------- Hall of Fame ---------- */
