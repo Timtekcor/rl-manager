@@ -316,7 +316,7 @@ namespace Kickdrive.Ecrans
                 {
                     if (Regie.Actif != cle) yield return AllerOnglet(cle);
                     var liste = Boutons().Where(b => b.enabledInHierarchy && b.GetFirstAncestorOfType<ScrollView>() != null && !b.ClassListContains("onglet") && !Dangereux.IsMatch(b.text ?? "")).ToList();
-                    var b = liste.FirstOrDefault(x => !faits.Contains(Cle(x)) && !x.ClassListContains("on")); // un onglet ou un choix déjà actif ne change rien : pas un constat
+                    var b = liste.FirstOrDefault(x => !faits.Contains(Cle(x)) && !x.ClassListContains("on") && !x.ClassListContains("x")); // un onglet ou un choix déjà actif (« on », ou « x » : préréglage, titulaire déjà choisi) ne change rien : pas un constat
                     if (b == null) break;
                     faits.Add(Cle(b)); essais++;
                     string nom = string.IsNullOrWhiteSpace(b.text) ? "(bouton sans texte " + string.Join(".", b.GetClasses()) + ")" : Court(b.text);
@@ -476,7 +476,7 @@ namespace Kickdrive.Ecrans
         {
             var sb = new StringBuilder(J.Courant?.GetType().Name);
             foreach (var te in Racine.Query<TextElement>().ToList())
-                if (te.visible && te.resolvedStyle.display != DisplayStyle.None && !(te is Compteur)) sb.Append('|').Append(te.text).Append(te.ClassListContains("on") ? "*" : "");
+                if (te.visible && te.resolvedStyle.display != DisplayStyle.None && !(te is Compteur)) sb.Append('|').Append(te.text).Append(te.ClassListContains("on") || te.ClassListContains("x") || te.ClassListContains("choisi") ? "*" : ""); // « x » / « choisi » : sélection (Tactique, préréglages)
             sb.Append("#on").Append(Racine.Query(className: "on").ToList().Count);
             return sb.ToString();
         }
@@ -487,6 +487,7 @@ namespace Kickdrive.Ecrans
 
         static string Decrire(VisualElement e) => e == null ? "rien" : e is Button b && !string.IsNullOrWhiteSpace(b.text) ? "« " + Court(b.text) + " »" : e.GetType().Name + (e.GetClasses().Any() ? "." + string.Join(".", e.GetClasses()) : "");
 
+        static readonly Regex NomPropre = new Regex(@"^\p{Lu}[\p{L}'’-]+( \p{Lu}[\p{L}'’-]+){1,2}$");
         static readonly Regex Francais = new Regex(@"[àâçéèêëîïôûùœ]|\b(le|la|les|des|du|une|et|pour|avec|sans|semaine|équipe|saison|joueurs?|contrat|victoire|défaite|aucun|prochain|manche|série|budget restant)\b", RegexOptions.IgnoreCase);
 
         /// <summary>Anglophone : textes de l'écran restés en français (noms propres exclus autant que possible : un seul mot capitalisé ne compte pas).</summary>
@@ -497,6 +498,7 @@ namespace Kickdrive.Ecrans
                 if (!te.visible || te.resolvedStyle.display == DisplayStyle.None || string.IsNullOrWhiteSpace(te.text)) continue;
                 string t = te.text.Trim();
                 if (!t.Contains(' ') && t.Length > 0 && char.IsUpper(t[0])) continue;
+                if (NomPropre.IsMatch(t)) continue; // « Tom Lefèvre » : un nom de personne n'a pas à être traduit
                 if (!Francais.IsMatch(t)) continue;
                 Constat(Genre.Confus, "texte resté en français : " + Court(t), "fr§" + Court(t));
             }
