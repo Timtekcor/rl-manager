@@ -76,7 +76,10 @@ namespace Kickdrive.Ecrans
             var k1 = Composants.Kpi(kp, ((int)cr).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")), T("u.shop.kcredits"),
                 note: ncr > 0 ? T("u.ec.sk.cr", ("n", ncr)) : T("u.ec.sk.cr0", ("p", CrTxt(SKCR))));
             k1.tooltip = T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR)));
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"), note: T("u.ec.sk.eur", ("n", (int)(cash / Math.Max(1, Carriere.SKEUR)))));
+            // passe 8 (jury 7, n° 111) : « 0 livrée sur le budget au plus » devient la raison, avec le prix
+            int neur = (int)(cash / Math.Max(1, Carriere.SKEUR));
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
+                note: neur > 0 ? T("u.ec.sk.eur", ("n", neur)) : T("u.ec.sk.eur0", ("p", Carriere.Keur(Carriere.SKEUR))));
             var k3 = Composants.Kpi(kp, own.Count.ToString(), T("u.shop.possedees"), unite: "/ " + SKINS.Length,
                 note: eq != null ? T("u.ec.sk.eq", ("n", SKINS.FirstOrDefault(x => x.Id == eq)?.N ?? "")) : T("u.ec.sk.aucune"));
             k3.AddToClassList("dernier");
@@ -134,9 +137,17 @@ namespace Kickdrive.Ecrans
                 // jury 5 : deux boutons « Acheter » qui disent avec quoi ; celui qui n'est pas possible est désactivé avec la raison
                 bool okE = cash >= Carriere.SKEUR, okC = Credits(sh) >= SKCR;
                 EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
-                    T("u.ins.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
+                    T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
                 EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
                     T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
+                // passe 8 (jury 7, n° 110) : un achat impossible le DIT sous les boutons (pas seulement en infobulle)
+                if (!okE || !okC)
+                {
+                    var pq = El(ac, "col", "ec-sk-pq");
+                    if (!okE) L(pq, T("u.ec.sk.pq.eur", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), "t-legende", "ec-sk-pq-l");
+                    if (!okC) L(pq, T("u.ec.sk.pq.cr", ("n", CrTxt(SKCR - Credits(sh)))), "t-legende", "ec-sk-pq-l");
+                    if (!okE && !okC) L(pq, T("u.ec.sk.pq.d"), "t-legende", "mute", "ec-sk-pq-l");
+                }
             }
             L(ap, T("u.shop.portee"), "t-legende", "mute", "ec-sk-portee");
             Regie.Cascade(racine);
@@ -232,7 +243,7 @@ namespace Kickdrive.Ecrans
                 var pid = p.Id; int vi = Sel;
                 if (on) L(l, T("u.dealer.volant"), "tag", "etat-good");
                 else if (own) B(l, T("u.dealer.prendre"), () => { var q = C.Pl(pid); if (q == null || q.Team != C.S.User || !Own(q, vi)) return; q.Vh = vi; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s", "vh-b");
-                else { var bb = B(l, T("u.dealer.acheter", ("c", Carriere.Keur(vs.Prix))), () => Acheter(C, pid, vi), "go", "s", "vh-b"); bb.SetEnabled(cash >= vs.Prix); }
+                else { var bb = B(l, T("u.dealer.acheter", ("c", Carriere.Keur(vs.Prix))), () => Acheter(C, pid, vi), "go", "s", "vh-b"); if (cash < vs.Prix) Composants.Desactiver(bb, T("u.ec.manque", ("c", Carriere.Keur(Math.Round(vs.Prix - cash))))); }
             }
             Regie.Cascade(racine);
             return racine;

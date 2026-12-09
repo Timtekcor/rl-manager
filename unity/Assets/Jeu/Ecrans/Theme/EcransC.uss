@@ -306,3 +306,16 @@
 /* ---------- Compétition (passe 7) ---------- */
 .cx-mcl > .ec-cx-rep { flex-grow: 0; flex-shrink: 0; width: 120px; margin: 0 12px; }
 .ec-tir-fondu { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; }
+
+/* ---------- passe 8 : Commercial ---------- */
+.tag.etat-neutre { background-color: rgba(169, 180, 200, 0.16); color: var(--ink); }
+.ec-com-hum { flex-shrink: 0; }
+/* jury 7, n° 57 : même surface pour un emplacement pris ou libre ; le libre se reconnaît à son contour clair et au « + » */
+.com-empl > .com-case.libre { background-color: var(--s2); border-color: rgba(255, 255, 255, 0.24); }
+.com-empl > .com-case.pris { background-color: var(--s2); }
+.ec-com-ligue { margin-top: 6px; color: var(--mute); }
+
+/* ---------- passe 8 : Boutique (jury 7, n° 110) : la raison d'un achat impossible, sous les boutons ---------- */
+.ec-sk-pq { margin-top: 10px; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 3px; border-color: var(--warn); }
+.ec-sk-pq-l { white-space: normal; color: var(--ink); }
+.ec-sk-pq-l.mute { color: var(--mute); margin-top: 4px; }
