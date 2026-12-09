@@ -70,12 +70,35 @@ namespace Kickdrive.Ecrans
             return e;
         }
 
-        /// <summary>Écusson affiché pour une équipe : le nôtre peut prendre celui d'un autre club (S.ck, choisi dans le profil).</summary>
+        /// <summary>Écusson affiché pour une équipe : le nôtre peut prendre une variante générique (S.ck, choisie dans le profil).</summary>
         public static Ecusson EcussonDe(Carriere C, Equipe t, float taille)
         {
-            var S = C?.S; var o = t;
-            if (S != null && t.Id == S.User && S.Autres.Get("ck") is JsonTexte ck && S.Teams.Ou(ck.V) is Equipe x) o = x;
-            return new Ecusson(o.Col[0], o.Col[1], o.Short, taille);
+            var (c0, c1, sigle) = Blason(C, t);
+            return new Ecusson(c0, c1, sigle, taille);
+        }
+
+        /// <summary>
+        /// Variantes GÉNÉRIQUES de l'écusson du club (jury 9, n° 71 : le profil proposait les écussons des clubs adverses, Vortex,
+        /// Cyclone…) : votre sigle sur 9 jeux de couleurs propres au jeu, rangés dans S.ck sous la forme « g:n ».
+        /// </summary>
+        public static readonly (string c0, string c1)[] VARIANTES =
+        {
+            ("hsl(28 96% 56%)", "hsl(222 22% 14%)"), ("hsl(200 90% 62%)", "hsl(210 50% 16%)"), ("hsl(148 64% 50%)", "hsl(150 48% 12%)"),
+            ("hsl(262 92% 70%)", "hsl(262 40% 14%)"), ("hsl(42 100% 62%)", "hsl(38 44% 12%)"), ("hsl(350 100% 65%)", "hsl(345 48% 12%)"),
+            ("hsl(216 24% 78%)", "hsl(216 22% 13%)"), ("hsl(174 72% 48%)", "hsl(176 52% 10%)"), ("hsl(12 100% 67%)", "hsl(14 40% 12%)"),
+        };
+
+        /// <summary>Couleurs et sigle affichés pour une équipe (variante choisie pour le club du joueur ; ancien choix d'un club gardé).</summary>
+        public static (string c0, string c1, string sigle) Blason(Carriere C, Equipe t)
+        {
+            var S = C?.S;
+            if (t == null) return (null, null, null);
+            if (S != null && t.Id == S.User && S.Autres.Get("ck") is JsonTexte ck && ck.V != null)
+            {
+                if (ck.V.StartsWith("g:") && int.TryParse(ck.V.Substring(2), out int n) && n >= 0 && n < VARIANTES.Length) return (VARIANTES[n].c0, VARIANTES[n].c1, t.Short);
+                if (S.Teams.Ou(ck.V) is Equipe x) return (x.Col[0], x.Col[1], x.Short); // sauvegarde d'avant (écusson d'un club)
+            }
+            return (t.Col[0], t.Col[1], t.Short);
         }
 
         public static void Ouvrir()
@@ -149,23 +172,19 @@ namespace Kickdrive.Ecrans
             var u = C?.U();
             Composants.Section(sv, T("u.pf.ecu")).AddToClassList("pf-l");
             if (u == null) { L(sv, T("u.pf.ecu.sans"), "t-legende", "t-retour"); return; }
-            var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t && S.Teams.Contient(t.V) ? t.V : "";
-            // jury 7 (n° 104 et 105) : un club au même sigle que le vôtre (« EMB » d'Ember Team) faisait un second écusson « EMB » :
-            // écarté ; et 9 clubs plus l'écusson d'origine remplissent deux rangées de 5 (plus de case vide)
-            var fict = S.Teams.Cles.Select(k => S.Teams.Ou(k))
-                .Where(x => x.Id != u.Id && x.Region == u.Region && !string.Equals(x.Short, u.Short, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(x => x.Rep).Take(9).ToList();
-            if (cur != "" && !fict.Any(x => x.Id == cur) && S.Teams.Ou(cur) is Equipe choisi) { if (fict.Count >= 9) fict.RemoveAt(fict.Count - 1); fict.Add(choisi); }
+            var S = C.S; string cur = S.Autres.Get("ck") is JsonTexte t ? t.V ?? "" : "";
+            // jury 9 (n° 71) : plus d'écussons d'autres clubs : l'écusson d'origine puis 9 variantes génériques de VOTRE sigle (deux
+            // rangées de 5, plus de case vide)
             var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
-            void Bouton(string id, Equipe e, string nom)
+            void Bouton(string id, string c0, string c1, string nom)
             {
                 var b = B(El(lg, "ea-pf-cell"), "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
-                if (id == cur) b.AddToClassList("on");
+                if (id == cur || (id == "" && !cur.StartsWith("g:"))) b.AddToClassList("on");
                 b.AddToClassList("ea-pf-b");
-                b.Add(new Ecusson(e.Col[0], e.Col[1], e.Short, 48)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
+                b.Add(new Ecusson(c0, c1, u.Short, 48)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
             }
-            Bouton("", u, T("u.pf.origine"));
-            foreach (var x in fict) Bouton(x.Id, x, x.Name);
+            Bouton("", u.Col[0], u.Col[1], T("u.pf.origine"));
+            for (int i = 0; i < VARIANTES.Length; i++) Bouton("g:" + i, VARIANTES[i].c0, VARIANTES[i].c1, T("u.ea.pf.var." + (i + 1)));
             L(sv, T("u.pf.ecu.d"), "t-legende", "t-retour").style.marginTop = 4;
         }
     }

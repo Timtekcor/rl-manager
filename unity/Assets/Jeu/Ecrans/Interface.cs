@@ -83,8 +83,7 @@ namespace Kickdrive.Ecrans
         {
             var c = C; var t = equipe != null ? c?.Team(equipe) : null;
             if (t == null) return (N0, N1, null);
-            if (t.Id == c.S.User && c.S.Autres.Get("ck") is Kickdrive.Coeur.Commun.JsonTexte ck && c.S.Teams.Ou(ck.V) is Equipe x) t = x;
-            return (t.Col[0], t.Col[1], t.Short);
+            return Profil.Blason(c, t); // variante générique choisie dans le profil (jury 9, n° 71)
         }
 
         /// <summary>Portrait d'un joueur (par son id) aux couleurs de son club ; joueur inconnu : initiales de <paramref name="nom"/>.</summary>
