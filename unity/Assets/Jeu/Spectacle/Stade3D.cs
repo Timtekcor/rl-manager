@@ -834,7 +834,8 @@ namespace Kickdrive.Spectacle
             if (cote < 0) return;
             var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
             Eclater(w, Particules(320), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
-            Secouer(.7f); eclair = AnimReduites ? .4f : 1;
+            // flash bref et neutre (passe 2 : jamais toute l'image d'une couleur)
+            Secouer(.7f); eclair = AnimReduites ? .3f : .7f;
             EffetBut(cote, w);
         }
 

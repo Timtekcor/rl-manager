@@ -24,9 +24,11 @@ namespace Kickdrive.Spectacle
         readonly float[] contactA = new float[36];
         static Mesh coneFlamme, anneau;
 
-        ParticleSystem boostPs, confettis, contacts;
-        Transform boule, onde, ondeBut;
-        Material bouleM, ondeM;
+        ParticleSystem boostPs, confettis, contacts, fumeeBut, gerbes;
+        Transform boule, onde, ondeBut, ondeFine, flashSol;
+        Material bouleM, ondeM, ondeFineM, flashSolM;
+        float gerbeA, gerbeSalve;
+        int gerbeCote;
         Light eclairBut;
         float butT = -1, fpsLisse = 60;
         Color butCouleur;
@@ -139,6 +141,18 @@ namespace Kickdrive.Spectacle
             ondeM = Lum(Additif, Color.white);
             onde = Forme("Onde", R, anneau, ondeM).transform; onde.gameObject.SetActive(false);
             ondeBut = Forme("Onde du but", R, anneau, ondeM).transform; ondeBut.gameObject.SetActive(false);
+            // passe 2 : onde de choc fine et rapide, éclair au sol, fumée et gerbes d'étincelles en tribune aux couleurs du camp
+            ondeFineM = Lum(Additif, Color.white);
+            ondeFine = Forme("Onde de choc", R, Anneau(64, .93f), ondeFineM).transform; ondeFine.gameObject.SetActive(false);
+            flashSolM = Lum(Additif, Color.white);
+            flashSol = Forme("Éclair au sol", R, Disque(1, 32), flashSolM).transform; flashSol.gameObject.SetActive(false);
+            fumeeBut = Systeme(R, "Fumée du but", Transparent, 160, false);
+            var fm = fumeeBut.main; fm.gravityModifier = -.03f;
+            fumeeBut.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetTexture("_BaseMap", TextureNuage());
+            var fz = fumeeBut.sizeOverLifetime; fz.enabled = true; fz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, .45f, 1, 1.6f));
+            var ff = fumeeBut.limitVelocityOverLifetime; ff.enabled = true; ff.limit = 2.5f; ff.dampen = .1f;
+            gerbes = Systeme(R, "Gerbes du but", Additif, 900, true);
+            var gm = gerbes.main; gm.gravityModifier = 1.1f;
             var lg = new GameObject("Éclair du but"); lg.layer = COUCHE; lg.transform.SetParent(R, false);
             eclairBut = lg.AddComponent<Light>(); eclairBut.type = LightType.Point; eclairBut.range = 70; eclairBut.intensity = 0;
             eclairBut.cullingMask = 1 << COUCHE; eclairBut.shadows = LightShadows.None; eclairBut.enabled = false;
@@ -258,6 +272,22 @@ namespace Kickdrive.Spectacle
             boule.localPosition = p; onde.localPosition = new Vector3(p.x - sx * 2, .12f, p.z); ondeBut.localPosition = new Vector3(sx * (FX + .4f), GH * .5f, 0);
             onde.localRotation = Quaternion.identity; ondeBut.localRotation = Quaternion.Euler(0, 0, 90);
             boule.gameObject.SetActive(true); onde.gameObject.SetActive(true); ondeBut.gameObject.SetActive(true);
+            ondeFine.localPosition = new Vector3(p.x - sx * 2, .14f, p.z); ondeFine.gameObject.SetActive(true);
+            flashSol.localPosition = new Vector3(p.x - sx * 3, .1f, p.z); flashSol.gameObject.SetActive(true);
+            // fumée aux couleurs du camp, roulée à l'entrée du but (version légère en Bas)
+            int nf = Particules(46);
+            var fc = Color.Lerp(new Color(.55f, .58f, .64f), butCouleur, .45f);
+            for (int k = 0; k < nf; k++)
+            {
+                emis.position = transform.TransformPoint(new Vector3(sx * (FX - 1.5f) + H() * 1.5f, .8f + (float)rnd.NextDouble() * 2.5f, H() * GW));
+                emis.velocity = new Vector3(-sx * (1 + 3 * (float)rnd.NextDouble()), .6f + (float)rnd.NextDouble(), H() * 2);
+                fc.a = .26f + .14f * (float)rnd.NextDouble();
+                emis.startColor = fc; emis.startSize = 3.5f + 3 * (float)rnd.NextDouble(); emis.startLifetime = 2.6f + 1.6f * (float)rnd.NextDouble();
+                emis.rotation = rnd.Next(360);
+                fumeeBut.Emit(emis, 1);
+            }
+            emis.ResetRotation();
+            gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote;
             eclairBut.transform.localPosition = new Vector3(p.x - sx * 6, 8, p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .35f);
             eclairBut.enabled = Qualite.Niveau != Qualite.Bas;
             // confettis : deux canons au-dessus des poteaux, vers le terrain
@@ -283,15 +313,55 @@ namespace Kickdrive.Spectacle
             if (butT < 0) return;
             float t = now - butT;
             float doux = AnimReduites ? .4f : 1;
-            if (t > 1.6f) { butT = -1; boule.gameObject.SetActive(false); onde.gameObject.SetActive(false); ondeBut.gameObject.SetActive(false); eclairBut.enabled = false; return; }
+            Gerbes(now);
+            if (t > 1.6f) { butT = -1; boule.gameObject.SetActive(false); onde.gameObject.SetActive(false); ondeBut.gameObject.SetActive(false); ondeFine.gameObject.SetActive(false); flashSol.gameObject.SetActive(false); eclairBut.enabled = false; return; }
+            // caméra dans la cage (ralenti, angle du but) : ni boule ni onde verticale devant l'objectif (l'image entière virait à la couleur du camp)
+            bool dansBut = cam != null && Mathf.Abs(cam.transform.localPosition.x) > FX - .5f;
+            if (boule.gameObject.activeSelf == dansBut) { boule.gameObject.SetActive(!dansBut); ondeBut.gameObject.SetActive(!dansBut); }
             float b = Mathf.Clamp01(t / .55f);
-            boule.localScale = Vector3.one * Mathf.Lerp(2, 17, 1 - (1 - b) * (1 - b));
+            boule.localScale = Vector3.one * Mathf.Lerp(2, 10, 1 - (1 - b) * (1 - b));
+            // onde de choc : anneau fin et vif qui part vite ; éclair au sol bref (0,3 s)
+            float of = Mathf.Clamp01(t / .7f);
+            float rf = Mathf.Lerp(2, 36, 1 - (1 - of) * (1 - of) * (1 - of));
+            ondeFine.localScale = new Vector3(rf, 1, rf);
+            ondeFineM.SetColor(ID_COULEUR, Color.Lerp(Color.white, butCouleur, .5f) * (1 - of) * 2.4f * doux);
+            float fs = Mathf.Clamp01(t / .3f);
+            flashSol.localScale = new Vector3(6 + fs * 10, 1, 6 + fs * 10);
+            flashSolM.SetColor(ID_COULEUR, new Color(butCouleur.r, butCouleur.g, butCouleur.b, .55f) * (1 - fs) * doux);
             bouleM.SetColor(ID_COULEUR, Color.Lerp(Color.white, butCouleur, b) * (1 - b) * 1.6f * doux);
             float o = Mathf.Clamp01(t / 1.4f);
             float r = Mathf.Lerp(3, 48, 1 - (1 - o) * (1 - o));
             onde.localScale = new Vector3(r, 1, r); ondeBut.localScale = new Vector3(r * .3f, 1, r * .3f);
             ondeM.SetColor(ID_COULEUR, butCouleur * (1 - o) * 1.8f * doux);
             if (eclairBut.enabled) eclairBut.intensity = 14 * Mathf.Exp(-t * 5) * doux;
+        }
+
+        /// <summary>
+        /// Pyrotechnie en tribune (passe 2) : gerbes d'étincelles aux couleurs du camp qui marque, tirées du bord des tribunes
+        /// derrière son but adverse pendant 1,3 s ; quantités selon la qualité (Particules : très légère en Bas), aucune avec les
+        /// animations réduites.
+        /// </summary>
+        void Gerbes(float now)
+        {
+            if (gerbes == null || now > gerbeA || now < gerbeSalve || AnimReduites || gerbeCote < 0) return;
+            gerbeSalve = now + .06f;   // salves régulières, quelle que soit la cadence d'image
+            // le but marqué par le camp 0 est à droite (+x), comme SurBut
+            float sx = gerbeCote == 0 ? 1 : -1;
+            int n = Particules(5);
+            var c = EQ[gerbeCote]; var clair = Color.Lerp(c, Color.white, .45f);
+            foreach (float z in new[] { -30f, -12f, 12f, 30f })
+            {
+                var base0 = transform.TransformPoint(new Vector3(sx * 70.5f, 3.2f, z));
+                for (int k = 0; k < n; k++)
+                {
+                    emis.position = base0;
+                    emis.velocity = new Vector3(-sx * (1 + 3 * (float)rnd.NextDouble()) + H() * 1.5f, 19 + 9 * (float)rnd.NextDouble(), H() * 2);
+                    emis.startColor = (k & 1) == 0 ? c * 2.2f : clair * 1.8f;
+                    emis.startSize = .2f + .15f * (float)rnd.NextDouble();
+                    emis.startLifetime = .9f + .6f * (float)rnd.NextDouble();
+                    gerbes.Emit(emis, 1);
+                }
+            }
         }
 
         /* ---------- textures des effets et des voitures (faites une fois, partagées) ---------- */

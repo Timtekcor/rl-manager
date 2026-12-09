@@ -142,21 +142,21 @@ namespace Kickdrive.Spectacle
             {
                 Cle = Arenes.Studio, Fond = new Color(.012f, .008f, .025f), Accent = new Color32(0xb0, 0x5c, 0xff, 0xff), EcranForce = 1.3f,
                 SolCouleur = new Color(.86f, .82f, 1f), SolForce = 1.05f, SolAngles = new Vector3(76, 18, 0),
-                CjCouleur = new Color(1f, .3f, .9f), CjForce = .6f, CjAngles = new Vector3(22, 200, 0),
+                CjCouleur = new Color(.82f, .5f, 1f), CjForce = .45f, CjAngles = new Vector3(22, 200, 0),
                 AmbCiel = new Color(.095f, .065f, .16f), AmbHorizon = new Color(.085f, .058f, .12f), AmbSol = new Color(.028f, .022f, .04f),
-                Expo = .2f, Contraste = 22, Saturation = 6, Temperature = -8, Teinte = 8, BloomForce = .95f, BloomSeuil = 1.12f, Vignette = .28f,
+                Expo = .2f, Contraste = 20, Saturation = -2, Temperature = -8, Teinte = 6, BloomForce = .95f, BloomSeuil = 1.12f, Vignette = .28f,
                 Filtre = new Color(1f, .97f, 1.03f), BloomTeinte = new Color(1f, .85f, 1f), RefletForce = 1.1f,
             };
             d.Racine = Groupe("Arène studio", R); var T = d.Racine.transform;
             Color violet = new Color(.54f, .24f, 1f), magenta = new Color(1f, .17f, .84f);
-            d.Parvis = Mat(new Color(.03f, .03f, .045f), .86f, .2f);
+            d.Parvis = Mat(new Color(.03f, .03f, .045f), .66f, .2f);
             d.Reflet = Reflet(dir =>
             {
                 // boîte noire, bandes de néon violettes et magenta à hauteur de tribune, mur LED devant
                 float e = dir.y; var c = new Color(.01f, .008f, .02f);
-                float bande = Mathf.Exp(-Mathf.Pow((e - .18f) / .05f, 2)) * 2.2f;
+                float bande = Mathf.Exp(-Mathf.Pow((e - .18f) / .05f, 2)) * 1.1f;
                 c += Color.Lerp(violet, magenta, .5f + .5f * Mathf.Sin(Mathf.Atan2(dir.z, dir.x) * 4)) * bande;
-                if (dir.z > .5f && e > -.05f && e < .45f) c += Color.Lerp(violet, magenta, .5f) * .6f;
+                if (dir.z > .5f && e > -.05f && e < .45f) c += Color.Lerp(violet, magenta, .5f) * .28f;
                 if (e > .8f) c += new Color(.6f, .55f, .8f) * (e - .8f) * 3;
                 return c;
             });
@@ -189,9 +189,11 @@ namespace Kickdrive.Spectacle
             Piece("Salle", T, boite, Mat(new Color(.025f, .022f, .035f), .3f));
 
             // mur LED en arc derrière le terrain (9 panneaux), écran du score au centre
-            d.Ruban = Mat(Color.black, .55f, 0, Color.white * .8f, TextureMurLed(violet, magenta));
+            // passe 2 (jury : « mur de vagues violettes saturé qui écrase la lecture ») : luminance plafonnée, couleurs moins
+            // saturées, motif trois fois plus lent ; le mur reste un fond, le terrain reste la zone la plus claire de l'image
+            d.Ruban = Mat(Color.black, .55f, 0, Color.white * .42f, TextureMurLed(violet, magenta));
             d.Ruban.SetTexture("_EmissionMap", d.Ruban.GetTexture("_BaseMap"));
-            d.RubanRepos = Color.white * .8f; d.RubanVitesse = .035f;
+            d.RubanRepos = Color.white * .42f; d.RubanVitesse = .012f;
             var mur = new Lot(); var cadre = new Lot();
             const int PAN = 9; float rayon = 140, cz = 58 - rayon, ang = 60;
             for (int i = 0; i < PAN; i++)
@@ -233,7 +235,7 @@ namespace Kickdrive.Spectacle
                 neon.Boite(new Vector3(-116.6f, 24, z), new Vector3(.35f, 44, .35f), Quaternion.identity, i % 2 == 0 ? magenta : violet);
                 neon.Boite(new Vector3(116.6f, 24, z), new Vector3(.35f, 44, .35f), Quaternion.identity, i % 2 == 0 ? violet : magenta);
             }
-            Piece("Néons", T, neon, Lum(Additif, new Color(1, 1, 1, .9f)));
+            Piece("Néons", T, neon, Lum(Additif, new Color(1, 1, 1, .6f)));
 
             // lyres du pont opposé à la caméra et des ponts latéraux, tournées vers le mur LED et les tribunes (jamais en travers du jeu)
             d.LyreRepos = new Color(.7f, .35f, 1f, .045f);
@@ -456,7 +458,7 @@ namespace Kickdrive.Spectacle
             for (int i = 0; i < 2; i++)
             {
                 var lg = Groupe("Éclair", T); lg.transform.localPosition = new Vector3(i == 0 ? -40 : 40, 12, 46);
-                var l = d.Eclairs[i] = lg.AddComponent<Light>(); l.type = LightType.Point; l.range = 70; l.color = new Color(1f, .6f, .25f); l.intensity = 0;
+                var l = d.Eclairs[i] = lg.AddComponent<Light>(); l.type = LightType.Point; l.range = 55; l.color = new Color(1f, .72f, .45f); l.intensity = 0;
                 l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.enabled = false;
             }
 
@@ -890,12 +892,13 @@ namespace Kickdrive.Spectacle
             {
                 d.Ruban.SetTextureOffset(ID_MAP, new Vector2(reduit ? 0 : now * d.RubanVitesse, 0));
                 d.Ruban.SetTextureOffset(ID_EMAP, new Vector2(reduit ? 0 : now * d.RubanVitesse, 0));
-                d.Ruban.SetColor(ID_EMIS, Color.Lerp(d.RubanRepos, eqc * 2.6f, pouls));
+                // passe 2 : la couleur du but s'ajoute au repos (le motif reste lisible), plafonnée
+                d.Ruban.SetColor(ID_EMIS, d.RubanRepos + eqc * (.6f * pouls));
             }
             // bandeaux du bord des tribunes (le show de l'entrée des équipes passe avant)
             if (PlanEntree < 0)
             {
-                if (fete) { ledMat.SetColor(ID_EMIS, Color.Lerp(Color.white, eqc * 2.2f, Mathf.Max(pouls, .25f))); ledTeinte = true; }
+                if (fete) { ledMat.SetColor(ID_EMIS, Color.white * (1 - .45f * pouls) + eqc * (1.1f * pouls)); ledTeinte = true; }
                 else if (ledTeinte) { ledMat.SetColor(ID_EMIS, Color.white); ledTeinte = false; }
             }
 
@@ -928,7 +931,8 @@ namespace Kickdrive.Spectacle
                 {
                     var l = d.Eclairs[i];
                     bool permis = Qualite.Niveau == Qualite.Haut || (i == 0 && Qualite.Niveau == Qualite.Moyen);
-                    float f = permis && now < jetsFin + .3f && fete ? (reduit ? 6 : 6 + 5 * Mathf.PerlinNoise(now * 14, i * 3.1f)) : 0;
+                    // passe 2 : éclairs de la pyrotechnie plus courts et moins forts (ils teignaient toute la cuvette)
+                    float f = permis && now < jetsFin && fete ? (reduit ? 2.5f : 2.5f + 2.5f * Mathf.PerlinNoise(now * 14, i * 3.1f)) : 0;
                     if (l.enabled != f > 0) l.enabled = f > 0;
                     l.intensity = f;
                 }
@@ -1106,20 +1110,27 @@ namespace Kickdrive.Spectacle
             return t;
         }
 
-        /// <summary>Mur LED du studio : vagues de lignes violettes et magenta sur fond sombre, grille de pixels visible.</summary>
+        /// <summary>
+        /// Mur LED du studio : vagues douces violettes et magenta sur fond sombre, grille de pixels visible. Passe 2 : teintes
+        /// ramenées vers le gris (−35 % de saturation), lignes plus larges et moins contrastées, luminance plafonnée (aucun texel au
+        /// dessus de 0,55) : un fond qui vit sans écraser la lecture du jeu.
+        /// </summary>
         static Texture2D TextureMurLed(Color a, Color b)
         {
             const int W = 512, H = 128;
             var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Mur LED", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .4f };
             var px = new Color32[W * H];
+            Color Doux(Color c) { float g = c.r * .3f + c.g * .59f + c.b * .11f; return Color.Lerp(c, new Color(g, g, g), .35f); }
+            a = Doux(a); b = Doux(b);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
                     float u = x / (float)W * Mathf.PI * 2, v = y / (float)H;
                     float o1 = Mathf.Sin(u * 2 + v * 5) * .5f + .5f, o2 = Mathf.Sin(u * 3 - v * 9 + 1.3f) * .5f + .5f;
-                    float lignes = Mathf.Pow(Mathf.Abs(Mathf.Sin((v * 14 + o1 * 1.6f) * Mathf.PI)), 18) * .9f + Mathf.Pow(o2, 6) * .35f;
-                    var c = Color.Lerp(a, b, o1) * (.08f + lignes);
-                    if (x % 4 == 0 || y % 4 == 0) c *= .8f;   // grille de pixels discrète (moins de moiré au loin)
+                    float lignes = Mathf.Pow(Mathf.Abs(Mathf.Sin((v * 7 + o1 * 1.2f) * Mathf.PI)), 6) * .42f + Mathf.Pow(o2, 4) * .2f;
+                    var c = Color.Lerp(a, b, o1) * (.1f + lignes);
+                    float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m > .55f) c *= .55f / m;
+                    if (x % 4 == 0 || y % 4 == 0) c *= .82f;   // grille de pixels discrète (moins de moiré au loin)
                     px[y * W + x] = c;
                 }
             t.SetPixels32(px); t.Apply(true);
