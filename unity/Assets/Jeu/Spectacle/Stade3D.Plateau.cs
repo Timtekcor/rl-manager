@@ -117,6 +117,42 @@ namespace Kickdrive.Spectacle
             Piece("Logo du mur", T, q, m);
         }
 
+        /// <summary>
+        /// Façade de bureaux en mur-rideau (256 × 256, 8 étages par tuile) : vitrage sombre à reflet en dégradé, meneaux verticaux
+        /// serrés, nez de dalle clairs ; des plateaux entiers allumés en blanc froid (ménage du soir), d'autres à moitié, d'autres
+        /// éteints. Se lit autrement que les fenêtres des logements, même de loin.
+        /// </summary>
+        static Texture2D TextureBureaux()
+        {
+            const int W = 256, E = 32, N = W / E;
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Bureaux", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var px = new Color32[W * W];
+            var h = new Hasard01(17);
+            for (int e = 0; e < N; e++)
+            {
+                float r = h.Val();
+                // plateau : allumé partout, sur une partie (de x0 à x1), ou éteint
+                float force = r < .3f ? .75f + h.Val() * .25f : r < .65f ? .5f + h.Val() * .3f : .04f;
+                int x0 = r < .3f ? 0 : (int)(h.Val() * W * .6f), x1 = r < .3f ? W : x0 + 40 + (int)(h.Val() * 120);
+                float froid = h.Val();
+                var teinte = froid < .8f ? new Color(.82f, .92f, 1f) : new Color(1f, .9f, .7f);
+                for (int y = 0; y < E; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        float dalle = y < 4 ? 1 : 0;                         // nez de dalle (bande claire, non lumineuse)
+                        float meneau = (x % 16) < 2 ? 1 : 0;
+                        float dedans = x >= x0 && x < x1 ? force : .04f;
+                        float reflet = .03f + .05f * (y / (float)E);
+                        float v = dalle > 0 ? 0 : (meneau > 0 ? dedans * .25f : dedans);
+                        var c = new Color(reflet * .7f, reflet * .85f, reflet) + teinte * v * .9f + (dalle > 0 ? new Color(.09f, .1f, .11f) : Color.clear);
+                        c.a = 1;
+                        px[(e * E + y) * W + x] = c;
+                    }
+            }
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
+
         /// <summary>Logo du jeu (512 × 128) : nom en police à traits, deux chevrons bleu et orange, fond sombre transparent au mur.</summary>
         static Texture2D TextureLogo(Color violet, Color magenta)
         {
@@ -283,6 +319,10 @@ namespace Kickdrive.Spectacle
         {
             var h = new Hasard01(31);
             var ville = new Lot(); var toits = new Lot(); var feux = new Lot(); var ens = new Lot();
+            // passe AAA 4 (jury n°3 : « immeubles = boîtes à fenêtres répétées ») : trois familles de façades, chacune son matériau
+            // (3 appels de dessin au lieu d'un) : logements aux fenêtres chaudes (ville), bureaux en mur-rideau froid à étages
+            // allumés (bureaux), brique sombre aux fenêtres rares (brique)
+            var bureaux = new Lot(); var brique = new Lot();
             const int NE = 8;
             for (int i = 0; i < 95; i++)
             {
@@ -294,11 +334,13 @@ namespace Kickdrive.Spectacle
                 var q = Quaternion.Euler(0, yaw, 0);
                 var dec = new Vector2(Mathf.Floor(h.Val() * 8) / 8f, Mathf.Floor(h.Val() * 8) / 8f);
                 float tuile = 20 + h.Val() * 8, sommet;
+                float fam = h.Val();
+                var facade = type >= .8f || (type >= .35f && fam < .5f) ? bureaux : type < .35f && fam < .45f ? brique : ville;
                 if (type < .35f)
                 {
                     // barre basse, large
                     float hy = 14 + h.Val() * 18; lx *= 1.8f;
-                    ville.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), q, null, tuile, dec);
+                    facade.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), q, null, tuile, dec);
                     sommet = hy;
                     toits.Boite(p + Vector3.up * (hy + .6f), new Vector3(lx + .6f, 1.2f, lz + .6f), q);
                     if (h.Val() < .5f)
@@ -317,7 +359,7 @@ namespace Kickdrive.Spectacle
                     for (int e = 0; e < etages; e++)
                     {
                         float he = hy * (e == 0 ? .6f : .4f / (etages - 1));
-                        ville.Boite(p + Vector3.up * (y + he / 2), new Vector3(lx * k, he, lz * k), q, null, tuile, dec);
+                        facade.Boite(p + Vector3.up * (y + he / 2), new Vector3(lx * k, he, lz * k), q, null, tuile, dec);
                         y += he; k *= .72f;
                         toits.Boite(p + Vector3.up * (y + .4f), new Vector3(lx * k / .72f + .4f, .8f, lz * k / .72f + .4f), q);
                     }
@@ -334,7 +376,7 @@ namespace Kickdrive.Spectacle
                 {
                     // tour fine à couronne lumineuse
                     float hy = 60 + h.Val() * 60; lx *= .75f; lz *= .75f;
-                    ville.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), q, null, tuile, dec);
+                    facade.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), q, null, tuile, dec);
                     toits.Boite(p + Vector3.up * (hy + 2.5f), new Vector3(lx * .8f, 5, lz * .8f), q);
                     var couronne = p + Vector3.up * (hy - 1.5f);
                     ens.Boite(couronne, new Vector3(lx + .3f, 1.2f, lz + .3f), q, null, 0, new Vector2(0, 7.5f / NE));
@@ -357,6 +399,13 @@ namespace Kickdrive.Spectacle
             var fen = TextureFenetres();
             var villeMat = Mat(new Color(.11f, .095f, .13f), .35f, 0, new Color(1f, .74f, .45f) * 1.2f, fen); villeMat.SetTexture("_EmissionMap", fen);
             Piece("Ville", T, ville, villeMat);
+            var tb = TextureBureaux();
+            var bureauxMat = Mat(new Color(.07f, .09f, .12f), .8f, .3f, new Color(.78f, .9f, 1.1f) * 1.25f, tb); bureauxMat.SetTexture("_EmissionMap", tb);
+            Piece("Bureaux", T, bureaux, bureauxMat);
+            // brique : même trame de fenêtres que les logements, décalée d'un demi-étage, mur rouge sombre et lueur plus rare et plus orangée
+            var briqueMat = Mat(new Color(.2f, .09f, .07f), .2f, 0, new Color(1f, .6f, .3f) * .6f, fen); briqueMat.SetTexture("_EmissionMap", fen);
+            briqueMat.SetTextureOffset("_BaseMap", new Vector2(.5f, .0625f)); briqueMat.SetTextureOffset("_EmissionMap", new Vector2(.5f, .0625f));
+            Piece("Brique", T, brique, briqueMat);
             Piece("Toits", T, toits, Mat(new Color(.07f, .06f, .08f), .3f));
             Piece("Feux d'obstacle", T, feux, Mat(Color.black, 0, 0, new Color(2.4f, .25f, .15f)));
             var te = TextureEnseignes(NE);

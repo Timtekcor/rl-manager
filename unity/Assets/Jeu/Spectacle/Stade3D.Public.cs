@@ -42,6 +42,8 @@ namespace Kickdrive.Spectacle
             {
                 public Vector3 Pos; public float Yaw, K, Larg, HA, HB;
                 public Color Maillot, Peau, Cheveux, Pantalon, Acc; public byte Accessoire;   // 0 rien, 1 écharpe, 2 drapeau
+                /// <summary>Passe AAA 4 : coiffe (0 tête nue, 1 casquette, 2 bonnet ou capuche, 3 cheveux longs) : des silhouettes variées.</summary>
+                public byte Tete;
             }
 
             readonly Stade3D st; readonly Transform racine; readonly Material mat;
@@ -174,6 +176,8 @@ namespace Kickdrive.Spectacle
                     float ra = h.Val();
                     p.Accessoire = b.Camp < 2 ? (ra < .05f ? (byte)2 : ra < .3f ? (byte)1 : (byte)0) : (byte)0;
                     p.Acc = b.Camp < 2 ? (h.Val() < .7f ? cote : Color.Lerp(club, Color.white, .1f)) : Color.white;
+                    float rt = h.Val();
+                    p.Tete = rt < .22f ? (byte)1 : rt < .37f ? (byte)2 : rt < .55f ? (byte)3 : (byte)0;
                     // perspective aérienne : plus loin de la caméra de diffusion, un peu moins saturé et plus sombre (masse douce)
                     float loin = Mathf.Clamp01(((sieges[i].Pos - CAM_REF).magnitude - 80) / 140f);
                     p.Maillot = Doux(p.Maillot, loin); p.Acc = Doux(p.Acc, loin * .7f); p.Peau = Doux(p.Peau, loin); p.Pantalon = Doux(p.Pantalon, loin);
@@ -245,6 +249,21 @@ namespace Kickdrive.Spectacle
                 }
                 float zt = assis ? -.04f : 0;
                 Geo.Boite(p.Pos, q, k, new Vector3(0, yTorse + .15f, zt), new Vector3(.22f, .27f, .24f), .3f, p.Peau * .8f, p.Cheveux);
+                // coiffe (passe AAA 4) : casquette à visière, bonnet ou capuche, cheveux longs dans le dos ; la tête n'est plus un cube
+                float yt = yTorse + .15f + .135f;
+                switch (p.Tete)
+                {
+                    case 1:
+                        Geo.Boite(p.Pos, q, k, new Vector3(0, yt + .02f, zt), new Vector3(.24f, .08f, .25f), .25f, p.Acc * .75f, p.Acc);
+                        Geo.Boite(p.Pos, q, k, new Vector3(0, yt - .01f, zt + .17f), new Vector3(.2f, .025f, .13f), 0, p.Acc * .6f, p.Acc * .8f);
+                        break;
+                    case 2:
+                        Geo.Boite(p.Pos, q, k, new Vector3(0, yt + .01f, zt - .02f), new Vector3(.26f, .14f, .27f), .4f, p.Maillot * .7f, p.Maillot * .95f);
+                        break;
+                    case 3:
+                        Geo.Boite(p.Pos, q, k, new Vector3(0, yTorse + .06f, zt - .12f), new Vector3(.23f, .32f, .07f), 0, p.Cheveux * .7f, p.Cheveux);
+                        break;
+                }
                 var epD = new Vector3(.22f * L, yTorse - .07f, zt); var epG = new Vector3(-.22f * L, yTorse - .07f, zt);
                 var mainD = epD + new Vector3(.13f, .6f, .1f); var mainG = epG + new Vector3(-.13f, .6f, .1f);
                 if (echarpe && bg && bd)
@@ -313,6 +332,11 @@ namespace Kickdrive.Spectacle
                         else v = b.Seuil < .15f ? 1 : 0;
                     }
                     else if (moment > .3f && b.Seuil < moment) v = Mathf.Max(v, 1);
+                    else if (!reduit && b.Seuil > .82f && Mathf.Sin(now * .55f + b.Phase * 5) > .86f)
+                    {
+                        // passe AAA 4 : un groupe de supporters chante, bras levés en rythme (~1 bloc sur 25 à la fois), même au calme
+                        v = (((int)(now * 2.4f + b.Phase)) & 1) == 0 ? 2 : 3; lift = Mathf.Max(lift, (Mathf.Sin(now * 15f + b.Phase) * .5f + .5f) * .08f);
+                    }
                     if (vague)
                     {
                         float kv = vagueBut ? 1 - Mathf.Abs(Ecart(b.Angle, vague0) - front) / .5f : 1 - Ecart(b.Angle, front) / .4f;
@@ -370,7 +394,7 @@ namespace Kickdrive.Spectacle
                     var l = new Vector3(c.x + sx * t.x * r, c.y + sy * t.y, c.z + sz * t.z * r);
                     V.Add(o + q * (l * k));
                     var col = sy > 0 ? haut : bas;
-                    col *= (sz > 0 ? 1f : .78f) * (sx < 0 ? 1f : .9f);
+                    col *= (sz > 0 ? 1f : .7f) * (sx < 0 ? 1f : .84f);
                     col.a = 1;
                     C.Add(col);
                 }
