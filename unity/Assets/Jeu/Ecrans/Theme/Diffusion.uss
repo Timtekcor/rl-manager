@@ -8,7 +8,7 @@
 .tv-live-t { font-size: 12px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 
 /* bandeau du duo de casters (tiers inférieur) */
-.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 8px 16px 10px 16px; border-radius: 10px; background-color: #0b0f17; border-left-width: 4px; border-color: var(--club); }
+.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 10px 20px 12px 20px; border-radius: 10px; background-color: #05070c; border-left-width: 4px; border-color: var(--club); border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.10); }
 .tv-duo.an { border-color: var(--blue); }
 .tv-duo-h { align-items: center; margin-bottom: 3px; }
 .tv-duo-n { font-size: 13px; letter-spacing: 1.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }

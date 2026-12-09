@@ -667,9 +667,9 @@
 .md-bc { min-width: 104px; padding: 0 12px; background-color: #020308; align-items: center; justify-content: center; border-left-width: 1px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
 .md-clk { font-size: 22px; letter-spacing: 1px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-clks { font-size: 12px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.md-boosts { position: absolute; bottom: 14px; width: 156px; padding: 8px 10px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.84); }
-.md-boosts.l { left: 14px; }
-.md-boosts.r { right: 14px; }
+.md-boosts { position: absolute; bottom: 16px; width: 156px; padding: 8px; border-radius: 10px; background-color: rgba(5, 7, 12, 0.92); border-width: 1px; border-color: rgba(255, 255, 255, 0.06); border-top-color: rgba(255, 255, 255, 0.12); }
+.md-boosts.l { left: 16px; }
+.md-boosts.r { right: 16px; }
 .md-bb { background-color: rgba(8, 11, 17, 0.7); border-radius: 6px; padding: 3px 8px 5px 8px; margin-top: 4px; }
 .md-ban { position: absolute; left: 0; right: 0; top: 40%; padding: 14px; -unity-text-align: middle-center; font-size: 44px; letter-spacing: 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: rgba(8, 11, 17, 0.78); color: var(--ink); }
 .md-ban.b { color: #7fb8ff; border-top-width: 2px; border-bottom-width: 2px; border-color: #3d8cff; }
@@ -731,7 +731,7 @@
 
 /* ---------- fenêtres (Fenetre.cs, modal() du navigateur) ---------- */
 .fen-voile { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 10, 0.72); align-items: center; justify-content: center; }
-.fen-box { background-color: var(--s1); border-radius: 18px; border-width: 1px; border-color: var(--line); padding: 22px 24px; max-width: 1000px; max-height: 92%; }
+.fen-box { background-color: var(--s1); border-radius: 18px; border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); padding: 24px; max-width: 1000px; max-height: 92%; }
 .fen-tete { align-items: center; margin-bottom: 14px; }
 
 /* ---------- Club : sous-onglets ---------- */

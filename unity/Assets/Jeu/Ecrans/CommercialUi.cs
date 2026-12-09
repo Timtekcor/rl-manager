@@ -63,7 +63,7 @@ namespace Kickdrive.Ecrans
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             var ag = LotC.Carte(d, T("u.com.agence"));
             L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
-            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), "go", "s", "lc-chercher");
+            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
             b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
             if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny", "lc-wrap").style.marginTop = 6; }
         }
@@ -207,7 +207,7 @@ namespace Kickdrive.Ecrans
             LotC.Kpi(k2, Carriere.Keur(C.CollectionCout()), T("u.com.cout"));
             LotC.Kpi(k2, Carriere.Keur(C.CollectionVentes()), T("u.com.ventes"));
             int dc = C.CollectionDans();
-            var bc = B(col, T("u.com.collection.b"), () => LotC.Res(C.LancerCollection(), Rafraichir), "go", "s"); bc.style.alignSelf = Align.FlexStart;
+            var bc = B(col, T("u.com.collection.b"), () => LotC.Res(C.LancerCollection(), Rafraichir), "btn", "s"); bc.style.alignSelf = Align.FlexStart;
             if (dc > 0) { bc.SetEnabled(false); L(col, T("p20.col.attente", ("n", dc)), "tiny").style.marginTop = 6; }
             if (C.Club().VenteRest > 0) L(col, T("u.com.collection.encours", ("n", C.Club().VenteRest), ("f", Carriere.Keur(C.Club().VenteSem))), "tiny", "good").style.marginTop = 6;
 
@@ -217,7 +217,7 @@ namespace Kickdrive.Ecrans
             LotC.Kpi(k3, Carriere.Milliers((long)C.JourneeSpectateurs()), T("u.com.spect"));
             LotC.Kpi(k3, Carriere.Keur(C.JourneeRecette() - C.JourneeCout()), T("u.com.bilan"));
             int dj = C.JourneeDans();
-            var bj = B(jf, T("u.com.journee.b"), () => LotC.Res(C.OrganiserJourneeFans(), Rafraichir), "go", "s"); bj.style.alignSelf = Align.FlexStart;
+            var bj = B(jf, T("u.com.journee.b"), () => LotC.Res(C.OrganiserJourneeFans(), Rafraichir), "btn", "s"); bj.style.alignSelf = Align.FlexStart;
             if (dj > 0) { bj.SetEnabled(false); L(jf, T("p20.jf.attente", ("n", dj)), "tiny").style.marginTop = 6; }
             else if (C.S.Event != null) { bj.SetEnabled(false); L(jf, T("p20.jf.tournoi"), "tiny").style.marginTop = 6; }
         }
