@@ -115,6 +115,9 @@ namespace Kickdrive.Ecrans
         /// de la scène ; vide quand le bandeau est caché (entrée des équipes). Le conteneur .md-bug fait toute la largeur : on prend
         /// ses enfants.
         /// </summary>
+        /// <summary>Recalcule la zone du score TV (le ralenti le masque, puis le rend).</summary>
+        public void MajZoneScore() => ZoneScore();
+
         void ZoneScore()
         {
             var st = Stade3D.I; if (st == null || scene.panel == null) return;

@@ -205,6 +205,7 @@ namespace Kickdrive.Ecrans
                 ral.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
                 scene.EnableInClassList("md-ral-on", on);
                 racine.EnableInClassList("md-ral-racine", on); // ralenti plein écran : en-tête et commandes masqués
+                scene.schedule.Execute(() => tv?.MajZoneScore()).StartingIn(40); // score TV masqué ou rendu : l'écran géant le suit
                 voile.RemoveFromClassList("on"); voile.AddToClassList("on");
                 voile.schedule.Execute(() => voile.RemoveFromClassList("on")).StartingIn(60);
                 Sons.I?.Vent();
