@@ -217,3 +217,23 @@
 
 /* ---------- Sans club (passe 7) : rien ne sort des cartes d'offre ---------- */
 .ch-offre { overflow: hidden; }
+
+/* ---------- passe finition 8 (jury 7) ---------- */
+/* Accueil : pastille « En cours » lisible (fond --s3, point d'accent, 14 px réels) */
+.ea-encours { flex-direction: row; align-items: center; padding: 4px 12px 4px 10px; border-radius: 999px; background-color: var(--s3); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); }
+.ea-encours-p { width: 8px; height: 8px; border-radius: 4px; background-color: var(--club); margin-right: 8px; }
+.ea-encours > Label { padding: 0; margin: 0; color: var(--ink); }
+/* Bureau · Régie : forme vide (5 cases et la première série), filet de saut du classement, niveau libellé des titulaires */
+.ea-forme-vide { align-items: center; }
+.fm.ea-fm-vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+.ea-forme-l { margin-left: 8px; padding: 0; color: var(--ink); }
+.ea-saut { align-items: center; margin: 6px 0; min-height: 22px; }
+.ea-saut-f { flex-grow: 1; height: 1px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
+.ea-saut-t { margin: 0 10px; padding: 0; color: var(--mute); }
+.ea-j-niv { align-items: center; margin-left: 8px; flex-shrink: 0; }
+.ea-j-niv > .t-legende { padding: 0; margin-bottom: 2px; }
+.ea-pouls-k .ds-kpi-rang { margin-left: 0; padding-left: 0; }
+.ea-pouls-k .ds-kpi-ctx { flex-wrap: nowrap; }
+.ea-band-bas { margin-top: 18px; align-items: center; }
+.panneau-court .ea-band-bas { margin-top: 8px; }
+.panneau-court .b-bandeau .mute { margin-bottom: 0; }

@@ -35,7 +35,7 @@ namespace Kickdrive.Ecrans
             L(pn, Profil.Ps != "" ? Profil.Ps : j.CarriereEnCours && !string.IsNullOrEmpty(j.C.S.Man) ? j.C.S.Man : T("acc.manager")).AddToClassList("gras");
             // jury 6 : « Aucun match joué » alors qu'une carrière tourne : le club et la saison en cours à la place
             L(pn, Profil.W + Profil.Lo > 0 ? T("acc.bilan", ("w", Profil.W), ("l", Profil.Lo))
-                : j.CarriereEnCours && j.C.U() != null ? T("u.ea.acc.mgr.club", ("c", j.C.U().Name), ("s", j.C.S.Season)) : T("acc.aucun"), "tiny");
+                : j.CarriereEnCours && j.C.U() != null ? T("u.ea.acc.mgr.club", ("c", j.C.U().Name), ("s", j.C.S.Season)) : T("u.ea.acc.mgr.neuf"), "tiny"); // jury 7 (n° 85) : sans carrière, plus « Aucun match joué » seul
 
             var tuiles = El(acc, "tuiles");
             // P22 : la colonne de gauche porte la carrière et, dessous, les défis (défi de la semaine mis en avant)
@@ -75,14 +75,16 @@ namespace Kickdrive.Ecrans
                     var reg = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
                     // passe 7 (jury 6) : avant le premier point, le rang « au classement » n'est que l'ordre de réputation : rang de NIVEAU
                     bool sansPoints = reg.All(t => t.Pts.Ss <= 0);
-                    if (sansPoints) reg = reg.OrderByDescending(t => C.M.TeamOvr(t)).ToList();
-                    int rang = reg.FindIndex(t => t.Id == S.User) + 1;
+                    // passe finition 8 : une seule source par chiffre (même rang que le Bureau et la Compétition)
+                    int rang = sansPoints ? Bureau.RangNiveau(C, u).rang : C.RangRegional();
                     // jury 6 : plus posés sur la voiture en haut à droite, mais sur une plaque opaque en bas de la tuile, à la même hauteur
                     Sp(rangee).pickingMode = PickingMode.Ignore;
                     var kp = El(rangee, "ligne", "ea-acc-kpis", "ea-acc-kpis-bas"); kp.pickingMode = PickingMode.Ignore;
                     if (rang > 0)
-                        Chiffre(kp, rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang)),
-                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)), null);
+                        // jury 7 (n° 86) : « 10e » sur « niveau · sur 16 » se lisait mal : la valeur dit le rang ET le total, la légende ce qu'on classe
+                        Chiffre(kp, (rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang))) + "/" + reg.Count,
+                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)),
+                            T(sansPoints ? "u.ea.acc.rang.niv.d" : "u.ea.acc.rang.d", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
                     double bud = S.Budget ?? 0;
                     var hist = S.Fin?.Hist;
                     double? avant = hist != null && hist.Count >= 2 ? hist[hist.Count - 2].B : (double?)null;
@@ -483,7 +485,13 @@ namespace Kickdrive.Ecrans
             var b = B(parent, "", action, "tuile");
             if (!string.IsNullOrEmpty(cls)) b.AddToClassList(cls);
             b.Add(new ArtTuile(art, accent));
-            if (badge != null) { var t = L(b, badge, "tag", "tu-badge"); if (art == ArtTuile.Sujet.Carriere) t.AddToClassList("on"); }
+            if (badge != null && art == ArtTuile.Sujet.Carriere)
+            {
+                // jury 7 (n° 88) : plus de 12 px orange sur orange : pastille --s3, point d'accent, texte en légende
+                var t = El(b, "tu-badge", "ea-encours"); t.pickingMode = PickingMode.Ignore;
+                El(t, "ea-encours-p").pickingMode = PickingMode.Ignore; L(t, badge, "t-legende", "t-fort").pickingMode = PickingMode.Ignore;
+            }
+            else if (badge != null) L(b, badge, "tag", "tu-badge");
             var lb = El(b, "tu-lbl");
             if (art != ArtTuile.Sujet.Carriere)
             {

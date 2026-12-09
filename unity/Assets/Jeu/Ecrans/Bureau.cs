@@ -188,7 +188,7 @@ namespace Kickdrive.Ecrans
                     // jury 4 : « J-7 » sous « semaine 3 » à côté de « semaine 2 » se lisait comme trois dates différentes : le décompte est en semaines
                     L(cd, wks == 0 ? T("bur.cettesemmaj") : wks == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", wks)), "b-decompte", wks == 0 ? "chaud" : "froid");
                 }
-                var bas = El(h, "ligne"); bas.style.marginTop = 18;
+                var bas = El(h, "ligne", "ea-band-bas"); // jury 7 (n° 25) : resserré à 720p (Theme/EcransA.uss)
                 bas.Add(Profil.EcussonDe(C, u, 64));
                 var f = El(bas, "col"); f.style.marginLeft = 16;
                 L(f, T("bur.forme"), "tiny"); f.Add(Forme(S));
@@ -233,7 +233,14 @@ namespace Kickdrive.Ecrans
         {
             var f = El("forme");
             var l = (S.Form ?? new List<string>()).Take(5).ToList();
-            if (l.Count == 0) L(f, T("bur.aucunmatch"), "tiny");
+            // jury 7 (n° 27) : plus de « Aucun match joué » gris seul : 5 cases vides et la semaine de la première série (comme Compétition)
+            if (l.Count == 0)
+            {
+                f.AddToClassList("ea-forme-vide");
+                for (int i = 0; i < 5; i++) El(f, "fm", "ea-fm-vide");
+                var nx = NextInfo(S);
+                L(f, nx != null ? T("u.ea.bur.forme.prem", ("s", nx.Value.w + 1)) : T("bur.aucunmatch"), "t-legende", "ea-forme-l");
+            }
             foreach (var r in l) L(f, r, "fm", r == "V" ? "v" : "d");
             return f;
         }
@@ -318,15 +325,15 @@ namespace Kickdrive.Ecrans
             // passe interface 6 (jury 5 : « Fatigue moyenne 16 : bien ou mal ? ») : chaque chiffre a son contexte : rang du niveau dans
             // la région, variation sur la semaine (▲▼, la hausse de la fatigue est mauvaise), tendance quand il y a 2 relevés ou plus,
             // palier de fatigue avec « ! »
-            var region = C.S.Teams.Valeurs().Where(t => t.Region == u.Region).Select(t => C.M.TeamOvr(t)).OrderByDescending(x => x).ToList();
-            int ovr = C.M.TeamOvr(u), rg = region.IndexOf(ovr) + 1;
-            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", region.Count)) : null, null);
+            var (rg, nreg) = RangNiveau(C, u); int ovr = C.M.TeamOvr(u);
+            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", nreg)) : null, null);
             Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
             double mor = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, fat = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0;
             Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
             var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
             kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
-            L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "t-legende", "b-tendance");
+            int nrel = Serie(h, "m").Count;
+            L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1"), "t-legende", "b-tendance");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
@@ -340,9 +347,25 @@ namespace Kickdrive.Ecrans
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
                 // P26 passe 2 : le moral du joueur sur les dernières semaines (relevé du Bureau)
-                var mc = new MiniCourbe(Serie(h, "j." + id), 0, 100, Dessin.Bleu, 72, 30); mc.AddToClassList("b-j-courbe"); mc.tooltip = T("u.bur.moral.courbe"); e.Add(mc);
-                Note(e, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                // jury 7 (n° 26) : pas de courbe plate tant qu'il n'y a qu'un relevé ; la note du joueur est libellée « Niveau »
+                var sj = Serie(h, "j." + id);
+                if (sj.Count >= 2) { var mc = new MiniCourbe(sj, 0, 100, Dessin.Bleu, 72, 30); mc.AddToClassList("b-j-courbe"); mc.tooltip = T("u.bur.moral.courbe"); e.Add(mc); }
+                var nv = El(e, "col", "ea-j-niv");
+                L(nv, T("u.ea.bur.k.niveau"), "t-legende");
+                Composants.PastilleNote(nv, MoteurMatch.Ovr(p, u.RoleDe(id)));
             }
+        }
+
+        /// <summary>
+        /// SEULE SOURCE du rang de niveau d'équipe dans la région (Bureau, Accueil, favoris) : 1 + le nombre de clubs de la région au
+        /// niveau d'équipe (MoteurMatch.TeamOvr) strictement supérieur ; deux clubs au même niveau ont le même rang.
+        /// </summary>
+        internal static (int rang, int total) RangNiveau(Carriere C, Equipe t)
+        {
+            if (C?.S == null || t == null) return (0, 0);
+            var reg = C.S.Teams.Valeurs().Where(x => x.Region == t.Region).ToList();
+            int n = C.M.TeamOvr(t);
+            return (1 + reg.Count(x => C.M.TeamOvr(x) > n), reg.Count);
         }
 
         /// <summary>KPI du pouls (Composants.Kpi) : variation sur la semaine quand il y a deux relevés, sinon « 1re semaine », plus rang, tendance, palier.</summary>
@@ -350,7 +373,7 @@ namespace Kickdrive.Ecrans
         {
             double? d = serie != null && serie.Count >= 2 ? Math.Round(serie[serie.Count - 1] - serie[serie.Count - 2]) : (double?)null;
             return Composants.Kpi(k, Langue.Nombre(v, 0), l, delta: d, deltaTexte: d.HasValue ? T("u.ea.bur.sem", ("v", Math.Abs(d.Value))) : null, hausseBonne: hausseBonne,
-                rang: rang, serie: serie != null && serie.Count >= 2 ? serie : null, note: note ?? (d.HasValue ? null : T("u.ea.bur.releve1")));
+                rang: rang, serie: serie != null && serie.Count >= 2 ? serie : null, note: note ?? (d.HasValue || rang != null ? null : T("u.ea.bur.releve1")));
         }
 
         /* ---------- relevé du pouls (P26 passe 2) : une ligne par semaine, gardée dans la sauvegarde (Partie.Autres « pouls »),
@@ -425,7 +448,7 @@ namespace Kickdrive.Ecrans
             if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); }
             if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
-            if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u, vide); }
+            if (moi >= 6) { Saut(c, moi - 6); Ligne(c, rows[moi], moi, u, vide); }
         }
 
         /// <summary>
@@ -440,14 +463,25 @@ namespace Kickdrive.Ecrans
             {
                 bool top = i < 3, moi = parNiveau[i].t.Id == u.Id;
                 if (!top && !moi) continue;
-                if (!top) L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter;
+                if (!top) Saut(c, i - 3);
                 var l = El(c, "b-rang", "ea-fav"); if (moi) l.AddToClassList("moi");
-                L(l, T("u.ea.bur.rangn", ("r", i + 1)), "b-rn");
+                L(l, T("u.ea.bur.rangn", ("r", RangNiveau(C, parNiveau[i].t).rang)), "b-rn");
                 l.Add(new Ecusson(parNiveau[i].t.Col[0], parNiveau[i].t.Col[1], "", 22));
                 Composants.Ellipse(L(l, parNiveau[i].t.Name, "b-rnom"));
                 if (moi) L(l, T("u.bur.vous"), "tag", "on", "b-vous");
                 Composants.PastilleNote(l, parNiveau[i].n);
             }
+        }
+
+        /// <summary>
+        /// Jury 7 (n° 23) : plus de « … » seul au milieu de la liste : un filet pointillé pleine largeur qui dit combien de clubs sont
+        /// sautés (« 7 clubs »).
+        /// </summary>
+        static void Saut(VisualElement c, int n)
+        {
+            if (n <= 0) return;
+            var s = El(c, "ligne", "ea-saut");
+            El(s, "ea-saut-f"); L(s, T("u.ea.bur.saut", ("n", n)), "t-legende", "ea-saut-t"); El(s, "ea-saut-f");
         }
 
         static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)
