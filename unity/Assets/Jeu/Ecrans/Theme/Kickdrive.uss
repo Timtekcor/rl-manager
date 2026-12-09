@@ -1557,3 +1557,14 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 
 /* 1280×720 : l’échelle est plafonnée à 0,86 ; le petit texte passe à 14 px pour rester à 12 px réels */
 .ecran-petit .tiny { font-size: 14px; }
+
+/* ---------- passe AAA 2 : navigation, icônes de touches, mini-graphes ---------- */
+/* pastille des non-lus dans le flux, après « BUREAU » : plus rien ne chevauche le mot, quelle que soit la largeur du nombre */
+.onglet.rub > .pastille { position: relative; top: 0; right: 0; margin-left: 8px; }
+/* icônes de touches dessinées (Touche) : Q/E, LT/RT, LB/RB */
+.touche { height: 24px; min-width: 24px; padding: 0 6px 2px 6px; margin: 0 6px; align-items: center; justify-content: center; flex-shrink: 0; }
+.touche.manette { height: 22px; padding: 1px 6px 0 6px; }
+.touche-l { font-size: 12px; color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; padding: 0; margin: 0; -unity-text-align: middle-center; letter-spacing: 0.5px; }
+.onglets > .touche { margin: 0 8px; }
+.mini-courbe, .barres-forme { margin: 0 6px; }
+.barre-fourchette { min-width: 80px; }
