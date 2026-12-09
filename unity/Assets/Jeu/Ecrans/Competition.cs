@@ -266,7 +266,7 @@ namespace Kickdrive.Ecrans
                 L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
                 EcC.LigneEstimation(n, C, tm);
             }
-            L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
+            L(c, T("u.ec.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>

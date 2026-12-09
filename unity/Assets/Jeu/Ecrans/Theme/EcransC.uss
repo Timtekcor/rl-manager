@@ -501,3 +501,9 @@
 .ec-cx-fav-t { margin: 0 10px 0 0; }
 .ec-cx-fav-n { margin: 0 10px 0 8px; white-space: nowrap; }
 .panneau-etroit .ec-cx-favb { left: 32%; }
+
+/* ---------- passe 10 (jury 9, but) : bande du buteur plus large, le détail respire (« passe de Lumux · EMB 1 – 0 CYC ») ---------- */
+.ec-but-bande { min-width: 460px; }
+.ec-but-txt { padding: 10px 24px 12px 16px; }
+.ec-but-det { white-space: nowrap; }
+.ec-but.petit .ec-but-det { white-space: normal; }

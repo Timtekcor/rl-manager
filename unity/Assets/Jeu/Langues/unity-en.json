@@ -4328,5 +4328,6 @@
   "u.ec.hdm.act.passe": "Assist",
   "u.ec.hdm.act.plus": "+ {n} more {n|play|plays}",
   "u.ec.md.q.manche": "What needs adjusting for the next game?",
-  "u.ec.md.q.serie": "What should we take from this series?"
+  "u.ec.md.q.serie": "What should we take from this series?",
+  "u.ec.cx.rivaux.d": "The clubs around you in the standings: their rating, then your scouts’ estimate (follow their players to sharpen it)."
 }
