@@ -1253,12 +1253,13 @@ namespace Kickdrive.Ecrans
         {
             Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
             Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
-            var pq = El(cote, "col", "md-pq");
+            // passe 7 : le tableau des joueurs juste sous les chiffres, entièrement visible sans défiler ; les raisons ensuite
+            Stats(cote, g, d);
+            var pq = El(cote, "col", "md-pq"); pq.style.marginTop = 16;
             L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
             BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
-            Stats(cote, g, d);
         }
 
         /// <summary>
