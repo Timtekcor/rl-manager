@@ -107,21 +107,32 @@ namespace Kickdrive.Spectacle
             return Mathf.Sqrt((2 + rm) * dr * dr + 4 * dg * dg + (3 - rm) * db * db);
         }
 
-        /// <summary>Carrosserie de la couleur du club, bandes et filets lumineux de sa seconde couleur (les deux voitures sont du côté 0).</summary>
+        /// <summary>
+        /// Livrée de la vitrine (les deux voitures sont du côté 0) : carrosserie à la couleur du club (pas d'adversaire ici), même règle
+        /// que le match pour le reste (passe 3) : bandes, toit et aileron en neutre ou nuance de la carrosserie (<see cref="LivreeNeutre"/>),
+        /// seconde couleur du club en petit sur l'écusson et le filet. Peinture lisible sous le projecteur : clarté minimale, peu de
+        /// métal (une peinture très métallique reflétait le Dôme noir et sortait brune), lueur propre qui garde la teinte, vernis.
+        /// </summary>
         void LivreeVitrine(Color club, Color club2)
         {
             Color.RGBToHSV(club, out var h, out var s, out var v);
-            var kc = v < .22f ? Color.HSVToRGB(h, s, .22f) : club;
-            // seconde couleur trop proche de la carrosserie : éclaircie ou assombrie pour que les bandes se lisent
+            // clarté minimale (un club marine ou bordeaux resterait noir dans la nuit du Dôme) ; un club presque blanc reste perle
+            var kc = Color.HSVToRGB(h, s, Mathf.Max(v, s > .25f ? .62f : .3f));
+            // orange et rouges orangés : même correction que la peinture du match (le vert s'écrase dans le tonemapping, tout vire au rouge)
+            if (s > .4f && h * 360 > 15 && h * 360 < 45) kc = Color.HSVToRGB(Mathf.Min(h + 8f / 360, 45f / 360), s * .92f, Mathf.Max(v, .9f));
+            Peindre(carrosserie[0], PeintureCompensee(kc), .18f, .88f, .16f);
+            var k = LivreeNeutre(club, kc);
+            livree[0]?.SetColor("_BaseColor", k);
+            livree[0]?.SetFloat("_Metallic", .3f); livree[0]?.SetFloat("_Smoothness", .82f);
+            Color.RGBToHSV(kc, out var hl, out var sl, out _);
+            livreeLueur[0]?.SetColor("_EmissionColor", Color.HSVToRGB(hl, Mathf.Min(sl, .85f), 1) * 2.4f);
+            // seconde couleur : sur l'écusson, éclaircie ou assombrie si elle se confond avec la carrosserie
             var k2 = club2;
             if (Ecart(kc, k2) < .35f) { Color.RGBToHSV(k2, out var h2, out var s2, out var v2); k2 = Color.HSVToRGB(h2, s2 * .6f, v2 > .5f ? v2 * .4f : Mathf.Min(1, v2 + .5f)); }
-            carrosserie[0]?.SetColor("_BaseColor", kc); carrosserie[0]?.SetColor("_EmissionColor", kc * .05f);
-            carrosserie[0]?.SetFloat("_Metallic", .6f); carrosserie[0]?.SetFloat("_Smoothness", .9f);
-            livree[0]?.SetColor("_BaseColor", k2);
-            livree[0]?.SetFloat("_Metallic", .4f); livree[0]?.SetFloat("_Smoothness", .8f);
-            Color.RGBToHSV(k2, out var hl, out var sl, out _);
-            livreeLueur[0]?.SetColor("_EmissionColor", Color.HSVToRGB(hl, sl, 1) * 2.4f);
-            accent[0]?.SetColor("_BaseColor", Color.Lerp(k2, Color.white, .55f));
+            clubVu[0] = k2;
+            var acc = accentDonne[0]; accentDonne[0] = null;
+            LivreeAccent(0, k);
+            accentDonne[0] = acc;
         }
 
         /// <summary>Projecteur du centre, fumée et faisceaux (Moyen, Haut), lumière principale baissée : le terrain vide est dans la nuit.</summary>

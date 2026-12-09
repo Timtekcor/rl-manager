@@ -9,9 +9,11 @@ namespace Kickdrive.Spectacle
     /// Les six voitures du match (P25, #431) : modèles FBX faits par script (outils/blender/voitures.py), deux niveaux de détail chacun
     /// (LODGroup), livrée par masques de matériau. Chaque joueur a son modèle : celui de sa voiture de la Concession s'il en a acheté une
     /// (<see cref="ModeleDe"/>, donné par l'écran du match), sinon un modèle tiré de son pseudo (toujours le même d'un match à l'autre).
-    /// Masques (Stade3D.Livree, passe 2 « lisibilité ») : Carrosserie = TOUJOURS la couleur du côté (bleu électrique / orange vif),
-    /// Club (bandes, toit, aileron) = couleur du club ou du pack P24 (adaptée si elle rappelle le camp adverse), Accent = troisième
-    /// couleur (même adaptation), Lueur (filets lumineux, liseré des pneus) et Neon (néons de bas de caisse) = couleur du côté.
+    /// Masques (Stade3D.Livree, passes 2 et 3 « lisibilité ») : Carrosserie = TOUJOURS la couleur du côté (bleu électrique / orange
+    /// franc) ; Club (bandes, toit, aileron) et Accent = un neutre (perle, graphite, noir) ou une nuance de la couleur du côté, tirés
+    /// de la couleur du club ou du pack P24 (<see cref="LivreeNeutre"/> : jamais de seconde couleur concurrente, plus de bandes vertes
+    /// sur une voiture orange) ; Ecusson (écusson du toit, filet de l'aileron, petits) = la couleur propre du club ; Lueur (filets
+    /// lumineux, liseré des pneus) et Neon (néons de bas de caisse) = couleur du côté.
     /// Sans modèles (scène ancienne), le modèle unique <see cref="Modele"/>, sinon les voitures en boîtes.
     /// </summary>
     public sealed partial class Stade3D
@@ -39,6 +41,10 @@ namespace Kickdrive.Spectacle
         readonly string[] nomVu = new string[6];
         readonly Material[] accent = new Material[2];
         readonly Color?[] accentDonne = new Color?[2];
+        /// <summary>Écusson et filet de chaque côté : la couleur propre du club, en petit (null : pas de club, un neutre clair).</summary>
+        readonly Material[] ecusson = new Material[2];
+        readonly Color?[] clubVu = new Color?[2];
+        static readonly Color PERLE = new Color(.84f, .85f, .88f), GRAPHITE = new Color(.2f, .21f, .24f), NOIR_SATINE = new Color(.06f, .065f, .075f);
         Material pneuM, janteM, pharesM, feuxM, echapM;
         /// <summary>Matériaux vernis (peinture, bandes, accent, carbone, vitres) : masque et lissé du vernis, repris quand la qualité change.</summary>
         readonly Dictionary<Material, Vector2> vernis = new Dictionary<Material, Vector2>();
@@ -70,12 +76,75 @@ namespace Kickdrive.Spectacle
             for (int t = 0; t < 2; t++) if (livree[t] != null) LivreeAccent(t, livree[t].GetColor("_BaseColor"));
         }
 
-        /// <summary>Accent d'un côté : la couleur donnée, sinon la livrée éclaircie (filets clairs sur la carrosserie).</summary>
+        /// <summary>
+        /// Accent et écusson d'un côté. L'accent suit la règle de la livrée (neutre ou nuance du côté) et contraste avec le masque Club :
+        /// la couleur donnée (pack P24, seconde couleur du club) neutralisée, ou le neutre opposé au Club (perle sur graphite, graphite
+        /// sur perle). L'écusson prend la couleur du club (lisible : jamais la teinte du camp adverse), avec une petite lueur.
+        /// </summary>
         void LivreeAccent(int team, Color club)
         {
-            if (accent[team] == null) return;
-            var k = accentDonne[team] != null ? LivreeLisible(accentDonne[team].Value, team) : Color.Lerp(club, Color.white, .62f);
-            accent[team].SetColor("_BaseColor", k);
+            float lc = Luminance(club);
+            if (accent[team] != null)
+            {
+                var k = accentDonne[team] != null ? LivreeNeutre(accentDonne[team].Value, PEINTURE[team]) : lc > .4f ? GRAPHITE : PERLE;
+                // accent trop proche du Club : le neutre opposé, pour que les deux masques se lisent
+                if (Mathf.Abs(Luminance(k) - lc) < .2f) k = lc > .4f ? GRAPHITE : PERLE;
+                accent[team].SetColor("_BaseColor", k);
+            }
+            if (ecusson[team] != null)
+            {
+                var e = clubVu[team] ?? PERLE;
+                ecusson[team].SetColor("_BaseColor", e);
+                ecusson[team].SetColor("_EmissionColor", (e.linear * .3f).gamma);
+            }
+        }
+
+        static float Luminance(Color c) => .2126f * c.r + .7152f * c.g + .0722f * c.b;
+
+        /// <summary>
+        /// Règle de la livrée (passe 3) : la couleur secondaire d'une voiture (masques Club et Accent) ne peut être qu'un neutre ou une
+        /// nuance de sa carrosserie, jamais une couleur concurrente. Un club neutre garde son neutre (perle, graphite, noir satiné) ; un
+        /// club de la teinte de la carrosserie donne une nuance de celle-ci (claire sur une teinte chaude : abricot pâle sur l'orange ;
+        /// foncée sur une teinte froide : marine sur le bleu) ; tout autre club donne perle (club clair) ou graphite (club foncé).
+        /// </summary>
+        public static Color LivreeNeutre(Color club, Color carro)
+        {
+            Color.RGBToHSV(club, out var h, out var s, out _);
+            Color.RGBToHSV(carro, out var hc, out var sc, out var vc);
+            float l = Luminance(club);
+            if (s < .22f) return l > .6f ? PERLE : l > .14f ? GRAPHITE : NOIR_SATINE;
+            if (sc > .3f && Mathf.Abs(Mathf.DeltaAngle(h * 360, hc * 360)) < 30)
+            {
+                bool chaude = hc * 360 < 75 || hc * 360 > 330;
+                return chaude ? Color.HSVToRGB(hc, sc * .32f, 1) : Color.HSVToRGB(hc, Mathf.Min(1, sc * .95f), Mathf.Min(vc, 1) * .3f);
+            }
+            return l > .45f ? PERLE : GRAPHITE;
+        }
+
+        /// <summary>Pose une peinture : albédo, métal, lissé, et une lueur propre (part <paramref name="lueur"/> de l'albédo, en linéaire).</summary>
+        static void Peindre(Material m, Color c, float metal, float lisse, float lueur)
+        {
+            if (m == null) return;
+            m.SetColor("_BaseColor", c);
+            m.SetColor("_EmissionColor", (c.linear * lueur).gamma);
+            m.SetFloat("_Metallic", metal); m.SetFloat("_Smoothness", lisse);
+        }
+
+        /// <summary>
+        /// Peinture corrigée de l'étalonnage de l'arène affichée : le filtre de couleur et la balance des blancs (température) de la
+        /// régie sont compensés à l'avance sur l'albédo, pour que l'orange et le bleu sortent pareils dans les trois arènes (le studio
+        /// magenta et froid tirait le bleu vers le violet et l'orange vers le rouge). Sans arène : la couleur telle quelle.
+        /// </summary>
+        Color PeintureCompensee(Color c)
+        {
+            if (decor == null) return c;
+            var l = c.linear; var f = decor.Filtre;
+            // température : environ ±0,25 % par point sur le rouge et le bleu (positive = plus chaud), compensée à l'opposé
+            float t = decor.Temperature * .0025f;
+            l.r /= Mathf.Max(.5f, f.r) * (1 + t); l.g /= Mathf.Max(.5f, f.g); l.b /= Mathf.Max(.5f, f.b) * (1 - t);
+            float mx = Mathf.Max(l.r, Mathf.Max(l.g, l.b));
+            if (mx > 1) { l.r /= mx; l.g /= mx; l.b /= mx; }
+            return l.gamma;
         }
 
         /// <summary>Remplace VoitureModele d'origine : garde les matériaux de la voiture et montre son premier modèle.</summary>
@@ -96,13 +165,17 @@ namespace Kickdrive.Spectacle
             // verre fumé réfléchissant : distinct du noir des garnitures (plus clair, bleuté, miroir), les reflets du stade y glissent
             vitre.SetColor("_BaseColor", new Color(.07f, .1f, .15f)); vitre.SetFloat("_Smoothness", .97f); vitre.SetFloat("_Metallic", .45f);
             vitre.SetColor("_EmissionColor", new Color(.03f, .05f, .09f));
-            if (accent[team] == null) { accent[team] = Mat(new Color(.85f, .87f, .9f), .6f, .3f); LivreeAccent(team, club.GetColor("_BaseColor")); }
+            if (accent[team] == null) accent[team] = Mat(PERLE, .6f, .3f);
+            if (ecusson[team] == null) ecusson[team] = Mat(PERLE, .8f, .2f);
+            LivreeAccent(team, club.GetColor("_BaseColor"));
             // carbone sergé (texture en UV métriques des modèles) sous un vernis : lisse, un peu métallique, la trame accroche la lumière
             var carbone = Mat(new Color32(0x2a, 0x2d, 0x34, 0xff), .82f, .4f, null, TextureCarbone());
             carbone.SetTextureScale("_BaseMap", new Vector2(CARBONE, CARBONE));
-            matsVoiture[i] = new[] { corps, club, clubL, noir, vitre, neon, accent[team], carbone };
+            // passe 4 : carbone photographié (Fabric004 : trame, relief et lissé) s'il est là, tuiles de 16 cm ; sinon la trame faite par le code
+            PoserMatiere(carbone, Carbone, .82f, new Vector2(6, 6));
+            matsVoiture[i] = new[] { corps, club, clubL, noir, vitre, neon, accent[team], carbone, ecusson[team] };
             // vernis : épais et miroir sur la peinture, plus fin sur les bandes et le carbone, une couche sur les vitres
-            Vernir(corps, 1f, .94f); Vernir(club, .8f, .9f); Vernir(accent[team], .8f, .9f); Vernir(carbone, .9f, .9f); Vernir(vitre, 1f, .97f);
+            Vernir(corps, 1f, .94f); Vernir(club, .8f, .9f); Vernir(accent[team], .8f, .9f); Vernir(ecusson[team], .8f, .9f); Vernir(carbone, .9f, .9f); Vernir(vitre, 1f, .97f);
             instances[i] = new Dictionary<int, GameObject>();
             rouesDe[i] = new Transform[MODELES.Length + 1][];
             voitures[i] = v.transform;
@@ -174,7 +247,7 @@ namespace Kickdrive.Spectacle
         /// <summary>Matériau du stade pour un masque du modèle (nom du matériau Blender).</summary>
         Material Masque(string n, Material[] mv)
         {
-            // mv : corps, club, clubL, noir, vitre, neon, accent, carbone
+            // mv : corps, club, clubL, noir, vitre, neon, accent, carbone, écusson
             if (n.StartsWith("Carrosserie", StringComparison.Ordinal)) return mv[0];
             if (n.StartsWith("Club", StringComparison.Ordinal)) return mv[1];
             if (n.StartsWith("Lueur", StringComparison.Ordinal)) return mv[2];
@@ -182,6 +255,7 @@ namespace Kickdrive.Spectacle
             if (n.StartsWith("Neon", StringComparison.Ordinal)) return mv[5];
             if (n.StartsWith("Accent", StringComparison.Ordinal)) return mv[6];
             if (n.StartsWith("Carbone", StringComparison.Ordinal)) return mv[7];
+            if (n.StartsWith("Ecusson", StringComparison.Ordinal)) return mv[8];
             if (n.StartsWith("Phares", StringComparison.Ordinal)) return pharesM;
             if (n.StartsWith("Feux", StringComparison.Ordinal)) return feuxM;
             if (n.StartsWith("Pneu", StringComparison.Ordinal)) return pneuM;
@@ -218,6 +292,7 @@ namespace Kickdrive.Spectacle
             var voulu = avec ? shaderVerni : Lit.shader;
             if (m.shader != voulu) m.shader = voulu;
             m.EnableKeyword("_EMISSION");
+            MotsMatiere(m);   // passe 4 : mots-clés des matières CC0 (carbone) repris après le changement de shader
             if (avec)
             {
                 m.EnableKeyword("_CLEARCOAT");

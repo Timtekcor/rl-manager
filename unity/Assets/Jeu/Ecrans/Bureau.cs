@@ -93,6 +93,9 @@ namespace Kickdrive.Ecrans
                 L(x, T("bur.guide." + k + ".d"), "tiny", "b-etape-d");
                 if (ok) L(x, T("bur.fait"), "tiny", "good");
                 else if (k != "match") B(x, T("bur.ouvrir") + "  →", () => Regie.Ouvrir(k), "btn", "s", "b-etape-b");
+                // passe AAA 3 : le premier match n'a pas de bouton (on y arrive par « Continuer ») : une indication de la même hauteur
+                // garde la rangée régulière, même quand les descriptions sont cachées (720p)
+                else L(x, T("bur.guide.match.via"), "tiny", "b-etape-via");
             }
         }
 
@@ -101,7 +104,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var S = C.S;
             var h = El(ec, "carte", "b-bandeau");
-            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
+            h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));   // jury 3 : barres au milieu, plus sous « Coup d'envoi J-7 »
             var m = C.UserMatch();
             if (m != null)
             {

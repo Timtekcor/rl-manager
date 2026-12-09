@@ -182,6 +182,9 @@ namespace Kickdrive.Ecrans
             bool menu = pad != null && pad.startButton.wasPressedThisFrame;
             // P15 : T ou Y demande un temps mort pendant le direct
             bool tempsMort = (!saisie && kb != null && kb.tKey.wasPressedThisFrame) || (pad != null && pad.buttonNorth.wasPressedThisFrame);
+            // passe AAA 3 : Tab ou LS ouvre ou ferme le tiroir des consignes du direct
+            bool tiroirDirect = (!saisie && kb != null && kb.tabKey.wasPressedThisFrame) || (pad != null && pad.leftStickButton.wasPressedThisFrame);
+            if (tiroirDirect && !Fenetre.Ouverte && courant is MatchDirect mt) mt.BasculerTiroir();
             if (tempsMort && !Fenetre.Ouverte && courant is MatchDirect md) md.OuvrirTempsMort();
             else if (retour && Fenetre.Ouverte) { Spectacle.Sons.Ui("retour"); Fenetre.Fermer(); }
             else if (retour)
@@ -314,6 +317,7 @@ namespace Kickdrive.Ecrans
             catch (Exception ex) { Debug.LogException(ex); v = new Label("Erreur d'affichage : " + ex.Message); }
             v.style.flexGrow = 1;
             scene.Add(v);
+            FonduDefilement.Poser(v);   // passe AAA 3 : plus de bouton coupé net au bas d'une zone qui défile
             // Premiers pas du Bureau : l'étape de cet écran est faite
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
@@ -769,6 +773,7 @@ namespace Kickdrive.Ecrans
                 if (Arg("-livree") is string lv) { var sh = new Kickdrive.Coeur.Commun.JsonObjet(); sh["cr"] = Kickdrive.Coeur.Commun.JsonNoeud.De(0); sh["own"] = new Kickdrive.Coeur.Commun.JsonTableau(); sh["eq"] = Kickdrive.Coeur.Commun.JsonNoeud.De(lv); C.S.Autres["shop"] = sh; }
                 var o = Arg("-onglet") ?? (ecran == "direct" ? "live" : "pre");
                 DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti"); MatchDirect.Rejeu.Clear();
+                MatchDirect.TiroirForce = Drapeau("-tiroir");
                 DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
                 if (Drapeau("-hommedumatch")) o = "fin";
                 MatchDirect.VueSerie = !Drapeau("-manche"); // fin de série : panneau « Série » (par défaut) ou « Manche n » avec -manche
@@ -798,6 +803,8 @@ namespace Kickdrive.Ecrans
                         if (clip) EnregistreurClip.Ecrit += x => ecrit = x;
                         Afficher(new MatchDirect(), false);
                         captureQuand = clip ? () => ecrit != null : () => DiffusionTV.AngleRalenti == DiffusionTV.CaptureAngle;
+                        // -but : la capture attend l'explosion du but (effets)
+                        if (!clip && Drapeau("-but")) captureQuand = () => Kickdrive.Spectacle.Stade3D.I != null && Kickdrive.Spectacle.Stade3D.I.DernierBut >= 0;
                     }
                 }
             }
@@ -811,6 +818,7 @@ namespace Kickdrive.Ecrans
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", "tv", -1);
                 DiffusionTV.CaptureSansEntree = true; DiffusionTV.CaptureRalenti = false; DiffusionTV.CaptureAngle = 0; MatchDirect.Rejeu.Clear();
+                MatchDirect.TiroirForce = Drapeau("-consigne") || Drapeau("-tiroir"); // passe AAA 3 : tiroir des consignes ouvert avec -consigne ou -tiroir
                 Afficher(new MatchDirect());
                 if (dd != null)
                 {

@@ -50,7 +50,7 @@ namespace Kickdrive.Ecrans
         Label duoNom, duoRole, duoTxt, angleL;
         Button passerRal, passerE;
         int planVu = -1;
-        float debutLive, duoFin;
+        float debutLive, duoFin, duoEfface;
         readonly Queue<(bool analyste, string txt)> file = new Queue<(bool, string)>();
 
         public DiffusionTV(VisualElement scene, Lecture lec, SerieDirecte d, string etape)
@@ -93,7 +93,10 @@ namespace Kickdrive.Ecrans
                 var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
                 // écussons dans la rangée du score (la plaque .md-bug porte aussi la barre d'élan dessous)
                 var rang = bug.Q(className: "md-bug-r") ?? bug;
-                rang.Insert(0, ea); rang.Add(eb);
+                // jury 3 : chaque écusson garde ses couleurs de club, posé sur un cadre au liseré de la couleur du camp joué
+                // (bleu, orange) : on voit d'un coup d'œil quel club joue quelle couleur sur le terrain
+                VisualElement Cadre(VisualElement e, string camp) { var c = new VisualElement { pickingMode = PickingMode.Ignore }; c.AddToClassList("tv-ecu-c"); c.AddToClassList(camp); c.Add(e); return c; }
+                rang.Insert(0, Cadre(ea, "b")); rang.Add(Cadre(eb, "o"));
                 // l'écran géant de l'arène ne doit jamais passer sous le score (Stade3D.MasquerEcrans) : zone du bandeau et de l'élan
                 bug.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
                 scene.RegisterCallback<GeometryChangedEvent>(_ => ZoneScore());
@@ -156,20 +159,26 @@ namespace Kickdrive.Ecrans
         /* ---------- en direct : bandeau du duo, ralenti, volet ---------- */
         void Direct()
         {
-            duoB = El(scene, "col", "tv-duo"); duoB.pickingMode = PickingMode.Ignore; duoB.style.display = DisplayStyle.None;
-            var tete = El(duoB, "ligne", "tv-duo-h");
+            // passe AAA 3 : bandeau compact (nom et rôle à gauche, la réplique sur deux lignes au plus à droite), semi-transparent,
+            // entrée glissée et en fondu (.on), effacé après ~4 s sans nouvelle réplique
+            duoB = El(scene, "ligne", "tv-duo"); duoB.pickingMode = PickingMode.Ignore;
+            var tete = El(duoB, "col", "tv-duo-h"); tete.pickingMode = PickingMode.Ignore;
             duoNom = L(tete, "", "tv-duo-n"); duoRole = L(tete, "", "tv-duo-r");
             duoTxt = L(duoB, "", "tv-duo-t");
+            foreach (var x in duoB.Query<VisualElement>().ToList()) x.pickingMode = PickingMode.Ignore;
 
-            ralB = El(scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
-            angleL = L(ralB, "", "tv-ral-a");
+            // ralenti : l'angle rejoint le bandeau RALENTI (un seul bandeau, dans la bande noire du bas) ; « Passer » en bas à droite
+            var bandeBas = scene.Q(className: "md-lb-bas");
+            var ralT = scene.Q(className: "md-ral");
+            ralB = El(bandeBas ?? scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
+            angleL = ralT != null ? L(ralT, "", "tv-ral-a", "dans") : L(ralB, "", "tv-ral-a");
             // fond opaque (bouton plein, pas « g ») : le texte blanc restait illisible sur l'image claire de la caméra du but (5e vérification)
             passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "s", "tv-passer");
             L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
 
             volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
             if (FondArene.Reduit) volet.AddToClassList("r");
-            L(volet, "KICKDRIVE", "acc-logo", "tv-volet-l"); L(volet, "MANAGER", "acc-logo", "acc-logo-b", "tv-volet-l");
+            volet.Add(new LogoJeu(64));
 
             lec.Volet += Voler;
             lec.AngleChange += a =>
@@ -214,14 +223,18 @@ namespace Kickdrive.Ecrans
         {
             if (duoB == null) return;
             if (now < duoFin) return;
-            if (file.Count == 0) { if (duoB.style.display != DisplayStyle.None) duoB.style.display = DisplayStyle.None; return; }
+            if (file.Count == 0) { if (now > duoEfface && duoB.ClassListContains("on")) duoB.RemoveFromClassList("on"); return; }
             var (an, txt) = file.Dequeue();
             duoNom.text = Nom(an).ToUpperInvariant();
             duoRole.text = T(an ? "u.tv.analyse" : "u.tv.commentaire");
             duoTxt.text = Typo(txt);
             duoB.EnableInClassList("an", an);
-            duoB.style.display = DisplayStyle.Flex;
-            duoFin = now + Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
+            // déjà à l'antenne : seule la réplique change (léger fondu du texte) ; sinon le bandeau entre en glissant
+            if (duoB.ClassListContains("on")) { duoTxt.RemoveFromClassList("vu"); duoTxt.schedule.Execute(() => duoTxt.AddToClassList("vu")).StartingIn(16); }
+            else { duoTxt.AddToClassList("vu"); duoB.schedule.Execute(() => duoB.AddToClassList("on")).StartingIn(16); }
+            float lu = Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
+            duoFin = now + lu;
+            duoEfface = now + Mathf.Max(4f, lu);
         }
 
         /// <summary>
@@ -416,7 +429,7 @@ namespace Kickdrive.Ecrans
             foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
             { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
             var nt = El(col, "ligne", "tv-hdm-nt");
-            L(nt, T("u.tv.hdm.note"), "tiny"); L(nt, AnalyseVue.Dec(h.Note), "tv-st-v", h.Note >= 7.5 ? "good" : "n").style.marginLeft = 8;
+            L(nt, T("u.tv.hdm.note"), "tiny"); NoteMatch(L(nt, AnalyseVue.Dec(h.Note), "tv-st-v"), h.Note).style.marginLeft = 8;
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
             var st = El(scene, "col", "tv-stats", "serie");
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");

@@ -183,7 +183,7 @@ namespace Kickdrive.Ecrans
             var geant = L(racine, T("u.df.geant"), "acc-geant", "df-geant"); geant.pickingMode = PickingMode.Ignore;
             var zone = El(racine, "df");
             var haut = El(zone, "ligne", "df-haut");
-            L(haut, "KICKDRIVE", "acc-logo").style.fontSize = 16; L(haut, "MANAGER", "acc-logo", "acc-logo-b").style.fontSize = 16;
+            haut.Add(new LogoJeu(26));
             L(haut, T("u.df.titre"), "titre-2", "df-titre");
             Sp(haut);
             if (Vue == "fiche") B(haut, "←  " + T("u.df.retour"), Retour, "btn", "g", "s").style.marginRight = 8;

@@ -5,12 +5,13 @@ namespace Kickdrive.Spectacle
 {
     /// <summary>
     /// Le ballon du match, dessiné pour le jeu (aucun ballon réel ni d'un autre jeu) : six panneaux bombés (cube « gonflé » en
-    /// sphère) en trois tons clairs (perle, argent bleuté, argent : chaque coin montre les trois, la rotation se lit sans casser
-    /// la lecture d'ensemble), coutures fines et sombres creusées (carte de normales faite par le code), un liseré lumineux blanc
-    /// chaud discret le long des coutures et un hexagone en relief au centre des panneaux. Passe 2 (jury : le ballon graphite se
-    /// perdait dans les arènes sombres) : c'est l'objet le plus clair de l'image, albédo haut (~0,7 en linéaire sur la perle)
-    /// mais sans blanc pur ni émission forte (l'ancienne sphère blanche à 92 % et émissive cramait dans le bloom), lissé moyen,
-    /// et une très légère lueur de fond qui l'empêche de tomber au noir dans l'ombre. Rayon 0,5 dans le maillage : l'échelle BR × 2 du stade reste la même.
+    /// sphère), coutures fines creusées (carte de normales faite par le code) et un hexagone incrusté au centre de chaque panneau.
+    /// Passe 3 (jury : « fade, gris uni, beige en plein air ») : deux tons francs, perle froid (pas de beige au soleil) et graphite
+    /// moyen, en motif lisible : quatre panneaux perle à hexagone graphite, deux panneaux graphite (±Y) à hexagone perle ; à chaque
+    /// coin on voit les deux tons, la rotation se lit, et le ballon reste surtout clair (l'objet le plus lisible de l'image).
+    /// Coutures légèrement lumineuses blanc chaud (liseré le long de la gorge), petite lueur de fond sur la perle seulement.
+    /// Traînée lumineuse au-delà d'une certaine vitesse : <see cref="MajTraineeBalle"/>.
+    /// Rayon 0,5 dans le maillage : l'échelle BR × 2 du stade reste la même.
     /// </summary>
     public sealed partial class Stade3D
     {
@@ -33,9 +34,9 @@ namespace Kickdrive.Spectacle
             var r = g.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.On;
             TexturesBallon();
-            // couleur à 1 : l'albédo est dans la texture (perle 86 %, argent bleuté 76 %, argent 62 %, en sRGB) ; lissé moyen, sans
-            // métal ; lueur blanc chaud (liseré des coutures et fond très léger, voir la texture de lueur)
-            var m = Mat(Color.white, .55f, 0, new Color(1.05f, .93f, .76f), texBallon);
+            // couleur à 1 : l'albédo est dans la texture (perle froid 88 %, graphite 34 %, en sRGB) ; lissé moyen, sans métal ;
+            // lueur blanc chaud (liseré des coutures, un peu plus fort que la passe 2, et fond très léger sur la perle)
+            var m = Mat(Color.white, .58f, 0, new Color(1.5f, 1.32f, 1.06f), texBallon);
             m.name = "Ballon";
             m.SetTexture("_EmissionMap", texBallonLueur);
             if (texBallonNormales != null)
@@ -45,7 +46,76 @@ namespace Kickdrive.Spectacle
                 m.EnableKeyword("_NORMALMAP");
             }
             r.sharedMaterial = m;
+            // passe AAA 4 : liseré lumineux autour de la silhouette (MajHaloBalle)
+            haloBalleM = Lum(Additif, new Color(1, .95f, .85f, 1)); haloBalleM.SetTexture("_BaseMap", TextureHalo());
+            if (quad == null) quad = Quad();
+            var hg = Forme("Liseré du ballon", R, quad, haloBalleM); hg.GetComponent<MeshRenderer>().receiveShadows = false;
+            haloBalle = hg.transform; hg.SetActive(false);
             return g;
+        }
+
+        Transform haloBalle;
+        Material haloBalleM;
+        static Texture2D texHalo;
+        /// <summary>Couleur du liseré (suit la dernière équipe qui a touché le ballon) ; −1 : personne encore (blanc chaud).</summary>
+        Color haloCouleur = new Color(1, .93f, .8f);
+        int haloEquipe = -1;
+        /// <summary>Demi-taille du quad du liseré, en rayons du ballon : l'anneau lumineux tombe juste au bord de la silhouette.</summary>
+        const float HALO_K = 1.5f;
+
+        /// <summary>
+        /// Passe AAA 4 (jury n°3 : « ballon bleu marine sur fond bleu, peu lisible ») : liseré lumineux autour du ballon, un anneau
+        /// doux toujours tourné vers la caméra, à la couleur de la dernière équipe qui l'a touché (bleu ou orange), blanc chaud au
+        /// coup d'envoi. Le ballon se détache sur la pelouse, les tribunes et le ciel, dans toutes les arènes et qualités (un quad).
+        /// Appelé après la caméra (le quad lui fait face). Présentation seulement.
+        /// </summary>
+        void MajHaloBalle(float dt)
+        {
+            if (haloBalle == null) return;
+            bool on = balle != null && balle.gameObject.activeSelf;
+            if (haloBalle.gameObject.activeSelf != on) haloBalle.gameObject.SetActive(on);
+            if (!on || cam == null) return;
+            var b = balle.localPosition;
+            // dernière touche (approchée) : une voiture tout près du ballon bas
+            float best = 3.8f * 3.8f; int eq = -1;
+            for (int i = 0; i < 6; i++)
+            {
+                var v = voitures[i]; if (v == null || !v.gameObject.activeSelf) continue;
+                var d = v.localPosition - b; d.y = Mathf.Max(0, Mathf.Abs(d.y) - 2);
+                if (d.sqrMagnitude < best) { best = d.sqrMagnitude; eq = i < 3 ? 0 : 1; }
+            }
+            if (eq >= 0) haloEquipe = eq;
+            if (L != null && L.Kind == "kick" && L.Avance(Time.unscaledTime) < .05f) haloEquipe = -1;
+            var voulu = haloEquipe < 0 ? new Color(1, .93f, .8f) : Color.Lerp(EQ[haloEquipe], Color.white, .25f);
+            haloCouleur = Color.Lerp(haloCouleur, voulu, 1 - Mathf.Exp(-dt * 8));
+            var versCam = cam.transform.localPosition - b;
+            float dist = versCam.magnitude;
+            if (dist > .01f) haloBalle.localRotation = Quaternion.LookRotation(versCam / dist);
+            haloBalle.localPosition = b;
+            // un peu plus marqué de loin (vue de diffusion), discret en gros plan
+            float force = Mathf.Lerp(.55f, 1.25f, Mathf.InverseLerp(12, 90, dist));
+            haloBalle.localScale = Vector3.one * (BR * HALO_K * 2);
+            haloBalleM.SetColor(ID_COULEUR, new Color(haloCouleur.r * force, haloCouleur.g * force, haloCouleur.b * force, 1));
+        }
+
+        /// <summary>Anneau doux (64 × 64) : pic juste au bord de la silhouette du ballon (rayon 1 / HALO_K), qui s'éteint vers l'extérieur.</summary>
+        static Texture2D TextureHalo()
+        {
+            if (texHalo != null) return texHalo;
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Liseré du ballon", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var px = new Color32[N * N];
+            float r0 = 1 / HALO_K;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + .5f) / N * 2 - 1, dy = (y + .5f) / N * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float u = (r - r0) / (r > r0 ? .13f : .05f);
+                    float a = Mathf.Exp(-u * u) * Mathf.Clamp01((1 - r) * 8);
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return texHalo = t;
         }
 
         /// <summary>Point du cube (face, u, v dans [−1, 1]) gonflé en sphère de rayon 0,5 (répartition régulière des sommets).</summary>
@@ -115,39 +185,41 @@ namespace Kickdrive.Spectacle
             const int T = BALLON_T, W = T * 3, H = T * 2;
             var col = new Color32[W * H]; var lum = new Color32[W * H]; var nor = new Color32[W * H];
             var haut = new float[W * H];
-            const float GORGE = .028f, LISERE = .062f, LARG_LISERE = .01f;
+            const float GORGE = .028f, LISERE = .056f, LARG_LISERE = .013f;
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
                     int f = (y / T) * 3 + x / T;
-                    // trois tons clairs par paires de faces opposées (±X perle, ±Y argent, ±Z argent bleuté) : chaque coin montre
-                    // les trois, la rotation se lit sous tous les angles avec un contraste modéré (le ballon reste un seul objet clair)
-                    int ton = f / 2;
-                    bool clair = ton != 1;
+                    // deux tons : ±Y (faces 2 et 3) graphite à hexagone perle, les quatre autres perle à hexagone graphite
+                    bool clair = f / 2 != 1;
                     float a = ((x % T) + .5f) / T * 2 - 1, b = ((y % T) + .5f) / T * 2 - 1;
                     float d = 1 - Mathf.Max(Mathf.Abs(a), Mathf.Abs(b));
                     // coin arrondi : là où trois panneaux se rencontrent, la gorge suit un arc plutôt qu'un angle vif
                     float ca = Mathf.Max(0, Mathf.Abs(a) - .8f), cb = Mathf.Max(0, Mathf.Abs(b) - .8f);
                     if (ca > 0 && cb > 0) d = Mathf.Min(d, .2f - Mathf.Sqrt(ca * ca + cb * cb));
                     d = Mathf.Max(0, d);
-                    // gorge de la couture (profil en U) et hexagone en relief au centre des panneaux clairs
+                    // gorge de la couture (profil en U) et hexagone incrusté (léger relief de son contour)
                     float h = Mathf.SmoothStep(0, 1, d / GORGE);
-                    float hex = Hexagone(a, b, .3f);
-                    if (clair) h += .35f * Mathf.SmoothStep(.04f, 0, Mathf.Abs(hex)) * .5f;
+                    float hex = Hexagone(a, b, .42f);
+                    h += .35f * Mathf.SmoothStep(.04f, 0, Mathf.Abs(hex)) * .5f;
                     // grain d'accroche : alvéoles hexagonales très fines (relief seul, se fond au loin dans les mipmaps)
                     h -= .05f * Mathf.SmoothStep(.3f, 0, Alveole(a * 14, b * 14)) * Mathf.SmoothStep(GORGE, GORGE * 2, d);
                     haut[y * W + x] = h;
-                    // couleur : perle (pas blanc pur), argent, argent bleuté ; couture fine presque noire ; grain léger
+                    // couleur : perle froid (pas blanc pur, pas de beige sous un soleil chaud) et graphite moyen ; l'hexagone prend
+                    // l'autre ton (bord adouci sur un texel et demi) ; couture fine presque noire ; grain léger
                     float bruit = (Hache(x, y) - .5f) * .025f;
-                    Color c = ton == 0 ? new Color(.86f, .865f, .88f) : ton == 1 ? new Color(.6f, .62f, .66f) : new Color(.74f, .77f, .82f);
-                    if (clair && Mathf.Abs(hex) < .025f) c *= .84f;
+                    var perle = new Color(.92f, .93f, .95f); var graphite = new Color(.42f, .44f, .48f);
+                    float dedans = Mathf.SmoothStep(.006f, -.006f, hex);
+                    Color c = Color.Lerp(clair ? perle : graphite, clair ? graphite : perle, dedans);
+                    if (Mathf.Abs(hex) < .012f) c *= .8f;
                     c = Color.Lerp(new Color(.045f, .05f, .06f), c, Mathf.SmoothStep(.25f, 1, h));
                     c.r += bruit; c.g += bruit; c.b += bruit;
                     col[y * W + x] = c;
+                    float perleIci = clair ? 1 - dedans : dedans;
                     // liseré : filet lumineux fin, parallèle à la couture, adouci aux bords
                     float l = Mathf.Clamp01(1 - Mathf.Abs(d - LISERE) / LARG_LISERE);
                     // fond : 20 % en sRGB (≈ 3 % en linéaire) de lueur sur les panneaux (pas dans la couture), le ballon ne s'éteint pas dans l'ombre d'une voiture
-                    float fond = .2f * Mathf.SmoothStep(GORGE, GORGE * 2, d);
+                    float fond = (.3f * perleIci + .1f * (1 - perleIci)) * Mathf.SmoothStep(GORGE, GORGE * 2, d);
                     byte bl = (byte)(Mathf.Max(l * l * (3 - 2 * l), fond) * 255);
                     lum[y * W + x] = new Color32(bl, bl, bl, 255);
                 }
@@ -170,6 +242,40 @@ namespace Kickdrive.Spectacle
             texBallonLueur.SetPixels32(lum); texBallonLueur.Apply(true, true);
             texBallonNormales = new Texture2D(W, H, TextureFormat.RGBA32, true, true) { name = "Ballon normales", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
             texBallonNormales.SetPixels32(nor); texBallonNormales.Apply(true, true);
+        }
+
+        /// <summary>Vitesse du ballon lissée (unités du stade par seconde, ramenée à la vitesse ×1 du match).</summary>
+        float vitTrainee;
+        /// <summary>Traînée invisible sous VIT0, pleine à VIT1 (unités par seconde à ×1) ; un saut plus grand que SAUT est une remise en jeu.</summary>
+        const float VIT0 = 38f, VIT1 = 105f, SAUT = 14f;
+
+        /// <summary>
+        /// Traînée du ballon selon sa vitesse (passe 3) : rien au petit trot, un ruban blanc chaud lumineux (au-dessus du seuil du
+        /// bloom) qui s'élargit, s'allonge et s'intensifie au-delà de VIT0, pleine sur une frappe (VIT1). La vitesse est ramenée à
+        /// la vitesse ×1 (×2 et ×4 ne font pas une traînée plus longue ; le ralenti garde celle de la frappe). Une remise en jeu
+        /// (saut de position) efface la traînée au lieu de tirer un trait à travers le terrain. Présentation seulement.
+        /// </summary>
+        void MajTraineeBalle(Vector3 dep, bool visible, float dt, float now)
+        {
+            if (traineeBalle == null) return;
+            if (!visible) { vitTrainee = 0; traineeBalle.emitting = false; return; }
+            float d = dep.magnitude;
+            if (d > SAUT) { traineeBalle.Clear(); vitTrainee = 0; traineeBalle.emitting = false; return; }
+            float echelle = L.Ralenti ? .4f : Mathf.Max(.25f, L.Vitesse);
+            float v = d / Mathf.Max(dt, .001f) / echelle;
+            vitTrainee = Mathf.Lerp(vitTrainee, v, Mathf.Min(1, dt * 10));
+            float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(VIT0, VIT1, vitTrainee));
+            // passe AAA 4 : traînée vue dans son axe et de près (caméra du but, derrière le buteur) : une nappe qui cache le ballon
+            if (cam != null && d > 1e-3f)
+            {
+                var vc = cam.transform.localPosition - balle.localPosition; float dc = vc.magnitude;
+                if (dc < 40 && dc > .01f) k *= 1 - Mathf.SmoothStep(.7f, .92f, Mathf.Abs(Vector3.Dot(vc / dc, dep / d))) * (1 - Mathf.InverseLerp(25, 40, dc));
+            }
+            traineeBalle.emitting = k > .02f && L.Avance(now) < 1;
+            traineeBalle.widthMultiplier = Mathf.Lerp(.55f, 1.3f, k);
+            traineeBalle.time = Mathf.Lerp(.16f, .4f, k);
+            traineeBalle.startColor = new Color(1f, .93f, .8f, .7f * k);
+            traineeBalle.endColor = new Color(1f, .85f, .62f, 0);
         }
 
         /// <summary>Distance signée (approchée) au contour d'un hexagone de rayon r centré sur le panneau.</summary>

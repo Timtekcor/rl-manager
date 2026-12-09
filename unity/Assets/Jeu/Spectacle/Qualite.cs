@@ -39,10 +39,31 @@ namespace Kickdrive.Spectacle
             int u = Array.IndexOf(QualitySettings.names, NomsUnity[n]);
             if (u >= 0 && QualitySettings.GetQualityLevel() != u) QualitySettings.SetQualityLevel(u, true);
             Niveau = n;
+            AppliquerTextures(n);
             if (garder) { PlayerPrefs.SetInt("qualite", n); PlayerPrefs.Save(); }
             // changer de niveau Unity remet sa synchro verticale : on réapplique celle du joueur
             AppliquerSynchro();
             Change?.Invoke();
+        }
+
+        /// <summary>Groupe de mipmaps des matières CC0 du stade (Assets/Jeu/Textures/CC0, créé par ImportCC0 dans l'éditeur).</summary>
+        public const string GROUPE_CC0 = "CC0";
+
+        /// <summary>
+        /// Passe 4 : textures CC0 du stade à demi-résolution en Bas (un niveau de mipmap en moins : mémoire et bande passante d'un
+        /// GPU intégré), pleine résolution en Moyen et Haut. Sans le groupe (projet pas encore réimporté) : rien.
+        /// </summary>
+        static void AppliquerTextures(int n)
+        {
+            try
+            {
+                if (!TextureMipmapLimitGroups.HasGroup(GROUPE_CC0)) return;
+                QualitySettings.SetTextureMipmapLimitSettings(GROUPE_CC0, new TextureMipmapLimitSettings
+                {
+                    limitBiasMode = TextureMipmapLimitBiasMode.OffsetGlobalLimit, limitBias = n == Bas ? 1 : 0,
+                });
+            }
+            catch (Exception e) { Debug.LogWarning("Qualité des textures CC0 : " + e.Message); }
         }
 
         /// <summary>Synchro verticale (Réglages › Affichage), activée par défaut ; gardée dans PlayerPrefs (« vsync »).</summary>

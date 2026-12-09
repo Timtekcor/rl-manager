@@ -48,7 +48,29 @@ namespace Kickdrive.Ecrans.Editeur
             stade.Additif = Materiau("Additif", "Universal Render Pipeline/Particles/Unlit", m => Melange(m, 2, UnityEngine.Rendering.BlendMode.One));
             // P25 finition : vernis des voitures (Complex Lit, _CLEARCOAT) et relief du ballon (_NORMALMAP) ; sans matériau fichier, ces variantes seraient retirées du jeu
             stade.Verni = Materiau("Verni", "Universal Render Pipeline/Complex Lit", m => { m.EnableKeyword("_CLEARCOAT"); m.EnableKeyword("_EMISSION"); m.SetFloat("_ClearCoat", 1); m.SetFloat("_ClearCoatMask", 1); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
-            stade.Variantes = new[] { stade.Verni, Materiau("LitRelief", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }) };
+            // passe 4 : matières CC0 du stade (Assets/Jeu/Textures/CC0, réglages d'import par ImportCC0.cs) et HDRI des reflets
+            ImportCC0.Preparer();
+            stade.Beton = MatiereCC0("concrete_floor_worn_001", "beton"); stade.Peint = MatiereCC0("blue_metal_plate", "peint");
+            stade.Galva = MatiereCC0("SheetMetal002", "galva"); stade.Perfore = MatiereCC0("SheetMetal002", "perfore");
+            stade.Caoutchouc = MatiereCC0("rubber_tiles", "caoutchouc"); stade.Carbone = MatiereCC0("Fabric004", "carbone");
+            stade.GazonDetail = AssetDatabase.LoadAssetAtPath<Texture2D>(CC0 + "Grass005/Grass005_detail.jpg");
+            stade.GazonNormales = AssetDatabase.LoadAssetAtPath<Texture2D>(CC0 + "Grass005/Grass005_nor_gl.jpg");
+            stade.CielFinale = AssetDatabase.LoadAssetAtPath<Cubemap>(CC0 + "circus_arena/circus_arena_1k.hdr");
+            stade.CielPleinAir = AssetDatabase.LoadAssetAtPath<Cubemap>(CC0 + "rooftop_night/rooftop_night_1k.hdr");
+            stade.CielStudio = AssetDatabase.LoadAssetAtPath<Cubemap>(CC0 + "studio_kontrast_04/studio_kontrast_04_1k.hdr");
+            // variantes de shader des matières CC0 (mêmes mots-clés que les matériaux faits au jeu, Stade3D.Matieres.cs) : relief en
+            // Moyen et Haut, sans relief en Bas ; pelouse de détail ; carbone verni. Textures posées pour que les mots-clés tiennent.
+            var b = stade.Beton; var c = stade.Carbone;
+            stade.Variantes = new[] { stade.Verni, Materiau("LitRelief", "Universal Render Pipeline/Lit", m => { m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }),
+                Materiau("LitMatiere", "Universal Render Pipeline/Lit", m => Variante(m, b.Couleur, b.Normales, b.MetalLisse, null, null)),
+                Materiau("LitMatiereBas", "Universal Render Pipeline/Lit", m => Variante(m, b.Couleur, null, b.MetalLisse, null, null)),
+                Materiau("LitGazon", "Universal Render Pipeline/Lit", m => Variante(m, null, stade.GazonNormales, null, stade.GazonDetail, stade.GazonNormales)),
+                Materiau("LitGazonBas", "Universal Render Pipeline/Lit", m => Variante(m, null, null, null, stade.GazonDetail, null)),
+                Materiau("VerniMatiere", "Universal Render Pipeline/Complex Lit", m =>
+                {
+                    Variante(m, c.Couleur, c.Normales, c.MetalLisse, null, null);
+                    m.EnableKeyword("_CLEARCOAT"); m.SetFloat("_ClearCoat", 1); m.SetFloat("_ClearCoatMask", 1);
+                }) };
             cam.gameObject.AddComponent<AudioListener>();
             // sons du match synthétisés (U4c)
             new GameObject("Sons").AddComponent<Spectacle.Sons>();
@@ -105,6 +127,37 @@ namespace Kickdrive.Ecrans.Editeur
                 if (change) mi.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<GameObject>(chemin);
+        }
+
+        const string CC0 = "Assets/Jeu/Textures/CC0/";
+
+        /// <summary>Une matière CC0 (albédo, normales, métal + lissé) ; textures absentes : null (le jeu garde ses matériaux faits par le code).</summary>
+        static Spectacle.Stade3D.MatiereCC0 MatiereCC0(string dossier, string nom)
+        {
+            string p = CC0 + dossier + "/" + nom;
+            return new Spectacle.Stade3D.MatiereCC0
+            {
+                Couleur = AssetDatabase.LoadAssetAtPath<Texture2D>(p + "_couleur.jpg"),
+                Normales = AssetDatabase.LoadAssetAtPath<Texture2D>(p + "_nor_gl.jpg"),
+                MetalLisse = AssetDatabase.LoadAssetAtPath<Texture2D>(p + "_metal_lisse.png"),
+            };
+        }
+
+        /// <summary>
+        /// Matériau fichier qui garde une variante de Lit dans le jeu : _EMISSION, plus _NORMALMAP, _METALLICSPECGLOSSMAP ou
+        /// _DETAIL_MULX2 selon les textures demandées (posées quand elles existent, pour que l'inspecteur d'URP ne retire pas le mot-clé).
+        /// Un argument null = mot-clé absent ; une texture manquante garde le mot-clé (le jeu fait de même).
+        /// </summary>
+        static void Variante(Material m, Texture2D couleur, Texture2D normales, Texture2D metalLisse, Texture2D detail, Texture2D detailNormales)
+        {
+            void Mot(string k, bool on) { if (on) m.EnableKeyword(k); else m.DisableKeyword(k); }
+            if (couleur != null) m.SetTexture("_BaseMap", couleur);
+            m.SetTexture("_BumpMap", normales); Mot("_NORMALMAP", normales != null);
+            m.SetTexture("_MetallicGlossMap", metalLisse); Mot("_METALLICSPECGLOSSMAP", metalLisse != null);
+            m.SetTexture("_DetailAlbedoMap", detail); m.SetTexture("_DetailNormalMap", detailNormales); m.SetFloat("_DetailAlbedoMapScale", 1);
+            Mot("_DETAIL_MULX2", detail != null);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         }
 
         static Material Materiau(string nom, string shader, System.Action<Material> regler)

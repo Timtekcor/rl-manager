@@ -47,7 +47,8 @@ namespace Kickdrive.Ecrans
             var actifs = C.SponsorsActifs(); var offres = C.OffresSponsors(); var e = C.Club();
             var kp = LotC.Kpis(ec);
             LotC.Kpi(kp, Carriere.Keur(C.SponsorsParSemaine()), T("u.com.k.parsem"));
-            LotC.Kpi(kp, actifs.Count(c => c.Place == "partenaire") + "/" + Carriere.PARTENAIRES_MAX, T("u.com.k.partenaires"));
+            // jury 3 : un seul compteur d'emplacements, le même que la carte « Emplacements » (maillot et partenaires)
+            LotC.Kpi(kp, Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX) + "/" + (1 + Carriere.PARTENAIRES_MAX), T("u.com.k.empl"));
             LotC.Kpi(kp, Math.Round(C.Attrait() * 100) + " %", T("u.com.k.attrait"), T("u.com.k.attrait.d"));
             LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
 
@@ -161,7 +162,9 @@ namespace Kickdrive.Ecrans
             var h = El(l, "ligne");
             h.Add(new LogoMarque(o.Marque, o.Cat, 40));
             var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexGrow = 1; tx.style.flexShrink = 1;
-            L(tx, o.Marque, "gras");
+            // jury 3 : « Exclusif » à côté du nom de la marque (toujours au même endroit), plus dans la ligne des montants où il passait à la ligne
+            var nm = El(tx, "ligne"); L(nm, o.Marque, "gras");
+            if (o.Excl) L(nm, T("u.com.exclusif"), "tag").style.marginLeft = 8;
             L(tx, T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat), "tiny", "lc-wrap");
             var dr = El(h, "col", "lc-sp-montant");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny");
@@ -169,7 +172,6 @@ namespace Kickdrive.Ecrans
             L(k, T("u.mg.saisons", ("n", o.Duree)), "petit").style.marginRight = 12;
             if (o.Top4 > 0) L(k, T("u.com.top4", ("f", Carriere.Keur(o.Top4))), "petit").style.marginRight = 12;
             if (o.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(o.Titre))), "petit").style.marginRight = 12;
-            if (o.Excl) L(k, T("u.com.exclusif"), "tag");
             int reste = o.Expire - C.SemAbs;
             var pa = El(l, "ligne", "lc-sp-l");
             L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Pips(pa, o.Patience, o.PatMax, Regie.Moyen);

@@ -110,25 +110,13 @@ namespace Kickdrive.Ecrans
             float a1 = Mathf.Sin(t * .23f) * .22f, a2 = Mathf.Sin(t * .19f + 1.7f) * .22f;
             Faisceau(mgc, new Vector2(w * .12f, -10), a1 + .35f, h * 1.1f, Dessin.A(Dessin.Bleu, .10f));
             Faisceau(mgc, new Vector2(w * .88f, -10), a2 - .35f, h * 1.1f, Dessin.A(Accent, .08f));
-            // sol : grille en perspective
-            var p = mgc.painter2D; var c = Dessin.A(Accent, .5f);
-            Vector2 fuite = new Vector2(w * .5f, hz - h * .05f);
-            p.lineWidth = 1.2f;
-            for (int i = -14; i <= 14; i++)
-            {
-                float x = w * .5f + i * w * .11f;
-                p.strokeColor = Dessin.A(c, .06f + .06f * (1 - Mathf.Abs(i) / 14f));
-                p.BeginPath(); p.MoveTo(Vector2.Lerp(fuite, new Vector2(x, h), (hz - fuite.y) / (h - fuite.y))); p.LineTo(new Vector2(x, h)); p.Stroke();
-            }
-            float dec = (t * .35f) % 1f;
-            for (int k = 0; k < 14; k++)
-            {
-                float z = (k + 1 - dec) / 14f; float y = hz + (h - hz) * z * z;
-                p.strokeColor = Dessin.A(c, .03f + .12f * z * z);
-                p.BeginPath(); p.MoveTo(new Vector2(0, y)); p.LineTo(new Vector2(w, y)); p.Stroke();
-            }
+            // passe AAA 3 : plus de sol en grille lumineuse (cliché « synthwave », jury 2) : un sol sombre qui reçoit la lueur des
+            // projecteurs, avec un reflet doux de l'horizon
+            Dessin.HaloDans(mgc, new Rect(0, hz, w, h - hz), new Vector2(w * .3f, hz), w * .45f, (h - hz) * .7f, Dessin.A(Dessin.Bleu, .07f));
+            Dessin.HaloDans(mgc, new Rect(0, hz, w, h - hz), new Vector2(w * .72f, hz), w * .4f, (h - hz) * .6f, Dessin.A(Accent, .06f));
+            var p = mgc.painter2D;
             // ligne d'horizon nette
-            p.strokeColor = Dessin.A(Accent, .45f); p.lineWidth = 2;
+            p.strokeColor = Dessin.A(Accent, .28f); p.lineWidth = 1.5f;
             p.BeginPath(); p.MoveTo(new Vector2(0, hz)); p.LineTo(new Vector2(w, hz)); p.Stroke();
         }
 
@@ -139,38 +127,35 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Écusson d'un club (js/commun/ecussons.js, forme par défaut) : bouclier aux deux couleurs du club et son sigle.</summary>
+    /// <summary>
+    /// Écusson d'un club : logo généré à partir de son sigle et de ses couleurs (Logo : forme, motif, biseau) et son sigle en
+    /// monogramme. Passe AAA 3 : chaque club a désormais sa propre forme (écu, rond, hexagone, losange, badge, bouclier) et son
+    /// motif (parti, bande, chevron, étoile, éclair, fasce) au lieu du même bouclier pour tous.
+    /// </summary>
     public sealed class Ecusson : VisualElement
     {
-        Color c0, c1;
+        readonly Color c0, c1; readonly Logo.Forme forme; readonly Logo.Motif motif;
         public Ecusson(string col0, string col1, string sigle, float taille)
         {
-            c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Dessin.Couleur(col1, Dessin.Bleu);
+            c0 = Dessin.Couleur(col0, Dessin.Club); c1 = Logo.Contraste(c0, Dessin.Couleur(col1, Dessin.Bleu));
+            (forme, motif) = Logo.Tirer(Logo.Graine((sigle ?? "") + "|" + col0 + "|" + col1), true);
             style.width = taille; style.height = taille; style.flexShrink = 0;
             generateVisualContent += Dessiner;
+            var (dy, k) = Logo.Place(forme);
             var l = new Label(sigle ?? "");
-            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * .2f; l.style.bottom = taille * .22f;
-            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); l.style.color = Color.white;
-            l.style.fontSize = Mathf.Max(8, taille * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
+            l.style.position = Position.Absolute; l.style.left = 0; l.style.right = 0; l.style.top = taille * (.2f + dy); l.style.bottom = taille * (.2f - dy);
+            l.style.unityTextAlign = TextAnchor.MiddleCenter; l.AddToClassList("ecu"); Logo.Monogramme(l);
+            l.style.fontSize = Mathf.Max(8, taille * k * ((sigle ?? "").Length > 3 ? .22f : .27f)); l.style.paddingLeft = 0; l.style.paddingRight = 0;
             l.pickingMode = PickingMode.Ignore;
-            // #369 : sous 24 px, le sigle (police de 8 px au moins) ne tient pas dans le bouclier ; le navigateur l'y écrit illisible, ici on ne garde que les couleurs
+            // #369 : sous 24 px, le sigle (police de 8 px au moins) ne tient pas dans l'écusson ; on ne garde que le logo
             if (taille < 24) l.style.display = DisplayStyle.None;
             Add(l);
         }
 
         void Dessiner(MeshGenerationContext mgc)
         {
-            float s = contentRect.width / 40f; var p = mgc.painter2D;
-            Vector2 P(float x, float y) => new Vector2(x * s, y * s);
-            p.fillColor = c0;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39));
-            p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Fill();
-            p.fillColor = c1;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39)); p.ClosePath(); p.Fill();
-            // joints arrondis : en onglet (par défaut), les pointes du haut et du bas du bouclier faisaient de longs traits blancs
-            p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = Mathf.Max(1, s * 1.2f); p.lineJoin = LineJoin.Round;
-            p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39));
-            p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Stroke();
+            var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width)) return;
+            Logo.Dessiner(mgc.painter2D, r, forme, motif, c0, c1);
         }
     }
 
@@ -205,22 +190,156 @@ namespace Kickdrive.Ecrans
         {
             var r = contentRect; float w = r.width, h = r.height; if (w < 2 || h < 2) return;
             if (sujet == Sujet.Carriere) { Stade(mgc, w, h); return; }
-            var fond = new Color32(0x0c, 0x11, 0x1b, 0xff);
-            Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, acc, .08f), Color.Lerp(fond, acc, .16f), new Color32(0x08, 0x0a, 0x10, 0xff), new Color32(0x08, 0x0a, 0x10, 0xff));
-            Halo(mgc, new Vector2(w * .92f, h * .05f), w * .75f, h * .85f, Dessin.A(acc, .26f));
-            // grand pictogramme en filigrane, coupé par le bord droit (profondeur sans illustration chargée)
-            var cle = Picto(sujet);
-            if (Icone.ICON.TryGetValue(cle, out var svg))
-            {
-                float taille = Mathf.Min(h * 1.05f, w * .9f), k = taille / 24f;
-                var e = Svg.Etat.Defaut(k); e.Fond = null; e.Trait = Dessin.A(acc, .16f); e.Largeur = 1.3f; e.Rond = true;
-                e.Dep = new Vector2(w - taille * .72f, h * .02f - taille * .06f);
-                Svg.Dessiner(mgc.painter2D, svg, e);
-            }
+            // passe AAA 3 : un accent chaud (or des Défis) sur le fond bleu nuit virait au moutarde boueux ; il reçoit un fond noir
+            // chaud et un halo plus court et plus franc
+            bool chaud = acc.r > acc.b + .3f && acc.g > .5f;
+            var fond = chaud ? new Color32(0x12, 0x0f, 0x0a, 0xff) : new Color32(0x0c, 0x11, 0x1b, 0xff);
+            var bas = chaud ? new Color32(0x0a, 0x09, 0x07, 0xff) : new Color32(0x08, 0x0a, 0x10, 0xff);
+            Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, acc, chaud ? .04f : .08f), Color.Lerp(fond, acc, chaud ? .1f : .16f), bas, bas);
+            Halo(mgc, new Vector2(w * .92f, h * .05f), w * (chaud ? .5f : .75f), h * (chaud ? .7f : .85f), Dessin.A(acc, chaud ? .2f : .26f));
+            // jury 3 : chaque tuile a son illustration dessinée par le code (cartes, sauvegardes, badge, nuancier, réglages, médaille)
+            try { Illustration(mgc, w, h); } catch (System.Exception) { }
+            // passe AAA 3 : plus de grand pictogramme en filigrane (cliché, jury 2) ; la tuile garde son halo, son liseré et son voile
             // liseré lumineux en haut à gauche (la « lumière » vient de la régie)
             Dessin.Degrade(mgc, new Rect(0, 0, w * .5f, 2), Dessin.A(acc, .9f), Dessin.A(acc, 0), Dessin.A(acc, 0), Dessin.A(acc, .9f));
             // voile bas : le titre et la description restent lisibles sur le filigrane
             Dessin.Degrade(mgc, new Rect(0, h * .45f, w, h * .55f), Color.clear, Color.clear, new Color(.03f, .04f, .07f, .92f), new Color(.03f, .04f, .07f, .92f));
+        }
+
+        /* ---------- jury 3 : illustrations des tuiles (vectorielles, aux couleurs de la tuile, rien de tiers) ---------- */
+        static Vector2 Rot(Vector2 c, float deg, float x, float y)
+        {
+            float a = deg * Mathf.Deg2Rad, co = Mathf.Cos(a), si = Mathf.Sin(a);
+            return c + new Vector2(x * co - y * si, x * si + y * co);
+        }
+
+        /// <summary>Rectangle tourné à coins coupés (8 sommets), rempli puis cerné.</summary>
+        static void Plaque(Painter2D p, Vector2 c, float w, float h, float deg, Color fond, Color trait, float ep = 2f)
+        {
+            float k = Mathf.Min(w, h) * .12f, x = w / 2, y = h / 2;
+            var pts = new[] { new Vector2(-x + k, -y), new Vector2(x - k, -y), new Vector2(x, -y + k), new Vector2(x, y - k), new Vector2(x - k, y), new Vector2(-x + k, y), new Vector2(-x, y - k), new Vector2(-x, -y + k) };
+            p.BeginPath();
+            for (int i = 0; i < pts.Length; i++) { var v = Rot(c, deg, pts[i].x, pts[i].y); if (i == 0) p.MoveTo(v); else p.LineTo(v); }
+            p.ClosePath();
+            p.fillColor = fond; p.Fill();
+            if (trait.a > 0) { p.strokeColor = trait; p.lineWidth = ep; p.Stroke(); }
+        }
+
+        static void Trait(Painter2D p, Vector2 a, Vector2 b, Color c, float ep)
+        {
+            p.strokeColor = c; p.lineWidth = ep; p.lineCap = LineCap.Round; p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+        }
+
+        static void Disque(Painter2D p, Vector2 c, float r, Color col) { p.fillColor = col; p.BeginPath(); p.Arc(c, r, 0, 360); p.Fill(); }
+
+        void Illustration(MeshGenerationContext mgc, float w, float h)
+        {
+            var p = mgc.painter2D;
+            bool large = w > h * 1.8f;
+            // le sujet occupe le haut à droite (le titre, l'icône et la description sont en bas à gauche, sous le voile)
+            float s = large ? h * .62f : Mathf.Min(w * .58f, h * .40f);
+            var c = large ? new Vector2(w * .80f, h * .42f) : new Vector2(w * .60f, h * .30f);
+            var sombre = new Color(.05f, .07f, .11f, .96f);
+            Color a90 = Dessin.A(acc, .9f), a50 = Dessin.A(acc, .5f), a25 = Dessin.A(acc, .25f), blanc = new Color(1, 1, 1, .78f), blanc30 = new Color(1, 1, 1, .3f);
+            float ep = Mathf.Max(1.5f, s * .012f);
+            Halo(mgc, c, s * .9f, s * .7f, Dessin.A(acc, .14f));
+            switch (sujet)
+            {
+                case Sujet.Multi:
+                    // trois cartes de joueur en éventail (mode Cartes)
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        int k = i == 0 ? 2 : i < 0 ? 0 : 1; // la carte du milieu en dernier (au-dessus)
+                        int j = k == 0 ? -1 : k == 1 ? 1 : 0;
+                        float deg = j * 13f; var cc = c + new Vector2(j * s * .30f, Mathf.Abs(j) * s * .06f);
+                        float cw = s * .46f, ch = s * .66f;
+                        Plaque(p, cc, cw, ch, deg, sombre, j == 0 ? a90 : a50, ep);
+                        Plaque(p, Rot(cc, deg, 0, -ch * .32f), cw * .84f, ch * .14f, deg, j == 0 ? a50 : a25, new Color(0, 0, 0, 0));
+                        Disque(p, Rot(cc, deg, 0, -ch * .02f), cw * .2f, j == 0 ? a90 : a50);
+                        Trait(p, Rot(cc, deg, -cw * .3f, ch * .26f), Rot(cc, deg, cw * .3f, ch * .26f), blanc30, ep * 1.4f);
+                        Trait(p, Rot(cc, deg, -cw * .2f, ch * .36f), Rot(cc, deg, cw * .2f, ch * .36f), blanc30, ep * 1.4f);
+                    }
+                    break;
+                case Sujet.Charger:
+                    // trois emplacements de sauvegarde empilés, le premier sélectionné
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var cc = c + new Vector2(i * s * .05f, (i - 1) * s * .30f);
+                        float bw = s * 1.05f, bh = s * .24f;
+                        Plaque(p, cc, bw, bh, 0, sombre, i == 0 ? a90 : a25, ep);
+                        Plaque(p, cc + new Vector2(-bw * .36f, 0), bh * .7f, bh * .7f, 0, i == 0 ? a50 : a25, new Color(0, 0, 0, 0));
+                        Trait(p, cc + new Vector2(-bw * .18f, -bh * .15f), cc + new Vector2(bw * .2f, -bh * .15f), i == 0 ? blanc : blanc30, ep * 1.6f);
+                        Trait(p, cc + new Vector2(-bw * .18f, bh * .18f), cc + new Vector2(bw * (i == 0 ? .38f : .05f), bh * .18f), i == 0 ? a90 : a25, ep * 1.6f);
+                    }
+                    break;
+                case Sujet.Profil:
+                {
+                    // badge hexagonal du manager, silhouette, et trois barres de bilan
+                    float r = s * .42f;
+                    p.BeginPath();
+                    for (int k = 0; k < 6; k++) { var v = c + new Vector2(Mathf.Cos((k * 60 - 90) * Mathf.Deg2Rad), Mathf.Sin((k * 60 - 90) * Mathf.Deg2Rad)) * r; if (k == 0) p.MoveTo(v); else p.LineTo(v); }
+                    p.ClosePath(); p.fillColor = sombre; p.Fill(); p.strokeColor = a90; p.lineWidth = ep * 1.5f; p.Stroke();
+                    Disque(p, c + new Vector2(0, -r * .22f), r * .26f, a50);
+                    p.fillColor = a50; p.BeginPath(); p.Arc(c + new Vector2(0, r * .5f), r * .46f, 180, 360); p.ClosePath(); p.Fill();
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float y = c.y + r * .95f + k * s * .09f, l = s * (.7f - k * .16f);
+                        if (y > h * .52f) break;
+                        Trait(p, new Vector2(c.x - s * .35f, y), new Vector2(c.x - s * .35f + l, y), k == 0 ? a90 : a25, ep * 2f);
+                    }
+                    break;
+                }
+                case Sujet.Editeur:
+                {
+                    // nuancier de livrées en éventail et un crayon
+                    Color[] cols = { Dessin.A(acc, .95f), Color.Lerp(acc, Color.white, .45f), new Color(.85f, .9f, 1f, .85f), Color.Lerp(acc, Color.black, .4f) };
+                    for (int k = 0; k < cols.Length; k++)
+                    {
+                        float deg = -30 + k * 17f; var pivot = c + new Vector2(-s * .30f, s * .38f);
+                        var cc = Rot(pivot, deg, 0, -s * .40f);
+                        Plaque(p, cc, s * .2f, s * .66f, deg, cols[k], new Color(0, 0, 0, .35f), ep);
+                    }
+                    var a = c + new Vector2(s * .52f, -s * .34f); var b = c + new Vector2(s * .10f, s * .30f);
+                    Trait(p, a, b, new Color(1, 1, 1, .85f), ep * 4f);
+                    Trait(p, b, b + (b - a).normalized * s * .06f, a90, ep * 4f);
+                    break;
+                }
+                case Sujet.Reglages:
+                {
+                    // trois curseurs de réglage
+                    float[] pos = { .72f, .35f, .55f };
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float y = c.y + (k - 1) * s * .30f, x0 = c.x - s * .55f, x1 = c.x + s * .55f, xk = Mathf.Lerp(x0, x1, pos[k]);
+                        Trait(p, new Vector2(x0, y), new Vector2(x1, y), blanc30, ep * 3f);
+                        Trait(p, new Vector2(x0, y), new Vector2(xk, y), a90, ep * 3f);
+                        Disque(p, new Vector2(xk, y), s * .07f, new Color(.95f, .97f, 1f, .95f));
+                        Disque(p, new Vector2(xk, y), s * .035f, a90);
+                    }
+                    break;
+                }
+                case Sujet.Defis:
+                {
+                    // médaille à étoile sur son ruban, et le chemin des scénarios (étapes reliées) à gauche
+                    var m = c + new Vector2(0, s * .08f); float r = s * .26f;
+                    p.fillColor = a50; p.BeginPath(); p.MoveTo(m + new Vector2(-r * .9f, -r * 2.1f)); p.LineTo(m + new Vector2(-r * .1f, -r * 2.1f)); p.LineTo(m + new Vector2(r * .25f, -r * .6f)); p.LineTo(m + new Vector2(-r * .45f, -r * .6f)); p.ClosePath(); p.Fill();
+                    p.fillColor = a90; p.BeginPath(); p.MoveTo(m + new Vector2(r * .1f, -r * 2.1f)); p.LineTo(m + new Vector2(r * .9f, -r * 2.1f)); p.LineTo(m + new Vector2(r * .45f, -r * .6f)); p.LineTo(m + new Vector2(-r * .25f, -r * .6f)); p.ClosePath(); p.Fill();
+                    Disque(p, m, r, a90); Disque(p, m, r * .78f, sombre);
+                    p.fillColor = a90; p.BeginPath();
+                    for (int k = 0; k < 10; k++) { float an = -Mathf.PI / 2 + k * Mathf.PI / 5, rr = k % 2 == 0 ? r * .55f : r * .23f; var v = m + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * rr; if (k == 0) p.MoveTo(v); else p.LineTo(v); }
+                    p.ClosePath(); p.Fill();
+                    Vector2 prev = default;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var e = m + new Vector2(-s * (1.6f - k * .32f), (k % 2 == 0 ? .25f : -.15f) * s);
+                        if (e.x < w * .35f) continue;
+                        if (k > 0 && prev != default) Trait(p, prev, e, a25, ep * 2f);
+                        Disque(p, e, s * .06f, k < 2 ? a90 : a25);
+                        prev = e;
+                    }
+                    break;
+                }
+            }
         }
 
         /* ---------- image de la Carrière : le stade la nuit ---------- */

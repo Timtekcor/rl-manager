@@ -20,7 +20,9 @@ namespace Kickdrive.Spectacle
         // liseré du haut du mur entre dans l'image : la hauteur reste sous ses 20 m), qui suit moins le ballon vers les buts (la caméra
         // reste vers le milieu et regarde la cage de biais), focale un peu plus large au plus serré (ballon et un joueur de chaque camp)
         const float RAIL_Y = 19f, RAIL_Z = -FZ - 17f;
-        const float RAIL_SUIVI = .66f, RAIL_X = 35f;
+        // passe 3 (jury : « but à gauche avec beaucoup de mur vide ») : le rail suit davantage le jeu vers les buts (la cage est vue
+        // moins de biais, le mur du fond et l'angle vide reculent), la visée descend un peu (moins de haut de mur au-dessus du jeu)
+        const float RAIL_SUIVI = .75f, RAIL_X = 39f;
         const float FOV_MIN = 23f, FOV_MAX = 42f;
 
         Lecture lecCam;
@@ -111,8 +113,7 @@ namespace Kickdrive.Spectacle
                 camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, planButeur ? .22f : .55f, Mathf.Infinity, dt);
             }
             // tremblement « trauma » : décalage = trauma² × amplitude, bruit de Perlin continu (pas de saut d'une image à l'autre)
-            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * (voiture ? .7f : 1.1f);
-            var sh = secousse > 0 ? new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2 : Vector3.zero;
+            var sh = Tremblement(voiture ? .7f : 1.1f);
             // diffusion : très léger flottement de tête de caméra (cadreur), coupé avec les animations réduites
             var vie = Vector3.zero;
             if (!voiture && !planButeur && !AnimReduites)
@@ -131,10 +132,18 @@ namespace Kickdrive.Spectacle
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, 1 - Mathf.Exp(-dt * taux));
             }
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
-            eclair = Mathf.Max(0, eclair - dt * 1.8f);
+            eclair = Mathf.Max(0, eclair - dt * 3f);
             reglage.postExposure.value = expoBase + eclair * 1.1f + ExpoNoir;
             // plan du buteur : plan rapproché, profondeur de champ sur la voiture (Moyen, Haut), comme le ralenti
             MajObjectif(dt, voiture ? 2 : planButeur ? 3 : 1, Vector3.Distance(camPos, cible));
+        }
+
+        /// <summary>Tremblement « trauma » : trauma² × amplitude, bruit de Perlin continu (match, et ralenti depuis la passe 3).</summary>
+        Vector3 Tremblement(float amplitude)
+        {
+            if (secousse <= 0) return Vector3.zero;
+            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * amplitude;
+            return new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2;
         }
 
         /// <summary>
@@ -159,10 +168,10 @@ namespace Kickdrive.Spectacle
                 // le duel : le plus proche joueur de chaque équipe tire un peu la visée (on voit qui va jouer le ballon)
                 int pa = PlusProche(0, bw), pb = PlusProche(1, bw);
                 if (pa >= 0 && pb >= 0) f = Vector3.Lerp(f, (voitures[pa].localPosition + voitures[pb].localPosition) * .5f, .2f);
-                f.y = 1.2f + bw.y * .45f;
+                f.y = .5f + bw.y * .45f;
             }
             // près d'un but, la visée ne colle pas à la cage : elle reste un peu vers le jeu (défenseurs et relance dans le cadre)
-            f.x = Mathf.Clamp(f.x, -FX * .84f, FX * .84f); f.z = Mathf.Clamp(f.z, -FZ * .9f, FZ * .9f);
+            f.x = Mathf.Clamp(f.x, -FX * .86f, FX * .86f); f.z = Mathf.Clamp(f.z, -FZ * .9f, FZ * .9f);
             visee = f;
             voulu = f;
             float loin = Mathf.Clamp01((f.z + FZ * .2f) / (FZ * 1.1f));
@@ -218,7 +227,8 @@ namespace Kickdrive.Spectacle
             int pa = PlusProche(0, bw), pb = PlusProche(1, bw);
             if (pa >= 0) cadre[n++] = voitures[pa].localPosition + Vector3.up;
             if (pb >= 0) cadre[n++] = voitures[pb].localPosition + Vector3.up;
-            if (Mathf.Abs(bw.x) > FX * .55f && !L.CacheBalle) cadre[n++] = new Vector3(Mathf.Sign(bw.x) * FX, GH * .5f, 0);
+            // la cage n'entre dans le cadre que quand le ballon en approche vraiment, par sa bouche (pas son toit ni le mur au-dessus)
+            if (Mathf.Abs(bw.x) > FX * .62f && !L.CacheBalle) cadre[n++] = new Vector3(Mathf.Sign(bw.x) * FX, GH * .3f, 0);
             var ct = cam.transform; float asp = Mathf.Max(.5f, cam.aspect), tv = 0;
             for (int i = 0; i < n; i++)
             {

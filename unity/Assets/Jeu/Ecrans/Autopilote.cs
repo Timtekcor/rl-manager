@@ -926,6 +926,17 @@ namespace Kickdrive.Ecrans
             if (Fenetre.Ouverte || d.Decisions.Count == n0 || d.Decisions.Last().Type != "tm") Erreur("temps mort : la décision n'a pas été prise");
             var tm = Boutons().FirstOrDefault(b => b.ClassListContains("dx-tm"));
             if (tm != null && tm.enabledInHierarchy) Erreur("temps mort : le bouton reste actif après usage (un par manche)");
+            // passe AAA 3 : les consignes sont dans un tiroir (ouvert par le temps mort) ; s'il est fermé, on l'ouvre par son bouton
+            if (!MatchDirect.TiroirOuvert)
+            {
+                yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("md-tiroir-b")), "ouvrir le tiroir des consignes", Voie.Souris);
+                yield return Attendre(.4f);
+                if (!MatchDirect.TiroirOuvert) Erreur("le bouton Consignes n'ouvre pas le tiroir");
+            }
+            else yield return Attendre(.3f);   // glissade du tiroir ouvert par le temps mort
+            // l'onglet « Consignes » du tiroir (le joueur a pu laisser « Fil du match »)
+            var ongC = Boutons().FirstOrDefault(b => b.ClassListContains("md-ong-b") && b.text == T("u.md.ong.cons"));
+            if (ongC != null && !ongC.ClassListContains("on")) yield return Cliquer(ongC, "tiroir · " + ongC.text, Voie.Souris);
             // consigne individuelle : premier joueur en défense
             var def = Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("u.dx.cons.def"));
             yield return Cliquer(def, "consigne : rester en défense", Voie.Souris);

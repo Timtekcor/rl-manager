@@ -59,6 +59,35 @@ namespace Kickdrive.Ecrans
         readonly Label[] noms3D = new Label[6];
         readonly (int i, float x, float y)[] posNoms = new (int, float, float)[6];
         /// <summary>Du plus bas à l'écran au plus haut.</summary>
+        readonly float[] nomsA = new float[6];
+        /// <summary>Largeur de la plaque d'un pseudo à l'écran : mesurée une fois affichée, estimée avant (12 px gras, ~7,5 px par lettre + marges).</summary>
+        float LargeurNom(int i) { var l = noms3D[i]; float w = l.resolvedStyle.width; return w > 4 && !float.IsNaN(w) ? w : l.text.Length * 7.5f + 14; }
+        /// <summary>Jury 3 : zones (coordonnées du panneau) des couches d'interface posées sur l'image, où aucun pseudo ne doit passer.</summary>
+        readonly Rect[] caches = new Rect[12];
+        static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip" };
+        int Caches()
+        {
+            int n = 0;
+            if (sceneM == null) return 0;
+            foreach (var c in sceneM.Children())
+            {
+                if (n >= caches.Length) break;
+                if (c == image3D || c.resolvedStyle.display == DisplayStyle.None || c.resolvedStyle.opacity < .05f) continue;
+                bool couche = false;
+                foreach (var k in COUCHES) if (c.ClassListContains(k)) { couche = true; break; }
+                if (!couche) continue;
+                // tiroir et bandeau du commentaire : seulement quand ils sont sortis (.on)
+                if ((c.ClassListContains("md-tiroir") || c.ClassListContains("tv-duo")) && !c.ClassListContains("on")) continue;
+                var r = c.worldBound; if (r.width < 1 || r.height < 1 || float.IsNaN(r.width)) continue;
+                caches[n++] = r;
+            }
+            return n;
+        }
+        bool SousPanneau(Rect plaque, int n)
+        {
+            for (int k = 0; k < n; k++) if (caches[k].Overlaps(plaque)) return true;
+            return false;
+        }
         static readonly IComparer<(int i, float x, float y)> ParY = Comparer<(int i, float x, float y)>.Create((a, b) => b.y.CompareTo(a.y));
         float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
@@ -90,6 +119,10 @@ namespace Kickdrive.Ecrans
             var racine = El("col", "bureau", "md");
             if (d == null) { racine.schedule.Execute(() => j.Afficher(new Competition())).StartingIn(10); return racine; }
             var u = d.U; var o = d.O;
+            // passe AAA 3 : en direct, l'image 3D prend toute la place (bandeau du haut fin, barre d'outils et consignes en surimpression)
+            bool enDirect = etape == "live" && d.G != null;
+            racine.EnableInClassList("md-live", enDirect);
+            racine.EnableInClassList("md-post", etape == "post" && d.Last != null);
 
             // ---------- bandeau du haut ----------
             var haut = El(racine, "ligne", "md-haut");
@@ -113,7 +146,7 @@ namespace Kickdrive.Ecrans
             if (vue3D && st != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 image3D = El(scene, "md-3d");
-                for (int i = 0; i < 6; i++) { var l = L(image3D, "", "t2d-nom"); l.style.position = Position.Absolute; l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; noms3D[i] = l; }
+                for (int i = 0; i < 6; i++) { var l = L(image3D, "", "md-nom", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore; l.style.display = DisplayStyle.None; noms3D[i] = l; }
                 st.Vue = camVue; st.CamVoiture = camVoiture;
                 image3D.RegisterCallback<GeometryChangedEvent>(_ => Dimensionner(st));
                 image3D.RegisterCallback<DetachFromPanelEvent>(_ => { if (Stade3D.I != null && Stade3D.I.L == lec) Stade3D.I.Desactiver(); });
@@ -134,12 +167,35 @@ namespace Kickdrive.Ecrans
             horlogeS = L(bc, etape == "live" ? (d.G != null && d.G.Ot && tj > 300 ? T("u.md.prol") : "") : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
             scB = L(bug, sc[1].ToString(), "md-bs");
             L(bug, o.Short, "md-bt", "o");
+            // jury 3 : en direct, la série et la manche sont dans le score TV (points des manches gagnées de chaque côté), plus
+            // dans l'en-tête : une seule barre de score de diffusion
+            if (enDirect)
+            {
+                var rs = El(plaque, "ligne", "md-bug-serie"); rs.pickingMode = PickingMode.Ignore;
+                int besoin = d.Bo / 2 + 1;
+                void Points(int gagnees, string cote)
+                {
+                    var pp = El(rs, "ligne", "md-pts", cote); pp.pickingMode = PickingMode.Ignore;
+                    for (int k = 0; k < besoin; k++) { var p = El(pp, "md-pt"); p.pickingMode = PickingMode.Ignore; if (k < gagnees) p.AddToClassList("on"); }
+                }
+                Points(d.Wa, "b");
+                L(rs, T("u.md.bug.serie", ("n", nm), ("m", d.Bo), ("a", d.Wa), ("b", d.Wb)), "md-bug-st").pickingMode = PickingMode.Ignore;
+                Points(d.Wb, "o");
+            }
             Elan(plaque, u, o);
-            boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
+            // après la manche : l'image du stade passe sous un voile sombre, la seule mise en scène du score est le titre (.md-post)
+            if (etape == "post" && image3D != null) { var vp = new VisualElement { pickingMode = PickingMode.Ignore }; vp.AddToClassList("md-voile-post"); scene.Insert(scene.IndexOf(image3D) + 1, vp); }
+            // jauges de boost fines dans les coins, seulement en direct (avant ou après la manche, elles restaient vides)
+            if (enDirect) Jauges(scene);
             banniere = L(scene, "", "md-ban"); banniere.style.display = DisplayStyle.None;
             castB = El(scene, "col", "md-cast"); castL = L(castB, "", "petit", "rx-txt"); castB.style.display = DisplayStyle.None;
-            // ralenti des buts (U4c) : bandeau et souffle au début et à la fin
-            var ral = El(scene, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
+            // ralenti des buts (U4c) : bandes noires haut et bas (format cinéma), un seul bandeau RALENTI (l'angle s'y ajoute, DiffusionTV)
+            // dans la bande du bas, « Passer » en bas à droite ; souffle au début et à la fin
+            var lbH = El(scene, "md-lb", "md-lb-haut"); lbH.pickingMode = PickingMode.Ignore;
+            var lbB = El(scene, "ligne", "md-lb", "md-lb-bas");
+            var ral = El(lbB, "ligne", "md-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
+            ral.pickingMode = PickingMode.Ignore;
+            Sp(lbB);
             var voile = El(scene, "md-voile"); voile.pickingMode = PickingMode.Ignore;
             clip = new EnregistreurClip(lec);
             clipBtn = B(scene, T("partage.clip.bouton"), Clip, "btn", "s", "md-clip"); clipBtn.style.display = DisplayStyle.None;
@@ -147,6 +203,8 @@ namespace Kickdrive.Ecrans
             lec.RalentiChange += on =>
             {
                 ral.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                scene.EnableInClassList("md-ral-on", on);
+                racine.EnableInClassList("md-ral-racine", on); // ralenti plein écran : en-tête et commandes masqués
                 voile.RemoveFromClassList("on"); voile.AddToClassList("on");
                 voile.schedule.Execute(() => voile.RemoveFromClassList("on")).StartingIn(60);
                 Sons.I?.Vent();
@@ -174,6 +232,67 @@ namespace Kickdrive.Ecrans
         }
 
         void Quitter() { Jeu.I.Afficher(new Competition()); }
+
+        /* ---------- passe AAA 3 : tiroir des consignes, jauges de boost en surimpression ---------- */
+        Button tiroirBtn;
+        static bool? tiroir;
+        /// <summary>Captures : tiroir des consignes ouvert (vrai) ou fermé (faux) quel que soit le réglage mémorisé ; null : le réglage.</summary>
+        public static bool? TiroirForce;
+        /// <summary>
+        /// Le tiroir des consignes est ouvert (en direct). Fermé par défaut ; le dernier choix du joueur (bouton, Tab, LS) est gardé
+        /// sur l'ordinateur (PlayerPrefs « direct-tiroir ») ; l'ouverture automatique du temps mort ne change pas ce réglage.
+        /// </summary>
+        public static bool TiroirOuvert
+        {
+            get { if (TiroirForce is bool f) return f; if (tiroir == null) tiroir = PlayerPrefs.GetInt("direct-tiroir", 0) == 1; return tiroir.Value; }
+        }
+
+        /// <summary>Tab, LS ou le bouton « Consignes » de la barre : ouvre ou ferme le tiroir (choix mémorisé).</summary>
+        public void BasculerTiroir() { if (etape == "live") Tiroir(!TiroirOuvert, true, true); }
+
+        void Tiroir(bool ouvert, bool garder, bool anime)
+        {
+            if (cote == null || !cote.ClassListContains("md-tiroir")) return;
+            TiroirForce = null; tiroir = ouvert;
+            if (garder) { PlayerPrefs.SetInt("direct-tiroir", ouvert ? 1 : 0); PlayerPrefs.Save(); }
+            tiroirBtn?.EnableInClassList("on", ouvert);
+            sceneM?.EnableInClassList("md-tir-on", ouvert);
+            if (ouvert)
+            {
+                cote.style.display = DisplayStyle.Flex;
+                if (anime && !FondArene.Reduit) cote.schedule.Execute(() => { if (tiroir == true) cote.AddToClassList("on"); }).StartingIn(16);
+                else cote.AddToClassList("on");
+            }
+            else
+            {
+                cote.RemoveFromClassList("on");
+                // fermé : retiré de la mise en page après la glissade (ses boutons ne se prennent plus au clavier ni à la manette)
+                if (!anime || FondArene.Reduit) cote.style.display = DisplayStyle.None;
+                else cote.schedule.Execute(() => { if (tiroir != true && cote != null) cote.style.display = DisplayStyle.None; }).StartingIn(240);
+            }
+        }
+
+        /// <summary>Jauges de boost : une ligne fine par joueur (pseudo, barre de 4 px) dans les coins bas de l'image, mises à jour sans être reconstruites.</summary>
+        readonly VisualElement[] jaugeL = new VisualElement[6], jaugeF = new VisualElement[6];
+        readonly Label[] jaugeN = new Label[6], jaugeV = new Label[6];
+        readonly int[] jaugeVu = { -1, -1, -1, -1, -1, -1 };
+
+        void Jauges(VisualElement scene)
+        {
+            boostG = El(scene, "col", "md-boosts", "l"); boostD = El(scene, "col", "md-boosts", "r");
+            for (int i = 0; i < 6; i++)
+            {
+                var l = El(i < 3 ? boostG : boostD, "col", "md-bb", i < 3 ? "b" : "o"); l.pickingMode = PickingMode.Ignore;
+                // jury 3 : pseudo et valeur du boost sur la même ligne (côté terrain pour la valeur), barre de 6 px
+                var lt = El(l, "ligne", "md-bb-l"); lt.pickingMode = PickingMode.Ignore;
+                jaugeN[i] = L(lt, "", "md-bb-n"); jaugeN[i].pickingMode = PickingMode.Ignore;
+                jaugeV[i] = L(lt, "", "md-bb-v"); jaugeV[i].pickingMode = PickingMode.Ignore;
+                var b = El(l, "md-bb-b"); b.pickingMode = PickingMode.Ignore;
+                jaugeF[i] = El(b, "md-bb-f"); jaugeF[i].pickingMode = PickingMode.Ignore;
+                l.style.display = DisplayStyle.None; jaugeL[i] = l;
+            }
+            boostG.pickingMode = PickingMode.Ignore; boostD.pickingMode = PickingMode.Ignore;
+        }
 
         /// <summary>P23 : « Clip » (bouton, C, stick droit enfoncé) : GIF du ralenti en cours ou du dernier.</summary>
         public void Clip()
@@ -279,9 +398,13 @@ namespace Kickdrive.Ecrans
             var C = Jeu.I.C;
             var s0 = d.G.S[0].Pl.Select(x => x.P.Nom).ToList(); var s1 = d.G.S[1].Pl.Select(x => x.P.Nom).ToList();
             lec.Placer(ev?.Pos ?? Lecture.Engagement(s0, s1));
-            ctl.style.flexWrap = Wrap.Wrap; ctl.AddToClassList("md-ctl-direct"); // hauteur réservée pour deux rangées : la barre ne saute plus
+            // passe AAA 3 : la barre d'outils devient un bandeau fin posé sur le bas de l'image, la colonne des consignes un tiroir
+            // escamotable sur la droite de l'image (Tab, LS ou le bouton « Consignes » ; ouvert au temps mort)
+            ctl.AddToClassList("md-ctl-direct");
+            sceneM.Add(ctl);
+            sceneM.Add(cote); cote.AddToClassList("md-tiroir");
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
-            tmBtn.style.marginRight = 16; MajTm(d);
+            tmBtn.style.marginRight = 6; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");
             L(vit, T("u.md.vitesse").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var seg = El(vit, "seg"); var bs = new List<Button>();
@@ -299,6 +422,9 @@ namespace Kickdrive.Ecrans
             Sp(ctl);
             var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
             cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t"); cap.tooltip = T("partage.capture.bouton"); // en 720p, l'icône seule
+            tiroirBtn = B(ctl, "", () => BasculerTiroir(), "btn", "g", "s", "md-tiroir-b");
+            L(tiroirBtn, T("u.md.tiroir"), "md-tiroir-t"); tiroirBtn.Add(new Touche("Tab", "LS"));
+            tiroirBtn.tooltip = T("u.md.tiroir.d");
             finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
@@ -306,6 +432,7 @@ namespace Kickdrive.Ecrans
             var pCons = El(cote, "col", "md-ong-p"); var pFil = El(cote, "col", "md-ong-p");
             var ongCons = B(ong, T("u.md.ong.cons"), null, "md-ong-b");
             ongFil = B(ong, T("u.md.ong.fil"), null, "md-ong-b");
+            El(ongFil, "md-ong-p-neuf").pickingMode = PickingMode.Ignore;   // jury 3 : du nouveau dans le fil = un point
             void Onglet(string k)
             {
                 ongletCote = k;
@@ -338,6 +465,7 @@ namespace Kickdrive.Ecrans
                     ("u", d.U.Name), ("o", d.O.Name), ("n", d.Bo), ("m", d.Games.Count + 1))), "petit", "rx-txt").style.flexShrink = 1;
             }
             Onglet(ongletCote);
+            Tiroir(TiroirOuvert, false, false);
             if (ev != null) Hud(ev);
             MajElan(d);
             if (TempsMortAuDebut) { TempsMortAuDebut = false; ctl.schedule.Execute(() => OuvrirTempsMort(d)).StartingIn(300); }
@@ -361,6 +489,8 @@ namespace Kickdrive.Ecrans
                 // P25 : l'arène de l'épreuve (studio, plein air, finale), son public et sa ferveur
                 var lieu = Jeu.I.C?.LieuEnCours();
                 st.Arene = Arenes.EnCours(Jeu.I.C); st.Remplissage = (float)Arenes.Remplissage(lieu); st.Ferveur = (float)Arenes.Ferveur(lieu);
+                // sigles des clubs sur l'écran géant (passe 3)
+                st.SigleA = D?.U?.Short; st.SigleB = D?.O?.Short;
                 st.Activer(lec, w, h, ca, Club(D?.O), fa);
                 // écran géant de l'arène : le score du bandeau (Activer le remet à 0–0 ; l'écran se reconstruit en pleine série)
                 int.TryParse(scA?.text, out var sa); int.TryParse(scB?.text, out var sb); st.Tableau(sa, sb);
@@ -406,16 +536,24 @@ namespace Kickdrive.Ecrans
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
-                // pseudos juste au-dessus du toit des voitures (aussi pendant l'entrée des équipes) ; deux pseudos
-                // qui se chevauchent sont écartés verticalement, le plus bas restant collé à sa voiture
+                // passe AAA 3 : pseudos sur une petite plaque à la couleur du camp, au-dessus du toit des voitures ; coupés pendant
+                // le ralenti (image propre), cachés quand la voiture passe derrière le ballon, en fondu avec la distance ; deux
+                // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
+                // collée à sa voiture
+                // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
+                var st3 = Stade3D.I; bool coupe = lec.Ralenti || DiffusionTV.EntreeEnCours || etape == "post" || (banniere != null && banniere.style.display == DisplayStyle.Flex);
+                int nCaches = coupe ? 0 : Caches();
+                var ib = image3D.worldBound;
                 int n = 0;
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
-                    if (Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
+                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
-                        posNoms[n++] = (i, p.x * r.width - 60, p.y * r.height - 16);
+                        // jury 3 : pleine opacité jusqu'à 35 m, 40 % au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
+                        nomsA[i] = Mathf.Lerp(1f, .4f, Mathf.InverseLerp(35f, 60f, dist));
+                        posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
                 }
@@ -423,22 +561,28 @@ namespace Kickdrive.Ecrans
                 for (int a = 0; a < n; a++)
                 {
                     var (i, x, y) = posNoms[a];
-                    // largeur estimée des deux pseudos (12 px, gras : ~8 px par lettre) et hauteur d'une ligne (20 px) ;
-                    // on remonte tant qu'un pseudo déjà placé chevauche (plan serré du ralenti : voitures collées)
-                    float wa = noms3D[i].text.Length * 8f;
-                    for (bool bouge = true; bouge;)
+                    float wa = LargeurNom(i);
+                    for (int essai = 0; essai < 12; essai++)
                     {
-                        bouge = false;
-                        for (int b = 0; b < a; b++)
+                        int k = -1;
+                        for (int b = 0; b < a && k < 0; b++)
                         {
-                            float wb = noms3D[posNoms[b].i].text.Length * 8f;
-                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < 20) { y = posNoms[b].y - 20; bouge = true; }
+                            float wb = LargeurNom(posNoms[b].i);
+                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 4 && Mathf.Abs(posNoms[b].y - y) < 21) k = b;
                         }
+                        if (k < 0) break;
+                        // petit recouvrement : on pousse de côté (moins de 40 px) ; sinon on monte d'une ligne
+                        float wb2 = LargeurNom(posNoms[k].i), besoin = (wa + wb2) / 2 + 4 - Mathf.Abs(posNoms[k].x - x);
+                        if (besoin < 40) x += x >= posNoms[k].x ? besoin : -besoin;
+                        else y = posNoms[k].y - 21;
                     }
+                    x = Mathf.Clamp(x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
                     posNoms[a] = (i, x, y);
                     var l = noms3D[i];
+                    // jury 3 : une plaque qui passerait sous un panneau de l'interface (tiroir, score, bandeau, jauges, barre) est cachée
+                    if (SousPanneau(new Rect(ib.x + x - wa / 2, ib.y + y - 20, wa, 20), nCaches)) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
                     l.style.left = x; l.style.top = y;
-                    l.style.color = i < 3 ? (Color)new Color32(0x9c, 0xc6, 0xff, 0xff) : (Color)new Color32(0xff, 0xcf, 0x9a, 0xff);
+                    l.style.opacity = nomsA[i];
                     if (l.style.display != DisplayStyle.Flex) l.style.display = DisplayStyle.Flex;
                 }
             }
@@ -448,7 +592,15 @@ namespace Kickdrive.Ecrans
             {
                 int r = Mathf.CeilToInt(debloque - now);
                 finir.SetEnabled(r <= 0);
-                finir.text = r > 0 ? T("u.md.finirN", ("n", r)) : T("u.md.finir");
+                var ft = r > 0 ? T("u.md.finirN", ("n", r)) : T("u.md.finir");
+                if (finir.text != ft) finir.text = ft;
+            }
+            // jury 3 : « Finir la manche » et « Résultat immédiat » masqués pendant le ralenti et l'entrée des équipes (on ne
+            // quitte pas le direct d'un clic perdu pendant un plan de diffusion) ; ils reviennent avec le jeu
+            if (actH != null)
+            {
+                var dsp = lec.Ralenti || DiffusionTV.EntreeEnCours ? DisplayStyle.None : DisplayStyle.Flex;
+                if (actH.style.display != dsp) { actH.style.display = dsp; if (dsp == DisplayStyle.None) { var f = actH.focusController?.focusedElement as VisualElement; if (f != null && actH.Contains(f)) f.Blur(); } }
             }
             if (etape != "live" || d.G == null) return;
             if (tv != null && tv.Bloque(now)) return;
@@ -508,21 +660,28 @@ namespace Kickdrive.Ecrans
             if (e.Sc != null) { scA.text = e.Sc[0].ToString(); scB.text = e.Sc[1].ToString(); Stade3D.I?.Tableau(e.Sc[0], e.Sc[1]); }
             horloge.text = e.TEnd > 300 ? "+" + Temps(e.TEnd - 300) : Temps(300 - e.TEnd);
             horlogeS.text = d.G != null && d.G.Ot ? T("u.md.prol") : "";
-            if (e.Pos != null)
-            {
-                boostG.Clear(); boostD.Clear();
-                for (int i = 0; i < 6; i++)
+            if (e.Pos != null && jaugeL[0] != null)
+                for (int i = 0; i < 6 && i < e.Pos.Length; i++)
                 {
-                    var q = e.Pos[i]; if (q.Absent) continue;
-                    var b = El(i < 3 ? boostG : boostD, "md-bb");
-                    L(b, q.Name, "tiny");
-                    b.Add(new Barre(q.Vis ? (float)q.Boost : 0, Terrain2D.Equipe[i < 3 ? 0 : 1]));
+                    var q = e.Pos[i];
+                    if (q == null || q.Absent) { jaugeL[i].style.display = DisplayStyle.None; continue; }
+                    jaugeL[i].style.display = DisplayStyle.Flex;
+                    if (jaugeN[i].text != q.Name) jaugeN[i].text = q.Name;
+                    float v = q.Vis ? Mathf.Clamp((float)q.Boost, 0, 100) : 0;
+                    jaugeF[i].style.width = Length.Percent(v);
+                    int vi = Mathf.RoundToInt(v);
+                    if (jaugeV[i] != null && jaugeVu[i] != vi) { jaugeVu[i] = vi; jaugeV[i].text = vi.ToString(); }
+                    jaugeL[i].EnableInClassList("vide", v < 12);
                 }
-            }
             if (e.Kind == "goal" || e.Kind == "demo")
             {
                 string nom = e.Act?.P?.Nom ?? "";
-                banniere.text = e.Kind == "goal" ? T("u.md.but") + "  " + nom : T("u.md.demo") + " · " + nom;
+                // jury 3 : bandeau de but à la couleur du camp qui marque, entrée en volet, buteur puis passeur en dessous
+                string passe = e.Kind == "goal" && e.Assist?.P != null && e.Assist != e.Act ? e.Assist.P.Nom : null;
+                banniere.text = e.Kind == "goal" ? T("u.md.but") + "  " + nom + (passe != null ? "\n<size=38%>" + T("u.md.but.passe", ("j", passe)).ToUpperInvariant() + "</size>" : "")
+                    : T("u.md.demo") + " · " + nom;
+                banniere.RemoveFromClassList("vu");
+                if (FondArene.Reduit) banniere.AddToClassList("vu"); else banniere.schedule.Execute(() => banniere.AddToClassList("vu")).StartingIn(16);
                 banniere.EnableInClassList("b", e.Kind == "goal" && e.Goal == 0);
                 banniere.EnableInClassList("o", e.Kind == "goal" && e.Goal == 1);
                 banniere.EnableInClassList("n", e.Kind == "demo");
@@ -596,6 +755,7 @@ namespace Kickdrive.Ecrans
             d = d ?? D;
             if (d == null || etape != "live" || fen != null || !d.PeutTempsMort) return;
             fen = "tm";
+            Tiroir(true, false, true);   // passe AAA 3 : le temps mort ouvre le tiroir des consignes (le réglage mémorisé ne change pas)
             var box = Boite(T("u.dx.tm.t"), T("u.dx.tm.q"), d);
             var (k, v) = d.Bord.PlanPropose();
             string plan = T("tac.n." + k) + " : " + T($"tac.o.{k}.{v}").ToLowerInvariant();
@@ -651,6 +811,8 @@ namespace Kickdrive.Ecrans
             var voile = box.parent; var cq = Jeu.I.Calque;
             if (voile == null || sceneM?.panel == null || cq == null) return;
             Rect r = sceneM.worldBound, c = cq.worldBound;
+            // tiroir des consignes ouvert : la fenêtre se centre sur la partie de l'image qu'il laisse libre
+            if (tiroir == true && cote != null && cote.ClassListContains("md-tiroir")) { float wt = cote.resolvedStyle.width; if (!(wt > 0)) wt = 400; r.xMax -= wt; }
             if (r.width < 320 || r.height < 240 || c.width < 1) return;
             voile.style.paddingLeft = Mathf.Max(0, r.xMin - c.xMin); voile.style.paddingRight = Mathf.Max(0, c.xMax - r.xMax);
             voile.style.paddingTop = Mathf.Max(0, r.yMin - c.yMin); voile.style.paddingBottom = Mathf.Max(0, c.yMax - r.yMax);
@@ -794,14 +956,60 @@ namespace Kickdrive.Ecrans
         }
 
         /* ---------- après la manche ---------- */
+        /// <summary>
+        /// Jury 3 : titre d'après-match sur un vrai panneau (dégradé sombre opaque en haut de l'image, liseré à la couleur du résultat),
+        /// le score écrit une seule fois et toujours dit pour ce qu'il est : fin de série (score de la série, puis la dernière manche,
+        /// celle des écrans géants du stade) ou fin de manche (score de la manche avec les sigles, puis la série).
+        /// </summary>
+        void TitrePost(SerieDirecte d, Manche g, bool fini)
+        {
+            if (sceneM == null) return;
+            bool gagne = fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1];
+            var tp = new VisualElement { pickingMode = PickingMode.Ignore }; tp.AddToClassList("md-tpost");
+            tp.AddToClassList(gagne ? "gagne" : "perdu");
+            Color acc = gagne ? new Color32(0x3d, 0x8c, 0xff, 0xff) : new Color32(0xff, 0x92, 0x33, 0xff);
+            tp.generateVisualContent += mgc =>
+            {
+                var r = new Rect(0, 0, mgc.visualElement.layout.width, mgc.visualElement.layout.height);
+                if (float.IsNaN(r.width) || r.width < 4 || r.height < 4) return;
+                var n = new Color(0.02f, 0.03f, 0.05f, 1);
+                float hp = r.height * .72f;
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), Dessin.A(n, .94f), Dessin.A(n, .94f), Dessin.A(n, .86f), Dessin.A(n, .86f));
+                Dessin.Degrade(mgc, new Rect(0, hp, r.width, r.height - hp), Dessin.A(n, .86f), Dessin.A(n, .86f), Dessin.A(n, 0), Dessin.A(n, 0));
+                // liseré du résultat sous le titre, plein au centre et qui s'efface sur les côtés
+                float y = hp - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
+                Dessin.Degrade(mgc, new Rect(cx - lw, y, lw, 3), Dessin.A(acc, 0), acc, acc, Dessin.A(acc, 0));
+                Dessin.Degrade(mgc, new Rect(cx, y, lw, 3), acc, Dessin.A(acc, 0), Dessin.A(acc, 0), acc);
+            };
+            string sur, grand, sous;
+            if (fini)
+            {
+                sur = T("u.md.serie").ToUpperInvariant() + " · BO" + d.Bo;
+                grand = (gagne ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant() + $"   {d.Wa} – {d.Wb}";
+                sous = T("u.md.post.der", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1]));
+            }
+            else
+            {
+                sur = T("u.md.finmanche", ("n", d.Games.Count));
+                grand = $"{d.U.Short}   {g.Sc[0]} – {g.Sc[1]}   {d.O.Short}";
+                sous = T("u.md.post.serie", ("a", d.Wa), ("b", d.Wb), ("n", d.Bo));
+            }
+            L(tp, sur, "md-tpost-s").pickingMode = PickingMode.Ignore;
+            L(tp, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
+            L(tp, sous, "md-tpost-d").pickingMode = PickingMode.Ignore;
+            int i = image3D != null ? sceneM.IndexOf(image3D) : -1;
+            var vp = sceneM.Q(className: "md-voile-post");
+            if (vp != null) i = sceneM.IndexOf(vp);
+            sceneM.Insert(Math.Max(0, i + 1), tp);
+            banniere.style.display = DisplayStyle.None;
+        }
+
         void Apres(SerieDirecte d)
         {
             var g = d.Last; var x0 = d.Manches.Last();
             bool fini = d.Finie;
             lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
-            banniere.text = fini ? (d.Wa > d.Wb ? T("u.pq.victoire") : T("u.pq.defaite")).ToUpperInvariant() + $"   {d.Wa} – {d.Wb}" : T("u.md.finmanche", ("n", d.Games.Count)) + $"   {g.Sc[0]} – {g.Sc[1]}";
-            banniere.AddToClassList(fini ? (d.Wa > d.Wb ? "b" : "o") : "n");
-            banniere.style.display = DisplayStyle.Flex;
+            TitrePost(d, g, fini);
 
             if (fini)
             {
@@ -830,7 +1038,7 @@ namespace Kickdrive.Ecrans
 
             if (fini)
             {
-                L(ctl, (d.Wa > d.Wb ? T("u.md.serieg") : T("u.md.seriep")) + $" {d.Wa}–{d.Wb}", "md-res", d.Wa > d.Wb ? "good" : "bad");
+                L(ctl, d.Wa > d.Wb ? T("u.md.serieg") : T("u.md.seriep"), "md-res", d.Wa > d.Wb ? "good" : "bad");   // le score est dans le titre
                 Sp(ctl);
                 var b = B(ctl, T("u.md.suite") + "  →", () => Fin(d), "go");
                 b.schedule.Execute(() => b.Focus()).StartingIn(60);
@@ -905,14 +1113,17 @@ namespace Kickdrive.Ecrans
                 {
                     var c = cumul[id];
                     var l = El(t, "ligne", "md-sl");
-                    var n = El(l, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(n, c.p.Nom, "petit", "gras");
-                    if (hdm != null && hdm.P.Id == id) L(n, T("u.md.hdm.court"), "tag", "md-mvp").style.marginLeft = 6;
-                    if (c.mvp > 0) L(n, T("u.md.mvpx", ("n", c.mvp)), "tiny").style.marginLeft = 6;
+                    // jury 3 : badges (HDM, MVP) sous le nom, dans sa colonne : le nom garde toute la largeur libre (plus de « Ke… »)
+                    var n = El(l, "col", "md-sl-n"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    L(n, c.p.Nom, "petit", "gras", "md-sl-nom");
+                    var bd = El(n, "ligne", "md-badges");
+                    if (hdm != null && hdm.P.Id == id) L(bd, T("u.md.hdm.court"), "tag", "md-mvp");
+                    if (c.mvp > 0) L(bd, T("u.md.mvpx", ("n", c.mvp)), "tag", "md-mvpx");
+                    if (bd.childCount == 0) bd.style.display = DisplayStyle.None;
                     foreach (var v in new[] { c.g, c.a, c.s, c.sh, c.dm }) L(l, v.ToString(), "petit", "md-num");
                     double moy = c.rt / Math.Max(1, c.n);
                     var r = L(l, AnalyseVue.Dec(moy), "petit", "md-num", "md-note", "gras");
-                    if (moy >= 7.5) r.AddToClassList("good"); else if (moy < 5.5) r.AddToClassList("bad");
+                    NoteMatch(r, moy);
                 }
             }
             L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 10;
@@ -932,14 +1143,16 @@ namespace Kickdrive.Ecrans
                 foreach (var x in sd.Pl.Concat(sd.Sortis))
                 {
                     var l = El(t, "ligne", "md-sl");
-                    var n = El(l, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(n, x.P.Nom, "petit", "gras");
-                    if (x.Sortie != null) L(n, T("u.md.sorti"), "tiny").style.marginLeft = 6;
-                    else if (x.Entree != null) L(n, T("u.md.entre"), "tiny").style.marginLeft = 6;
-                    if (g.Mvp == x) L(n, "MVP", "tag", "md-mvp").style.marginLeft = 6;
+                    var n = El(l, "col", "md-sl-n"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    L(n, x.P.Nom, "petit", "gras", "md-sl-nom");
+                    var bd = El(n, "ligne", "md-badges");
+                    if (x.Sortie != null) L(bd, T("u.md.sorti"), "tiny");
+                    else if (x.Entree != null) L(bd, T("u.md.entre"), "tiny");
+                    if (g.Mvp == x) L(bd, "MVP", "tag", "md-mvp");
+                    if (bd.childCount == 0) bd.style.display = DisplayStyle.None;
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
                     var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
-                    if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
+                    NoteMatch(r, x.Rt);
                 }
             }
         }

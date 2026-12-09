@@ -30,6 +30,11 @@ Masques de livrée = noms des matériaux, remplacés par le stade au lancement :
   Carrosserie (couleur principale, TOUJOURS celle du côté : bleu électrique / orange vif), Club (secondaire, livrée du club),
   Accent (troisième couleur), Lueur (filets lumineux et liseré des pneus, couleur du côté), Neon (néons de bas de caisse, couleur du côté),
   Vitre, Noir, Carbone, Phares, Feux, Pneu, Jante, Echappement (intérieur des sorties, lumineux).
+Passe 3 (jury : « bandes vertes du club sur des voitures orange ») : Club et Accent ne reçoivent plus dans le jeu qu'un neutre ou une
+nuance du côté ; la couleur propre du club va sur le nouveau masque Ecusson, en petit : écusson en blason sur le toit (ou le capot),
+cerclé d'Accent, et filet fin au bord de fuite de l'aileron. Bison retravaillé (« camion en blocs ») : arêtes de caisse et de cabine
+plus rondes, carrosserie rentrante, couvre-benne, bas de caisse, diffuseur à ailettes, sabot alu, pare-chocs arrondis, rampe de
+feu de jour, barre de feux arrière, feu stop haut, feux de gabarit.
 """
 import math
 import os
@@ -44,15 +49,18 @@ SORTIE = argv[0] if argv else "."
 RENDUS = argv[1] if len(argv) > 1 and argv[1] != "-" else None
 CHOIX = argv[2:]
 
-MATS = ["Carrosserie", "Club", "Accent", "Lueur", "Neon", "Vitre", "Noir", "Carbone", "Phares", "Feux", "Pneu", "Jante", "Echappement"]
+MATS = ["Carrosserie", "Club", "Accent", "Lueur", "Neon", "Vitre", "Noir", "Carbone", "Phares", "Feux", "Pneu", "Jante", "Echappement",
+        "Ecusson"]
 MI = {n: i for i, n in enumerate(MATS)}
 # couleurs des rendus de contrôle seulement (le jeu remplace tous ces matériaux)
 APERCU = {
-    "Carrosserie": ((.006, .1, 1.0), .25, .35, None), "Club": ((.72, .73, .76), .3, .5, None), "Accent": ((.92, .93, .96), .3, .2, None),
+    "Carrosserie": ((.007, .133, 1.0), .25, .12, None), "Club": ((.72, .73, .76), .3, .5, None), "Accent": ((.92, .93, .96), .3, .2, None),
     "Lueur": ((.05, .26, 1), .4, 0, (.05, .26, 1)), "Neon": ((.05, .26, 1), .5, 0, (.05, .26, 1)), "Vitre": ((.035, .055, .09), .04, .45, None),
     "Noir": ((.018, .019, .022), .55, .1, None), "Carbone": ((.035, .037, .042), .3, .3, None), "Phares": ((1, 1, .95), .3, 0, (1, 1, .95)),
     "Feux": ((1, .05, .05), .3, 0, (1, .05, .05)), "Pneu": ((.012, .012, .014), .7, 0, None), "Jante": ((.64, .66, .72), .22, .7, None),
     "Echappement": ((1, .45, .1), .4, 0, (1, .45, .1)),
+    # passe 3 : couleur propre du club, en petit seulement (écusson du toit, filet d'aileron) ; vert d'un club imaginaire
+    "Ecusson": ((.02, .32, .09), .25, .2, None),
 }
 
 
@@ -347,6 +355,58 @@ def phare(nom, x, y, z, larg, haut, prof, mat, rot=(0, 0, 0), d=0):
             poser(boite(nom, (0, 0, 0), (larg * .94, .02, haut * .16), mat, (0, 0, 0), 0), (0, .02, zz))
 
 
+# ---------------------------------------------------------------- écusson et filet du club (passe 3)
+
+# place de l'écusson (y en m, le long de l'axe de la voiture) : sur le pavillon, ou sur le capot si le toit est une bulle ou un arceau
+ECUSSON_Y = {"lame": -.35, "comete": -.4, "grillon": 1.2, "bison": .12, "vortex": 1.6, "puce": -.45}
+
+
+def blason(nom, larg, ep, mat):
+    """Blason plat (haut droit, flancs, pointe vers l'arrière), centré, à plat dans le plan XY, haut vers +Y, épaisseur vers +Z."""
+    w = larg / 2
+    contour = [(-w, .55 * larg), (w, .55 * larg), (w, -.05 * larg), (0, -.62 * larg), (-w, -.05 * larg)]
+    bm = bmesh.new()
+    bas = [bm.verts.new((x, y, 0)) for (x, y) in contour]
+    f = bm.faces.new(bas)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+    haut = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=haut, vec=(0, 0, ep))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return piece(nom, bm, mat, 30)
+
+
+def ecusson(coque, nom, d, cerclage="Accent"):
+    """Écusson du club posé sur la coque assemblée (lancer de rayon vers le bas) : blason à la couleur du club (Ecusson) sur un
+    fond cerclé d'Accent un peu plus grand, orienté par la normale, haut vers l'avant. Renvoie les pièces (à joindre)."""
+    y = ECUSSON_Y.get(nom, 0)
+    ok, p, n, _ = coque.ray_cast(Vector((0, y, 5)), Vector((0, 0, -1)), distance=8)
+    if not ok:
+        return []
+    av = Vector((0, 1, 0))
+    av = (av - n * av.dot(n)).normalized()
+    cote = av.cross(n)
+    rot = Matrix((cote, av, n)).transposed().to_4x4()
+    pieces = []
+    for larg, ep, mat, dz in ((.5, .012, cerclage, -.004), (.42, .018, "Ecusson", -.002)):
+        o = blason("Ecusson", larg, ep, mat)
+        o.matrix_world = Matrix.Translation(p + n * dz) @ rot
+        if d == 0:
+            b = o.modifiers.new("Biseau", "BEVEL")
+            b.width = .004
+            b.segments = 1
+            b.harden_normals = True
+        pieces.append(o)
+    return pieces
+
+
+def filet(centre, taille, rot):
+    """Filet fin à la couleur du club sur le dessus d'un aileron (boîte centre, taille, rot en degrés), le long de son bord de fuite."""
+    from mathutils import Euler
+    e = Euler([math.radians(a) for a in rot])
+    off = e.to_matrix() @ Vector((0, -taille[1] / 2 + .05, taille[2] / 2 + .004))
+    return boite("Filet_club", tuple(Vector(centre) + off), (taille[0] * .94, .035, .01), "Ecusson", rot, 0)
+
+
 # ---------------------------------------------------------------- roues
 
 def tour(bm, prof, n, mats, dents=0.0):
@@ -595,11 +655,13 @@ SPECS["grillon"] = dict(
 # 4. BISON : pick-up court, carré, benne, élargisseurs, arceau à projecteurs ; passe 2 : caisse et cabine abaissées (hauteur
 #    totale 1,8 m au lieu de 2,1 m, cabine 1,62 m, garde au sol 0,37 m, roues de 0,5 m comme les autres), même empattement que les autres, pour une famille de gabarits cohérente
 SPECS["bison"] = dict(
-    y=(-2.25, 2.25), hl=cles((0, 1.02), (.05, 1.07), (.95, 1.07), (1, .98)),
-    z0=cles((0, .42), (.06, .37), (.94, .37), (1, .44)), z1=cles((0, .98), (.05, 1.03), (.55, 1.04), (.9, 1.02), (1, .88)),
-    rb=.1, rt=.12, ks=.97, elargisseurs=True,
-    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=.92, z1=cles((0, 1.6), (.7, 1.62), (1, 1.4)),
-             rb=.06, rt=.13, ks=.93, pav="Accent", montants=((.38, .46),)),
+    y=(-2.25, 2.25), hl=cles((0, .98), (.06, 1.06), (.94, 1.06), (1, .95)),
+    z0=cles((0, .42), (.06, .37), (.94, .37), (1, .44)), z1=cles((0, .96), (.06, 1.03), (.55, 1.04), (.9, 1.02), (1, .86)),
+    # passe 3 (jury : « camion en blocs » en gros plan) : coins de caisse deux fois plus ronds et flancs rentrants (ks), le reflet
+    # du capot et des flancs tourne au lieu de casser sur une arête vive
+    rb=.2, rt=.26, ks=.92, elargisseurs=True,
+    cab=dict(y=(-.62, .78), hl=cles((0, .9), (1, .86)), z0=.92, z1=cles((0, 1.6), (.7, 1.62), (1, 1.4)),
+             rb=.08, rt=.26, ks=.88, pav="Accent", montants=((.38, .46),)),
     R=.5, w=.46, voie=.98, yav=1.45, yar=-1.45, jante="beadlock", crampons=True,
     livree=[(lambda l, p, t, n: l == "flanc" and p < .5 and .1 < t < .9, "Club"),
             (lambda l, p, t, n: l == "dessus" and t > .68 and p > .5, "Club")],
@@ -646,6 +708,7 @@ def details(nom, sp, d):
     # (les ailes font partie de la coque : hanches et bosses d'aile de prof_de, plus de bandeaux rapportés)
     if nom == "lame":
         boite("Aileron", (0, Y(.03), 1.08), (2.0, .42, .05), "Club", (6, 0, 0), .02, d)
+        filet((0, Y(.03), 1.08), (2.0, .42, .05), (6, 0, 0))
         for x in (-.55, .55):
             boite("Pied", (x, Y(.06), .95), (.06, .22, .28), "Carbone", (-15, 0, 0), .015, d)
         for x in (-.98, .98):
@@ -665,6 +728,7 @@ def details(nom, sp, d):
             echappement(i, x, Y(.0) - .02, .48, .07, d)
     elif nom == "comete":
         boite("Becquet", (0, Y(.03), .99), (1.7, .3, .06), "Club", (-10, 0, 0), .02, d)
+        filet((0, Y(.03), .99), (1.7, .3, .06), (-10, 0, 0))
         boite("Diffuseur", (0, Y(.015), .42), (1.5, .3, .16), "Carbone", (0, 0, 0), .02, d)
         for x in (-1.0, 1.0):
             boite("Ouie", (x * 1.04, Y(.7), .74), (.06, .4, .12), "Carbone", (0, 0, 0), .02, d)
@@ -697,6 +761,7 @@ def details(nom, sp, d):
             arche("Garde", s * sp["voie"], sp["yar"], sp["R"], sp["R"] + .08, sp["w"] + .14, .06, "Carrosserie", 15, 165, d)
         # gros aileron perché
         boite("Aileron", (0, -1.75, 1.72), (1.9, .62, .06), "Club", (10, 0, 0), .02, d)
+        filet((0, -1.75, 1.72), (1.9, .62, .06), (10, 0, 0))
         for x in (-.96, .96):
             boite("Flasque", (x, -1.75, 1.7), (.04, .7, .34), "Accent", (10, 0, 0), .012, d)
         for x in (-.4, .4):
@@ -712,24 +777,42 @@ def details(nom, sp, d):
         for i, x in enumerate((-.2, .2)):
             echappement(i, x, -1.7, 1.28, .075, d, 25)
     elif nom == "bison":
-        # benne : creusée dans la coque (booléen dans construire), ridelles et arceau
+        # benne : creusée dans la coque (booléen dans construire), couvre-benne, arceau à projecteurs
         tube("Arceau", [(-.92, -.72, .98), (-.82, -.72, 1.64), (.82, -.72, 1.64), (.92, -.72, .98)], .055, "Carbone", d)
         for x in (-.5, -.17, .17, .5):
             phare("Phare", x, -.66, 1.73, .24, .14, .12, "Phares", (0, 0, 0), d)
+        # couvre-benne souple tendu un peu sous les ridelles (le trou noir de la benne vide disparaît), avec sa barre de fixation
+        boite("Couvre", (0, -1.5, .93), (1.74, 1.42, .05), "Noir", (0, 0, 0), .02, d)
+        boite("Barre_couvre", (0, -.82, .965), (1.74, .05, .04), "Jante", (0, 0, 0), .015, d)
         for s in (-1, 1):
             for yy in (sp["yav"], sp["yar"]):
                 arche("Elargisseur", s * (1.04), yy, sp["R"], sp["R"] + .1, .2, .07, "Carbone", 5, 175, d, .05 * s)
-            boite("Marchepied", (s * 1.06, .1, .4), (.18, 1.3, .06), "Carbone", (0, 0, 0), .02, d)
-            boite("Retro", (s * .98, .72, 1.2), (.12, .12, .2), "Carbone", (0, 0, 0), .03, d)
-        boite("Parechoc", (0, 2.22, .5), (2.1, .24, .24), "Carbone", (0, 0, 0), .05, d)
-        boite("Parechoc", (0, -2.22, .52), (2.1, .2, .2), "Carbone", (0, 0, 0), .05, d)
-        boite("Calandre", (0, 2.215, .76), (1.3, .06, .26), "Carbone", (0, 0, 0), .02, d)
+            # bas de caisse continu entre les élargisseurs (au lieu d'un marchepied isolé) : il pose la caisse au sol
+            boite("Bas_de_caisse", (s * 1.03, 0, .43), (.16, 1.72, .16), "Carbone", (0, 0, 0), .05, d)
+            boite("Marchepied", (s * 1.11, .1, .38), (.1, 1.1, .04), "Jante", (0, 0, 0), .015, d)
+            boite("Retro", (s * .98, .72, 1.2), (.12, .12, .2), "Carbone", (0, 0, 0), .04, d)
+            # feux de gabarit : petite diode à l'avant de chaque flanc
+            boite("Gabarit", (s * 1.065, 2.02, .78), (.02, .12, .04), "Phares", (0, 0, 0), 0)
+            boite("Gabarit", (s * 1.065, -2.05, .8), (.02, .12, .04), "Feux", (0, 0, 0), 0)
+        # pare-chocs arrondis (biseau large), sabot alu sous l'avant, diffuseur à ailettes à l'arrière
+        boite("Parechoc", (0, 2.2, .5), (2.06, .26, .24), "Carbone", (0, 0, 0), .1, d)
+        boite("Sabot", (0, 2.2, .34), (1.2, .3, .05), "Jante", (-14, 0, 0), .02, d)
+        boite("Parechoc", (0, -2.2, .55), (2.06, .22, .2), "Carbone", (0, 0, 0), .09, d)
+        boite("Diffuseur", (0, -2.18, .36), (1.5, .34, .14), "Carbone", (0, 0, 0), .03, d)
+        for x in (-.54, -.18, .18, .54):
+            boite("Ailette", (x, -2.2, .37), (.03, .36, .18), "Carbone", (0, 0, 0), .008, d)
+        boite("Calandre", (0, 2.215, .76), (1.3, .06, .26), "Carbone", (0, 0, 0), .03, d)
         for x in (-.3, 0, .3):
             boite("Barre", (x, 2.235, .76), (.24, .04, .04), "Lueur", biseau=0)
+        # rampe de feu de jour au-dessus de la calandre, phares cerclés aux coins
+        boite("Feu_de_jour", (0, 2.25, .865), (1.2, .03, .025), "Phares", (0, 0, 0), 0)
         for x in (-.82, .82):
             phare("Phare", x, 2.21, .76, .34, .2, .1, "Phares", (0, 0, 0), d)
             phare("Feux", x, -2.235, .76, .16, .34, .06, "Feux", (0, 0, 0), d)
-        boite("Hayon", (0, -2.245, .82), (1.5, .02, .1), "Club", biseau=0)
+        # barre de feux arrière sur toute la largeur du hayon, filet du club au-dessus, feu stop haut sur la cabine
+        boite("Barre_feux", (0, -2.25, .82), (1.3, .02, .045), "Feux", (0, 0, 0), 0)
+        boite("Filet_club", (0, -2.252, .9), (1.3, .015, .02), "Ecusson", (0, 0, 0), 0)
+        boite("Stop", (0, -.63, 1.56), (.5, .03, .04), "Feux", (0, 0, 0), 0)
         for i, x in enumerate((-.75,)):
             echappement(i, x, -2.28, .42, .07, d)
     elif nom == "vortex":
@@ -753,6 +836,7 @@ def details(nom, sp, d):
         b.segments = 2 if d == 0 else 1
         b.harden_normals = True
         boite("Aile", (0, -2.2, 1.28), (2.15, .48, .05), "Club", (8, 0, 0), .02, d)
+        filet((0, -2.2, 1.28), (2.15, .48, .05), (8, 0, 0))
         for x in (-1.06, 1.06):
             boite("Flasque", (x, -2.2, 1.18), (.04, .58, .38), "Carbone", (8, 0, 0), .012, d)
         for x in (-.35, .35):
@@ -769,6 +853,7 @@ def details(nom, sp, d):
         echappement(0, 0, -2.34, .56, .09, d)
     elif nom == "puce":
         boite("Becquet", (0, -1.8, 1.66), (1.5, .34, .05), "Club", (-6, 0, 0), .02, d)
+        filet((0, -1.8, 1.66), (1.5, .34, .05), (-6, 0, 0))
         boite("Diffuseur", (0, -1.94, .42), (1.4, .16, .14), "Carbone", (0, 0, 0), .02, d)
         for s in (-1, 1):
             cylindre("Phare", (s * .62, 1.82, .76), (s * .62, 1.94, .76), .15, "Phares", 16 if d == 0 else 8)
@@ -823,6 +908,18 @@ def construire(nom, d):
     corps = [o for o in scene().objects if o not in avant and o.type == "MESH"]
     for o in corps:
         appliquer(o)
+    # écusson du club : lancer de rayon sur la coque et la cabine (déjà pleines), avant l'assemblage
+    bpy.context.view_layer.update()
+    cible, cerclage = coque, "Accent"
+    if sp.get("cab"):
+        cab = [o for o in corps if o.name.startswith("Cabine")]
+        ys = ECUSSON_Y.get(nom, 0)
+        if cab and sp["cab"]["y"][0] < ys < sp["cab"]["y"][1] and sp["cab"]["pav"] != "Vitre":
+            cible = cab[0]
+            cerclage = "Club" if sp["cab"]["pav"] == "Accent" else "Accent"
+    for o in ecusson(cible, nom, d, cerclage):
+        appliquer(o)
+        corps.append(o)
     with bpy.context.temp_override(active_object=coque, selected_editable_objects=corps, selected_objects=corps):
         bpy.ops.object.join()
     with bpy.context.temp_override(object=coque, active_object=coque):
@@ -879,7 +976,7 @@ def apercu_finition():
     for nom in ("Carrosserie", "Club", "Accent"):
         b = bpy.data.materials[nom].node_tree.nodes["Principled BSDF"]
         b.inputs["Roughness"].default_value = .14
-        b.inputs["Metallic"].default_value = .35  # comme le jeu : métal modéré, la teinte du côté reste franche
+        b.inputs["Metallic"].default_value = .12 if nom == "Carrosserie" else .35  # comme le jeu : peu de métal, la teinte du côté reste franche
         b.inputs["Coat Weight"].default_value = 1
         b.inputs["Coat Roughness"].default_value = .03
     m = bpy.data.materials["Carbone"]
@@ -1008,9 +1105,9 @@ def exporter(nom):
         rendre(cam, (6.4, 7.2, 3.0), os.path.join(RENDUS, "%s_lod1.png" % nom))
 
 
-# côté orange des rendus de contrôle (les trois dernières voitures de l'alignement), comme Stade3D.PEINTURE / EQ ; la livrée
-# du club orange est un vert sombre (club imaginaire), celle du côté bleu un perle (club bronze neutralisé, voir LivreeLisible)
-ORANGE = {"Carrosserie": (1.0, .133, .003), "Lueur": (1.0, .29, .03), "Neon": (1.0, .29, .03), "Club": (.02, .2, .07)}
+# côté orange des rendus de contrôle (les trois dernières voitures de l'alignement), comme Stade3D.PEINTURE (#FF8422) / EQ ;
+# passe 3 : la livrée d'un club vert foncé côté orange devient graphite (LivreeNeutre), son vert ne reste que sur l'écusson
+ORANGE = {"Carrosserie": (1.0, .235, .016), "Lueur": (1.0, .29, .03), "Neon": (1.0, .29, .03), "Club": (.033, .036, .045)}
 
 
 def peindre_orange(objs):

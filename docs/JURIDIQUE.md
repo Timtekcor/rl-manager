@@ -28,6 +28,7 @@ Le dépôt GitHub est public, le jeu est en ligne sur GitHub Pages et le `.exe` 
 | J14 | **Classification d'âge** | Steam génère les classifications régionales à partir de son questionnaire de contenu ; l'Allemagne exige une classification | À remplir à l'étape 6 (aucun contenu sensible prévu) | Étape 6 |
 | J15 | **Anciennes sauvegardes** | Une carrière créée avant la mise en conformité garde les vrais noms dans le navigateur du joueur | Ce sont ses données, jamais redistribuées par nous. Le jeu ne les recrée plus | Rien à faire |
 | J16 | **Éditeur de monde et Steam Workshop** (P24, #430) | Contenus créés par les joueurs : vrais noms, logos ou couleurs de clubs et de joueurs ajoutés par des joueurs, droits d'auteur, modération | Le jeu ne livre aucun pack ; packs en fichier local seulement ; **Workshop fermé tant que Tim n'a pas l'avis juridique** (section « Workshop et contenus des joueurs ») | Décision de Tim |
+| J17 | **Matières et HDRI du stade 3D, version Unity** (`unity/Assets/Jeu/Textures/CC0/`, passe 4) | Fichiers de tiers (Poly Haven, ambientCG) | En règle : neuf fichiers sources sous licence **CC0 1.0** (domaine public, usage commercial libre), sans logo ni marque ; crédités par courtoisie dans `unity/Assets/Jeu/Resources/Licences/CC0-Textures.txt` (nom, auteurs, adresse, licence), affiché dans Réglages › Crédits. Préparation rejouable : `outils/textures/preparer.py` | ✓ Fait |
 
 ## Workshop et contenus des joueurs (P24, #430)
 
