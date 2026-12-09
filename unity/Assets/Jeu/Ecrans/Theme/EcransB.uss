@@ -74,3 +74,24 @@
 .eb-gc-act { align-items: center; padding: 12px 24px 20px 24px; border-top-width: 1px; border-color: var(--line); margin-top: 8px; }
 .eb-gc > .gx-swap { margin: 0 24px 20px 24px; }
 .eb-tab { padding: 8px 12px 16px 12px; }
+
+/* ---------- Fiche joueur ---------- */
+.eb-fi-tete { padding: 24px 168px 24px 24px; }
+.fi-fermer.eb-fi-fermer { top: 24px; right: 24px; background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); }
+.eb-fi-tete > .fi-niv { margin-left: 16px; }
+.eb-fi-kpis { padding: 0; margin-bottom: 16px; }
+.eb-fi-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-fi-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-fi-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
+.eb-fi-cmp { margin-bottom: 16px; padding: 16px 20px; }
+.eb-cmp-leg { margin-bottom: 6px; }
+.eb-fi-ab { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.06); margin: 0 0 4px 0; }
+.eb-fi-ab-i { height: 100%; border-radius: 2px; opacity: 0.8; }
+.fi-gr { color: var(--mute); }
+
+/* caractère : barre continue de 6 px (au lieu de 5 traits) */
+.eb-crans { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); flex-direction: row; align-self: center; }
+.eb-crans-i { height: 100%; border-radius: 2px; background-color: #b07cff; }
+.eb-crans-r { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--s2); }
+.vs-crans-rel > .eb-crans-i { background-color: var(--blue); }
+.vs-fac-v { color: var(--ink); }

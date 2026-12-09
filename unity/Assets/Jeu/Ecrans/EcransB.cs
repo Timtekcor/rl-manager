@@ -150,6 +150,14 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /// <summary>Sépare un montant abrégé en valeur et unité pour un KPI : « 83 k€ » → (« 83 », « k€ »).</summary>
+        public static (string v, string u) Unite(string montant)
+        {
+            if (string.IsNullOrEmpty(montant)) return ("—", null);
+            int i = montant.LastIndexOf(' ');
+            return i > 0 ? (montant.Substring(0, i), montant.Substring(i + 1)) : (montant, null);
+        }
+
         /* ---------- tableau triable ---------- */
 
         /// <summary>Colonne d'un tableau : libellé, largeur (0 = souple), clé de tri (null = non triable), alignement à droite.</summary>

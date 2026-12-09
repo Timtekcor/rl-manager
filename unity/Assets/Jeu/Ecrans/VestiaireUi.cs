@@ -81,8 +81,10 @@ namespace Kickdrive.Ecrans
         /// <summary>Cinq crans (sans chiffre) : niveau d'une facette ou de la relation.</summary>
         static VisualElement Crans(VisualElement parent, int n, string classe = null)
         {
-            var e = El(parent, "vs-crans"); if (classe != null) e.AddToClassList(classe);
-            for (int i = 1; i <= 5; i++) { var c = El(e, "vs-cran"); if (i <= n) c.AddToClassList("on"); }
+            // jury 5 : cinq traits de 12 × 4 px illisibles : une barre continue de 6 px, remplie à n/5, avec des repères discrets
+            var e = El(parent, "vs-crans", "eb-crans"); if (classe != null) e.AddToClassList(classe);
+            var i0 = El(e, "eb-crans-i"); i0.style.width = Length.Percent(Mathf.Clamp(n, 0, 5) * 20f);
+            for (int i = 1; i < 5; i++) { var r = El(e, "eb-crans-r"); r.style.left = Length.Percent(i * 20f); }
             return e;
         }
 
