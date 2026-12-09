@@ -118,3 +118,13 @@
 .eb-jauge-g { margin-bottom: 4px; }
 .eb-trn-budget { padding: 0; margin-top: 16px; }
 .eb-trn-budget > .ds-kpi { margin-right: 0; }
+
+/* ---------- Staff ---------- */
+.eb-sx-role { color: var(--club); }
+.sx-poste.vac { opacity: 1; border-color: rgba(169, 180, 200, 0.25); background-color: var(--s1); }
+.sx-poste > .ligne > .col { min-width: 0; }
+.eb-sk { font-size: var(--t-corps); }
+.eb-sx-kpis { padding: 0; margin-top: 12px; }
+.eb-sx-kpis > .ds-kpi { padding: 12px 14px; margin-right: 12px; }
+.eb-sx-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-sx-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 2px; }
