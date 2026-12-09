@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Kickdrive.Coeur.Tests
 {
     /// <summary>P3 « pourquoi on a perdu » : la série gardée par SimRest colle au résultat du tableau, et chaque manche donne 3 raisons
-    /// dans le sens du résultat. (Que SimRest tire exactement comme avant est vérifié par CarriereTests.DeuxSaisonsIdentiques.)</summary>
+    /// dans le sens du résultat. (Que SimRest tirait exactement comme le navigateur était vérifié par CarriereTests.DeuxSaisonsIdentiques, retiré par P11 #417.)</summary>
     public class PourquoiTests
     {
         [TestCase(11), TestCase(4242)]

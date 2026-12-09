@@ -54,42 +54,20 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(ecarts, Is.Empty, string.Join("\n", ecarts));
         }
 
-        /// <summary>Test d'identité avec la référence navigateur : une PR de Production 2 qui change volontairement la simulation
-        /// peut le retirer en le disant dans sa description (le garde-fou d'équilibrage est SaisonBornesTests).</summary>
+        /// <summary>Le monde de départ reste identique à la référence navigateur. (DeuxSaisonsIdentiques, qui rejouait les 2 saisons pas à pas,
+        /// a été retiré par P11 #417 : le vestiaire change le moral et l'entente de l'équipe du joueur même sans gestion ; le garde-fou
+        /// d'équilibrage est SaisonBornesTests.)</summary>
         [TestCase(11), TestCase(4242), TestCase(987654)]
         [Category("ReferenceNavigateur")]
-        public void DeuxSaisonsIdentiques(long graine)
+        public void MondeDeDepartIdentique(long graine)
         {
             var R = Lire($"carriere-{graine}.json");
             Assert.That((long)R.Get("graine").Nombre, Is.EqualTo(graine));
-
             var c = new Carriere.Carriere(graine);
             c.NewWorld(); c.S.Seed = c.H.Graine;
             Pareil(Sauvegarde.EnJson(c.S), R.Get("monde"), "monde");
-
             var eq = TriJs.Trier(c.S.Teams.Valeurs().Where(t => t.Region == "EU").ToList(), (a, b) => b.Rep - a.Rep)[7];
             Assert.That(eq.Id, Is.EqualTo(R.Get("equipe").Texte));
-            c.StartCareer(eq.Id, new OptionsCarriere { Man = "Test" });
-
-            var pas = R.Get("pas").Tableau;
-            string Pas(int k) => $"[{k},{c.S.Season},{c.S.Week},{c.H.Graine},{Carriere.Carriere.NombreJs(RoundJs(c.S.Budget.Value))}]";
-            int i = 0;
-            void Verifier(int k)
-            {
-                Assert.That(i, Is.LessThan(pas.Count), "plus de pas que la référence");
-                Assert.That(Pas(k), Is.EqualTo(pas[i].Ecrire()), $"pas {i} : écart avec la référence (le précédent était {(i > 0 ? pas[i - 1].Ecrire() : "-")})");
-                i++;
-            }
-            Verifier(0);
-            int s0 = c.S.Season, g = 0;
-            while (c.S.Season < s0 + 2 && g++ < 2000)
-            {
-                if (c.UserMatch() != null) { c.SimRest(); Verifier(1); continue; }
-                c.Advance(); Verifier(2);
-            }
-            Assert.That(i, Is.EqualTo(pas.Count), "moins de pas que la référence");
-            c.S.Seed = c.H.Graine;
-            Pareil(Sauvegarde.EnJson(c.S), R.Get("fin"), "fin");
         }
 
         [TestCase(11), TestCase(4242), TestCase(987654)]
