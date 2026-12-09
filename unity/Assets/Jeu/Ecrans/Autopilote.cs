@@ -516,6 +516,7 @@ namespace Kickdrive.Ecrans
             string ecran = Ecran;
             bool recu = false; Action marque = () => recu = true;
             b.clicked += marque;
+            if (v == Voie.Souris && FermerCalques(b)) { yield return null; yield return null; if (b.panel == null) { Ecrire($"bouton retiré en fermant un calque : « {quoi} » sur {Ecran}"); yield break; } }
             var sv = b.GetFirstAncestorOfType<ScrollView>();
             if (sv != null && sv.panel != null) { sv.ScrollTo(b); yield return null; yield return null; }
             if (v == Voie.Souris)
@@ -561,6 +562,20 @@ namespace Kickdrive.Ecrans
             Ecrire($"{ecran} · {v} · {quoi}{(J.Courant?.GetType().Name != ecran ? " → " + Ecran : "")}");
             yield return Attendre(.35f);
         }
+
+        /// <summary>Un menu déroulant ou une fenêtre laissés ouverts par un clic précédent recouvrent la cible : un joueur les fermerait
+        /// d'abord (clic à côté, Échap). On les ferme donc avant de cliquer ailleurs, sinon le clic est « mangé » par le calque.</summary>
+        bool FermerCalques(Button b)
+        {
+            bool ferme = false;
+            var arbre = b.panel?.visualTree; if (arbre == null) return false;
+            foreach (var d in arbre.Query(className: "unity-base-dropdown").ToList())
+                if (!d.Contains(b)) { d.RemoveFromHierarchy(); ferme = true; }
+            if (Fenetre.Ouverte && !EnFenetre(b)) { Fenetre.Fermer(); ferme = true; }
+            return ferme;
+        }
+
+        static bool EnFenetre(VisualElement e) { for (var x = e; x != null; x = x.parent) if (x.ClassListContains("fen-box")) return true; return false; }
 
         static string Chemin(VisualElement e)
         {

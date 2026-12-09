@@ -476,7 +476,7 @@ namespace Kickdrive.Ecrans
         {
             var sb = new StringBuilder(J.Courant?.GetType().Name);
             foreach (var te in Racine.Query<TextElement>().ToList())
-                if (te.visible && te.resolvedStyle.display != DisplayStyle.None && !(te is Compteur)) sb.Append('|').Append(te.text).Append(te.ClassListContains("on") ? "*" : "");
+                if (te.visible && te.resolvedStyle.display != DisplayStyle.None && !(te is Compteur)) sb.Append('|').Append(te.text).Append(te.ClassListContains("on") || te.ClassListContains("x") || te.ClassListContains("choisi") ? "*" : ""); // « x » / « choisi » : sélection (Tactique, préréglages)
             sb.Append("#on").Append(Racine.Query(className: "on").ToList().Count);
             return sb.ToString();
         }
