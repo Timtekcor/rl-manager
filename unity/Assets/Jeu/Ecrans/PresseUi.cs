@@ -617,12 +617,15 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-amb");
             Regie.Titre(c, T("u.pr.fans").ToUpperInvariant());
             var l1 = El(c, "ligne", "pr-jauge");
-            var hu = new Humeur(P.Fans, 34); hu.tooltip = T(C.HumeurFansCle()); l1.Add(hu);
+            // jury 9 (n° 75) : « Partagés 41/100 » sous un visage rouge triste : le visage et la barre suivent le palier des FANS
+            // (HumeurFansCle, 1 à 5 : 3 = partagés = visage neutre, couleur --warn), plus l'échelle du moral d'un joueur
+            var cleFans = C.HumeurFansCle(); int nivFans = cleFans[cleFans.Length - 1] - '0';
+            var hu = new Humeur(nivFans, 34, T(cleFans)); l1.Add(hu);
             var c1 = El(l1, "col"); c1.style.flexGrow = 1; c1.style.marginLeft = 12;
             var t1 = El(c1, "ligne"); L(t1, T("presse.fans"), "tiny"); Sp(t1); L(t1, T(C.HumeurFansCle()), "gras");
             // la valeur chiffrée de l'humeur, sur 100 (jury 5)
             L(t1, Composants.Tab(Math.Round(P.Fans) + "/100"), "t-legende", "t-num").style.marginLeft = 8;
-            c1.Add(new Barre(P.Fans, Humeur.Couleur(Humeur.Niveau(P.Fans))));
+            c1.Add(new Barre(P.Fans, Humeur.Couleur(nivFans)));
             var l2 = El(c, "ligne", "pr-jauge");
             var crans = El(l2, "pr-att"); int na = C.AttentesCle()[C.AttentesCle().Length - 1] - '0';
             for (int i = 1; i <= 5; i++) { var k = El(crans, "pr-att-c"); k.style.height = 8 + 5 * i; if (i <= na) k.AddToClassList("on"); }

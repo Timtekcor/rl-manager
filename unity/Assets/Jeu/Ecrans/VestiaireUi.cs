@@ -28,6 +28,13 @@ namespace Kickdrive.Ecrans
             generateVisualContent += Dessiner;
         }
 
+        /// <summary>Visage d'un niveau donné (1 à 5) quand l'échelle n'est pas celle du moral d'un joueur (humeur des fans, jury 9 n° 75).</summary>
+        public Humeur(int niveau, float taille, string infobulle) : this(50, taille)
+        {
+            niv = Mathf.Clamp(niveau, 1, 5);
+            if (infobulle != null) tooltip = infobulle;
+        }
+
         /// <summary>1 (furieux) à 5 (ravi).</summary>
         public static int Niveau(double mor) { var k = Personnalites.HumeurCle(mor); return k[k.Length - 1] - '0'; }
 
