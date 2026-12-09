@@ -83,7 +83,7 @@ namespace Kickdrive.Ecrans
             if (PackDemo != null && C.S.Pack == null && !Jeu.I.CarriereEnCours) Jeu.I.MondeAvecPack(PackDemo);
             var racine = El("plein");
             var fond = new FondArene(); racine.Add(fond);
-            var geant = L(racine, T("u.crea.titre"), "acc-geant"); geant.pickingMode = PickingMode.Ignore;
+            // passe interface 6 (jury : le filigrane « CARRIÈRE » passait sous le bord de la fenêtre) : plus de mot géant
             var crea = El(racine, "crea");
             var box = El(crea, "verre", "crea-box");
 
@@ -99,7 +99,11 @@ namespace Kickdrive.Ecrans
                 int k = i + 1; VisualElement e;
                 if (k < Etape && !signe) e = B(et, "", () => Aller(k), "et"); else e = El(et, "et");
                 e.AddToClassList(k < Etape ? "fait" : k == Etape ? "on" : "a-venir");
-                L(e, k.ToString(), "et-n"); L(e, noms[i], "et-l");
+                // étape faite : coche ; chaque étape dit son état sous son nom (fait, en cours, à venir)
+                L(e, k < Etape ? "✓" : k.ToString(), "et-n");
+                var tx = El(e, "col", "ea-crea-et-t"); tx.style.flexShrink = 1; tx.style.minWidth = 0;
+                Composants.Ellipse(L(tx, noms[i], "et-l"));
+                L(tx, T(k < Etape ? "u.ea.crea.fait" : k == Etape ? "u.ea.crea.encours" : "u.ea.crea.avenir"), "t-legende", "ea-crea-et-e");
             }
 
             var corps = El(box, "crea-corps");
@@ -143,9 +147,13 @@ namespace Kickdrive.Ecrans
 
             Monde(g);
 
-            var lic = El(dc, "licence");
-            var lh = El(lic, "ligne"); lh.Add(new Ecusson("#2f80ff", "#151c28", "", 56)); Sp(lh); L(lh, T("u.crea.licence"), "tiny");
-            var ln = L(lic, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
+            // licence de manager : un héros (blason de 96 px, nom en titre d'écran), surtitre en capitales
+            var lic = El(dc, "licence", "ea-licence");
+            var lh = El(lic, "ligne", "ea-lic-tete"); lh.Add(new Ecusson("#2f80ff", "#151c28", "", 96));
+            var lt = El(lh, "col", "ea-lic-t");
+            L(lt, T("u.crea.licence").ToUpperInvariant(), "t-surtitre");
+            var ln = L(lt, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
+            L(lt, T("u.ea.crea.lic.d"), "t-legende");
             champ.RegisterValueChangedCallback(e => { man = e.newValue; ln.text = string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man; });
             Ligne(lic, T("u.crea.l.region"), T("u.reg." + reg));
             Ligne(lic, T("u.crea.l.exp"), T("u.crea.debutant"));
@@ -179,7 +187,8 @@ namespace Kickdrive.Ecrans
             L(n, pc == null ? T("u.crea.monde.origine") : pc.Nom, "gras");
             L(n, pc == null ? T("u.crea.monde.origine.d") : T("u.crea.monde.pack", ("c", pc.Clubs.Count), ("j", pc.Joueurs.Count)), "tiny");
             var plus = B(l, "▶", () => Choisir(1), "btn", "g", "s");
-            moins.SetEnabled(options.Count > 1); plus.SetEnabled(options.Count > 1);
+            moins.tooltip = T("u.ea.crea.monde.prec"); plus.tooltip = T("u.ea.crea.monde.suiv");
+            if (options.Count <= 1) { Composants.Desactiver(moins, T("u.ea.crea.monde.seul")); Composants.Desactiver(plus, T("u.ea.crea.monde.seul")); }
         }
 
         /// <summary>Texte en gras (texte enrichi d'UI Toolkit) ; les chevrons tapés par le joueur sont neutralisés.</summary>

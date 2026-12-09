@@ -57,3 +57,15 @@
 .pf-b.ea-pf-b { width: auto; flex-grow: 1; flex-basis: 17%; min-width: 0; height: 104px; margin: 0 12px 12px 0; padding: 8px; border-radius: 8px; }
 .pf-b.ea-pf-b > .pf-bn { max-width: 100%; margin-top: 8px; -unity-text-align: middle-center; }
 .ea-kpis.pf-kpis { margin: 0 -16px 0 0; }
+
+/* ---------- Création de carrière : étapes avec leur état, licence héros ---------- */
+.crea-et > .et { padding: 8px 12px; }
+.ea-crea-et-e { padding: 0; }
+.crea-et > .et.on .ea-crea-et-e { color: var(--club); }
+.crea-et > .et > .ea-crea-et-t > .et-l { font-size: var(--t-corps); white-space: nowrap; }
+.crea-et > .et.on > .ea-crea-et-t > .et-l, .crea-et > .et.fait > .ea-crea-et-t > .et-l { color: var(--ink); }
+.ea-licence { padding: 24px; border-radius: 8px; }
+.ea-lic-tete { align-items: center; margin-bottom: 8px; }
+.ea-lic-t { margin-left: 20px; flex-shrink: 1; min-width: 0; }
+.ea-licence .lic-nom { margin: 2px 0 2px 0; }
+.crea .champ-l { color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }

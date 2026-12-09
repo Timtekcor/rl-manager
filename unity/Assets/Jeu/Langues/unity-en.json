@@ -3931,5 +3931,12 @@
   "u.ea.pf.sur": "out of {n} {n|match|matches} played",
   "u.ea.pf.encaisses": "{v} conceded per match",
   "u.ea.pf.manches": "Games won",
-  "u.ea.pf.buts": "{b} goals scored, {c} conceded"
+  "u.ea.pf.buts": "{b} goals scored, {c} conceded",
+  "u.ea.crea.fait": "Done",
+  "u.ea.crea.encours": "Current",
+  "u.ea.crea.avenir": "Next",
+  "u.ea.crea.lic.d": "Rookie licence · season 1",
+  "u.ea.crea.monde.prec": "Previous world",
+  "u.ea.crea.monde.suiv": "Next world",
+  "u.ea.crea.monde.seul": "Only one world available: add a pack to the Packs folder (World editor)."
 }

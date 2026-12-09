@@ -3931,5 +3931,12 @@
   "u.ea.pf.sur": "sur {n} {n|match joué|matchs joués}",
   "u.ea.pf.encaisses": "{v} encaissés par match",
   "u.ea.pf.manches": "Manches gagnées",
-  "u.ea.pf.buts": "{b} buts marqués, {c} encaissés"
+  "u.ea.pf.buts": "{b} buts marqués, {c} encaissés",
+  "u.ea.crea.fait": "Fait",
+  "u.ea.crea.encours": "En cours",
+  "u.ea.crea.avenir": "À venir",
+  "u.ea.crea.lic.d": "Licence de débutant · saison 1",
+  "u.ea.crea.monde.prec": "Monde précédent",
+  "u.ea.crea.monde.suiv": "Monde suivant",
+  "u.ea.crea.monde.seul": "Un seul monde disponible : ajoutez un pack dans le dossier Packs (Éditeur de monde)."
 }
