@@ -116,7 +116,7 @@ namespace Kickdrive.Ecrans
                 // passe 7 (jury 6 : « Officiel : Lumus88 rejoint Cobal… ») : le sujet passe sur 2 lignes au plus, sans couper le nom propre
                 // jury 8 (n° 35) : lignes de 80 et 60 px selon que le titre passait à la ligne : le sujet tient sur UNE ligne de toute la
                 // largeur (texte complet en infobulle et dans la lecture), la date passe sur la ligne de la rubrique
-                var ti = Composants.Ellipse(L(h, Langue.Coeur(x.Title), "gras", "ms-t")); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
+                var ti = Composants.Ellipse(L(h, Composants.Elision(Langue.Coeur(x.Title)), "gras", "ms-t")); ti.style.flexGrow = 1; ti.style.flexShrink = 1;
                 var bas = El(t, "ligne", "ea-ms-bas"); bas.style.marginTop = 4;
                 // badge de rubrique en pastille teintée, texte éclairci (jury 6 : « ACTU » gris sur gris, environ 2,5:1)
                 // jury 8 (n° 36) : UN style de pastille (fond teinté léger, liseré et texte de la couleur de la rubrique)
@@ -181,7 +181,7 @@ namespace Kickdrive.Ecrans
             if (!m.Read) L(tg, T("msg.f.nl"), "tag", "on").style.marginLeft = 6;
             Sp(tete);
             L(tete, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny").style.alignSelf = Align.FlexStart;
-            L(c, Langue.Coeur(m.Title), "titre-2", "ms-titre");
+            L(c, Composants.Elision(Langue.Coeur(m.Title)), "titre-2", "ms-titre");
             var (js, cs) = Mentions(C, m);
             if (js.Count + cs.Count > 0)
             {
@@ -206,7 +206,7 @@ namespace Kickdrive.Ecrans
                     L(tx, tid == S.User ? T("u.bur.vous") : T("u.msg.club", ("r", Coeur.Carriere.Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny");
                 }
             }
-            L(c, Langue.Coeur(m.Body ?? ""), "ms-corps");
+            L(c, Composants.Elision(Langue.Coeur(m.Body ?? "")), "ms-corps");
 
             if (m.Act != null && m.Act.Type == "mgrCtr")
             {
@@ -263,7 +263,7 @@ namespace Kickdrive.Ecrans
                 if (pc.Team != S.User && !S.Watch.Contains(pid) && S.Watch.Count < 8)
                     B(act, T("rec.suivre"), () => { S.Watch.Add(pid); j.Sauver(); j.Toast(T("u.msg.suivi", ("j", pc.Nom))); j.Afficher(new Messages(), false); }, "btn", "g", "s").style.marginRight = 8;
             }
-            foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("msg.ouvrir", ("n", T("onglet." + k))) + "  →", () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
+            foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("u.ea.ms.ouvrir", ("n", T("onglet." + k))) + "  →" /* jury 11 (n° 60) : « Ouvrir Monde » */, () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
             Sp(act);
             B(act, T("msg.nonlu"), () => { m.Read = false; j.Sauver(); j.Afficher(new Messages(), false); }, "btn", "g", "s");
         }
@@ -293,7 +293,7 @@ namespace Kickdrive.Ecrans
                 if (!x.Read) b.AddToClassList("nl");
                 Visage(b, C, x, w, 30);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
-                L(t, Langue.Coeur(x.Title), "petit", "gras", "ms-t");
+                L(t, Composants.Elision(Langue.Coeur(x.Title)), "petit", "gras", "ms-t");
                 var cat = L(t, Bureau.MsgCatNom(w.cat) + " · " + Bureau.MsgDeNom(w.de), "tiny"); cat.style.color = w.couleur;
                 L(b, DateRel(C.S, x), "t-legende").style.marginLeft = 8;
             }
@@ -365,7 +365,9 @@ namespace Kickdrive.Ecrans
             var e = El(p, "pr-logo", "ea-logo-redac"); e.style.width = t; e.style.height = t; e.style.flexShrink = 0;
             float r = Mathf.Max(4, t * .22f);
             e.style.borderTopLeftRadius = r; e.style.borderTopRightRadius = r; e.style.borderBottomLeftRadius = r; e.style.borderBottomRightRadius = r;
-            var l = L(e, T("u.ea.ms.redac.mono"), "pr-logo-t"); l.style.fontSize = Mathf.Max(9, t * .38f);
+            // jury 11 (n° 59) : le monogramme « Ré » se lisait comme des initiales (seul expéditeur sans visuel) : pictogramme de journal
+            e.style.alignItems = Align.Center; e.style.justifyContent = Justify.Center;
+            e.Add(new Icone("journal", Mathf.Round(t * .56f)));
             e.tooltip = Bureau.MsgDeNom("Rédaction");
             return e;
         }

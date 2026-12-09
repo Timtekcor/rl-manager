@@ -64,6 +64,22 @@ namespace Kickdrive.Ecrans
         public static Label LabelTab(string s) => new Label(Tab(s)) { enableRichText = true };
 
         /// <summary>Une seule ligne, ellipse si le texte ne tient pas, et le texte complet en infobulle (souris ou focus manette).</summary>
+        static readonly Regex ELI_DU = new Regex(@"\b([Dd])e (Major|Mondial)\b"), ELI_AU = new Regex(@"\b([Àà]) (Major|Mondial)\b"),
+            ELI_OPEN = new Regex(@"\b([Dd])e (Open)\b"), ELI_LE = new Regex(@"\b([Ll])e (Open)\b");
+        /// <summary>
+        /// Jury 11 (n° 61) : les textes générés posent le nom d'une épreuve derrière « de » (« champion de {e} ») et donnaient « champion de
+        /// Major de printemps ». En français : « du Major », « au Mondial », « de l’Open 1 », « l’Open 2c2 ». Sans effet dans une autre langue.
+        /// </summary>
+        public static string Elision(string t)
+        {
+            if (string.IsNullOrEmpty(t) || Langue.Code != "fr") return t;
+            if (t.IndexOf("Major", StringComparison.Ordinal) < 0 && t.IndexOf("Mondial", StringComparison.Ordinal) < 0 && t.IndexOf("Open", StringComparison.Ordinal) < 0) return t;
+            t = ELI_DU.Replace(t, m => (m.Groups[1].Value == "D" ? "Du " : "du ") + m.Groups[2].Value);
+            t = ELI_AU.Replace(t, m => (m.Groups[1].Value == "À" ? "Au " : "au ") + m.Groups[2].Value);
+            t = ELI_OPEN.Replace(t, m => m.Groups[1].Value + "e l’" + m.Groups[2].Value);
+            return ELI_LE.Replace(t, m => m.Groups[1].Value + "’" + m.Groups[2].Value);
+        }
+
         public static Label Ellipse(Label l)
         {
             if (l == null) return null;

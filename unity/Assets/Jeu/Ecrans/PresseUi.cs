@@ -74,6 +74,10 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class PresseUi
     {
+        /// <summary>Texte d'un post, d'un article ou d'une question (Carriere.Rendu) avec l'élision française des épreuves (jury 11, n° 61 :
+        /// « champion du Major de printemps », pas « champion de Major de printemps »).</summary>
+        internal static string Rendu(string cle, Ordre<string> vals) => Composants.Elision(Carriere.Rendu(cle, vals));
+
         /* ---------- petits morceaux ---------- */
 
         /// <summary>Points signés : « +3 », « -1,5 » (virgule en français).</summary>
@@ -227,7 +231,7 @@ namespace Kickdrive.Ecrans
             L(hd, c.Journaliste, "gras", "petit");
             L(hd, Carriere.MediaNom(c.Media), "tiny").style.marginLeft = 8;
             var bulle = El(col, "pr-bulle", "pr-bulle-j");
-            L(bulle, Carriere.Rendu(q.Cle, q.Vals), "pr-bulle-t");
+            L(bulle, PresseUi.Rendu(q.Cle, q.Vals), "pr-bulle-t");
             if (anim) Apparaitre(bulle, 60);
             var p = q.Pid != null ? C.Pl(q.Pid) : null; var u = C.U();
             if (p != null)
@@ -311,7 +315,7 @@ namespace Kickdrive.Ecrans
             L(vh, T("presse.ton." + r.Ton), "tag", "pr-ton-tag");
             L(vh, C.S.Man ?? T("u.pr.vous"), "gras", "petit").style.marginLeft = 8;
             var bv = El(vc, "pr-bulle", "pr-bulle-v");
-            L(bv, Carriere.Rendu(r.Cle, q.Vals), "pr-bulle-t");
+            L(bv, PresseUi.Rendu(r.Cle, q.Vals), "pr-bulle-t");
             Apparaitre(bv, 40);
             v.Add(new Ecusson(u.Col[0], u.Col[1], u.Short, 48) { style = { marginLeft = 12 } });
 
@@ -320,7 +324,7 @@ namespace Kickdrive.Ecrans
             jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44, "presse:" + c.Journaliste));
             var jc = El(jz, "col", "pr-q-c");
             var bj = El(jc, "pr-bulle", "pr-bulle-j", "pr-relance");
-            L(bj, Carriere.Rendu(r.Reaction, q.Vals), "pr-bulle-t");
+            L(bj, PresseUi.Rendu(r.Reaction, q.Vals), "pr-bulle-t");
             Apparaitre(bj, 200);
 
             L(parent, T("u.pr.conf.effets").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
@@ -355,8 +359,8 @@ namespace Kickdrive.Ecrans
             {
                 var l = El(parent, "ligne-haut", "pr-res");
                 var col = El(l, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1;
-                L(col, Carriere.Rendu(q.Cle, q.Vals), "petit", "pr-txt");
-                if (q.Reponse != null) L(col, "« " + Carriere.Rendu(q.Reponse, q.Vals).Trim('«', '»', ' ', '"') + " »", "tiny", "pr-txt");
+                L(col, PresseUi.Rendu(q.Cle, q.Vals), "petit", "pr-txt");
+                if (q.Reponse != null) L(col, "« " + PresseUi.Rendu(q.Reponse, q.Vals).Trim('«', '»', ' ', '"') + " »", "tiny", "pr-txt");
                 L(l, q.Choix != null ? T("presse.ton." + q.Choix) : T("u.pr.conf.sansrep"), "tag", "pr-ton-tag", "t-" + (q.Choix ?? "x")).style.marginLeft = 10;
             }
             var art = ArticleDeConference(C, c);
@@ -387,8 +391,8 @@ namespace Kickdrive.Ecrans
             if (a.Une) L(t, T("presse.une").ToUpperInvariant(), "tag", "pr-une").style.marginRight = 12;
             B(t, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s");
             El(box, "pr-art-filet");
-            var titre = L(box, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-art-titre");
-            var chap = L(box, Carriere.Rendu(a.Cle + ".c", a.Vals), "pr-art-chapeau");
+            var titre = L(box, PresseUi.Rendu(a.Cle + ".t", a.Vals), "pr-art-titre");
+            var chap = L(box, PresseUi.Rendu(a.Cle + ".c", a.Vals), "pr-art-chapeau");
             Apparaitre(titre, 40); Apparaitre(chap, 120);
             var eq = a.Club != null ? C.Team(a.Club) : null;
             // corps de l'article : un paragraphe de la rédaction selon le type (avant : le chapeau seul, une phrase)
@@ -444,8 +448,8 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMedia(a.Media, 40));
             var col = El(h, "col"); col.style.marginLeft = 12; col.style.flexShrink = 1; col.style.flexGrow = 1;
             L(col, Carriere.MediaNom(a.Media), "tiny");
-            L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "pr-une-t");
-            L(col, Carriere.Rendu(a.Cle + ".c", a.Vals), "mute", "petit", "pr-txt");
+            L(col, PresseUi.Rendu(a.Cle + ".t", a.Vals), "pr-une-t");
+            L(col, PresseUi.Rendu(a.Cle + ".c", a.Vals), "mute", "petit", "pr-txt");
             var ac = El(c, "ligne"); ac.style.marginTop = 10;
             B(ac, T("u.pr.art.lire"), () => Article(a.Id), "btn", "s", "pr-une-b");
             Sp(ac);
@@ -577,12 +581,14 @@ namespace Kickdrive.Ecrans
             L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
             var r = El(col, "ligne", "pr-post-r");
             L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
-            if (p.Club != null && C.Team(p.Club) is Equipe e)
+            // jury 11 (n° 62) : un caster ou un média n'appartient à aucun club : l'écusson du club cité restait dans son identité,
+            // comme s'il en était ; il n'est plus montré que pour un fan ou un joueur
+            if (p.Club != null && p.Auteur != "caster" && p.Auteur != "media" && C.Team(p.Club) is Equipe e)
             {
                 r.Add(PresseUi.Ecu(C, e.Id, 16) );
                 L(r, e.Name, "tiny").style.marginLeft = 5;
             }
-            L(col, Carriere.Rendu(p.Cle, p.Vals), "pr-texte");
+            L(col, PresseUi.Rendu(p.Cle, p.Vals), "pr-texte");
             var f = El(col, "ligne", "pr-post-f");
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));
             var lp = El(f, "ligne", "pr-stat"); lp.Add(new Icone("partage", 16)); L(lp, PresseUi.Compte(p.Partages), "pr-stat-n"); lp.tooltip = T("presse.partages", ("n", p.Partages));
@@ -692,7 +698,7 @@ namespace Kickdrive.Ecrans
                 var b = B(c, "", () => PresseUi.Article(id), "pr-art-l");
                 b.Add(new LogoMedia(a.Media, 28));
                 var col = El(b, "col"); col.style.flexGrow = 1; col.style.flexShrink = 1; col.style.marginLeft = 10;
-                L(col, Carriere.Rendu(a.Cle + ".t", a.Vals), "petit", "gras", "pr-txt");
+                L(col, PresseUi.Rendu(a.Cle + ".t", a.Vals), "petit", "gras", "pr-txt");
                 L(col, Carriere.MediaNom(a.Media) + " · " + T("u.pr.quand", ("s", a.S), ("n", a.W + 1)), "tiny");
                 if (a.Une) L(b, T("presse.une"), "tag", "pr-une").style.marginLeft = 6;
             }

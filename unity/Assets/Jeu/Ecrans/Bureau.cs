@@ -351,7 +351,7 @@ namespace Kickdrive.Ecrans
                 else if (MessagesLotC.Attend(C, m)) bt = bs => MessagesLotC.Briefing(bs, mm);
                 else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("u.ea.bur.aller.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
-                o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Langue.Coeur(m.Title), texte = Langue.Coeur(m.Body), boutons = bt });
+                o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Composants.Elision(Langue.Coeur(m.Title)), texte = Composants.Elision(Langue.Coeur(m.Body)), boutons = bt });
             }
             return o.Take(5).ToList();
         }
@@ -606,8 +606,8 @@ namespace Kickdrive.Ecrans
                 var h = El(e, "ligne");
                 var tg = L(h, MsgCatNom(w.cat), "b-cat"); tg.style.color = w.couleur;
                 Sp(h); L(h, T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
-                L(e, Langue.Coeur(m.Title), "b-tt");
-                L(e, Langue.Coeur(m.Body), "mute", "petit", "b-ab");
+                L(e, Composants.Elision(Langue.Coeur(m.Title)), "b-tt");
+                L(e, Composants.Elision(Langue.Coeur(m.Body)), "mute", "petit", "b-ab");
                 if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) L(e, T("bur.reponse"), "tag", "on").style.alignSelf = Align.FlexStart;
                 e.RegisterCallback<ClickEvent>(_ => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } });
             }
