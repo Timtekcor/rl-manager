@@ -95,20 +95,20 @@ namespace Kickdrive.Ecrans
 
         void Dessiner(MeshGenerationContext mgc)
         {
+            // jury 8 (n° 80) : la moitié en biais et les rayures qui débordaient du disque se lisaient comme une image barrée (cassée).
+            // Avatar de fan dédié : disque plein, anneau intérieur à la 2e couleur, motif propre au compte DANS le disque (points,
+            // anneau fin ou arc), pictogramme du rôle au centre.
             var r = contentRect; float w = r.width; if (w < 4) return;
             var p = mgc.painter2D; var c = r.center; float R = w / 2;
-            p.fillColor = Color.Lerp(c1, Color.black, .35f); p.BeginPath(); p.Arc(c, R, 0, 360); p.Fill();
-            // moitié en biais à la couleur principale
-            p.fillColor = Color.Lerp(c0, Color.black, .2f);
-            p.BeginPath(); p.Arc(c, R, 135, 315); p.ClosePath(); p.Fill();
-            // motif léger propre au compte
-            p.strokeColor = new Color(1, 1, 1, .12f); p.lineWidth = Mathf.Max(1, w * .04f);
-            for (int i = -2; i <= 2; i++)
+            p.fillColor = Color.Lerp(c0, Color.black, .30f); p.BeginPath(); p.Arc(c, R, 0, 360); p.Fill();
+            p.fillColor = Color.Lerp(c1, Color.black, .25f); p.BeginPath(); p.Arc(c, R * .74f, 0, 360); p.Fill();
+            p.strokeColor = new Color(1, 1, 1, .16f); p.lineWidth = Mathf.Max(1, w * .035f);
+            if (motif == 0) { p.BeginPath(); p.Arc(c, R * .87f, 0, 360); p.Stroke(); }
+            else if (motif == 1) { p.BeginPath(); p.Arc(c, R * .87f, 200, 340); p.Stroke(); }
+            else
             {
-                float d = i * w * .22f;
-                if (motif == 0) { p.BeginPath(); p.MoveTo(c + new Vector2(d - R * .6f, -R * .6f)); p.LineTo(c + new Vector2(d + R * .6f, R * .6f)); p.Stroke(); }
-                else if (motif == 1) { p.BeginPath(); p.MoveTo(c + new Vector2(-R * .7f, d)); p.LineTo(c + new Vector2(R * .7f, d)); p.Stroke(); }
-                else { p.BeginPath(); p.MoveTo(c + new Vector2(d - R * .25f, -R * .3f)); p.LineTo(c + new Vector2(d, 0)); p.LineTo(c + new Vector2(d - R * .25f, R * .3f)); p.Stroke(); }
+                p.fillColor = new Color(1, 1, 1, .22f);
+                for (int i = 0; i < 6; i++) { float a = i * 60 * Mathf.Deg2Rad; p.BeginPath(); p.Arc(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * R * .87f, Mathf.Max(.8f, w * .03f), 0, 360); p.Fill(); }
             }
             p.strokeColor = new Color(1, 1, 1, .28f); p.lineWidth = 2; p.BeginPath(); p.Arc(c, R - 1, 0, 360); p.Stroke();
         }

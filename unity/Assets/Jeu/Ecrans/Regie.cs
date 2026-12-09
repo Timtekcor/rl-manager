@@ -157,6 +157,7 @@ namespace Kickdrive.Ecrans
             {
                 // icône du bouton « Liste d’amis » du navigateur (profil-amis.js)
                 var bs = OngletIc(nav, "squad", T("u.onglet.social").ToUpperInvariant(), () => { if (actif != "social") j.Afficher(Social()); });
+                bs.AddToClassList("rub-social"); // jury 8 (n° 31) : à 720p, son icône se masque comme celles des rubriques
                 if (actif == "social") bs.AddToClassList("on");
             }
             nav.Add(new Touche(null, "RB"));

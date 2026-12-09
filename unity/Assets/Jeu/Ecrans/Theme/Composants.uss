@@ -143,7 +143,7 @@
 
 /* ---------- barre du haut (Regie.Entete) à 1280×720 : nom du club et semaine entiers ---------- */
 .ent-phase { padding: 0; margin: 0; }
-.panneau-etroit .entete .onglet.rub > .icone { display: none; }
+.panneau-etroit .entete .onglet.rub > .icone, .panneau-etroit .entete .onglet.rub-social > .icone { display: none; }
 .panneau-etroit .entete .onglet.rub { padding: 8px 10px; }
 .panneau-etroit .ent-phase { display: none; }
 .panneau-etroit .entete > .puce-kpi { margin-left: 14px; }

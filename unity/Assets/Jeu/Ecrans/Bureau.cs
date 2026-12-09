@@ -187,6 +187,16 @@ namespace Kickdrive.Ecrans
                     L(cd, T("bur.coupenvoi"), "tiny");
                     // jury 4 : « J-7 » sous « semaine 3 » à côté de « semaine 2 » se lisait comme trois dates différentes : le décompte est en semaines
                     L(cd, wks == 0 ? T("bur.cettesemmaj") : wks == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", wks)), "b-decompte", wks == 0 ? "chaud" : "froid");
+                    // jury 8 (n° 33) : l'adversaire probable (le favori de la région au niveau d'équipe, même source que le classement)
+                    var fav = S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => C.M.TeamOvr(t)).FirstOrDefault();
+                    if (fav != null)
+                    {
+                        var fl = El(cd, "ligne", "ea-band-fav");
+                        L(fl, T("u.ea.bur.fav"), "t-legende");
+                        fl.Add(new Ecusson(fav.Col[0], fav.Col[1], "", 22));
+                        L(fl, fav.Name, "t-corps", "t-fort");
+                        Composants.PastilleNote(fl, C.M.TeamOvr(fav));
+                    }
                 }
                 var bas = El(h, "ligne", "ea-band-bas"); // jury 7 (n° 25) : resserré à 720p (Theme/EcransA.uss)
                 bas.Add(Profil.EcussonDe(C, u, 64));
@@ -249,7 +259,10 @@ namespace Kickdrive.Ecrans
                 var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
                 return;
             }
-            foreach (var x in lst)
+            // jury 8 (n° 32) : la 2e proposition était coupée au milieu du texte : 2 tâches au plus, un résumé de 2 lignes au plus
+            // (texte complet en infobulle), et « Voir les n » vers les Messages quand il y en a d'autres
+            const int MAX = 2;
+            foreach (var x in lst.Take(MAX))
             {
                 var e = El(c, "b-tache");
                 e.style.borderLeftColor = x.couleur;
@@ -257,9 +270,10 @@ namespace Kickdrive.Ecrans
                 var cat = L(w, MsgCatNom(x.cat), "b-cat"); cat.style.color = x.couleur;
                 L(w, MsgDeNom(x.de), "tiny").style.marginLeft = 8;
                 L(e, x.titre, "b-tt");
-                if (!string.IsNullOrEmpty(x.texte)) L(e, x.texte, "mute", "petit");
+                if (!string.IsNullOrEmpty(x.texte)) { var tx = L(e, x.texte, "mute", "petit", "ea-tache-resume"); tx.tooltip = x.texte; }
                 if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
             }
+            if (lst.Count > MAX) B(c, T("u.ea.bur.voirtout", ("n", lst.Count)) + " →", () => Regie.Ouvrir("msg"), "lien", "ea-tache-tout");
         }
 
         struct Tache { public string de, cat, titre, texte; public Color couleur; public Action<VisualElement> boutons; }
@@ -325,7 +339,8 @@ namespace Kickdrive.Ecrans
             var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
             kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
             int nrel = Serie(h, "m").Count;
-            L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1"), "t-legende", "b-tendance");
+            // jury 8 (n° 30) : à 720p la phrase sortait de la carte : phrase courte, retour à la ligne permis
+            L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;

@@ -289,3 +289,9 @@
 .ms-l .ms-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ea-ms-bas { align-items: center; }
 .ea-ms-cat { border-width: 1px; padding: 1px 6px; }
+/* passe 9 (jury 8, n° 30 à 33) : Bureau · Régie */
+.ea-tache-resume { white-space: normal; max-height: 44px; overflow: hidden; text-overflow: ellipsis; }
+.ea-tache-tout { align-self: flex-end; margin-top: 2px; }
+.ea-band-fav { align-items: center; margin-top: 10px; }
+.ea-band-fav > * { margin-left: 8px; }
+.b-tendance.t-retour { white-space: normal; }
