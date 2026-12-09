@@ -192,8 +192,10 @@ namespace Kickdrive.Ecrans
                 note: sm.Count < 2 ? T(Personnalites.HumeurCle(sel.Mor)) : null);
             var sf = Eb.Serie(C, sel.Id, "f");
             Composants.Kpi(kp, Math.Round(100 - sel.Fat).ToString(), T("bur.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? Ecrit(df) : null,
-                rang: Eb.RangTexte(Eb.Rang(ro.Select(x => 100 - x.Fat), 100 - sel.Fat), ro.Count));
-            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: Eb.RangTexte(Eb.Rang(ro.Select(x => (double)x.Ss.G), sel.Ss.G), ro.Count),
+                note: ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => 100 - x.Fat), 100 - sel.Fat), ro.Count) : null);
+            // jury 8 : pas de rang (« 1er/3 ») tant qu'aucune manche n'est jouée ; le rang dit « de l'effectif »
+            bool joue = ro.Any(x => x.Ss.Gp > 0);
+            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => (double)x.Ss.G), sel.Ss.G), ro.Count) : null,
                 note: T("u.eb.gar.saison2", ("p", sel.Ss.As), ("m", sel.Ss.Gp))); // jury 7 : deux lignes propres, sans point médian pendant
 
             // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)
@@ -439,6 +441,11 @@ namespace Kickdrive.Ecrans
             var r = u.RoleDe(sel.Id) ?? sel.Role;
             var w = Roles.Poids[r];
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
+            // jury 8 : le surlignage plein ressemblait à un « top 3 des valeurs » (Lecture du jeu 16 non surlignée) : la règle est dite
+            // EN TÊTE, et la marque devient un repère de rôle (liseré et pastille « CLÉ »), distinct de la couleur des valeurs
+            var lg = El(corps, "ligne", "eb-attr-regle");
+            L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
+            L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
             foreach (var g in new[] { "m", "j", "x" })
             {
                 // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
@@ -446,13 +453,13 @@ namespace Kickdrive.Ecrans
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
-                    var e = El(corps, "kv", "attr"); if (cles.Contains(k)) e.AddToClassList("cle");
+                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) e.AddToClassList("eb-attr-k");
+                    if (cles.Contains(k)) { var pt = L(e, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle", "eb-attr-pt"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     L(e, NOMS_ATTR[k], "attr-n");
                     e.Add(new Barre(sel.A[k] * 5, Dessin.Club));
                     var v = L(e, Math.Round(sel.A[k]).ToString(), "kv-n"); v.style.color = Vc(sel.A[k]);
                 }
             }
-            L(corps, T("gar.surlignes", ("r", Regie.Role(r))), "tiny", "mute").style.marginTop = 10;
         }
 
         static void Saison(VisualElement corps, Joueur sel)
@@ -499,13 +506,30 @@ namespace Kickdrive.Ecrans
             L(t, "/ 100", "mute").style.marginLeft = 6;
             var bar = new Barre(syn, Dessin.Club); bar.AddToClassList("epaisse"); c.Add(bar);
             var l = El(c, "ligne"); l.style.marginTop = 10; l.style.flexWrap = Wrap.Wrap;
+            // jury 8 : une barre par paire (la carte était à moitié vide) et un conseil exact : la synergie compte les rôles différents
+            // du trio (MoteurMatch.TrioSyn : trois rôles +12, deux +4, un seul −10), on dit donc quels rôles sont en double
+            l.style.flexDirection = FlexDirection.Column;
             foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
             {
                 if (a >= st.Count || b >= st.Count) continue;
                 double ch = st[a].Chem.TryGetValue(st[b].Id, out var x) ? x : 15;
-                L(l, $"{st[a].Nom} – {st[b].Nom} : {Math.Round(ch)}", "petit").style.marginRight = 18;
+                var pl = El(l, "ligne", "eb-syn-p");
+                Composants.Ellipse(L(pl, st[a].Nom + " – " + st[b].Nom, "t-legende", "t-fort", "eb-syn-n"));
+                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
+                L(pl, Composants.Tab(Math.Round(ch).ToString()), "t-num", "eb-syn-v");
             }
-            L(c, T("gar.synergie.d"), "tiny", "mute").style.marginTop = 6;
+            var roles = st.Select(p => u.RoleDe(p.Id) ?? p.Role).ToList();
+            var dbl = roles.GroupBy(x => x).Where(g => g.Count() > 1).ToList();
+            var cs = El(c, "ligne", "eb-syn-cons");
+            if (st.Count < 3) L(cs, T("gar.synergie.d"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            else if (dbl.Count == 0) L(cs, T("u.eb.gar.syn.ok"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            else
+            {
+                var g0 = dbl[0];
+                var lc = L(cs, T(g0.Count() >= 3 ? "u.eb.gar.syn.trois" : "u.eb.gar.syn.deux", ("r", Regie.Role(g0.Key))), "t-legende", "eb-syn-alerte");
+                lc.style.whiteSpace = WhiteSpace.Normal; lc.style.flexShrink = 1;
+                Eb.Fixe(B(cs, T("onglet.tac") + " →", () => Regie.Ouvrir("tac"), "lien", "eb-syn-lien"));
+            }
         }
 
         static void Staff(VisualElement c, Carriere C)

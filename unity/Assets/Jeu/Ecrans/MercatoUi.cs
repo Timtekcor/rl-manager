@@ -327,6 +327,7 @@ namespace Kickdrive.Ecrans
             if (p == null || nego == null) { Fenetre.Fermer(); return; }
             var box = Fenetre.Ouvrir(Fenetre_, "fen-mc-nego");
             box.parent?.AddToClassList("eb-voile-dense"); // jury 7 : voile trop faible sur l'écran du dessous
+            Eb.SousNavCentre(box); // jury 8 : la fenêtre ne chevauche plus la barre de navigation
             NavManette.Segments(box);
             var u = C.U(); var t = p.Team != null ? C.Team(p.Team) : null;
             string etape = nego.Etape;
@@ -364,7 +365,10 @@ namespace Kickdrive.Ecrans
             // jury 5 : colonne gauche vide sur 380 px : les repères chiffrés de la négociation sous l'historique
             if (etape == "club" || etape == "joueur") Reperes(g, C, p);
             // étape club : ce qui suit, pour que le joueur sache que le contrat se négocie ensuite avec l'agent
-            if (etape == "club") L(g, T("u.mc.apres.club", ("j", p.Nom)), "tiny", "mute", "pr-txt", "mc-apres");
+            // jury 8 : ce texte passe DANS la carte Repères, qui s'étire jusqu'en bas : les deux colonnes finissent à la même hauteur
+            var rep = g.Q(className: "eb-mc-rep");
+            if (etape == "club") L(rep ?? g, T("u.mc.apres.club", ("j", p.Nom)), "tiny", "mute", "pr-txt", "mc-apres");
+            if (rep != null) rep.style.flexGrow = 1;
             // colonne droite : défile dans la fenêtre si l'écran est trop bas (la fenêtre ne dépasse jamais l'écran)
             var dc = El(corps, "col", "mc-droite");
             var d = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -373,6 +377,8 @@ namespace Kickdrive.Ecrans
             if (etape == "club") focus = FormClub(d, C, p);
             else if (etape == "joueur") focus = FormAgent(d, C, p);
             else focus = Issue(d, C, p);
+            // la dernière carte de droite s'étire jusqu'au bas de la colonne de gauche (même bas des deux côtés)
+            if (d.contentContainer.childCount > 0) d.contentContainer[d.contentContainer.childCount - 1].style.flexGrow = 1;
             PresseUi.Focus(box, focus);
         }
 

@@ -321,6 +321,16 @@ namespace Kickdrive.Ecrans
             if (Math.Abs(v.resolvedStyle.paddingTop - y) > .5f) v.style.paddingTop = y;
         }
 
+        /// <summary>
+        /// Fenêtre centrée (négociation, jury 8) : le voile garde la barre de navigation hors de la zone où la fenêtre se centre ;
+        /// elle ne chevauche plus les libellés « ÉQUIPE · MERCATO ». Le voile, lui, couvre toujours toute la page.
+        /// </summary>
+        public static void SousNavCentre(VisualElement box)
+        {
+            var v = box?.parent; if (v == null) return;
+            v.RegisterCallback<GeometryChangedEvent>(_ => SousNav(v));
+        }
+
         /// <summary>Forme récente en mots ; « pas encore de match » tant que ni le club ni le joueur n'ont joué (jury 7 : « Forme correcte » sans match).</summary>
         public static string FormeTexte(Carriere C, Joueur p)
         {
