@@ -69,7 +69,7 @@ namespace Kickdrive.Ecrans
                 while (true)
                 {
                     var p = Carriere.INST.Where(it => niv[it.K] < Carriere.INST_MAX).Select(it => (it, c: Carriere.InstCout(it, niv[it.K]))).OrderBy(x => x.c).FirstOrDefault();
-                    if (p.it == null || p.c > reste) break;
+                    if (p.it == null || p.c > reste || p.c <= 0 || possibles >= 25) break;
                     reste -= p.c; niv[p.it.K]++; possibles++;
                 }
             }
