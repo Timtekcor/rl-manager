@@ -49,6 +49,8 @@ namespace Kickdrive.Spectacle
             public Foule Public;
             // écran du score
             public Material Ecran; public Texture2D EcranTex; public Color32[] EcranPx; public float EcranForce = 1.6f;
+            /// <summary>Fond peint des écrans (hors ralenti, ralenti) et sigles avec lesquels il a été peint (PeindreEcran).</summary>
+            public Color32[] EcranFond, EcranFondRal; public string EcranSig, EcranSigRal;
             public readonly List<Renderer> Ecrans = new List<Renderer>();
             // couleur d'habillage de l'arène (filets de l'écran du score ; la même que l'habillage TV, Diffusion.uss .tv-a-*)
             public Color32 Accent = new Color32(200, 205, 220, 255);
@@ -810,7 +812,7 @@ namespace Kickdrive.Spectacle
             // tableau d'affichage : repeint seulement quand le score ou le ralenti change
             bool ral = L.Ralenti;
             int sc = scoreA * 100 + scoreB;
-            if (sc != scoreVu || ral != ralentiVu) { scoreVu = sc; ralentiVu = ral; PeindreEcran(d, scoreA, scoreB, ral, butEquipe); }
+            if (sc != scoreVu || ral != ralentiVu) { scoreVu = sc; ralentiVu = ral; using (Mesure.Section("stade.ecrans")) PeindreEcran(d, scoreA, scoreB, ral, butEquipe); }
             d.Ecran.SetColor(ID_EMIS, Color.Lerp(Color.white * d.EcranForce, eqc * d.EcranForce * 1.8f, pouls * .55f));
 
             // mur ou ruban LED : défile, prend la couleur de l'équipe qui marque

@@ -143,6 +143,7 @@ namespace Kickdrive.Spectacle
         Color[] ledLumCote;
         ReflectionProbe sondeSol;
         float sondeSolT = -99;
+        int sondeSolId = -1;
         float ombreDist = -1; Vector3 ombreSplit;
 
         /// <summary>Appelé par Construire, après les arènes : lumières des LED, sonde du sol, voile de brins.</summary>
@@ -171,7 +172,7 @@ namespace Kickdrive.Spectacle
             var sgo = new GameObject("Sonde du sol"); sgo.layer = COUCHE; sgo.transform.SetParent(R, false); sgo.transform.localPosition = new Vector3(0, 1.2f, 0);
             sondeSol = sgo.AddComponent<ReflectionProbe>();
             sondeSol.mode = ReflectionProbeMode.Realtime; sondeSol.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-            sondeSol.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce; sondeSol.hdr = true; sondeSol.resolution = 256;
+            sondeSol.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; sondeSol.hdr = true; sondeSol.resolution = 256;
             sondeSol.size = new Vector3(144, 49, 102); sondeSol.center = new Vector3(0, 22.3f, 0); sondeSol.boxProjection = true;
             sondeSol.importance = 2; sondeSol.intensity = 1; sondeSol.blendDistance = 4;
             sondeSol.cullingMask = 1 << COUCHE; sondeSol.clearFlags = ReflectionProbeClearFlags.SolidColor; sondeSol.backgroundColor = Color.black;
@@ -223,11 +224,14 @@ namespace Kickdrive.Spectacle
                 }
             }
 
-            // sonde du sol (Haut) : rendue une fois par seconde, étalée sur plusieurs images (LED de la fête, public, écrans)
-            if (sondeSol != null && sondeSol.isActiveAndEnabled && now - sondeSolT > 1f && sondeA == 0)
+            // sonde du sol (Haut) : rafraîchie toutes les 2 s, une face par image (IndividualFaces : 6 rendus étalés sur ~14 images),
+            // jamais deux rendus en même temps. Passe AAA 4 (jury n°3 : pics de 53 à 66 ms toutes les 1 à 2 s en Haut) : elle
+            // rendait les six faces de toute l'arène (public, tribunes, décor) dans la même image (AllFacesAtOnce) chaque seconde.
+            if (sondeSol != null && sondeSol.isActiveAndEnabled && now - sondeSolT > 2f && sondeA == 0
+                && (sondeSolId < 0 || sondeSol.IsFinishedRendering(sondeSolId)))
             {
                 sondeSolT = now;
-                sondeSol.RenderProbe();
+                using (Mesure.Section("stade.sonde.sol")) sondeSolId = sondeSol.RenderProbe();
             }
         }
 

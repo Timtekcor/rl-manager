@@ -23,6 +23,17 @@ namespace Kickdrive.Spectacle
             var px = d.EcranPx;
             if (px == null || px.Length < W * H) return;
             Color bleu = EQ[0], orange = EQ[1];
+            // passe AAA 4 (saccades) : le fond (dégradé, halos, cadre, logo, blasons, sigles) ne change qu'avec les sigles et le
+            // ralenti ; il est peint une fois et recopié, seuls le score et les barres sont redessinés quand le score change
+            string sig = (SigleA ?? "") + "|" + (SigleB ?? "") + "|" + (ralenti ? "r" : "");
+            var fond = ralenti ? d.EcranFondRal : d.EcranFond;
+            if (fond != null && fond.Length == W * H && (ralenti ? d.EcranSigRal : d.EcranSig) == sig)
+            {
+                System.Array.Copy(fond, px, W * H);
+                ScoreEcran(px, a, b, dernier);
+                d.EcranTex.SetPixels32(px); d.EcranTex.Apply(true);
+                return;
+            }
             for (int y = 0; y < H; y++)
             {
                 var f = new Color(.016f, .022f, .045f) * (.75f + .35f * y / H);
@@ -48,6 +59,18 @@ namespace Kickdrive.Spectacle
             Blason(px, W, H, W - 78, 86, 34, 84, orange);
             if (!string.IsNullOrEmpty(SigleA)) Texte(px, W, H, SigleA, 78, 48, 22, 3.2f, Color.white, .1f);
             if (!string.IsNullOrEmpty(SigleB)) Texte(px, W, H, SigleB, W - 78, 48, 22, 3.2f, Color.white, .1f);
+            if (fond == null || fond.Length != W * H) { fond = new Color32[W * H]; if (ralenti) d.EcranFondRal = fond; else d.EcranFond = fond; }
+            System.Array.Copy(px, fond, W * H);
+            if (ralenti) d.EcranSigRal = sig; else d.EcranSig = sig;
+            ScoreEcran(px, a, b, dernier);
+            d.EcranTex.SetPixels32(px); d.EcranTex.Apply(true);
+        }
+
+        /// <summary>Score en chiffres à segments et barres des côtés, par-dessus le fond de l'écran.</summary>
+        static void ScoreEcran(Color32[] px, int a, int b, int dernier)
+        {
+            const int W = ECRAN_L, H = ECRAN_H;
+            Color bleu = EQ[0], orange = EQ[1];
             // score
             var blanc = new Color(.95f, .97f, 1f);
             Nombre(px, W, H, Mathf.Clamp(a, 0, 99), 190, 72, blanc);
@@ -57,7 +80,6 @@ namespace Kickdrive.Spectacle
             float eA = dernier == 0 ? 4.5f : 2.2f, eB = dernier == 1 ? 4.5f : 2.2f;
             Ligne(px, W, H, 140, 40, 240, 40, eA, bleu * (dernier == 0 ? 1.15f : .8f));
             Ligne(px, W, H, 272, 40, 372, 40, eB, orange * (dernier == 1 ? 1.15f : .8f));
-            d.EcranTex.SetPixels32(px); d.EcranTex.Apply(true);
         }
 
         static void Melange(Color32[] px, int W, int H, int x, int y, Color c, float k)

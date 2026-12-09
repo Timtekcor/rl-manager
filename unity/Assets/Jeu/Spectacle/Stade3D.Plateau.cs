@@ -131,13 +131,15 @@ namespace Kickdrive.Spectacle
                     px[y * W + x] = c;
                 }
             Cadre(px, W, H, 6, 6, W - 7, H - 7, 1.6f, Color.Lerp(violet, Color.white, .3f) * .8f, false);
-            // chevrons « >> » aux couleurs des côtés, puis le nom
+            // chevrons « >> » aux couleurs des côtés, puis le nom ; passe AAA 4 (jury n°3 : « ICKDRIVI », coupé) : le nom faisait
+            // 464 px centré à 290 (de 58 à 522 sur 512, sur les chevrons et hors de la texture) ; à 40 px de haut il fait 357 px,
+            // de 124 à 486 (pente comprise), avec une marge de 20 px au cadre et aux chevrons
             for (int k = 0; k < 2; k++)
             {
-                float x = 40 + k * 22; var c = k == 0 ? EQ[0] : EQ[1];
-                Ligne(px, W, H, x, 92, x + 22, 64, 6, c); Ligne(px, W, H, x + 22, 64, x, 36, 6, c);
+                float x = 32 + k * 22; var c = k == 0 ? EQ[0] : EQ[1];
+                Ligne(px, W, H, x, 88, x + 20, 64, 6, c); Ligne(px, W, H, x + 20, 64, x, 40, 6, c);
             }
-            Texte(px, W, H, "KICKDRIVE", 290, 38, 52, 6, new Color(.97f, .96f, 1f), .14f);
+            Texte(px, W, H, "KICKDRIVE", 302, 44, 40, 5, new Color(.97f, .96f, 1f), .14f);
             t.SetPixels32(px); t.Apply(true);
             return t;
         }

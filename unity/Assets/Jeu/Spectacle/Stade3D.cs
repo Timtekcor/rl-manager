@@ -939,7 +939,7 @@ namespace Kickdrive.Spectacle
             MajOmbresContact();
             EffetsVoitures(now, dt);
             // sonde de reflets : rendue une fois, quelques images après l'activation (voitures et public en place)
-            if (sondeA > 0 && --sondeA == 0 && sonde != null && sonde.isActiveAndEnabled) sonde.RenderProbe();
+            if (sondeA > 0 && --sondeA == 0 && sonde != null && sonde.isActiveAndEnabled) { using (Mesure.Section("stade.sonde")) sonde.RenderProbe(); }
             // bandeaux lumineux qui défilent, lueur des buts qui respire
             ledMat.SetTextureOffset("_BaseMap", new Vector2(now * .18f, 0));
             ledMat.SetTextureOffset("_EmissionMap", new Vector2(now * .18f, 0));
