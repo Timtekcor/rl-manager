@@ -17,6 +17,8 @@ namespace Kickdrive.Ecrans
         public static string Role(string r) => r != null && ROLES.ContainsKey(r) ? T("u.role." + r) : r;
         /// <summary>Nom d'une semaine du calendrier ou d'un tournoi (CAL), traduit : « Intersaison », « Mondial », « Open 2c2 »… ; « Open 3 » ou « Major 1 » restent tels quels.</summary>
         public static string Semaine(string l) => l != null && Langue.Existe("u.cal." + l) ? T("u.cal." + l) : l;
+        /// <summary>Nom d'une épreuve tel que le cœur l'écrit (S.Event.Name, S.Hist[].Name, palmarès : « Major de printemps », « Open 2c2 »…), traduit.</summary>
+        public static string Epreuve(string nom) => string.IsNullOrEmpty(nom) ? nom : Langue.Coeur(nom);
         /// <summary>Nom d'un poste du staff (STAFFR), traduit.</summary>
         public static string Staff(string r) => Langue.Existe("u.staffr." + r) ? T("u.staffr." + r) : Carriere.STAFFR.TryGetValue(r, out var n) ? n : r;
         /* accessibilité (#413) : couleurs pour daltoniens (bleu et orange au lieu de vert et rouge, palette Okabe-Ito), taille du texte */

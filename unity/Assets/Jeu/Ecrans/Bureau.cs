@@ -37,7 +37,9 @@ namespace Kickdrive.Ecrans
             Guide(ec, C);
             var grille = El(ec, "b-grille");
             ATraiter(El(grille, "b-c1"), C, u);
-            Pouls(El(grille, "b-c2"), C, u);
+            var c2 = El(grille, "b-c2");
+            Pouls(c2, C, u);
+            VestiaireUi.Encart(c2, C, u);
             var c3 = El(grille, "b-c3");
             Classement(c3, C, u);
             Objectif(c3, C);
@@ -98,7 +100,7 @@ namespace Kickdrive.Ecrans
                 var o = C.Team(m.A == S.User ? m.B : m.A);
                 var haut = El(h, "ligne");
                 var tg = El(haut, "col");
-                L(tg, (T("bur.prochain") + " · " + S.Event.Name + (S.Event.Lan ? " · LAN" : "")).ToUpperInvariant(), "b-surtitre");
+                L(tg, (T("bur.prochain") + " · " + Regie.Epreuve(S.Event.Name) + (S.Event.Lan ? " · LAN" : "")).ToUpperInvariant(), "b-surtitre");
                 L(tg, $"BO{BoActuel(S)} · {T("bur.cettesem")}", "mute", "petit");
                 Sp(haut);
                 L(haut, T("bur.maintenant"), "b-decompte", "chaud");
@@ -123,7 +125,7 @@ namespace Kickdrive.Ecrans
             else if (S.Event != null)
             {
                 L(h, T("bur.compencours").ToUpperInvariant(), "b-surtitre");
-                L(h, S.Event.Name, "titre");
+                L(h, Regie.Epreuve(S.Event.Name), "titre");
                 L(h, T("bur.elimine"), "mute");
                 var bas = El(h, "ligne"); bas.style.marginTop = 12; Go(bas, T("bur.suite"));
             }
@@ -148,6 +150,9 @@ namespace Kickdrive.Ecrans
                 var f = El(bas, "col"); f.style.marginLeft = 16;
                 L(f, T("bur.forme"), "tiny"); f.Add(Forme(S));
                 Sp(bas);
+                // cérémonie des trophées pas encore vue (sautée ou chargée d'une sauvegarde) : on peut la lancer d'ici
+                if (Ceremonie.AMontrer(C) is TropheesSaison tr)
+                    B(bas, T("u.cer.voir", ("n", tr.Saison)), () => j.Afficher(new Ceremonie(tr, () => new Bureau())), "btn", "g", "cer-voir").style.marginRight = 12;
                 Go(bas, T("bur.continuer"));
             }
         }
@@ -158,8 +163,8 @@ namespace Kickdrive.Ecrans
         void Go(VisualElement p, string texte)
         {
             var j = Jeu.I;
-            B(p, T("u.bur.unesemaine"), () => j.AvancerPuis(() => new Bureau()), "btn", "g").style.marginRight = 12;
-            var b = B(p, texte + "  →", () => j.Continuer(() => new Bureau()), "go", "b-go");
+            B(p, T("u.bur.unesemaine"), () => j.AvancerPuis(() => Ceremonie.Ou(() => new Bureau())), "btn", "g").style.marginRight = 12;
+            var b = B(p, texte + "  →", () => j.Continuer(() => Ceremonie.Ou(() => new Bureau())), "go", "b-go");
             b.tooltip = T("u.bur.continuer.d");
             b.schedule.Execute(() => b.Focus()).StartingIn(50);
         }
@@ -227,11 +232,14 @@ namespace Kickdrive.Ecrans
             var exp = u.Roster.Select(C.Pl).Where(p => p.Ct != null && p.Ct.End <= S.Season).ToList();
             if (exp.Count == 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrat", couleur = Dessin.Club, titre = T("base.b.contrat", ("j", exp[0].Nom)), texte = T("base.b.contrat.d", ("s", Carriere.Keur(exp[0].Ct.Sal))), boutons = bientot("ctr") });
             else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
-            foreach (var m in S.Inbox.Where(x => !x.Read || (x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr") && x.Act.Done != true)).OrderByDescending(x => Important(x) && !x.Read).Take(3))
+            // messages qui attendent une réponse d'abord (offre, contrat, vestiaire), puis les non lus
+            bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true;
+            foreach (var m in S.Inbox.Where(x => !x.Read || Attente(x)).OrderByDescending(x => Attente(x) ? 2 : Important(x) && !x.Read ? 1 : 0).Take(3))
             {
                 var w = MsgWho(m); var mm = m;
                 Action<VisualElement> bt;
-                if (m.Act != null && m.Act.Type == "mgrCtr" && m.Act.Done != true) bt = bs =>
+                if (VestiaireUi.Attend(m)) bt = bs => VestiaireUi.Choix(bs, mm, r => { j.Afficher(new Bureau(), false); VestiaireUi.FenetreReponse(C, r); }, true);
+                else if (m.Act != null && m.Act.Type == "mgrCtr" && m.Act.Done != true) bt = bs =>
                 {
                     B(bs, T("bur.prolonger", ("n", mm.Act.Dur)), () => { C.ContratRepondre(mm.Id, true); j.Sauver(); j.Afficher(new Bureau(), false); }, "btn", "s");
                     var non = B(bs, refusArme == mm.Id ? T("bur.confirmer") : T("bur.refuser"), null, "btn", "g", "s", "rouge"); non.style.marginLeft = 8;
@@ -394,13 +402,15 @@ namespace Kickdrive.Ecrans
             RX_MERC = new Regex("recrute|Transfert|quitte|académie|contrat", RegexOptions.IgnoreCase),
             RX_FIN = new Regex("sponsor|budget|€", RegexOptions.IgnoreCase),
             RX_EQ = new Regex("moral|fatigue|blessure|forme", RegexOptions.IgnoreCase);
-        static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff);
+        static readonly Color Mute = new Color32(0x8e, 0x9b, 0xb1, 0xff), Cyan = new Color32(0x3f, 0xd8, 0xff, 0xff), Violet = new Color32(0xb0, 0x7c, 0xff, 0xff);
 
         /// <summary>msgWho : qui écrit et dans quelle rubrique (valeurs internes en français, textes par msgCatNom / msgDeNom).</summary>
         internal static (string de, Color couleur, string cat) MsgWho(Message m)
         {
             string t = m.Title + " " + m.Body;
             if (m.Monde == true) return ("Rédaction", Mute, "Actu");
+            // vestiaire (P11) : c'est le joueur qui écrit
+            if (m.Act != null && m.Act.Type == "vest") return (Jeu.I?.C?.Pl(m.Act.Pid)?.Nom ?? "Vestiaire", Violet, "Vestiaire");
             if (m.Act != null && m.Act.Type == "mgrCtr") return ("Propriétaire", Moyen, "Offre");
             if (m.Act != null && m.Act.Type == "offer") return ("Directeur sportif", Dessin.Club, "Offre");
             if (RX_COMP.IsMatch(m.Title)) return ("Analyste", Cyan, "Compétition");
@@ -410,9 +420,9 @@ namespace Kickdrive.Ecrans
             return ("Direction", Mute, "Info");
         }
 
-        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info" };
-        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction" };
-        internal static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T("msg.cat." + k) : c).ToUpperInvariant();
-        internal static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T("msg.de." + k) : w;
+        static readonly Dictionary<string, string> MSGC = new Dictionary<string, string> { ["Actu"] = "actu", ["Offre"] = "offre", ["Urgent"] = "urgent", ["Fatigue"] = "fatigue", ["Contrat"] = "contrat", ["Contrats"] = "contrats", ["Compétition"] = "comp", ["Mercato"] = "mercato", ["Finances"] = "fin", ["Équipe"] = "equipe", ["Info"] = "info", ["Vestiaire"] = "vest" };
+        static readonly Dictionary<string, string> MSGW = new Dictionary<string, string> { ["Coach"] = "coach", ["Rédaction"] = "redac", ["Propriétaire"] = "proprio", ["Directeur sportif"] = "ds", ["Analyste"] = "analyste", ["Manager commercial"] = "commercial", ["Préparateur"] = "prep", ["Direction"] = "direction", ["Vestiaire"] = "vest" };
+        internal static string MsgCatNom(string c) => (MSGC.TryGetValue(c, out var k) ? T(Langue.Existe("u.msg.cat." + k) ? "u.msg.cat." + k : "msg.cat." + k) : c).ToUpperInvariant();
+        internal static string MsgDeNom(string w) => MSGW.TryGetValue(w, out var k) ? T(Langue.Existe("u.msg.de." + k) ? "u.msg.de." + k : "msg.de." + k) : w;
     }
 }

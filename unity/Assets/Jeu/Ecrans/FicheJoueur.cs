@@ -72,6 +72,9 @@ namespace Kickdrive.Ecrans
             Kpi(kp, Math.Round(k) + " %", T("fen.connaissance"));
             if (mine) { Kpi(kp, Math.Round(p.Mor).ToString(), T("fen.moral")); Kpi(kp, Math.Round(100 - p.Fat).ToString(), T("fen.fraicheur")); }
 
+            // caractère (P11) : en mots ; pour nos joueurs, humeur, relation, promesse, souvenirs et « Convoquer »
+            VestiaireUi.BlocFiche(corps, C, p, mine, k);
+
             // stats (statsHtml)
             var st = El(corps, "carte", "fi-st");
             L(st, T("fen.stats"), "fi-h3").style.marginBottom = 8;

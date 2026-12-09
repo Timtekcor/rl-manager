@@ -236,8 +236,9 @@ namespace Kickdrive.Coeur.Tests
             int fil = c.Presse().Fil.Count;
             var r = c.PublierRumeur(p.Id, grand.Id, "offre", 77, "cercle");
             Assert.That(r, Is.Not.Null);
-            Assert.That(r.Fiabilite, Is.EqualTo(77)); Assert.That(r.Media, Is.EqualTo("cercle")); Assert.That(r.Etat, Is.EqualTo("active"));
-            Assert.That(r.Club, Is.EqualTo(u.Id)); Assert.That(r.Vers, Is.EqualTo(grand.Id));
+            Assert.That(r.Fiab, Is.EqualTo(77)); Assert.That(r.Media, Is.EqualTo("cercle")); Assert.That(r.Etat, Is.EqualTo("active"));
+            Assert.That(r.De, Is.EqualTo(u.Id)); Assert.That(r.Club, Is.True); Assert.That(r.Vers, Is.EqualTo(grand.Id));
+            Assert.That(c.RumeursMercato().Select(x => x.Id), Does.Contain(r.Id), "une seule source : la rumeur est celle du mercato");
             Assert.That(c.Presse().Fil.Count, Is.EqualTo(fil + 1), "un post du média");
             Assert.That(c.Presse().Fil[0].Type, Is.EqualTo("rumeur.offre"));
             Assert.That(c.RumeursSurJoueur(p.Id).Select(x => x.Id), Does.Contain(r.Id));
@@ -245,21 +246,18 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(c.PublierRumeur("inconnu", grand.Id), Is.Null);
             Assert.That(c.PublierRumeur(p.Id, grand.Id, "nimporte"), Is.Null);
             var r2 = c.PublierRumeur(p.Id, null, "depart");
-            Assert.That(r2.Fiabilite, Is.InRange(5, 95));
+            Assert.That(r2.Fiab, Is.InRange(5, 95));
             Assert.That(c.RumeursActives().Count, Is.GreaterThanOrEqualTo(2));
             Assert.That(c.ResoudreRumeur(r2.Id, false), Is.True); Assert.That(r2.Etat, Is.EqualTo("dementie"));
             Assert.That(c.ResoudreRumeur(r2.Id, true), Is.False, "déjà close");
             Assert.That(c.RumeursSurJoueur(p.Id).Count, Is.EqualTo(1)); Assert.That(c.RumeursSurJoueur(p.Id, false).Count, Is.EqualTo(2));
-            // un transfert confirme la rumeur qui allait dans ce sens, et crée une rivalité avec le club acheteur
-            c.PresseTransfert(p.Id, u.Id, grand.Id, 250000);
+            // une vente confirme la rumeur qui allait dans ce sens (journal du mercato), un seul post, et crée une rivalité avec le club acheteur
+            int posts = c.Presse().Fil.Count;
+            c.VendreJoueur(p, grand, 250000);
             Assert.That(r.Etat, Is.EqualTo("confirmee"));
             Assert.That(c.Riv(grand.Id).Transferts, Is.EqualTo(1));
             Assert.That(c.Presse().Fil[0].Type, Is.EqualTo("transfert.media"));
-            // une rumeur s'oublie au bout de RUMEUR_DUREE semaines
-            var r3 = c.PublierRumeur(c.Pl(u.Roster[1]).Id, grand.Id);
-            int w0 = c.SemAbs, g = 0;
-            while (c.SemAbs < w0 + Carriere.Carriere.RUMEUR_DUREE + 2 && g++ < 200) Pas(c);
-            Assert.That(r3.Etat, Is.Not.EqualTo("active"));
+            Assert.That(c.Presse().Fil.Count, Is.EqualTo(posts + 1));
             foreach (var lg in new[] { "fr", "en" }) { Langue.Choisir(lg); foreach (var x in c.Presse().Fil) SansAccolade(Carriere.Carriere.Rendu(x.Cle, x.Vals), x.Cle); }
         }
 

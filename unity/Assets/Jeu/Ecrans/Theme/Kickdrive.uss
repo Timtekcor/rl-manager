@@ -876,3 +876,177 @@
 .kb-esp { width: 260px; font-size: 15px; }
 .kb-ok { background-color: var(--club); color: #fff; }
 .kb-aide { margin-top: 8px; -unity-text-align: middle-center; color: var(--mute); }
+
+/* ---------- Vestiaire (P11, #417) : caractère, humeur, convocation, bulle de réaction ---------- */
+.vs-arch { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); white-space: normal; }
+.tag.vs-arch-t { background-color: rgba(176, 124, 255, 0.18); color: #d3b8ff; }
+.vs-citation { white-space: normal; font-size: 15px; color: var(--mute); -unity-font-style: italic; margin: 4px 0 10px 0; padding-left: 10px; border-left-width: 2px; border-color: rgba(176, 124, 255, 0.5); }
+.vs-tags { flex-wrap: wrap; margin-bottom: 8px; }
+.vs-tags > .tag { margin: 0 6px 6px 0; }
+.vs-fac { padding: 4px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.03); }
+.vs-fac-n { width: 160px; font-size: 14px; white-space: normal; flex-shrink: 1; }
+.vs-fac-v { width: 96px; font-size: 13px; color: var(--mute); -unity-text-align: middle-right; white-space: normal; }
+.vs-crans { flex-direction: row; flex-grow: 1; margin: 0 10px; }
+.vs-cran { flex-grow: 1; height: 6px; margin-right: 3px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.07); }
+.vs-cran.on { background-color: #b07cff; }
+.vs-crans-rel { flex-grow: 0; width: 90px; margin: 0 10px 0 0; }
+.vs-crans-rel > .vs-cran.on { background-color: var(--blue); }
+.vs-kv { padding: 5px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.03); }
+.vs-kv-n { font-size: 14px; color: var(--mute); }
+.vs-badges { flex-wrap: wrap; }
+.vs-badges > .tag { margin: 0 6px 4px 0; }
+.tag.vs-prom-p { background-color: rgba(47, 128, 255, 0.18); color: #8db8ff; }
+.vs-prom { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background-color: var(--s2); border-left-width: 3px; border-color: var(--blue); }
+.vs-souv { padding: 3px 0; }
+.vs-point { width: 8px; height: 8px; border-radius: 4px; margin-right: 8px; background-color: var(--mute); flex-shrink: 0; }
+.vs-point.ton-pos { background-color: var(--good); }
+.vs-point.ton-neg { background-color: var(--bad); }
+.vs-txt { white-space: normal; }
+.fi-car { margin-bottom: 16px; }
+.vs-court { justify-content: center; margin: 8px 0 4px 0; flex-wrap: wrap; }
+.vs-alerte { padding: 10px 14px; margin-bottom: 10px; border-radius: 10px; background-color: rgba(255, 197, 61, 0.10); border-width: 1px; border-color: rgba(255, 197, 61, 0.45); }
+.vs-alerte-i { width: 24px; height: 24px; border-radius: 12px; margin-right: 10px; background-color: var(--warn); color: #10131a; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+
+/* fenêtre de convocation */
+.fen-box.fen-conv { width: 920px; }
+.fen-box.fen-rep { width: 760px; }
+.vs-conv-sv { flex-shrink: 1; }
+.vs-conv-h { padding: 12px; border-radius: 14px; background-color: var(--s2); }
+.vs-etat { margin-top: 8px; }
+.vs-bloque { align-self: flex-start; margin: 6px 0 4px 0; white-space: normal; }
+.vs-sujets { flex-direction: row; flex-wrap: wrap; margin: 8px -5px 0 -5px; }
+.vs-sujet { width: 48%; flex-grow: 1; margin: 5px; padding: 12px 14px; flex-direction: column; align-items: flex-start; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--ink); -unity-text-align: upper-left; white-space: normal; transition-property: border-color, background-color, translate; transition-duration: 150ms; transition-timing-function: ease-out; }
+.vs-sujet:hover { background-color: var(--s3); translate: 0 -2px; }
+.vs-sujet:focus { border-color: var(--blue); background-color: var(--s3); }
+.vs-sujet:disabled { opacity: 0.45; }
+.vs-sujet > Label { white-space: normal; }
+.vs-sujet-d { margin-top: 3px; letter-spacing: 0.5px; }
+.vs-conv-ac { margin-top: 12px; }
+.vs-convoquer { flex-shrink: 0; }
+
+/* bulle de réaction : visage, phrase, ton (couleur + mot), effets en pastilles */
+.vs-rep { margin-top: 14px; padding: 14px; border-radius: 14px; background-color: var(--s1); border-width: 1px; border-color: var(--line); border-left-width: 4px; }
+.vs-rep.ton-pos { border-left-color: var(--good); }
+.vs-rep.ton-neu { border-left-color: var(--mute); }
+.vs-rep.ton-neg { border-left-color: var(--bad); }
+.vs-rep-c { flex-grow: 1; flex-shrink: 1; margin-left: 14px; }
+.tag.vs-ton { background-color: var(--s4); }
+.ton-pos .tag.vs-ton { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
+.ton-neg .tag.vs-ton { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
+.vs-bulle { margin-top: 8px; padding: 12px 16px; border-radius: 4px 16px 16px 16px; background-color: var(--s3); align-self: flex-start; }
+.ton-pos .vs-bulle { background-color: rgba(47, 209, 124, 0.12); }
+.ton-neg .vs-bulle { background-color: rgba(255, 77, 106, 0.12); }
+.vs-bulle-t { white-space: normal; font-size: 17px; color: var(--ink); }
+.vs-effets { flex-wrap: wrap; margin-top: 10px; }
+.vs-eff { margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 12px; font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: var(--s4); color: var(--ink); white-space: normal; }
+.vs-eff.plus { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
+.vs-eff.moins { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
+.daltonien .vs-eff.plus, .daltonien .ton-pos .vs-bulle, .daltonien .ton-pos .tag.vs-ton { background-color: rgba(86, 180, 233, 0.16); }
+.daltonien .vs-eff.moins, .daltonien .ton-neg .vs-bulle, .daltonien .ton-neg .tag.vs-ton { background-color: rgba(230, 126, 34, 0.16); }
+.vs-anim { opacity: 0; translate: 0 8px; transition-property: opacity, translate, scale; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+.vs-anim.vu { opacity: 1; translate: 0 0; }
+.vs-eff.vs-anim { scale: 0.7 0.7; transition-timing-function: ease-out-back; }
+.vs-eff.vs-anim.vu { scale: 1 1; }
+
+/* réponses aux messages de vestiaire */
+.ms-vest { margin-top: 16px; }
+.vs-choix { flex-direction: row; flex-wrap: wrap; margin: 6px -5px 0 -5px; }
+.vs-choix > .vs-sujet { width: 30%; }
+.vs-choix-l { flex-direction: row; flex-wrap: wrap; }
+.vs-choix-l > .btn { margin: 0 8px 6px 0; white-space: normal; }
+
+/* encart du Bureau */
+.vs-l { flex-direction: row; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left; transition-property: border-color, translate; transition-duration: 150ms; }
+.vs-l:hover { border-color: var(--line); translate: 0 -2px; }
+.vs-l:focus { border-color: var(--blue); }
+.vs-l > .tag { flex-shrink: 0; margin-left: 8px; }
+
+/* ---------- Circuit (P14, #420) : calendrier par phases, classement, top 10, palmarès ---------- */
+.seg.cx-seg { width: 1080px; flex-shrink: 1; }
+.cx-seg > .seg-b { padding: 0 8px; }
+.seg.cx-mini { width: 340px; padding: 3px; }
+.seg.cx-mini > .seg-b { min-height: 32px; font-size: 13px; }
+.cx-g2 { flex-grow: 2; flex-basis: 0; margin-right: 16px; }
+.cx-d1 { flex-grow: 1; flex-basis: 0; }
+.cx-qinfo { margin-bottom: 8px; white-space: normal; }
+.cx-clb { flex-direction: row; align-items: center; padding: 8px 6px; margin: 0; border-radius: 8px; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left; transition-property: background-color; transition-duration: 150ms; }
+.cx-clb:hover { background-color: rgba(255, 255, 255, 0.04); }
+.cx-clb:focus { background-color: rgba(47, 128, 255, 0.12); }
+.cx-clb.me { background-color: rgba(255, 138, 31, 0.10); }
+.cx-clb.qualif { border-left-width: 3px; border-color: var(--good); }
+.cx-qline { margin: 6px 0; }
+.cx-qline-t { flex-grow: 1; height: 2px; background-color: var(--good); opacity: 0.7; }
+.cx-qline-l { margin: 0 12px; font-size: 12px; letter-spacing: 1.5px; color: var(--good); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.cx-prov { padding: 4px 0; }
+.cx-prov.me { background-color: rgba(255, 138, 31, 0.10); border-radius: 6px; }
+.cx-phase { margin-bottom: 14px; }
+.cx-phase.on { border-color: var(--club); }
+.cx-sem.cx-et { width: 214px; height: auto; min-height: 112px; }
+.cx-sem.cx-et.lan { border-left-width: 3px; border-left-color: var(--club); background-color: rgba(255, 138, 31, 0.06); }
+.cx-sem.cx-et.passe { opacity: 0.55; }
+.cx-lan-t { color: var(--club); }
+.cx-reg-t { color: var(--blue); }
+.cx-lieu { white-space: normal; margin-top: 2px; }
+.cx-vq { margin-top: 4px; align-items: flex-start; overflow: hidden; }
+.cx-vq > * { flex-shrink: 0; }
+.cx-vq > .cx-vq-n { margin-left: 6px; flex-shrink: 1; flex-grow: 1; min-width: 0; white-space: normal; }
+.cx-q { white-space: normal; margin-top: 4px; color: var(--warn); }
+.tag.cx-merc { background-color: rgba(47, 128, 255, 0.18); color: #8db8ff; }
+.cx-top { flex-direction: row; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left; transition-property: border-color, translate; transition-duration: 150ms; }
+.cx-top:hover { border-color: var(--line); translate: 0 -2px; }
+.cx-top:focus { border-color: var(--blue); }
+.cx-top.me { border-color: var(--club); background-color: rgba(255, 138, 31, 0.08); }
+.cx-rang { width: 40px; font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; color: var(--mute); }
+.cx-rang.r1, .cer-top-r.r1 { color: #ffc53d; }
+.cx-rang.r2, .cer-top-r.r2 { color: #c9d3e3; }
+.cx-rang.r3, .cer-top-r.r3 { color: #d98a4e; }
+.cx-parts { width: 230px; margin: 0 14px; flex-shrink: 0; }
+.cx-parts .kv-l { width: 84px; }
+.cx-score { align-items: center; width: 64px; flex-shrink: 0; }
+.cx-prix { padding: 10px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.cx-prix.me { background-color: rgba(255, 138, 31, 0.08); border-radius: 8px; }
+.cx-prix-t { font-size: 11px; }
+.cx-pal { margin-bottom: 16px; }
+.cx-revoir { margin-left: 10px; }
+.cx-champ { width: 240px; align-items: center; padding: 8px 12px; margin-right: 18px; border-radius: 14px; background-color: rgba(255, 197, 61, 0.06); border-width: 1px; border-color: rgba(255, 197, 61, 0.3); }
+.cx-champ-n { -unity-text-align: middle-center; }
+.cx-pal-tr { flex-grow: 1; flex-basis: 0; margin-right: 18px; }
+.cx-pal-ep { flex-grow: 1; flex-basis: 0; }
+.cx-pal-l { padding: 8px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+
+/* ---------- Cérémonie des trophées (P14) : révélations successives, lisible à 3 mètres ---------- */
+.cer { background-color: var(--bg); padding: 28px 48px; }
+.cer-haut { align-items: flex-start; }
+.cer-passer { flex-direction: row; align-items: center; flex-shrink: 0; min-width: 120px; justify-content: center; }
+.cer-passer-t { white-space: nowrap; flex-shrink: 0; padding: 0; margin: 0; }
+.cer-kbd { flex-shrink: 0; white-space: nowrap; margin-left: 8px; font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 0 5px; }
+.cer-scene { flex-grow: 1; align-items: center; justify-content: center; }
+.cer-carte { align-items: center; max-width: 1100px; }
+.cer-cat { font-size: 20px; letter-spacing: 6px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-bottom: 18px; -unity-text-align: middle-center; }
+.cer-visage { padding: 10px; border-radius: 120px; background-color: rgba(255, 255, 255, 0.04); border-width: 2px; border-color: rgba(255, 197, 61, 0.45); }
+.cer-visage.cer-or { border-width: 3px; border-color: var(--warn); background-color: rgba(255, 197, 61, 0.10); }
+.cer-nom { font-size: 64px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-top: 16px; -unity-text-align: middle-center; white-space: normal; }
+.cer-nom.cer-champ { color: var(--warn); font-size: 72px; }
+.cer-eq { margin-top: 6px; justify-content: center; }
+.cer-sous { font-size: 18px; color: var(--mute); margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
+.cer-stats { margin-top: 22px; justify-content: center; }
+.cer-stat { align-items: center; width: 140px; padding: 10px; margin: 0 6px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.04); }
+.cer-stat-v { font-size: 30px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.cer-mien { margin-top: 14px; font-size: 14px; }
+.cer-type { flex-direction: row; justify-content: center; }
+.cer-type-j { align-items: center; width: 280px; margin: 0 14px; padding: 18px; border-radius: 18px; background-color: rgba(255, 255, 255, 0.04); border-width: 1px; border-color: var(--line); }
+.cer-type-j.me, .cer-top-j.me { border-color: var(--club); }
+.cer-type-n { font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 12px 0 4px 0; -unity-text-align: middle-center; white-space: normal; }
+.cer-top { width: 760px; }
+.cer-top-j { padding: 6px 12px; margin-bottom: 5px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.04); border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.cer-top-r { width: 40px; font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--mute); }
+.cer-top-s { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.cer-bas { align-items: center; }
+.cer-pip { width: 34px; height: 6px; margin-right: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.10); }
+.cer-pip.fait { background-color: var(--mute); }
+.cer-pip.on { background-color: var(--warn); }
+.cer-go { font-size: 20px; padding: 14px 30px; }
+.cer-rev { opacity: 0; translate: 0 16px; scale: 0.94 0.94; transition-property: opacity, translate, scale; transition-duration: 250ms; transition-timing-function: ease-out-cubic; }
+.cer-rev.vu { opacity: 1; translate: 0 0; scale: 1 1; }
+.cer-voir { flex-shrink: 0; }
+.texte-grand .cer-nom { font-size: 56px; }
