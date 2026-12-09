@@ -2,7 +2,7 @@
    Mêmes variables que Kickdrive.uss : aucune couleur d'état en dur (bon / moyen / mauvais suivent le mode daltonien en code). */
 
 /* ---------- boutons désactivés (tout le thème) : lisibles, gris sur gris, plus jamais orange sur orange ---------- */
-.go:disabled { background-color: var(--s3); color: var(--mute); border-width: 1px; border-color: var(--line); opacity: 1; translate: 0 0; }
+.go:disabled { background-color: var(--s3); color: var(--mute); border-width: 2px; border-color: var(--line); opacity: 1; translate: 0 0; }
 .btn:disabled { opacity: 1; color: var(--mute); background-color: rgba(255, 255, 255, 0.02); border-color: rgba(255, 255, 255, 0.06); }
 
 /* ---------- commun ---------- */
