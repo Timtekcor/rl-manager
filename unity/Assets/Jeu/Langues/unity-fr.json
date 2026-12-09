@@ -1378,5 +1378,7 @@
   "p13.cit.depart.pro.1": "« Merci à {d} pour ces années de travail. Je vais tout donner à {c}. »",
   "p13.cit.depart.pro.2": "« Je respecte {d} et ce qu’on a construit. Place au prochain défi. »",
   "p13.cit.depart.discret.1": "« Merci {d}. Bonne suite à tout le monde. »",
-  "p13.cit.depart.discret.2": "« Un chapitre se ferme. Merci pour tout. »"
+  "p13.cit.depart.discret.2": "« Un chapitre se ferme. Merci pour tout. »",
+  "u.bur.unesemaine": "Une semaine",
+  "u.bur.continuer.d": "Avance jusqu'à la prochaine décision : un match, une offre, un message important ou le mercato."
 }

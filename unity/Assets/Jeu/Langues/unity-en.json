@@ -1378,5 +1378,7 @@
   "p13.cit.depart.pro.1": "\"Thanks to {d} for all the hard work together. I'll give everything to {c}.\"",
   "p13.cit.depart.pro.2": "\"I respect {d} and what we built. On to the next challenge.\"",
   "p13.cit.depart.discret.1": "\"Thanks, {d}. All the best to everyone.\"",
-  "p13.cit.depart.discret.2": "\"One chapter closes. Thanks for everything.\""
+  "p13.cit.depart.discret.2": "\"One chapter closes. Thanks for everything.\"",
+  "u.bur.unesemaine": "One week",
+  "u.bur.continuer.d": "Advances to the next decision: a match, an offer, an important message or the transfer window."
 }

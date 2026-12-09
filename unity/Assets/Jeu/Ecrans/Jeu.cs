@@ -440,6 +440,39 @@ namespace Kickdrive.Ecrans
             return r;
         }
 
+        /// <summary>
+        /// « Continuer » (P27, #433) : avance semaine après semaine jusqu'à la prochaine vraie décision, comme les grands jeux de manager :
+        /// un match à jouer, une série jouée (son bilan), un message important (offre, contrat, propriétaire, burn-out…), l'ouverture
+        /// du mercato, une nouvelle saison, un licenciement. Au plus 8 semaines d'un coup. Même tirage que des clics un par un.
+        /// </summary>
+        public void Continuer(Func<Ecran> ensuite)
+        {
+            var S = C.S; int s0 = S.Season, n0 = S.Nid; bool merc0 = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Merc;
+            // un message important arrivé pendant l'avance s'ouvre directement, même si un match ou un bilan de série l'accompagne :
+            // le joueur le lit, puis revient au Bureau (testeur débutant : 22 messages sur 36 jamais ouverts)
+            Func<Ecran> suite = () =>
+            {
+                var imp = C.S.Inbox.Where(m => !m.Read && NumMsg(m) >= n0 && Bureau.Important(m)).OrderByDescending(NumMsg).FirstOrDefault();
+                if (imp == null) return ensuite();
+                Messages.Filtre = "tous"; Messages.Sel = imp.Id; imp.Read = true; Sauver();
+                return new Messages();
+            };
+            for (int k = 0; k < 8; k++)
+            {
+                var r = Avancer();
+                if (r != null) { Afficher(new BilanSerie(r, suite)); return; }
+                S = C.S;
+                if (C.UserMatch() != null || S.Season != s0 || S.Fired || S.Chomage != null) break;
+                if (S.Inbox.Any(m => NumMsg(m) >= n0 && Bureau.Important(m))) break;
+                bool merc = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Merc;
+                if (merc && !merc0) break;
+                merc0 = merc;
+            }
+            Afficher(suite(), false);
+        }
+
+        static int NumMsg(Message m) => m.Id != null && m.Id.Length > 1 && int.TryParse(m.Id.Substring(1), out var n) ? n : -1;
+
         /// <summary>Bouton « Simuler la série » : la semaine suivante, puis le bilan de la série si une série vient d'être jouée.</summary>
         public void AvancerPuis(Func<Ecran> ensuite)
         {
