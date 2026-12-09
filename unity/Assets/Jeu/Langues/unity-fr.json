@@ -4356,7 +4356,7 @@
   "u.ec.fin.resmens": "Résultat mensuel, streams compris",
   "u.ec.fin.ops.n": "… et {n} {n|opération plus ancienne|opérations plus anciennes}",
   "u.ec.pq.rappel.n": "Cause n° 1 dans cette manche · {a} contre {b}",
-  "u.ec.pq.rappel": "Cause n° 1 dans cette manche",
+  "u.ec.pq.rappel": "Cause n° 1 de la série, dans cette manche :",
   "u.ec.est.non": "Pas encore observé par vos recruteurs",
   "u.ec.est.non.d": "Le niveau affiché est le niveau public de l’équipe, le même sur tous les écrans. Vos recruteurs ne l’ont pas encore vue jouer : leur propre estimation viendra après un match contre elle ou un rapport.",
   "u.ec.est.d": "Estimation de vos recruteurs, d’après ce qu’ils ont vu des titulaires. Le niveau affiché est le niveau public de l’équipe, le même sur tous les écrans.",
@@ -4430,5 +4430,15 @@
   "u.ec.com.attrait.moins": "Les marques vous offrent {p} % de moins qu’à un club de votre rang",
   "u.ec.com.attrait.plus": "Les marques vous offrent {p} % de plus qu’à un club de votre rang",
   "u.ec.com.attrait.egal": "Les marques vous offrent autant qu’à un club de votre rang",
-  "u.ec.com.details": "Détails"
+  "u.ec.com.details": "Détails",
+  "u.ec.pq.rappel.f": "{f} : {a}{u} contre {b}{u}",
+  "u.ec.pq.f.rot": "Buts sur un trou de rotation",
+  "u.ec.pq.f.ctr": "Buts en contre-attaque",
+  "u.ec.pq.f.dem": "Buts en supériorité après une démo",
+  "u.ec.pq.f.bst": "Boost moyen",
+  "u.ec.pq.f.due": "Ballons récupérés au duel",
+  "u.ec.pq.f.eng": "Buts juste après l’engagement",
+  "u.ec.pq.f.fin": "Arrêts",
+  "u.ec.pq.f.pos": "Possession",
+  "u.ec.md.cols": "B buts · P passes décisives · A arrêts · T tirs · D démos"
 }

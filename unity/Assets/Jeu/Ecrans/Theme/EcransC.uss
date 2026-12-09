@@ -622,3 +622,17 @@
 .sk-ap .sk-v.ec-sk-v3d { height: 160px; }
 .ec-sk-grille > .ec-sk-tuile { width: 15%; margin: 0 1.6% 14px 0; }
 .panneau-etroit .sk-t { height: 420px; }
+
+/* ---------- passe 12 (jury 11, n° 72 et transversal 42) : bilan, résumé sur la ligne des onglets, cartes de manche plus denses ---------- */
+.ec-pq-ong { align-self: stretch; align-items: center; }
+.ec-pq-ong > .ec-pq-resume-o { margin: 0 0 0 auto; padding: 0 4px; white-space: normal; flex-shrink: 1; -unity-text-align: middle-right; }
+.pq-grille > .pq-manche > .ec-pq-rappel { margin: 8px 0 0 0; }
+.pq-grille > .pq-manche > .pq-r { margin-top: 8px; padding-top: 8px; }
+
+/* ---------- passe 12 (jury 11, n° 51-52) : fin de manche, badges HDM / MVP à 14 px réels, légende des colonnes ---------- */
+.md-stats .md-sl-n > .md-badges > .tag { font-size: var(--t-legende); min-height: 20px; padding: 1px 6px; letter-spacing: 0.5px; margin: 2px 6px 0 0; }
+.ec-md-cols { white-space: normal; }
+.md-pq.ec-pq-haut .pq-r { margin-top: 8px; padding-top: 8px; }
+/* passe 12 (jury 11, n° 44) : « 0 - 5 » sous le titre de fin de manche : en Barlow à 16 px le tiret demi-cadratin se lisait comme un
+   trait d'union ; la ligne passe dans la police des scores (Chakra Petch), où « 0 – 5 » est le même tiret que « 0 – 3 » au-dessus */
+.md-tpost-d { -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; letter-spacing: 0.3px; }
