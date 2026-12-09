@@ -36,22 +36,34 @@ namespace Kickdrive.Ecrans
             if (car) Regie.Entete(racine, j.C, j.C.U(), null);
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
-            // passe interface 6 (jury : 4,5/10) : titre d'écran, phrase-question, LE composant d'onglets à droite, retour à côté
-            var ph = El(ec, "ligne", "ea-opt-tete");
-            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T("acc.parametres"), "titre");
-            L(pt, T("u.ea.opt.q"), "t-legende");
             var cles = new System.Collections.Generic.List<string>(); var noms = new System.Collections.Generic.List<string>();
             foreach (var (k, n) in new[] { ("sauvegarde", T("u.sv.titre")), ("affichage", T("opt.affichage")), ("credits", T("opt.credits")) })
             {
                 if (k == "sauvegarde" && !car) continue;
                 cles.Add(k); noms.Add(n);
             }
-            // passe 7 : onglets et Retour dans la même rangée, centrés sur la même ligne (jury 6 : lignes de base décalées)
-            var phd = El(ph, "ligne", "ea-opt-droite");
-            var ong = Composants.Onglets(phd, "reglages", noms, Math.Max(0, cles.IndexOf(Onglet)), i => { Onglet = cles[i]; licence = null; j.Afficher(this, false); });
-            ong.AddToClassList("ea-opt-onglets");
-            B(phd, T("acc.retour"), Fermer, "btn", "g", "s", "ea-opt-retour");
+            int io = Math.Max(0, cles.IndexOf(Onglet));
+            // jury 9 (n° 72) : le même en-tête que les autres écrans : fil d'Ariane « PARAMÈTRES · ONGLET », la question, puis la
+            // sous-navigation (mêmes boutons que les sous-onglets des rubriques) et Retour, sur la ligne sous la barre
+            var sous = El("sous", "ea-opt-sous"); racine.Insert(racine.IndexOf(ec), sous);
+            var ar = El(sous, "ligne", "ariane");
+            L(ar, T("acc.parametres").ToUpperInvariant(), "ariane-r"); L(ar, " · " + noms[io].ToUpperInvariant(), "ariane-o");
+            L(sous, T("u.ea.opt.q2"), "question");
+            Sp(sous);
+            var so = El(sous, "ligne", "sous-o");
+            for (int i = 0; i < cles.Count; i++)
+            {
+                int ii = i;
+                var b = B(so, noms[i], () => { if (ii == io) return; Onglet = cles[ii]; licence = null; j.Afficher(this, false); }, "onglet", "sous-b");
+                if (i == io) b.AddToClassList("on");
+            }
+            B(so, T("acc.retour"), Fermer, "btn", "g", "s", "ea-opt-retour").style.marginLeft = 16;
+
+            // titre d'écran et sa phrase, comme les autres écrans
+            var ph = El(ec, "ligne", "ea-opt-tete");
+            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
+            L(pt, T("acc.parametres"), "titre");
+            L(pt, T("u.ea.opt.d"), "t-legende");
 
             if (Onglet == "credits") Credits(ec);
             else if (Onglet == "sauvegarde") Sauvegarde(ec);
@@ -70,7 +82,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I;
             EcransA.Icones();
-            var rx = El(ec, "ligne-haut", "ea-opt-cols");
+            var rx = El(ec, "ligne-haut", "ea-opt-cols", "ea-opt-sv");
             // à gauche : les 4 actions en cartes (2 × 2), puis les fichiers de sauvegarde (la moitié basse vide de la capture aaa-5)
             var l = El(rx, "col", "ea-opt-g");
             Composants.Section(l, T("u.sv.que"));

@@ -25,6 +25,11 @@
 .ea-opt-d { width: 520px; flex-shrink: 0; padding: 24px; }
 .ea-kpis { flex-direction: row; margin: 16px -16px 0 0; }
 .ea-fichiers { padding: 16px 20px; }
+/* jury 9 (n° 73) : 110 px de vide sous les fichiers : la colonne gauche s'étire à la hauteur du panneau de droite, la carte des fichiers
+   prend le reste */
+.ea-opt-cols.ea-opt-sv { align-items: stretch; }
+.ea-opt-sv > .ea-opt-g > .ea-fichiers { flex-grow: 1; }
+.ea-opt-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
 .ea-fichier { align-items: center; min-height: 56px; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
 .ea-fichier > .icone { color: var(--mute); margin-right: 16px; }
 .ea-fichier-n { flex-grow: 1; flex-shrink: 1; min-width: 0; }
