@@ -319,3 +319,29 @@
 .ec-sk-pq { margin-top: 10px; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 3px; border-color: var(--warn); }
 .ec-sk-pq-l { white-space: normal; color: var(--ink); }
 .ec-sk-pq-l.mute { color: var(--mute); margin-top: 4px; }
+
+/* ---------- passe 8 : lien club ↔ camp (écusson, filet du club, couleur du camp) ---------- */
+.ec-marque { align-items: center; flex-shrink: 0; }
+.ec-marque-f { height: 3px; margin-top: 4px; border-radius: 2px; }
+.ec-marque.cadre { padding: 4px 6px 4px 6px; border-radius: 4px; border-bottom-width: 3px; background-color: rgba(255, 255, 255, 0.04); }
+.ec-marque.cadre.b { border-color: #3d8cff; }
+.ec-marque.cadre.o { border-color: #ff9233; }
+.ec-camp { flex-direction: row; align-items: center; flex-shrink: 0; padding: 3px 10px 3px 8px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.06); border-width: 1px; }
+.ec-camp.b { border-color: rgba(61, 140, 255, 0.55); }
+.ec-camp.o { border-color: rgba(255, 146, 51, 0.55); }
+.ec-camp-p { width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; }
+.ec-camp-t { margin: 0; padding: 0; font-size: var(--t-etiq); letter-spacing: 1.5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* entrée des équipes : la case de 84 px tient écusson + filet ; pastille de camp sous le nom ; « ? » dans la case du niveau */
+.ec-faa-ecu { height: 92px; }
+.ec-faa-camp { align-self: center; margin-top: 4px; }
+.ec-nonobs-q { color: var(--mute); }
+.ec-nonobs-l { flex-direction: row; align-items: center; margin-left: 8px; }
+.ec-nonobs-l > .icone { color: var(--mute); margin-right: 4px; }
+.ec-nonobs-l > .ec-nonobs-t { color: var(--mute); }
+/* carton BUT (jury 7, n° 117) : plaque et bandeau du buteur au même bord gauche, même largeur */
+.ec-but-bloc { align-items: stretch; min-width: 380px; max-width: 640px; }
+.ec-but.petit .ec-but-bloc { min-width: 260px; }
+.ec-but-bloc > .ec-but-bande { min-width: 0; max-width: none; }
+.ec-but-pl { flex-direction: row; align-items: center; }
+.ec-but-ecu { align-items: center; }
+.ec-bug-f { width: 24px; height: 3px; margin: 2px 0 3px 0; }

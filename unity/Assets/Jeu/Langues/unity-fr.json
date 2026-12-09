@@ -4195,5 +4195,9 @@
   "u.ec.cx.rangniv": "Rang au niveau d'équipe (avant les premiers points)",
   "u.ec.cx.niv.d": "Niveau d'équipe : moyenne des titulaires, sur 100.",
   "u.ec.dx.reg": "Réalisation",
-  "u.ec.dx.reg.d": "Vitesse, vue et caméra du direct"
+  "u.ec.dx.reg.d": "Vitesse, vue et caméra du direct",
+  "u.ec.camp.b": "bleu",
+  "u.ec.camp.o": "orange",
+  "u.ec.camp.en": "en {k}",
+  "u.ec.camp.d": "{c} joue en {k} sur le terrain (bleu à gauche pour votre club, orange à droite pour l'adversaire)."
 }

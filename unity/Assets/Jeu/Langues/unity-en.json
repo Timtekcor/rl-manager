@@ -4195,5 +4195,9 @@
   "u.ec.cx.rangniv": "Rank by team level (before the first points)",
   "u.ec.cx.niv.d": "Team level: average of the starters, out of 100.",
   "u.ec.dx.reg": "Broadcast",
-  "u.ec.dx.reg.d": "Speed, view and camera of the live feed"
+  "u.ec.dx.reg.d": "Speed, view and camera of the live feed",
+  "u.ec.camp.b": "blue",
+  "u.ec.camp.o": "orange",
+  "u.ec.camp.en": "in {k}",
+  "u.ec.camp.d": "{c} plays in {k} on the pitch (blue on the left for your club, orange on the right for the opponent)."
 }

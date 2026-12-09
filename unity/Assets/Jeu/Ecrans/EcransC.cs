@@ -26,6 +26,43 @@ namespace Kickdrive.Ecrans
         public static Color CampTexte(int camp) => camp == 1 ? OrangeT : BleuT;
         public static string CampHex(int camp) => camp == 1 ? OrangeHex : BleuHex;
 
+        /* ---------- passe 8 : le lien club ↔ camp ---------- */
+        // Jury 7 (défaut 2) : « Ember est bronze sur l'écusson mais bleu en match ». On garde bleu (gauche, votre club) et orange
+        // (droite) sur le terrain pour la lecture du jeu, et on rend le lien évident partout où le club apparaît en match : son
+        // écusson tel quel, un filet de SA couleur (Composants.CouleurClub, la source unique) sous l'écusson, et la couleur de camp
+        // à côté (pastille « EN BLEU / EN ORANGE », sigle ou cadre). Votre club est toujours le camp 0 (SerieJouee : côté 0),
+        // donc la même couleur de l'entrée des équipes au bilan.
+
+        /// <summary>Écusson du club avec, dessous, un filet de 3 px de la couleur du club ; cadre à la couleur du camp si
+        /// <paramref name="cadre"/>. Renvoie le conteneur (classe ec-marque).</summary>
+        public static VisualElement Marque(VisualElement parent, Kickdrive.Coeur.Moteur.Equipe t, int camp, float taille, bool cadre = false)
+        {
+            var m = new VisualElement { pickingMode = PickingMode.Ignore }; m.AddToClassList("ec-marque"); m.AddToClassList(camp == 1 ? "o" : "b");
+            if (cadre) m.AddToClassList("cadre");
+            if (t != null)
+            {
+                var e = new Ecusson(t.Col != null && t.Col.Length > 0 ? t.Col[0] : null, t.Col != null && t.Col.Length > 1 ? t.Col[1] : null, t.Short, taille);
+                e.pickingMode = PickingMode.Ignore; m.Add(e);
+                var f = new VisualElement { pickingMode = PickingMode.Ignore }; f.AddToClassList("ec-marque-f");
+                f.style.width = Mathf.Max(12, taille * .7f); f.style.backgroundColor = Composants.CouleurClub(t.Id);
+                m.Add(f);
+                m.tooltip = T("u.ec.camp.d", ("c", t.Name), ("k", T(camp == 1 ? "u.ec.camp.o" : "u.ec.camp.b")));
+            }
+            parent?.Add(m);
+            return m;
+        }
+
+        /// <summary>Pastille du camp joué : point de la couleur du camp et « EN BLEU » / « EN ORANGE ».</summary>
+        public static VisualElement PuceCamp(VisualElement parent, int camp)
+        {
+            var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("ec-camp"); p.AddToClassList(camp == 1 ? "o" : "b");
+            var pt = new VisualElement { pickingMode = PickingMode.Ignore }; pt.AddToClassList("ec-camp-p"); pt.style.backgroundColor = Camp(camp); p.Add(pt);
+            var l = new Label(T("u.ec.camp.en", ("k", T(camp == 1 ? "u.ec.camp.o" : "u.ec.camp.b"))).ToUpperInvariant()) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList("ec-camp-t"); l.style.color = CampTexte(camp); p.Add(l);
+            parent?.Add(p);
+            return p;
+        }
+
         /* ---------- boutons sur une ligne ---------- */
 
         /// <summary>
