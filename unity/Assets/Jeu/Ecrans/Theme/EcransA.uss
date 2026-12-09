@@ -183,3 +183,10 @@
 .ea-crea-dc { align-items: stretch; }
 .ea-cc-centre { align-items: center; }
 .btn.ea-chev { width: 40px; min-width: 40px; padding: 0; align-items: center; justify-content: center; }
+
+/* ---------- Messages (passe 7) : sujet sur 2 lignes au plus, date en haut à droite, badge contrasté, « À répondre » entier ---------- */
+.ea-ms-h { align-items: flex-start; }
+.ms-l .ms-t.ea-ms-t2 { white-space: normal; text-overflow: clip; max-height: 46px; overflow: hidden; }
+.ea-ms-cat { padding: 1px 6px; border-radius: 2px; flex-shrink: 0; }
+.ea-ms-de { margin-left: 8px; flex-shrink: 1; min-width: 0; }
+.ea-ms-arep { margin-left: 8px; flex-shrink: 0; white-space: nowrap; color: var(--warn); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }

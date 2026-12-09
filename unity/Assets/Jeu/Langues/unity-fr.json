@@ -4146,5 +4146,6 @@
   "u.ea.crea.l.niveau": "Niveau des clubs",
   "u.ea.crea.niveau": "de {a} à {b}",
   "u.ea.crea.l.tournoi": "Premier tournoi",
-  "u.ea.crea.tournoi": "{e} · semaine {s}"
+  "u.ea.crea.tournoi": "{e} · semaine {s}",
+  "u.ea.ms.arep": "À répondre"
 }

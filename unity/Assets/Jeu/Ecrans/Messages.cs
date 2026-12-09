@@ -15,6 +15,13 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Message ouvert (UI.msgSel) et filtre (UI.msgF).</summary>
         public static string Sel, Filtre = "tous";
+        /// <summary>Couleur de rubrique lisible sur fond sombre : une rubrique grise (Actu, Info) passe en blanc cassé (contraste ≥ 4,5:1).</summary>
+        static Color Lisible(Color c)
+        {
+            Color.RGBToHSV(c, out _, out float sat, out float val);
+            return sat < 0.2f ? new Color32(0xdf, 0xe6, 0xf2, 0xff) : Color.Lerp(c, Color.white, 0.12f);
+        }
+
         static readonly string[] MSGF = { "tous", "nl", "Offre", "Mercato", "Compétition", "Équipe", "Vestiaire", "Presse", "Carrière", "Académie", "Commercial", "Histoire", "Finances", "Actu" };
         /// <summary>Réaction du joueur à la réponse donnée à un message de vestiaire (gardée le temps de la session, pour la bulle).</summary>
         public static readonly Dictionary<string, Reponse> Reactions = new Dictionary<string, Reponse>();
@@ -97,12 +104,17 @@ namespace Kickdrive.Ecrans
                 var pt8 = El(b, "ea-ms-point"); if (x.Read) pt8.AddToClassList("lu"); else pt8.tooltip = T("msg.f.nl");
                 Visage(b, C, x, w, 36);
                 var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
-                var h = El(t, "ligne");
-                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t"); ti.style.flexGrow = 1; ti.style.flexShrink = 1; ti.tooltip = ti.text;
+                var h = El(t, "ligne", "ea-ms-h");
+                // passe 7 (jury 6 : « Officiel : Lumus88 rejoint Cobal… ») : le sujet passe sur 2 lignes au plus, sans couper le nom propre
+                var ti = L(h, Langue.Coeur(x.Title), "gras", "ms-t", "ea-ms-t2"); ti.style.flexGrow = 1; ti.style.flexShrink = 1; ti.tooltip = ti.text;
                 var dl = L(h, DateRel(S, x), "t-legende", "ea-ms-date"); dl.tooltip = T("msg.datelong", ("s", x.S), ("n", x.W + 1));
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
-                var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat"); cat.style.color = w.couleur;
-                L(bas, Bureau.MsgDeNom(w.de) + (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x) ? " · " + T("msg.reponse") : ""), "tiny").style.marginLeft = 8;
+                // badge de rubrique en pastille teintée, texte éclairci (jury 6 : « ACTU » gris sur gris, environ 2,5:1)
+                var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat", "ea-ms-cat"); cat.style.color = Lisible(w.couleur); cat.style.backgroundColor = Dessin.A(w.couleur, .18f);
+                var de = Composants.Ellipse(L(bas, Bureau.MsgDeNom(w.de), "tiny", "ea-ms-de"));
+                // « réponse attendue » ne se coupe plus en bout de ligne (« réponse atte ») : une étiquette courte qui garde sa largeur
+                if (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x))
+                    L(bas, T("u.ea.ms.arep"), "tiny", "ea-ms-arep").tooltip = T("msg.reponse");
             }
             if (L1.Count == 0) Composants.EtatVide(liste, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"),
                 Filtre != "tous" ? T("u.ea.ms.tous") : null, () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
@@ -141,7 +153,7 @@ namespace Kickdrive.Ecrans
             L(dn, T("msg.de"), "tiny");
             L(dn, Bureau.MsgDeNom(w.de), "ms-exp");
             var tg = El(dn, "ligne"); tg.style.marginTop = 6;
-            var cat = L(tg, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = w.couleur; cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
+            var cat = L(tg, Bureau.MsgCatNom(w.cat), "tag"); cat.style.color = Lisible(w.couleur); cat.style.backgroundColor = Dessin.A(w.couleur, .16f);
             if (!m.Read) L(tg, T("msg.f.nl"), "tag", "on").style.marginLeft = 6;
             Sp(tete);
             L(tete, T("msg.datelong", ("s", m.S), ("n", m.W + 1)), "tiny").style.alignSelf = Align.FlexStart;
