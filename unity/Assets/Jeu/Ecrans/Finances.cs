@@ -88,6 +88,9 @@ namespace Kickdrive.Ecrans
             // projection : au rythme actuel, une valeur par semaine restante
             var proj = new List<double>(); for (int i = 1; i <= reste; i++) proj.Add(budget + hebdo * i);
             var reel = hist.Count > 0 ? hist : new List<double> { budget };
+            // passe 12 (jury 11, n° 58) : une courbe à un seul point relevé : le solde du début de saison (solde actuel moins le bilan
+            // de la saison, S.FinS, la même source que « −539 € cette saison ») devient le premier point
+            if (reel.Count < 2 && netSai.HasValue && Math.Abs(netSai.Value) >= 0.5) reel = new List<double> { budget - netSai.Value, budget };
             if (Math.Abs(reel[reel.Count - 1] - budget) > 0.5) reel = reel.Concat(new[] { budget }).ToList();
             int sem0 = Math.Max(1, S.Week + 1 - (reel.Count - 1)); // un relevé par semaine, le dernier = la semaine en cours
             ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
@@ -101,16 +104,35 @@ namespace Kickdrive.Ecrans
             if (S.Fin.Log.Count == 0) Composants.EtatVide(ops, "vide", T("fin.ops.vide.d"));
             var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
             SaisonCarte(El(l2, "carte", "ec-fin-sai"), S);
-            foreach (var x in S.Fin.Log.Take(6))
+            // passe 12 (jury 11, n° 57) : les opérations arrondies au k€ (« −1,1 k€ » pour −1 074 €) ne totalisaient plus le bilan
+            // affiché (−565 € contre −539 €) : montants à l'euro près, et une ligne de total qui dit ce qu'elle additionne
+            var vus = S.Fin.Log.Take(6).ToList();
+            foreach (var x in vus)
             {
                 var l = El(ops, "tr-ligne");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
                 var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
-                L(l, Composants.Tab(Signe(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good").tooltip = (x.Amt < 0 ? "−" : "+") + Math.Abs(Math.Round(x.Amt)).ToString("N0") + " €";
+                L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good");
+            }
+            if (vus.Count > 0)
+            {
+                double tot = vus.Sum(x => Math.Round(x.Amt));
+                var lt = El(ops, "tr-ligne", "ec-fin-ops-tot");
+                bool memeSem = vus.All(x => x.S == vus[0].S && x.W == vus[0].W) && S.Fin.Log.Count(x => x.S == vus[0].S && x.W == vus[0].W) == vus.Count;
+                var nt = L(lt, memeSem ? T("u.ec.fin.ops.totsem", ("n", vus[0].W + 1)) : T("u.ec.fin.ops.tot", ("n", vus.Count)), "t-corps", "t-fort"); nt.style.flexGrow = 1;
+                L(lt, Composants.Tab(Euros(tot)), "t-num", "gras", tot < 0 ? "bad" : "good");
             }
             if (S.Fin.Log.Count > 6) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - 6)), "t-legende", "mute", "ec-fin-ops-n");
             Regie.Cascade(racine);
             return racine;
+        }
+
+        /// <summary>Montant signé à l'euro près, milliers séparés (« −1 074 € », « +644 € ») : les lignes s'additionnent à l'œil.</summary>
+        static string Euros(double v)
+        {
+            double r = Math.Round(v);
+            var nf = new System.Globalization.NumberFormatInfo { NumberGroupSeparator = Langue.Code == "en" ? "," : "\u00A0", NumberDecimalDigits = 0 };
+            return (r == 0 ? "±" : r < 0 ? "−" : "+") + Math.Abs(r).ToString("N0", nf) + (Langue.Code == "en" ? " €" : "\u00A0€");
         }
 
         static string Signe(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));

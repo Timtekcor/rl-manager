@@ -468,8 +468,11 @@ namespace Kickdrive.Ecrans
                 // jury 4 : chaque réglage est un groupe (carte), ses choix ont un pictogramme (niveau en barres, style d'attaque
                 // dessiné), le choix courant est à la couleur du camp, et l'effet attendu est écrit dessous
                 var grp = El(c, "col", "md-cgrp");
+                // passe 12 (jury 11, n° 49) : dans le tiroir, la ligne « Boost » était coupée sous le chevron : chaque réglage tient
+                // sur UNE ligne (nom à gauche, choix à droite), le plan de jeu entier entre dans la hauteur du tiroir
+                if (compact) grp.AddToClassList("ec-cgrp-c");
                 L(grp, T("tac.n." + k), "tiny", "md-cgrp-t");
-                var seg = El(grp, "seg", "md-seg", "md-seg-ic"); seg.style.marginTop = 4;
+                var seg = El(grp, "seg", "md-seg", "md-seg-ic"); if (!compact) seg.style.marginTop = 4;
                 var bs = new List<Button>();
                 // jury 5 (bug) : l'aide décrivait toujours l'option extrême (« Rapide », « Haute ») sous une autre option choisie.
                 // Elle décrit maintenant l'option CHOISIE ; au survol ou au focus d'une autre option, son effet s'affiche à la place,
@@ -480,7 +483,7 @@ namespace Kickdrive.Ecrans
                     string txt = DescConsigne(k, v);
                     aide.EnableInClassList("ec-apercu", apercu);
                     aide.text = apercu ? T("u.ec.tac.apercu", ("o", T($"tac.o.{k}.{v}")), ("d", txt)) : txt;
-                    aide.style.display = string.IsNullOrEmpty(txt) || (compact && !apercu) ? DisplayStyle.None : DisplayStyle.Flex;
+                    aide.style.display = string.IsNullOrEmpty(txt) || compact ? DisplayStyle.None : DisplayStyle.Flex; // tiroir : l'effet en infobulle du choix
                 }
                 foreach (var v in vals)
                 {
@@ -1404,7 +1407,7 @@ namespace Kickdrive.Ecrans
             // du panneau, puis les chiffres et le tableau des joueurs
             var pq = El(cote, "col", "md-pq", "ec-pq-haut");
             L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
-            BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac);
+            BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac, court: true);
             Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
             Stats(cote, g, d);
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
@@ -1453,8 +1456,9 @@ namespace Kickdrive.Ecrans
                     var n = El(l, "col", "md-sl-n"); n.style.flexGrow = 1; n.style.flexShrink = 1;
                     L(n, c.p.Nom, "petit", "gras", "md-sl-nom");
                     var bd = El(n, "ligne", "md-badges");
-                    if (hdm != null && hdm.P.Id == id) L(bd, T("u.md.hdm.court"), "tag", "md-mvp");
-                    if (c.mvp > 0) L(bd, T("u.md.mvpx", ("n", c.mvp)), "tag", "md-mvpx");
+                    // passe 12 (jury 11, n° 52) : badges à 14 px réels (plus sous 12 px), avec leur icône
+                    if (hdm != null && hdm.P.Id == id) L(bd, "★ " + T("u.md.hdm.court"), "tag", "md-mvp").tooltip = T("u.md.hdm.legende");
+                    if (c.mvp > 0) L(bd, "★ " + T("u.md.mvpx", ("n", c.mvp)), "tag", "md-mvpx");
                     if (bd.childCount == 0) bd.style.display = DisplayStyle.None;
                     foreach (var v in new[] { c.g, c.a, c.s, c.sh, c.dm }) L(l, v.ToString(), "petit", "md-num");
                     double moy = c.rt / Math.Max(1, c.n);
@@ -1462,7 +1466,9 @@ namespace Kickdrive.Ecrans
                     NoteMatch(r, moy);
                 }
             }
-            L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 10;
+            // passe 12 (jury 11, n° 51) : légende des colonnes B P A T D sous le tableau
+            L(cote, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 10;
+            L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 4;
         }
 
         /// <summary>
@@ -1517,13 +1523,14 @@ namespace Kickdrive.Ecrans
                     var bd = El(n, "ligne", "md-badges");
                     if (x.Sortie != null) L(bd, T("u.md.sorti"), "tiny");
                     else if (x.Entree != null) L(bd, T("u.md.entre"), "tiny");
-                    if (g.Mvp == x) L(bd, "MVP", "tag", "md-mvp");
+                    if (g.Mvp == x) L(bd, "★ MVP", "tag", "md-mvp");
                     if (bd.childCount == 0) bd.style.display = DisplayStyle.None;
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
                     var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
                     NoteMatch(r, x.Rt);
                 }
             }
+            L(c, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 8; // passe 12 (jury 11, n° 51)
         }
 
         /// <summary>finishSeries, puis le bilan de la série.</summary>

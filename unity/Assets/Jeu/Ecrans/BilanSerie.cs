@@ -86,7 +86,8 @@ namespace Kickdrive.Ecrans
             // ---------- les raisons, manche par manche ----------
             // passe 9 (jury 8, n° 58) : plus de titre « Pourquoi vous avez perdu » sous l'onglet « Pourquoi ce résultat » qui le dit
             // déjà : la phrase de résumé seule, et les cartes de manche remontent d'environ 70 px (au-dessus de la barre basse)
-            L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "t-legende", "mute", "ec-pq-resume");
+            // passe 12 (jury 11, transversal n° 42) : la phrase de résumé monte sur la ligne des onglets (36 px de plus pour les manches)
+            L(og, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "t-legende", "mute", "ec-pq-resume", "ec-pq-resume-o");
 
             CauseUne(ec);
             var grille = El(ec, "pq-grille");
@@ -185,8 +186,11 @@ namespace Kickdrive.Ecrans
                     var rl = El(c, "ligne", "ec-pq-rappel", ra.Bon ? "bon" : "mal");
                     var ic = new IconePq(ra.F.Icone, ra.Bon); ic.AddToClassList("ec-pq-rappel-i"); rl.Add(ic);
                     bool chiffres = ra.F.N.ContainsKey("a") && ra.F.N.ContainsKey("b");
-                    L(rl, chiffres ? T("u.ec.pq.rappel.n", ("a", Math.Round(ra.F.N["a"])), ("b", Math.Round(ra.F.N["b"]))) : T("u.ec.pq.rappel"), "t-legende", "t-fort", "ec-pq-rappel-t");
-                    rl.tooltip = Texte(ra, r.Tac);
+                    // passe 12 (jury 11, n° 72) : « Cause n° 1 dans cette manche » répété sur les trois cartes : la valeur seule, nommée
+                    // (« Boost moyen : 52 contre 67 ») ; le lien avec la cause n° 1 est dit par l'icône et l'infobulle
+                    string nomF = T("u.ec.pq.f." + ra.F.K);
+                    L(rl, chiffres ? T("u.ec.pq.rappel.f", ("f", nomF), ("a", Math.Round(ra.F.N["a"])), ("b", Math.Round(ra.F.N["b"])), ("u", ra.F.K == "pos" ? " %" : "")) : nomF, "t-legende", "t-fort", "ec-pq-rappel-t");
+                    rl.tooltip = T("u.ec.pq.rappel") + "\n" + Texte(ra, r.Tac);
                     continue;
                 }
                 var l = El(c, "ligne-haut", "pq-r", ra.Bon ? "bon" : "mal");
@@ -207,7 +211,9 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
-        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac, string enTete = null)
+        /// <param name="court">passe 12 (jury 11, n° 54) : le constat seul (deux lignes), le conseil en infobulle : le tableau des
+        /// joueurs du panneau de fin de manche remonte au-dessus du pli.</param>
+        internal static void Raisons(VisualElement c, Manche g, System.Collections.Generic.List<Evenement> evs, Coeur.Moteur.Tactique tac, string enTete = null, bool court = false)
         {
             bool gagne = g.Sc[0] > g.Sc[1];
             var ras = Pourquoi.Raisons(g, evs).ToList();
@@ -218,7 +224,8 @@ namespace Kickdrive.Ecrans
                 l.Add(new IconePq(ra.F.Icone, ra.Bon));
                 var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
                 if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
-                L(tx, Texte(ra, tac), "petit", "rx-txt");
+                if (court) { L(tx, Texte(ra, tac, true), "petit", "rx-txt"); l.tooltip = Texte(ra, tac); }
+                else L(tx, Texte(ra, tac), "petit", "rx-txt");
             }
         }
 
@@ -276,7 +283,7 @@ namespace Kickdrive.Ecrans
             new (string, object)[] { (k, n), ("s", Pl(n)), ("se", Se(n)) }.Concat(autres).ToArray();
 
         /// <summary>Le texte d'une raison : le constat (pour ou contre), puis le conseil de tactique quand c'est contre vous.</summary>
-        static string Texte(Raison ra, Coeur.Moteur.Tactique tac)
+        static string Texte(Raison ra, Coeur.Moteur.Tactique tac, bool constatSeul = false)
         {
             var f = ra.F; int a = (int)f.N["a"], b = (int)f.N["b"];
             string k = "u.pq." + f.K + ".";
@@ -307,7 +314,7 @@ namespace Kickdrive.Ecrans
                 case "fin": constat = T(k + "contre", Nb("n", b, ("m", a))); conseil = tac.Style == "long" ? "c.long" : "c"; break;
                 default: constat = T(k + "contre", ("n", b)); conseil = tac.Tempo == 2 ? "c.rapide" : "c"; break;
             }
-            return constat + " " + T(k + conseil);
+            return constatSeul ? constat : constat + " " + T(k + conseil);
         }
     }
 

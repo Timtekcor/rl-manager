@@ -253,7 +253,13 @@ namespace Kickdrive.Spectacle
         const float MX = 51.2f, MY = 41f;
         /// <summary>Chaque voiture = deux cercles de rayon RC, à ±DC mètres de son centre le long de son cap (≈ 4,7 × 2,4 m) ;
         /// ballon de rayon RB (Stade3D.BR) ; hauteur sous laquelle le ballon touche les voitures (m, centre au-dessus du rayon).</summary>
-        const float RC = 1.2f, DC = 1.15f, RB = 1.45f, H_CONTACT = 1.5f, DECAL_MAX = 6f;
+        // passe 12 (jury 11, n° 45 et 48) : « voiture orange et voiture bleue l'une dans l'autre » au but et au ralenti : rayon de
+        // collision visuel élargi au gabarit réel des modèles (aileron et pare-chocs compris, ≈ 5,2 × 2,8 m), correction entière à
+        // chaque passe (plus seulement 30 % par image : à vitesse ×2 les caisses se croisaient avant d'être séparées), une passe
+        // de plus et un décalage permis plus grand
+        const float RC = 1.4f, DC = 1.25f, RB = 1.45f, H_CONTACT = 1.5f, DECAL_MAX = 9f;
+        /// <summary>Demi-largeur de la bouche du but (Stade3D.GW) et marge autour des montants (rayon du poteau et du nez de la voiture).</summary>
+        const float GW = 8.9f, MARGE_POTEAU = 1.5f;
 
         /// <summary>
         /// Répulsion douce entre les voitures affichées, et des voitures avec le ballon bas : un décalage (ox, oy) qui pousse les
@@ -264,7 +270,7 @@ namespace Kickdrive.Spectacle
         void Separer(float dt)
         {
             if (dt <= 0) return;
-            float dec = Mathf.Exp(-dt * 1.2f), f = Mathf.Min(1, dt * 30);
+            float dec = Mathf.Exp(-dt * 1.2f), f = 1;
             foreach (var c in V)
             {
                 float nx = c.ox * dec, ny = c.oy * dec;
@@ -272,7 +278,7 @@ namespace Kickdrive.Spectacle
             }
             bool ballon = !CacheBalle && Z * 46 < H_CONTACT;
             float bxm = Balle.x * MX, bym = Balle.y * MY;
-            for (int it = 0; it < 3; it++)
+            for (int it = 0; it < 4; it++)
             {
                 for (int i = 0; i < 6; i++)
                 {
@@ -315,6 +321,31 @@ namespace Kickdrive.Spectacle
                     Decaler(a, gx * q, gy * q);
                 }
             }
+            // passe 12 (jury 11, n° 46) : une voiture hors de la bouche du but ne traverse ni le mur du fond ni les montants : son
+            // nez (centre + DC + RC le long de x) reste avant la ligne de but ; dans la bouche, elle peut y entrer comme avant
+            foreach (var c in V)
+            {
+                if (!c.vis || c.absent) continue;
+                float xm = c.x * MX, ym = Mathf.Abs(c.y * MY);
+                if (ym < GW - MARGE_POTEAU) continue;
+                float nez = Mathf.Abs(Mathf.Cos(c.a)) * (DC + RC) + Mathf.Abs(Mathf.Sin(c.a)) * RC, lim = MX - nez;
+                if (Mathf.Abs(xm) <= lim) continue;
+                // contre le mur du fond ou un montant : recul jusqu'à la ligne (décalage d'affichage seulement)
+                Decaler(c, (Mathf.Sign(xm) * lim - xm), 0);
+            }
+        }
+
+        /// <summary>
+        /// Passe 12 (jury 11, n° 46) : hauteur d'affichage maximale d'une voiture (mètres, sous son châssis) à la position <paramref name="x"/>,
+        /// <paramref name="y"/> du terrain : près d'un but et dans sa largeur, le toit reste sous la barre transversale (Stade3D.GH, moins le
+        /// rayon de la barre et la hauteur de la caisse) ; ailleurs, pas de limite. Purement visuel.
+        /// </summary>
+        public static float HauteurMax(float x, float y)
+        {
+            const float GH = 6.6f, RP = .19f, CAISSE = 1.6f, PRES = 7f;
+            float xm = Mathf.Abs(x * MX), ym = Mathf.Abs(y * MY);
+            if (xm < MX - PRES || ym > GW + 2.5f) return float.MaxValue;
+            return GH - RP - CAISSE;
         }
 
         /// <summary>Ajoute un décalage en mètres à une voiture (borné, toujours dans le terrain).</summary>

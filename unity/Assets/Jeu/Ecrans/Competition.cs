@@ -80,16 +80,22 @@ namespace Kickdrive.Ecrans
             // passe 10 (jury 9, transversal n° 4) : les barres obliques traversaient les cases de forme (sans texte, donc pas vues
             // comme obstacle) : elles se posent dans le vide du milieu du héros, entre les enjeux et la forme
             h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));
-            L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
+            // passe 12 (jury 11, n° 1) : « Open 1 » passait sur deux lignes et son « 1 » recouvrait « Dans 1 semaine » (largeur en %
+            // mal mesurée, sous-titre posé sur une ligne de hauteur fausse). Le héros devient une rangée en flux : bloc titre à largeur
+            // réservée (titre sur UNE ligne, taille réduite pour un nom long), enjeux au centre, forme à droite ; plus rien en absolu
+            var hr = El(h, "ligne-haut", "ec-cx-hrow");
+            var hg = El(hr, "col", "ec-cx-hg");
+            L(hg, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
             // passe 10 (jury 9, n° 51) : le nom officiel de l'épreuve, le même que la frise du parcours (« Major de printemps », pas « Major 1 »)
-            L(h, n != null ? NomOfficiel(n.Value.i) : T("bur.finsaison"), "b-geant");
-            L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
+            string nomEp = n != null ? NomOfficiel(n.Value.i) : T("bur.finsaison");
+            var tg = L(hg, nomEp, "b-geant", "ec-cx-titre"); if (nomEp.Length > 9) tg.AddToClassList("long");
+            L(hg, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
             // passe 9 (jury 8, n° 73) : 1 000 px de vide entre « Open 1 » et la forme : ce que l'épreuve rapporte au vainqueur (points
             // du circuit et prime, tables du cœur PTS et PRIZE), au centre du héros
             if (n != null && n.Value.i.Ev != null && Carriere.PRIZE.ContainsKey(n.Value.i.Ev))
             {
                 string ev = n.Value.i.Ev;
-                var enj = El(h, "ligne", "ec-cx-enjeux");
+                var enj = El(hr, "ligne", "ec-cx-enjeux");
                 void Enjeu(string v, string l, string tip) { var k = El(enj, "col", "ec-cx-enjeu"); L(k, v, "t-titre", "t-num"); L(k, l, "t-legende", "mute"); k.tooltip = tip; }
                 double pts = Carriere.PTS.TryGetValue(ev, out var pp) ? pp[0] : 0;
                 Enjeu(pts > 0 ? T("u.ec.cx.pts", ("n", pts)) : T("u.ec.cx.pts0"), T("u.ec.cx.pts.l"), T("u.ec.cx.pts.d"));
@@ -103,14 +109,15 @@ namespace Kickdrive.Ecrans
                     var k = El(enj, "col", "ec-cx-enjeu", "ec-cx-enjeu-fav");
                     var fb = El(k, "ligne", "ec-cx-fav-l");
                     fb.Add(new Ecusson(fav.Col[0], fav.Col.Length > 1 ? fav.Col[1] : null, "", 22));
-                    Composants.Ellipse(L(fb, fav.Name, "t-corps", "t-fort", "t-une-ligne", "ec-cx-fav-n"));
+                    // passe 12 (jury 11, n° 2) : « Vortex C… » : nom en entier (pastille à largeur auto), jamais d'ellipse
+                    L(fb, fav.Name, "t-corps", "t-fort", "ec-cx-fav-n");
                     Composants.PastilleNote(fb, EcC.Niveau(C, fav));
                     L(k, T("u.ec.cx.fav.l"), "t-legende", "mute");
                     k.tooltip = T("u.ec.cx.niv.d");
                 }
             }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
-            var fz = El(h, "col", "cx-forme");
+            var fz = El(hr, "col", "cx-forme");
             L(fz, T("bur.forme").ToUpperInvariant(), "tiny");
             var fl = El(fz, "ligne"); fl.style.alignItems = Align.Center; fl.style.marginTop = 6;
             // passe 9 (jury 8, transversal n° 4) : UN composant de forme dans tout le jeu, celui du Bureau : cases carrées V / D
@@ -266,7 +273,8 @@ namespace Kickdrive.Ecrans
                 l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 44));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
-                L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
+                // passe 12 (jury 11, n° 5) : « Rang 13 · 0 pts » alors que personne n'a de point : rang sans base, on le tait
+                L(n, ls.All(y => (split ? y.PtsSplit : y.PtsCircuit) <= 0) ? T("u.ec.cx.rang0") : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
                 // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, même chiffre qu'au Bureau et au bilan), l'estimation de vos
                 // recruteurs en complément
                 int e = EcC.Niveau(C, tm);
