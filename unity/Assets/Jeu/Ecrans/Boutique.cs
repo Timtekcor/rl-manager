@@ -157,7 +157,8 @@ namespace Kickdrive.Ecrans
                     var pq = El(ac, "col", "ec-sk-pq");
                     if (!okE) L(pq, T("u.ec.sk.pq.eur", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), "t-legende", "ec-sk-pq-l");
                     if (!okC) L(pq, T("u.ec.sk.pq.cr", ("n", CrTxt(SKCR - Credits(sh)))), "t-legende", "ec-sk-pq-l");
-                    if (!okE && !okC) L(pq, T("u.ec.sk.pq.d"), "t-legende", "mute", "ec-sk-pq-l");
+                    // passe 12 (jury 11, n° 73) : la phrase d'aide passe en infobulle, le bouton « Acheter » remonte au-dessus du pli
+                    if (!okE && !okC) pq.tooltip = T("u.ec.sk.pq.d");
                 }
                 EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", Carriere.Keur(Carriere.SKEUR))), () => Acheter(C, k, false), okE,
                     T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");

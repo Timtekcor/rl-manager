@@ -572,3 +572,53 @@
 /* ---------- passe 11 (jury 10, n° 66) : ombre portée du tiroir des consignes ---------- */
 .md-tiroir > .ec-tir-ombre { position: absolute; left: -24px; top: 0; bottom: 0; width: 24px; }
 .md-ral-on .ec-tir-ombre { display: none; }
+
+/* ---------- passe 12 (jury 11, n° 1-4) : Compétition, héros en flux (titre sur une ligne, enjeux au centre, forme à droite) ---------- */
+.ec-cx-hrow { flex-grow: 1; align-items: flex-start; }
+.ec-cx-hg { width: 400px; flex-shrink: 0; margin-right: 24px; }
+.ec-cx-hg > .b-geant.ec-cx-titre { max-width: none; white-space: nowrap; margin: 2px 0 6px 0; }
+.ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-ecran); margin: 10px 0 10px 0; }
+.ec-cx-hg > .mute { white-space: normal; }
+.ec-cx-hrow > .ec-cx-enjeux { position: relative; left: auto; top: auto; flex-grow: 1; flex-shrink: 1; justify-content: flex-start; align-items: stretch; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { width: 186px; min-width: 0; flex-shrink: 0; margin-right: 14px; -unity-text-align: upper-left; }
+.ec-cx-enjeu > .t-titre { -unity-text-align: middle-left; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { width: auto; min-width: 206px; flex-shrink: 0; }
+.ec-cx-enjeu-fav .ec-cx-fav-n { white-space: nowrap; flex-shrink: 0; overflow: visible; }
+.ec-cx-hrow > .cx-forme { position: relative; right: auto; top: auto; flex-shrink: 0; margin-left: auto; }
+.panneau-etroit .ec-cx-hg { width: 300px; margin-right: 16px; }
+.panneau-etroit .ec-cx-hg > .b-geant.ec-cx-titre { font-size: var(--t-ecran); margin: 8px 0 8px 0; }
+.panneau-etroit .ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-titre); margin: 14px 0 14px 0; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { width: 150px; margin-right: 10px; padding: 8px 10px; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { width: auto; min-width: 180px; }
+.panneau-etroit .ec-cx-hrow > .cx-forme > .ligne { flex-direction: column; align-items: flex-end; }
+.panneau-etroit .ec-cx-hrow > .cx-forme > .ligne > .t-legende, .panneau-etroit .ec-cx-hrow > .cx-forme > .ligne > .t-corps { margin: 6px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 6-9) : Installations, gains dans leur case (retour à la ligne), cases et actions sur la même grille ---------- */
+.ec-in-eff { align-items: stretch; }
+.ec-in-eff > .in-e { overflow: hidden; justify-content: center; margin-top: 0; margin-bottom: 0; }
+.ec-in-eff > .in-e > .gras, .ec-in-eff > .in-e > .ec-in-gain { white-space: normal; flex-shrink: 1; }
+.ec-in-eff > .ec-in-fleche { align-self: center; }
+.ec-in-act { justify-content: center; }
+.ec-in-act > .ec-in-ent { white-space: normal; margin: 8px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 57) : Finances, opérations à l'euro près et ligne de total (une seule source avec le bilan) ---------- */
+.ec-fin-ops > .tr-ligne { padding-top: 7px; padding-bottom: 7px; }
+.ec-fin-ops > .tr-ligne.ec-fin-ops-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.22); margin-top: 2px; }
+
+/* ---------- passe 12 (jury 11, n° 23-25) : Commercial, propositions repliées, carte des sponsors compacte ---------- */
+.lc-offre-sp.ec-com-replie .ec-com-det { display: none; }
+.lc-offre-sp .ec-com-deplier { display: none; }
+.lc-offre-sp.ec-com-replie .ec-com-deplier { display: flex; }
+.lc-offre-sp.ec-com-replie .lc-actions { margin-top: 6px; }
+.lc-sponsor.ec-com-ligue-l { border-bottom-width: 0; padding-bottom: 4px; }
+.ec-com-tend { margin: 6px 0 0 0; }
+
+/* ---------- passe 12 (jury 11, n° 73) : Boutique, tout au-dessus du pli (KPI compacts, grille défilante, achat visible), tuiles à 14 px ---------- */
+.ec-sk-kpis { margin: 10px 0 8px 0; }
+.ec-sk-kpis > .ds-kpi { padding: 12px 20px; }
+.ec-sk-ach { margin-bottom: 0; }
+.sk-rx { margin-top: 8px; }
+.sk-t { height: 432px; }
+.sk-ap .sk-v.ec-sk-v3d { height: 160px; }
+.ec-sk-grille > .ec-sk-tuile { width: 15%; margin: 0 1.6% 14px 0; }
+.panneau-etroit .sk-t { height: 420px; }

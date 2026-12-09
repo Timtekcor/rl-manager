@@ -4372,7 +4372,7 @@
   "u.ec.hdm.act.plus": "+ {n} more {n|play|plays}",
   "u.ec.md.q.manche": "What needs adjusting for the next game?",
   "u.ec.md.q.serie": "What should we take from this series?",
-  "u.ec.cx.rivaux.d": "The clubs around you in the standings: their rating, then your scouts’ estimate (follow their players to sharpen it).",
+  "u.ec.cx.rivaux.d": "The clubs around you in the standings, with their public rating. Hover a club for your scouts’ estimate.",
   "u.ea.bur.aller.ctr": "Open contracts",
   "u.ea.bur.aller.tac": "Open tactics",
   "u.ea.bur.aller.train": "Open training",
@@ -4420,5 +4420,15 @@
   "u.eb.ac.qualite.court": "Assistant {n}/20 · level {i}",
   "u.eb.ac.qualite.court.vac": "No assistant · level {i}",
   "u.eb.rec.pot.court": "From 30% known",
-  "u.eb.rec.val.court": "From 20% known"
+  "u.eb.rec.val.court": "From 20% known",
+  "u.ec.cx.rang0": "No points before the first tournament",
+  "u.ec.in.abord2": "{a} {a|project|projects} affordable · {n} in a row with this budget",
+  "u.ec.in.eff.ana": "Knowledge\n+{n} / week",
+  "u.ec.in.eff.str": "Streams +{n}%\nSales {c} / week",
+  "u.ec.fin.ops.totsem": "Week {n} total",
+  "u.ec.fin.ops.tot": "Total of these {n} transactions",
+  "u.ec.com.attrait.moins": "Brands offer you {p}% less than a club of your rank",
+  "u.ec.com.attrait.plus": "Brands offer you {p}% more than a club of your rank",
+  "u.ec.com.attrait.egal": "Brands offer you as much as a club of your rank",
+  "u.ec.com.details": "Details"
 }

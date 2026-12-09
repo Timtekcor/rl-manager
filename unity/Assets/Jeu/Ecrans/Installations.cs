@@ -75,7 +75,8 @@ namespace Kickdrive.Ecrans
             }
             var kp = El(ec, "ligne", "ec-in-kpis");
             Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
-                note: possibles > 0 ? T("u.ec.in.abord", ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
+                // passe 12 (jury 11, n° 8) : « 1 chantier possible » alors que les quatre sont abordables un par un : les deux chiffres
+                note: possibles > 0 ? T("u.ec.in.abord2", ("a", abordables.Count), ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
             double ent = C.InstEntretien() * 4.33;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(ent)), T("ins.entmois"),
                 note: reco != null ? T("u.ec.in.ent.apres", ("c", Carriere.Keur(Math.Round(ent + Carriere.INST_ENTR * 4.33)))) : T("u.ec.in.ent.d"));
@@ -106,6 +107,10 @@ namespace Kickdrive.Ecrans
             : k == "ent" ? T("u.ins.eff.ent", ("n", l * 8)) : k == "ana" ? T("u.ins.eff.ana", ("n", l * 3))
             : k == "str" ? T("u.ins.eff.str", ("n", l * 15), ("c", Carriere.Keur(l * 250))) : T("u.ins.eff.aca", ("n", l * 4));
 
+        /// <summary>Effet en forme courte pour la case « Niveau n » (deux lignes au plus) : « Connaissance +3 / sem. ».</summary>
+        static string EffetCourt(string k, int l) => l == 0 ? T("u.ins.eff.aucun")
+            : k == "ana" ? T("u.ec.in.eff.ana", ("n", l * 3)) : k == "str" ? T("u.ec.in.eff.str", ("n", l * 15), ("c", Carriere.Keur(l * 250))) : Effet(k, l);
+
         /// <summary>Installation dont le palier est recommandé (bouton principal unique), null si aucune n'est abordable.</summary>
         static string reco;
 
@@ -132,7 +137,9 @@ namespace Kickdrive.Ecrans
             var eff = El(c, "ligne", "in-eff", "ec-in-eff");
             var a = El(eff, "in-e"); L(a, T("ins.auj"), "tiny"); L(a, Effet(it.K, l), "gras");
             // passe 7 : flèche entre aujourd'hui et le niveau suivant, gain en vert avec sa forme (▲)
-            if (!max) { L(eff, "→", "ec-in-fleche"); var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, "▲ " + Effet(it.K, l + 1), "gras", "good"); }
+            // passe 12 (jury 11, n° 6-7) : « Connaissance +3 par semaine » et « Streams +15 %, ventes 250 € / semaine » débordaient
+            // de leur case sous l'entretien : effet écrit court (EffetCourt) et retour à la ligne permis, case à hauteur auto
+            if (!max) { L(eff, "→", "ec-in-fleche"); var b = El(eff, "in-e"); L(b, T("bur.niveau", ("n", l + 1)), "tiny"); L(b, "▲ " + EffetCourt(it.K, l + 1), "gras", "good", "ec-in-gain"); }
             var bas = El(eff, "col", "ec-in-act");
             if (max) L(bas, T("ins.max"), "tag", "etat-good");
             else

@@ -72,17 +72,22 @@ namespace Kickdrive.Ecrans
             return Fige("est", C, t, () => Bureau.EstTeam(C, t));
         }
 
-        /// <summary>Ligne de complément « Vos recruteurs : 82 » ou « œil barré · non observé », en légende.</summary>
+        /// <summary>Complément « vos recruteurs » d'un niveau affiché. Passe 12 (jury 11, n° 40) : « 86 » en grand à côté de « Pas
+        /// encore observé par vos recruteurs » restait contradictoire à l'œil. Règle : on lit « Niveau 86 » seul ; l'estimation de
+        /// vos recruteurs (ou « pas encore observé ») passe en INFOBULLE du bloc parent. L'élément renvoyé reste (API inchangée) mais
+        /// n'occupe aucune place.</summary>
         public static VisualElement LigneEstimation(VisualElement parent, Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
         {
-            var l = new VisualElement { pickingMode = PickingMode.Position }; l.AddToClassList("ligne"); l.AddToClassList("ec-est");
-            var e = Estimation(C, t);
-            if (e is int v) { var x = new Label(T("u.ec.est", ("n", v))); x.AddToClassList("t-legende"); x.AddToClassList("ec-est-t"); l.Add(x); l.tooltip = T("u.ec.est.d"); }
-            else
+            var l = new VisualElement { pickingMode = PickingMode.Ignore }; l.AddToClassList("ec-est"); l.style.display = DisplayStyle.None;
+            if (t != null && C != null && t.Id != C.S.User)
             {
-                l.Add(new Icone("oeil-barre", 14));
-                var x = new Label(T("u.ec.est.non")); x.AddToClassList("t-legende"); x.AddToClassList("ec-est-t"); l.Add(x);
-                l.tooltip = T("u.ec.est.non.d"); // passe 11 (jury 10, n° 5) : ne contredit plus le niveau affiché à côté
+                var e = Estimation(C, t);
+                string tip = e is int v ? T("u.ec.est", ("n", v)) + "\n" + T("u.ec.est.d") : T("u.ec.est.non") + "\n" + T("u.ec.est.non.d");
+                if (parent != null)
+                {
+                    parent.tooltip = string.IsNullOrEmpty(parent.tooltip) ? tip : parent.tooltip + "\n\n" + tip;
+                    if (parent.pickingMode == PickingMode.Ignore) parent.pickingMode = PickingMode.Position;
+                }
             }
             parent?.Add(l);
             return l;
