@@ -3876,5 +3876,14 @@
   "u.msg.concerne": "Concerne",
   "u.msg.club": "Club · {r}",
   "u.msg.fiche": "Fiche de {j}",
-  "u.msg.suivi": "{j} est suivi par vos recruteurs."
+  "u.msg.suivi": "{j} est suivi par vos recruteurs.",
+  "u.com.empl": "Emplacements",
+  "u.com.empl.n": "{n}/{m} pris",
+  "u.com.libre": "Libre",
+  "u.com.libre.offre": "Signez une des propositions à droite.",
+  "u.com.libre.agence": "Passez par l’agence pour trouver une marque.",
+  "u.com.attrait": "Attrait pour les marques",
+  "u.com.fans": "{n} fans",
+  "u.com.fans.courbe": "Base de fans, {n} {n|dernière semaine|dernières semaines}",
+  "u.com.attrait.d": "L’attrait monte avec la base de fans et leur humeur : de meilleurs résultats et du contenu font venir des marques plus généreuses."
 }

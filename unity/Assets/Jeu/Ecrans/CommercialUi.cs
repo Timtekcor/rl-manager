@@ -52,9 +52,13 @@ namespace Kickdrive.Ecrans
             LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
 
             var rx = El(ec, "ligne-haut", "lc-duo");
-            var g = LotC.Carte(rx, T("u.com.vos"), null, "lc-g");
+            var gc = El(rx, "col", "lc-g");
+            var g = LotC.Carte(gc, T("u.com.vos"));
             foreach (var c in actifs.OrderBy(x => x.Place == "maillot" ? 0 : 1)) Contrat(g, C, c);
             if (actifs.Count == 0) L(g, T("u.com.vos.vide"), "petit", "mute");
+            // passe AAA 2 : sous « Vos sponsors », plus de vide : les emplacements du maillot (pris ou libres) et l'attrait qui fait venir les marques
+            Emplacements(gc, C, actifs, offres.Count);
+            Attrait(gc, C);
 
             var d = El(rx, "col", "lc-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
@@ -66,6 +70,59 @@ namespace Kickdrive.Ecrans
             var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
             b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
             if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny", "lc-wrap").style.marginTop = 6; }
+        }
+
+        /// <summary>
+        /// Les emplacements du club : le maillot et les partenaires (PARTENAIRES_MAX), chacun pris (logo, marque, montant)
+        /// ou libre (cadre pointillé et la marche à suivre : signer une proposition ou passer par l'agence).
+        /// </summary>
+        static void Emplacements(VisualElement col, Carriere C, List<ContratSponsor> actifs, int offres)
+        {
+            var c = LotC.Carte(col, T("u.com.empl"), T("u.com.empl.n", ("n", Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX)), ("m", 1 + Carriere.PARTENAIRES_MAX)));
+            var g = El(c, "ligne", "com-empl");
+            var maillot = actifs.Where(x => x.Place == "maillot").OrderBy(x => x.Ligue ? 1 : 0).FirstOrDefault(); // le contrat de la ligue tient la place tant qu'aucune marque ne la prend
+            Case(g, C, maillot, T("p20.place.maillot"), offres, true);
+            var parts = actifs.Where(x => x.Place == "partenaire").ToList();
+            for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
+            if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
+        }
+
+        static void Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
+        {
+            var e = El(g, "col", "com-case"); if (grand) e.AddToClassList("grand");
+            L(e, place.ToUpperInvariant(), "tiny", "com-case-p");
+            if (s != null)
+            {
+                e.AddToClassList("pris");
+                string nom = s.Ligue ? T("p20.ligue") : s.Marque;
+                e.Add(new LogoMarque(nom, s.Ligue ? "ligue" : s.Cat, grand ? 56 : 44));
+                L(e, nom, "gras", "com-case-n");
+                L(e, Carriere.Keur(C.FixeDe(s)) + " " + T("u.com.parsem"), "tiny");
+            }
+            else
+            {
+                e.AddToClassList("libre");
+                L(e, "+", "com-case-plus");
+                L(e, T("u.com.libre"), "gras", "com-case-n");
+                L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
+            }
+        }
+
+        /// <summary>Attrait pour les marques : la courbe de la base de fans (une valeur par semaine) et ce qui le fait monter.</summary>
+        static void Attrait(VisualElement col, Carriere C)
+        {
+            var e = C.Club();
+            var c = LotC.Carte(col, T("u.com.attrait"));
+            var l = El(c, "ligne", "com-attrait");
+            var v = El(l, "col"); v.style.minWidth = 160;
+            L(v, Math.Round(C.Attrait() * 100) + " %", "chiffre");
+            L(v, T("u.com.k.attrait"), "tiny");
+            L(v, T("u.com.fans", ("n", Carriere.Milliers((long)Math.Round(e.Taille)))), "petit").style.marginTop = 8;
+            var h = e.Hist ?? new List<double>();
+            var cz = El(l, "col"); cz.style.flexGrow = 1; cz.style.marginLeft = 16;
+            cz.Add(new MiniCourbe(h.Skip(Math.Max(0, h.Count - 12)).ToList(), h.Count > 0 ? h.Skip(Math.Max(0, h.Count - 12)).Min() * .95 : 0, h.Count > 0 ? h.Skip(Math.Max(0, h.Count - 12)).Max() * 1.05 + 1 : 1, Dessin.Club, -1, 64));
+            L(cz, T("u.com.fans.courbe", ("n", Math.Min(12, h.Count))), "tiny", "mute").style.marginTop = 4;
+            L(c, T("u.com.attrait.d"), "tiny", "mute", "lc-wrap").style.marginTop = 10;
         }
 
         void Contrat(VisualElement g, Carriere C, ContratSponsor c)
