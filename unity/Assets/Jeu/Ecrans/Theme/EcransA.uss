@@ -284,3 +284,8 @@
 .ea-mg-obj { flex-direction: column; align-items: flex-start; }
 .ea-mg-obj > Label { margin-bottom: 2px; }
 .tag.ea-tag-warn { background-color: rgba(255, 197, 61, 0.14); color: var(--warn); border-width: 1px; border-color: rgba(255, 197, 61, 0.55); }
+/* passe 9 (jury 8, n° 35 et 36) : lignes de messages de même hauteur (sujet sur une ligne), pastille de rubrique unique */
+.ms-liste .ms-l { height: 76px; min-height: 76px; }
+.ms-l .ms-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ea-ms-bas { align-items: center; }
+.ea-ms-cat { border-width: 1px; padding: 1px 6px; }
