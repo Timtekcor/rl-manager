@@ -373,3 +373,17 @@
 .ec-eq-titre { align-items: center; }
 .ec-tpost-l { align-items: center; }
 .ec-tpost-l > .md-tpost-t { margin: 0 20px; }
+
+/* ---------- passe 8 : Bilan de série (jury 7, n° 112-113) ---------- */
+/* héros plus compact (≈ 120 px de moins) : les cartes de manche apparaissent au-dessus de la barre basse */
+.pq-hero { padding: 18px 32px 18px 32px; margin-bottom: 12px; }
+.pq-vs { margin-top: 6px; }
+.pq-score { font-size: var(--t-affiche-xl); margin: -6px 0 2px 0; }
+.ec-pq-stats { margin-top: 6px; }
+.ec-pq-camp-l { align-items: center; justify-content: center; margin-top: 4px; }
+/* onglets alignés à gauche, sur la marge du titre et du texte */
+.ec-pq-ong { align-self: flex-start; margin-top: 4px; }
+.pq-tete > .titre { font-size: var(--t-titre); margin-top: 10px; }
+.ec-pq-cause { margin-top: 8px; padding: 12px 20px; }
+.ec-pq-cause-i { width: 40px; height: 40px; }
+.pq-grille { margin-top: 12px; }
