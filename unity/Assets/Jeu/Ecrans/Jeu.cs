@@ -351,9 +351,38 @@ namespace Kickdrive.Ecrans
         /// <summary>Option sans valeur de la ligne de commande (-promesse, -remplacant…) : présente où qu'elle soit, même en dernier.</summary>
         static bool Drapeau(string nom) => Array.IndexOf(Environment.GetCommandLineArgs(), nom) >= 0;
 
+        /// <summary>
+        /// Taille de fenêtre voulue pour une capture : -screen-width / -screen-height (ceux du script), sinon 1600×900.
+        /// Jury 10 (n° 57) : accueil-carriere sortait en 2560×1369 (fenêtre agrandie pendant l'attente) ; on la réimpose avant de photographier.
+        /// </summary>
+        static Vector2Int TailleCapture()
+            => new Vector2Int(int.TryParse(Arg("-screen-width"), out var w) && w > 0 ? w : 1600, int.TryParse(Arg("-screen-height"), out var h) && h > 0 ? h : 900);
+
+        /// <summary>Élément à qui la capture envoie elle-même un évènement (achat de la Boutique) : cet évènement passe le blocage des entrées.</summary>
+        static VisualElement cibleCapture;
+
+        /// <summary>
+        /// Jury 10 (n° 57) : accueil-carriere-bas montrait le Garage ; la fenêtre d'une capture prend le focus en s'ouvrant, et un clic ou une
+        /// touche du joueur (Entrée, souris) la faisait changer d'écran. Pendant une capture, l'interface ignore toute entrée réelle.
+        /// </summary>
+        void BloquerEntrees()
+        {
+            void Stop(EventBase e) { if (cibleCapture == null || e.target != cibleCapture) e.StopImmediatePropagation(); }
+            racine.RegisterCallback<PointerDownEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<PointerUpEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<ClickEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<WheelEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<KeyDownEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationSubmitEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationCancelEvent>(Stop, TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationMoveEvent>(Stop, TrickleDown.TrickleDown);
+        }
+
         void DemarrerCapture(string fichier)
         {
             modeCapture = true; MiseEnScene.Auto = false;
+            BloquerEntrees();
+            { var tc = TailleCapture(); if (Screen.width != tc.x || Screen.height != tc.y || Screen.fullScreenMode != FullScreenMode.Windowed) Screen.SetResolution(tc.x, tc.y, FullScreenMode.Windowed); }
             // P23 : les fichiers à partager vont à côté de la capture (jamais dans le dossier Images du joueur)
             Partage.DossierForce = Path.GetDirectoryName(Path.GetFullPath(fichier));
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
@@ -454,7 +483,7 @@ namespace Kickdrive.Ecrans
                 if (ecran == "boutique") { if (Arg("-onglet") is string o) Boutique.Sel = o; Afficher(new Boutique(), false); }
                 else { if (int.TryParse(Arg("-onglet"), out var vi)) Concession.Sel = vi; Afficher(new Concession(), false); }
                 var achat = Drapeau("-achat") ? scene.Query<Button>().ToList().FirstOrDefault(b => b.enabledSelf && (b.ClassListContains("sk-eur") || b.ClassListContains("vh-b"))) : null;
-                if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; achat.SendEvent(ev); }
+                if (achat != null) using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = achat; cibleCapture = achat; achat.SendEvent(ev); }
             }
             else if (ecran == "fiche")
             {
@@ -981,6 +1010,15 @@ namespace Kickdrive.Ecrans
                 System.IO.File.WriteAllText(fichier + ".fps.txt", txt.ToString());
             }
             else yield return new WaitForSecondsRealtime(attente);
+            // jury 10 (n° 57) : la fenêtre a pu être agrandie ou déplacée pendant l'attente ; on réimpose la taille demandée (2 s au plus)
+            var taille = TailleCapture();
+            if (Screen.width != taille.x || Screen.height != taille.y)
+            {
+                Screen.SetResolution(taille.x, taille.y, FullScreenMode.Windowed);
+                float limTaille = Time.realtimeSinceStartup + 2f;
+                while ((Screen.width != taille.x || Screen.height != taille.y) && Time.realtimeSinceStartup < limTaille) yield return null;
+                yield return new WaitForSecondsRealtime(.5f); // mise en page refaite à la nouvelle taille
+            }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(fichier);
             yield return new WaitForSecondsRealtime(1f);
