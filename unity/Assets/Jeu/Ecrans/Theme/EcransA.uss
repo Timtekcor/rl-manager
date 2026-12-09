@@ -270,3 +270,17 @@
 /* Conférence : pastilles d'effet une par ligne, espacées (jury 7, n° 107 et 108) */
 .pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; margin-top: 10px; }
 .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 0 8px 0; padding: 2px 10px; white-space: nowrap; }
+
+/* passe 9 (jury 8) : courbe de réputation du manager (CarriereUi.CourbeReputation) et carte Contrat */
+.ea-mg-courbe { margin-top: 4px; }
+.ea-mg-c-grad { color: var(--mute); padding: 0; }
+.ea-mg-c-pal { color: rgba(142, 155, 177, 0.70); padding: 0; letter-spacing: 1px; }
+.ea-mg-c-pal.on { color: var(--club); }
+.ea-mg-c-val { color: var(--ink); padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-mg-c-val.on { color: var(--club); }
+.ea-mg-c-axe { color: var(--mute); padding: 0; }
+.ea-mg-prolong { align-items: center; margin: 2px 0 10px 0; }
+.ea-mg-prolong > .ea-mg-lien { margin: 0; }
+.ea-mg-obj { flex-direction: column; align-items: flex-start; }
+.ea-mg-obj > Label { margin-bottom: 2px; }
+.tag.ea-tag-warn { background-color: rgba(255, 197, 61, 0.14); color: var(--warn); border-width: 1px; border-color: rgba(255, 197, 61, 0.55); }
