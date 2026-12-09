@@ -86,3 +86,16 @@
 .md-post .md-ban.n { font-size: 38px; color: var(--ink); }
 /* entrée des équipes : les cartons restent au-dessus de la barre d'outils */
 .md-live .tv-entree { padding-bottom: 64px; }
+
+/* ---------- tableaux des joueurs (après manche, fin de série) : colonne de badges dédiée ---------- */
+.md-stats .md-sl > .ligne { overflow: hidden; }
+.md-sl-nom { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-badges { width: 62px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; }
+.md-badges > .tag { padding: 0 5px; margin: 1px 0; min-height: 18px; letter-spacing: 0.5px; }
+.md-badges > .tiny { letter-spacing: 0.5px; }
+.tag.md-mvpx { background-color: var(--s4); color: var(--ink); }
+.md-stats .md-num { width: 38px; }
+.md-stats .md-num.md-note { width: 54px; }
+.panneau-etroit .md-stats .md-num { width: 32px; }
+.panneau-etroit .md-stats .md-num.md-note { width: 48px; }
+.panneau-etroit .md-badges { width: 56px; }

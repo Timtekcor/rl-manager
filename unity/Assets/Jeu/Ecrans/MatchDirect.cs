@@ -976,6 +976,7 @@ namespace Kickdrive.Ecrans
             L(t, T("u.md.cumul", ("n", manches.Count)), "tiny", "mute");
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
+            El(en, "md-badges");   // passe AAA 3 : colonne des badges (HDM, MVP), dédiée : ils ne chevauchent plus les chiffres
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
             L(en, T("u.md.moy"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
@@ -998,9 +999,10 @@ namespace Kickdrive.Ecrans
                     var c = cumul[id];
                     var l = El(t, "ligne", "md-sl");
                     var n = El(l, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(n, c.p.Nom, "petit", "gras");
-                    if (hdm != null && hdm.P.Id == id) L(n, T("u.md.hdm.court"), "tag", "md-mvp").style.marginLeft = 6;
-                    if (c.mvp > 0) L(n, T("u.md.mvpx", ("n", c.mvp)), "tiny").style.marginLeft = 6;
+                    L(n, c.p.Nom, "petit", "gras", "md-sl-nom");
+                    var bd = El(l, "ligne", "md-badges");
+                    if (hdm != null && hdm.P.Id == id) L(bd, T("u.md.hdm.court"), "tag", "md-mvp");
+                    if (c.mvp > 0) L(bd, T("u.md.mvpx", ("n", c.mvp)), "tag", "md-mvpx");
                     foreach (var v in new[] { c.g, c.a, c.s, c.sh, c.dm }) L(l, v.ToString(), "petit", "md-num");
                     double moy = c.rt / Math.Max(1, c.n);
                     var r = L(l, AnalyseVue.Dec(moy), "petit", "md-num", "md-note", "gras");
@@ -1015,6 +1017,7 @@ namespace Kickdrive.Ecrans
             var t = El(c, "col", "md-stats"); t.style.marginTop = 16;
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
+            El(en, "md-badges");   // passe AAA 3 : colonne des badges (HDM, MVP), dédiée : ils ne chevauchent plus les chiffres
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
             L(en, T("u.md.note"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
@@ -1025,10 +1028,11 @@ namespace Kickdrive.Ecrans
                 {
                     var l = El(t, "ligne", "md-sl");
                     var n = El(l, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(n, x.P.Nom, "petit", "gras");
-                    if (x.Sortie != null) L(n, T("u.md.sorti"), "tiny").style.marginLeft = 6;
-                    else if (x.Entree != null) L(n, T("u.md.entre"), "tiny").style.marginLeft = 6;
-                    if (g.Mvp == x) L(n, "MVP", "tag", "md-mvp").style.marginLeft = 6;
+                    L(n, x.P.Nom, "petit", "gras", "md-sl-nom");
+                    var bd = El(l, "ligne", "md-badges");
+                    if (x.Sortie != null) L(bd, T("u.md.sorti"), "tiny");
+                    else if (x.Entree != null) L(bd, T("u.md.entre"), "tiny");
+                    if (g.Mvp == x) L(bd, "MVP", "tag", "md-mvp");
                     foreach (var v in new[] { x.St.G, x.St.As, x.St.Sv, x.St.Sh, x.St.Dm }) L(l, v.ToString(), "petit", "md-num");
                     var r = L(l, AnalyseVue.Dec(x.Rt), "petit", "md-num", "md-note", "gras");
                     if (x.Rt >= 7.5) r.AddToClassList("good"); else if (x.Rt < 5.5) r.AddToClassList("bad");
