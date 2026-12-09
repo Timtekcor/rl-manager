@@ -1,0 +1,73 @@
+/* P23 · Images et clips à partager (docs/GDD.md § 22) : avis d'enregistrement, filigrane des captures, carte de fin de saison.
+   La carte est dessinée à sa taille réelle (1080×1350 ou 1920×1080 px) : tailles en pixels de l'image finale. */
+
+/* ---------- avis et filigrane ---------- */
+.pt-avis { position: absolute; right: 24px; bottom: 24px; width: 420px; padding: 14px 16px; border-radius: 12px; background-color: var(--verre); border-width: 1px; border-color: var(--line); }
+.pt-avis-p { width: 9px; height: 9px; border-radius: 5px; background-color: var(--good); margin-right: 8px; }
+.pt-avis-nom { margin-top: 6px; white-space: normal; }
+.pt-avis-ch { white-space: normal; margin: 2px 0 6px 0; letter-spacing: 0; }
+.pt-avis-b { margin-top: 10px; }
+.pt-filigrane { position: absolute; right: 22px; bottom: 18px; flex-direction: row; align-items: center; padding: 6px 12px; border-radius: 8px; background-color: rgba(8, 11, 17, 0.55); }
+.pt-filigrane-p { width: 8px; height: 8px; border-radius: 2px; rotate: 45deg; background-color: var(--club); margin-right: 8px; }
+.pt-filigrane-t { font-size: 15px; letter-spacing: 2px; color: rgba(238, 243, 250, 0.9); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+
+/* ---------- direct : bouton Clip pendant le ralenti ---------- */
+.md-clip { position: absolute; top: 112px; right: 18px; min-height: 36px; padding: 6px 14px; background-color: rgba(255, 75, 110, 0.9); border-width: 0; color: #ffffff; }
+.md-clip:focus { border-width: 2px; border-color: var(--ink); }
+
+/* ---------- écran de la carte ---------- */
+.pc-ecran { flex-grow: 1; padding: 28px 40px; }
+.pc-haut { margin-bottom: 16px; }
+.pc-seg { width: 360px; }
+.pc-zone { flex-grow: 1; align-items: center; justify-content: center; }
+.pc-cadre { overflow: hidden; border-radius: 12px; border-width: 1px; border-color: var(--line); }
+.pc-bas { margin-top: 16px; align-items: center; }
+
+/* ---------- la carte (pixels de l'image) ---------- */
+.pc-carte { position: absolute; left: 0; top: 0; background-color: var(--bg); overflow: hidden; }
+.pc-bloc { overflow: hidden; }
+.pc-etiq { font-size: 22px; letter-spacing: 4px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
+.pc-vide { font-size: 28px; color: var(--mute); }
+.pc-tete { align-items: center; }
+.pc-tete-t { margin-left: 32px; flex-shrink: 1; }
+.pc-sur { font-size: 22px; letter-spacing: 5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-club { font-size: 64px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 4px 0; white-space: nowrap; }
+.pc-sous { font-size: 26px; color: var(--mute); }
+.pc-note { align-items: center; justify-content: center; }
+.pc-note-a { width: 148px; height: 148px; border-radius: 74px; border-width: 8px; align-items: center; justify-content: center; background-color: rgba(8, 11, 17, 0.6); margin-bottom: 10px; }
+.pc-note-n { align-items: flex-end; }
+.pc-note-v { font-size: 56px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-note-s { font-size: 22px; color: var(--mute); margin-bottom: 10px; }
+.pc-joueur { align-items: center; padding: 24px 32px; border-radius: 24px; background-color: rgba(15, 20, 29, 0.72); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.pc-visage { margin-right: 36px; }
+.pc-joueur-t { flex-shrink: 1; }
+.pc-joueur-n { font-size: 72px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 6px 0; white-space: nowrap; }
+.pc-joueur-r { font-size: 30px; color: var(--warn); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.pc-joueur-b { font-size: 24px; color: var(--mute); margin-top: 6px; }
+.pc-panneau { padding: 24px 28px; border-radius: 24px; background-color: rgba(15, 20, 29, 0.72); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.pc-panneau > .pc-etiq { margin-bottom: 14px; }
+.pc-cl { padding: 8px 12px; margin-bottom: 4px; border-radius: 10px; border-left-width: 6px; border-left-color: rgba(0, 0, 0, 0); }
+.pc-cl.moi { background-color: rgba(255, 255, 255, 0.10); }
+.pc-cl-r { width: 52px; font-size: 30px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-cl-n { font-size: 30px; white-space: nowrap; overflow: hidden; }
+.pc-cl.moi > .pc-cl-n { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.pc-cl-p { font-size: 30px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-pal { margin-bottom: 10px; align-items: flex-start; }
+.pc-pal-o { font-size: 30px; color: var(--warn); width: 40px; }
+.pc-pal-x { font-size: 30px; color: var(--mute); width: 40px; }
+.pc-pal-t { font-size: 30px; white-space: normal; flex-shrink: 1; }
+.pc-obj { font-size: 24px; white-space: normal; margin-top: 8px; }
+.pc-obj.ok { color: var(--good); }
+.pc-obj.ko { color: var(--bad); }
+.pc-obj.nc { color: var(--mute); }
+.daltonien .pc-obj.ok { color: #56b4e9; }
+.daltonien .pc-obj.ko { color: #e69f00; }
+.pc-carr { font-size: 22px; color: var(--mute); margin-top: 10px; }
+.pc-stats { justify-content: space-between; }
+.pc-stats-g { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-content: space-between; }
+.pc-stat { width: 220px; height: 140px; padding: 20px; border-radius: 20px; background-color: rgba(15, 20, 29, 0.72); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); justify-content: center; }
+.pc-stats-g > .pc-stat { width: 412px; height: 138px; }
+.pc-stat-v { font-size: 54px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-pied { align-items: center; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.12); padding-top: 8px; }
+.pc-marque { font-size: 24px; letter-spacing: 5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pc-slogan { font-size: 22px; color: var(--mute); }

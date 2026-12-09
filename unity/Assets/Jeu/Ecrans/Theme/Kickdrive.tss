@@ -2,3 +2,4 @@
 @import url("Kickdrive.uss");
 @import url("Diffusion.uss");
 @import url("LotC.uss");
+@import url("Partage.uss");

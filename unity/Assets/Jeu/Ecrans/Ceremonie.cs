@@ -103,6 +103,12 @@ namespace Kickdrive.Ecrans
             var pips = El(bas, "ligne", "cer-pips");
             for (int n = 0; n < etapes.Count; n++) { var p = El(pips, "cer-pip"); if (n < i) p.AddToClassList("fait"); if (n == i) p.AddToClassList("on"); }
             Sp(bas);
+            // P23 : la carte de fin de saison à partager (on revient au même trophée)
+            if (C.CarteDeSaison(t.Saison) != null)
+            {
+                int ici = i;
+                B(bas, T("partage.carte.bouton"), () => Jeu.I.Afficher(new CarteSaisonUi(t.Saison, () => new Ceremonie(t, ensuite, ici))), "btn", "g").style.marginRight = 12;
+            }
             bool fin = i >= etapes.Count - 1;
             var go = B(bas, (fin ? T("u.cer.fin") : T("u.cer.suivant", ("t", Titre(etapes[i + 1])))) + "  →", Suivant, "go", "cer-go");
             go.schedule.Execute(() => go.Focus()).StartingIn(60);
