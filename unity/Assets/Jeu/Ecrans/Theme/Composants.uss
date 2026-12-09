@@ -164,7 +164,7 @@
 /* ---------- champ de texte : l'exemple (placeholder) en gris à 50 %, jamais lu comme une valeur saisie (jury 7, n° 115) ---------- */
 .champ > .unity-base-text-field__input.unity-base-text-field__input--placeholder,
 .champ .unity-base-text-field__input--placeholder > TextElement,
-.champ .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.5); -unity-font-style: italic; }
+.champ .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.62); -unity-font-style: normal; } /* jury 11 (n° 70) : ≥ 4,5:1, plus d'italique */
 
 /* ---------- onglets de niveau 3 (jury 7, transversal 3) : les vues d'un écran (LotC.Tete : Carrière, Histoire, Commercial,
    Académie…) prennent le style souligné de Composants.Onglets, à droite du titre ; niveau 2 (sous-menu) = pilule ; un choix

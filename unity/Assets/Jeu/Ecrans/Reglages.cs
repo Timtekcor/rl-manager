@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
             var sous = El("sous", "ea-opt-sous"); racine.Insert(racine.IndexOf(ec), sous);
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("acc.parametres").ToUpperInvariant(), "ariane-r"); L(ar, " · " + noms[io].ToUpperInvariant(), "ariane-o");
-            L(sous, cles[io] == "credits" ? T("u.ea.opt.q.cred") : cles[io] == "sauvegarde" ? T("u.ea.opt.q.sv") : T("u.ea.opt.q2"), "question"); // jury 10 (n° 62) : une question par onglet
+            L(sous, cles[io] == "credits" ? T("u.ea.opt.q.cred") : cles[io] == "sauvegarde" ? T("u.ea.opt.q.sv") : T("u.ea.opt.q.aff"), "question"); // jury 10 (n° 62) : une question par onglet
             Sp(sous);
             var so = El(sous, "ligne", "sous-o");
             for (int i = 0; i < cles.Count; i++)
@@ -114,7 +114,7 @@ namespace Kickdrive.Ecrans
                 Info(inf, T("u.ea.sv.i.derniere"), fc != null ? EcransA.IlYA(fc.LastWriteTime) : T("u.ea.sv.i.pasencore"));
                 Info(inf, T("u.ea.sv.i.taille"), fc != null ? EcransA.Taille(fc.Length) : "—");
                 Info(inf, T("u.ea.sv.i.prochaine"), T("u.ea.sv.i.prochaine.v", ("w", Regie.NumSemaine(S) + 1)));
-                Info(inf, T("u.sv.sec"), fs != null ? EcransA.IlYA(fs.LastWriteTime) : T("u.ea.sv.absent"));
+                Info(inf, T("u.sv.sec"), fs == null ? T("u.ea.sv.absent") : fc != null && Math.Abs((fs.LastWriteTime - fc.LastWriteTime).TotalMinutes) < 1 ? T("u.ea.sv.memeecr") : EcransA.IlYA(fs.LastWriteTime));
                 L(ap, T("u.sv.auto"), "t-legende", "t-retour").style.marginTop = 16;
                 Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); j.Afficher(this, false); }, true);
                 Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')), false);
@@ -180,7 +180,11 @@ namespace Kickdrive.Ecrans
                 try { fi = new FileInfo(f); if (!fi.Exists) fi = null; } catch { fi = null; }
                 if (fi != null)
                 {
-                    var q = L(r, EcransA.IlYA(fi.LastWriteTime), "t-legende", "ea-fichier-q"); q.tooltip = fi.LastWriteTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-GB"));
+                    // jury 11 (n° 68) : « il y a 13 min » cinq fois sur la page : la date d'écriture de la partie et de sa copie est dite une
+                    // fois, dans le panneau de droite ; ici en infobulle (la carrière mise de côté garde la sienne, dite nulle part ailleurs)
+                    string date = fi.LastWriteTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-GB"));
+                    if (f == Jeu.Ancienne) L(r, EcransA.IlYA(fi.LastWriteTime), "t-legende", "ea-fichier-q").tooltip = date;
+                    else { Sp(r); r.tooltip = date; }
                     L(r, Composants.Tab(EcransA.Taille(fi.Length)), "t-num", "t-legende", "ea-fichier-t");
                 }
                 // jury 7 (n° 79) : la partie en cours n'est jamais « pas encore créée » : elle tourne, et s'écrit à chaque semaine
@@ -203,7 +207,8 @@ namespace Kickdrive.Ecrans
             // jury 8 (n° 60) : le contexte du solde parle du solde (sa date), plus de la sauvegarde ; la date d'écriture du fichier passe
             // sous la saison
             var ks = s.childCount > 0 ? s[s.childCount - 1] : null;
-            if (quand != null && ks?.Q<Label>(className: "ds-kpi-note") is Label kn) kn.text = Typo(T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))) + " · " + quand);
+            // jury 11 (n° 68) : la date d'écriture est dite une seule fois (« Dernière écriture », juste dessous)
+            if (quand != null && ks?.Q<Label>(className: "ds-kpi-note") is Label kn) kn.text = Typo(T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))) + " · " + T("u.ea.sv.ecrite"));
             Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: T("u.ea.sv.solde.sem", ("w", Regie.NumSemaine(S))));
         }
 
@@ -264,7 +269,8 @@ namespace Kickdrive.Ecrans
             });
             // synchro verticale (4e vérification) : activée par défaut, plafond à la fréquence de l'écran en repli
             Ligne(c, T("u.opt.vsync"), T("u.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
-            var ca = Carte(gC, "ea-acces", T("u.ea.opt.acces"));
+            // jury 11 (n° 42) : Accessibilité était sous le pli : en tête de la colonne de droite ; image, son et interface à gauche
+            var ca = Carte(dC, "ea-acces", T("u.ea.opt.acces"));
             Ligne(ca, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             // accessibilité (#413)
             Ligne(ca, T("u.opt.taille"), T("u.opt.taille.d"), g =>
@@ -283,7 +289,7 @@ namespace Kickdrive.Ecrans
             if (j.C != null && Conseils.Possible(j.C))
                 Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
-            var cs = Carte(dC, "ea-son", T("opt.son"));
+            var cs = Carte(gC, "ea-son", T("opt.son"));
             Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
             Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
             {
@@ -296,7 +302,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
-            var ci = Carte(dC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
+            var ci = Carte(gC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
             if (Viser == "interface" && ec is ScrollView sv)
             {
                 // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas

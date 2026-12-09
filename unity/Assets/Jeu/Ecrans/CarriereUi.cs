@@ -116,7 +116,7 @@ namespace Kickdrive.Ecrans
             g.Add(new CourbeReputation(pts, etq, yb, yh, C.ReputationManagerCle()));
             // jury 7 (n° 11) : la légende dit l'échelle réellement dessinée (avant : « sur 100 » sous un axe de 0 à 20)
             var bas = El(g, "ligne", "ea-mg-courbe-bas");
-            L(bas, T("u.ea.mg.courbe.d", ("a", yb), ("b", yh), ("n", Math.Round(C.ReputationManager()))), "t-legende", "t-retour").style.flexGrow = 1;
+            L(bas, T("u.ea.mg.courbe.d", ("a", yb), ("b", yh)), "t-legende", "t-retour").style.flexGrow = 1; // jury 11 (n° 55) : une seule échelle (axe zoomé, sur 100)
 
             var d = El(rx, "col", "lc-d");
             var ct = LotC.Carte(d, T("u.mg.contrat"));
@@ -178,6 +178,21 @@ namespace Kickdrive.Ecrans
                 L(l, Langue.Existe(x.Cle) ? T(x.Cle) : x.Cle, "petit").style.flexGrow = 1;
                 L(l, LotC.Signe(x.D), "gras", x.D >= 0 ? "good" : "bad");
             }
+            // jury 11 (n° 56) : une seule ligne dans une carte étirée (240 px vides) : tant que le journal est court, ce qui fait
+            // monter et baisser la réputation (raisons du journal, mêmes libellés)
+            if (lignes.Count < 4)
+            {
+                var gx = El(jr, "col", "ea-mg-leviers");
+                Leviers(gx, T("u.ea.mg.lev.plus"), "good", "titre.open", "titre.major", "titre.worlds", "objectif", "exploit", "conference");
+                Leviers(gx, T("u.ea.mg.lev.moins"), "bad", "objectif.rate", "oubli", "conference.manquee", "licencie", "demission");
+            }
+        }
+
+        static void Leviers(VisualElement p, string titre, string classe, params string[] raisons)
+        {
+            L(p, titre, "t-legende", "mute", "ea-mg-lev-t");
+            var r = El(p, "ligne", "ea-mg-lev");
+            foreach (var k in raisons) L(r, T("mgr.raison." + k), "tag", "ea-mg-lev-" + classe);
         }
 
         /* ---------- offres d'emploi ---------- */

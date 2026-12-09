@@ -115,14 +115,19 @@ namespace Kickdrive.Ecrans
             l.Add(Visage(C, r, 44)); l[0].style.marginRight = 16;
             // jury 9 (n° 54) : 500 px vides entre le libellé et le chiffre : le texte prend ~55 % de la ligne, le chiffre suit dans sa
             // colonne (calée à gauche), l'état reste à droite
-            var tx = El(l, "col"); tx.style.flexGrow = 0; tx.style.flexShrink = 1; tx.style.flexBasis = Length.Percent(46); // jury 10 : 280 px vides entre libellé et chiffre à 55 %
+            // jury 11 (n° 42) : 200 px vides entre libellé et chiffre, et le 6e record sous le pli : texte sur 38 % de la ligne, deux
+            // lignes au lieu de trois (« record établi » est déjà dit dans la colonne d'état ; l'ancien record suit le détenteur)
+            var tx = El(l, "col"); tx.style.flexGrow = 0; tx.style.flexShrink = 1; tx.style.flexBasis = Length.Percent(38);
             L(tx, Carriere.NomRecord(r.Cle), "gras", "lc-wrap");
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
-            L(tx, seul ? T("u.hi.detenteur.seul", ("j", Nom(r.Nom)), ("s", r.S)) : T("leg.detenteur", ("j", Nom(r.Nom)), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
-            // jury 7 (n° 100) : toujours trois lignes (hauteur fixe) : « record établi » quand il n'a jamais été battu
-            if (r.PrecNom == null) L(tx, T("u.ea.hi.etabli"), "tiny", "mute");
-            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", Nom(r.PrecNom))), "tiny", "mute");
+            string qui = seul ? T("u.hi.detenteur.seul", ("j", Nom(r.Nom)), ("s", r.S)) : T("leg.detenteur", ("j", Nom(r.Nom)), ("c", r.NomClub), ("s", r.S));
+            if (r.PrecNom != null)
+            {
+                var anc = T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", Nom(r.PrecNom)));
+                qui += " · " + char.ToLowerInvariant(anc[0]) + anc.Substring(1);
+            }
+            L(tx, qui, "tiny", "lc-wrap");
             var vc = El(l, "col", "lc-record-vc", "ea-rec-vc");
             L(vc, Valeur(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);

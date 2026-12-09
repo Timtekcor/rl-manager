@@ -121,13 +121,16 @@ namespace Kickdrive.Ecrans
 
             // passe interface 6 : surtitres de section ; l'exemple de pseudo passe en légende sous le champ (en blanc dans le champ,
             // il ressemblait à une valeur saisie)
-            Composants.Section(sv, T("u.pf.pseudo")).AddToClassList("pf-l");
+            // jury 11 (n° 69) : la 2e rangée d'écussons, sans nom, était coupée par le bas de la fenêtre : le pseudo passe à droite du
+            // logo, dans l'en-tête, et les deux grilles tiennent entières
+            var pc = El(h, "col", "ea-pf-pseudo");
+            Composants.Section(pc, T("u.pf.pseudo")).AddToClassList("pf-l");
             var ps = new TextField { maxLength = 16, value = Ps }; ps.AddToClassList("champ"); ps.AddToClassList("pf-ps");
-            sv.Add(ps);
+            pc.Add(ps);
             // champ vide : une indication en gris dans le champ, et le focus dessus pour taper tout de suite
             ps.textEdition.placeholder = T("u.ea.pf.ps.ph");
             if (string.IsNullOrEmpty(Ps)) ps.schedule.Execute(() => ps.Focus()).StartingIn(60);
-            L(sv, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
+            L(pc, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));
             ps.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) ValiderPseudo(ps); });
 

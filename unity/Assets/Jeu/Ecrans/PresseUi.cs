@@ -133,7 +133,9 @@ namespace Kickdrive.Ecrans
             var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
             L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
-            L(tc, T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media))), "tiny");
+            // jury 11 (n° 71) : pastilles d'effet coupées par le bas de la fenêtre : « Questions de Jade Fontaine, Plein Boost » répétait le
+            // bloc de la question ; en infobulle du titre, la place revient aux cartes de réponse
+            tc.tooltip = T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)));
             if (c.Adv != null && C.Team(c.Adv) is Equipe adv)
             {
                 var a = El(t, "ligne", "pr-conf-adv");

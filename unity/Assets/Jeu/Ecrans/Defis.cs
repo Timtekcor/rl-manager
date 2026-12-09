@@ -182,13 +182,8 @@ namespace Kickdrive.Ecrans
             racine.Add(new FondArene());
             // passe interface 6 (jury : « supprimer le grand vide et le filigrane DÉFIS ») : plus de mot géant ; la grille remplit la hauteur
             var zone = El(racine, "df");
-            var haut = El(zone, "ligne", "df-haut");
-            haut.Add(new LogoJeu(26));
-            L(haut, T("u.df.titre"), "titre-2", "df-titre");
-            Sp(haut);
-            if (Vue == "fiche") B(haut, "←  " + T("u.df.retour"), Retour, "btn", "g", "s").style.marginRight = 8;
-            B(haut, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s");
-            // jury 7 (n° 114) : en-tête standard des écrans : fil d'Ariane (Menu · Défis · scénario) et la question de l'écran
+            // jury 11 (n° 70) : l'en-tête maison (petit logo + titre) ne ressemblait à aucun autre écran : même en-tête que les
+            // Paramètres hors carrière (fil d'Ariane, question, actions à droite sur la ligne), puis le titre de l'écran
             var sous = El(zone, "sous", "ea-df-sous");
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("u.crea.menu").ToUpperInvariant(), "ariane-r");
@@ -196,6 +191,10 @@ namespace Kickdrive.Ecrans
             if (Vue == "fiche" && Sel != null && Sel.Scenario >= 0 && Sel.Scenario < Carriere.SCENARIOS.Length)
                 L(ar, " · " + DefisUi.Titre(Sel.Scenario).ToUpperInvariant(), "ariane-o");
             L(sous, T(Vue == "fiche" ? "u.ea.df.q.fiche" : "u.ea.df.q"), "question");
+            Sp(sous);
+            if (Vue == "fiche") B(sous, "←  " + T("u.df.retour"), Retour, "btn", "g", "s", "ea-opt-retour").style.marginRight = 8;
+            B(sous, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s", "ea-opt-retour");
+            L(zone, T("u.df.titre"), "titre", "ea-df-h1");
             var sv = Composants.Defilement(zone, "df-defile"); // défilement signalé (fondu et barre fine), plus de barre native
             if (Vue == "fiche" && Sel != null) Fiche(sv);
             else Liste(sv);

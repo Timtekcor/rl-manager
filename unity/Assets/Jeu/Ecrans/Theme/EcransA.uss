@@ -282,10 +282,12 @@
 .ea-opt-droite > .ds-onglets { margin-bottom: 0; align-self: flex-start; }
 .ea-opt-droite > .ea-opt-retour { align-self: flex-start; margin-top: 4px; margin-bottom: 0; min-height: 36px; height: 36px; }
 /* Défis : en-tête standard (fil d'Ariane et question sous la barre du logo) */
-.sous.ea-df-sous { margin: 0 0 16px 0; padding: 8px 0 12px 0; }
+.sous.ea-df-sous { margin: 0 0 12px 0; padding: 0 0 10px 0; }
+.ea-df-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
+.ea-df-h1 { margin: 0 0 12px 0; }
 .ea-df-sous > .question { margin-left: 16px; }
 .df-titre { margin: 0 0 0 24px; }
-.lc-record { min-height: 104px; }
+.lc-record { min-height: 72px; } /* jury 11 (n° 42) : deux lignes de texte, 6 records au-dessus du pli */
 /* jury 9 (n° 54) : la valeur du record suit le libellé (colonne à ~55 %), plus 500 px de vide entre les deux */
 .lc-record-vc.ea-rec-vc { flex-grow: 1; align-items: flex-start; margin-left: 24px; }
 .ea-rec-vc > .lc-record-v { margin-left: 0; }
@@ -399,3 +401,23 @@
 .ea-lic-fav { margin-top: 12px; }
 .ea-lic-fav-l { padding: 4px 0; }
 .crea-box .crea-nav { margin-bottom: 18px; }
+
+/* jury 11 (n° 56) : Carrière, leviers de réputation sous un journal court */
+.ea-mg-leviers { margin-top: 16px; }
+.ea-mg-lev-t { margin: 8px 0 6px 0; }
+.ea-mg-lev { flex-wrap: wrap; }
+.ea-mg-lev > .tag { margin: 0 8px 8px 0; }
+.ea-mg-lev-good { color: var(--good); border-color: rgba(46, 204, 113, 0.45); }
+.ea-mg-lev-bad { color: var(--bad); border-color: rgba(255, 84, 84, 0.45); }
+
+/* jury 11 (n° 69) : Profil, pseudo à droite du logo ; la barre fine se loge dans une gouttière, à distance du bouton Fermer */
+.pf-tete > .ea-pf-pseudo { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 40px; }
+.ea-pf-pseudo > .pf-l { margin-top: 0; }
+.fen-profil > .pf-sv { margin-top: 12px; padding-right: 16px; }
+
+/* jury 11 (n° 71) : Conférence, les pastilles d'effet tiennent dans la carte, au-dessus du bas de la fenêtre (≈ 60 px gagnés) */
+.fen-pr-conf .pr-conf-tete { padding: 12px 24px 8px 24px; }
+.fen-pr-conf .pr-conf-sv { padding-top: 10px; }
+.fen-pr-conf .pr-rep-bulle { margin-top: 6px; padding: 6px 10px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 4px 4px 0; padding: 1px 6px; letter-spacing: 0; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu { padding: 0 4px; }
