@@ -306,6 +306,9 @@ namespace Kickdrive.Ecrans
             Stade3D.I?.Entree(plan, duo.Lan);
             entreeCorps.Clear();
             var c = El(entreeCorps, "col", "tv-carte");
+            // passe 10 (jury 9, n° 67) : bande noire de 150 px sous le face-à-face (le mur proche du stade, sans lumière) : le
+            // panneau du face-à-face est ancré en bas de l'image, sur un sol en dégradé plus haut (EcransC.uss, .ec-faa-on)
+            entree.EnableInClassList("ec-faa-on", plan >= 3);
             if (plan == 0)
             {
                 var (titre, sous, _) = Lieu();

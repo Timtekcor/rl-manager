@@ -480,3 +480,9 @@
 /* ---------- passe 10 (jury 9, n° 44-46) : Commercial ---------- */
 .com-empl > .com-case { min-height: 104px; }
 .ec-com-aide { margin-top: 10px; color: var(--mute); white-space: normal; }
+
+/* ---------- passe 10 (jury 9, n° 67) : entrée des équipes, face-à-face ancré en bas (plus de bande noire dessous) ---------- */
+.md-live .tv-entree.ec-faa-on { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .tv-e-corps { padding-bottom: 0; }
+.tv-entree.ec-faa-on > .ec-degrade-bas { height: 62%; }
+.tv-entree.ec-faa-on .tv-carte.faa { border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 28px; }
