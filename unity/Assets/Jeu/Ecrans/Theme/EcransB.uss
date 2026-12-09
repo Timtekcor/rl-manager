@@ -267,7 +267,8 @@
 .eb-rx-kp { margin-left: 8px; color: var(--ink); white-space: nowrap; }
 .eb-rx-kp.eb-rx-k0 { color: var(--mute); }
 .rx-fourchette.eb-rx-badge { background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); border-radius: 4px; white-space: nowrap; }
-.go.eb-rx-go { margin-top: 12px; align-self: stretch; white-space: nowrap; }
+.eb-rx-goz { margin-top: 12px; align-items: stretch; }
+.go.eb-rx-go { white-space: nowrap; }
 .eb-rx-act { margin-top: 8px; flex-wrap: nowrap; }
 .eb-rx .rx-t { height: 500px; }
 .eb-rx-apsv { max-height: 688px; }

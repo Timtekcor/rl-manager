@@ -246,7 +246,8 @@ namespace Kickdrive.Ecrans
             // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
             // jury 7 : l'action principale sur toute la largeur, les deux autres côte à côte dessous (plus de bouton seul sur sa ligne)
             bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
-            B(c, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "eb-rx-go");
+            var gz = El(c, "col", "eb-rx-goz"); // l'autopilote cherche le bouton principal dans un conteneur de .rx-ap
+            B(gz, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "eb-rx-go");
             var act = El(c, "ligne", "rx-act", "eb-rx-act");
             B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
             {
