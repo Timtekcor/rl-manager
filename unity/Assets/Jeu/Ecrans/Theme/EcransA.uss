@@ -195,3 +195,7 @@
 .ea-pr-pose-t { white-space: nowrap; }
 .pr-rep > .pr-rep-bulle { flex-grow: 1; }
 .pr-puce.ea-pr-puce { padding: 1px 6px; margin: 0 4px 4px 0; white-space: nowrap; letter-spacing: 0; }
+
+/* ---------- Profil (passe 7) : grilles de 5 colonnes fixes sur toutes les rangées, jamais de défilement horizontal ---------- */
+.ea-pf-cell { width: 20%; padding: 0 12px 12px 0; flex-shrink: 0; }
+.ea-pf-cell > .pf-b.ea-pf-b { flex-grow: 0; flex-basis: auto; width: auto; margin: 0; }

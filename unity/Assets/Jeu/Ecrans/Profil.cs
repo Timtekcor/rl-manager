@@ -82,7 +82,9 @@ namespace Kickdrive.Ecrans
         {
             Charger();
             var j = Jeu.I; var box = Fenetre.Ouvrir(Ouvrir, "fen-profil");
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("pf-sv"); box.Add(sv);
+            // jury 6 : barre de défilement horizontale visible : la fenêtre ne défile qu'en hauteur
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("pf-sv"); box.Add(sv);
             Fenetre.Tete(sv, T("acc.profil"));
             int m = W + Lo, pct = m > 0 ? (int)Outils.RoundJs(W * 100.0 / m) : 0;
 
@@ -98,6 +100,9 @@ namespace Kickdrive.Ecrans
             Composants.Section(sv, T("u.pf.pseudo")).AddToClassList("pf-l");
             var ps = new TextField { maxLength = 16, value = Ps }; ps.AddToClassList("champ"); ps.AddToClassList("pf-ps");
             sv.Add(ps);
+            // champ vide : une indication en gris dans le champ, et le focus dessus pour taper tout de suite
+            ps.textEdition.placeholder = T("u.ea.pf.ps.ph");
+            if (string.IsNullOrEmpty(Ps)) ps.schedule.Execute(() => ps.Focus()).StartingIn(60);
             L(sv, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));
             ps.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) ValiderPseudo(ps); });
@@ -107,7 +112,7 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < NbLogos; i++)
             {
                 int k = i;
-                var b = B(lg, "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
+                var b = B(El(lg, "ea-pf-cell"), "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
                 if (i == Logo) b.AddToClassList("on");
                 b.AddToClassList("ea-pf-b");
                 b.Add(LogoImage(i, 48)); Composants.Ellipse(L(b, T("u.logo." + i), "t-legende", "pf-bn"));
@@ -149,7 +154,7 @@ namespace Kickdrive.Ecrans
             var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             void Bouton(string id, Equipe e, string nom)
             {
-                var b = B(lg, "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
+                var b = B(El(lg, "ea-pf-cell"), "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
                 if (id == cur) b.AddToClassList("on");
                 b.AddToClassList("ea-pf-b");
                 b.Add(new Ecusson(e.Col[0], e.Col[1], e.Short, 48)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
