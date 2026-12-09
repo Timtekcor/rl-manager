@@ -259,7 +259,7 @@ namespace Kickdrive.Ecrans
             // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
             var stt = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
             var stE = StarsEst(C, p);
-            Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#") : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc")).AddToClassList("eb-kpi-pot");
+            Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc")).AddToClassList("eb-kpi-pot");
             if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
             else Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc"));
             var kh = El(c, "ligne"); kh.style.marginTop = 14;

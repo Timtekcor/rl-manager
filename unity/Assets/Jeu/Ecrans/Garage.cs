@@ -180,7 +180,7 @@ namespace Kickdrive.Ecrans
             var kp = El(c, "ligne", "eb-kpis");
             var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
             var etoiles = StarsEst(C, sel);
-            Composants.Kpi(kp, etoiles != null ? etoiles.Value.ToString("0.#") : "—", T("gar.potentiel"), unite: "/5", note: Etoiles(etoiles)).AddToClassList("eb-kpi-pot");
+            Composants.Kpi(kp, etoiles != null ? etoiles.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: etoiles != null ? "/5" : null, note: etoiles != null ? Etoiles(etoiles) : T("u.eb.rec.pot.inc")).AddToClassList("eb-kpi-pot");
             var sm = Eb.Serie(C, sel.Id, "m");
             Composants.Kpi(kp, Math.Round(sel.Mor).ToString(), T("bur.moral"), unite: "/100", delta: Eb.Ecart(sm), deltaTexte: Eb.Ecart(sm) is double dm ? Ecrit(dm) : null, serie: sm.Count >= 2 ? sm : null,
                 note: sm.Count < 2 ? T(Personnalites.HumeurCle(sel.Mor)) : null);

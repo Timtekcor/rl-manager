@@ -60,7 +60,8 @@ namespace Kickdrive.Ecrans
             var ri = El(hn, "ligne", "fi-ri");
             L(ri, Regie.Role(role), "tag", "r-" + role);
             L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat + " (" + p.Region + ") · ", "petit").style.marginLeft = 8;
-            L(ri, Garage.Etoiles(Garage.StarsEst(C, p)), "petit", "etoiles");
+            var est = Garage.StarsEst(C, p);
+            var le = L(ri, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles"); le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");
             var nv = El(h, "col", "fi-niv");
             Niveau(nv, C, p, mine ? u.RoleDe(id) : null, mine);
             L(nv, T("fen.niveau"), "t-legende").style.marginTop = 4;
