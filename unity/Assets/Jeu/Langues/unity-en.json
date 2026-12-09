@@ -4423,5 +4423,9 @@
   "u.eb.rec.val.court": "From 20% known",
   "u.eb.gar.vert": "Green figure from 15 out of 20.",
   "u.eb.exaequo": " (joint)",
-  "u.eb.stf.rangm2": "No. {r}{e} of {n} free candidates for the {p} role"
+  "u.eb.stf.rangm2": "No. {r}{e} of {n} free candidates for the {p} role",
+  "u.eb.trn.fr.d2": "Freshness: {a}% today, {b}% expected at the end of the week (weighted load {p}, recovery −{r}).",
+  "u.eb.trn.proj": "End of week, same calculation as the week change: load {c} at 40% by stamina and psychologist (≈ {p}), recovery −{r}: {n} fatigue on average.",
+  "u.eb.trn.decharge": "load",
+  "u.eb.trn.nette": "net fatigue {n}"
 }

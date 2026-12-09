@@ -102,7 +102,8 @@ namespace Kickdrive.Ecrans
                 L(c, Langue.Existe("u.eb.trn.gain." + a) ? T("u.eb.trn.gain." + a) : T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "t-legende", "eb-jour-g");
                 var em = Eb.Empilee(c, new[] { (act.M, APC[0], noms[0]), (act.J, APC[1], noms[1]), (act.X, APC[2], noms[2]) }, max); em.style.marginTop = 10;
                 // jury 7 : Stream et Repos n'apportent aucun attribut : pas de barre grise vide (la place reste, les cartes restent alignées)
-                if (act.M + act.J + act.X <= 0) em.style.visibility = Visibility.Hidden;
+                // jury 11 : le bas des cartes SAM et DIM restait vide : la piste grise reste, marquée « aucun apport » (infobulle)
+                if (act.M + act.J + act.X <= 0) em.AddToClassList("eb-empile-vide");
             }
         }
 
@@ -164,7 +165,8 @@ namespace Kickdrive.Ecrans
                 var pv = L(fr, "→" + Math.Round(100 - fp), "t-legende", "t-num", "eb-trn-fp");
                 pv.style.color = fp >= 88 ? Regie.Mauvais : fp >= 75 ? Regie.Moyen : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
                 pv.tooltip = T("trn.prevue") + (fp >= 88 ? " · burn-out" : "");
-                fr.tooltip = T("u.eb.trn.fr.d", ("a", Math.Round(100 - p.Fat)), ("b", Math.Round(100 - fp)));
+                // jury 11 : « 88 → 88 » malgré +17 de charge : la ligne dit le calcul (40 % de la charge, moins la récupération)
+                fr.tooltip = T("u.eb.trn.fr.d2", ("a", Math.Round(100 - p.Fat)), ("b", Math.Round(100 - fp)), ("p", Signe(ChargePonderee(C, p))), ("r", RECUP));
                 var mo = El(l, "ligne", "eb-trn-mo"); mo.style.width = 70;
                 L(mo, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", "eb-trn-fv");
                 var hm = new Humeur(p.Mor, 16); hm.style.marginLeft = 6; mo.Add(hm); mo.tooltip = T(Personnalites.HumeurCle(p.Mor));
@@ -174,6 +176,14 @@ namespace Kickdrive.Ecrans
             }
             // pied du tableau : le prochain palier (l'ancienne carte Budget répétait l'en-tête) et la règle de couleur des niveaux
             double up = u.Roster.Select(C.Pl).Where(x => x != null && !C.UpgAttente(x)).Select(x => C.UpgCost(x)).Where(x => x > 0).DefaultIfEmpty(0).Min();
+            // jury 11 : la fraîcheur projetée ne bougeait pas « malgré +17 de fatigue » : la règle du passage de semaine est écrite
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            if (ro.Count > 0)
+            {
+                double load = S.Plan.Sum(d => Carriere.ACT[d].F), pond = ro.Average(x => ChargePonderee(C, x));
+                var pj = L(c, T("u.eb.trn.proj", ("c", Signe(load)), ("p", Signe(pond)), ("r", RECUP), ("n", Signe(pond - RECUP))), "t-legende", "eb-trn-proj");
+                pj.style.whiteSpace = WhiteSpace.Normal;
+            }
             var pied = El(c, "ligne", "eb-trn-pied");
             L(pied, up > 0 ? T("u.eb.trn.budget.n", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("trn.max"), "t-legende").tooltip = T("trn.budgetclub.d");
             Sp(pied);
@@ -267,12 +277,22 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>fatPrevue : fatigue après la semaine, même calcul que weekly().</summary>
-        static double FatPrevue(Carriere C, Joueur p)
+        static double FatPrevue(Carriere C, Joueur p) => Outils.Clamp(p.Fat + ChargePonderee(C, p) - RECUP, 0, 100);
+
+        /// <summary>
+        /// Même calcul que le passage de semaine du Cœur (Carriere.Weekly) : la charge du planning, modulée par l'endurance et le
+        /// psychologue (+6 une semaine de tournoi), compte à 40 % ; la semaine reprend ensuite <see cref="RECUP"/> points de fatigue.
+        /// </summary>
+        static double ChargePonderee(Carriere C, Joueur p)
         {
             var S = C.S; double f = 0; foreach (var d in S.Plan) f += Carriere.ACT[d].F;
             f = f * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - C.SkillOf("psy") / 20.0 * .3) + (Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Ev != null ? 6 : 0);
-            return Outils.Clamp(p.Fat + f * .4 - 6, 0, 100);
+            return f * .4;
         }
+        const double RECUP = 6;
+
+        /// <summary>« +1 », « −2 », « ±0 » (fatigue nette de la semaine).</summary>
+        static string Signe(double v) { var r = Math.Round(v); return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.Abs(r); }
 
         /* ---------- charge, budget, staff ---------- */
         static void Charge(VisualElement col, Carriere C, Equipe u)
@@ -285,7 +305,10 @@ namespace Kickdrive.Ecrans
             var v = L(hv, T(load > 30 ? "trn.ch.haute" : load > 12 ? "trn.ch.moy" : "trn.ch.legere"), "t-ecran");
             var colr = load > 30 ? Regie.Mauvais : load > 12 ? Regie.Moyen : Regie.Bon;
             v.style.color = colr;
-            L(hv, Composants.Tab((load >= 0 ? "+" : "−") + Math.Abs(load)) + " " + T("msg.cat.fatigue").ToLowerInvariant(), "t-legende", "t-num").style.marginLeft = 12;
+            // jury 11 : « +17 fatigue » se lisait comme 17 points de fraîcheur perdus : c'est la charge, la fatigue nette est à côté
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            var ch = L(hv, Composants.Tab((load >= 0 ? "+" : "−") + Math.Abs(load)) + " " + T("u.eb.trn.decharge") + (ro.Count > 0 ? " · " + T("u.eb.trn.nette", ("n", Signe(ro.Average(x => ChargePonderee(C, x)) - RECUP))) : ""), "t-legende", "t-num");
+            ch.style.marginLeft = 12; ch.style.flexShrink = 1; ch.style.whiteSpace = WhiteSpace.Normal;
             // jury 5 : la charge redevient une jauge, avec le repère du seuil où elle devient « haute »
             Eb.Jauge(c, load + 20, 70, colr, 30 + 20, T("u.eb.trn.seuil"));
             var gr = El(c, "ligne", "eb-jauge-g"); L(gr, T("trn.ch.legere"), "t-legende"); Sp(gr); L(gr, T("trn.ch.haute"), "t-legende");

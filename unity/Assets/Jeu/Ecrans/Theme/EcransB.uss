@@ -647,3 +647,6 @@
 .eb-compact .eb-tac-tete > .petit { margin-bottom: 2px; }
 .eb-compact .eb-tac .eb-tac-aide { display: none; }
 .eb-compact .eb-tac .tx-plan > .gras { margin-top: 0; }
+/* Entraînement : piste « aucun apport » hachurée de gris sur SAM et DIM (le bas de carte n'est plus vide), règle de projection */
+.eb-empile.eb-empile-vide { background-color: rgba(169, 180, 200, 0.16); border-width: 1px; border-color: rgba(169, 180, 200, 0.28); }
+.eb-trn-proj { margin: 8px 12px 0 12px; color: var(--mute); }

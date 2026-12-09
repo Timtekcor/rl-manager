@@ -4423,5 +4423,9 @@
   "u.eb.rec.val.court": "Dès 20 % connu",
   "u.eb.gar.vert": "Chiffre vert dès 15 sur 20.",
   "u.eb.exaequo": " ex æquo",
-  "u.eb.stf.rangm2": "{r}{r|er|e}{e} sur {n} candidats libres au poste {p}"
+  "u.eb.stf.rangm2": "{r}{r|er|e}{e} sur {n} candidats libres au poste {p}",
+  "u.eb.trn.fr.d2": "Fraîcheur : {a} % aujourd’hui, {b} % prévue en fin de semaine (charge pondérée {p}, récupération −{r}).",
+  "u.eb.trn.proj": "Fin de semaine, même calcul que le passage de semaine : charge {c} à 40 % selon endurance et psychologue (≈ {p}), récupération −{r} : {n} de fatigue en moyenne.",
+  "u.eb.trn.decharge": "de charge",
+  "u.eb.trn.nette": "fatigue nette {n}"
 }
