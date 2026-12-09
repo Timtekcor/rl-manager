@@ -3896,5 +3896,8 @@
   "u.com.attrait": "Attrait pour les marques",
   "u.com.fans": "{n} fans",
   "u.com.fans.courbe": "Base de fans, {n} {n|dernière semaine|dernières semaines}",
-  "u.com.attrait.d": "L’attrait monte avec la base de fans et leur humeur : de meilleurs résultats et du contenu font venir des marques plus généreuses."
+  "u.com.attrait.d": "L’attrait monte avec la base de fans et leur humeur : de meilleurs résultats et du contenu font venir des marques plus généreuses.",
+  "u.bur.dans.1": "Semaine prochaine",
+  "u.bur.dans.n": "Dans {n} semaines",
+  "u.tv.nonobs": "non observé"
 }

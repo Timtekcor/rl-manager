@@ -89,6 +89,10 @@ namespace Kickdrive.Ecrans
             return false;
         }
         static readonly IComparer<(int i, float x, float y)> ParY = Comparer<(int i, float x, float y)>.Create((a, b) => b.y.CompareTo(a.y));
+        /// <summary>Jury 4 : priorité d'un pseudo à l'écran (plus petit = placé d'abord) : voiture suivie, puis distance au ballon.</summary>
+        readonly float[] nomsP = new float[6];
+        IComparer<(int i, float x, float y)> parPrioriteC;
+        IComparer<(int i, float x, float y)> parPriorite => parPrioriteC ??= Comparer<(int i, float x, float y)>.Create((a, b) => nomsP[a.i].CompareTo(nomsP[b.i]));
         float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
         VisualElement boostG, boostD, feed, ctl, cote, castB, actH;
@@ -604,29 +608,47 @@ namespace Kickdrive.Ecrans
                     {
                         if (l.text != c.nom) l.text = c.nom;
                         // jury 3 : pleine opacité jusqu'à 35 m, 40 % au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
-                        nomsA[i] = Mathf.Lerp(1f, .4f, Mathf.InverseLerp(35f, 60f, dist));
+                        // jury 4 : une voiture qui frôle la caméra (vue voiture) a son pseudo très au-dessus d'elle, qui « flotte » :
+                        // caché sous 12 m, en fondu jusqu'à 18 m ; la voiture suivie, elle, garde toujours le sien
+                        bool suivie = st3.Vue == "voiture" && st3.CamVoiture == i;
+                        nomsA[i] = Mathf.Lerp(1f, .4f, Mathf.InverseLerp(35f, 60f, dist)) * (suivie ? 1f : Mathf.InverseLerp(12f, 18f, dist));
+                        if (nomsA[i] < .05f) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
+                        // priorité : la voiture suivie, puis la plus proche du ballon (c'est elle qu'on regarde)
+                        float bx = c.x - lec.Balle.x, by = c.y - lec.Balle.y;
+                        nomsP[i] = suivie ? -1f : bx * bx + by * by;
                         posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
                 }
-                Array.Sort(posNoms, 0, n, ParY);
+                Array.Sort(posNoms, 0, n, parPriorite);
                 for (int a = 0; a < n; a++)
                 {
                     var (i, x, y) = posNoms[a];
-                    float wa = LargeurNom(i);
+                    float wa = LargeurNom(i), y0 = y;
+                    bool trop = false;
+                    // jury 4 : plaques en pile. Chaque plaque est placée après celles qui comptent plus (voiture suivie, plus proche du
+                    // ballon), qui gardent leur place ; un petit recouvrement pousse de côté (moins de 40 px), sinon la plaque monte
+                    // d'un cran de 22 px ; plus de deux crans (mêlée de trois voitures ou plus) : on ne l'affiche pas
                     for (int essai = 0; essai < 12; essai++)
                     {
                         int k = -1;
                         for (int b = 0; b < a && k < 0; b++)
                         {
+                            if (posNoms[b].y < -9000) continue; // plaque cachée
                             float wb = LargeurNom(posNoms[b].i);
                             if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 4 && Mathf.Abs(posNoms[b].y - y) < 21) k = b;
                         }
                         if (k < 0) break;
-                        // petit recouvrement : on pousse de côté (moins de 40 px) ; sinon on monte d'une ligne
                         float wb2 = LargeurNom(posNoms[k].i), besoin = (wa + wb2) / 2 + 4 - Mathf.Abs(posNoms[k].x - x);
                         if (besoin < 40) x += x >= posNoms[k].x ? besoin : -besoin;
-                        else y = posNoms[k].y - 21;
+                        else y = posNoms[k].y - 22;
+                        if (y0 - y > 45) { trop = true; break; }
+                    }
+                    if (trop)
+                    {
+                        posNoms[a] = (i, x, -10000);
+                        if (noms3D[i].style.display != DisplayStyle.None) noms3D[i].style.display = DisplayStyle.None;
+                        continue;
                     }
                     x = Mathf.Clamp(x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
                     posNoms[a] = (i, x, y);

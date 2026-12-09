@@ -39,7 +39,7 @@ namespace Kickdrive.Ecrans
             var gauche = El(tuiles, "tuiles-col"); gauche.style.flexGrow = 1.25f;
             var big = Tuile(gauche, "big", ArtTuile.Sujet.Carriere, Dessin.Club,
                 u != null ? T("acc.car.cont") : T("acc.car"),
-                u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", j.C.S.Week + 1)) : T("acc.car.neuf"),
+                u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", Regie.NumSemaine(j.C.S))) : T("acc.car.neuf"),
                 () => { if (Jeu.I.CarriereEnCours) j.Afficher(new Bureau()); else j.Afficher(new Creation()); },
                 u != null ? T("acc.encours") : null);
             big.style.flexGrow = 2.2f;

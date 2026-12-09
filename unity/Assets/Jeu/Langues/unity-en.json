@@ -3896,5 +3896,8 @@
   "u.com.attrait": "Appeal to brands",
   "u.com.fans": "{n} fans",
   "u.com.fans.courbe": "Fan base, last {n} {n|week|weeks}",
-  "u.com.attrait.d": "Appeal grows with your fan base and its mood: better results and more content bring more generous brands."
+  "u.com.attrait.d": "Appeal grows with your fan base and its mood: better results and more content bring more generous brands.",
+  "u.bur.dans.1": "Next week",
+  "u.bur.dans.n": "In {n} weeks",
+  "u.tv.nonobs": "not scouted"
 }

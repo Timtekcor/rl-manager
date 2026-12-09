@@ -148,7 +148,7 @@ namespace Kickdrive.Ecrans
                 var tg = El(haut, "col");
                 // surtitre et titre parlent de la même épreuve : la semaine du prochain match (avant : l'épreuve de la semaine en cours,
                 // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
-                L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
+                L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", Regie.NumSemaine(S)))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
                 L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
                 Sp(haut);
@@ -157,7 +157,8 @@ namespace Kickdrive.Ecrans
                     int wks = n.Value.w - S.Week;
                     var cd = El(haut, "col"); cd.style.alignItems = Align.FlexEnd;
                     L(cd, T("bur.coupenvoi"), "tiny");
-                    L(cd, wks == 0 ? T("bur.cettesemmaj") : T("bur.jmoins", ("n", wks * 7)), "b-decompte", wks == 0 ? "chaud" : "froid");
+                    // jury 4 : « J-7 » sous « semaine 3 » à côté de « semaine 2 » se lisait comme trois dates différentes : le décompte est en semaines
+                    L(cd, wks == 0 ? T("bur.cettesemmaj") : wks == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", wks)), "b-decompte", wks == 0 ? "chaud" : "froid");
                 }
                 var bas = El(h, "ligne"); bas.style.marginTop = 18;
                 bas.Add(Profil.EcussonDe(C, u, 64));
