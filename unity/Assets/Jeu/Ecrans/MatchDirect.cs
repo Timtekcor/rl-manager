@@ -317,6 +317,9 @@ namespace Kickdrive.Ecrans
                 // P25 : troisième couleur de la livrée et modèle de voiture de chaque joueur
                 st.Accents(Accent(D?.U), Accent(D?.O));
                 st.ModeleDe = ModeleDe;
+                // P25 : l'arène de l'épreuve (studio, plein air, finale), son public et sa ferveur
+                var lieu = Jeu.I.C?.LieuEnCours();
+                st.Arene = Arenes.EnCours(Jeu.I.C); st.Remplissage = (float)Arenes.Remplissage(lieu); st.Ferveur = (float)Arenes.Ferveur(lieu);
                 st.Activer(lec, w, h, ca, Club(D?.O), fa);
             }
             else st.Taille(w, h);
@@ -449,7 +452,7 @@ namespace Kickdrive.Ecrans
             switch (e.Kind)
             {
                 case "kick": so.Note(660, 660, .16f, .1f, 2); so.Note(660, 660, .16f, .1f, 2, .3f); so.Note(990, 990, .42f, .12f, 2, .6f); break;
-                case "save": so.Touche(1); Stade3D.I?.Secouer(e.Sub == "bigsave" ? .25f : .15f); so.Clameur(e.Sub == "bigsave" ? .3f : .16f, 2.2f); break;
+                case "save": so.Touche(1); Stade3D.I?.Secouer(e.Sub == "bigsave" ? .25f : .15f); Stade3D.I?.Moment(e.Sub == "bigsave" ? .8f : .35f); so.Clameur(e.Sub == "bigsave" ? .3f : .16f, 2.2f); break;
                 case "prog": so.Touche(e.Sub == "flick" || e.Aer ? 1 : .6f); break;
                 case "lost": so.Touche(.8f); break;
                 case "miss": so.Vent(); break;
@@ -459,7 +462,7 @@ namespace Kickdrive.Ecrans
         void Hud(Evenement e)
         {
             var d = D;
-            if (e.Sc != null) { scA.text = e.Sc[0].ToString(); scB.text = e.Sc[1].ToString(); }
+            if (e.Sc != null) { scA.text = e.Sc[0].ToString(); scB.text = e.Sc[1].ToString(); Stade3D.I?.Tableau(e.Sc[0], e.Sc[1]); }
             horloge.text = e.TEnd > 300 ? "+" + Temps(e.TEnd - 300) : Temps(300 - e.TEnd);
             horlogeS.text = d.G != null && d.G.Ot ? T("u.md.prol") : "";
             if (e.Pos != null)
