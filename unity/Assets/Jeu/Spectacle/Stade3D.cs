@@ -40,14 +40,26 @@ namespace Kickdrive.Spectacle
         readonly TrailRenderer[] trainees = new TrailRenderer[6];
         readonly Transform[][] roues = new Transform[6][];
         /// <summary>
-        /// Livrée de chaque équipe (règle AAA de lisibilité, passe 2) : <see cref="carrosserie"/> = carrosserie des trois voitures d'un
-        /// côté, TOUJOURS bleu électrique (côté 0) ou orange vif (côté 1), quelles que soient les couleurs des clubs ; <see cref="livree"/>
-        /// = masque « Club » (toit, bandes, aileron), couleur du club en livrée secondaire, adaptée si elle rappelle le camp adverse ;
-        /// <see cref="livreeLueur"/> = filets lumineux et liseré des pneus, couleur du côté. Voir <see cref="Livree"/>.
+        /// Livrée de chaque équipe (règle AAA de lisibilité, passes 2 et 3) : <see cref="carrosserie"/> = carrosserie des trois voitures
+        /// d'un côté, TOUJOURS bleu électrique (côté 0) ou orange franc (côté 1), quelles que soient les couleurs des clubs ;
+        /// <see cref="livree"/> = masque « Club » (toit, bandes, aileron) : un neutre (perle, graphite, noir) ou une nuance de la couleur
+        /// du côté, jamais une couleur concurrente (<see cref="LivreeNeutre"/>) ; la couleur propre du club n'apparaît qu'en petit,
+        /// sur l'écusson du toit et le filet de l'aileron (masque « Ecusson ») ; <see cref="livreeLueur"/> = filets lumineux et liseré
+        /// des pneus, couleur du côté. Voir <see cref="Livree"/>.
         /// </summary>
         readonly Material[] livree = new Material[2], livreeLueur = new Material[2], carrosserie = new Material[2];
-        /// <summary>Peinture de carrosserie de chaque côté : bleu électrique et orange vif, plus saturés et plus profonds que <see cref="EQ"/> (lumières, néons).</summary>
-        static readonly Color[] PEINTURE = { new Color32(0x12, 0x5a, 0xff, 0xff), new Color32(0xff, 0x66, 0x0a, 0xff) };
+        /// <summary>
+        /// Peinture de carrosserie de chaque côté (albédo, sRGB). Passe 3 (jury : « l'orange vire au rouge foncé ») : l'orange visé à
+        /// l'écran est ~#FF7A1A ; l'albédo est plus jaune (#FF8422) parce que le tonemapping ACES et le contraste écrasent le canal vert
+        /// dans les tons moyens et sombres d'une arène de nuit (un #FF660A sortait #B00000 à #CE2700). Le bleu est tiré vers le cyan
+        /// (#1466FF au lieu de #125AFF) pour ne pas virer au violet sous la lumière magenta du studio.
+        /// </summary>
+        static readonly Color[] PEINTURE = { new Color32(0x14, 0x66, 0xff, 0xff), new Color32(0xff, 0x84, 0x22, 0xff) };
+        /// <summary>
+        /// Métal et lueur propre (part de l'albédo, en linéaire) de la peinture des côtés : peu de métal (la part diffuse porte la teinte,
+        /// un métal reflète l'arène sombre et la teinte s'éteint), une lueur qui ancre la teinte quand l'éclairage est faible ou coloré.
+        /// </summary>
+        const float METAL_PEINTURE = .12f, LUEUR_PEINTURE = .22f;
         /// <summary>Toujours faux depuis la passe 2 (la carrosserie garde la couleur du côté) ; gardé pour les appels existants.</summary>
         public bool LivreeClub { get; private set; }
         readonly float[] hauteur = new float[6];
@@ -106,10 +118,11 @@ namespace Kickdrive.Spectacle
             using var _m = Mesure.Section("stade.activer");
             if (!Pret) { using (Mesure.Section("stade.construire")) Construire(); }
             LivreeClub = false;
-            Livree(0, clubA, finA); Livree(1, clubB, finB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
             ActiverArene(clubA, clubB);
+            // livrée après l'arène : la peinture compense l'étalonnage de l'arène choisie (PeintureCompensee)
+            Livree(0, clubA, finA); Livree(1, clubB, finB);
             Taille(w, h);
             racine.SetActive(true); cam.enabled = true;
             if (sonde != null) { sonde.backgroundColor = cam.backgroundColor; sondeA = 3; }
@@ -124,23 +137,25 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>
-        /// Couleurs des voitures d'un côté. La carrosserie ne change jamais : bleu électrique ou orange vif (<see cref="PEINTURE"/>),
-        /// peinture vernie à paillettes, métal modéré (une carrosserie très métallique s'assombrit dans l'arène de nuit et perd sa
-        /// teinte) et une pointe d'émission pour ne jamais tomber au noir. La couleur du club (ou de la livrée achetée) passe sur les
-        /// bandes, le toit et l'aileron (<see cref="LivreeLisible"/>) ; filets lumineux et liseré des pneus à la couleur du côté.
+        /// Couleurs des voitures d'un côté. La carrosserie ne change jamais : bleu électrique ou orange franc (<see cref="PEINTURE"/>,
+        /// compensée selon l'étalonnage de l'arène), peinture vernie à paillettes, peu de métal et une lueur propre qui garde la teinte
+        /// dans l'ombre. Le masque Club (bandes, toit, aileron) prend un neutre ou une nuance du côté tiré de la couleur du club
+        /// (<see cref="LivreeNeutre"/>) ; la couleur du club elle-même va sur l'écusson et le filet (<see cref="LivreeLisible"/>, qui
+        /// neutralise une teinte du camp adverse) ; filets lumineux et liseré des pneus à la couleur du côté.
         /// La finition achetée (<paramref name="fin"/> : x = métal, y = lissé) s'applique entière à la livrée, bornée sur la carrosserie.
         /// </summary>
         void Livree(int team, Color? c, Vector2? fin = null)
         {
-            var cote = EQ[team]; var peint = PEINTURE[team];
+            var cote = EQ[team];
             var f = fin ?? new Vector2(.5f, .72f); // sans livrée achetée : la finition d'origine
-            carrosserie[team]?.SetColor("_BaseColor", peint); carrosserie[team]?.SetColor("_EmissionColor", peint * .1f);
-            carrosserie[team]?.SetFloat("_Metallic", fin == null ? .35f : Mathf.Clamp(f.x, .2f, .55f));
-            carrosserie[team]?.SetFloat("_Smoothness", fin == null ? .86f : Mathf.Clamp(f.y, .62f, .94f));
-            var k = LivreeLisible(c ?? new Color(.16f, .17f, .2f), team);
+            Peindre(carrosserie[team], PeintureCompensee(PEINTURE[team]), fin == null ? METAL_PEINTURE : Mathf.Clamp(f.x, .05f, .3f),
+                fin == null ? .86f : Mathf.Clamp(f.y, .62f, .94f), LUEUR_PEINTURE);
+            var club0 = c ?? new Color(.16f, .17f, .2f);
+            var k = LivreeNeutre(club0, PEINTURE[team]);
             livree[team]?.SetColor("_BaseColor", k);
-            livree[team]?.SetFloat("_Metallic", f.x); livree[team]?.SetFloat("_Smoothness", f.y);
+            livree[team]?.SetFloat("_Metallic", Mathf.Min(f.x, .45f)); livree[team]?.SetFloat("_Smoothness", f.y);
             livreeLueur[team]?.SetColor("_EmissionColor", cote * 2.6f);
+            clubVu[team] = c != null ? LivreeLisible(club0, team) : (Color?)null;
             LivreeAccent(team, k);
         }
 
@@ -488,7 +503,12 @@ namespace Kickdrive.Spectacle
             int team = i < 3 ? 0 : 1; var c = EQ[team];
             var v = new GameObject("Voiture " + i); v.layer = COUCHE; v.transform.SetParent(R, false);
             // carrosserie toujours à la couleur du côté (Livree) : bleu électrique ou orange vif, jamais la couleur du club
-            if (carrosserie[team] == null) { carrosserie[team] = Mat(PEINTURE[team], .86f, .35f, PEINTURE[team] * .1f, TexturePaillettes()); carrosserie[team].SetTextureScale("_BaseMap", new Vector2(PAILLETTES, PAILLETTES)); }
+            if (carrosserie[team] == null)
+            {
+                carrosserie[team] = Mat(PEINTURE[team], .86f, METAL_PEINTURE, null, TexturePaillettes());
+                carrosserie[team].SetTextureScale("_BaseMap", new Vector2(PAILLETTES, PAILLETTES));
+                Peindre(carrosserie[team], PEINTURE[team], METAL_PEINTURE, .86f, LUEUR_PEINTURE);
+            }
             var corps = carrosserie[team];
             var noir = Mat(new Color32(0x12, 0x14, 0x18, 0xff), .55f, .2f);
             var vitre = Mat(new Color32(0x0a, 0x10, 0x1c, 0xff), .95f, .1f, new Color(.02f, .04f, .08f));
