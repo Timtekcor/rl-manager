@@ -25,6 +25,7 @@ namespace Kickdrive.Ecrans
             ["opt"] = "<path d=\"M5 4h11l3 3v13H5z\"/><path d=\"M8 4v5h7V4M8 20v-6h8v6\"/>",
             ["msg"] = "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
             // P12 : fil Flux, j'aime, partages, micro de conférence de presse
+            ["journal"] = "<path d=\"M4 5h13v14H6a2 2 0 0 1-2-2z\"/><path d=\"M17 9h3v8a2 2 0 0 1-2 2\"/><path d=\"M7 8h7M7 11h7M7 14h4\"/>",   // passe finition 8 : rédaction (journal plié)
             ["flux"] = "<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M8 9h8M8 12h5\"/>",
             ["jaime"] = "<path d=\"M12 20s-7-4.4-9-9.2C1.8 7.6 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.2 3.1 4 6.3C19 15.6 12 20 12 20z\"/>",
             ["partage"] = "<path d=\"M4 9l3-3 3 3M7 6v9a2 2 0 0 0 2 2h6M20 15l-3 3-3-3M17 18V9a2 2 0 0 0-2-2H9\"/>",

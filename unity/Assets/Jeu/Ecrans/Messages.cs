@@ -90,10 +90,12 @@ namespace Kickdrive.Ecrans
                         int reste = L1.Count(y => y.S == x.S && y.W == x.W && Bureau.MsgWho(y).cat == "Actu") - 1;
                         var fb = B(liste, "", () => { Filtre = "Actu"; Sel = null; j.Afficher(new Messages(), false); }, "ms-l", "ea-ms-fil");
                         var pi = El(fb, "ea-ms-fil-i"); pi.Add(new Icone("world", 16));
-                        var ft = El(fb, "col"); ft.style.flexGrow = 1; ft.style.flexShrink = 1; ft.style.marginLeft = 10;
-                        L(ft, T("u.ea.ms.fil", ("n", reste)), "t-corps", "t-fort");
-                        L(ft, T("u.ea.ms.fil.d"), "t-legende");
-                        L(fb, DateRel(S, x), "t-legende");
+                        // jury 7 (n° 34) : même gabarit que les autres lignes (date sur la ligne du titre, sous-texte d'une ligne)
+                        var ft = El(fb, "col"); ft.style.flexGrow = 1; ft.style.flexShrink = 1; ft.style.marginLeft = 10; ft.style.overflow = Overflow.Hidden;
+                        var fh = El(ft, "ligne", "ea-ms-h");
+                        var fti = L(fh, T("u.ea.ms.fil", ("n", reste)), "t-corps", "t-fort", "t-une-ligne"); fti.style.flexGrow = 1;
+                        L(fh, DateRel(S, x), "t-legende", "ea-ms-date");
+                        Composants.Ellipse(L(ft, T("u.ea.ms.fil.d"), "t-legende", "t-une-ligne")).style.marginTop = 3;
                     }
                     if (vus >= 1) continue;
                 }
@@ -111,7 +113,8 @@ namespace Kickdrive.Ecrans
                 var bas = El(t, "ligne"); bas.style.marginTop = 3;
                 // badge de rubrique en pastille teintée, texte éclairci (jury 6 : « ACTU » gris sur gris, environ 2,5:1)
                 var cat = L(bas, Bureau.MsgCatNom(w.cat), "b-cat", "ea-ms-cat"); cat.style.color = Lisible(w.couleur); cat.style.backgroundColor = Dessin.A(w.couleur, .18f);
-                var de = Composants.Ellipse(L(bas, Bureau.MsgDeNom(w.de), "tiny", "ea-ms-de"));
+                // jury 7 (n° 35) : nom court de l'expéditeur dans la liste (« Commercial »), le nom complet en infobulle
+                var de = Composants.Ellipse(L(bas, DeCourt(w.de), "tiny", "ea-ms-de")); de.tooltip = Bureau.MsgDeNom(w.de);
                 // « réponse attendue » ne se coupe plus en bout de ligne (« réponse atte ») : une étiquette courte qui garde sa largeur
                 if (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x))
                     L(bas, T("u.ea.ms.arep"), "tiny", "ea-ms-arep").tooltip = T("msg.reponse");
@@ -148,7 +151,9 @@ namespace Kickdrive.Ecrans
             // en-tête riche (passe AAA 2) : grand médaillon de l'expéditeur, son nom et sa rubrique, la date ; puis le titre,
             // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
             var tete = El(c, "ligne", "ms-tete");
-            Visage(tete, C, m, w, 72);
+            // jury 7 (n° 36) : un message de la rédaction porte le pictogramme du journal, plus la photo du joueur dont il parle
+            if (w.de == "Rédaction" && PresseUi.MediaDe(C, m) == null) Pastille(tete, w.couleur, "journal", 72, "journal");
+            else Visage(tete, C, m, w, 72);
             var dn = El(tete, "col", "ms-tete-n");
             L(dn, T("msg.de"), "tiny");
             L(dn, Bureau.MsgDeNom(w.de), "ms-exp");
@@ -326,6 +331,19 @@ namespace Kickdrive.Ecrans
             if (cs.Count > 0) { p.Add(Medaillon.Club(cs[0].Id, t)); return; }
             if (w.de == "Direction" && C.U() != null) { p.Add(Medaillon.Club(C.S.User, t)); return; }
             Pastille(p, w.couleur, w.cat, t);
+        }
+
+        /// <summary>Nom court de l'expéditeur pour la liste (u.ea.ms.de.court.&lt;clé&gt; quand il existe).</summary>
+        static string DeCourt(string w)
+        {
+            var nom = Bureau.MsgDeNom(w);
+            return w == "Manager commercial" && Langue.Existe("u.ea.ms.de.commercial") ? T("u.ea.ms.de.commercial") : nom;
+        }
+
+        static void Pastille(VisualElement p, Color c, string cat, float t, string icone)
+        {
+            var e = El(p, "ms-pi"); e.style.width = t; e.style.height = t; e.style.backgroundColor = Dessin.A(c, .16f); e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = Dessin.A(c, .5f);
+            var i = new Icone(icone, Mathf.Round(t * .5f)); i.style.color = c; e.Add(i);
         }
 
         static void Pastille(VisualElement p, Color c, string cat, float t)
