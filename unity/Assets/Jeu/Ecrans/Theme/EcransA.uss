@@ -209,3 +209,8 @@
 /* ---------- Histoire (passe 7) : colonne d'état fixe à droite des records, valeurs alignées ---------- */
 .ea-rec-meta { width: 96px; flex-shrink: 0; margin-left: 16px; align-items: flex-end; justify-content: center; }
 .ea-rec-meta > Label { white-space: nowrap; margin: 2px 0; }
+
+/* ---------- Flux (passe 7) : état vide sur une ligne (pictogramme à gauche, phrase à droite) ---------- */
+.ds-vide.ea-vide-ligne { flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 4px; }
+.ds-vide.ea-vide-ligne > .ds-vide-i { margin: 0 12px 0 0; flex-shrink: 0; }
+.ds-vide.ea-vide-ligne > .ds-vide-t { -unity-text-align: middle-left; flex-shrink: 1; min-width: 0; margin: 0; }
