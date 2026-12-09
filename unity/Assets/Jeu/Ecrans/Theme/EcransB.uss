@@ -272,3 +272,19 @@
 .eb-rx .rx-t { height: 500px; }
 .eb-rx-apsv { max-height: 688px; }
 .eb-rx-apsv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container > .rx-ap { flex-shrink: 0; }
+
+/* Garage : âge à côté du nom (plus de « … » après le badge), humeur et relation insécables, radar à libellés extérieurs,
+   attributs plus serrés (la liste tient), vue Liste remplie (synergie et staff) et règle de couleur des pastilles */
+.eb-gl-age2 { margin-left: 8px; white-space: nowrap; flex-shrink: 0; color: var(--mute); }
+.eb-gl-meta > .eb-gl-role { flex-shrink: 0; }
+.eb-gc-hum { flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: nowrap; margin-left: 10px; }
+.eb-gc-hum > Label { white-space: nowrap; }
+.eb-radar-l { font-size: var(--t-legende); color: var(--mute); padding: 0; margin: 0; }
+.eb-gc-radar { padding: 20px 0 16px 0; }
+.gx-db > .kv.attr { margin: 0; padding: 2px 6px; }
+.gx-db > .ds-section { margin-bottom: 2px; }
+.eb-gl-bas2 { margin-top: 16px; align-items: stretch; }
+.eb-note-regle { margin-top: 4px; color: var(--mute); }
+.eb-gl-places { padding: 16px 20px; }
+.eb-gl-sil { margin: 6px 0 8px 0; align-items: center; }
+.eb-gl-kpis > .ds-kpi { padding: 14px 18px; }

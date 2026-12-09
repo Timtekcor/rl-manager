@@ -214,7 +214,8 @@ namespace Kickdrive.Ecrans
             int o = MoteurMatch.Ovr(p), un = Unc(C, p.Id) * 3;
             if (un == 0) { Composants.PastilleNote(parent, o, true); return; }
             int c = (int)Outils.RoundJs(o + p.Nz[0] * un * .5), h = (int)Outils.RoundJs(un / 2.0);
-            L(parent, Outils.Clamp(c - h, 20, 99) + "–" + Outils.Clamp(c + h, 20, 99), "ovr", "o4", "rx-fourchette");
+            int lo = (int)Outils.Clamp(c - h, 20, 99), hi = (int)Outils.Clamp(c + h, 20, 99);
+            L(parent, Recrutement.TexteNiveau(lo, hi), "ovr", "o4", "rx-fourchette", "eb-rx-badge").tooltip = Recrutement.BulleNiveau(lo, hi); // jury 7 : « ≥ 91 » plutôt que « 91–99 »
         }
 
         static int Unc(Carriere C, string pid) => (int)Outils.RoundJs((100 - C.Know(pid)) / 100 * 9);

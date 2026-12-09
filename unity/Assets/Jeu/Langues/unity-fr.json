@@ -4189,5 +4189,8 @@
   "u.eb.attr.court.fla": "Méca. avancées",
   "u.eb.attr.court.vit": "Vitesse d’exéc.",
   "u.eb.rec.fleches": "flèches haut et bas pour parcourir la liste.",
-  "u.eb.rec.niv.min": "Niveau estimé à {a} ou plus : vos recruteurs ne savent pas encore fixer de plafond"
+  "u.eb.rec.niv.min": "Niveau estimé à {a} ou plus : vos recruteurs ne savent pas encore fixer de plafond",
+  "u.eb.gar.fleches": "flèches haut et bas pour passer d’un joueur à l’autre.",
+  "u.eb.gar.saison2": "{p} {p|passe décisive|passes décisives}\n{m} {m|manche jouée|manches jouées}",
+  "u.eb.note.regle": "Niveau sur 99 : pastille verte dès 80, grise sous 65."
 }

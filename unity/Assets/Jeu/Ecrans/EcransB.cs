@@ -395,3 +395,65 @@ namespace Kickdrive.Ecrans
         }
     }
 }
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// Radar d'attributs des écrans d'équipe (jury 7 : le libellé « Lecture du jeu » chevauchait le polygone et « Défense » touchait
+    /// le bas de la carte). Même dessin que le Radar commun, mais le cercle tient dans un carré de <c>taille</c> px et chaque libellé
+    /// est posé à 12 px du sommet extérieur, aligné vers l'extérieur (à gauche des sommets de gauche, à droite de ceux de droite),
+    /// dans une marge latérale réservée : il ne peut plus toucher le dessin.
+    /// </summary>
+    public sealed class RadarEb : VisualElement
+    {
+        const float ECART = 12, LIB_H = 22;
+        readonly double[] v; readonly Color col; readonly float taille, marge; float k;
+
+        public RadarEb(double[] valeurs, string[] axes, Color c, float taille = 260, float margeLaterale = 120)
+        {
+            v = valeurs; col = c; this.taille = taille; marge = margeLaterale; k = FondArene.Reduit ? 1 : 0;
+            AddToClassList("eb-radar");
+            style.width = taille + 2 * marge; style.height = taille; style.flexShrink = 0;
+            generateVisualContent += Dessiner;
+            int n = axes.Length; float R = Rayon, cx = marge + taille / 2, cy = taille / 2;
+            for (int i = 0; i < n; i++)
+            {
+                float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+                float px = cx + cs * (R + ECART), py = cy + sn * (R + ECART);
+                var l = new Label(axes[i]); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
+                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
+                if (Mathf.Abs(cs) < .2f)
+                {
+                    // sommet du haut ou du bas : centré, au-dessus ou au-dessous
+                    l.style.width = 2 * marge; l.style.left = px - marge; l.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    l.style.top = sn < 0 ? py - LIB_H : py;
+                }
+                else if (cs > 0) { l.style.left = px; l.style.width = taille + 2 * marge - px - 4; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleLeft; }
+                else { float w = px - 4; l.style.left = 4; l.style.width = w; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleRight; }
+                Add(l);
+            }
+            if (k < 1)
+            {
+                float t0 = -1;
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+            }
+        }
+
+        /// <summary>Rayon du cercle extérieur : la place des libellés du haut et du bas est réservée dans le carré.</summary>
+        float Rayon => taille / 2 - ECART - LIB_H;
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var c = new Vector2(marge + taille / 2, taille / 2); float R = Rayon; var p = mgc.painter2D; int n = v.Length;
+            if (R <= 0 || n < 3) return;
+            Vector2 Pt(int i, float f) { float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / n; return c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * R * f; }
+            p.lineWidth = 1; p.strokeColor = new Color(1, 1, 1, .08f);
+            foreach (var f in new[] { .25f, .5f, .75f, 1f }) { p.BeginPath(); p.MoveTo(Pt(0, f)); for (int i = 1; i < n; i++) p.LineTo(Pt(i, f)); p.ClosePath(); p.Stroke(); }
+            for (int i = 0; i < n; i++) { p.BeginPath(); p.MoveTo(c); p.LineTo(Pt(i, 1)); p.Stroke(); }
+            p.fillColor = Dessin.A(col, .28f); p.strokeColor = col; p.lineWidth = 2;
+            p.BeginPath(); p.MoveTo(Pt(0, Mathf.Clamp01((float)v[0] / 20f) * k)); for (int i = 1; i < n; i++) p.LineTo(Pt(i, Mathf.Clamp01((float)v[i] / 20f) * k)); p.ClosePath(); p.Fill(); p.Stroke();
+            p.fillColor = col;
+            for (int i = 0; i < n; i++) { p.BeginPath(); p.Arc(Pt(i, Mathf.Clamp01((float)v[i] / 20f) * k), 3, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
+        }
+    }
+}
