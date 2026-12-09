@@ -131,8 +131,9 @@ namespace Kickdrive.Ecrans
                 if (!(J.Courant is Bureau)) yield return AllerOnglet("home");
                 yield return Capturer("bureau-saison-2");
                 int nonLus = J.C.S.Inbox.Count(m => !m.Read);
-                Mesure($"messages non lus en fin de saison : {nonLus} sur {J.C.S.Inbox.Count}");
-                if (ProfilTesteur == "debutant" && nonLus >= 10) Constat(Genre.Confus, $"{nonLus} messages jamais ouverts sur la saison : rien sur le Bureau n'a poussé à les lire (seule la pastille de l'onglet)");
+                int impNonLus = J.C.S.Inbox.Count(m => !m.Read && Bureau.Important(m)), imp = J.C.S.Inbox.Count(Bureau.Important);
+                Mesure($"messages non lus en fin de saison : {nonLus} sur {J.C.S.Inbox.Count} (importants : {impNonLus} sur {imp})");
+                if (ProfilTesteur == "debutant" && impNonLus >= 3) Constat(Genre.Confus, $"{impNonLus} messages importants jamais ouverts sur la saison (offres, contrat, propriétaire) : rien n'a poussé à les lire");
                 yield return AllerOnglet("msg");
                 yield return Capturer("fin-saison-messages");
                 yield return AllerOnglet("comp");
