@@ -42,6 +42,32 @@ namespace Kickdrive.Ecrans
             m.SetNextIndex(0); m.SetNextIndex(1); m.SetNextIndex(2); m.SetNextIndex(0); m.SetNextIndex(2); m.SetNextIndex(3);
         }
 
+        /// <summary>
+        /// Halo elliptique (centre <paramref name="c"/>, rayons rx, ry) limité au rectangle <paramref name="zone"/> : grille de sommets dont
+        /// l'opacité baisse avec la distance au centre. Rien n'est dessiné hors de la zone (panneaux sans overflow: hidden).
+        /// </summary>
+        public static void HaloDans(MeshGenerationContext mgc, Rect zone, Vector2 c, float rx, float ry, Color col, int nx = 20, int ny = 12)
+        {
+            var b = Rect.MinMaxRect(Mathf.Max(zone.xMin, c.x - rx), Mathf.Max(zone.yMin, c.y - ry), Mathf.Min(zone.xMax, c.x + rx), Mathf.Min(zone.yMax, c.y + ry));
+            if (b.width < 1 || b.height < 1 || rx <= 0 || ry <= 0) return;
+            var m = mgc.Allocate((nx + 1) * (ny + 1), nx * ny * 6);
+            for (int j = 0; j <= ny; j++)
+                for (int i = 0; i <= nx; i++)
+                {
+                    float x = b.xMin + b.width * i / nx, y = b.yMin + b.height * j / ny;
+                    float d = Mathf.Sqrt(((x - c.x) / rx) * ((x - c.x) / rx) + ((y - c.y) / ry) * ((y - c.y) / ry));
+                    float k = Mathf.Clamp01(1 - d); k *= k; // retombée douce
+                    m.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = A(col, col.a * k) });
+                }
+            for (int j = 0; j < ny; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    ushort v = (ushort)(j * (nx + 1) + i), w = (ushort)(v + nx + 1);
+                    m.SetNextIndex(v); m.SetNextIndex((ushort)(v + 1)); m.SetNextIndex((ushort)(w + 1));
+                    m.SetNextIndex(v); m.SetNextIndex((ushort)(w + 1)); m.SetNextIndex(w);
+                }
+        }
+
         /// <summary>Triangle plein en dégradé (faisceau de lumière).</summary>
         public static void Triangle(MeshGenerationContext mgc, Vector2 a, Vector2 b, Vector2 c, Color ca, Color cb, Color cc)
         {

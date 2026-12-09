@@ -306,7 +306,7 @@
 .onglet:hover { background-color: var(--s3); color: var(--ink); }
 .onglet:focus { color: var(--ink); background-color: var(--s3); }
 .onglet.on { color: var(--ink); background-color: var(--s3); border-bottom-width: 2px; border-color: var(--club); border-radius: 8px 8px 2px 2px; }
-.pastille { margin: -20px 4px 0 -2px; flex-shrink: 0; min-width: 18px; height: 18px; border-radius: 9px; background-color: var(--bad); color: #ffffff; font-size: 12px; -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.pastille { position: absolute; top: -4px; right: -6px; margin: 0; flex-shrink: 0; min-width: 18px; height: 18px; border-radius: 9px; background-color: var(--bad); color: #ffffff; font-size: 12px; -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .puce-kpi { margin-left: 22px; align-items: flex-end; }
 .puce-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 

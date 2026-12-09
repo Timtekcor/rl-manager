@@ -138,12 +138,13 @@ namespace Kickdrive.Ecrans
                 b.AddToClassList("rub"); b.userData = RUBS[i].k;
                 b.Insert(0, new Label((i + 1).ToString()) { pickingMode = PickingMode.Ignore }); b[0].AddToClassList("rub-kbd");
                 if (i == ra) b.AddToClassList("on");
-                if (RUBS[i].k == "bureau" && nl > 0) L(nav, nl.ToString(), "pastille");
+                // pastille des non-lus accrochée au coin de l'onglet (avant : à côté, elle mordait sur « BUREAU »)
+                if (RUBS[i].k == "bureau" && nl > 0) L(b, nl > 99 ? "99+" : nl.ToString(), "pastille").pickingMode = PickingMode.Ignore;
             }
             if (Social != null)
             {
                 // icône du bouton « Liste d’amis » du navigateur (profil-amis.js)
-                var bs = OngletIc(nav, "squad", T("u.onglet.social"), () => { if (actif != "social") j.Afficher(Social()); });
+                var bs = OngletIc(nav, "squad", T("u.onglet.social").ToUpperInvariant(), () => { if (actif != "social") j.Afficher(Social()); });
                 if (actif == "social") bs.AddToClassList("on");
             }
             Sp(ent);
