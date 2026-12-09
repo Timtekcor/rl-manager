@@ -340,7 +340,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Niveau d'équipe, même définition qu'au bilan de la série et au Bureau : le vrai pour votre équipe (rôles compris),
         /// l'estimation de vos recruteurs pour l'adversaire (null s'il est trop mal connu : « ? »).</summary>
-        static int? Niveau(Carriere C, Equipe t) => t.Id == C.S.User ? C.M.TeamOvr(t) : Bureau.EstTeam(C, t);
+        static int? Niveau(Carriere C, Equipe t) => EcC.Niveau(C, t); // passe 9 : un seul chiffre par semaine (EcC.Niveau)
 
         void FaceAFace(VisualElement c)
         {
@@ -474,13 +474,25 @@ namespace Kickdrive.Ecrans
             var eq = El(col, "ligne", "tv-hdm-eq");
             eq.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 22));
             L(eq, t.Name + " · " + T("u.tv.hdm.manches", ("n", h.Manches)), "petit").style.marginLeft = 8;
-            var ch = El(col, "ligne", "tv-hdm-ch");
-            foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
-            { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
+            // passe 9 (jury 8, n° 8) : plus de buts, passes, arrêts, tirs, démos ici (ils sont dans le tableau de droite) : la note
+            // de chaque manche (ce que le tableau ne montre pas, il n'a que la moyenne), le MVP de manche marqué d'une étoile
+            var ch = El(col, "ligne", "tv-hdm-ch", "ec-hdm-manches");
+            int k = 0;
+            foreach (var m in d.Manches)
+            {
+                k++;
+                var g = m?.G; if (g == null) continue;
+                var x = g.S[h.Cote].Pl.Concat(g.S[h.Cote].Sortis).FirstOrDefault(z => z?.P != null && z.P.Id == h.P.Id);
+                var tu = El(ch, "col", "tv-hdm-x", "ec-hdm-m");
+                L(tu, T("u.ec.hdm.m", ("n", k)).ToUpperInvariant() + (g.Mvp != null && x != null && g.Mvp == x ? "  ★" : ""), "ec-hdm-m-l");
+                var v = L(tu, x == null ? "—" : Composants.Tab(AnalyseVue.Dec(x.Rt)), "ec-hdm-m-v");
+                if (x != null) NoteMatch(v, x.Rt);
+                tu.tooltip = x == null ? T("u.ec.hdm.m.abs") : T("u.ec.hdm.m.tip", ("n", k), ("a", g.Sc[0]), ("b", g.Sc[1]));
+            }
             var nt = El(col, "ligne", "tv-hdm-nt");
             var cart = El(nt, "ligne", "ec-hdm-cart");
             L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
-            if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
+            if (h.Mvp > 0) L(nt, T("u.ec.hdm.mvp", ("n", h.Mvp)), "t-legende", "ec-hdm-mvp").style.marginLeft = 12;
             // passe 8 (jury 7, n° 69) : plus de plaque « Statistiques de la série » ici : les mêmes chiffres sont dans la colonne de
             // droite (vue Série). Le carton de l'homme du match est seul sur l'image.
             c.AddToClassList("ec-hdm");

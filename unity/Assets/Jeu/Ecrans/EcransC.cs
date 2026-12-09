@@ -26,6 +26,23 @@ namespace Kickdrive.Ecrans
         public static Color CampTexte(int camp) => camp == 1 ? OrangeT : BleuT;
         public static string CampHex(int camp) => camp == 1 ? OrangeHex : BleuHex;
 
+        /* ---------- passe 9 : un seul niveau d'équipe par semaine ---------- */
+        // Jury 8 (n° 56) : « Cyclone niveau 86 au Bureau, 82 au bilan ». La source reste Bureau.EstTeam (le vrai niveau pour votre
+        // club, l'estimation des recruteurs pour l'adversaire) ; mais la série elle-même affine la connaissance de l'adversaire
+        // (Carriere.ApresSerie), et le bilan recalculait donc un autre chiffre que celui vu avant le match. Le premier niveau lu
+        // dans une semaine est gardé jusqu'à la semaine suivante : entrée des équipes, Compétition et bilan montrent le même chiffre
+        // (ou le même « ? »), et la nouvelle estimation arrive avec la semaine suivante, comme au Bureau.
+        static readonly System.Collections.Generic.Dictionary<string, int?> niveaux = new System.Collections.Generic.Dictionary<string, int?>();
+        public static int? Niveau(Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
+        {
+            if (C == null || t == null) return null;
+            if (t.Id == C.S.User) return C.M.TeamOvr(t);
+            string k = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(C) + "|" + t.Id + "|" + C.S.Season + "|" + C.S.Week;
+            if (niveaux.TryGetValue(k, out var v)) return v;
+            if (niveaux.Count > 256) niveaux.Clear();
+            v = Bureau.EstTeam(C, t); niveaux[k] = v; return v;
+        }
+
         /* ---------- passe 8 : le lien club ↔ camp ---------- */
         // Jury 7 (défaut 2) : « Ember est bronze sur l'écusson mais bleu en match ». On garde bleu (gauche, votre club) et orange
         // (droite) sur le terrain pour la lecture du jeu, et on rend le lien évident partout où le club apparaît en match : son

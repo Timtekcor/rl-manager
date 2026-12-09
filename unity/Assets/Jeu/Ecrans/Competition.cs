@@ -233,7 +233,7 @@ namespace Kickdrive.Ecrans
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
                 L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
-                var est = Bureau.EstTeam(C, tm);
+                var est = EcC.Niveau(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
                 if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
                 else
@@ -588,7 +588,7 @@ namespace Kickdrive.Ecrans
                 n.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 26)); var nl = L(n, x.Name, "gras"); nl.style.marginLeft = 10;
                 if (x.Id == S.User) nl.AddToClassList("club");
                 L(l, Math.Round(x.Rep).ToString(), "petit").style.width = 110;
-                var est = x.Id == S.User ? C.M.TeamOvr(x) : Bureau.EstTeam(C, x);
+                var est = x.Id == S.User ? C.M.TeamOvr(x) : EcC.Niveau(C, x);
                 L(l, est?.ToString() ?? "?", "gx-v", "petit-v").style.width = 120;
                 L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 90;
                 var tr = El(l, "ligne"); tr.style.width = 130;
@@ -604,7 +604,7 @@ namespace Kickdrive.Ecrans
             L(hn, (Carriere.Reg(sel.Region)?.Nom ?? sel.Region).ToUpperInvariant(), "b-surtitre");
             L(hn, sel.Name, "titre-2");
             var st = El(ap, "ligne", "rx-stats");
-            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : Bureau.EstTeam(C, sel);
+            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : EcC.Niveau(C, sel);
             foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("sai.niveauest"), e?.ToString() ?? "?"), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
             {
                 var s = El(st, "col", "rx-s"); L(s, v, "gx-v"); L(s, nm, "tiny");
