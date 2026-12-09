@@ -49,6 +49,8 @@ namespace Kickdrive.Spectacle
             public Foule Public;
             // écran du score
             public Material Ecran; public Texture2D EcranTex; public Color32[] EcranPx; public float EcranForce = 1.6f;
+            // couleur d'habillage de l'arène (filets de l'écran du score ; la même que l'habillage TV, Diffusion.uss .tv-a-*)
+            public Color32 Accent = new Color32(200, 205, 220, 255);
             // mur LED (studio) ou ruban LED entre les anneaux (finale)
             public Material Ruban; public Color RubanRepos; public float RubanVitesse;
             // lyres : faisceaux qui balaient, couleur de repos
@@ -103,20 +105,27 @@ namespace Kickdrive.Spectacle
 
         GameObject Piece(string nom, Transform p, Lot lot, Material m) => Forme(nom, p, lot.Maillage(nom), m);
 
-        /// <summary>Tableau d'affichage : quad émissif (texture du score) dans un cadre sombre.</summary>
+        /// <summary>
+        /// Tableau d'affichage : quad émissif (texture du score) dans un cadre sombre. Plusieurs écrans d'une arène partagent la même
+        /// texture et le même matériau. Jamais au centre du haut de l'image de diffusion : l'habillage TV (score, élan) y est déjà.
+        /// </summary>
         void TableauEcran(Decor d, Transform p, Vector3 pos, float yaw, float l, float h, Lot cadre)
         {
-            d.EcranTex = new Texture2D(256, 128, TextureFormat.RGBA32, true) { name = "Score", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
-            d.EcranPx = new Color32[256 * 128];
-            d.Ecran = Mat(Color.black, .6f, 0, Color.white * d.EcranForce, d.EcranTex);
-            d.Ecran.SetTexture("_EmissionMap", d.EcranTex);
+            bool premier = d.EcranTex == null;
+            if (premier)
+            {
+                d.EcranTex = new Texture2D(256, 128, TextureFormat.RGBA32, true) { name = "Score", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
+                d.EcranPx = new Color32[256 * 128];
+                d.Ecran = Mat(Color.black, .6f, 0, Color.white * d.EcranForce, d.EcranTex);
+                d.Ecran.SetTexture("_EmissionMap", d.EcranTex);
+            }
             var q = new Lot();
             var rot = Quaternion.Euler(0, yaw, 0);
             Vector3 dx = rot * Vector3.right * (l / 2), dy = Vector3.up * (h / 2), av = rot * Vector3.back;
             q.Quad(pos - dx - dy, pos + dx - dy, pos + dx + dy, pos - dx + dy, av, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1));
             Piece("Écran", p, q, d.Ecran);
             cadre.Boite(pos - av * .5f, new Vector3(l + 1.6f, h + 1.6f, .8f), rot);
-            PeindreEcran(d, 0, 0, false, -1);
+            if (premier) PeindreEcran(d, 0, 0, false, -1);
         }
 
         /* ---------- le studio (Opens) ---------- */
@@ -125,7 +134,7 @@ namespace Kickdrive.Spectacle
         {
             var d = new Decor
             {
-                Cle = Arenes.Studio, Fond = new Color(.012f, .008f, .025f),
+                Cle = Arenes.Studio, Fond = new Color(.012f, .008f, .025f), Accent = new Color32(0xb0, 0x5c, 0xff, 0xff),
                 SolCouleur = new Color(.86f, .82f, 1f), SolForce = 1.05f, SolAngles = new Vector3(76, 18, 0),
                 CjCouleur = new Color(1f, .3f, .9f), CjForce = .6f, CjAngles = new Vector3(22, 200, 0),
                 AmbCiel = new Color(.13f, .09f, .22f), AmbHorizon = new Color(.12f, .08f, .17f), AmbSol = new Color(.04f, .03f, .06f),
@@ -189,7 +198,12 @@ namespace Kickdrive.Spectacle
                 cadre.Boite((p0 + p1) / 2 + Vector3.up * 1.5f, new Vector3(Vector3.Distance(p0, p1) + .2f, 3, 2), Quaternion.LookRotation(p1 - p0) * Quaternion.Euler(0, 90, 0));
             }
             Piece("Mur LED", T, mur, d.Ruban);
-            TableauEcran(d, T, new Vector3(0, 20.5f, 56.2f), 0, 30, 15, cadre);
+            // deux écrans du score sur le mur LED, de part et d'autre du centre (le centre du haut de l'image est au score du bandeau TV)
+            foreach (float sg in new[] { -1f, 1f })
+            {
+                float ae = sg * 18.3f * Mathf.Deg2Rad;
+                TableauEcran(d, T, new Vector3(Mathf.Sin(ae) * (rayon - 1.8f), 20.5f, cz + Mathf.Cos(ae) * (rayon - 1.8f)), sg * 18.3f, 28, 14, cadre);
+            }
 
             // ponts lumineux au-dessus du terrain, lyres accrochées dessous
             var pont = new Lot();
@@ -237,7 +251,7 @@ namespace Kickdrive.Spectacle
             var soleilDir = -(Quaternion.Euler(sol) * Vector3.forward);
             var d = new Decor
             {
-                Cle = Arenes.PleinAir, Fond = new Color(.9f, .5f, .35f),
+                Cle = Arenes.PleinAir, Fond = new Color(.9f, .5f, .35f), Accent = new Color32(0xff, 0x6f, 0x91, 0xff),
                 SolCouleur = new Color(1f, .66f, .4f), SolForce = 2.05f, SolAngles = sol,
                 CjCouleur = new Color(.45f, .5f, .9f), CjForce = .38f, CjAngles = new Vector3(48, -70, 0),
                 AmbCiel = new Color(.36f, .32f, .5f), AmbHorizon = new Color(.6f, .42f, .36f), AmbSol = new Color(.16f, .12f, .1f),
@@ -290,7 +304,7 @@ namespace Kickdrive.Spectacle
                 // pas d'immeuble dans l'axe de la caméra de diffusion (derrière elle) : rien à voir
                 if (p.z < -150 && Mathf.Abs(p.x) < 160) continue;
                 float lx = 14 + h.Val() * 22, lz = 14 + h.Val() * 22, hy = 18 + h.Val() * h.Val() * 80;
-                ville.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), Quaternion.Euler(0, h.Val() * 90, 0), null, 6);
+                ville.Boite(p + Vector3.up * hy / 2, new Vector3(lx, hy, lz), Quaternion.Euler(0, h.Val() * 90, 0), null, 12);
             }
             var fen = TextureFenetres();
             var villeMat = Mat(new Color(.12f, .1f, .14f), .35f, 0, new Color(1f, .74f, .45f) * 1.2f, fen); villeMat.SetTexture("_EmissionMap", fen);
@@ -354,7 +368,7 @@ namespace Kickdrive.Spectacle
         {
             var d = new Decor
             {
-                Cle = Arenes.Finale, Fond = new Color(.01f, .015f, .03f),
+                Cle = Arenes.Finale, Fond = new Color(.01f, .015f, .03f), Accent = new Color32(0xe8, 0xc4, 0x67, 0xff),
                 SolCouleur = new Color(.9f, .95f, 1f), SolForce = 1.35f, SolAngles = new Vector3(66, -24, 0),
                 CjCouleur = new Color(.45f, .6f, 1f), CjForce = .55f, CjAngles = new Vector3(32, 160, 0),
                 AmbCiel = new Color(.15f, .17f, .26f), AmbHorizon = new Color(.15f, .16f, .23f), AmbSol = new Color(.05f, .05f, .08f),
@@ -379,7 +393,7 @@ namespace Kickdrive.Spectacle
             var P = new List<Vector2>(); var N = new List<Vector2>();
             AjoutU(P, N, A, B, Rc);
             // anneau du haut d'abord : ses spectateurs sont derrière ceux du bas (ordre de dessin)
-            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(p.x) < 22);
+            Gradin(haut, ruban, P, N, 15, 15.4f, 19.2f, 18, .92f, .64f, true, sieges, .74f, p => p.y > B && Mathf.Abs(Mathf.Abs(p.x) - 44) < 20);
             Gradin(bas, bande, P, N, 0, 0, 3.4f, 20, .85f, .5f, true, sieges, .72f);
             var toit = new Lot(); var couronne = new Lot();
             Toit(toit, couronne, P, N, 29, 46, 33.5f, 41f);
@@ -396,10 +410,10 @@ namespace Kickdrive.Spectacle
             Piece("Toit", T, toit, Mat(new Color(.05f, .055f, .07f), .35f, .3f));
             Piece("Couronne", T, couronne, Mat(Color.white, .5f, 0, new Color(3f, 3f, 2.8f)));
 
-            // écran géant au centre de l'anneau du haut, face à la caméra de diffusion
+            // deux écrans géants dans l'anneau du haut, face à la caméra de diffusion, de part et d'autre du score du bandeau TV
             var cadre = new Lot();
             d.EcranForce = 1.7f;
-            TableauEcran(d, T, new Vector3(0, 23.4f, B + 14.4f), 0, 36, 15.6f, cadre);
+            foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 44, 23.4f, B + 14.4f), 0, 36, 15.6f, cadre);
             Piece("Cadre", T, cadre, Mat(new Color(.03f, .03f, .04f), .5f, .4f));
 
             d.LyreRepos = new Color(.6f, .75f, 1f, .04f);
@@ -981,23 +995,30 @@ namespace Kickdrive.Spectacle
             return t;
         }
 
-        /// <summary>Façades de la ville : fenêtres allumées au hasard (émission), murs sombres.</summary>
+        /// <summary>
+        /// Façades de la ville (128 × 128, 4 × 4 étages-fenêtres de 3 m pour une tuile de 12 m) : fenêtres larges allumées au hasard
+        /// (émission), bords adoucis, murs sombres. Filtrage trilinéaire et anisotrope : de loin les mipmaps fondent les fenêtres en
+        /// une lueur douce au lieu du grain de pixels de l'ancienne texture 64 × 64 à fenêtres de 0,75 m (4e vérification).
+        /// </summary>
         static Texture2D TextureFenetres()
         {
-            const int W = 64;
-            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Fenêtres", wrapMode = TextureWrapMode.Repeat };
+            const int W = 128, C = 32;
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Fenêtres", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var px = new Color32[W * W];
             var h = new Hasard01(5);
-            for (int cy = 0; cy < 8; cy++)
-                for (int cx = 0; cx < 8; cx++)
+            for (int cy = 0; cy < W / C; cy++)
+                for (int cx = 0; cx < W / C; cx++)
                 {
-                    float on = h.Val() < .38f ? .6f + h.Val() * .4f : .03f;
-                    for (int y = 0; y < 8; y++)
-                        for (int x = 0; x < 8; x++)
+                    float on = h.Val() < .42f ? .55f + h.Val() * .45f : .04f;
+                    float chaud = h.Val();
+                    for (int y = 0; y < C; y++)
+                        for (int x = 0; x < C; x++)
                         {
-                            bool vitre = x > 1 && x < 7 && y > 2 && y < 7;
-                            float v = vitre ? on : .0f;
-                            px[(cy * 8 + y) * W + cx * 8 + x] = new Color(v, v * .9f, v * .75f);
+                            // fenêtre de 22 × 15 px centrée dans sa case, bord adouci d'un pixel
+                            float dx = Mathf.Abs(x + .5f - C / 2f) - 11, dy = Mathf.Abs(y + .5f - C / 2f - 2) - 7.5f;
+                            float k = Mathf.Clamp01(.5f - Mathf.Max(dx, dy));
+                            float v = .015f + k * on;
+                            px[(cy * C + y) * W + cx * C + x] = new Color(v, v * (.86f + chaud * .08f), v * (.66f + chaud * .14f));
                         }
                 }
             t.SetPixels32(px); t.Apply(true);
@@ -1022,6 +1043,8 @@ namespace Kickdrive.Spectacle
             Nombre(px, W, Mathf.Min(a, 99), 62, 22, Color.white);
             Nombre(px, W, Mathf.Min(b, 99), 194, 22, Color.white);
             Rect(120, 60, 16, 6, new Color32(200, 205, 220, 255));
+            // filets haut et bas à la couleur d'habillage de l'arène, comme le bandeau TV
+            Rect(0, 0, W, 4, d.Accent); Rect(0, H - 4, W, 4, d.Accent);
             if (ralenti)
                 for (int y = 0; y < 18; y++)
                     for (int x = 0; x < 16; x++)

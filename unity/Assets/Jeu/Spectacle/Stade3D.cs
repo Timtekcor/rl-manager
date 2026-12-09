@@ -39,8 +39,15 @@ namespace Kickdrive.Spectacle
         readonly Transform[] flammes = new Transform[6];
         readonly TrailRenderer[] trainees = new TrailRenderer[6];
         readonly Transform[][] roues = new Transform[6][];
-        /// <summary>Livrée de chaque équipe (U4) : toit, bandes et aileron aux couleurs du club ; la carrosserie garde la couleur du côté pour la lisibilité.</summary>
-        readonly Material[] livree = new Material[2], livreeLueur = new Material[2];
+        /// <summary>
+        /// Livrée de chaque équipe : <see cref="carrosserie"/> = carrosserie des trois voitures d'un côté, <see cref="livree"/> = masque
+        /// « Club » (toit, bandes, aileron), <see cref="livreeLueur"/> = filets lumineux. Deux clubs aux couleurs bien distinctes : la
+        /// carrosserie prend la couleur du club, bandes et filets lumineux la couleur du côté (bleu / orange) ; sinon (couleurs proches,
+        /// inversées ou inconnues) repli : carrosserie bleue ou orange, livrée du club sur les bandes (voir <see cref="ClubDomine"/>).
+        /// </summary>
+        readonly Material[] livree = new Material[2], livreeLueur = new Material[2], carrosserie = new Material[2];
+        /// <summary>Vrai si la couleur des clubs domine la carrosserie au match en cours.</summary>
+        public bool LivreeClub { get; private set; }
         readonly float[] hauteur = new float[6];
         ParticleSystem eclats;
         Material ledMat, butLueur0, butLueur1;
@@ -82,6 +89,7 @@ namespace Kickdrive.Spectacle
         {
             using var _m = Mesure.Section("stade.activer");
             if (!Pret) { using (Mesure.Section("stade.construire")) Construire(); }
+            LivreeClub = ClubDomine(clubA, clubB);
             Livree(0, clubA, finA); Livree(1, clubB, finB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
@@ -91,9 +99,51 @@ namespace Kickdrive.Spectacle
             cible = Vector3.zero; camPos = new Vector3(0, 44, -FZ - 64); camVit = Vector3.zero;
         }
 
+        /// <summary>
+        /// La couleur des clubs peut-elle habiller la carrosserie ? Il faut deux couleurs connues, bien distinctes (écart perçu, ou
+        /// même teinte saturée sans écart de clarté), et pas « inversées » (club bleu du côté orange et club orange du côté bleu) :
+        /// sinon les deux équipes se confondraient, et l'on garde les carrosseries bleue et orange.
+        /// </summary>
+        public static bool ClubDomine(Color? a, Color? b)
+        {
+            if (a == null || b == null) return false;
+            Color x = a.Value, y = b.Value;
+            if (Ecart(x, y) < .55f) return false;
+            Color.RGBToHSV(x, out var hx, out var sx, out var vx); Color.RGBToHSV(y, out var hy, out var sy, out var vy);
+            if (sx > .3f && sy > .3f && Mathf.Abs(Mathf.DeltaAngle(hx * 360, hy * 360)) < 28 && Mathf.Abs(vx - vy) < .4f) return false;
+            bool inverse = Ecart(x, EQ[1]) < Ecart(x, EQ[0]) && Ecart(y, EQ[0]) < Ecart(y, EQ[1]) && sx > .35f && sy > .35f;
+            return !inverse;
+        }
+
+        /// <summary>Écart de couleur perçu (« redmean », 0 à 3 environ) entre deux couleurs.</summary>
+        static float Ecart(Color a, Color b)
+        {
+            float rm = (a.r + b.r) / 2, dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+            return Mathf.Sqrt((2 + rm) * dr * dr + 4 * dg * dg + (3 - rm) * db * db);
+        }
+
         /// <summary>Couleurs du club sur les voitures d'un côté (sans couleur : un gris carbone neutre).</summary>
         void Livree(int team, Color? c, Vector2? fin = null)
         {
+            var cote = EQ[team];
+            if (LivreeClub && c != null)
+            {
+                // la couleur du club domine : carrosserie du club (jamais noire d'encre, elle disparaîtrait dans l'arène sombre),
+                // bandes et filets lumineux du côté (bleu / orange) pour reconnaître l'équipe d'un coup d'œil
+                var kc = c.Value;
+                Color.RGBToHSV(kc, out var hc, out var sc, out var vc);
+                if (vc < .2f) kc = Color.HSVToRGB(hc, sc, .2f);
+                var fc = fin ?? new Vector2(.45f, .78f);
+                carrosserie[team]?.SetColor("_BaseColor", kc); carrosserie[team]?.SetColor("_EmissionColor", kc * .05f);
+                carrosserie[team]?.SetFloat("_Metallic", fc.x); carrosserie[team]?.SetFloat("_Smoothness", fc.y);
+                livree[team]?.SetColor("_BaseColor", Color.Lerp(cote, Color.white, .08f));
+                livree[team]?.SetFloat("_Metallic", .25f); livree[team]?.SetFloat("_Smoothness", .7f);
+                livreeLueur[team]?.SetColor("_EmissionColor", cote * 2.6f);
+                LivreeAccent(team, kc);
+                return;
+            }
+            carrosserie[team]?.SetColor("_BaseColor", cote * .85f); carrosserie[team]?.SetColor("_EmissionColor", cote * .08f);
+            carrosserie[team]?.SetFloat("_Metallic", .45f); carrosserie[team]?.SetFloat("_Smoothness", .78f);
             var k = c ?? new Color(.16f, .17f, .2f);
             // une couleur trop proche de la carrosserie se voit mal : on l'éclaircit ou on l'assombrit
             Color.RGBToHSV(k, out var h, out var sa, out var v); Color.RGBToHSV(EQ[team], out var he, out _, out _);
@@ -311,23 +361,33 @@ namespace Kickdrive.Spectacle
             Boite("Poteau", R, new Vector3(x0, GH / 2, -GW), new Vector3(.5f, GH, .5f), cadre);
             Boite("Poteau", R, new Vector3(x0, GH / 2, GW), new Vector3(.5f, GH, .5f), cadre);
             Boite("Barre", R, new Vector3(x0, GH, 0), new Vector3(.5f, .5f, GW * 2 + .5f), cadre);
-            Boite("Fond", R, new Vector3(x1, GH / 2, 0), new Vector3(.3f, GH, GW * 2), fond);
-            Boite("Toit", R, new Vector3((x0 + x1) / 2, GH + .1f, 0), new Vector3(GD, .2f, GW * 2), fond);
-            Boite("Côté", R, new Vector3((x0 + x1) / 2, GH / 2, -GW - .1f), new Vector3(GD, GH, .2f), fond);
-            Boite("Côté", R, new Vector3((x0 + x1) / 2, GH / 2, GW + .1f), new Vector3(GD, GH, .2f), fond);
+            // fond sombre (le filet clair s'y détache), toit et côtés en filet : la cage se lit de la caméra de diffusion
+            Boite("Fond", R, new Vector3(x1 + sx * .2f, GH / 2, 0), new Vector3(.3f, GH, GW * 2), fond);
             Boite("Sol du but", R, new Vector3((x0 + x1) / 2, .02f, 0), new Vector3(GD, .04f, GW * 2), fond);
+            // montants arrière et barres du toit : le filet est tendu sur un cadre
+            var tube = Mat(new Color(.75f, .78f, .84f), .6f, .7f, c * .3f);
+            foreach (float z in new[] { -GW, GW })
+            {
+                Boite("Montant", R, new Vector3(x1, GH / 2, z), new Vector3(.22f, GH, .22f), tube);
+                Boite("Barre", R, new Vector3((x0 + x1) / 2, GH, z), new Vector3(GD, .22f, .22f), tube);
+            }
+            Boite("Barre", R, new Vector3(x1, GH, 0), new Vector3(.22f, .22f, GW * 2), tube);
             var lueur = Lum(Additif, new Color(c.r, c.g, c.b, .16f));
             if (i == 0) butLueur0 = lueur; else butLueur1 = lueur;
             var q = Boite("Lueur", R, new Vector3(x0 + sx * .3f, GH / 2, 0), new Vector3(.05f, GH, GW * 2), lueur);
-            var grille = Lum(Transparent, new Color(1, 1, 1, .025f));
-            Boite("Filet", R, new Vector3(x1 - sx * .2f, GH / 2, 0), new Vector3(.05f, GH * .96f, GW * 1.96f), grille);
+            // filet : mailles en losange (texture alpha à mipmaps, matériau sans élimination des faces : vu des deux côtés)
+            if (texFilet == null) texFilet = TextureFilet();
+            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .72f), Mathf.Lerp(c.g, 1, .72f), Mathf.Lerp(c.b, 1, .72f), .9f));
+            filet.SetTexture("_BaseMap", texFilet);
+            Forme("Filet", R, MaillageFilet(x0, x1), filet).GetComponent<MeshRenderer>().receiveShadows = false;
         }
 
         void Voiture(Transform R, int i)
         {
             int team = i < 3 ? 0 : 1; var c = EQ[team];
             var v = new GameObject("Voiture " + i); v.layer = COUCHE; v.transform.SetParent(R, false);
-            var corps = Mat(c * .85f, .78f, .45f, c * .08f);
+            if (carrosserie[team] == null) carrosserie[team] = Mat(c * .85f, .78f, .45f, c * .08f);
+            var corps = carrosserie[team];
             var noir = Mat(new Color32(0x12, 0x14, 0x18, 0xff), .55f, .2f);
             var vitre = Mat(new Color32(0x0a, 0x10, 0x1c, 0xff), .95f, .1f, new Color(.02f, .04f, .08f));
             var neon = Mat(c, .5f, 0, c * 5f);
@@ -374,6 +434,50 @@ namespace Kickdrive.Spectacle
         }
 
         /* ---------- maillages et textures faits par le code ---------- */
+
+        static Texture2D texFilet;
+        /// <summary>Taille d'une maille du filet (m) : assez grande pour se lire de loin sans moirage.</summary>
+        const float MAILLE = .85f;
+
+        /// <summary>Filet d'une cage : toit, deux côtés et fond, UV en mailles (la texture se répète).</summary>
+        static Mesh MaillageFilet(float x0, float x1)
+        {
+            float s = Mathf.Sign(x1), xi = x0 + s * .3f, xf = x1 - s * .05f, prof = Mathf.Abs(xf - xi), haut = GH - .05f;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float lu, float lv)
+            {
+                int i = v.Count; v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+                uv.Add(Vector2.zero); uv.Add(new Vector2(lu / MAILLE, 0)); uv.Add(new Vector2(lu / MAILLE, lv / MAILLE)); uv.Add(new Vector2(0, lv / MAILLE));
+                t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i); t.Add(i + 2); t.Add(i + 3);
+            }
+            Quad(new Vector3(xi, haut, -GW), new Vector3(xf, haut, -GW), new Vector3(xf, haut, GW), new Vector3(xi, haut, GW), prof, GW * 2);
+            foreach (float z in new[] { -GW + .05f, GW - .05f })
+                Quad(new Vector3(xi, 0, z), new Vector3(xf, 0, z), new Vector3(xf, haut, z), new Vector3(xi, haut, z), prof, haut);
+            Quad(new Vector3(xf, 0, -GW), new Vector3(xf, 0, GW), new Vector3(xf, haut, GW), new Vector3(xf, haut, -GW), GW * 2, haut);
+            var m = new Mesh { name = "Filet" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Maille du filet (64 × 64, répétée) : cordes en losange au bord adouci, transparent entre les cordes.</summary>
+        static Texture2D TextureFilet()
+        {
+            const int W = 64;
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var px = new Color32[W * W];
+            for (int y = 0; y < W; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float fx = x + .5f, fy = y + .5f;
+                    // distance (px) aux deux familles de diagonales x + y = k·W et x − y = k·W
+                    float d1 = Mathf.Abs(Mathf.Repeat(fx + fy + W / 2f, W) - W / 2f) * .7071f, d2 = Mathf.Abs(Mathf.Repeat(fx - fy + W / 2f, W) - W / 2f) * .7071f;
+                    float a = Mathf.Clamp01(3.4f - Mathf.Min(d1, d2));
+                    float k = Mathf.Max(d1, d2) < 4 ? 1 : .9f;   // nœuds un peu plus clairs
+                    px[y * W + x] = new Color(k, k, k, a);
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
 
         static Mesh Polygone(Vector2[] pts, float y, bool uvTerrain)
         {
@@ -535,7 +639,9 @@ namespace Kickdrive.Spectacle
                 var tangage = saute ? -18f : Mathf.Clamp(-c.s * 4, -6, 0);
                 t.localRotation = Quaternion.LookRotation(dir) * Quaternion.Euler(tangage, 0, 0);
                 MajModele(i, c);
-                Boost(i, L.Rapide(c), now, dt);
+                // vue voiture : la traînée et les braises de la voiture suivie filaient vers la caméra, juste derrière elle, et
+                // couvraient le bas de l'image d'une grande nappe bleue (la caméra suit toujours une voiture de votre équipe, côté bleu)
+                Boost(i, L.Rapide(c), now, dt, !(Vue == "voiture" && i == CamVoiture));
                 foreach (var w in roues[i]) w.Rotate(axeRoue, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
             }
 
@@ -558,6 +664,7 @@ namespace Kickdrive.Spectacle
                 pos = v - vb * 14 + Vector3.up * 5.5f;
                 // reste dans l'arène : derrière une voiture collée à son mur (engagement, gardien), la caméra passait derrière le mur et l'image restait vide (QA #367)
                 pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2);
+                pos = DansLesCoins(pos);
                 voulu = Vector3.Lerp(v + Vector3.up * 2, bw, .65f);
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 62, dt * 3);
             }
@@ -579,6 +686,18 @@ namespace Kickdrive.Spectacle
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
             reglage.postExposure.value = expoBase + eclair * 1.1f;
+        }
+
+        /// <summary>
+        /// Garde la caméra dans l'octogone : le rectangle seul la laissait passer derrière les pans coupés des coins, et l'image
+        /// était vue à travers la vitre teintée et ses liserés bleus. Bord du pan coupé : |z|/FZ + 2,8·|x|/FX ≤ 3,52 (marge comprise).
+        /// </summary>
+        static Vector3 DansLesCoins(Vector3 p)
+        {
+            float u = Mathf.Abs(p.x) / FX, w = Mathf.Abs(p.z) / FZ, e = w + 2.8f * u - 3.38f;
+            if (e <= 0) return p;
+            u -= 2.8f * e / 8.84f; w -= e / 8.84f;
+            return new Vector3(Mathf.Sign(p.x) * u * FX, p.y, Mathf.Sign(p.z) * w * FZ);
         }
 
         void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; if (Rt != null) Rt.Release(); }

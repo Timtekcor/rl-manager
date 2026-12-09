@@ -58,7 +58,7 @@ namespace Kickdrive.Ecrans
             if (fr) Langue.Charger("fr", fr.text); if (en) Langue.Charger("en", en.text);
             if (unityFr) Langue.Charger("fr", unityFr.text); if (unityEn) Langue.Charger("en", unityEn.text);
             Langue.Choisir(PlayerPrefs.GetString("langue", "fr"));
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = 60;   // jusqu'au Start : synchro verticale du joueur (Qualite.AppliquerSynchro)
             // -autopilote dossier (QA, ticket #367) : partie neuve dans un dossier à part, langue de -langue sans toucher aux préférences
             if (Arg("-autopilote") is string ap)
             {
@@ -173,6 +173,7 @@ namespace Kickdrive.Ecrans
         void Start()
         {
             // qualité graphique (P8) : choix du joueur, sinon selon la carte graphique ; -qualite bas|moyen|haut pour la mesure (non gardé)
+            Spectacle.Qualite.SansPlafond = Arg("-mesure") != null;
             Spectacle.Qualite.Charger();
             if (Arg("-qualite") is string aq) { int nq = Array.IndexOf(Spectacle.Qualite.Cles, aq); if (nq < 0 && int.TryParse(aq, out var iq)) nq = iq; if (nq >= 0) Spectacle.Qualite.Appliquer(nq, false); }
             // la caméra des menus ne voit rien (l'interface efface l'écran elle-même, le stade a sa caméra) : l'éteindre évite à chaque image
@@ -853,7 +854,7 @@ namespace Kickdrive.Ecrans
             }
             if (mesure > 0)
             {
-                QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                Spectacle.Qualite.SansPlafond = true; Spectacle.Qualite.AppliquerSynchro();
                 var d = new List<float>();
                 // journal : pour chaque image, sa durée, sa phase, les sections notées (Spectacle.Mesure), les ramasse-miettes et la mémoire
                 var journal = new List<(float ms, string phase, string sections, double notees, int gc0, int gc2, long mem)>();

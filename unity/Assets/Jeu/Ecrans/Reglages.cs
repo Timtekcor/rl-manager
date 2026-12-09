@@ -179,6 +179,8 @@ namespace Kickdrive.Ecrans
                     if (Spectacle.Qualite.Niveau == q) b.AddToClassList("on");
                 }
             });
+            // synchro verticale (4e vérification) : activée par défaut, plafond à la fréquence de l'écran en repli
+            Ligne(c, T("u.opt.vsync"), T("u.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             // accessibilité (#413)
             Ligne(c, T("u.opt.taille"), T("u.opt.taille.d"), g =>

@@ -9,8 +9,9 @@ namespace Kickdrive.Spectacle
     /// Les six voitures du match (P25, #431) : modèles FBX faits par script (outils/blender/voitures.py), deux niveaux de détail chacun
     /// (LODGroup), livrée par masques de matériau. Chaque joueur a son modèle : celui de sa voiture de la Concession s'il en a acheté une
     /// (<see cref="ModeleDe"/>, donné par l'écran du match), sinon un modèle tiré de son pseudo (toujours le même d'un match à l'autre).
-    /// Masques : Carrosserie = couleur du côté (bleu / orange, lisibilité), Club = livrée du club (couleur de carrosserie du pack P24
-    /// ou couleur du club), Accent = troisième couleur, Lueur = filets lumineux du club, Neon = néons du côté.
+    /// Masques (Stade3D.Livree) : quand les deux clubs ont des couleurs bien distinctes, Carrosserie = couleur du club (pack P24 ou
+    /// club), Club (bandes, toit, aileron) et Lueur (filets lumineux) = couleur du côté ; sinon repli lisible : Carrosserie = couleur
+    /// du côté (bleu / orange), Club et Lueur = livrée du club. Accent = troisième couleur, Neon = néons du côté (toujours).
     /// Sans modèles (scène ancienne), le modèle unique <see cref="Modele"/>, sinon les voitures en boîtes.
     /// </summary>
     public sealed partial class Stade3D

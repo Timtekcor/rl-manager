@@ -15,12 +15,20 @@ namespace Kickdrive.Spectacle
     /// attaque), exulte au but (les supporters de l'équipe qui marque sautent bras levés, les neutres applaudissent, les autres
     /// se rassoient), lance une vague lumineuse aux couleurs de l'équipe qui marque à partir de son but, et une vague « ola » quand
     /// le match est calme. En qualité Moyen et Haut, des points lumineux (bracelets, téléphones) suivent les vagues et la fête.
-    /// Densité : 1 400 spectateurs animés en Bas (mis à jour une image sur deux, sans lumières), 4 500 en Moyen, 9 000 en Haut ;
-    /// les places vides gardent la foule peinte dans la texture des gradins (foule lointaine).
+    /// Densité : 1 400 spectateurs animés en Bas (sans lumières), 4 500 en Moyen, 9 000 en Haut ; en Bas et en Moyen, une moitié
+    /// du public est animée à chaque image (l'autre à la suivante) : le travail est le même à chaque image, sans pic une image
+    /// sur deux. Les places vides gardent la foule peinte dans la texture des gradins (foule lointaine).
+    /// Lisibilité (4e vérification : « bruit de points ») : silhouettes à taille humaine un peu exagérée (1 × 2 m), contour sombre
+    /// qui les détache des gradins, gestes amples (rebond, bras qui battent), et spectateurs dessinés du fond vers la caméra de
+    /// diffusion (ordre fixé une fois, sans tri par image) pour que les bords adoucis ne se mélangent pas dans le désordre.
     /// </summary>
     public sealed partial class Stade3D
     {
         const int PLANCHE = 8;
+        /// <summary>Taille d'une silhouette (m) : largeur, hauteur de l'image (la personne debout en occupe ~85 %).</summary>
+        const float FOULE_L = 1f, FOULE_H = 2f;
+        /// <summary>Caméra de diffusion de référence (Stade3D.LateUpdate) : ordre de dessin du public, du plus loin au plus proche.</summary>
+        static readonly Vector3 CAM_REF = new Vector3(0, 44, -105);
         static Texture2D plancheFoule;
 
         sealed class Foule
@@ -30,9 +38,9 @@ namespace Kickdrive.Spectacle
             readonly Color teinte;
             readonly float lumiere;
             readonly bool avecLueurs;
-            ParticleSystem.Particle[] parts, partsL;
+            ParticleSystem.Particle[] parts, partsL, partsLImpairs;
             int[] idx; byte[] camp, allure; float[] phase, hasard; Color32[] couleur;
-            int n, niveau = -1, image;
+            int n, niveau = -1, image, nlPairs, nlImpairs;
             float remplissage = .85f, ferveur = .5f, exc;
             Color clubA = Color.gray, clubB = Color.gray;
             // fête du but, vague lumineuse (à partir du but) et « ola » (match calme)
@@ -42,8 +50,11 @@ namespace Kickdrive.Spectacle
 
             public Foule(Stade3D st, Transform p, string nom, List<Siege> sieges, float lumiere, Color teinte, bool lueurs)
             {
-                siege = new Vector3[sieges.Count]; angle = new float[sieges.Count];
-                for (int i = 0; i < sieges.Count; i++) { siege[i] = sieges[i].Pos; angle[i] = sieges[i].Angle; }
+                // du plus loin au plus proche de la caméra de diffusion : sans tri à l'image, les silhouettes se recouvrent dans le bon ordre
+                var tri = new List<Siege>(sieges);
+                tri.Sort((x, y) => (y.Pos - CAM_REF).sqrMagnitude.CompareTo((x.Pos - CAM_REF).sqrMagnitude));
+                siege = new Vector3[tri.Count]; angle = new float[tri.Count];
+                for (int i = 0; i < tri.Count; i++) { siege[i] = tri[i].Pos; angle[i] = tri[i].Angle; }
                 this.lumiere = lumiere; this.teinte = teinte; avecLueurs = lueurs;
                 if (plancheFoule == null) plancheFoule = Planche();
                 var m = st.Lum(st.Transparent, new Color(teinte.r * lumiere, teinte.g * lumiere, teinte.b * lumiere, 1));
@@ -87,7 +98,7 @@ namespace Kickdrive.Spectacle
                 if (parts == null || parts.Length < Mathf.Min(cap, siege.Length))
                 {
                     int t = Mathf.Min(9000, siege.Length);
-                    parts = new ParticleSystem.Particle[t]; partsL = new ParticleSystem.Particle[t / 2 + 1];
+                    parts = new ParticleSystem.Particle[t]; partsL = new ParticleSystem.Particle[t / 2 + 1]; partsLImpairs = new ParticleSystem.Particle[t / 2 + 1];
                     idx = new int[t]; camp = new byte[t]; allure = new byte[t]; phase = new float[t]; hasard = new float[t]; couleur = new Color32[t];
                 }
                 float prob = Mathf.Min(cap, siege.Length * remplissage) / Mathf.Max(1, siege.Length);
@@ -103,12 +114,13 @@ namespace Kickdrive.Spectacle
                     idx[n] = s; camp[n] = c; allure[n] = (byte)(h.Val() < .5f ? 0 : 1); phase[n] = h.Val() * 6.283f; hasard[n] = h.Val();
                     couleur[n] = col;
                     var p = parts[n];
-                    p.startLifetime = 1; p.remainingLifetime = .9f; p.startSize3D = new Vector3(.68f, 1.34f, 1); p.velocity = Vector3.zero; p.rotation = 0;
-                    p.position = siege[s] + Vector3.up * .67f; p.startColor = col;
+                    p.startLifetime = 1; p.remainingLifetime = .9f; p.startSize3D = new Vector3(FOULE_L, FOULE_H, 1); p.velocity = Vector3.zero; p.rotation = 0;
+                    p.position = siege[s] + Vector3.up * (FOULE_H / 2); p.startColor = col;
                     parts[n] = p;
                     n++;
                 }
-                for (int i = 0; i < partsL.Length; i++) { var q = partsL[i]; q.startLifetime = 1; q.remainingLifetime = .9f; q.startSize3D = new Vector3(.5f, .5f, .5f); q.velocity = Vector3.zero; partsL[i] = q; }
+                for (int i = 0; i < partsL.Length; i++) { var q = partsL[i]; q.startLifetime = 1; q.remainingLifetime = .9f; q.startSize3D = new Vector3(.6f, .6f, .6f); q.velocity = Vector3.zero; partsL[i] = q; partsLImpairs[i] = q; }
+                nlPairs = nlImpairs = 0;
                 butT = vagueT = -99; calme = 0; exc = .2f;
                 if (!ps.isPlaying) ps.Play();
                 if (!psL.isPlaying) psL.Play();
@@ -125,11 +137,12 @@ namespace Kickdrive.Spectacle
             {
                 if (parts == null) return;
                 bool bas = niveau == Spectacle.Qualite.Bas;
-                if (bas && (image++ & 1) == 1) return;
+                // Bas et Moyen : une moitié du public par image (pairs, puis impairs), Haut : tout le public à chaque image
+                int pas = niveau == Spectacle.Qualite.Haut ? 1 : 2, debut = pas == 1 ? 0 : (image++ & 1);
                 if (!ps.isPlaying) ps.Play();
                 if (avecLueurs && !bas && !psL.isPlaying) psL.Play();
                 float cible = .12f + ferveur * .22f + pres * .45f + moment * .6f;
-                exc = Mathf.Lerp(exc, cible, 1 - Mathf.Exp(-dt * (bas ? 6 : 3)));
+                exc = Mathf.Lerp(exc, cible, 1 - Mathf.Exp(-dt * 3));
                 float tb = now - butT; bool fete = tb >= 0 && tb < 7.5f; float dec = Mathf.Clamp01((7.5f - tb) / 2.5f);
                 // « ola » quand le match est calme depuis un moment (jamais avec les animations réduites)
                 calme = exc < .32f ? calme + dt : 0;
@@ -139,13 +152,17 @@ namespace Kickdrive.Spectacle
                 float front = vagueBut ? tv * 1.6f : vague0 + vagueSens * tv * 1.3f;
                 Color32 cv = vagueBut && butCote >= 0 ? (Color32)Color.Lerp(EQ[butCote], Color.white, .35f) : new Color32(255, 250, 235, 255);
                 bool lueurs = avecLueurs && !bas;
+                // lueurs : en mode moitié, celles des impairs dans leur propre tableau, recopiées après celles des pairs (aucune ne clignote)
+                var dest = pas == 2 && debut == 1 ? partsLImpairs : partsL;
                 int nl = 0, maxL = partsL.Length;
-                for (int i = 0; i < n; i++)
+                for (int i = debut; i < n; i += pas)
                 {
                     int s = idx[i]; var sp = siege[s]; float ph = phase[i], hz = hasard[i]; byte c = camp[i];
                     float debout = exc * .85f + (c == attaque ? pres * .35f : 0);
                     int f = hz < debout ? 1 : 0;
-                    float lift = reduit || f == 0 ? 0 : Mathf.Sin(now * 1.7f + ph) * .03f;
+                    // debout : rebond visible de la caméra de diffusion, et les plus excités battent des bras (un bras levé une demi-seconde)
+                    float lift = reduit || f == 0 ? 0 : (Mathf.Sin(now * 3.1f + ph) * .5f + .5f) * (.06f + exc * .14f);
+                    if (f == 1 && !reduit && hz < exc * .5f && Mathf.Sin(now * 4.2f + ph * 3) > .35f) f = 2;
                     var col = couleur[i];
                     bool lumiere = false;
                     if (fete)
@@ -173,30 +190,40 @@ namespace Kickdrive.Spectacle
                     else if (!fete && lueurs && Mathf.Sin(now * .9f + ph * 31) > .992f) lumiere = true;   // un téléphone qui s'allume
                     float fr = f + allure[i] * 4;
                     var p = parts[i];
-                    p.position = new Vector3(sp.x, sp.y + .67f + lift, sp.z);
+                    p.position = new Vector3(sp.x, sp.y + FOULE_H / 2 + lift, sp.z);
                     p.startColor = col;
                     p.remainingLifetime = 1 - (fr + .5f) / PLANCHE;
                     parts[i] = p;
                     if (lumiere && lueurs && nl < maxL)
                     {
-                        var q = partsL[nl];
-                        q.position = new Vector3(sp.x, sp.y + 1.25f + lift, sp.z);
+                        var q = dest[nl];
+                        q.position = new Vector3(sp.x, sp.y + FOULE_H * .93f + lift, sp.z);
                         q.startColor = vague || !fete ? cv : (Color32)EQ[butCote];
-                        partsL[nl++] = q;
+                        dest[nl++] = q;
                     }
                 }
                 ps.SetParticles(parts, n);
-                if (lueurs) psL.SetParticles(partsL, nl);
+                if (!lueurs) return;
+                if (pas == 2)
+                {
+                    if (debut == 0) nlPairs = nl; else nlImpairs = nl;
+                    int k = Mathf.Min(nlImpairs, maxL - nlPairs);
+                    if (k > 0) System.Array.Copy(partsLImpairs, 0, partsL, nlPairs, k);
+                    nl = nlPairs + Mathf.Max(0, k);
+                }
+                psL.SetParticles(partsL, nl);
             }
 
             /// <summary>
             /// Planche des silhouettes (512 × 128, 8 images de 64 × 128) : assis, debout, un bras levé, deux bras levés, pour deux
-            /// allures. Maillot blanc (teinté par la couleur de la particule), tête et cheveux plus sombres, bords lissés.
+            /// allures. Maillot blanc (teinté par la couleur de la particule), tête et cheveux plus sombres, contour sombre de 2,5 px
+            /// (la silhouette se détache des gradins, même réduite par les mipmaps), bras et tête épais pour rester lisibles de loin.
             /// </summary>
             static Texture2D Planche()
             {
                 const int W = 64 * PLANCHE, H = 128;
-                var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Public", wrapMode = TextureWrapMode.Clamp };
+                const float CONTOUR = 2.5f;
+                var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Public", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
                 var px = new Color32[W * H];
                 float Capsule(float x, float y, Vector2 a, Vector2 b, float r)
                 {
@@ -206,28 +233,34 @@ namespace Kickdrive.Spectacle
                 for (int img = 0; img < PLANCHE; img++)
                 {
                     int pose = img % 4, al = img / 4; bool assis = pose == 0;
-                    float hy = assis ? 72 : 104, ty0 = assis ? 30 : 58, ty1 = assis ? 56 : 88;
+                    float hy = assis ? 80 : 102, ty0 = assis ? 30 : 52, ty1 = assis ? 52 : 76;   // tête détachée des épaules (le contour fait le cou)
+                    Vector2 epG = new Vector2(19, ty1 - 2), epD = new Vector2(45, ty1 - 2);
+                    // les parties du corps, grossies de e pixels (e = CONTOUR : le contour)
+                    float Corps(float fx, float fy, float e) => Capsule(fx, fy, new Vector2(32, ty0), new Vector2(32, ty1), 14 + e);
+                    float Jambes(float fx, float fy, float e) => assis ? 0 : Mathf.Max(Capsule(fx, fy, new Vector2(26, 6), new Vector2(27, 54), 6.5f + e), Capsule(fx, fy, new Vector2(38, 6), new Vector2(37, 54), 6.5f + e));
+                    float Bras(float fx, float fy, float e) => Mathf.Max(
+                        pose == 3 ? Capsule(fx, fy, epG, new Vector2(10, hy + 16), 5.5f + e) : Capsule(fx, fy, epG, new Vector2(15, ty0 + 2), 5.5f + e),
+                        pose >= 2 ? Capsule(fx, fy, epD, new Vector2(54, hy + 16), 5.5f + e) : Capsule(fx, fy, epD, new Vector2(49, ty0 + 2), 5.5f + e));
+                    float Tete(float fx, float fy, float e) => Capsule(fx, fy, new Vector2(32, hy), new Vector2(32, hy), 10.5f + e);
                     for (int y = 0; y < H; y++)
                         for (int x = 0; x < 64; x++)
                         {
                             float fx = x + .5f, fy = y + .5f;
-                            float corps = Capsule(fx, fy, new Vector2(32, ty0), new Vector2(32, ty1), 13);
-                            float jambes = assis ? 0 : Mathf.Max(Capsule(fx, fy, new Vector2(26, 6), new Vector2(27, 58), 6), Capsule(fx, fy, new Vector2(38, 6), new Vector2(37, 58), 6));
-                            Vector2 epG = new Vector2(20, ty1 - 2), epD = new Vector2(44, ty1 - 2);
-                            float brasG = pose == 3 ? Capsule(fx, fy, epG, new Vector2(12, hy + 20), 4.5f) : Capsule(fx, fy, epG, new Vector2(17, ty0 + 2), 4.5f);
-                            float brasD = pose >= 2 ? Capsule(fx, fy, epD, new Vector2(52, hy + 20), 4.5f) : Capsule(fx, fy, epD, new Vector2(47, ty0 + 2), 4.5f);
-                            float tete = Capsule(fx, fy, new Vector2(32, hy), new Vector2(32, hy), 9);
-                            float cheveux = al == 0 ? Capsule(fx, fy, new Vector2(32, hy + 4), new Vector2(32, hy + 4), 8.5f) * (fy > hy + 1 ? 1 : 0)
-                                : Capsule(fx, fy, new Vector2(32, hy + 2), new Vector2(32, hy - 10), 10) * (Mathf.Abs(fx - 32) > 5 || fy > hy + 3 ? 1 : 0);
-                            float a = Mathf.Max(Mathf.Max(corps, jambes), Mathf.Max(Mathf.Max(brasG, brasD), Mathf.Max(tete, cheveux)));
-                            if (a <= 0) continue;
+                            float corps = Corps(fx, fy, 0), jambes = Jambes(fx, fy, 0), bras = Bras(fx, fy, 0), tete = Tete(fx, fy, 0);
+                            float cheveux = al == 0 ? Capsule(fx, fy, new Vector2(32, hy + 4), new Vector2(32, hy + 4), 10) * (fy > hy + 1 ? 1 : 0)
+                                : Capsule(fx, fy, new Vector2(32, hy + 2), new Vector2(32, hy - 11), 11.5f) * (Mathf.Abs(fx - 32) > 6 || fy > hy + 3 ? 1 : 0);
+                            float a = Mathf.Max(Mathf.Max(corps, jambes), Mathf.Max(Mathf.Max(bras, tete), cheveux));
+                            float bord = Mathf.Max(Mathf.Max(Corps(fx, fy, CONTOUR), Jambes(fx, fy, CONTOUR)), Mathf.Max(Bras(fx, fy, CONTOUR), Tete(fx, fy, CONTOUR + .5f)));
+                            if (bord <= 0) continue;
                             Color c = new Color(1, 1, 1);
-                            if (jambes > corps) c = new Color(.32f, .32f, .36f);
-                            if (tete > 0) c = Color.Lerp(c, new Color(.95f, .86f, .78f), tete);
-                            if (cheveux > 0) c = Color.Lerp(c, al == 0 ? new Color(.22f, .17f, .14f) : new Color(.3f, .22f, .16f), cheveux);
+                            if (jambes > corps) c = new Color(.3f, .3f, .34f);
+                            if (tete > 0) c = Color.Lerp(c, new Color(.95f, .84f, .74f), tete);
+                            if (cheveux > 0) c = Color.Lerp(c, al == 0 ? new Color(.2f, .15f, .12f) : new Color(.28f, .2f, .14f), cheveux);
                             // ombre douce en bas du maillot, lumière en haut : un peu de volume
                             c *= Mathf.Lerp(.78f, 1.05f, Mathf.Clamp01((fy - ty0) / (ty1 - ty0 + 1)));
-                            c.a = a;
+                            // contour sombre (presque noir : la teinte du maillot ne l'éclaircit pas)
+                            c = Color.Lerp(new Color(.05f, .05f, .07f), c, a);
+                            c.a = Mathf.Max(a, bord);
                             px[y * W + img * 64 + x] = c;
                         }
                 }
