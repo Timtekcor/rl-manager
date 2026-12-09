@@ -152,8 +152,9 @@ namespace Kickdrive.Ecrans
                 var ov = new Compteur("cote", od ?? 50, x => od == null ? "?" : Math.Round(x) + " %"); ov.AddToClassList("b-pct"); mil.Add(ov);
                 var bar = new Barre(od ?? 50, od == null ? new Color(1, 1, 1, .18f) : Dessin.Club); bar.AddToClassList("large"); mil.Add(bar);
                 L(mil, od == null ? T("bur.malconnu") : T("bur.estimation"), "tiny").style.marginTop = 8;
-                var e = EstTeam(C, o);
-                Camp(vs, o, T("bur.niveau", ("n", e == null ? "?" : e.ToString())), null);
+                // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, le même chiffre à la Compétition, à l'entrée des équipes et au
+                // bilan) ; l'estimation de vos recruteurs en complément, libellée comme telle
+                EcC.LigneEstimation(Camp(vs, o, T("bur.niveau", ("n", EcC.Niveau(C, o))), null), C, o);
 
                 var bas = El(h, "ligne"); bas.style.justifyContent = Justify.Center; bas.style.marginTop = 8;
                 B(bas, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Bureau())), "btn", "g", "b-rapport").style.marginRight = 12;
@@ -195,7 +196,7 @@ namespace Kickdrive.Ecrans
                         L(fl, T("u.ea.bur.fav"), "t-legende");
                         fl.Add(new Ecusson(fav.Col[0], fav.Col[1], "", 22));
                         L(fl, fav.Name, "t-corps", "t-fort");
-                        Composants.PastilleNote(fl, C.M.TeamOvr(fav));
+                        Composants.PastilleNote(fl, EcC.Niveau(C, fav)); // passe 10 : niveau public (EcC.Niveau)
                     }
                 }
                 var bas = El(h, "ligne", "ea-band-bas"); // jury 7 (n° 25) : resserré à 720p (Theme/EcransA.uss)
@@ -230,13 +231,14 @@ namespace Kickdrive.Ecrans
         internal static bool Important(Message m) =>
             m.Monde != true && ((m.Act != null && m.Act.Done != true && (m.Act.Type == "offer" || m.Act.Type == "mgrCtr" || (m.Act.Type == "presse" && m.Act.From == "conf"))) || RX_IMPORTANT.IsMatch(m.Title ?? ""));
 
-        static void Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
+        static VisualElement Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
         {
             var c = El(vs, "b-camp");
             c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 110));
             L(c, t.Name, "b-equipe");
             L(c, niveau, "tiny");
             if (forme != null) { forme.style.marginTop = 8; c.Add(forme); }
+            return c;
         }
 
         static VisualElement Forme(Partie S)
@@ -479,7 +481,7 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Favoris(VisualElement c, Carriere C, List<Equipe> rows, Equipe u)
         {
-            var parNiveau = rows.Select(t => (t, n: C.M.TeamOvr(t))).OrderByDescending(x => x.n).ToList();
+            var parNiveau = rows.Select(t => (t, n: EcC.Niveau(C, t))).OrderByDescending(x => x.n).ToList(); // passe 10 : niveau public (EcC.Niveau)
             L(c, T("u.ea.bur.favoris").ToUpperInvariant(), "t-surtitre", "ea-fav-t");
             for (int i = 0; i < parNiveau.Count; i++)
             {

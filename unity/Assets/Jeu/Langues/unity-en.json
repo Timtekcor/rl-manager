@@ -4313,5 +4313,12 @@
   "u.ec.cx.prime.d": "Prize paid to the winner; the other ranked places earn less, from {v}.",
   "u.ec.fin.axe.sem": "Wk {n}",
   "u.ec.fin.axe.now": "Today",
-  "u.ec.fin.axe.fin": "Wk {n} · end"
+  "u.ec.fin.axe.fin": "Wk {n} · end",
+  "u.ec.est": "Your scouts: {n}",
+  "u.ec.est.non": "Scouts: not observed",
+  "u.ec.est.d": "Your scouts’ estimate, based on what they have seen of the starters. The rating shown is the team’s public rating, the same on every screen.",
+  "u.ec.pq.ariane": "Series review",
+  "u.ec.pq.q.g": "What made the difference?",
+  "u.ec.pq.q.p": "What was missing?",
+  "u.ec.niv": "Rating"
 }

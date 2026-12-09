@@ -342,7 +342,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Niveau d'équipe, même définition qu'au bilan de la série et au Bureau : le vrai pour votre équipe (rôles compris),
         /// l'estimation de vos recruteurs pour l'adversaire (null s'il est trop mal connu : « ? »).</summary>
-        static int? Niveau(Carriere C, Equipe t) => EcC.Niveau(C, t); // passe 9 : un seul chiffre par semaine (EcC.Niveau)
+        static int Niveau(Carriere C, Equipe t) => EcC.Niveau(C, t); // passe 10 : niveau public, un seul chiffre pour la série (EcC.Niveau)
 
         void FaceAFace(VisualElement c)
         {
@@ -360,16 +360,10 @@ namespace Kickdrive.Ecrans
                 EcC.PuceCamp(k, cote).AddToClassList("ec-faa-camp");
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
-                var nvx = Niveau(C, t);
-                // jury 4 : le « ? » de l'adversaire mal connu s'écrivait en noir sans fond (invisible) : pastille neutre et « non observé »
-                // jury 5 : niveau en grand ; l'adversaire mal connu prend un badge « œil barré » au lieu d'un texte gris
-                if (nvx is int nvi) Composants.PastilleNote(nv, nvi, true);
-                else
-                {
-                    // passe 8 (jury 7, n° 116) : « ? » dans la même case que le « 68 » d'en face, « non observé » en légende à côté
-                    var q = L(nv, "?", "ds-note", "ds-note-g", "ec-nonobs-q"); q.tooltip = T("u.ec.nonobs.d");
-                    var bd = El(nv, "ligne", "ec-nonobs-l"); bd.Add(new Icone("oeil-barre", 16)); L(bd, T("u.tv.nonobs"), "t-legende", "ec-nonobs-t"); bd.tooltip = T("u.ec.nonobs.d");
-                }
+                // passe 10 (jury 9, n° 2) : le niveau public (EcC.Niveau), le même chiffre qu'au Bureau, à la Compétition et au bilan ;
+                // pour l'adversaire, l'estimation de vos recruteurs en légende à côté (« non observé » s'ils le connaissent mal)
+                Composants.PastilleNote(nv, Niveau(C, t), true);
+                var le = EcC.LigneEstimation(k, C, t); le.AddToClassList("ec-faa-est"); if (t.Id == C.S.User) le.style.visibility = Visibility.Hidden; // même hauteur des deux côtés
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)
