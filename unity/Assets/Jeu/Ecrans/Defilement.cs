@@ -7,7 +7,8 @@ namespace Kickdrive.Ecrans
     /// <summary>
     /// Défilement signalé (jury 7 et 8, transversal n° 1 et 2 : « contenu coupé net sans fondu ni barre », « filet vertical sur le bord
     /// des cartes ») : calque posé sur toute la ScrollView verticale, au-dessus du contenu, qui dessine sur la ZONE VISIBLE :
-    ///   - un fondu de 72 px vers la couleur du fond, opaque au bord, et un chevron ▼ quand il reste du contenu dessous ; un fondu en
+    ///   - un fondu de 96 px (image d'une texture dégradé dans la couleur exacte du fond), plein au bord, et un chevron ▼ dans sa
+    ///     bande pleine quand il reste du contenu dessous ; un fondu en
     ///     haut quand on a défilé ;
     ///   - une barre fine (4 px) dans la marge droite de la ScrollView (ou dans une gouttière de 12 px réservée au contenu), seulement
     ///     quand au moins 24 px sont cachés ;
@@ -17,28 +18,52 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed class FonduDefilement : VisualElement
     {
-        // passe finition 9 (jury 8, transversal 1 et 2) : le fondu recouvrait une bande de 48 px à 94 % et se perdait sur des cartes
-        // sombres ; la barre fine passait sur le bord droit des cartes (« filet » vertical à x = 1568, x = 1207 dans le Profil).
-        // Maintenant : fondu de 72 px qui finit OPAQUE (la ligne coupée n'est jamais visible net), chevron ▼ centré tant qu'il reste
-        // du contenu, barre de 4 px posée dans la marge de la zone (ou dans une gouttière réservée) et seulement sur une vraie zone
-        // qui défile (au moins 24 px de contenu caché).
-        const float HAUT = 72, BARRE = 4, GOUTTIERE = 12, CACHE_MIN = 24;
+        // passe finition 10 (jury 9, transversal n° 1, défaut n° 1 depuis 3 jurys) : le fondu dessiné en couleurs de sommets ne se
+        // voyait pas (le panneau mélange en espace LINÉAIRE : à 50 % d'alpha, un texte clair garde ~73 % de sa clarté perçue) et le
+        // chevron se posait sur le texte coupé. Maintenant :
+        //   - le fondu est une IMAGE : texture 1×64 générée en code dans la couleur EXACTE du fond réel (premier fond opaque en
+        //     remontant), Bilinear, Clamp ; l'alpha suit une courbe perceptive (la clarté perçue baisse régulièrement) puis devient
+        //     PLEIN sur les 40 % du bas (≈ 38 px : plus haut qu'une ligne de texte, la ligne coupée au bord n'est jamais lisible) ;
+        //   - 96 px de haut, posé en bas de la zone visible, au-dessus du contenu ;
+        //   - le chevron ▼ est dessiné APRÈS le fondu, dans sa bande pleine (jamais sur du texte), et une seule fois par empilement
+        //     de zones (la zone intérieure qui signale déjà sa suite l'emporte : plus de double chevron au marché du Staff).
+        const float HAUT = 96, PLEIN = .40f, BARRE = 4, GOUTTIERE = 12, CACHE_MIN = 24;
         readonly ScrollView sv;
+        readonly Image imBas, imHaut;
+        readonly VisualElement marques; // chevron et barre fine, dessinés au-dessus des fondus
         Color fond = new Color32(0x08, 0x0b, 0x11, 0xff);
         bool resteBas, resteHaut, deborde, barre, gouttiere;
         float pos, taille; // barre fine : position et taille relatives (0 à 1)
         Rect zone;         // zone visible (contentViewport) dans le repère de ce calque
+
+        static readonly List<FonduDefilement> actifs = new List<FonduDefilement>();
 
         FonduDefilement(ScrollView sv)
         {
             this.sv = sv;
             AddToClassList("fondu-defil"); pickingMode = PickingMode.Ignore;
             style.position = Position.Absolute; style.left = 0; style.right = 0; style.top = 0; style.bottom = 0;
-            generateVisualContent += Dessiner;
+            imHaut = Calque("fondu-haut"); imBas = Calque("fondu-bas");
+            marques = new VisualElement { pickingMode = PickingMode.Ignore };
+            marques.style.position = Position.Absolute; marques.style.left = 0; marques.style.right = 0; marques.style.top = 0; marques.style.bottom = 0;
+            marques.generateVisualContent += Dessiner;
+            Add(marques);
+            Teinter();
             sv.verticalScroller.valueChanged += _ => Maj();
             sv.RegisterCallback<GeometryChangedEvent>(_ => { Fond(); Maj(); });
             sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Maj());
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Maj());
+            RegisterCallback<AttachToPanelEvent>(_ => { if (!actifs.Contains(this)) actifs.Add(this); });
+            RegisterCallback<DetachFromPanelEvent>(_ => actifs.Remove(this));
+        }
+
+        Image Calque(string classe)
+        {
+            var im = new Image { pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.StretchToFill };
+            im.AddToClassList(classe);
+            im.style.position = Position.Absolute; im.style.display = DisplayStyle.None;
+            Add(im);
+            return im;
         }
 
         /// <summary>Pose le signal sur une ScrollView verticale (une seule fois) et masque sa barre horizontale. Rend la ScrollView.</summary>
@@ -74,15 +99,63 @@ namespace Kickdrive.Ecrans
         static readonly HashSet<VisualElement> surveilles = new HashSet<VisualElement>();
         static void Tout(VisualElement racine) => racine.Query<ScrollView>().ForEach(sv => Sur(sv));
 
+        /* ---------- texture du fondu ---------- */
+
+        static readonly Dictionary<long, Texture2D> textures = new Dictionary<long, Texture2D>();
+
+        /// <summary>
+        /// Texture 1×64 du fondu, dans la couleur <paramref name="c"/> (sRGB, celle du style) : alpha 0 du côté du contenu, 1 du côté
+        /// du bord. Courbe : la clarté PERÇUE du contenu baisse en douceur (smoothstep), compensée pour le mélange linéaire du panneau
+        /// (alpha = 1 − (1 − p)^2,2), puis pleine sur la part <see cref="PLEIN"/> côté bord. <paramref name="versBas"/> : opaque en bas.
+        /// </summary>
+        public static Texture2D Texture(Color c, bool versBas)
+        {
+            Color32 k = c;
+            long cle = ((long)k.r << 17) | ((long)k.g << 9) | ((long)k.b << 1) | (versBas ? 1L : 0L);
+            if (textures.TryGetValue(cle, out var t) && t != null) return t;
+            const int N = 64;
+            t = new Texture2D(1, N, TextureFormat.RGBA32, false, false)
+            {
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave, name = "FonduDefilement"
+            };
+            var px = new Color32[N];
+            for (int i = 0; i < N; i++)
+            {
+                // i = 0 : rangée du BAS de l'image affichée (convention des textures Unity) ; d = distance au bord opaque, de 0 à 1
+                float y = (i + .5f) / N;                   // 0 en bas, 1 en haut
+                float d = versBas ? y : 1 - y;             // 0 au bord opaque
+                float u = Mathf.Clamp01((1 - d) / (1 - PLEIN)); // 0 côté contenu, 1 au début de la bande pleine
+                float p = u * u * (3 - 2 * u);             // smoothstep : assombrissement perçu
+                float a = 1 - Mathf.Pow(1 - p, 2.2f);      // mélange linéaire du panneau
+                px[i] = new Color32(k.r, k.g, k.b, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255));
+            }
+            t.SetPixels32(px); t.Apply(false, true);
+            textures[cle] = t;
+            return t;
+        }
+
+        void Teinter()
+        {
+            imBas.image = Texture(fond, true);
+            imHaut.image = Texture(fond, false);
+        }
+
         /// <summary>Couleur du fond sur lequel la zone est posée : le premier fond opaque en remontant (la page, une carte, le tiroir).</summary>
         void Fond()
         {
             for (VisualElement e = sv; e != null; e = e.hierarchy.parent)
             {
                 var c = e.resolvedStyle.backgroundColor;
-                if (c.a > .85f) { if (c != fond) { fond = new Color(c.r, c.g, c.b, 1); MarkDirtyRepaint(); } return; }
+                if (c.a > .85f)
+                {
+                    var n = new Color(c.r, c.g, c.b, 1);
+                    if (!Proche(n, fond)) { fond = n; Teinter(); }
+                    return;
+                }
             }
         }
+
+        static bool Proche(Color a, Color b) => Mathf.Abs(a.r - b.r) < .002f && Mathf.Abs(a.g - b.g) < .002f && Mathf.Abs(a.b - b.b) < .002f;
 
         void Maj()
         {
@@ -105,45 +178,63 @@ namespace Kickdrive.Ecrans
             }
             if (b == resteBas && h == resteHaut && d == deborde && br == barre && Mathf.Abs(t - taille) < .002f && Mathf.Abs(p - pos) < .002f
                 && Mathf.Abs(z.x - zone.x) < .5f && Mathf.Abs(z.y - zone.y) < .5f && Mathf.Abs(z.width - zone.width) < .5f && Mathf.Abs(z.height - zone.height) < .5f) return;
+            bool chevronChange = b != resteBas;
             resteBas = b; resteHaut = h; deborde = d; barre = br; taille = t; pos = p; zone = z;
-            MarkDirtyRepaint();
+            Placer();
+            marques.MarkDirtyRepaint();
+            // le chevron d'une zone englobante dépend de celui-ci (un seul chevron par empilement)
+            if (chevronChange) foreach (var a in actifs) if (a != this && a.Contient(this)) a.marques.MarkDirtyRepaint();
+        }
+
+        /// <summary>Hauteur du fondu : 96 px, jamais plus de 35 % de la zone visible.</summary>
+        float HauteurFondu => Mathf.Min(HAUT, zone.height * .35f);
+
+        void Placer()
+        {
+            bool ok = deborde && zone.width >= 1 && zone.height >= 1;
+            float f = HauteurFondu;
+            Poser(imBas, ok && resteBas, zone.xMin, zone.yMax - f, zone.width, f);
+            Poser(imHaut, ok && resteHaut, zone.xMin, zone.yMin, zone.width, f * .6f);
+        }
+
+        static void Poser(VisualElement im, bool visible, float x, float y, float w, float h)
+        {
+            im.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible) return;
+            im.style.left = x; im.style.top = y; im.style.width = w; im.style.height = h;
+        }
+
+        bool Contient(FonduDefilement f)
+        {
+            for (VisualElement e = f.sv.hierarchy.parent; e != null; e = e.hierarchy.parent) if (e == sv) return true;
+            return false;
+        }
+
+        /// <summary>Une zone intérieure (contenue dans celle-ci) montre déjà son chevron : celui-ci se tait.</summary>
+        bool ChevronInterieur()
+        {
+            foreach (var a in actifs)
+                if (a != this && a.resteBas && a.deborde && a.zone.height >= 120 && a.sv.resolvedStyle.display != DisplayStyle.None && Contient(a)) return true;
+            return false;
         }
 
         void Dessiner(MeshGenerationContext mgc)
         {
             float w = layout.width;
             if (float.IsNaN(w) || w < 1 || !deborde || zone.width < 1 || zone.height < 1) return;
-            float hg = zone.height, f = Mathf.Min(HAUT, hg * .3f);
-            if (resteBas)
+            float hg = zone.height;
+            // chevron ▼ centré dans la bande PLEINE du fondu (sur le fond, jamais sur du texte) ; zones assez hautes seulement
+            if (resteBas && hg >= 120 && !ChevronInterieur())
             {
-                // deux pentes : on devine encore le contenu en haut du fondu, puis le fond devient plein avant le bord (jamais de coupe nette)
-                float y0 = zone.yMax - f;
-                Degrade(mgc, y0, f * .55f, 0, .72f);
-                Degrade(mgc, y0 + f * .55f, f * .3f, .72f, 1f);
-                Degrade(mgc, y0 + f * .85f, f * .15f + .5f, 1f, 1f);
-                // chevron ▼ centré : « il y a de la suite » (zones assez hautes seulement)
-                if (hg >= 120) Chevron(mgc, zone.center.x, zone.yMax - 13, new Color(1, 1, 1, .55f));
+                float plein = HauteurFondu * PLEIN;
+                Chevron(mgc, zone.center.x, zone.yMax - plein * .5f + 2.5f, new Color(1, 1, 1, .62f));
             }
-            if (resteHaut) { Degrade(mgc, zone.yMin, f * .45f, 1f, .7f); Degrade(mgc, zone.yMin + f * .45f, f * .35f, .7f, 0); }
             if (!barre) return;
             // barre fine : dans la marge à droite de la zone visible si elle existe (page : marge de 40 px), sinon dans la gouttière
             float place = w - zone.xMax;
             float x = place >= GOUTTIERE - 2 ? zone.xMax + Mathf.Min(14, place * .5f) - BARRE * .5f : zone.xMax - BARRE - 4;
             float haut = hg - 12, hb = Mathf.Max(28, haut * taille), yb = zone.yMin + 6 + (haut - hb) * pos;
             Rect(mgc, new Rect(x, yb, BARRE, hb), new Color(1, 1, 1, .34f));
-        }
-
-        void Degrade(MeshGenerationContext mgc, float y, float h, float aHaut, float aBas)
-        {
-            float x0 = zone.xMin, x1 = zone.xMax;
-            var m = mgc.Allocate(4, 6);
-            Color32 ch = new Color(fond.r, fond.g, fond.b, aHaut), cb = new Color(fond.r, fond.g, fond.b, aBas);
-            m.SetNextVertex(new Vertex { position = new Vector3(x0, y, Vertex.nearZ), tint = ch });
-            m.SetNextVertex(new Vertex { position = new Vector3(x1, y, Vertex.nearZ), tint = ch });
-            m.SetNextVertex(new Vertex { position = new Vector3(x1, y + h, Vertex.nearZ), tint = cb });
-            m.SetNextVertex(new Vertex { position = new Vector3(x0, y + h, Vertex.nearZ), tint = cb });
-            m.SetNextIndex(0); m.SetNextIndex(1); m.SetNextIndex(2);
-            m.SetNextIndex(0); m.SetNextIndex(2); m.SetNextIndex(3);
         }
 
         /// <summary>Chevron vers le bas (deux traits de 2 px), pointe en (cx, cy).</summary>
