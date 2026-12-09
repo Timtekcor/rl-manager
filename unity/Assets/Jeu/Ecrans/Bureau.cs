@@ -104,7 +104,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var S = C.S;
             var h = El(ec, "carte", "b-bandeau");
-            h.Add(new FondBandeau(u.Col[0], u.Col[1]));
+            h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));   // jury 3 : barres au milieu, plus sous « Coup d'envoi J-7 »
             var m = C.UserMatch();
             if (m != null)
             {

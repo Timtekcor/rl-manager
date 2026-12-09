@@ -49,7 +49,24 @@ namespace Kickdrive.Ecrans
             if (u != null)
             {
                 // écusson du club en cours, en haut à droite de l'image (sous les projecteurs)
-                var ecu = Profil.EcussonDe(j.C, u, 96); ecu.AddToClassList("tu-ecu"); ecu.pickingMode = PickingMode.Ignore; big.Add(ecu);
+                // jury 3 : écusson en grand, et le prochain match en surimpression dessous (adversaire et épreuve)
+                var bloc = new VisualElement { pickingMode = PickingMode.Ignore }; bloc.AddToClassList("tu-ecu"); bloc.AddToClassList("tu-club"); big.Add(bloc);
+                var ecu = Profil.EcussonDe(j.C, u, 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
+                try
+                {
+                    var C = j.C; var S = C.S; var m = C.UserMatch();
+                    var o = m != null ? C.Team(m.A == S.User ? m.B : m.A) : null;
+                    if (o != null && S.Event != null)
+                    {
+                        var pm = El(bloc, "col", "tu-prochain"); pm.pickingMode = PickingMode.Ignore;
+                        L(pm, T("bur.prochain").ToUpperInvariant(), "tu-prochain-t").pickingMode = PickingMode.Ignore;
+                        var lv = El(pm, "ligne"); lv.pickingMode = PickingMode.Ignore;
+                        var eo = new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 26); eo.pickingMode = PickingMode.Ignore; lv.Add(eo);
+                        L(lv, o.Name, "tu-prochain-n").pickingMode = PickingMode.Ignore;
+                        L(pm, Regie.Epreuve(S.Event.Name), "tu-prochain-e").pickingMode = PickingMode.Ignore;
+                    }
+                }
+                catch (System.Exception e) { Debug.LogException(e); }
             }
             Vitrine3D(racine, big, u);
             var hebdo = Carriere.DefiDeLaSemaine(System.DateTime.UtcNow);
@@ -109,16 +126,51 @@ namespace Kickdrive.Ecrans
             // sous le libellé et le badge : juste au-dessus du dessin
             int i = art != null ? big.IndexOf(art) + 1 : 0;
             big.Insert(i, img); big.Insert(i + 1, voile);
+            // jury 3 : la tuile restait noire (image de la vitrine prête mais encore sombre, ou rendue noire). L'image ne remplace le
+            // dessin du stade qu'une fois vérifiée : une lecture de la texture (asynchrone, une seule fois si tout va bien) dit si
+            // elle est assez claire ; sinon on garde le dessin et on revérifie toutes les 3 s.
+            bool verifiee = false, enLecture = false; float prete = -1, prochaine = 0;
             img.schedule.Execute(() =>
             {
                 Texture t = null;
                 try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
-                bool on = t != null;
+                float now = Time.unscaledTime;
+                if (t == null) prete = -1;
+                else if (prete < 0) prete = now;
+                if (t != null && !verifiee && !enLecture && now - prete > 1.2f && now >= prochaine)
+                {
+                    if (!SystemInfo.supportsAsyncGPUReadback) verifiee = true;
+                    else
+                    {
+                        enLecture = true;
+                        try
+                        {
+                            UnityEngine.Rendering.AsyncGPUReadback.Request(t, 0, TextureFormat.RGBA32, req =>
+                            {
+                                enLecture = false;
+                                if (req.hasError) { verifiee = true; return; }
+                                if (Clarte(req.GetData<Color32>()) > .045f) verifiee = true;
+                                else prochaine = Time.unscaledTime + 3f;
+                            });
+                        }
+                        catch (System.Exception) { enLecture = false; verifiee = true; }
+                    }
+                }
+                bool on = t != null && verifiee;
                 if (img.image != t) img.image = t;
                 var d = on ? DisplayStyle.Flex : DisplayStyle.None;
                 if (img.style.display != d) { img.style.display = d; voile.style.display = d; if (art != null) art.style.display = on ? DisplayStyle.None : DisplayStyle.Flex; }
                 if (on) img.MarkDirtyRepaint(); // image rendue en direct : redessinée à chaque passage
             }).Every(33);
+        }
+
+        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 37 (assez pour dire « noire » ou non).</summary>
+        static float Clarte(Unity.Collections.NativeArray<Color32> px)
+        {
+            if (!px.IsCreated || px.Length == 0) return 0;
+            double s = 0; int n = 0;
+            for (int i = 0; i < px.Length; i += 37) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
+            return n == 0 ? 0 : (float)(s / n / 255.0);
         }
 
         static void Logo(VisualElement parent)

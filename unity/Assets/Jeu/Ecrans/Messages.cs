@@ -108,7 +108,7 @@ namespace Kickdrive.Ecrans
         void Lecture(VisualElement c, Carriere C, Message m)
         {
             var j = Jeu.I; var S = C.S; var w = Bureau.MsgWho(m);
-            c.Add(new FondBandeau(ColHex(w.couleur), "#121925"));
+            c.Add(new FondBandeau(ColHex(w.couleur), "#121925", .6f));   // jury 3 : barres au milieu, plus sous la date
             // en-tête riche (passe AAA 2) : grand médaillon de l'expéditeur, son nom et sa rubrique, la date ; puis le titre,
             // ce dont parle le message (joueurs et clubs cités, cliquables) et le corps ; les actions suivent le contenu
             var tete = El(c, "ligne", "ms-tete");
@@ -131,7 +131,7 @@ namespace Kickdrive.Ecrans
                 {
                     var pid = pj.Id;
                     var b = B(cz, "", () => FicheJoueur.Ouvrir(pid), "ms-cite");
-                    b.Add(pj.Team != null && pj.Team != S.User ? Medaillon.AvecClub(Medaillon.Joueur(pj.Id, 28), pj.Team, 28) : Medaillon.Joueur(pj.Id, 28));
+                    b.Add(pj.Team != null && pj.Team != S.User ? Medaillon.AvecClub(Medaillon.Joueur(pj.Id, 34), pj.Team, 34) : Medaillon.Joueur(pj.Id, 34));   // jury 3 : 34 px (écussons lisibles)
                     var tx = El(b, "col"); tx.style.marginLeft = 8;
                     L(tx, pj.Nom, "petit", "gras");
                     L(tx, (pj.Team != null ? C.Team(pj.Team)?.Name : T("rec.libre")) + " · " + Regie.Role(pj.Role), "tiny");
@@ -140,7 +140,7 @@ namespace Kickdrive.Ecrans
                 {
                     var tid = eq.Id;
                     var b = B(cz, "", () => { Competition.WSel = tid; Competition.Region = eq.Region; Competition.Vue = "monde"; Regie.Ouvrir("world"); }, "ms-cite");
-                    b.Add(Medaillon.Club(eq.Id, 28));
+                    b.Add(Medaillon.Club(eq.Id, 34));
                     var tx = El(b, "col"); tx.style.marginLeft = 8;
                     L(tx, eq.Name, "petit", "gras");
                     L(tx, tid == S.User ? T("u.bur.vous") : T("u.msg.club", ("r", Coeur.Carriere.Carriere.Reg(eq.Region)?.Nom ?? eq.Region)), "tiny");
@@ -190,6 +190,9 @@ namespace Kickdrive.Ecrans
             }
             else if (m.Act != null && m.Act.Type == "offer") L(c, T("msg.traitee"), "tiny").style.marginTop = 10;
 
+            // jury 3 : la lecture prend toute la hauteur ; entre le message et les actions (en bas), le fil des messages liés
+            // (mêmes joueurs ou mêmes clubs cités), cliquables, au lieu d'un grand vide
+            Lies(c, C, m, js, cs);
             var act = El(c, "ligne", "ms-act");
             // actions du contexte : la fiche (et le suivi) du joueur cité, puis les écrans de la rubrique
             var pc = js.FirstOrDefault();
@@ -203,6 +206,37 @@ namespace Kickdrive.Ecrans
             foreach (var k in Liens(w.cat)) { var kk = k; B(act, T("msg.ouvrir", ("n", T("onglet." + k))) + "  →", () => Regie.Ouvrir(kk), "btn", "g", "s").style.marginRight = 8; }
             Sp(act);
             B(act, T("msg.nonlu"), () => { m.Read = false; j.Sauver(); j.Afficher(new Messages(), false); }, "btn", "g", "s");
+        }
+
+        /// <summary>
+        /// Jury 3 : jusqu'à quatre autres messages qui citent les mêmes joueurs ou clubs (les plus récents d'abord, parmi les 80 derniers),
+        /// chacun ouvrable d'un clic ; sinon une ligne qui le dit. Occupe la place libre entre le message et ses actions.
+        /// </summary>
+        static void Lies(VisualElement c, Carriere C, Message m, List<Joueur> js, List<Equipe> cs)
+        {
+            var z = El(c, "col", "ms-lies");
+            L(z, T("u.msg.lies").ToUpperInvariant(), "tiny", "ms-lies-t");
+            var lies = new List<Message>();
+            if (js.Count + cs.Count > 0)
+                foreach (var x in C.S.Inbox.Take(80))
+                {
+                    if (x == null || x.Id == m.Id) continue;
+                    var (jx, cx) = Mentions(C, x);
+                    if (jx.Any(js.Contains) || cx.Any(cs.Contains)) lies.Add(x);
+                    if (lies.Count >= 4) break;
+                }
+            if (lies.Count == 0) { L(z, T("u.msg.lies.aucun"), "petit", "mute").style.marginTop = 6; return; }
+            foreach (var x in lies)
+            {
+                var id = x.Id; var w = Bureau.MsgWho(x);
+                var b = B(z, "", () => { Ouvrir(C.S, id); Jeu.I.Afficher(new Messages(), false); }, "ms-lie");
+                if (!x.Read) b.AddToClassList("nl");
+                Visage(b, C, x, w, 30);
+                var t = El(b, "col"); t.style.flexGrow = 1; t.style.flexShrink = 1; t.style.marginLeft = 10; t.style.overflow = Overflow.Hidden;
+                L(t, Langue.Coeur(x.Title), "petit", "gras", "ms-t");
+                var cat = L(t, Bureau.MsgCatNom(w.cat) + " · " + Bureau.MsgDeNom(w.de), "tiny"); cat.style.color = w.couleur;
+                L(b, T("msg.date", ("s", x.S), ("n", x.W + 1)), "tiny").style.marginLeft = 8;
+            }
         }
 
         /// <summary>offerYes : vente acceptée, sauf si elle casse la règle régionale.</summary>

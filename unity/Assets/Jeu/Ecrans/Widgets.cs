@@ -158,6 +158,11 @@ namespace Kickdrive.Ecrans
     public sealed class FondBandeau : VisualElement
     {
         readonly Color club, club2;
+        /// <summary>Jury 3 : position des trois barres obliques en fraction de la largeur (null : au bord droit, comme avant) ;
+        /// les en-têtes qui écrivent à droite (date, compte à rebours) les décalent vers le milieu, là où il n'y a pas de texte.</summary>
+        public float? RayuresX;
+
+        public FondBandeau(string col0, string col1, float? rayuresX = null) : this(col0, col1) { RayuresX = rayuresX; }
 
         public FondBandeau(string col0, string col1)
         {
@@ -176,7 +181,7 @@ namespace Kickdrive.Ecrans
             var zone = new Rect(0, 0, w, h);
             Dessin.HaloDans(mgc, zone, new Vector2(w * .08f, 0), Mathf.Min(w * .7f, 640), Mathf.Min(h * 1.3f, 420), Dessin.A(club, .30f));
             Dessin.HaloDans(mgc, zone, new Vector2(w, h), Mathf.Min(w * .5f, 480), Mathf.Min(h, 300), Dessin.A(club2, .12f));
-            float bh = Mathf.Min(h, 260), pente = bh * .35f, x0 = w - (44 + 12 + pente) - 24;
+            float bh = Mathf.Min(h, RayuresX != null ? 170 : 260), pente = bh * .35f, x0 = RayuresX is float fx ? w * fx : w - (44 + 12 + pente) - 24;
             for (int i = 0; i < 3 && x0 > w * .5f; i++)
             {
                 float x = x0 + i * 22; var c = new Color(1, 1, 1, .045f - i * .012f);
