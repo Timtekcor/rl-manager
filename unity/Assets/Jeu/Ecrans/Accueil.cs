@@ -496,7 +496,10 @@ namespace Kickdrive.Ecrans
                 ic.style.backgroundColor = Dessin.A(accent, .12f);
                 var i = new Icone(ArtTuile.Picto(art), 22); i.style.color = accent; ic.Add(i);
             }
-            L(lb, titre, "tu-t"); L(lb, sous, "tu-s");
+            L(lb, titre, "tu-t");
+            var ls = L(lb, sous, "tu-s");
+            // jury 8 (n° 68) : « Reprendre avec … » passait sur une voiture du décor : plaque sombre sous la phrase
+            if (art == ArtTuile.Sujet.Carriere) ls.AddToClassList("ea-acc-sous");
             return b;
         }
 
