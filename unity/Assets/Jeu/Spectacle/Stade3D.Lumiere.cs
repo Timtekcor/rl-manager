@@ -13,7 +13,7 @@ namespace Kickdrive.Spectacle
     /// - étalonnage par arène (sans LUT fichier) : balance des blancs, couleur, ombres / tons moyens / hautes lumières, lift-gamma-gain ;
     /// - lumières ponctuelles colorées le long des bandeaux LED (Moyen 8, Haut 16, aucune en Bas) qui teintent les voitures proches ;
     /// - ombres : distance et cascades suivent la distance de la caméra à ce qu'elle cadre (diffusion lointaine ou plan serré) ;
-    /// - Haut : sonde de reflets au ras du sol (projection en boîte, rafraîchie chaque seconde) pour les reflets du sol brillant,
+    /// - Haut : sonde de reflets au ras du sol (projection en boîte, rendue une fois par arène et par qualité) pour les reflets du sol,
     ///   deux projecteurs de contre-jour à ombres douces ;
     /// - gazon (Moyen, Haut) : relief (brins en touffes, sens de tonte, lignes peintes en léger relief) et voile de brins fin.
     /// </summary>
@@ -172,7 +172,7 @@ namespace Kickdrive.Spectacle
             var sgo = new GameObject("Sonde du sol"); sgo.layer = COUCHE; sgo.transform.SetParent(R, false); sgo.transform.localPosition = new Vector3(0, 1.2f, 0);
             sondeSol = sgo.AddComponent<ReflectionProbe>();
             sondeSol.mode = ReflectionProbeMode.Realtime; sondeSol.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-            sondeSol.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; sondeSol.hdr = true; sondeSol.resolution = 256;
+            sondeSol.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing; sondeSol.hdr = true; sondeSol.resolution = 256;
             sondeSol.size = new Vector3(144, 49, 102); sondeSol.center = new Vector3(0, 22.3f, 0); sondeSol.boxProjection = true;
             sondeSol.importance = 2; sondeSol.intensity = 1; sondeSol.blendDistance = 4;
             sondeSol.cullingMask = 1 << COUCHE; sondeSol.clearFlags = ReflectionProbeClearFlags.SolidColor; sondeSol.backgroundColor = Color.black;
@@ -227,7 +227,10 @@ namespace Kickdrive.Spectacle
             // sonde du sol (Haut) : rafraîchie toutes les 2 s, une face par image (IndividualFaces : 6 rendus étalés sur ~14 images),
             // jamais deux rendus en même temps. Passe AAA 4 (jury n°3 : pics de 53 à 66 ms toutes les 1 à 2 s en Haut) : elle
             // rendait les six faces de toute l'arène (public, tribunes, décor) dans la même image (AllFacesAtOnce) chaque seconde.
-            if (sondeSol != null && sondeSol.isActiveAndEnabled && now - sondeSolT > 2f && sondeA == 0
+            // Passe AAA 5 (jury n°4 : pics de 35 à 38 ms toutes les ~2,1 s en Haut, images 2517, 3907, 5319, hors sections) : c'était
+            // encore ce rafraîchissement (rendu des faces et filtrage du cube). La sonde n'est plus rendue qu'une fois par arène et par
+            // réglage de qualité (Etalonner, QualiteLumiere remettent sondeSolT à −99), au début du match : le décor reflété est fixe.
+            if (sondeSol != null && sondeSol.isActiveAndEnabled && sondeSolT < 0 && sondeA == 0
                 && (sondeSolId < 0 || sondeSol.IsFinishedRendering(sondeSolId)))
             {
                 sondeSolT = now;

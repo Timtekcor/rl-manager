@@ -874,7 +874,9 @@ namespace Kickdrive.Spectacle
         void SurBut(int cote, Vector2 p)
         {
             if (cote < 0) return;
-            var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
+            // passe AAA 5 (jury n°4 : « le bandeau BUT cache l'explosion ») : explosion centrée à hauteur de la barre (et non à 3 m) :
+            // la boule, la bulle et les gerbes montent dans le haut de l'image, au-dessus du bandeau
+            var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), GH * .95f, -p.y * FZ);
             Eclater(w, Particules(320), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
             // flash bref et neutre (passe 2 : jamais toute l'image d'une couleur)
             Secouer(.7f); eclair = AnimReduites ? .2f : .45f;   // passe AAA 4 : flash d'exposition plus court et moins blanc (l'éclair est dans la boule et la lumière)

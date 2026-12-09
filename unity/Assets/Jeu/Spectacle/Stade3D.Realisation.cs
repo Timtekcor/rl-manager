@@ -76,9 +76,12 @@ namespace Kickdrive.Spectacle
                     cam.Render();
                 }
             }
-            // profondeur de champ et flou de mouvement : leurs shaders sont compilés ici aussi (Moyen et Haut)
+            // profondeur de champ et flou de mouvement : leurs shaders sont compilés ici aussi (Moyen et Haut) ; passe AAA 5 : les
+            // effets du but et de la démolition aussi (confettis en maillage éclairé, ondes, lumières ponctuelles), une seule fois
             PrechaufferObjectif(true);
+            PrechaufferEffets(true);
             Rendre();
+            PrechaufferEffets(false);
             PrechaufferObjectif(false);
             // P25 : chaque arène aussi (décor, public, jets du but, reflets) : ses textures montent sur la carte graphique et les
             // shaders des particules du public et des effets sont compilés ici. Avant, les arènes restaient éteintes au préchauffage
@@ -446,7 +449,10 @@ namespace Kickdrive.Spectacle
             }
             if (flou != null)
             {
-                float f = q == Qualite.Bas || AnimReduites || coupe ? 0 : plan == 2 ? .35f : plan == 1 ? .15f : .2f;
+                // passe AAA 5 (jury n°4 : « flou exagéré qui étale tout le décor en vue voiture ») : la caméra embarquée tourne vite
+                // et le flou « caméra seule » étalait tout, voiture suivie comprise : presque rien en vue voiture, traînée bornée
+                float f = q == Qualite.Bas || AnimReduites || coupe ? 0 : plan == 2 ? .06f : plan == 1 ? .12f : .15f;
+                flou.clamp.Override(plan == 2 ? .012f : .03f);
                 flou.quality.Override(q == Qualite.Haut ? MotionBlurQuality.Medium : MotionBlurQuality.Low);
                 flou.intensity.Override(f); flou.active = f > 0;
             }
