@@ -242,7 +242,7 @@ namespace Kickdrive.Ecrans
                 L(b, T("p11.sujet." + sj + ".d"), "tiny", "vs-sujet-d");
                 if (!s.Ok)
                 {
-                    b.SetEnabled(false);
+                    Composants.Desactiver(b, T(s.Pourquoi));
                     if (tous == null) L(b, T(s.Pourquoi), "tiny", "warn", "vs-sujet-d");
                 }
                 else if (focus == null) focus = b;

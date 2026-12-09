@@ -113,7 +113,7 @@ namespace Kickdrive.Ecrans
                 var e = mine ? C.TrnOf(p) : null;
                 if (e != null && e.Value.k == STATS[i].k) { var tg = L(l, Entrainement.Reste(C, e.Value), "tag"); tg.tooltip = T("trn.encours"); tg.style.marginRight = 8; }
                 var b = new Barre(v3 != null ? v3[i] : 0, STATS[i].c); b.AddToClassList("fi-st3-b"); l.Add(b);
-                L(l, v3 != null ? v3[i].ToString() : "?", "fi-st3-v");
+                var lv3 = L(l, v3 != null ? v3[i].ToString() : "—", "fi-st3-v"); if (v3 == null) lv3.tooltip = T("u.eb.fi.attr.inc");
             }
             if (mine)
             {
@@ -157,7 +157,7 @@ namespace Kickdrive.Ecrans
                     if (Attr.Groupes[a] != gr) continue;
                     var l = El(c, "ligne", "fi-l");
                     L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
-                    if (k < 10) { L(l, "?", "fi-l-v", "mute"); continue; }
+                    if (k < 10) { L(l, "—", "fi-l-v", "mute").tooltip = T("u.eb.fi.attr.inc"); continue; }
                     var (sv1, lo, hi) = ShownA(C, p, a);
                     var x = L(l, lo != null ? lo + "–" + hi : sv1.ToString(), "fi-l-v"); x.style.color = Garage.Vc(sv1);
                     // passe 6 : une barre fine sous chaque attribut (lecture d'un coup d'œil, comme les fiches de référence)

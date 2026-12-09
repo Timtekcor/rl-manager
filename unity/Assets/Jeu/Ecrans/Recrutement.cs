@@ -283,7 +283,7 @@ namespace Kickdrive.Ecrans
                 var lc = El(mz, "ligne"); lc.style.marginTop = 4;
                 Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
                 var cv = C.ClauseDe(p);
-                L(lc, k < 20 ? "?" : cv != null ? Carriere.Eur(cv.Value) : T("fen.neg.aucune"), "petit");
+                var lcv = L(lc, k < 20 ? "—" : cv != null ? Carriere.Keur(cv.Value) : T("fen.neg.aucune"), "petit"); lcv.tooltip = k < 20 ? T("u.eb.rec.val.inc") : cv != null ? Carriere.Eur(cv.Value) : null;
             }
             foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
 
