@@ -84,7 +84,9 @@ namespace Kickdrive.Ecrans
                 note: eq != null ? T("u.ec.sk.eq", ("n", SKINS.FirstOrDefault(x => x.Id == eq)?.N ?? "")) : T("u.ec.sk.aucune"));
             k3.AddToClassList("dernier");
             var ach = El(ec, "ligne", "ec-sk-ach");
-            L(ach, T("u.shop.originales"), "t-legende").style.flexGrow = 1;
+            // passe 9 (jury 8, n° 74) : « Élite » et « Pro » au même prix laissaient croire à une erreur. Le prix est unique dans le
+            // cœur (SKEUR, SKCR) : les trois rangées ne sont pas des gammes mais des FINITIONS (chrome, perle, satin), et l'écran le dit
+            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende").style.flexGrow = 1;
             EcC.Bouton(ach, T("u.shop.ferme"), null, false, T("u.ec.sk.ferme.d"), "btn", "s", "sk-ferme");
 
             if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
@@ -95,7 +97,7 @@ namespace Kickdrive.Ecrans
             // jury 5 : une grille de vignettes (voiture peinte, nom, état, prix) au lieu d'une liste de noms
             for (int ti = 0; ti < 3; ti++)
             {
-                Composants.Section(sv, T("u.shop.tier." + ti) + " · " + T("u.shop.finition", ("f", T("u.shop.fin." + ti).ToLowerInvariant())));
+                Composants.Section(sv, T("u.ec.sk.rangee", ("f", T("u.shop.fin." + ti).ToLowerInvariant()), ("d", T("u.ec.sk.rangee." + ti))));
                 var gr = El(sv, "ec-sk-grille");
                 foreach (var x in SKINS.Where(s2 => s2.Tier == ti))
                 {
@@ -121,7 +123,7 @@ namespace Kickdrive.Ecrans
             var h = El(ap, "ligne", "rx-h");
             h.Add(new Ecusson(k.C0, k.C1, k.Sigle, 64));
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
-            L(hn, T("u.shop.livree", ("f", T("u.shop.fin." + k.Tier)), ("t", T("u.shop.tier." + k.Tier))).ToUpperInvariant(), "b-surtitre");
+            L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
             L(hn, k.N.ToUpperInvariant(), "titre-2");
             var vit = El(ap, "sk-v"); vit.Add(new Voiture(-1, k.C0, k.C1, 360)); vit.style.backgroundColor = Dessin.A(Dessin.Couleur(k.C0, Dessin.Club), .16f);
             // passe 7 : état puis boutons d'achat l'un sous l'autre, en pleine largeur du panneau, chacun sur une ligne (EcC.Bouton)

@@ -755,11 +755,13 @@ namespace Kickdrive.Ecrans
                     if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
-                        // jury 3 : pleine opacité jusqu'à 35 m, 40 % au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
+                        // jury 3 : pleine opacité jusqu'à 35 m, atténuée au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
+                        // passe 9 (jury 8, n° 66) : 80 % au plus bas (au lieu de 40 %) : une plaque à moitié transparente sur un poteau
+                        // semblait dessinée DERRIÈRE lui ; la plaque reste toujours nettement au-dessus de la scène
                         // jury 4 : une voiture qui frôle la caméra (vue voiture) a son pseudo très au-dessus d'elle, qui « flotte » :
                         // caché sous 12 m, en fondu jusqu'à 18 m ; la voiture suivie, elle, garde toujours le sien
                         bool suivie = st3.Vue == "voiture" && st3.CamVoiture == i;
-                        nomsA[i] = Mathf.Lerp(1f, .4f, Mathf.InverseLerp(35f, 60f, dist)) * (suivie ? 1f : Mathf.InverseLerp(12f, 18f, dist));
+                        nomsA[i] = Mathf.Lerp(1f, .8f, Mathf.InverseLerp(35f, 60f, dist)) * (suivie ? 1f : Mathf.InverseLerp(12f, 18f, dist));
                         if (nomsA[i] < .05f) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
                         // priorité : la voiture suivie, puis la plus proche du ballon (c'est elle qu'on regarde)
                         float bx = c.x - lec.Balle.x, by = c.y - lec.Balle.y;
@@ -1143,7 +1145,7 @@ namespace Kickdrive.Ecrans
                 if (d.G != null)
                 {
                     Button rb = null;
-                    rb = BoutonIcone(seg, "c-rec", T("u.dx.recadrer"), () =>
+                    rb = BoutonIcone(seg, "msg", /* passe 9 (jury 8, n° 66) : bulle de parole (on parle au joueur), plus le haut-parleur */ T("u.dx.recadrer"), () =>
                     {
                         var x = d.Recadrer(pid); if (x == null) return;
                         Reaction(rea, T("u.dx.rec." + x.Reaction), x.Reaction); rb.SetEnabled(false); LigneDecision(x); Jeu.I.Sauver();

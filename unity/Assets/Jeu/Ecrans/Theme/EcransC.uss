@@ -424,3 +424,15 @@
 .com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
 .com-empl .com-case-n { margin-top: 4px; }
 .com-empl .lc-wrap, .com-empl .ec-com-ligue { white-space: normal; -unity-text-align: middle-center; }
+/* direct (jury 8, n° 65) : UN bloc BOOST miroir. Une seule plaque sombre par côté (en-tête, pseudos, chiffres, barres dedans),
+   plus aucune case par cellule : gauche et droite ont exactement le même style, seul l'ordre est inversé */
+.md-live .md-boosts { width: 176px; padding: 6px 10px 8px 10px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.8); border-width: 0; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.1); }
+.md-live .md-boosts.l { border-left-width: 3px; border-left-color: #3d8cff; }
+.md-live .md-boosts.r { border-right-width: 3px; border-right-color: #ff9233; }
+.md-live .md-boosts > .ec-boost-t { align-self: stretch; padding: 0; margin: 0 0 2px 0; background-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.md-live .md-boosts.l > .ec-boost-t { -unity-text-align: middle-left; }
+.md-live .md-boosts.r > .ec-boost-t { -unity-text-align: middle-right; }
+.md-live .md-bb-n, .md-live .md-bb-v { background-color: rgba(0, 0, 0, 0); border-radius: 0; padding: 0; }
+.md-live .md-bb-v { width: 32px; min-width: 32px; }
+.md-live .md-boosts.l .md-bb-v { -unity-text-align: middle-right; }
+.md-live .md-boosts.r .md-bb-v { -unity-text-align: middle-left; }
