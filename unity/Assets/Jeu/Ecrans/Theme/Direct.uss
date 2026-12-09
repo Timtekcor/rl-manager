@@ -197,3 +197,11 @@
 .md-pts.b > .md-pt.on { background-color: #3d8cff; }
 .md-pts.o > .md-pt.on { background-color: #ff9233; }
 .tv-entree-on .md-bug-serie { display: none; }
+
+/* ---------- jury 3 : lisibilité (12 px au moins pour les légendes, plus de gris estompés) ---------- */
+.rx-fz-g > .tiny { opacity: 1; }
+.rub-kbd { opacity: 0.9; }
+.md-ctl-direct > .md-g2 > .tiny { font-size: 12px; }
+.panneau-etroit .cx-jalon-n { font-size: 12px; }
+.md-badges > .tag { font-size: 12px; min-height: 18px; }
+.lc-match > .ligne { opacity: 0.85; }

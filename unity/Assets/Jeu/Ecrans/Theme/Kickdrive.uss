@@ -9,7 +9,7 @@
     --s4: #263145;
     --line: #243044;
     --ink: #eef3fa;
-    --mute: #8e9bb1;
+    --mute: #a9b4c8;   /* jury 3 : gris secondaire relevé (contraste 8,6:1 sur --s1, au lieu de 6,6:1 ; lu « pâle » à 12 px) */
     --blue: #2f80ff;
     --org: #ff8a1f;
     --club: #ff8a1f;
@@ -31,7 +31,7 @@
 .titre-2 { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; white-space: normal; }
 .mute { color: var(--mute); white-space: normal; }
 .petit { font-size: 14px; }
-.tiny { font-size: 12px; letter-spacing: 1.5px; color: var(--mute); }
+.tiny { font-size: 13px; letter-spacing: 1px; color: var(--mute); }   /* jury 3 : 13 px (même largeur qu’avant : espacement réduit) */
 .chiffre { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: 20px; }
 .para { white-space: normal; font-size: 16px; margin: 0 0 6px 0; }
 
