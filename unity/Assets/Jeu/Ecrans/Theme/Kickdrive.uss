@@ -311,7 +311,7 @@
 .ch { flex-direction: row; align-items: center; margin-bottom: 12px; }
 .ch-t { font-size: 15px; letter-spacing: 1.5px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
-.b-bandeau { overflow: hidden; padding: 26px 32px; min-height: 250px; border-color: rgba(255, 255, 255, 0.10); }
+.b-bandeau { overflow: hidden; padding: 24px 32px 28px 32px; min-height: 248px; border-color: rgba(255, 255, 255, 0.10); border-top-color: rgba(255, 255, 255, 0.18); }
 .b-surtitre { font-size: 14px; letter-spacing: 2.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .b-geant { font-size: 52px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); margin: 2px 0 4px 0; color: var(--ink); }
 .b-decompte { font-size: 40px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); letter-spacing: 1px; }
@@ -338,7 +338,7 @@
 .fm.v { background-color: var(--good); }
 .fm.d { background-color: var(--bad); color: #ffffff; }
 
-.b-grille { flex-direction: row; align-items: flex-start; margin-top: 18px; }
+.b-grille { flex-direction: row; align-items: flex-start; margin-top: 24px; }
 .b-c1 { flex-grow: 1; flex-basis: 0; margin-right: 16px; }
 .b-c2 { flex-grow: 1.25; flex-basis: 0; margin-right: 16px; }
 .b-c3 { flex-grow: 1; flex-basis: 0; }
@@ -819,14 +819,19 @@
 .fi-actions > .btn { margin-right: 8px; }
 
 /* ---------- Premiers pas du Bureau (guideCard, js/ecrans/bureau.js) ---------- */
-.b-guide { margin: 16px 0; }
-.b-guide-l { margin-top: 6px; align-items: stretch; }
-.b-etape { flex-grow: 1; flex-basis: 0; margin-right: 10px; padding: 14px; border-radius: 12px; border-width: 1px; border-color: var(--line); background-color: var(--s1); }
-.b-etape.fait { opacity: 0.55; }
-.b-etape-i { width: 36px; height: 36px; border-radius: 10px; margin-right: 12px; flex-shrink: 0; background-color: rgba(47, 209, 124, 0.14); color: var(--good); -unity-text-align: middle-center; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.b-etape-n { font-size: 15px; white-space: normal; }
-.b-etape-d { white-space: normal; margin: 4px 0 8px 0; color: var(--mute); }
-.go.s.b-etape-b { min-height: 34px; padding: 4px 14px; font-size: 15px; align-self: flex-start; }
+.b-guide { margin: 24px 0 0 0; }
+.b-guide-l { margin-top: 8px; align-items: stretch; }
+.b-etape { flex-grow: 1; flex-basis: 0; margin-right: 12px; padding: 16px; border-radius: 12px; border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.10); background-color: var(--s2); }
+.b-etape.fait { opacity: 0.5; background-color: var(--s1); }
+/* prochaine étape : liseré et numéro à la couleur du club, le bouton reste secondaire */
+.b-etape.suivante { border-color: var(--club); border-top-color: var(--club); }
+.b-etape-i { width: 32px; height: 32px; border-radius: 8px; margin-right: 12px; flex-shrink: 0; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center; font-size: 16px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.b-etape.suivante .b-etape-i { background-color: var(--club); color: #10131a; }
+.b-etape.fait .b-etape-i { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
+.b-etape-n { font-size: 16px; white-space: normal; margin-top: 4px; }
+.b-etape-d { white-space: normal; margin: 4px 0 12px 0; color: var(--mute); }
+.btn.s.b-etape-b { min-height: 36px; padding: 4px 16px; font-size: 14px; align-self: flex-start; }
+.b-etape.suivante .btn.s.b-etape-b { border-color: var(--club); }
 
 /* ---------- Club › Boutique et Concession (js/ecrans/boutique.js, css boutique) ---------- */
 .sk-info { align-items: center; margin-top: 16px; }

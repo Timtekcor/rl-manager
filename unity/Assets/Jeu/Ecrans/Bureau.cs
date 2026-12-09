@@ -79,16 +79,20 @@ namespace Kickdrive.Ecrans
             B(t, fini ? T("bur.fermer") : T("bur.masquer"), () => { GuideObj(C)["off"] = JsonNoeud.De(true); Jeu.I.Sauver(); Jeu.I.Afficher(new Bureau(), false); }, "btn", "g", "s", "b-guide-off").style.marginLeft = 10;
             if (fini) { L(c, T("bur.bravo"), "petit").style.marginTop = 10; return; }
             var g = El(c, "ligne-haut", "b-guide-l");
+            // une seule action principale par écran (UI-AUDIT) : les étapes ouvrent leur écran avec un bouton secondaire ;
+            // la prochaine étape à faire est seulement soulignée (liseré et numéro à la couleur du club), jamais pleine
+            string suivante = GUIDE.FirstOrDefault(k => !GuideFait(C, k));
             for (int i = 0; i < GUIDE.Length; i++)
             {
                 string k = GUIDE[i]; bool ok = GuideFait(C, k);
-                var e = El(g, "ligne-haut", "b-etape"); if (ok) e.AddToClassList("fait"); if (i == GUIDE.Length - 1) e.style.marginRight = 0;
+                var e = El(g, "ligne-haut", "b-etape"); if (ok) e.AddToClassList("fait"); else if (k == suivante) e.AddToClassList("suivante");
+                if (i == GUIDE.Length - 1) e.style.marginRight = 0;
                 L(e, ok ? "✓" : (i + 1).ToString(), "b-etape-i");
                 var x = El(e, "col"); x.style.flexGrow = 1; x.style.flexShrink = 1;
-                L(x, (i + 1) + ". " + T("bur.guide." + k), "gras", "b-etape-n");
+                L(x, T("bur.guide." + k), "gras", "b-etape-n");
                 L(x, T("bur.guide." + k + ".d"), "tiny", "b-etape-d");
                 if (ok) L(x, T("bur.fait"), "tiny", "good");
-                else if (k != "match") B(x, T("bur.ouvrir"), () => Regie.Ouvrir(k), "go", "s", "b-etape-b");
+                else if (k != "match") B(x, T("bur.ouvrir") + "  →", () => Regie.Ouvrir(k), "btn", "s", "b-etape-b");
             }
         }
 
