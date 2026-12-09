@@ -137,7 +137,8 @@ namespace Kickdrive.Ecrans
                 if (FRum == f) b.AddToClassList("on");
             }
             var l = C.RumeursMercato(true, FRum == "region" ? u.Region : null).Where(r => FRum != "club" || r.Club || r.Vers == S.User).ToList();
-            if (l.Count == 0) L(c, T("u.mc.rum.aucune"), "mute", "pr-txt");
+            // aucune rumeur du tout (pas seulement sous ce filtre) : le dire, et pourquoi quand la fenêtre est fermée
+            if (l.Count == 0) L(c, FRum != "tout" ? T("u.mc.rum.aucune") : C.FenetreMercato ? T("u.mc.rum.aucune.tout") : T("u.mc.rum.aucune.ferme"), "mute", "pr-txt");
             foreach (var r in l.Take(30)) LigneRumeur(c, C, r, false);
             L(c, T("u.mc.rum.aide"), "tiny", "mute", "pr-txt").style.marginTop = 10;
 

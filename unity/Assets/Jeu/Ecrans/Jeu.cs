@@ -516,6 +516,13 @@ namespace Kickdrive.Ecrans
                 BilanSerie.Onglet = Arg("-onglet") == "analyse" ? "analyse" : "resume";
                 BilanSerie.MancheSel = int.TryParse(Arg("-manche"), out var mn) ? mn - 1 : -1;
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
+                // -decisions : la page défile jusqu'au bloc « Vos décisions » (sous les cartes des manches, hors de l'écran sinon)
+                if (Drapeau("-decisions") && BilanSerie.Onglet == "resume")
+                    scene.schedule.Execute(() =>
+                    {
+                        var sv = scene.Q<ScrollView>(className: "ecran"); var cd = scene.Q(className: "dx-bilan");
+                        if (sv != null && cd != null) sv.ScrollTo(cd);
+                    }).StartingIn(500);
             }
             else if (ecran == "rapport")
             {

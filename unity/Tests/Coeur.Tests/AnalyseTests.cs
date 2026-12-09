@@ -102,6 +102,35 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(series, Is.GreaterThan(3));
         }
 
+        /// <summary>
+        /// Une seule source de vérité pour le score d'une manche : « Pourquoi ce résultat » et « Analyse du match » lisent g.Sc,
+        /// l'analyse de la manche reprend ce score, et les buts du fil d'événements le recomptent à l'identique.
+        /// </summary>
+        [Test]
+        public void ScoreDesManchesUnique()
+        {
+            var c = Nouvelle(23); int g = 0, manches = 0;
+            while (c.S.Season == 1 && g++ < 2000 && manches < 40)
+            {
+                if (c.UserMatch() == null) { c.Advance(); continue; }
+                var r = c.SimRest(); int wa = 0, wb = 0;
+                foreach (var m in r.Manches)
+                {
+                    manches++;
+                    var a = Analyse.DeManche(m.G, m.Evs);
+                    Assert.That((a.Sa, a.Sb), Is.EqualTo((m.G.Sc[0], m.G.Sc[1])));
+                    var buts = m.Evs.Where(e => e.Kind == "goal").ToList();
+                    Assert.That(buts.Count(e => e.Goal == 0), Is.EqualTo(m.G.Sc[0]), "buts bleus du fil");
+                    Assert.That(buts.Count(e => e.Goal == 1), Is.EqualTo(m.G.Sc[1]), "buts orange du fil");
+                    if (m.G.Sc[0] > m.G.Sc[1]) wa++; else wb++;
+                }
+                Assert.That((wa, wb), Is.EqualTo((r.Wa, r.Wb)));
+                var s = Analyse.DeSerie(r);
+                Assert.That((s.Sa, s.Sb), Is.EqualTo((r.Wa, r.Wb)));
+            }
+            Assert.That(manches, Is.GreaterThan(5));
+        }
+
         /// <summary>Les enseignements ont leurs textes dans les deux langues (« bon » et « mal »).</summary>
         [Test]
         public void EnseignementsTraduits()

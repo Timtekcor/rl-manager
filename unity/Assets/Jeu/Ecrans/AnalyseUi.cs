@@ -292,7 +292,9 @@ namespace Kickdrive.Ecrans
                 dl.Add(new Portrait(p.Nom, o.Col[0], o.Col[1], 52, p.Id));
                 var dn = El(dl, "col"); dn.style.marginLeft = 12; dn.style.flexGrow = 1;
                 L(dn, p.Nom, "titre-2"); L(dn, Regie.Role(o.RoleDe(p.Id) ?? p.Role), "tiny");
-                L(dl, r.DangerNote + (r.Marge > 0 ? $" ±{r.Marge}" : ""), "ovr", Obc(r.DangerNote));
+                // note et marge d'erreur : de l'air autour du texte (avant, « 78 ±4 » touchait les bords de la pastille)
+                var dno = L(dl, r.DangerNote + (r.Marge > 0 ? $"\u00A0±{r.Marge}" : ""), "ovr", Obc(r.DangerNote));
+                dno.style.paddingLeft = 10; dno.style.paddingRight = 10; dno.style.flexShrink = 0; dno.style.whiteSpace = WhiteSpace.NoWrap; dno.style.alignSelf = Align.Center;
                 L(cd, T("u.ra.atout", ("a", T("u.attr." + r.DangerAtout).ToLowerInvariant())), "petit", "rx-txt").style.marginTop = 10;
                 if (p.Ss != null && p.Ss.Gp > 0) L(cd, T("u.ra.buts", ("g", p.Ss.G), ("m", p.Ss.Gp)), "tiny").style.marginTop = 4;
             }

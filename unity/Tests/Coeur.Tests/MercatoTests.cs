@@ -125,6 +125,57 @@ namespace Kickdrive.Coeur.Tests
             Assert.That(c.NegoDe(p.Id), Is.Null);
         }
 
+        /// <summary>Pluriels des textes ({n|semaine|semaines}) : plus de « semaine(s) » dans les deux langues.</summary>
+        [Test]
+        public void PlurielsDesTextes()
+        {
+            try
+            {
+                Langue.Choisir("fr");
+                Assert.That(Langue.Tx("p13.nego.rompue", ("j", "Osten"), ("n", 1)), Does.EndWith("avant 1 semaine."));
+                Assert.That(Langue.Tx("p13.nego.rompue", ("j", "Osten"), ("n", 4)), Does.EndWith("avant 4 semaines."));
+                Assert.That(Langue.Tx("u.ra.buts", ("g", 0), ("m", 3)), Is.EqualTo("0 but en 3 manches cette saison"));
+                Langue.Choisir("en");
+                Assert.That(Langue.Tx("p13.nego.rompue", ("j", "Osten"), ("n", 1)), Does.EndWith("for 1 week."));
+                Assert.That(Langue.Tx("p13.nego.ferme", ("j", "Osten"), ("n", 4)), Does.EndWith("for another 4 weeks."));
+                Assert.That(Langue.Tx("u.ra.buts", ("g", 0), ("m", 1)), Is.EqualTo("0 goals in 1 game this season"));
+            }
+            finally { Langue.Choisir("fr"); }
+            foreach (var f in new[] { "unity-fr.json", "unity-en.json" }) Assert.That(Langues(f), Does.Not.Contain("(s)"), f);
+        }
+
+        /// <summary>Proposer exactement la demande de l'agent (sa demande d'ouverture ou sa dernière contre-offre) signe toujours :
+        /// l'agent ne rompt jamais sur ses propres termes (défaut vu en jeu : offre = demande, rupture).</summary>
+        [TestCase("requin"), TestCase("loyal"), TestCase("presse"), TestCase(null)]
+        public void OffreEgaleALaDemandeSigne(string style)
+        {
+            int essais = 0;
+            for (long g = 1; g <= 12; g++)
+            {
+                // demande d'ouverture proposée telle quelle
+                var c = Debut(g * 977);
+                var q = Serre(c, style);
+                if (q == null) continue;
+                var rq = c.OuvrirNego(q.Id, false);
+                if (!rq.Ok) continue;
+                var rs = c.ProposerContrat(q.Id, rq.Contre.Copie());
+                if (rs.Cle == "p13.nego.budget") continue;
+                Assert.That(rs.Issue, Is.EqualTo("signee"), $"{style} graine {g} : {rs.Cle}");
+                essais++;
+                // contre-offre de l'agent proposée telle quelle
+                var c2 = Debut(g * 977);
+                var p = Serre(c2, style);
+                var r = c2.OuvrirNego(p.Id, false);
+                var r1 = c2.ProposerContrat(p.Id, Sous(p, r.Contre));
+                if (r1.Issue != "contre") continue;
+                var r2 = c2.ProposerContrat(p.Id, r1.Contre.Copie());
+                if (r2.Cle == "p13.nego.budget") continue;
+                Assert.That(r2.Issue, Is.EqualTo("signee"), $"{style} graine {g} (contre-offre) : {r2.Cle}");
+                essais++;
+            }
+            Assert.That(essais, Is.GreaterThan(6));
+        }
+
         [TestCase("requin"), TestCase("loyal"), TestCase("presse")]
         public void NegociationEchoueQuandLaPatienceEstEpuisee(string style)
         {
