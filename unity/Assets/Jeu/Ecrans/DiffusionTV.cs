@@ -36,6 +36,8 @@ namespace Kickdrive.Ecrans
         /// <summary>Pour l'autopilote : l'entrée des équipes est à l'écran ; angle du ralenti en cours (−1 sans ralenti).</summary>
         public static bool EntreeEnCours { get; private set; }
         public static int AngleRalenti { get; private set; } = -1;
+        /// <summary>Plan de l'entrée à l'écran (0 lieu, 1 équipe bleue, 2 équipe orange, 3 face-à-face), −1 hors entrée : captures -plan n.</summary>
+        public static int PlanEntree { get; private set; } = -1;
 
         /// <summary>Durée des plans de l'entrée : ville ou studio, équipe bleue, équipe orange, face-à-face.</summary>
         static readonly float[] PLANS = { 3.2f, 4.4f, 4.4f, 3.6f };
@@ -55,7 +57,9 @@ namespace Kickdrive.Ecrans
         {
             this.scene = scene; this.lec = lec; this.d = d; C = Jeu.I.C;
             Stade3D.AnimReduites = FondArene.Reduit;
-            AngleRalenti = -1; EntreeEnCours = false; debutLive = Time.unscaledTime;
+            AngleRalenti = -1; EntreeEnCours = false; PlanEntree = -1; debutLive = -1;
+            // captures (-ralenti -angle n) : le ralenti du but commence à l'angle demandé
+            lec.PremierAngle = CaptureAngle;
             if (serie != d)
             {
                 var S = C.S; serie = d; mancheDuo = null;
@@ -174,7 +178,7 @@ namespace Kickdrive.Ecrans
             var (an, txt) = file.Dequeue();
             duoNom.text = Nom(an).ToUpperInvariant();
             duoRole.text = T(an ? "u.tv.analyse" : "u.tv.commentaire");
-            duoTxt.text = txt;
+            duoTxt.text = Typo(txt);
             duoB.EnableInClassList("an", an);
             duoB.style.display = DisplayStyle.Flex;
             duoFin = now + Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
@@ -187,6 +191,9 @@ namespace Kickdrive.Ecrans
         public bool Bloque(float now)
         {
             Bandeau(now);
+            // horloges prises à la première image : la construction de l'écran peut suivre une longue préparation (captures, chargement)
+            if (debutLive < 0) debutLive = now;
+            if (entree != null && entreeDebut < 0) entreeDebut = now;
             if (CaptureRalenti && lec.PeutRalentir && now - debutLive > 3.5f)
             {
                 CaptureRalenti = false;
@@ -207,8 +214,10 @@ namespace Kickdrive.Ecrans
         /* ---------- entrée des équipes ---------- */
         void Entree()
         {
-            if (entreeSerie != d) { entreeSerie = d; entreeDebut = Time.unscaledTime; entreeFinie = false; }
+            if (entreeSerie != d) { entreeSerie = d; entreeDebut = -1; entreeFinie = false; }
             EntreeEnCours = true;
+            // pendant l'entrée, l'habillage du match (score, élan, boost, pastille « en direct ») laisse la place aux cartons
+            scene.AddToClassList("tv-entree-on");
             entree = El(scene, "col", "tv-entree");
             if (!duo.Lan) entree.AddToClassList("studio");
             var haut = El(entree, "ligne", "tv-e-haut");
@@ -222,7 +231,7 @@ namespace Kickdrive.Ecrans
 
         void Plan(int plan)
         {
-            planVu = plan;
+            planVu = plan; PlanEntree = plan;
             Stade3D.I?.Entree(plan, duo.Lan);
             entreeCorps.Clear();
             var c = El(entreeCorps, "col", "tv-carte");
@@ -270,27 +279,37 @@ namespace Kickdrive.Ecrans
             c.AddToClassList("faa");
             L(c, T("u.tv.faceaface").ToUpperInvariant(), "tv-e-sur");
             var l = El(c, "ligne", "tv-faa");
-            void Cote(Equipe t)
+            void Cote(Equipe t, int cote)
             {
-                var k = El(l, "col", "tv-faa-c");
-                k.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 88));
-                L(k, t.Name, "tv-j-nom");
-                L(k, T("u.tv.niveau").ToUpperInvariant(), "tiny");
-                Note(k, Niveau(C, t));
+                var k = El(l, "col", "tv-faa-c", cote == 0 ? "b" : "o");
+                k.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 72));
+                L(k, t.Name, "tv-j-nom", "tv-faa-n");
+                var nv = El(k, "ligne", "tv-faa-nv");
+                L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
+                Note(nv, Niveau(C, t));
+                // les deux trios côte à côte : visage et pseudo de chaque titulaire
+                var trio = El(k, "ligne", "tv-faa-trio");
+                foreach (var id in t.Starters)
+                {
+                    var p = C.Pl(id); if (p == null) continue;
+                    var j = El(trio, "col", "tv-faa-j");
+                    j.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 52, p.Id));
+                    L(j, p.Nom, "tiny", "tv-faa-jn");
+                }
             }
-            Cote(d.U);
+            Cote(d.U, 0);
             var m = El(l, "col", "tv-faa-m");
             L(m, "VS", "tv-vs");
             L(m, T("u.tv.bo", ("n", d.Bo)), "tiny");
             if (duo.Rival) L(m, T("u.tv.rival").ToUpperInvariant(), "tag", "tv-rival");
-            Cote(d.O);
+            Cote(d.O, 1);
         }
 
         /// <summary>Cascade d'apparition des éléments d'un carton (rien avec les animations réduites).</summary>
         static void Reveler(VisualElement c)
         {
             int n = 0;
-            foreach (var e in c.Query<VisualElement>(className: "tv-joueur").ToList().Prepend(c))
+            foreach (var e in c.Query<VisualElement>().Where(x => x.ClassListContains("tv-joueur") || x.ClassListContains("tv-faa-j")).ToList().Prepend(c))
             {
                 e.AddToClassList("tv-rev");
                 if (FondArene.Reduit) { e.AddToClassList("vu"); continue; }
@@ -301,7 +320,8 @@ namespace Kickdrive.Ecrans
 
         void FinEntree()
         {
-            entreeFinie = true; EntreeEnCours = false;
+            entreeFinie = true; EntreeEnCours = false; PlanEntree = -1;
+            scene.RemoveFromClassList("tv-entree-on");
             Stade3D.I?.Entree(-1, false);
             if (entree != null) { entree.RemoveFromHierarchy(); entree = null; }
         }

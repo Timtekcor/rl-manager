@@ -219,7 +219,7 @@ namespace Kickdrive.Ecrans
             var ag = C.AgentDe(p.Id);
             var mz = El(c, "col", "mc-ap");
             var al = El(mz, "ligne");
-            L(al, T("u.mc.agent").ToUpperInvariant(), "tiny").style.width = 110;
+            Cle(al, T("u.mc.agent").ToUpperInvariant());
             if (ag != null)
             {
                 L(al, ag.Nom, "petit", "gras");
@@ -229,13 +229,14 @@ namespace Kickdrive.Ecrans
             if (p.Team != null)
             {
                 var lc = El(mz, "ligne"); lc.style.marginTop = 4;
-                L(lc, T("u.mc.clauselib").ToUpperInvariant(), "tiny").style.width = 110;
+                Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
                 var cv = C.ClauseDe(p);
                 L(lc, k < 20 ? "?" : cv != null ? Carriere.Eur(cv.Value) : T("fen.neg.aucune"), "petit");
             }
             foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
 
-            var act = El(c, "ligne"); act.style.marginTop = 16;
+            // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
+            var act = El(c, "ligne"); act.style.marginTop = 8; act.style.flexWrap = Wrap.Wrap;
             bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
             B(act, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "s");
             B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
@@ -246,6 +247,13 @@ namespace Kickdrive.Ecrans
                 Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
             }, "btn", "g").style.marginLeft = 8;
             B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
+            foreach (var b in act.Children()) { b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap; b.style.marginTop = 8; }
+        }
+
+        /// <summary>Libellé d'une ligne clé / valeur : au moins 110 px, jamais coupé (« CLAUSE LIBÉRATOIRE » en faisait 122).</summary>
+        static void Cle(VisualElement l, string t)
+        {
+            var k = L(l, t, "tiny"); k.style.minWidth = 110; k.style.flexShrink = 0; k.style.whiteSpace = WhiteSpace.NoWrap; k.style.marginRight = 10;
         }
 
         /* ---------- réseau ---------- */

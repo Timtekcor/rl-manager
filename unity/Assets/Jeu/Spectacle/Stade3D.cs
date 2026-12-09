@@ -127,7 +127,7 @@ namespace Kickdrive.Spectacle
         {
             p = default;
             if (L == null || cam == null || !L.V[i].vis || L.V[i].absent) return false;
-            var v = cam.WorldToViewportPoint(voitures[i].position + Vector3.up * 3.2f);
+            var v = cam.WorldToViewportPoint(voitures[i].position + Vector3.up * 2.3f);
             if (v.z <= 0 || v.x < -.05f || v.x > 1.05f || v.y < -.05f || v.y > 1.05f) return false;
             p = new Vector2(v.x, 1 - v.y); return true;
         }
@@ -665,7 +665,8 @@ namespace Kickdrive.Spectacle
             }
             else
             {
-                voulu = new Vector3(bw.x * .82f, 2 + bw.y * .35f, bw.z * .55f);
+                // panoramique borné : l'image est plus large que l'arène, sans borne elle montrait le vide à côté d'un but
+                voulu = new Vector3(Mathf.Clamp(bw.x * .82f, -20f, 20f), 2 + bw.y * .35f, bw.z * .55f);
                 pos = new Vector3(voulu.x * .85f, 44, -FZ - 64);
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 36, dt * 3);
             }

@@ -36,6 +36,10 @@ namespace Kickdrive.Ecrans
         /// <summary>Calque du dessus (fenêtres de Fenetre.cs), au-dessus de l'écran et sous la bulle d'info.</summary>
         public VisualElement Calque => racine;
         bool modeCapture;
+        /// <summary>Captures : la capture attend que cette condition soit vraie (plan de l'entrée, angle du ralenti), puis -apres secondes.</summary>
+        Func<bool> captureQuand;
+        /// <summary>Captures : le direct interactif P15 (-tm, -moment, -consigne, -mc, -pas n) plutôt que la diffusion P16.</summary>
+        static bool DirectP15() => Drapeau("-tm") || Drapeau("-moment") || Drapeau("-consigne") || Drapeau("-mc") || Arg("-pas") != null;
 
         static string dossierSauvegarde;
         /// <summary>Dossier des sauvegardes : celui de l'utilisateur, ou celui de l'autopilote (-autopilote) pour ne jamais toucher à la vraie partie.</summary>
@@ -593,6 +597,13 @@ namespace Kickdrive.Ecrans
                 BilanSerie.Onglet = Arg("-onglet") == "analyse" ? "analyse" : "resume";
                 BilanSerie.MancheSel = int.TryParse(Arg("-manche"), out var mn) ? mn - 1 : -1;
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
+                // -decisions : la page défile jusqu'au bloc « Vos décisions » (sous les cartes des manches, hors de l'écran sinon)
+                if (Drapeau("-decisions") && BilanSerie.Onglet == "resume")
+                    scene.schedule.Execute(() =>
+                    {
+                        var sv = scene.Q<ScrollView>(className: "ecran"); var cd = scene.Q(className: "dx-bilan");
+                        if (sv != null && cd != null) sv.ScrollTo(cd);
+                    }).StartingIn(500);
             }
             else if (ecran == "rapport")
             {
@@ -606,18 +617,19 @@ namespace Kickdrive.Ecrans
                 }
                 Afficher(new RapportAdversaire(() => new Bureau()));
             }
-            else if (ecran == "match" || ecran == "direct")
+            else if ((ecran == "match" || ecran == "direct") && !DirectP15())
             {
                 // -onglet pre|live|post : avant le match, en direct (après -attente secondes), ou après la première manche
-                // -ecran direct (P16) : en direct ; -entree : entrée des équipes ; -ralenti [-angle 0|1|2] : ralenti forcé ;
-                // -hommedumatch : fin de série avec l'homme du match
+                // -ecran direct (P16) : en direct ; -entree [-plan 0|1|2|3] : entrée des équipes (capture quand le plan est à l'écran) ;
+                // -ralenti [-angle 0|1|2] : ralenti du premier but de la manche, capturé sous l'angle demandé ; -hommedumatch : fin de série
+                // avec l'homme du match ; -apres s : délai après la condition (plan, angle) avant la capture (1,2 s par défaut)
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
                 // -livree L01 : livrée de la Boutique équipée (S.shop.eq)
                 if (Arg("-livree") is string lv) { var sh = new Kickdrive.Coeur.Commun.JsonObjet(); sh["cr"] = Kickdrive.Coeur.Commun.JsonNoeud.De(0); sh["own"] = new Kickdrive.Coeur.Commun.JsonTableau(); sh["eq"] = Kickdrive.Coeur.Commun.JsonNoeud.De(lv); C.S.Autres["shop"] = sh; }
                 var o = Arg("-onglet") ?? (ecran == "direct" ? "live" : "pre");
-                DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti");
+                DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti"); MatchDirect.Rejeu.Clear();
                 DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
                 if (Drapeau("-hommedumatch")) o = "fin";
                 var dd = MatchDirect.Serie(C);
@@ -626,6 +638,21 @@ namespace Kickdrive.Ecrans
                 if (o == "fin" && dd != null) { dd.SimulerFin(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
                 if (o == "live") MatchDirect.Regarder();
+                if (Drapeau("-entree") && int.TryParse(Arg("-plan"), out var plan)) captureQuand = () => DiffusionTV.PlanEntree == plan;
+                if (o == "live" && Drapeau("-ralenti") && dd?.G != null)
+                {
+                    // un vrai but : le cœur joue la manche jusqu'au premier but, le direct rejoue les trois derniers événements
+                    // (le but compris) et son ralenti commence à l'angle demandé
+                    var vus = new List<Kickdrive.Coeur.Moteur.Evenement>();
+                    for (int i = 0; i < 800 && !dd.G.Done; i++) { var e = dd.Pas(); dd.Bord?.Ignorer(); if (e == null) break; vus.Add(e); if (e.Kind == "goal") break; }
+                    if (vus.Count > 0 && vus[vus.Count - 1].Kind == "goal")
+                    {
+                        DiffusionTV.CaptureRalenti = false;
+                        foreach (var e in vus.Skip(Math.Max(0, vus.Count - 3))) MatchDirect.Rejeu.Enqueue(e);
+                        Afficher(new MatchDirect(), false);
+                        captureQuand = () => DiffusionTV.AngleRalenti == DiffusionTV.CaptureAngle;
+                    }
+                }
             }
             else if (ecran == "direct")
             {
@@ -636,6 +663,7 @@ namespace Kickdrive.Ecrans
                 for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", "tv", -1);
+                DiffusionTV.CaptureSansEntree = true; DiffusionTV.CaptureRalenti = false; DiffusionTV.CaptureAngle = 0; MatchDirect.Rejeu.Clear();
                 Afficher(new MatchDirect());
                 if (dd != null)
                 {
@@ -665,12 +693,32 @@ namespace Kickdrive.Ecrans
         {
             // -mesure s (P8) : sans limite d'images ni synchro, on mesure la durée de chaque image pendant les s dernières secondes de l'attente
             float mesure = float.TryParse(Arg("-mesure"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) ? ms : 0;
+            // -entree avec -mesure : la mesure couvre l'entrée des équipes elle-même (de son premier plan à sa fin, au plus s secondes)
+            bool mesureEntree = mesure > 0 && Drapeau("-entree");
+            if (captureQuand != null && !mesureEntree)
+            {
+                float lim = Time.realtimeSinceStartup + 90;
+                while (!captureQuand() && Time.realtimeSinceStartup < lim) yield return null;
+                attente = float.TryParse(Arg("-apres"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ap) ? ap : 1.2f;
+                if (mesure > 0) attente = Mathf.Max(attente, mesure);
+            }
             if (mesure > 0)
             {
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
-                yield return new WaitForSecondsRealtime(Mathf.Max(0, attente - mesure));
-                var d = new List<float>(); float fin = Time.realtimeSinceStartup + mesure;
-                while (Time.realtimeSinceStartup < fin) { yield return null; d.Add(Time.unscaledDeltaTime); }
+                var d = new List<float>();
+                if (mesureEntree)
+                {
+                    float lim = Time.realtimeSinceStartup + 20;
+                    while (!DiffusionTV.EntreeEnCours && Time.realtimeSinceStartup < lim) yield return null;
+                    float fin = Time.realtimeSinceStartup + mesure;
+                    while (DiffusionTV.EntreeEnCours && Time.realtimeSinceStartup < fin) { yield return null; d.Add(Time.unscaledDeltaTime); }
+                }
+                else
+                {
+                    yield return new WaitForSecondsRealtime(Mathf.Max(0, attente - mesure));
+                    float fin = Time.realtimeSinceStartup + mesure;
+                    while (Time.realtimeSinceStartup < fin) { yield return null; d.Add(Time.unscaledDeltaTime); }
+                }
                 d.Sort();
                 float moy = 0; foreach (var x in d) moy += x; moy /= Math.Max(1, d.Count);
                 float p99 = d.Count > 0 ? d[Math.Min(d.Count - 1, (int)(d.Count * .99f))] : 0, pire = d.Count > 0 ? d[d.Count - 1] : 0;
@@ -731,13 +779,15 @@ namespace Kickdrive.Ecrans
             var S = C.S; int s0 = S.Season, n0 = S.Nid; bool merc0 = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Merc;
             // un message important arrivé pendant l'avance s'ouvre directement, même si un match ou un bilan de série l'accompagne :
             // le joueur le lit, puis revient au Bureau (testeur débutant : 22 messages sur 36 jamais ouverts)
-            Func<Ecran> suite = () =>
+            Func<Ecran> messages = () =>
             {
                 var imp = C.S.Inbox.Where(m => !m.Read && NumMsg(m) >= n0 && Bureau.Important(m)).OrderByDescending(NumMsg).FirstOrDefault();
                 if (imp == null) return ensuite();
                 Messages.Filtre = "tous"; Messages.Sel = imp.Id; imp.Read = true; Sauver();
                 return new Messages();
             };
+            // nouvelle saison : la cérémonie des trophées passe avant les messages importants du début de saison (sinon elle était perdue)
+            Func<Ecran> suite = () => Ceremonie.AMontrer(C) is TropheesSaison tr ? new Ceremonie(tr, messages) : messages();
             for (int k = 0; k < 8; k++)
             {
                 var r = Avancer();

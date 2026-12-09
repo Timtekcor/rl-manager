@@ -28,6 +28,15 @@ namespace Kickdrive.Ecrans
         /// <summary>Pour les captures et l'autopilote : vitesse « moments clés seulement ».</summary>
         public static bool MomentsCles { get => sautMc; set { sautMc = value; if (value) vitesse = 1; } }
         static Evenement ev;
+        /// <summary>Captures (-ralenti) : événements déjà joués par le cœur, montrés avant de reprendre la manche (les derniers avant un but).</summary>
+        public static readonly Queue<Evenement> Rejeu = new Queue<Evenement>();
+        /// <summary>Score affiché avant les événements rejoués : celui de la manche, moins les buts encore à montrer.</summary>
+        static int[] ScoreAvantRejeu(int[] sc)
+        {
+            var r = (int[])sc.Clone();
+            foreach (var e in Rejeu) if (e.Kind == "goal" && e.Goal >= 0 && e.Goal < 2) r[e.Goal] = Math.Max(0, r[e.Goal] - 1);
+            return r;
+        }
         /// <summary>Commentateur et consultant (u.cast.*), et leurs répliques pour chaque événement regardé.</summary>
         static readonly Commentaire com = new Commentaire();
         static readonly Dictionary<Evenement, List<Commentaire.Replique>> repl = new Dictionary<Evenement, List<Commentaire.Replique>>();
@@ -43,6 +52,9 @@ namespace Kickdrive.Ecrans
         Terrain2D terrain;
         VisualElement image3D;
         readonly Label[] noms3D = new Label[6];
+        readonly (int i, float x, float y)[] posNoms = new (int, float, float)[6];
+        /// <summary>Du plus bas à l'écran au plus haut.</summary>
+        static readonly IComparer<(int i, float x, float y)> ParY = Comparer<(int i, float x, float y)>.Create((a, b) => b.y.CompareTo(a.y));
         float avantTick = -1;
         Label scA, scB, horloge, horlogeS, banniere, castL;
         VisualElement boostG, boostD, feed, ctl, cote, castB;
@@ -59,7 +71,7 @@ namespace Kickdrive.Ecrans
         {
             var m = C.UserMatch();
             if (m == null) { D = null; return null; }
-            if (D == null || D.M != m || D.Terminee) { D = new SerieDirecte(C); etape = "pre"; ev = null; }
+            if (D == null || D.M != m || D.Terminee) { D = new SerieDirecte(C); etape = "pre"; ev = null; Rejeu.Clear(); }
             return D;
         }
 
@@ -99,7 +111,7 @@ namespace Kickdrive.Ecrans
             else { terrain = new Terrain2D(lec); scene.Add(terrain); }
             var bug = El(scene, "ligne", "md-bug");
             L(bug, u.Short, "md-bt", "b");
-            var sc = etape == "live" && d.G != null ? d.G.Sc : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
+            var sc = etape == "live" && d.G != null ? ScoreAvantRejeu(d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
             scA = L(bug, sc[0].ToString(), "md-bs");
             var bc = El(bug, "col", "md-bc");
             horloge = L(bc, etape == "post" ? T("u.md.fin") : "5:00", "md-clk");
@@ -249,7 +261,16 @@ namespace Kickdrive.Ecrans
             consJ = El(cote, "col"); ConsJoueurs(d);
             Regie.Titre(cote, T("u.md.direct")).style.marginTop = 18;
             feed = El(cote, "col", "md-feed");
-            foreach (var e in d.Feed.Skip(Math.Max(0, d.Feed.Count - 40))) Ligne(e);
+            // fil reconstruit dans l'ordre : événements de la manche et décisions prises (temps mort, consignes, recadrage)
+            var vus = d.Feed.Where(x => !Rejeu.Contains(x)).ToList();
+            var dec = d.Decisions.Where(x => x.Manche == d.Games.Count + 1).ToList();
+            int kd = 0;
+            foreach (var e in vus.Skip(Math.Max(0, vus.Count - 40)))
+            {
+                while (kd < dec.Count && dec[kd].T <= e.TEnd) LigneDecision(dec[kd++]);
+                Ligne(e);
+            }
+            while (kd < dec.Count) LigneDecision(dec[kd++]);
             Regie.Titre(cote, T("u.md.consignesdirect")).style.marginTop = 18;
             Consignes(cote, d.U);
             if (ev != null) Hud(ev);
@@ -309,17 +330,30 @@ namespace Kickdrive.Ecrans
             if (image3D != null && Stade3D.I != null && Stade3D.I.L == lec)
             {
                 var r = image3D.contentRect;
+                // pseudos juste au-dessus du toit des voitures (aussi pendant l'entrée des équipes) ; deux pseudos
+                // qui se chevauchent sont écartés verticalement, le plus bas restant collé à sa voiture
+                int n = 0;
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
                     if (Stade3D.I.Ecran(i, out var p) && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
-                        l.style.left = p.x * r.width - 60; l.style.top = p.y * r.height - 18;
-                        l.style.color = i < 3 ? (Color)new Color32(0x9c, 0xc6, 0xff, 0xff) : (Color)new Color32(0xff, 0xcf, 0x9a, 0xff);
-                        l.style.display = DisplayStyle.Flex;
+                        posNoms[n++] = (i, p.x * r.width - 60, p.y * r.height - 16);
                     }
-                    else l.style.display = DisplayStyle.None;
+                    else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
+                }
+                Array.Sort(posNoms, 0, n, ParY);
+                for (int a = 0; a < n; a++)
+                {
+                    var (i, x, y) = posNoms[a];
+                    for (int b = 0; b < a; b++)
+                        if (Mathf.Abs(posNoms[b].x - x) < 84 && posNoms[b].y - y < 15) y = posNoms[b].y - 15;
+                    posNoms[a] = (i, x, y);
+                    var l = noms3D[i];
+                    l.style.left = x; l.style.top = y;
+                    l.style.color = i < 3 ? (Color)new Color32(0x9c, 0xc6, 0xff, 0xff) : (Color)new Color32(0xff, 0xcf, 0x9a, 0xff);
+                    if (l.style.display != DisplayStyle.Flex) l.style.display = DisplayStyle.Flex;
                 }
             }
             if (banniere != null && banFin > 0 && now > banFin) { banniere.style.display = DisplayStyle.None; banFin = 0; }
@@ -344,7 +378,7 @@ namespace Kickdrive.Ecrans
                 foreach (var x in l.Take(Math.Max(0, l.Count - 1))) if (x.Kind == "demo" || x.Kind == "save" && x.Cadre) Ligne(x);
                 e = l.Count > 0 ? l[l.Count - 1] : null;
             }
-            else e = d.Pas();
+            else e = Rejeu.Count > 0 ? Rejeu.Dequeue() : d.Pas();
             if (e == null) { FinManche(d); return; }
             ev = e; t0 = now;
             MajElan(d);
@@ -412,7 +446,7 @@ namespace Kickdrive.Ecrans
             string cap = repl.TryGetValue(e, out var rp) && rp.Count > 0 ? rp[0].Txt : Langue.Coeur(e.Txt);
             if (tv == null && !string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
             {
-                castL.text = cap; castB.style.display = DisplayStyle.Flex;
+                castL.text = Typo(cap); castB.style.display = DisplayStyle.Flex;
                 castFin = Time.unscaledTime + (e.Kind == "goal" ? 5f : 2.6f) / vitesse;
             }
         }
@@ -432,7 +466,7 @@ namespace Kickdrive.Ecrans
             foreach (var x in rp)
             {
                 var t = L(col, x.Txt, "petit", "rx-txt");
-                if (x.Consultant) { t.AddToClassList("md-an"); t.text = DiffusionTV.Nom(true).ToUpperInvariant() + " · " + x.Txt; }
+                if (x.Consultant) { t.AddToClassList("md-an"); t.text = Typo(DiffusionTV.Nom(true).ToUpperInvariant() + " · " + x.Txt); }
             }
             feed.Insert(0, l);
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);
@@ -448,7 +482,7 @@ namespace Kickdrive.Ecrans
             L(t, u.Short, "tiny", "md-cb"); Sp(t); L(t, T("u.dx.elan").ToUpperInvariant(), "tiny", "dx-elan-n"); Sp(t); L(t, o.Short, "tiny", "md-co");
             elanB = El(el, "dx-elan-b"); elanF = El(elanB, "dx-elan-f"); El(elanB, "dx-elan-c");
             foreach (var x in el.Query<VisualElement>().ToList()) x.pickingMode = PickingMode.Ignore;
-            el.style.display = etape == "live" ? DisplayStyle.Flex : DisplayStyle.None;
+            if (etape != "live") el.style.display = DisplayStyle.None;   // pas de style en ligne en direct : l'entrée des équipes la masque (Diffusion.uss)
         }
 
         void MajElan(SerieDirecte d)
@@ -537,7 +571,7 @@ namespace Kickdrive.Ecrans
             if (x == null) { MajTm(d); return; }
             Jeu.I.Sauver();
             string nom = T("u.dx.ch." + cle, ("j", x.Nom ?? ""));
-            banniere.text = T("u.dx.ban", ("t", T(type == "mc" ? "u.dx.mc.t" : "u.dx.tm.t").ToUpperInvariant()), ("c", nom)) + "\n" + T("u.dx.ban.r", ("r", T("u.dx.rea." + x.Reaction)));
+            banniere.text = Typo(T("u.dx.ban", ("t", T(type == "mc" ? "u.dx.mc.t" : "u.dx.tm.t").ToUpperInvariant()), ("c", nom)) + "\n" + T("u.dx.ban.r", ("r", T("u.dx.rea." + x.Reaction))));
             banniere.RemoveFromClassList("b"); banniere.RemoveFromClassList("o"); banniere.AddToClassList("n");
             banniere.style.display = DisplayStyle.Flex; banFin = Time.unscaledTime + 2.2f;
             LigneDecision(x);
@@ -573,6 +607,9 @@ namespace Kickdrive.Ecrans
                 L(h, Regie.Role(role), "tiny", "mute").style.marginLeft = 8;
                 Sp(h);
                 var rea = L(h, "", "tiny", "dx-rea");
+                // la dernière réaction du joueur dans cette manche reste affichée quand l'écran se reconstruit
+                var der = d.G == null ? null : d.Decisions.LastOrDefault(x => x.Pid == pid && x.Manche == d.Games.Count + 1 && (x.Type == "cj" || x.Type == "rec"));
+                if (der != null) Reaction(rea, T((der.Type == "rec" ? "u.dx.rec." : "u.dx.cons.r.") + der.Reaction), der.Reaction);
                 var seg = El(l, "seg", "md-seg"); seg.style.marginTop = 4;
                 var bs = new List<Button>();
                 d.Consignes.TryGetValue(pid, out var cur);

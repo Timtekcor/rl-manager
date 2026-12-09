@@ -18,9 +18,20 @@ namespace Kickdrive.Ecrans
 
         public static VisualElement El(VisualElement parent, params string[] classes) { var e = El(classes); parent.Add(e); return e; }
 
+        /// <summary>
+        /// Typographie française à l'affichage : espace insécable avant ? ! : ; et » et après «, pour que la ponctuation ne parte pas
+        /// seule à la ligne. Seulement pour l'écran (les textes du cœur et la sauvegarde gardent leurs espaces ordinaires).
+        /// </summary>
+        public static string Typo(string s)
+        {
+            if (string.IsNullOrEmpty(s) || Langue.Code != "fr" || s.IndexOf(' ') < 0) return s;
+            return InsecAvant.Replace(s, "\u00A0$1").Replace("« ", "«\u00A0");
+        }
+        static readonly System.Text.RegularExpressions.Regex InsecAvant = new System.Text.RegularExpressions.Regex(@"(?<=\S) ([?!:;»])");
+
         public static Label L(string texte, params string[] classes)
         {
-            var l = new Label(texte);
+            var l = new Label(Typo(texte));
             foreach (var c in classes) l.AddToClassList(c);
             return l;
         }

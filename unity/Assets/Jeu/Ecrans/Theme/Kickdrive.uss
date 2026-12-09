@@ -620,10 +620,10 @@
 .md-bc { min-width: 110px; padding: 3px 10px; background-color: rgba(3, 5, 10, 0.92); align-items: center; justify-content: center; }
 .md-clk { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-clks { font-size: 10px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.md-boosts { position: absolute; bottom: 14px; width: 180px; }
+.md-boosts { position: absolute; bottom: 12px; width: 150px; }
 .md-boosts.l { left: 14px; }
 .md-boosts.r { right: 14px; }
-.md-bb { background-color: rgba(8, 11, 17, 0.75); border-radius: 8px; padding: 5px 10px 7px 10px; margin-top: 6px; }
+.md-bb { background-color: rgba(8, 11, 17, 0.7); border-radius: 6px; padding: 3px 8px 5px 8px; margin-top: 4px; }
 .md-ban { position: absolute; left: 0; right: 0; top: 40%; padding: 14px; -unity-text-align: middle-center; font-size: 44px; letter-spacing: 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: rgba(8, 11, 17, 0.78); color: var(--ink); }
 .md-ban.b { color: #7fb8ff; border-top-width: 2px; border-bottom-width: 2px; border-color: #3d8cff; }
 .md-ban.o { color: #ffb15c; border-top-width: 2px; border-bottom-width: 2px; border-color: #ff9233; }
@@ -635,7 +635,7 @@
 .md-fl { padding: 7px 0 7px 0; border-bottom-width: 1px; border-color: var(--line); }
 .md-fl.gb { border-left-width: 3px; border-left-color: #3d8cff; padding-left: 8px; }
 .md-fl.go2 { border-left-width: 3px; border-left-color: #ff9233; padding-left: 8px; }
-.md-ral { position: absolute; top: 74px; left: 50%; translate: -50% 0; align-items: center; padding: 6px 14px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); border-width: 1px; border-color: rgba(255, 75, 110, 0.6); }
+.md-ral { position: absolute; top: 118px; left: 50%; translate: -50% 0; align-items: center; padding: 6px 14px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); border-width: 1px; border-color: rgba(255, 75, 110, 0.6); }
 .md-ral-p { width: 9px; height: 9px; border-radius: 5px; background-color: #ff4b6e; margin-right: 8px; }
 .md-ral-t { font-size: 13px; letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .md-voile { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(255, 255, 255, 0); transition-property: background-color; transition-duration: 0.4s; transition-timing-function: ease-out; }
@@ -1198,9 +1198,9 @@
 .pr-conf-adv { padding: 6px 12px; border-radius: 12px; background-color: var(--s2); flex-shrink: 0; }
 .pr-conf-adv > .tiny { margin-right: 8px; }
 .pr-salle { height: 112px; overflow: hidden; background-color: #0b0f17; border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); justify-content: flex-end; align-items: center; }
-.pr-mur { position: absolute; left: -10px; right: -10px; top: 6px; flex-direction: row; flex-wrap: wrap; justify-content: center; opacity: 0.22; }
+.pr-mur { position: absolute; left: -10px; right: -10px; top: 6px; flex-direction: row; flex-wrap: wrap; justify-content: center; opacity: 0.3; }
 .pr-mur-l { margin: 4px 18px; }
-.pr-micros { position: absolute; left: 50%; bottom: 0; width: 220px; height: 96px; translate: -110px 0; }
+.pr-micros { position: absolute; left: 50%; bottom: 22px; width: 220px; height: 82px; translate: -110px 0; }
 .pr-pupitre { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; -unity-text-align: middle-center; font-size: 11px; letter-spacing: 3px; color: var(--mute); background-color: rgba(8, 11, 17, 0.85); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pr-flash { position: absolute; width: 26px; height: 26px; border-radius: 13px; background-color: #ffffff; opacity: 0; scale: 0.6 0.6; transition-property: opacity, scale; transition-duration: 120ms; transition-timing-function: ease-out; }
 .pr-flash.on { opacity: 0.45; scale: 1 1; }
@@ -1262,10 +1262,11 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .fen-box.fen-pr-art { width: 820px; padding: 26px 34px; }
 .pr-art-media { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; }
 .pr-art-filet { height: 3px; margin: 16px 0 18px 0; background-color: var(--ink); opacity: 0.85; }
-.pr-art-titre { font-size: 38px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: normal; line-height: 44px; }
+.pr-art-titre { font-size: 38px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: normal; }
 .pr-art-chapeau { white-space: normal; font-size: 19px; color: var(--mute); margin-top: 14px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
-.pr-art-club { margin-top: 20px; padding-top: 14px; border-top-width: 1px; border-color: var(--line); }
-.texte-grand .pr-art-titre { font-size: 32px; line-height: 38px; }
+.pr-art-corps { white-space: normal; font-size: 16px; color: var(--ink); margin-top: 12px; }
+.pr-art-club { align-items: center; margin-top: 20px; padding-top: 14px; border-top-width: 1px; border-color: var(--line); }
+.texte-grand .pr-art-titre { font-size: 32px; }
 
 /* Bureau : conférence en attente, à la une */
 .pr-b-conf { flex-direction: row; align-items: center; margin-top: 16px; border-color: rgba(255, 197, 61, 0.5); background-color: rgba(255, 197, 61, 0.07); }
@@ -1323,7 +1324,11 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-tete { padding-bottom: 14px; border-bottom-width: 1px; border-color: var(--line); }
 .mc-etapes { flex-shrink: 0; margin-left: 12px; }
 .mc-etape { margin-left: 12px; opacity: 0.5; }
-.mc-etape.on, .mc-etape.fait { opacity: 1; }
+.mc-etape.on, .mc-etape.fait, .mc-etape.rompu { opacity: 1; }
+.mc-etape.on { padding: 3px 10px 3px 3px; border-radius: 16px; background-color: rgba(255, 138, 31, 0.14); }
+.mc-etape.rompu { padding: 3px 10px 3px 3px; border-radius: 16px; background-color: rgba(255, 77, 106, 0.14); }
+.mc-etape.rompu .mc-etape-i { background-color: var(--bad); color: #ffffff; }
+.mc-etape.on .mc-etape-t { color: var(--club); }
 .mc-etape-i { width: 26px; height: 26px; border-radius: 13px; background-color: var(--s4); -unity-text-align: middle-center; font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .mc-etape.on .mc-etape-i { background-color: var(--club); color: #10131a; }
 .mc-etape.fait .mc-etape-i { background-color: rgba(47, 209, 124, 0.2); color: var(--good); }
@@ -1340,8 +1345,9 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-dial { height: 420px; margin-top: 12px; padding: 4px 4px 0 0; }
 .mc-tour { margin-bottom: 10px; }
 .mc-tour.vous { justify-content: flex-end; }
-.mc-tour-c { flex-shrink: 1; margin-left: 10px; max-width: 84%; }
+.mc-tour-c { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 10px; max-width: 84%; align-items: flex-start; }
 .mc-tour.vous > .mc-tour-c { align-items: flex-end; margin-left: 0; }
+.mc-apres { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background-color: var(--s2); white-space: normal; }
 .mc-bulle { margin-top: 4px; padding: 10px 14px; border-radius: 4px 14px 14px 14px; background-color: var(--s3); border-width: 1px; border-color: rgba(0, 0, 0, 0); }
 .mc-tour.vous .mc-bulle { border-radius: 14px 4px 14px 14px; background-color: rgba(255, 138, 31, 0.12); border-color: rgba(255, 138, 31, 0.3); }
 .mc-bulle.neg { border-color: rgba(255, 77, 106, 0.5); background-color: rgba(255, 77, 106, 0.10); }
@@ -1383,17 +1389,17 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .texte-grand .mc-step-v { min-width: 120px; }
 
 /* affiche d'annonce officielle : plein écran, lisible à 3 mètres, à partager */
-.fen-box.fen-mc-affiche { width: 96%; height: 94%; max-width: 1760px; padding: 0; background-color: var(--bg); overflow: hidden; border-width: 0; }
+.fen-box.fen-mc-affiche { width: 92%; height: 86%; max-width: 1640px; max-height: 940px; padding: 0; background-color: var(--bg); overflow: hidden; border-width: 0; }
 .mc-affiche { flex-grow: 1; overflow: hidden; }
 .mc-aff-in { opacity: 0; scale: 0.97 0.97; transition-property: opacity, scale; transition-duration: 250ms; transition-timing-function: ease-out-cubic; }
 .mc-aff-in.vu { opacity: 1; scale: 1 1; }
 .mc-aff-filigrane { position: absolute; right: -80px; top: -40px; opacity: 0.07; }
-.mc-aff-corps { flex-grow: 1; padding: 40px 64px 0 64px; align-items: center; }
+.mc-aff-corps { flex-grow: 1; padding: 32px 64px 0 64px; align-items: center; justify-content: center; }
 .mc-aff-visage { align-items: center; margin-right: 56px; flex-shrink: 0; }
 .mc-aff-note { margin-top: 18px; }
 .ovr.mc-aff-ovr { font-size: 28px; height: 48px; min-width: 64px; border-radius: 12px; }
 .tag.mc-aff-role { font-size: 15px; padding: 6px 12px; background-color: rgba(8, 11, 17, 0.6); }
-.mc-aff-d { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.mc-aff-d { flex-grow: 0; flex-shrink: 1; min-width: 0; max-width: 980px; }
 .mc-aff-club-t { margin-left: 14px; font-size: 22px; letter-spacing: 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; white-space: normal; flex-shrink: 1; }
 .mc-aff-officiel { font-size: 120px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 8px; color: #ffffff; margin: 6px 0 -10px 0; -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(0, 0, 0, 0.4); text-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); }
 .mc-aff-tampon { opacity: 0; scale: 1.18 1.18; transition-property: opacity, scale; transition-duration: 200ms; transition-timing-function: ease-out-back; }

@@ -48,6 +48,19 @@ namespace Kickdrive.Coeur.Commun
                 if (s[i] == '{')
                 {
                     int j = i + 1; while (j < s.Length && (char.IsLetterOrDigit(s[j]) || s[j] == '_')) j++;
+                    // pluriel : {n|semaine|semaines} rend la première forme pour 1 (et 0 en français), la seconde sinon
+                    int fin = j < s.Length && s[j] == '|' && j > i + 1 ? s.IndexOf('}', j) : -1;
+                    if (fin > 0)
+                    {
+                        string nom = s.Substring(i + 1, j - i - 1); var formes = s.Substring(j + 1, fin - j - 1).Split('|'); bool fait = false;
+                        foreach (var (k, v) in valeurs)
+                            if (k == nom && v != null && Nombre(v, out double x))
+                            {
+                                bool un = code == "fr" ? System.Math.Abs(x) < 2 : x == 1;
+                                sb.Append(formes[un || formes.Length < 2 ? 0 : 1]); fait = true; break;
+                            }
+                        if (fait) { i = fin; continue; }
+                    }
                     if (j < s.Length && s[j] == '}' && j > i + 1)
                     {
                         string nom = s.Substring(i + 1, j - i - 1); bool fait = false;
@@ -58,6 +71,20 @@ namespace Kickdrive.Coeur.Commun
                 sb.Append(s[i]);
             }
             return sb.ToString();
+        }
+
+        static bool Nombre(object v, out double x)
+        {
+            switch (v)
+            {
+                case int a: x = a; return true;
+                case long a: x = a; return true;
+                case double a: x = a; return true;
+                case float a: x = a; return true;
+                case decimal a: x = (double)a; return true;
+                case string t: return double.TryParse(t.Replace(',', '.').Replace("\u00A0", "").Replace(" ", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x);
+                default: x = 0; return false;
+            }
         }
 
         /* ---------- textes écrits par le cœur (P2, #413) ----------
