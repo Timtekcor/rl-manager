@@ -4246,5 +4246,14 @@
   "u.eb.stf.note.d": "Skill; for a scout, his judgement (what matters in that role)",
   "u.eb.trn.parjour": "Fatigue day by day",
   "u.eb.trn.vacant": "vacant",
-  "u.eb.trn.vacant.d": "Vacant role: nobody gives the team this bonus."
+  "u.eb.trn.vacant.d": "Vacant role: nobody gives the team this bonus.",
+  "u.eb.ac.places": "{n} {n|free spot|free spots}",
+  "u.eb.ac.prog.note": "Change it in the Programme card",
+  "u.eb.ac.prog.nouveau": "Just arrived",
+  "u.eb.ac.cerne.n": "of the potential known",
+  "u.eb.ac.estime": "Scouts’ estimate",
+  "u.eb.ac.inconnu": "Too little known",
+  "u.eb.ac.cote": "Rating {n}",
+  "u.eb.ac.titres.n": "Amateur titles",
+  "u.eb.ac.promo.age": "Promotion possible at {n}: {j} is {a}."
 }

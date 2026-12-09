@@ -4246,5 +4246,14 @@
   "u.eb.stf.note.d": "Compétence ; pour un recruteur, son jugement (ce qui compte à son poste)",
   "u.eb.trn.parjour": "Fatigue jour par jour",
   "u.eb.trn.vacant": "vacant",
-  "u.eb.trn.vacant.d": "Poste vacant : personne n’apporte ce bonus à l’équipe."
+  "u.eb.trn.vacant.d": "Poste vacant : personne n’apporte ce bonus à l’équipe.",
+  "u.eb.ac.places": "{n} {n|place libre|places libres}",
+  "u.eb.ac.prog.note": "Se change dans la carte Programme",
+  "u.eb.ac.prog.nouveau": "Vient d’arriver",
+  "u.eb.ac.cerne.n": "du potentiel connu",
+  "u.eb.ac.estime": "Estimation des recruteurs",
+  "u.eb.ac.inconnu": "Trop peu connu",
+  "u.eb.ac.cote": "Cote {n}",
+  "u.eb.ac.titres.n": "Titres amateurs",
+  "u.eb.ac.promo.age": "Promotion possible à {n} ans : {j} en a {a}."
 }

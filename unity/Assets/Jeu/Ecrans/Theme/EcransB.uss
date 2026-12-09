@@ -350,3 +350,18 @@
 .eb-trn-gj-b { justify-content: flex-start; }
 .eb-trn-gj-i { width: 100%; border-radius: 2px; }
 .eb-trn-gj-j { color: var(--mute); margin-top: 4px; white-space: nowrap; }
+
+/* Académie : KPI communs (mot en taille de titre), raison du cadenas écrite, tableau replié à gauche du tiroir ouvert */
+.eb-ac-kpis { padding: 0; margin-bottom: 16px; align-items: stretch; }
+.eb-ac-kpis > .ds-kpi { padding: 16px 20px; }
+.ds-kpi.eb-ac-mot .ds-kpi-v { font-size: var(--t-titre); padding: 6px 0 4px 0; }
+.eb-ac-fkpis { margin-top: 12px; }
+.eb-ac-fkpis > .ds-kpi { min-width: 0; }
+.eb-ac-raison { align-items: center; margin-top: 10px; padding: 8px 12px; border-radius: 4px; background-color: var(--s1); border-left-width: 2px; border-color: var(--line); }
+.eb-ac-raison > Label { color: var(--ink); }
+.eb-ac.eb-ac-tiroir .ecran > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-right: 664px; }
+.eb-ac.eb-ac-tiroir .lc-duo > .lc-d { display: none; }
+.eb-ac.eb-ac-tiroir .eb-ac-kpis { flex-wrap: wrap; }
+.eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 40%; min-width: 40%; margin-bottom: 12px; }
+/* voile des tiroirs : 72 % (jury 8, le même que les fenêtres) */
+.fen-voile.eb-tiroir { background-color: rgba(8, 11, 17, 0.72); }
