@@ -53,8 +53,9 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "eb-sx");
             Regie.Entete(racine, C, u, "staff");
+            Eb.Compact(racine); // passe 11 : à 1280×720, la colonne Apport s'efface (le nom garde sa place)
             // jury 7 : plus jamais de barre de défilement horizontale native (elle s'affichait sous le marché)
             var ec = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); ec.AddToClassList("eb-sx-ecran"); racine.Add(ec);
@@ -106,11 +107,13 @@ namespace Kickdrive.Ecrans
             // jury 8 : la colonne principale est la note du poste (compétence, jugement pour un recruteur) : le « meilleur libre »
             // de la carte d'un poste vacant s'y retrouve tel quel ; filtre Recruteurs : la compétence en colonne secondaire
             bool jug = Filtre == "scout";
-            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 0), new Eb.Colonne(ColNote(), 130, "skill", true) };
-            if (jug) cols.Add(new Eb.Colonne(T("stf.competence"), 130, "comp", true));
+            // jury 10 : « Note du poste … » tronqué (flèche de tri comprise) : « Note » sur 140 px ; un recruteur n'a qu'un Jugement
+            // (la compétence ne sert à rien dans les règles du recrutement) : plus de colonne Compétence pour eux
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), 0), new Eb.Colonne(ColNote(), 140, "skill", true) };
             cols.Add(new Eb.Colonne(T("u.eb.stf.gain"), 124, "gain", true)); cols.Add(new Eb.Colonne(T("gar.salaire"), 100, "sal", true)); cols.Add(new Eb.Colonne(T("trn.c.age"), 64, "age", true));
-            if (Tri == "jug") Tri = "skill";
-            Eb.EnTete(t, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "sal" && k != "age"; } j.Afficher(new Encadrement(), false); });
+            if (Tri == "jug" || Tri == "comp") Tri = "skill";
+            var ent = Eb.EnTete(t, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "sal" && k != "age"; } j.Afficher(new Encadrement(), false); });
+            if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
             var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("eb-sx-sv"); t.Add(sv);
             foreach (var s in market) LigneMarche(sv, C, s, jug, () => { Sel = s.Id; j.Afficher(new Encadrement(), false); }, s.Id == Sel);
@@ -135,17 +138,13 @@ namespace Kickdrive.Ecrans
             if (choisi) Composants.Choisir(l, true);
             var n = El(l, "ligne", "eb-td-nom");
             n.Add(new Portrait(s.Name, Medaillon.N0, Medaillon.N1, Medaillon.S, s.Id)); Composants.Ellipse(L(n, s.Name, "gras")).style.marginLeft = 10;
-            // jury 8 : plus de 600 px de vide entre Nom et Rôle : les deux colonnes de texte se partagent la place
-            var rc = El(l, "eb-td", "eb-td-souple"); L(rc, RoleNom(s.Role), "t-legende", "t-fort");
-            var sk = Eb.Cellule(l, 130, true);
+            // jury 10 : le rôle était encore à 550 px du nom : Rôle en largeur fixe, puis ce qu'apporte le poste (colonne souple)
+            var rc = Eb.Cellule(l, 190); L(rc, RoleNom(s.Role), "t-legende", "t-fort");
+            var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-apport"); Composants.Ellipse(L(ac, Eb.ImpStaff(s.Role), "t-legende"));
+            var sk = Eb.Cellule(l, 140, true);
             int np = NotePoste(s);
             var c = L(sk, Composants.Tab(np.ToString()), "t-num", "eb-sk"); c.style.color = Vc(np); L(sk, "/20", "t-legende").style.marginLeft = 2;
-            sk.tooltip = s.Role == "scout" ? T("stf.jugement") + " " + s.Judge + "/20 · " + T("stf.competence") + " " + s.Skill + "/20" : T("stf.competence") + " " + s.Skill + "/20";
-            if (jug)
-            {
-                var jc = Eb.Cellule(l, 130, true);
-                L(jc, Composants.Tab(s.Skill.ToString()), "t-num", "eb-sk").style.color = Vc(s.Skill); L(jc, "/20", "t-legende").style.marginLeft = 2;
-            }
+            sk.tooltip = s.Role == "scout" ? T("stf.jugement") + " " + s.Judge + "/20" : T("stf.competence") + " " + s.Skill + "/20";
             var gc = Eb.Cellule(l, 124, true);
             double gn = Gain(C, s);
             if (PosteVacant(C, s)) { var nv = L(gc, T("u.eb.stf.nouveau"), "t-legende", "eb-sx-nouveau"); nv.tooltip = T("u.eb.stf.nouveau.d"); }
@@ -166,9 +165,10 @@ namespace Kickdrive.Ecrans
             var top = libres.Where(s => Gain(C, s) > 0 && (s.Role != "scout" || u.Staff.Scouts.Count < 3))
                 .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
             if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
-            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 0), new Eb.Colonne(T("u.eb.stf.note"), 130, null, true),
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), 0), new Eb.Colonne(T("u.eb.stf.note"), 140, null, true),
                 new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true) };
-            Eb.EnTete(c, cols, null, false, null);
+            var ent = Eb.EnTete(c, cols, null, false, null);
+            if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
@@ -300,8 +300,9 @@ namespace Kickdrive.Ecrans
             if (refS != null && !vacant)
             {
                 Composants.Section(z, T("u.eb.stf.profil", ("j", refS.Name)));
+                // jury 10 : « Compétence 17/20 contre 8/20 » pour des recruteurs, que la fiche et le Staff ne notent qu'au Jugement
                 if (sel.Role == "scout") Composants.BarreComparaison(z, T("stf.jugement"), sel.Judge, refS.Judge, sel.Judge + "/20", refS.Judge + "/20", true, cA);
-                Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS.Skill, sel.Skill + "/20", refS.Skill + "/20", true, cA);
+                else Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS.Skill, sel.Skill + "/20", refS.Skill + "/20", true, cA);
                 Composants.BarreComparaison(z, T("u.eb.stf.salmois"), sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cA);
                 var la = El(z, "ligne", "eb-sx-age");
                 L(la, T("trn.c.age"), "t-legende"); Sp(la);
@@ -312,20 +313,11 @@ namespace Kickdrive.Ecrans
                 Composants.Section(z, T("u.eb.stf.nouveau"));
                 var ln0 = L(z, T(sel.Role == "scout" ? "u.eb.stf.nouveau.rec" : "u.eb.stf.nouveau.poste", ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende");
                 ln0.style.whiteSpace = WhiteSpace.Normal;
-                if (sel.Role == "scout")
-                {
-                    var lc = El(z, "ligne", "eb-sx-age"); L(lc, T("stf.competence"), "t-legende"); Sp(lc); L(lc, sel.Skill + "/20", "t-legende", "t-fort");
-                }
             }
             var meme = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == sel.Role).ToList();
             int rang = 1 + meme.Count(x => NotePoste(x) > NotePoste(sel));
             var ln = El(z, "ligne", "eb-sx-rang-l");
             L(ln, T("u.eb.stf.rangmarche", ("r", Eb.RangTexte(rang, meme.Count)), ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-            if (now != null)
-            {
-                var lr = El(z, "ligne", "eb-sx-rang-l");
-                L(lr, T("u.eb.stf.renvoi.now", ("j", now.Name), ("c", Carriere.Keur(now.Sal))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-            }
         }
 
         static string ColNote() => Filtre == "scout" ? T("stf.jugement") : Filtre == "tous" ? T("u.eb.stf.note") : T("stf.competence");

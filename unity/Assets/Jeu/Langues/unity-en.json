@@ -4277,11 +4277,11 @@
   "u.ec.forts.zero": "The goals of this game are in the match feed.",
   "u.ec.forts.plus": "+ {n} more {n|goal|goals} (match feed)",
   "u.eb.stf.meilleur.rec": "Best available judgement: {n}/20 for {s}/month",
-  "u.eb.stf.licenc2": "Cost of a future dismissal: {c}",
+  "u.eb.stf.licenc2": "Dismissal: {c}",
   "u.eb.stf.profil": "Compared with {j}",
   "u.eb.stf.rangmarche": "{r} on the market as {p}",
   "u.eb.stf.renvoi.now": "{j} goes back to the market, at no cost ({c}/month saved).",
-  "u.eb.stf.note": "Role rating",
+  "u.eb.stf.note": "Rating",
   "u.eb.stf.note.d": "Skill; for a scout, his judgement (what matters in that role)",
   "u.eb.trn.parjour": "Fatigue day by day",
   "u.eb.trn.vacant": "vacant",
@@ -4388,5 +4388,6 @@
   "u.eb.trn.gain.vod": "Game sense, mental",
   "u.eb.trn.gain.ranked": "Mechanics, game sense",
   "u.eb.trn.gain.repos": "Recovery",
-  "u.eb.trn.gain.stream": "Club income"
+  "u.eb.trn.gain.stream": "Club income",
+  "u.eb.stf.apport": "Brings"
 }

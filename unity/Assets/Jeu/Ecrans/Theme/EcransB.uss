@@ -549,3 +549,7 @@
 .eb-jour-f { white-space: nowrap; }
 .eb-jour-g { margin-top: 4px; white-space: normal; }
 .eb-trn-gj-h, .eb-trn-gj-b { width: 20px; height: 48px; }
+
+/* Staff : colonne Apport (ce que fait le poste) entre Rôle et Note ; effacée en compact, le nom garde sa place */
+.eb-compact .eb-sx-apport { display: none; }
+.eb-sx-apport > Label { color: var(--mute); }
