@@ -354,7 +354,7 @@ namespace Kickdrive.Ecrans
                 L(e, i < ie || etape == "signee" ? "✓" : i == ie && rompue ? "✕" : (i + 1).ToString(), "mc-etape-i");
                 L(e, T("u.mc.etape." + etapes[i]), "mc-etape-t");
             }
-            B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s").style.marginLeft = 12;
+            Eb.Fixe(B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s")).style.marginLeft = 12;
 
             var corps = El(box, "ligne-haut", "mc-corps");
             var g = El(corps, "col", "mc-gauche");

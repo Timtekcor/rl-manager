@@ -222,3 +222,8 @@
 .eb-mc-prev > .mc-prevision { margin: 8px 0 2px 0; white-space: normal; }
 .eb-mc-val { align-items: center; flex-wrap: wrap; }
 .mc-form .mc-actions > .btn, .mc-form .mc-actions > .go { white-space: nowrap; }
+/* panneau de détail du staff et du recrutement : le contexte d'un KPI (« ▲ +13 par rapport à … ») passe à la ligne au lieu de sortir */
+.eb-sx-kpis .ds-delta, .eb-sx-kpis .ds-kpi-note { white-space: normal; }
+.eb-sx-kpis .ds-kpi-l { overflow: hidden; text-overflow: ellipsis; }
+.mc-etapes { flex-shrink: 0; }
+.eb-sx-kpis .ds-kpi-ctx > * { flex-shrink: 1; min-width: 0; }

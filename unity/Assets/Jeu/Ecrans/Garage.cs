@@ -211,6 +211,7 @@ namespace Kickdrive.Ecrans
             if (cout == 0) Eb.Off(bu, T("trn.max"));
             else if (C.UpgAttente(sel)) Eb.Off(bu, T("u.gar.upg.attente", ("s", S.Season + 1)));
             else if ((S.Budget ?? 0) < cout) Eb.Off(bu, T("u.eb.manque", ("c", Carriere.Keur(cout - (S.Budget ?? 0)))));
+            foreach (var x in am.Children()) if (x is Button) Eb.Fixe(x); // jury 6 : aucun bouton de la barre d'actions ne passe à la ligne à 720p
 
             if (!tit && st.Count > 0)
             {
@@ -220,9 +221,11 @@ namespace Kickdrive.Ecrans
                 foreach (var q in st)
                 {
                     int d = DeltaSyn(C, u, sel.Id, q.Id);
-                    var b = B(bs, q.Nom, () => SwapIn(C, u, sel.Id, q.Id), "btn", "g", "s");
+                    // le nom dans un Label : un bouton qui a un enfant ne se mesure plus sur son propre texte (il se cassait)
+                    var b = B(bs, "", () => SwapIn(C, u, sel.Id, q.Id), "btn", "g", "s"); b.style.flexDirection = FlexDirection.Row; b.style.alignItems = Align.Center;
+                    L(b, q.Nom, "eb-b-t");
                     L(b, (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "= ") + Math.Abs(d), "gx-delta", d >= 0 ? "good" : "bad");
-                    b.style.marginRight = 8;
+                    b.style.marginRight = 8; Eb.Fixe(b);
                 }
             }
         }

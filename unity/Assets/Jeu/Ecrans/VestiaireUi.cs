@@ -350,15 +350,15 @@ namespace Kickdrive.Ecrans
                 var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.marginLeft = 10;
                 L(tx, p.Nom, "gras", "petit");
                 L(tx, PromTexte(pr) + " · " + PromSuivi(pr), "tiny", "vs-txt");
-                L(l, danger ? T("u.p11.pastit") : T("u.p11.promis"), "tag", danger ? "etat-warn" : "vs-prom-p");
+                Eb.Fixe(L(l, danger ? T("u.p11.pastit") : T("u.p11.promis"), "tag", danger ? "etat-warn" : "vs-prom-p"));
             }
             foreach (var p in partir)
             {
                 var l = Rang(c, u, p);
-                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.marginLeft = 10;
+                var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0; tx.style.marginLeft = 10;
                 L(tx, p.Nom, "gras", "petit");
                 L(tx, T(Personnalites.RelationCle(C.Rel(p.Id).Conf)), "tiny");
-                L(l, T("p11.veut_partir"), "tag", "etat-bad");
+                Eb.Fixe(L(l, T("p11.veut_partir"), "tag", "etat-bad"));
             }
         }
 
