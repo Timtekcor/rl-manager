@@ -126,6 +126,7 @@ namespace Kickdrive.Ecrans
             {
                 if (courant is Reglages r) r.Fermer();
                 else if (courant is BilanSerie bs) bs.Continuer();
+                else if (courant is RapportAdversaire ra) ra.Retour();
                 else if (courant is Ceremonie ce) ce.Passer();
                 else if (courant is MatchDirect) Afficher(new Competition());
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
@@ -415,7 +416,22 @@ namespace Kickdrive.Ecrans
                     r = C.SimRest();
                     if (voulu == null || (voulu == "g") == r.Gagne) break;
                 }
+                // -onglet analyse (P17) : l'onglet Analyse du bilan ; -manche n : une manche (1, 2…) au lieu de la série entière
+                BilanSerie.Onglet = Arg("-onglet") == "analyse" ? "analyse" : "resume";
+                BilanSerie.MancheSel = int.TryParse(Arg("-manche"), out var mn) ? mn - 1 : -1;
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
+            }
+            else if (ecran == "rapport")
+            {
+                // rapport sur l'adversaire avant la prochaine série (P17) ; -analyste n : niveau de l'analyste du club (fiabilité)
+                var cr = new Creation { Demo = true }; cr.Commencer();
+                for (int i = 0; i < etape; i++) Avancer();
+                for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
+                if (int.TryParse(Arg("-analyste"), out var an) && C.U().Staff != null)
+                {
+                    var st = C.GenStaff("analyst", an); st.Team = C.S.User; C.U().Staff.Analyst = st.Id;
+                }
+                Afficher(new RapportAdversaire(() => new Bureau()));
             }
             else if (ecran == "match")
             {

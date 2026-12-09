@@ -1050,3 +1050,45 @@
 .cer-rev.vu { opacity: 1; translate: 0 0; scale: 1 1; }
 .cer-voir { flex-shrink: 0; }
 .texte-grand .cer-nom { font-size: 56px; }
+
+/* ---------- Analyse d'après-match et rapport sur l'adversaire (P17) ---------- */
+.an-onglets { margin-bottom: 18px; width: 520px; align-self: center; }
+.an-onglets > .seg-b { min-height: 46px; font-size: 17px; }
+.an-seg { margin-bottom: 16px; }
+.an-seg > .seg-b { min-height: 42px; }
+.an-lecons { margin-bottom: 16px; }
+.an-lecon { padding: 12px 0 12px 14px; border-left-width: 4px; border-left-color: var(--bad); margin-top: 8px; background-color: var(--s2); border-radius: 0 10px 10px 0; }
+.an-lecon.bon { border-left-color: var(--good); }
+.an-num { font-size: 28px; width: 40px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.an-lecon-t { font-size: 19px; white-space: normal; margin-right: 12px; }
+.an-duo { justify-content: space-between; }
+.an-eq { width: 49%; align-items: center; }
+.an-carte { border-radius: 8px; margin-top: 12px; overflow: hidden; }
+.an-tiers { margin-top: 10px; width: 420px; justify-content: space-between; }
+.an-tier { align-items: center; width: 33%; }
+.an-legende { justify-content: center; margin: 8px 0 18px 0; }
+.an-legende-g { width: 180px; height: 10px; margin: 0 8px; border-radius: 5px; overflow: hidden; }
+.an-chiffres { margin-bottom: 16px; }
+.an-cmp-t { margin-bottom: 4px; }
+.an-cmp { margin-top: 10px; }
+.an-cmp-b { height: 8px; margin-top: 4px; border-radius: 4px; overflow: hidden; }
+.an-cmp-a { height: 100%; background-color: var(--blue); }
+.an-cmp-o { height: 100%; background-color: var(--org); }
+.an-joueurs { margin-bottom: 16px; }
+.an-jgrille { flex-wrap: wrap; }
+.an-j { width: 264px; margin: 0 16px 12px 0; padding: 12px; background-color: var(--s2); border-radius: 12px; }
+.an-js { margin-top: 5px; }
+.ra-hero { padding: 22px 28px; overflow: hidden; margin-bottom: 16px; }
+.ra-fiab { align-items: flex-end; }
+.ra-fiab-v { font-size: 40px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ra-fiab-v.good { color: var(--good); }
+.ra-fiab-v.warn { color: var(--warn); }
+.ra-fiab-v.bad { color: var(--bad); }
+.ra-grille { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.ra-c { width: 49%; margin-bottom: 16px; }
+.ra-tag { align-self: flex-start; margin-top: 6px; padding: 4px 10px; border-radius: 6px; background-color: var(--s3); font-size: 14px; }
+.ra-attr { margin-top: 8px; }
+.ra-vd { width: 30px; height: 30px; margin-right: 6px; border-radius: 6px; -unity-text-align: middle-center; background-color: var(--bad); color: var(--bg); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ra-vd.g { background-color: var(--good); }
+.ra-reco { margin-bottom: 16px; border-left-width: 4px; border-left-color: var(--club); }
+.ra-chg { margin-top: 10px; }

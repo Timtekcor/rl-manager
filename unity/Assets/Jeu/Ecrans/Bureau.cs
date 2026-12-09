@@ -117,6 +117,7 @@ namespace Kickdrive.Ecrans
                 Camp(vs, o, T("bur.niveau", ("n", e == null ? "?" : e.ToString())), null);
 
                 var bas = El(h, "ligne"); bas.style.justifyContent = Justify.Center; bas.style.marginTop = 8;
+                B(bas, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Bureau())), "btn", "g", "b-rapport").style.marginRight = 12;
                 B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
                 B(bas, T("u.bur.simuler"), () => j.AvancerPuis(() => new Bureau()), "btn", "g").style.marginRight = 12;
                 var jm = B(bas, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "b-go");

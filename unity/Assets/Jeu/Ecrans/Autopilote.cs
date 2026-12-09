@@ -119,7 +119,7 @@ namespace Kickdrive.Ecrans
             yield return Rubriques();
 
             // la saison entière
-            bool matchVu = false, sauvegardeTestee = false, vestVu = false; int garde = 0, bilans = 0;
+            bool matchVu = false, sauvegardeTestee = false, vestVu = false, rapportVu = false; int garde = 0, bilans = 0;
             while (J.CarriereEnCours && J.C.S.Season == saison0 && garde++ < 600)
             {
                 if (!sauvegardeTestee && J.C.S.Week >= 10 && J.Courant is Bureau) { sauvegardeTestee = true; yield return SauvegardeChargement(); continue; }
@@ -135,6 +135,7 @@ namespace Kickdrive.Ecrans
                 {
                     bilans++;
                     yield return Capturer(bilans == 1 ? "bilan-serie" : null);
+                    if (bilans == 1) yield return AnalyseVisite();
                     if (bilans % 2 == 0) { yield return Touche(Key.Escape); Ecrire("Échap : continuer après le bilan"); parVoie[Voie.Clavier]++; yield return Attendre(.4f); }
                     else yield return Cliquer(Go(), "Continuer (bilan de série)", Prochaine());
                 }
@@ -154,6 +155,7 @@ namespace Kickdrive.Ecrans
                     if (!vestVu && J.C.S.Inbox.FirstOrDefault(VestiaireUi.Attend) is Kickdrive.Coeur.Carriere.Message mv) { vestVu = true; yield return MessageVestiaire(mv); continue; }
                     if (J.C.UserMatch() != null)
                     {
+                        if (!rapportVu) { rapportVu = true; yield return RapportVisite(); continue; }
                         if (!matchVu || garde % 3 == 0) yield return Cliquer(Bouton(T("u.md.jouer")), "Jouer le match", Prochaine());
                         else yield return Cliquer(Bouton(T("u.bur.simuler")), "Simuler la série", Prochaine());
                     }
@@ -182,6 +184,30 @@ namespace Kickdrive.Ecrans
             yield return Capturer("fin-saison-competition");
             yield return CircuitFinSaison();
             yield return Finir();
+        }
+
+        /// <summary>P17 : l'onglet Analyse du bilan de série (série entière puis une manche), puis retour au résumé.</summary>
+        IEnumerator AnalyseVisite()
+        {
+            yield return Cliquer(Bouton(T("u.an.onglet.analyse")), "onglet Analyse du bilan", Voie.Manette);
+            if (Racine.Query(className: "an-carte").ToList().Count == 0) Erreur("analyse : aucune carte de chaleur dessinée");
+            yield return Capturer("bilan-analyse");
+            var m1 = Bouton(T("u.pq.manche", ("n", 1)));
+            yield return Cliquer(m1, "analyse de la manche 1", Voie.Clavier);
+            yield return Capturer("bilan-analyse-manche");
+            yield return Cliquer(Bouton(T("u.an.onglet.resume")), "onglet Pourquoi du bilan", Voie.Souris);
+        }
+
+        /// <summary>P17 : le rapport sur l'adversaire depuis le Bureau, la recommandation appliquée, puis retour (Échap).</summary>
+        IEnumerator RapportVisite()
+        {
+            yield return Cliquer(Bouton(T("u.ra.bouton")), "Rapport sur l'adversaire", Voie.Souris);
+            if (!(J.Courant is RapportAdversaire)) { Erreur("le rapport sur l'adversaire ne s'est pas ouvert"); yield break; }
+            yield return Capturer("rapport-adversaire");
+            var ap = Bouton(T("u.ra.appliquer"));
+            if (ap != null) yield return Cliquer(ap, "Appliquer la recommandation", Voie.Manette);
+            yield return Touche(Key.Escape); parVoie[Voie.Clavier]++; yield return Attendre(.4f);
+            if (!(J.Courant is Bureau)) Erreur("Échap ne ramène pas du rapport au Bureau");
         }
 
         IEnumerator Rubriques()

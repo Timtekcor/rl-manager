@@ -15,7 +15,14 @@ namespace Kickdrive.Ecrans
         readonly Func<Ecran> retour;
         public BilanSerie(SerieJouee serie, Func<Ecran> retour) { r = serie; this.retour = retour; }
 
-        public void Continuer() => Jeu.I.Afficher(retour());
+        /// <summary>Onglet affiché (P17) : « resume » (pourquoi, P3) ou « analyse » (comment on a joué), et la manche analysée (-1 = série).</summary>
+        public static string Onglet = "resume";
+        public static int MancheSel = -1;
+        bool construit;
+
+        public void Continuer() { Onglet = "resume"; MancheSel = -1; Jeu.I.Afficher(retour()); }
+
+        void Voir(string o) { Onglet = o; Rafraichir(); }
 
         public override VisualElement Construire()
         {
@@ -36,6 +43,25 @@ namespace Kickdrive.Ecrans
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
             var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+
+            // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------
+            var og = El(ec, "seg", "an-onglets");
+            Button bo = null;
+            foreach (var k in new[] { "resume", "analyse" })
+            {
+                var kk = k; var b = B(og, T("u.an.onglet." + k), () => Voir(kk), "seg-b");
+                if (Onglet == k) { b.AddToClassList("on"); bo = b; }
+            }
+            if (Onglet == "analyse")
+            {
+                AnalyseVue.Construire(ec, r, MancheSel, i => { MancheSel = i; Rafraichir(); });
+                var f = BasDePage(ec);
+                if (construit && bo != null) f = bo;
+                f.schedule.Execute(() => f.Focus()).StartingIn(60);
+                construit = true;
+                Regie.Cascade(racine);
+                return racine;
+            }
 
             // ---------- les raisons, manche par manche ----------
             var tt = El(ec, "ligne", "pq-tete");
@@ -58,15 +84,22 @@ namespace Kickdrive.Ecrans
                 Raisons(c, g, x.Evs, r.Tac);
             }
 
+            var go = BasDePage(ec);
+            if (construit && bo != null) go = bo;
+            go.schedule.Execute(() => go.Focus()).StartingIn(60);
+
+            if (r.Gagne && !construit) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
+            construit = true;
+            Regie.Cascade(racine);
+            return racine;
+        }
+
+        Button BasDePage(VisualElement ec)
+        {
             var bas = El(ec, "ligne", "pq-bas");
             Sp(bas);
             B(bas, T("onglet.tac"), () => Regie.Ouvrir("tac"), "btn", "g").style.marginRight = 12;
-            var go = B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
-            go.schedule.Execute(() => go.Focus()).StartingIn(60);
-
-            if (r.Gagne) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
-            Regie.Cascade(racine);
-            return racine;
+            return B(bas, T("u.pq.continuer") + "  →", Continuer, "go");
         }
 
         /// <summary>Les 3 raisons d'une manche (pqHtml), aussi montrées après chaque manche regardée en direct.</summary>
