@@ -543,13 +543,32 @@ namespace Kickdrive.Ecrans
                 // fenêtre sans focus (un autre programme au premier plan) : UI Toolkit ignore alors les clics et les touches,
                 // même virtuels ; c'est une limite de l'outil, pas un défaut du jeu, donc pas compté comme erreur
                 if (!Application.isFocused) { replisSansFocus++; Ecrire($"{v} sans effet sur « {quoi} » ({ecran}), fenêtre sans focus (limite de l'outil) : repli par NavigationSubmitEvent"); }
-                else Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent");
+                else
+                {
+                    // ce qui reçoit vraiment le clic à cet endroit : un calque posé par-dessus, ou le bouton hors de la zone visible
+                    string dessus = "";
+                    if (v == Voie.Souris && b.panel != null)
+                    {
+                        var pick = b.panel.Pick(b.worldBound.center);
+                        if (pick != b && (pick == null || !b.Contains(pick))) dessus = " ; sous le pointeur : " + Chemin(pick);
+                    }
+                    Erreur($"{v} sans effet sur « {quoi} » ({ecran}) : repli par NavigationSubmitEvent{dessus}");
+                }
                 using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
                 yield return null;
             }
             parVoie[v]++;
             Ecrire($"{ecran} · {v} · {quoi}{(J.Courant?.GetType().Name != ecran ? " → " + Ecran : "")}");
             yield return Attendre(.35f);
+        }
+
+        static string Chemin(VisualElement e)
+        {
+            if (e == null) return "rien";
+            var l = new List<string>();
+            for (var x = e; x != null && l.Count < 4; x = x.parent)
+                l.Add(x.GetType().Name + (x.GetClasses().Any() ? "." + string.Join(".", x.GetClasses()) : "") + (string.IsNullOrEmpty(x.name) ? "" : "#" + x.name));
+            return string.Join(" < ", l);
         }
 
         IEnumerator Touche(Key k)
