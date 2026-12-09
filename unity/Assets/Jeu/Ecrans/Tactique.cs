@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
             ("style", new[] { "pass", "solo", "mix", "aer", "long" }), ("demo", new[] { "0", "1", "2" }), ("kick", new[] { "std", "cheat", "fake" }),
         };
         /// <summary>Place de chaque rôle sur le terrain, en % (RPOS).</summary>
-        static readonly Dictionary<string, Vector2> RPOS = new Dictionary<string, Vector2> { ["PM"] = new Vector2(56, 50), ["FI"] = new Vector2(76, 32), ["AN"] = new Vector2(20, 50), ["EL"] = new Vector2(64, 72), ["PO"] = new Vector2(42, 30) };
+        static readonly Dictionary<string, Vector2> RPOS = new Dictionary<string, Vector2> { ["PM"] = new Vector2(56, 50), ["FI"] = new Vector2(76, 32), ["AN"] = new Vector2(26, 50), ["EL"] = new Vector2(64, 72), ["PO"] = new Vector2(42, 30) };
 
         public override VisualElement Construire()
         {
@@ -58,12 +58,14 @@ namespace Kickdrive.Ecrans
             foreach (var id in u.Roster)
             {
                 var p = C.Pl(id); bool on = u.Starters.Contains(id); var r = u.RoleDe(id) ?? p.Role;
-                var l = El(c, "tx-ligne"); if (on) l.AddToClassList("on");
+                // jury 5 (D8) : plus de fond orange plein sur les titulaires (on aurait dit trois sélections) : carte neutre et badge
+                var l = El(c, "tx-ligne", "eb-txl"); if (on) l.AddToClassList("on");
                 var h = El(l, "ligne");
-                h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id));
-                L(h, p.Nom, "gras").style.marginLeft = 10;
+                h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
+                Composants.Ellipse(L(h, p.Nom, "gras")).style.marginLeft = 10;
+                if (on) L(h, T("tac.titulaire"), "tag", "etat-good", "eb-txl-tit").style.marginLeft = 8;
                 Sp(h);
-                Note(h, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                Composants.PastilleNote(h, MoteurMatch.Ovr(p, u.RoleDe(id)));
                 var bt = B(h, on ? T("tac.banc") : T("tac.titulaire"), () => Titulaire(C, u, id), "btn", "s", on ? "g" : "x");
                 bt.style.marginLeft = 10; bt.style.minWidth = 96;
                 var roles = El(l, "tx-roles");
@@ -75,7 +77,7 @@ namespace Kickdrive.Ecrans
                     if (rr == r) b.AddToClassList("on");
                     if (rr == p.Role) L(b, "•", "tx-nat");
                 }
-                L(l, Regie.Role(r) + (r == p.Role ? " " + T("tac.naturel") : ""), "tiny");
+                L(l, Regie.Role(r) + (r == p.Role ? " " + T("tac.naturel") : ""), "t-legende");
             }
             L(c, T("tac.conseil"), "tiny", "mute").style.marginTop = 8;
         }
@@ -184,17 +186,29 @@ namespace Kickdrive.Ecrans
             {
                 var bloc = El(c, "tx-plan");
                 L(bloc, T("tac.n." + k), "gras");
+                // jury 5 : « Mixt/e » coupé : les cinq styles d'attaque passent sur deux lignes de pastilles entières
                 var seg = El(bloc, "seg"); seg.style.marginTop = 6;
+                if (vals.Length > 3) seg.AddToClassList("eb-seg-2l");
                 string cur = Valeur(u.Tac, k);
+                // jury 5 : l'aide décrivait une autre option que celle choisie : elle décrit l'option choisie, et l'option survolée
+                // seulement pendant le survol, dans un style distinct (« Aperçu »)
+                var aide = L(bloc, Aide(k, cur), "t-legende", "eb-tac-aide");
                 foreach (var v in vals)
                 {
-                    var vv = v;
-                    var b = B(seg, T($"tac.o.{k}.{v}"), () => { Fixer(u.Tac, k, vv); Recharger(); }, "seg-b");
+                    var vv = v; var kk = k;
+                    var b = B(seg, T($"tac.o.{k}.{v}"), () => { Fixer(u.Tac, kk, vv); Recharger(); }, "seg-b");
                     if (cur == v) b.AddToClassList("on");
+                    b.tooltip = Aide(k, v);
+                    b.RegisterCallback<PointerEnterEvent>(_ => { if (vv == cur) return; aide.text = Typo(T("u.eb.tac.apercu") + " " + Aide(kk, vv)); aide.AddToClassList("eb-survol"); });
+                    b.RegisterCallback<PointerLeaveEvent>(_ => { aide.text = Typo(Aide(kk, cur)); aide.RemoveFromClassList("eb-survol"); });
+                    b.RegisterCallback<FocusInEvent>(_ => { if (vv == cur) return; aide.text = Typo(T("u.eb.tac.apercu") + " " + Aide(kk, vv)); aide.AddToClassList("eb-survol"); });
+                    b.RegisterCallback<FocusOutEvent>(_ => { aide.text = Typo(Aide(kk, cur)); aide.RemoveFromClassList("eb-survol"); });
                 }
-                L(bloc, T("tac.dd." + k), "tiny", "mute").style.marginTop = 5;
             }
         }
+
+        /// <summary>Description d'une option du plan de jeu (u.eb.tac.k.v), ou l'aide générale de la ligne si elle manque.</summary>
+        internal static string Aide(string k, string v) => Langue.Existe($"u.eb.tac.{k}.{v}") ? T($"u.eb.tac.{k}.{v}") : T("tac.dd." + k);
 
         internal static string Valeur(Coeur.Moteur.Tactique t, string k) =>
             k == "tempo" ? t.Tempo.ToString() : k == "press" ? t.Press.ToString() : k == "boost" ? t.Boost.ToString() : k == "demo" ? t.Demo.ToString() : k == "style" ? t.Style : t.Kick;

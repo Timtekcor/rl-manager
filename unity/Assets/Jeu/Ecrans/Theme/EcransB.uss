@@ -95,3 +95,13 @@
 .eb-crans-r { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: var(--s2); }
 .vs-crans-rel > .eb-crans-i { background-color: var(--blue); }
 .vs-fac-v { color: var(--ink); }
+
+/* ---------- Tactique ---------- */
+.tx-ligne.eb-txl.on { background-color: var(--s2); border-color: var(--line); border-left-width: 3px; border-left-color: var(--good); }
+.tx-ligne.eb-txl { border-left-width: 3px; }
+.eb-txl-tit { flex-shrink: 0; }
+.tx-role { min-height: 32px; font-size: var(--t-legende); }
+.seg.eb-seg-2l > .seg-b { flex-basis: 30%; flex-grow: 1; flex-shrink: 0; white-space: nowrap; min-height: 36px; padding: 0 8px; margin: 2px 0; }
+.eb-tac-aide { margin-top: 6px; white-space: normal; color: var(--mute); padding: 2px 0 2px 10px; border-left-width: 2px; border-color: var(--line); }
+.eb-tac-aide.eb-survol { color: var(--bleu-t); border-color: var(--blue); }
+.tx-tok > .tag { background-color: rgba(8, 11, 17, 0.88); }
