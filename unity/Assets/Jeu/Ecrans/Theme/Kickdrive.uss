@@ -1649,3 +1649,6 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .ms-cite:hover, .ms-cite:focus { border-color: var(--club); translate: 0 -1px; }
 .ms-corps { margin-top: 14px; font-size: 18px; max-width: 900px; }
 .ms-act { margin-top: 22px; flex-wrap: wrap; }
+/* fin de série : choix Série / Manche n en tête du panneau de droite */
+.md-vue-seg { margin-bottom: 14px; flex-shrink: 0; }
+.md-vue-seg > .seg-b { min-height: 34px; font-size: 14px; }
