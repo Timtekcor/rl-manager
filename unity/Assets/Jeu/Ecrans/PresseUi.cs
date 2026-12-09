@@ -221,7 +221,7 @@ namespace Kickdrive.Ecrans
         static void Question(VisualElement parent, Carriere C, ConferencePresse c, QuestionPresse q, bool anim)
         {
             var z = El(parent, "ligne-haut", "pr-q");
-            z.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 56));
+            z.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 56, "presse:" + c.Journaliste) /* jury 6 : un portrait dessiné, plus les initiales « Ja » */);
             var col = El(z, "col", "pr-q-c");
             var hd = El(col, "ligne");
             L(hd, c.Journaliste, "gras", "petit");
@@ -307,7 +307,7 @@ namespace Kickdrive.Ecrans
 
             var jz = El(parent, "ligne-haut", "pr-q");
             jz.style.marginTop = 14;   // la relance ne colle plus à votre réponse
-            jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44));
+            jz.Add(new Portrait(c.Journaliste, "#3b4659", "#8e9bb1", 44, "presse:" + c.Journaliste));
             var jc = El(jz, "col", "pr-q-c");
             var bj = El(jc, "pr-bulle", "pr-bulle-j", "pr-relance");
             L(bj, Carriere.Rendu(r.Reaction, q.Vals), "pr-bulle-t");

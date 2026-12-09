@@ -190,3 +190,8 @@
 .ea-ms-cat { padding: 1px 6px; border-radius: 2px; flex-shrink: 0; }
 .ea-ms-de { margin-left: 8px; flex-shrink: 1; min-width: 0; }
 .ea-ms-arep { margin-left: 8px; flex-shrink: 0; white-space: nowrap; color: var(--warn); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* ---------- Conférence (passe 7) : étiquette « En direct » dans sa vignette, pastilles d'effet compactes, cartes de réponse pleines ---------- */
+.ea-pr-pose-t { white-space: nowrap; }
+.pr-rep > .pr-rep-bulle { flex-grow: 1; }
+.pr-puce.ea-pr-puce { padding: 1px 6px; margin: 0 4px 4px 0; white-space: nowrap; letter-spacing: 0; }
