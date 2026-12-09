@@ -84,7 +84,7 @@
   "u.bur.suivante": "Semaine suivante",
   "u.bur.budget": "Budget",
   "u.bur.conf": "Confiance",
-  "u.bur.rep": "Réputation",
+  "u.bur.rep": "Réput. club",
   "u.bur.niveau": "Niveau de l’équipe",
   "u.bur.objectif": "Objectif de la saison",
   "u.bur.messages": "Derniers messages",
@@ -3198,7 +3198,7 @@
   "u.mg.k.victoires": "SÉRIES GAGNÉES",
   "u.mg.k.repmax": "RÉPUTATION MAX.",
   "u.mg.courbe": "Courbe de réputation",
-  "u.mg.courbe.d": "0 à 100, une valeur par saison",
+  "u.mg.courbe.d": "Sur 100, un point par saison",
   "u.mg.contrat": "Votre contrat",
   "u.mg.contrat.fin": "Fin du contrat",
   "u.mg.contrat.sal": "Salaire",
@@ -4128,5 +4128,9 @@
   "u.ec.pq.manches": "manches où elle a pesé",
   "u.ec.pq.barre.p": "Série perdue {a} – {b}",
   "u.ec.pq.barre.g": "Série gagnée {a} – {b}",
-  "u.ec.boost": "Boost"
+  "u.ec.boost": "Boost",
+  "u.ea.mg.depuis": "DEPUIS L'ARRIVÉE",
+  "u.ea.mg.rep.bulle": "Votre réputation de manager : {n} sur 100 (record : {m}). Elle vous suit d'un club à l'autre ; la réputation du club est un autre chiffre.",
+  "u.ea.mg.prolong": "prolongation proposée",
+  "u.ea.mg.voirmsg": "Voir le message"
 }

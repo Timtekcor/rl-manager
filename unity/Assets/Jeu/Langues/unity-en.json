@@ -84,7 +84,7 @@
   "u.bur.suivante": "Next week",
   "u.bur.budget": "Budget",
   "u.bur.conf": "Confidence",
-  "u.bur.rep": "Reputation",
+  "u.bur.rep": "Club rep.",
   "u.bur.niveau": "Team rating",
   "u.bur.objectif": "Season objective",
   "u.bur.messages": "Latest messages",
@@ -3198,7 +3198,7 @@
   "u.mg.k.victoires": "SERIES WON",
   "u.mg.k.repmax": "PEAK REPUTATION",
   "u.mg.courbe": "Reputation over time",
-  "u.mg.courbe.d": "0 to 100, one point per season",
+  "u.mg.courbe.d": "Out of 100, one point per season",
   "u.mg.contrat": "Your contract",
   "u.mg.contrat.fin": "Contract ends",
   "u.mg.contrat.sal": "Salary",
@@ -4128,5 +4128,9 @@
   "u.ec.pq.manches": "games where it mattered",
   "u.ec.pq.barre.p": "Series lost {a}–{b}",
   "u.ec.pq.barre.g": "Series won {a}–{b}",
-  "u.ec.boost": "Boost"
+  "u.ec.boost": "Boost",
+  "u.ea.mg.depuis": "SINCE ARRIVAL",
+  "u.ea.mg.rep.bulle": "Your manager reputation: {n} out of 100 (peak: {m}). It follows you from club to club; the club's reputation is a separate figure.",
+  "u.ea.mg.prolong": "extension offered",
+  "u.ea.mg.voirmsg": "View the message"
 }

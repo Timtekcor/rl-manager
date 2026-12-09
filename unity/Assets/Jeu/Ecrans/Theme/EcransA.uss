@@ -151,3 +151,9 @@
 .ea-frise-pt { width: 12px; height: 12px; border-radius: 999px; background-color: var(--warn); border-width: 2px; border-color: var(--s2); margin-right: 12px; }
 .ea-frise-l { align-items: center; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
 .ea-frise-v { color: var(--warn); padding: 0; white-space: nowrap; }
+
+/* ---------- Carrière (passe 7) : un seul chiffre de réputation, lien vers le message de prolongation ---------- */
+.ea-mg-lien { align-self: flex-end; margin: 0 0 6px 0; padding: 4px 0; }
+.ea-mg-chiffre-l { white-space: nowrap; }
+.lc-hero .chiffre.good { color: var(--good); }
+.lc-hero .chiffre.bad { color: var(--bad); }

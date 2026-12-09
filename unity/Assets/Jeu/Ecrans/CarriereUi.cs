@@ -65,10 +65,15 @@ namespace Kickdrive.Ecrans
             Chiffre(kp, pm.Records.Saisons.ToString(), T("u.mg.k.saisons"));
             Chiffre(kp, pm.Records.Titres.ToString(), T("u.mg.k.titres"));
             Chiffre(kp, pm.Records.SeriesJouees > 0 ? LotC.Dec(pm.Records.PctVictoires) + " %" : "—", T("u.mg.k.victoires"));
-            Chiffre(kp, Math.Round(e?.RepMax ?? rep).ToString(), T("u.mg.k.repmax"));
+            // jury 6 : une seule réputation à l'écran, celle du manager (0 à 100, l'anneau). Le 4e chiffre dit d'où elle vient
+            // (écart depuis la prise de fonctions), plus un « max. » plus grand que l'anneau qui semblait le contredire.
+            double ecart = e != null ? Math.Round(rep - e.Rep0, 1) : 0;
+            Chiffre(kp, ecart == 0 ? "=" : LotC.Signe(ecart), T("u.ea.mg.depuis"), ecart > 0 ? "good" : ecart < 0 ? "bad" : null);
+            an.tooltip = T("u.ea.mg.rep.bulle", ("n", Math.Round(rep)), ("m", Math.Round(e?.RepMax ?? rep)));
         }
 
-        static void Chiffre(VisualElement p, string v, string n) { var c = El(p, "col", "lc-chiffre"); L(c, v, "chiffre"); L(c, n, "tiny"); }
+        static void Chiffre(VisualElement p, string v, string n, string classe = null)
+        { var c = El(p, "col", "lc-chiffre"); var lv = L(c, v, "chiffre"); if (classe != null) lv.AddToClassList(classe); L(c, n, "tiny", "ea-mg-chiffre-l"); }
 
         /* ---------- profil ---------- */
 
@@ -76,10 +81,16 @@ namespace Kickdrive.Ecrans
         {
             var e = C.Mgr(); var S = C.S;
             var rx = El(ec, "ligne-haut", "lc-duo");
-            var g = LotC.Carte(rx, T("u.mg.courbe"), null, "lc-g");
+            var gc = El(rx, "col", "lc-g"); // colonne gauche : courbe puis journal (jury 6 : plus de quart vide en bas à gauche)
+            var g = LotC.Carte(gc, T("u.mg.courbe"));
             var pts = e?.Courbe.Select(x => x.Rep).ToList() ?? new List<double>();
             pts.Add(C.ReputationManager());
-            g.Add(new CourbeLotC(pts, Dessin.Club, 0, 170, 0, 100, 0, x => Math.Round(x).ToString()));
+            // échelle resserrée autour des valeurs (par dizaines, au moins 20 points d'écart) : une réputation de 9 ne se lit plus
+            // comme « 0 » au pied d'une échelle de 0 à 100 ; le même chiffre que l'anneau du bandeau
+            double mn = pts.Count > 0 ? pts.Min() : 0, mx = pts.Count > 0 ? pts.Max() : 0;
+            double yb = Math.Max(0, Math.Floor((mn - 5) / 10) * 10), yh = Math.Min(100, Math.Ceiling((mx + 5) / 10) * 10);
+            if (yh - yb < 20) { if (yb + 20 <= 100) yh = yb + 20; else yb = 80; }
+            g.Add(new CourbeLotC(pts, Dessin.Club, 0, 200, yb, yh, 0, x => Math.Round(x).ToString()));
             var bas = El(g, "ligne"); L(bas, T("u.mg.courbe.d"), "tiny").style.flexGrow = 1;
             for (int i = 1; i <= 7; i++) { var pal = L(bas, T("mgr.rep." + i), "tiny", "lc-palier"); if ("mgr.rep." + i == C.ReputationManagerCle()) pal.AddToClassList("on"); }
 
@@ -88,7 +99,12 @@ namespace Kickdrive.Ecrans
             if (S.Contrat != null)
             {
                 // fin de contrat : pendant la prolongation proposée (début de saison), l'ancien contrat est fini, pas « saison 1 » en saison 2
-                if (S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season) LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.mg.contrat.attente"), "warn");
+                if (S.Contrat.Attente == true || (C.ContratFin() ?? S.Season) < S.Season)
+                {
+                    // jury 6 : « prolongation proposée (voir Message » sortait de la carte ; valeur courte, et un vrai lien vers le message
+                    LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.ea.mg.prolong"), "warn");
+                    B(ct, T("u.ea.mg.voirmsg") + " →", () => Jeu.I.Afficher(new Messages()), "lien", "ea-mg-lien");
+                }
                 else LotC.Kv(ct, T("u.mg.contrat.fin"), T("u.ac.saison", ("s", C.ContratFin() ?? S.Season)));
                 LotC.Kv(ct, T("u.mg.contrat.sal"), Carriere.Keur(S.Contrat.Sal * 1000) + " " + T("u.mg.parmois"));
             }
@@ -107,7 +123,7 @@ namespace Kickdrive.Ecrans
             if (bl != null) { if (dem is Button db) Composants.Desactiver(db, T(bl)); else dem.SetEnabled(false); L(ct, T(bl), "t-legende", "t-retour"); }
             else L(ct, T("u.mg.demission.d"), "tiny", "mute").style.marginTop = 6;
 
-            var jr = LotC.Carte(d, T("u.mg.journal"));
+            var jr = LotC.Carte(gc, T("u.mg.journal"));
             var lignes = e?.Journal.Take(10).ToList() ?? new List<LigneRep>();
             if (lignes.Count == 0) L(jr, T("u.mg.journal.vide"), "petit", "mute");
             foreach (var x in lignes)
