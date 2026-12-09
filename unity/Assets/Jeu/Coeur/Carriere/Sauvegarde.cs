@@ -80,6 +80,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Club != null) o["club"] = EtatClub.EnJson(S.Club);
             if (S.Mgr != null) o["mgr"] = EtatManager.EnJson(S.Mgr);
             if (S.Acad != null) o["acad"] = EtatFormation.EnJson(S.Acad);
+            if (S.Pack != null) o["pack"] = InfoPack.EnJson(S.Pack);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
         }
@@ -288,6 +289,7 @@ namespace Kickdrive.Coeur.Carriere
             "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "merc", "presse",
             "leg",
             "club", "acad", "mgr",
+            "pack",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -407,6 +409,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "club") is JsonObjet cl) S.Club = EtatClub.DepuisJson(cl);
             if (Obj(o, "mgr") is JsonObjet mg) S.Mgr = EtatManager.DepuisJson(mg);
             if (Obj(o, "acad") is JsonObjet ac) S.Acad = EtatFormation.DepuisJson(ac);
+            if (Obj(o, "pack") is JsonObjet pa) S.Pack = InfoPack.DepuisJson(pa);
             Carriere.RumeursPresseVersMercato(S);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();
