@@ -183,6 +183,7 @@ namespace Kickdrive.Coeur.Carriere
                         if (star != null && Ovr(star) > Ovr(weak) + 5 && t.Budget > fee)
                         {
                             t.Budget -= fee; o.Budget += fee; Release(weak); Sign(star, t, Ask(star), S.Season + H.Ri(1, 2));
+                            PresseTransfert(star.Id, o.Id, t.Id, fee);
                             NewsMonde($"Transfert : {star.Nom} rejoint {t.Name}", $"{o.Name} cède son joueur pour {Eur(fee)}.");
                         }
                     }
@@ -299,6 +300,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Fired && S.Chomage == null) Licencie();
             else if (!S.Fired) { if (S.Week == MI_SAISON) BilanProprio(); ContratAuto(); }
             var info = Wk(S.Week); if (info.Ev != null) StartEvent(info);
+            PresseSemaine();
             Sauver();
             return true;
         }
