@@ -1781,5 +1781,7 @@
   "presse.riv.bilan": "{v} wins, {d} losses",
   "presse.une": "Front page",
   "presse.articles": "Articles",
-  "presse.vide": "Nothing on Flux yet. Play a few matches and the feed will come alive."
+  "presse.vide": "Nothing on Flux yet. Play a few matches and the feed will come alive.",
+  "u.bur.unesemaine": "One week",
+  "u.bur.continuer.d": "Advances to the next decision: a match, an offer, an important message or the transfer window."
 }

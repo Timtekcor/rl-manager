@@ -1781,5 +1781,7 @@
   "presse.riv.bilan": "{v} victoires, {d} défaites",
   "presse.une": "À la une",
   "presse.articles": "Articles",
-  "presse.vide": "Rien sur Flux pour l’instant. Jouez quelques matchs et le fil s’animera."
+  "presse.vide": "Rien sur Flux pour l’instant. Jouez quelques matchs et le fil s’animera.",
+  "u.bur.unesemaine": "Une semaine",
+  "u.bur.continuer.d": "Avance jusqu'à la prochaine décision : un match, une offre, un message important ou le mercato."
 }
