@@ -4193,5 +4193,7 @@
   "u.ec.manque": "The club budget is {c} short.",
   "u.ec.cx.niv": "Team level out of 100 (same measure as the Office), until the first points are scored.",
   "u.ec.cx.rangniv": "Rank by team level (before the first points)",
-  "u.ec.cx.niv.d": "Team level: average of the starters, out of 100."
+  "u.ec.cx.niv.d": "Team level: average of the starters, out of 100.",
+  "u.ec.dx.reg": "Broadcast",
+  "u.ec.dx.reg.d": "Speed, view and camera of the live feed"
 }

@@ -262,3 +262,24 @@
 .md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 600px; width: auto; min-width: 0; max-width: none; translate: 0 14px; }
 .md-live .md-scene.md-tir-on > .tv-duo.on { translate: 0 0; }
 .panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 560px; }
+
+/* ---------- passe 8 (jury 7, n° 75) : barre basse en 7 actions, réglages de réalisation dans un panneau ---------- */
+.md-scene > .md-ctl-direct > .md-haut-act > .btn { font-size: var(--t-corps); padding: 0 14px; }
+.md-scene > .md-ctl-direct > .dx-tm { font-size: var(--t-corps); }
+.md-tiroir-t, .md-capture-t { font-size: var(--t-corps); }
+.ec-dx-regb { flex-direction: row; align-items: center; min-height: 40px; height: 40px; margin: 0 4px 0 8px; padding: 0 10px 0 14px; }
+.ec-dx-regb-c { align-items: flex-start; justify-content: center; }
+.ec-dx-regb-l { font-size: var(--t-etiq); letter-spacing: 1.5px; color: var(--mute); margin: 0; padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-dx-regb-v { font-size: var(--t-corps); color: var(--ink); margin: 0; padding: 0; white-space: nowrap; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.ec-dx-regb-ch { margin: 0 0 0 10px; padding: 0; font-size: var(--t-legende); color: var(--mute); rotate: 180deg; transition-property: rotate; transition-duration: 0.15s; }
+.ec-dx-regb.on { background-color: var(--s4); border-color: var(--club); }
+.ec-dx-regb.on > .ec-dx-regb-ch { rotate: 0deg; color: var(--ink); }
+.ec-dx-reg { position: absolute; bottom: 60px; left: 120px; display: none; padding: 14px 16px 16px 16px; border-radius: 8px; border-width: 1px; border-color: rgba(255, 255, 255, 0.12); background-color: rgba(10, 14, 21, 0.96); }
+.ec-dx-reg.on { display: flex; }
+.ec-dx-reg-t { margin: 0 0 8px 0; }
+.ec-dx-reg > .md-g2 { flex-direction: column; align-items: flex-start; margin: 8px 0 0 0; padding: 0; border-width: 0; }
+.ec-dx-reg > .md-g2 > .tiny { margin: 0 0 6px 2px; font-size: var(--t-legende); letter-spacing: 1.5px; color: var(--mute); }
+.ec-dx-reg > .md-g2 > .seg { padding: 2px; background-color: rgba(15, 20, 29, 0.9); }
+.ec-dx-reg > .md-g2 > .seg > .seg-b { min-height: 36px; padding: 0 14px; min-width: 48px; font-size: var(--t-corps); flex-grow: 0; }
+.md-scene.md-ctl-cache > .ec-dx-reg { display: none; }
+.anim-reduites .ec-dx-regb-ch { transition-duration: 0s; }

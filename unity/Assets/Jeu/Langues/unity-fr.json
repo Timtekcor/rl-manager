@@ -4193,5 +4193,7 @@
   "u.ec.manque": "Il manque {c} sur le budget du club.",
   "u.ec.cx.niv": "Niveau d'équipe sur 100 (même mesure que le Bureau), tant qu'aucun point n'est marqué.",
   "u.ec.cx.rangniv": "Rang au niveau d'équipe (avant les premiers points)",
-  "u.ec.cx.niv.d": "Niveau d'équipe : moyenne des titulaires, sur 100."
+  "u.ec.cx.niv.d": "Niveau d'équipe : moyenne des titulaires, sur 100.",
+  "u.ec.dx.reg": "Réalisation",
+  "u.ec.dx.reg.d": "Vitesse, vue et caméra du direct"
 }

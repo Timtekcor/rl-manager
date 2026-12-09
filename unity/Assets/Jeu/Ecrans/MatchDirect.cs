@@ -62,9 +62,11 @@ namespace Kickdrive.Ecrans
         readonly float[] nomsA = new float[6];
         /// <summary>Largeur de la plaque d'un pseudo à l'écran : mesurée une fois affichée, estimée avant (12 px gras, ~7,5 px par lettre + marges).</summary>
         float LargeurNom(int i) { var l = noms3D[i]; float w = l.resolvedStyle.width; return w > 4 && !float.IsNaN(w) ? w : l.text.Length * 7.5f + 14; }
+        /// <summary>Hauteur de la plaque d'un pseudo (mesurée une fois affichée, 22 px avant).</summary>
+        float HauteurNom(int i) { float h = noms3D[i].resolvedStyle.height; return h > 4 && !float.IsNaN(h) ? h : 22f; }
         /// <summary>Jury 3 : zones (coordonnées du panneau) des couches d'interface posées sur l'image, où aucun pseudo ne doit passer.</summary>
         readonly Rect[] caches = new Rect[12];
-        static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip" };
+        static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip", "ec-dx-reg" };
         int Caches()
         {
             int n = 0;
@@ -305,7 +307,8 @@ namespace Kickdrive.Ecrans
                 || pad.leftTrigger.ReadValue() > .3f || pad.rightTrigger.ReadValue() > .3f || pad.dpad.ReadValue().sqrMagnitude > .25f
                 || pad.leftStick.ReadValue().sqrMagnitude > .09f || pad.rightStick.ReadValue().sqrMagnitude > .09f)) actif = true;
             var f = ctl.focusController?.focusedElement as VisualElement;
-            bool garder = survol || TiroirOuvert || Fenetre.Ouverte || fen != null || (f != null && ctl.Contains(f));
+            bool garder = survol || TiroirOuvert || Fenetre.Ouverte || fen != null || (f != null && (ctl.Contains(f) || (reg != null && reg.Contains(f))))
+                || (reg != null && reg.ClassListContains("on"));
             if (actif || garder) barreVue = now;
             bool cache = now - barreVue > BARRE_DELAI;
             if (sceneM.ClassListContains("md-ctl-cache") != cache) sceneM.EnableInClassList("md-ctl-cache", cache);
@@ -536,7 +539,20 @@ namespace Kickdrive.Ecrans
             cote.hierarchy.Add(fondu);
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
             tmBtn.style.marginRight = 6; MajTm(d);
-            var vit = El(ctl, "ligne", "md-g2");
+            // passe 8 (jury 7, n° 75) : 18 commandes en 14 px, c'était trop dense. Vitesse, vue et caméra (12 boutons de réglage de la
+            // réalisation) passent dans un panneau « Réalisation » qui s'ouvre au-dessus de la barre ; la barre garde 7 actions
+            // lisibles : retour, temps mort, réalisation (avec ses réglages en résumé), finir la manche, résultat, capture, consignes.
+            // Aucune commande retirée : toutes sont dans le panneau, en 16 px, groupées par rôle.
+            reg = El(sceneM, "col", "ec-dx-reg");
+            reg.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
+            L(reg, T("u.ec.dx.reg").ToUpperInvariant(), "t-surtitre", "ec-dx-reg-t");
+            regBtn = B(ctl, "", () => Reglages(!RegOuvert), "btn", "g", "s", "ec-dx-regb");
+            regBtn.tooltip = T("u.ec.dx.reg.d");
+            var rbi = El(regBtn, "col", "ec-dx-regb-c"); rbi.pickingMode = PickingMode.Ignore;
+            L(rbi, T("u.ec.dx.reg"), "ec-dx-regb-l").pickingMode = PickingMode.Ignore;
+            regRes = L(rbi, "", "ec-dx-regb-v"); regRes.pickingMode = PickingMode.Ignore;
+            L(regBtn, "▴", "ec-dx-regb-ch").pickingMode = PickingMode.Ignore;
+            var vit = El(reg, "ligne", "md-g2");
             L(vit, T("u.md.vitesse").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var seg = El(vit, "seg"); var bs = new List<Button>();
             foreach (var v in new[] { 1, 2, 4, 0 })
@@ -546,10 +562,12 @@ namespace Kickdrive.Ecrans
                 {
                     sautMc = vv == 0; vitesse = vv == 0 ? 1 : vv; lec.Vitesse = vitesse;
                     foreach (var x in bs) x.EnableInClassList("on", x == b);
+                    MajReglages();
                 }, "seg-b");
                 if (v == 0 ? sautMc : !sautMc && vitesse == v) b.AddToClassList("on"); bs.Add(b);
             }
             Vues(d);
+            Reglages(RegOuvert);
             Sp(ctl);
             var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
             cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t"); cap.tooltip = T("partage.capture.bouton"); // en 720p, l'icône seule
@@ -636,23 +654,62 @@ namespace Kickdrive.Ecrans
             image3D.style.backgroundImage = Background.FromRenderTexture(st.Rt);
         }
 
+        /* ---------- passe 8 : panneau « Réalisation » (vitesse, vue, caméra) au-dessus de la barre ---------- */
+        VisualElement reg; Button regBtn; Label regRes;
+        static bool regOuvert;
+        /// <summary>Captures : panneau de réalisation ouvert (vrai) ou fermé (faux) ; null : le dernier choix. Toujours ouvert sous
+        /// l'autopilote (ses clics visent les boutons de vitesse et de caméra).</summary>
+        public static bool? ReglagesForce;
+        static bool RegOuvert => ReglagesForce ?? (Autopilote.Dossier != null || regOuvert);
+
+        void Reglages(bool ouvert)
+        {
+            if (reg == null) return;
+            if (ReglagesForce == null) regOuvert = ouvert;
+            bool o = ReglagesForce ?? (Autopilote.Dossier != null || ouvert);
+            reg.EnableInClassList("on", o);
+            regBtn?.EnableInClassList("on", o);
+            MajReglages();
+            if (o) reg.schedule.Execute(PlacerReglages).StartingIn(0);
+        }
+
+        /// <summary>Le panneau s'ouvre juste au-dessus du bouton « Réalisation », calé sur son bord gauche.</summary>
+        void PlacerReglages()
+        {
+            if (reg == null || regBtn == null || sceneM == null || regBtn.panel == null) return;
+            var b = regBtn.worldBound; var sc = sceneM.worldBound;
+            if (float.IsNaN(b.x) || sc.width < 1) return;
+            float w = reg.resolvedStyle.width; if (float.IsNaN(w) || w < 1) w = 360;
+            reg.style.left = Mathf.Clamp(b.x - sc.x, 8, Mathf.Max(8, sc.width - w - 8));
+        }
+
+        /// <summary>Résumé des réglages en cours sous le libellé du bouton : « ×2 · 3D · Diffusion ».</summary>
+        void MajReglages()
+        {
+            if (regRes == null) return;
+            string v = sautMc ? T("u.dx.v.mc") : "×" + vitesse;
+            string cam = !vue3D || image3D == null ? T("u.md.haut")
+                : camVue == "voiture" && D?.G != null && camVoiture >= 0 && camVoiture < D.G.S[0].Pl.Count ? D.G.S[0].Pl[camVoiture].P.Nom : T("u.md.tv");
+            regRes.text = Typo(v + " · " + (vue3D && image3D != null ? "3D · " : "") + cam);
+        }
+
         /// <summary>Choix de la vue (3D ou de haut) et de la caméra du stade (diffusion, ou derrière un de vos joueurs).</summary>
         void Vues(SerieDirecte d)
         {
-            var g = El(ctl, "ligne", "md-g2"); g.style.marginLeft = 16;
+            var g = El(reg ?? ctl, "ligne", "md-g2"); if (reg == null) g.style.marginLeft = 16;
             L(g, T("u.md.vue").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var seg = El(g, "seg");
             var b3 = B(seg, "3D", () => { vue3D = true; Jeu.I.Afficher(new MatchDirect(), false); }, "seg-b");
             var b2 = B(seg, T("u.md.haut"), () => { vue3D = false; Jeu.I.Afficher(new MatchDirect(), false); }, "seg-b");
             (vue3D && image3D != null ? b3 : b2).AddToClassList("on");
             if (image3D == null || d.G == null) return;
-            var gc = El(ctl, "ligne", "md-g2"); gc.style.marginLeft = 16;
+            var gc = El(reg ?? ctl, "ligne", "md-g2"); if (reg == null) gc.style.marginLeft = 16;
             L(gc, T("u.md.camera").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var sc = El(gc, "seg"); var bs = new List<Button>();
             void Choix(string txt, string vue, int k)
             {
                 Button b = null;
-                b = B(sc, txt, () => { camVue = vue; camVoiture = k; var st = Stade3D.I; if (st != null) { st.Vue = vue; st.CamVoiture = k; } foreach (var x in bs) x.EnableInClassList("on", x == b); }, "seg-b");
+                b = B(sc, txt, () => { camVue = vue; camVoiture = k; var st = Stade3D.I; if (st != null) { st.Vue = vue; st.CamVoiture = k; } foreach (var x in bs) x.EnableInClassList("on", x == b); MajReglages(); }, "seg-b");
                 if (camVue == vue && (vue == "tv" || camVoiture == k)) b.AddToClassList("on");
                 bs.Add(b);
             }
@@ -706,25 +763,25 @@ namespace Kickdrive.Ecrans
                 for (int a = 0; a < n; a++)
                 {
                     var (i, x, y) = posNoms[a];
-                    float wa = LargeurNom(i), y0 = y;
+                    float wa = LargeurNom(i), y0 = y, ha = HauteurNom(i);
                     bool trop = false;
-                    // jury 4 : plaques en pile. Chaque plaque est placée après celles qui comptent plus (voiture suivie, plus proche du
-                    // ballon), qui gardent leur place ; un petit recouvrement pousse de côté (moins de 40 px), sinon la plaque monte
-                    // d'un cran de 22 px ; plus de deux crans (mêlée de trois voitures ou plus) : on ne l'affiche pas
+                    // passe 8 (jury 7, n° 74) : la plaque est d'abord calée dans l'image (le recalage se faisait APRÈS l'évitement et
+                    // remettait deux plaques l'une sur l'autre au bord de l'image, en 720p surtout) ; puis, si elle touche une plaque
+                    // déjà posée (plus prioritaire), elle MONTE juste au-dessus d'elle (hauteur mesurée + 3 px), sans glisser de côté
+                    // (le pseudo reste au-dessus de sa voiture). Plus de deux crans (mêlée de trois voitures ou plus) : on ne l'affiche pas.
+                    x = Mathf.Clamp(x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
                     for (int essai = 0; essai < 12; essai++)
                     {
                         int k = -1;
                         for (int b = 0; b < a && k < 0; b++)
                         {
                             if (posNoms[b].y < -9000) continue; // plaque cachée
-                            float wb = LargeurNom(posNoms[b].i);
-                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 4 && Mathf.Abs(posNoms[b].y - y) < 21) k = b;
+                            float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
+                            if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (ha + hb) / 2 + 3) k = b;
                         }
                         if (k < 0) break;
-                        float wb2 = LargeurNom(posNoms[k].i), besoin = (wa + wb2) / 2 + 4 - Mathf.Abs(posNoms[k].x - x);
-                        if (besoin < 40) x += x >= posNoms[k].x ? besoin : -besoin;
-                        else y = posNoms[k].y - 22;
-                        if (y0 - y > 45) { trop = true; break; }
+                        y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
+                        if (y0 - y > 2 * ha + 8) { trop = true; break; }
                     }
                     if (trop)
                     {
@@ -732,11 +789,10 @@ namespace Kickdrive.Ecrans
                         if (noms3D[i].style.display != DisplayStyle.None) noms3D[i].style.display = DisplayStyle.None;
                         continue;
                     }
-                    x = Mathf.Clamp(x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
                     posNoms[a] = (i, x, y);
                     var l = noms3D[i];
                     // jury 3 : une plaque qui passerait sous un panneau de l'interface (tiroir, score, bandeau, jauges, barre) est cachée
-                    if (SousPanneau(new Rect(ib.x + x - wa / 2, ib.y + y - 20, wa, 20), nCaches)) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
+                    if (SousPanneau(new Rect(ib.x + x - wa / 2, ib.y + y - ha, wa, ha), nCaches)) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
                     l.style.left = x; l.style.top = y;
                     l.style.opacity = nomsA[i];
                     if (l.style.display != DisplayStyle.Flex) l.style.display = DisplayStyle.Flex;
