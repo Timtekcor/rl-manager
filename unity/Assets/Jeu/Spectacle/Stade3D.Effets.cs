@@ -68,11 +68,15 @@ namespace Kickdrive.Spectacle
         {
             var g = new GameObject("Traînée"); g.layer = COUCHE; g.transform.SetParent(v, false); g.transform.localPosition = ECHAP_DEFAUT;
             var tr = g.AddComponent<TrailRenderer>();
-            tr.sharedMaterial = Lum(Additif, Color.white); tr.time = .5f; tr.minVertexDistance = .35f; tr.numCapVertices = 2;
-            tr.widthCurve = new AnimationCurve(new Keyframe(0, 1.25f), new Keyframe(.25f, .9f), new Keyframe(1, 0));
+            // 5e vérification : la traînée faisait une large bande orange et blanche vue de la caméra voiture. Ruban étroit (0,6 m),
+            // court (0,32 s), bord adouci par une texture en dégradé (aucun bord franc), cœur à peine plus clair que la couleur du côté
+            var tm = Lum(Additif, Color.white); tm.SetTexture("_BaseMap", TextureTrainee());
+            tr.sharedMaterial = tm; tr.time = .32f; tr.minVertexDistance = .4f; tr.numCapVertices = 0;
+            tr.textureMode = LineTextureMode.Stretch;
+            tr.widthCurve = new AnimationCurve(new Keyframe(0, .62f), new Keyframe(.3f, .5f), new Keyframe(1, .08f));
             var gr = new Gradient();
-            gr.SetKeys(new[] { new GradientColorKey(Color.Lerp(c, Color.white, .7f), 0), new GradientColorKey(c, .3f), new GradientColorKey(c * .6f, 1) },
-                new[] { new GradientAlphaKey(.75f, 0), new GradientAlphaKey(.4f, .35f), new GradientAlphaKey(0, 1) });
+            gr.SetKeys(new[] { new GradientColorKey(Color.Lerp(c, Color.white, .35f), 0), new GradientColorKey(c, .25f), new GradientColorKey(c * .7f, 1) },
+                new[] { new GradientAlphaKey(.55f, 0), new GradientAlphaKey(.3f, .35f), new GradientAlphaKey(0, 1) });
             tr.colorGradient = gr;
             tr.shadowCastingMode = ShadowCastingMode.Off; tr.emitting = false;
             traineeT[i] = g.transform;
@@ -114,7 +118,9 @@ namespace Kickdrive.Spectacle
         void CreerEffetsVoitures(Transform R)
         {
             if (anneau == null) anneau = Anneau(48, .86f);
-            boostPs = Systeme(R, "Braises", Additif, 700, false);
+            boostPs = Systeme(R, "Braises", Additif, 700, true);
+            var bz = boostPs.GetComponent<ParticleSystemRenderer>(); bz.velocityScale = .02f; bz.lengthScale = 1.1f;
+            var tz = boostPs.sizeOverLifetime; tz.enabled = true; tz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, .2f));
             contacts = Systeme(R, "Étincelles de contact", Additif, 400, true);
             confettis = Systeme(R, "Confettis", Transparent, 900, false);
             var cm = confettis.main; cm.gravityModifier = .28f; cm.startRotation3D = true;
@@ -151,6 +157,8 @@ namespace Kickdrive.Spectacle
             gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, .7f), new GradientAlphaKey(0, 1) });
             col.color = gr;
             var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = Lum(baseM, Color.white); r.shadowCastingMode = ShadowCastingMode.Off;
+            // particules lumineuses : tache ronde et douce (sans texture, chaque particule était un carré plein)
+            if (baseM == Additif) Doux(r.sharedMaterial);
             if (etire) { r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .045f; r.lengthScale = 1.2f; }
             return ps;
         }
@@ -184,8 +192,8 @@ namespace Kickdrive.Spectacle
                 emis.position = v.TransformPoint(p + new Vector3(H() * .2f, H() * .2f, -.3f));
                 emis.velocity = v.TransformDirection(new Vector3(H() * 2.5f, 1 + H() * 1.5f, -9 - 7 * (float)rnd.NextDouble()));
                 emis.startColor = k % 3 == 0 ? new Color(1.6f, 1.2f, .55f) : c * 1.5f;
-                emis.startSize = .12f + .14f * (float)rnd.NextDouble();
-                emis.startLifetime = .25f + .3f * (float)rnd.NextDouble();
+                emis.startSize = .16f + .16f * (float)rnd.NextDouble();
+                emis.startLifetime = .2f + .25f * (float)rnd.NextDouble();
                 boostPs.Emit(emis, 1);
             }
         }
@@ -284,6 +292,143 @@ namespace Kickdrive.Spectacle
             onde.localScale = new Vector3(r, 1, r); ondeBut.localScale = new Vector3(r * .3f, 1, r * .3f);
             ondeM.SetColor(ID_COULEUR, butCouleur * (1 - o) * 1.8f * doux);
             if (eclairBut.enabled) eclairBut.intensity = 14 * Mathf.Exp(-t * 5) * doux;
+        }
+
+        /* ---------- textures des effets et des voitures (faites une fois, partagées) ---------- */
+
+        static Texture2D texDouce, texTrainee, texFaisceau, texCarbone, texPaillettes;
+        /// <summary>Répétitions de la texture de paillettes et du carbone par mètre (UV des modèles en mètres, outils/blender/voitures.py).</summary>
+        const float PAILLETTES = 5, CARBONE = 3.5f;
+
+        /// <summary>Met la tache douce sur un matériau de particules lumineuses et le renvoie.</summary>
+        static Material Doux(Material m) { m.SetTexture("_BaseMap", TextureDouce()); return m; }
+
+        /// <summary>Tache ronde (64 × 64) : cœur dense, bord en gaussienne qui tombe à zéro (étincelles, braises, éclats).</summary>
+        static Texture2D TextureDouce()
+        {
+            if (texDouce != null) return texDouce;
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Tache douce", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + .5f) / N * 2 - 1, dy = (y + .5f) / N * 2 - 1, d2 = dx * dx + dy * dy;
+                    float a = Mathf.Exp(-d2 * 5.5f) * Mathf.Clamp01((1 - d2) * 4);
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return texDouce = t;
+        }
+
+        /// <summary>Traînées (8 × 64, v en travers du ruban) : gaussienne en travers, aucun bord franc quel que soit l'angle de vue.</summary>
+        static Texture2D TextureTrainee()
+        {
+            if (texTrainee != null) return texTrainee;
+            const int W = 8, H = 64;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Traînée", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                float v = (y + .5f) / H * 2 - 1, a = Mathf.Exp(-v * v * 6) * Mathf.Clamp01((1 - Mathf.Abs(v)) * 6);
+                for (int x = 0; x < W; x++) px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+            t.SetPixels32(px); t.Apply(true);
+            return texTrainee = t;
+        }
+
+        /// <summary>
+        /// Faisceau de projecteur (32 × 128 ; u en travers, v le long) : gaussienne en travers, montée douce à la lentille, longue
+        /// décroissance vers le bout, comme un cône de lumière dans la brume vu de côté.
+        /// </summary>
+        static Texture2D TextureFaisceau()
+        {
+            if (texFaisceau != null) return texFaisceau;
+            const int W = 32, H = 128;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Faisceau", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (x + .5f) / W * 2 - 1, v = (y + .5f) / H;
+                    float travers = Mathf.Exp(-u * u * 4.2f) * Mathf.Clamp01((1 - Mathf.Abs(u)) * 5);
+                    float le = Mathf.SmoothStep(0, 1, v / .06f) * Mathf.Pow(1 - v, 1.7f);
+                    px[y * W + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(travers * le) * 255));
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return texFaisceau = t;
+        }
+
+        /// <summary>Carbone sergé 2 × 2 (64 × 64, 8 mèches par côté) : mèches bombées, alternance des sens, à multiplier par la couleur du carbone.</summary>
+        static Texture2D TextureCarbone()
+        {
+            if (texCarbone != null) return texCarbone;
+            const int N = 64, S = 8;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Carbone", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    int cx = x / S, cy = y / S;
+                    bool horiz = ((cx + cy) & 3) < 2;
+                    float f = horiz ? (y % S + .5f) / S : (x % S + .5f) / S;
+                    float k = (horiz ? 1f : .72f) * (.62f + .38f * Mathf.Sin(f * Mathf.PI));
+                    byte b = (byte)(Mathf.Clamp01(k) * 255);
+                    px[y * N + x] = new Color32(b, b, b, 255);
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return texCarbone = t;
+        }
+
+        /// <summary>Paillettes de la peinture métallisée (128 × 128) : grain fin à ±5 %, quelques éclats ; s'efface au loin (mipmaps).</summary>
+        static Texture2D TexturePaillettes()
+        {
+            if (texPaillettes != null) return texPaillettes;
+            const int N = 128;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Paillettes", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var px = new Color32[N * N];
+            uint h = 2463534242;
+            for (int i = 0; i < N * N; i++)
+            {
+                h ^= h << 13; h ^= h >> 17; h ^= h << 5;
+                float r = (h & 0xffff) / 65535f;
+                float k = .95f + .05f * r + (r > .985f ? .05f : 0);
+                byte b = (byte)(Mathf.Clamp01(k) * 255);
+                px[i] = new Color32(b, b, b, 255);
+            }
+            t.SetPixels32(px); t.Apply(true);
+            return texPaillettes = t;
+        }
+
+        /// <summary>
+        /// Faisceau volumétrique : trois plans croisés le long de +Z (largeur r0 à la lentille, r1 au bout), texturés en dégradé
+        /// (TextureFaisceau). Vu de côté, il n'a plus d'arête franche (l'ancien cône à 12 faces se lisait en triangles plats).
+        /// </summary>
+        static Mesh MaillageFaisceau(float longueur, float r0, float r1)
+        {
+            const int PLANS = 3, SEG = 6;
+            var v = new Vector3[PLANS * (SEG + 1) * 2]; var uv = new Vector2[v.Length]; var t = new int[PLANS * SEG * 6];
+            int iv = 0, it = 0;
+            for (int p = 0; p < PLANS; p++)
+            {
+                float a = p * Mathf.PI / PLANS; var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                int b = iv;
+                for (int s = 0; s <= SEG; s++)
+                {
+                    float k = s / (float)SEG, w = Mathf.Lerp(r0, r1, k);
+                    var c = new Vector3(0, 0, k * longueur);
+                    v[iv] = c - dir * w; uv[iv++] = new Vector2(0, k);
+                    v[iv] = c + dir * w; uv[iv++] = new Vector2(1, k);
+                }
+                for (int s = 0; s < SEG; s++)
+                {
+                    int q = b + s * 2;
+                    t[it++] = q; t[it++] = q + 2; t[it++] = q + 1; t[it++] = q + 1; t[it++] = q + 2; t[it++] = q + 3;
+                }
+            }
+            var m = new Mesh { name = "Faisceau", vertices = v, uv = uv, triangles = t };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         /* ---------- maillages ---------- */

@@ -111,8 +111,18 @@ namespace Kickdrive.Spectacle
             if (Ecart(x, y) < .55f) return false;
             Color.RGBToHSV(x, out var hx, out var sx, out var vx); Color.RGBToHSV(y, out var hy, out var sy, out var vy);
             if (sx > .3f && sy > .3f && Mathf.Abs(Mathf.DeltaAngle(hx * 360, hy * 360)) < 28 && Mathf.Abs(vx - vy) < .4f) return false;
-            bool inverse = Ecart(x, EQ[1]) < Ecart(x, EQ[0]) && Ecart(y, EQ[0]) < Ecart(y, EQ[1]) && sx > .35f && sy > .35f;
+            // « inversées » seulement si chaque club porte vraiment la teinte du côté adverse (orange côté bleu ET bleu côté orange) :
+            // l'ancien test (« plus proche de l'orange que du bleu ») classait un vert ou un violet comme bleu, et un club orangé contre
+            // un club vert repassait en carrosseries bleue et orange (5e vérification : livrée EMB–CYC invisible)
+            bool inverse = TeinteDe(hx, sx, EQ[1]) && TeinteDe(hy, sy, EQ[0]);
             return !inverse;
+        }
+
+        /// <summary>La couleur (teinte h, saturation s) a-t-elle la teinte de cette couleur de côté (à 40° près, assez saturée) ?</summary>
+        static bool TeinteDe(float h, float s, Color cote)
+        {
+            Color.RGBToHSV(cote, out var hc, out _, out _);
+            return s > .35f && Mathf.Abs(Mathf.DeltaAngle(h * 360, hc * 360)) < 40;
         }
 
         /// <summary>Écart de couleur perçu (« redmean », 0 à 3 environ) entre deux couleurs.</summary>
@@ -133,7 +143,7 @@ namespace Kickdrive.Spectacle
                 var kc = c.Value;
                 Color.RGBToHSV(kc, out var hc, out var sc, out var vc);
                 if (vc < .2f) kc = Color.HSVToRGB(hc, sc, .2f);
-                var fc = fin ?? new Vector2(.45f, .78f);
+                var fc = fin ?? new Vector2(.55f, .88f);   // peinture métallisée vernie (finition d'origine)
                 carrosserie[team]?.SetColor("_BaseColor", kc); carrosserie[team]?.SetColor("_EmissionColor", kc * .05f);
                 carrosserie[team]?.SetFloat("_Metallic", fc.x); carrosserie[team]?.SetFloat("_Smoothness", fc.y);
                 livree[team]?.SetColor("_BaseColor", Color.Lerp(cote, Color.white, .08f));
@@ -143,7 +153,7 @@ namespace Kickdrive.Spectacle
                 return;
             }
             carrosserie[team]?.SetColor("_BaseColor", cote * .85f); carrosserie[team]?.SetColor("_EmissionColor", cote * .08f);
-            carrosserie[team]?.SetFloat("_Metallic", .45f); carrosserie[team]?.SetFloat("_Smoothness", .78f);
+            carrosserie[team]?.SetFloat("_Metallic", .55f); carrosserie[team]?.SetFloat("_Smoothness", .88f);
             var k = c ?? new Color(.16f, .17f, .2f);
             // une couleur trop proche de la carrosserie se voit mal : on l'éclaircit ou on l'assombrit
             Color.RGBToHSV(k, out var h, out var sa, out var v); Color.RGBToHSV(EQ[team], out var he, out _, out _);
@@ -310,8 +320,11 @@ namespace Kickdrive.Spectacle
             bgo.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(.82f, .85f, .9f), .62f, .1f, new Color(.25f, .28f, .35f), TextureBallon());
             balle = bgo.transform;
             traineeBalle = bgo.AddComponent<TrailRenderer>();
-            traineeBalle.sharedMaterial = Lum(Additif, Color.white); traineeBalle.time = .35f; traineeBalle.startWidth = 1.6f; traineeBalle.endWidth = 0;
-            traineeBalle.startColor = new Color(1, 1, 1, .45f); traineeBalle.endColor = new Color(1, 1, 1, 0); traineeBalle.shadowCastingMode = ShadowCastingMode.Off;
+            // traînée du ballon : ruban étroit au bord adouci (texture en dégradé), qui ne fait plus un cône clair vu de derrière une voiture
+            var tbm = Lum(Additif, Color.white); tbm.SetTexture("_BaseMap", TextureTrainee());
+            traineeBalle.sharedMaterial = tbm; traineeBalle.time = .28f; traineeBalle.startWidth = 1.1f; traineeBalle.endWidth = 0;
+            traineeBalle.startColor = new Color(1, 1, 1, .32f); traineeBalle.endColor = new Color(1, 1, 1, 0); traineeBalle.shadowCastingMode = ShadowCastingMode.Off;
+            traineeBalle.minVertexDistance = .4f;
 
             // étincelles (démos et buts)
             var pgo = new GameObject("Étincelles"); pgo.layer = COUCHE; pgo.transform.SetParent(R, false);
@@ -324,7 +337,8 @@ namespace Kickdrive.Spectacle
             var col = eclats.colorOverLifetime; col.enabled = true;
             var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, .6f), new GradientAlphaKey(0, 1) });
             col.color = gr;
-            var pr = pgo.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = Lum(Additif, Color.white); pr.shadowCastingMode = ShadowCastingMode.Off;
+            var pr = pgo.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = Doux(Lum(Additif, Color.white)); pr.shadowCastingMode = ShadowCastingMode.Off;
+            pr.renderMode = ParticleSystemRenderMode.Stretch; pr.velocityScale = .03f; pr.lengthScale = 1.4f;
             CreerEffetsVoitures(R);
 
             SetCouche(racine);
@@ -386,7 +400,7 @@ namespace Kickdrive.Spectacle
         {
             int team = i < 3 ? 0 : 1; var c = EQ[team];
             var v = new GameObject("Voiture " + i); v.layer = COUCHE; v.transform.SetParent(R, false);
-            if (carrosserie[team] == null) carrosserie[team] = Mat(c * .85f, .78f, .45f, c * .08f);
+            if (carrosserie[team] == null) { carrosserie[team] = Mat(c * .85f, .88f, .55f, c * .08f, TexturePaillettes()); carrosserie[team].SetTextureScale("_BaseMap", new Vector2(PAILLETTES, PAILLETTES)); }
             var corps = carrosserie[team];
             var noir = Mat(new Color32(0x12, 0x14, 0x18, 0xff), .55f, .2f);
             var vitre = Mat(new Color32(0x0a, 0x10, 0x1c, 0xff), .95f, .1f, new Color(.02f, .04f, .08f));
@@ -653,7 +667,14 @@ namespace Kickdrive.Spectacle
             MajArene(now, dt);
 
             // caméra : entrée des équipes et ralenti multi-angles (P16, Stade3D.Realisation.cs), sinon la caméra du match
-            if (Realiser(now, dt, bw)) return;
+            if (!Realiser(now, dt, bw)) CameraDuMatch(dt, bw);
+            // après toutes les caméras (match, entrée, ralenti) : l'écran géant ne passe jamais sous le bandeau du score TV
+            MasquerEcrans();
+        }
+
+        /// <summary>Caméra du match : diffusion le long du terrain, ou derrière une voiture de votre équipe ; tremblement « trauma ».</summary>
+        void CameraDuMatch(float dt, Vector3 bw)
+        {
             Vector3 voulu, pos;
             int suivie = CamVoiture >= 0 && CamVoiture < 6 && L.V[CamVoiture].vis && !L.V[CamVoiture].absent ? CamVoiture : -1;
             if (Vue == "voiture" && suivie >= 0)

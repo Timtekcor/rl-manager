@@ -54,6 +54,8 @@ namespace Kickdrive.Ecrans
         public static void Choisir(bool en3D, string vue, int k) { vue3D = en3D; camVue = vue; camVoiture = k; }
         Terrain2D terrain;
         VisualElement image3D;
+        /// <summary>Cadre de l'image du match (3D ou de haut) : les fenêtres Temps mort et Moment clé s'y centrent.</summary>
+        VisualElement sceneM;
         readonly Label[] noms3D = new Label[6];
         readonly (int i, float x, float y)[] posNoms = new (int, float, float)[6];
         /// <summary>Du plus bas à l'écran au plus haut.</summary>
@@ -100,7 +102,7 @@ namespace Kickdrive.Ecrans
             // ---------- scène et côté ----------
             var corps = El(racine, "ligne-haut", "md-corps");
             var gauche = El(corps, "col", "md-g");
-            var scene = El(gauche, "md-scene");
+            var scene = sceneM = El(gauche, "md-scene");
             lec.Vitesse = vitesse;
             var st = Stade3D.I;
             if (vue3D && st != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -606,6 +608,7 @@ namespace Kickdrive.Ecrans
         {
             var box = Fenetre.Ouvrir(null, "dx-fen");
             box.parent.AddToClassList("dx-voile");
+            DansLaScene(box);
             L(box, titre.ToUpperInvariant(), "b-surtitre", "dx-titre");
             L(box, question, "titre-2", "dx-q");
             var g = d.G; double el = d.ElanDirect?.V ?? 0;
@@ -613,6 +616,21 @@ namespace Kickdrive.Ecrans
             El(box, "ligne", "dx-choix");
             box.schedule.Execute(() => box.AddToClassList("on")).StartingIn(16);
             return box;
+        }
+
+        /// <summary>
+        /// 5e vérification : centrée sur tout l'écran, la fenêtre (980 px) débordait du cadre 3D d'environ 25 px sur la colonne de
+        /// droite. Le voile garde tout l'écran mais ses marges ramènent la fenêtre au centre du cadre du match, sans en dépasser.
+        /// </summary>
+        void DansLaScene(VisualElement box)
+        {
+            var voile = box.parent; var cq = Jeu.I.Calque;
+            if (voile == null || sceneM?.panel == null || cq == null) return;
+            Rect r = sceneM.worldBound, c = cq.worldBound;
+            if (r.width < 320 || r.height < 240 || c.width < 1) return;
+            voile.style.paddingLeft = Mathf.Max(0, r.xMin - c.xMin); voile.style.paddingRight = Mathf.Max(0, c.xMax - r.xMax);
+            voile.style.paddingTop = Mathf.Max(0, r.yMin - c.yMin); voile.style.paddingBottom = Mathf.Max(0, c.yMax - r.yMax);
+            box.style.maxWidth = r.width - 32; box.style.maxHeight = r.height - 16;
         }
 
         void Choix(VisualElement box, SerieDirecte d, string cle, string titre, string desc, string attendu)

@@ -93,12 +93,14 @@ namespace Kickdrive.Spectacle
             if (faisceaux != null) return;
             faisceaux = new GameObject("Faisceaux"); faisceaux.layer = COUCHE; faisceaux.transform.SetParent(racine.transform, false);
             faisceaux.transform.localPosition = new Vector3(0, WH + 34, 0);
-            var lum = Lum(Additif, new Color(.55f, .7f, 1f, .09f));
+            // faisceaux volumétriques doux (plans croisés en dégradé, comme les lyres des arènes), plus des barres à arêtes franches
+            var lum = Lum(Additif, new Color(.55f, .7f, 1f, .16f)); lum.SetTexture("_BaseMap", TextureFaisceau());
+            var mf = MaillageFaisceau(96, .6f, 6.5f);
             for (int i = 0; i < 4; i++)
             {
                 var n = new GameObject("Faisceau"); n.layer = COUCHE; n.transform.SetParent(faisceaux.transform, false);
                 n.transform.localRotation = Quaternion.Euler(58 + 8 * (i % 2), i * 90 + 45, 0);
-                Boite("Lumière", n.transform, new Vector3(0, 0, 46), new Vector3(1.4f, 1.4f, 92), lum);
+                Forme("Lumière", n.transform, mf, lum);
             }
 
             var go = new GameObject("Fumée"); go.layer = COUCHE; go.transform.SetParent(racine.transform, false);
