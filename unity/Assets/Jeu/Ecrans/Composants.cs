@@ -46,7 +46,20 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /* ---------- couleurs d'équipe ---------- */
+
+        /// <summary>
+        /// LA source unique de la couleur d'un club (celle de son écusson : Medaillon.Couleurs, blason choisi compris pour le vôtre).
+        /// Tout liseré, filet ou fond aux couleurs d'un club la prend ici, jamais dans Equipe.Col directement.
+        /// </summary>
+        public static Color CouleurClub(string equipe, bool seconde = false)
+        {
+            var (c0, c1, _) = Medaillon.Couleurs(equipe);
+            return Dessin.Couleur(seconde ? c1 : c0, seconde ? Dessin.Bleu : Dessin.Club);
+        }
+
         /* ---------- delta, KPI ---------- */
+
 
         /// <summary>
         /// Delta coloré avec sa forme (jamais la couleur seule) : ▲ en --good si la hausse est bonne, ▼ en --bad, = en --mute pour 0.
