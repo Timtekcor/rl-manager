@@ -164,12 +164,21 @@ namespace Kickdrive.Ecrans
 
         public FondBandeau(string col0, string col1, float? rayuresX = null) : this(col0, col1) { RayuresX = rayuresX; }
 
-        public FondBandeau(string col0, string col1)
+        public FondBandeau(string col0, string col1) : this(Dessin.Couleur(col0, Dessin.Club), Dessin.Couleur(col1, Dessin.Bleu)) { }
+
+        public FondBandeau(Color col0, Color col1)
         {
-            club = Dessin.Couleur(col0, Dessin.Club); club2 = Dessin.Couleur(col1, Dessin.Bleu);
+            club = col0; club2 = col1;
             pickingMode = PickingMode.Ignore; AddToClassList("plein");
             generateVisualContent += Dessiner;
         }
+
+        /// <summary>
+        /// Système de design, règle unique du résultat : bandeau d'une victoire (lumière --victoire, vert ou bleu ciel en mode
+        /// daltonien) ou d'une défaite (--defaite, rouge ou orange) ; jamais la couleur d'un club (jury 5 : défaite sur bandeau vert).
+        /// </summary>
+        public static FondBandeau Resultat(bool gagne) => new FondBandeau(gagne ? Regie.Bon : Regie.Mauvais, new Color32(0x3b, 0x46, 0x59, 0xff));
+
 
         void Dessiner(MeshGenerationContext mgc)
         {

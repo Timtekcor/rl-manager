@@ -1058,7 +1058,8 @@ namespace Kickdrive.Ecrans
             bool gagne = fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1];
             var tp = new VisualElement { pickingMode = PickingMode.Ignore }; tp.AddToClassList("md-tpost");
             tp.AddToClassList(gagne ? "gagne" : "perdu");
-            Color acc = gagne ? new Color32(0x3d, 0x8c, 0xff, 0xff) : new Color32(0xff, 0x92, 0x33, 0xff);
+            Color acc = gagne ? Regie.Bon : Regie.Mauvais; // règle unique du résultat (systeme-design.md)
+
             Label sousL = null;
             tp.generateVisualContent += mgc =>
             {

@@ -6,3 +6,4 @@
 @import url("Partage.uss");
 @import url("Interface.uss");
 @import url("Direct.uss");
+@import url("Composants.uss");

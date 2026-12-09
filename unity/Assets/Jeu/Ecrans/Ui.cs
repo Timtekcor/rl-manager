@@ -14,7 +14,10 @@ namespace Kickdrive.Ecrans
         {
             var e = new VisualElement();
             foreach (var c in classes) e.AddToClassList(c);
+            // système de design : profondeur (liseré, dégradé, ombre) des cartes, verres et fenêtres (Composants.cs, Profondeur)
+            int n = Profondeur.Niveau(classes); if (n > 0) Profondeur.Poser(e, n);
             return e;
+
         }
 
         public static VisualElement El(VisualElement parent, params string[] classes) { var e = El(classes); parent.Add(e); return e; }

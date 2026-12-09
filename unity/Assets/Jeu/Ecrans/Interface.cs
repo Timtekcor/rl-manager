@@ -163,7 +163,8 @@ namespace Kickdrive.Ecrans
         /// <summary>Durée des compteurs, jauges et anneaux qui se remplissent (secondes).</summary>
         public const float DUREE = .25f;
         /// <summary>Cascade des cartes : premier délai, pas entre deux cartes, nombre de pas au plus (au-delà, les cartes arrivent ensemble).</summary>
-        public const int CASCADE_0 = 40, CASCADE_PAS = 35, CASCADE_MAX = 8;
+        public const int CASCADE_0 = 40, CASCADE_PAS = 35, CASCADE_MAX = 5;   // au plus 6 cartes en cascade (playbook §3)
+
 
         /// <summary>
         /// Entrée d'un écran : fondu et léger glissement. Dans la carrière, l'en-tête (rubriques) ne bouge pas : seul le contenu entre,
@@ -171,7 +172,9 @@ namespace Kickdrive.Ecrans
         /// </summary>
         public static void Entree(VisualElement v, string avant, string apres)
         {
+            Composants.Installer(v); // anneau de focus et infobulles, une fois par panneau
             if (FondArene.Reduit || v == null) return;
+
             string sens = "entree";
             if (avant != null && apres != null && avant != apres)
             {

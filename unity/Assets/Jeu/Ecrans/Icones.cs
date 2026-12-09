@@ -56,6 +56,12 @@ namespace Kickdrive.Ecrans
             ["s-mix"] = "<path d=\"M4 8h12l-3-3M20 16H8l3 3\"/>",
             ["s-aer"] = "<path d=\"M4 20c2-9 5-12 8-12s6 3 8 12\"/><circle cx=\"12\" cy=\"5\" r=\"2\"/>",
             ["s-long"] = "<circle cx=\"5\" cy=\"18\" r=\"2\"/><path d=\"M7 16L19 5M14 5h5v5\"/>",
+            // système de design (Composants) : désactivé, état vide, non observé, information
+            ["cadenas"] = "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3M12 15v2\"/>",
+            ["vide"] = "<path d=\"M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z\"/><path d=\"M3 13h5l1.5 3h5L16 13h5\"/>",
+            ["oeil-barre"] = "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M4 20L20 4\"/>",
+            ["info"] = "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v6M12 7.5v.5\"/>",
+
         };
 
         readonly string svg;

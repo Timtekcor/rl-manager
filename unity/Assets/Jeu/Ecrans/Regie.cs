@@ -210,7 +210,8 @@ namespace Kickdrive.Ecrans
         public static VisualElement Titre(VisualElement c, string texte)
         {
             var t = El(c, "ch");
-            L(t, texte, "ch-t");
+            L(t, (texte ?? "").ToUpperInvariant(), "ch-t"); // système de design : titres de cartes en surtitre (capitales espacées)
+
             Sp(t);
             return t;
         }

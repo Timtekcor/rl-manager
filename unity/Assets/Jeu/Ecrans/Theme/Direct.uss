@@ -178,8 +178,9 @@
 .md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 56px 24px; align-items: center; }
 .md-tpost-s { font-size: var(--t-legende); letter-spacing: 3px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; }
 .md-tpost-t { font-size: var(--t-affiche); letter-spacing: 5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; white-space: nowrap; }
-.md-tpost.gagne .md-tpost-t { color: #9cc6ff; }
-.md-tpost.perdu .md-tpost-t { color: #ffb15c; }
+.md-tpost.gagne .md-tpost-t { color: var(--victoire); }
+.md-tpost.perdu .md-tpost-t { color: var(--defaite); }
+
 .md-tpost-d { font-size: var(--t-legende); color: #c3cbda; margin: 6px 0 0 0; }
 .panneau-etroit .md-tpost-t { font-size: var(--t-ecran); letter-spacing: 3px; }
 /* le score n'est écrit qu'une fois : plus de boîtes Série / Manche dans l'en-tête après la manche ni en direct (le score TV les porte) */

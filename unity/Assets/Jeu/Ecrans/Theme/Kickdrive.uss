@@ -92,7 +92,7 @@
     background-color: var(--s3);
     border-width: 1px;
     border-color: var(--line);
-    border-radius: 10px;
+    border-radius: 4px;
     color: var(--ink);
     padding: 10px 16px;
     margin: 0;
@@ -118,7 +118,7 @@
     border-width: 2px;
     border-color: var(--club);
     border-top-color: rgba(255, 255, 255, 0.32);
-    border-radius: 10px;
+    border-radius: 4px;
     color: #10131a;
     padding: 12px 22px;
     margin: 0;
@@ -139,8 +139,10 @@
 .go:disabled { background-color: var(--s3); color: var(--mute); opacity: 1; translate: 0 0; }
 
 /* ---------- surfaces ---------- */
-.carte { background-color: var(--s2); border-radius: 14px; border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.11); padding: 16px; }
-.verre { background-color: var(--verre); border-radius: 18px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08); border-top-color: rgba(255, 255, 255, 0.16); padding: 24px; }
+/* élévation (systeme-design.md) : --bg < --s1 < --s2 (carte, niveau 1) < --s3 (relief, niveau 2) ; liseré clair en haut, sombre en bas ;
+   ombre et dégradé de lumière dessinés par Composants.cs (Profondeur), posés par Ui.El. Rayons : 2 badges, 4 boutons, 8 cartes et fenêtres. */
+.carte { background-color: var(--s2); border-radius: 8px; border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); border-bottom-color: var(--lis-bas); padding: 16px; }
+.verre { background-color: var(--verre); border-radius: 8px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08); border-top-color: rgba(255, 255, 255, 0.16); border-bottom-color: var(--lis-bas); padding: 24px; }
 .tag { background-color: var(--s4); border-radius: 6px; padding: 0 8px; min-height: 24px; -unity-text-align: middle-center; font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; }
 .tag.on { background-color: var(--club); color: #10131a; }
 .ovr { min-width: 44px; height: 34px; border-radius: 8px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-corps); color: #10131a; }
@@ -167,8 +169,8 @@
 
 /* segment (choix exclusif) */
 /* système de design : un segment qui ne tient pas passe sur deux lignes de pastilles au lieu de couper un mot (jury 5 : « Mixt/e ») */
-.seg { flex-direction: row; flex-wrap: wrap; background-color: var(--s1); border-radius: 10px; padding: 4px; border-width: 1px; border-color: var(--line); }
-.seg > .seg-b { flex-grow: 1; flex-shrink: 0; white-space: nowrap; padding: 0 12px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 8px; color: var(--mute); min-height: 40px;
+.seg { flex-direction: row; flex-wrap: wrap; background-color: var(--s1); border-radius: 8px; padding: 4px; border-width: 1px; border-color: var(--line); }
+.seg > .seg-b { flex-grow: 1; flex-shrink: 0; white-space: nowrap; padding: 0 12px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 4px; color: var(--mute); min-height: 40px;
  -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; font-size: var(--t-legende); -unity-text-align: middle-center; transition-property: background-color, color; transition-duration: 200ms; }
 .seg > .seg-b:hover { color: var(--ink); }
 .seg > .seg-b.on { background-color: var(--s4); color: var(--ink); }
@@ -780,7 +782,8 @@
 
 /* ---------- fenêtres (Fenetre.cs, modal() du navigateur) ---------- */
 .fen-voile { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 10, 0.72); align-items: center; justify-content: center; }
-.fen-box { background-color: var(--s1); border-radius: 18px; border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); padding: 24px; max-width: 1000px; max-height: 92%; }
+.fen-box { background-color: var(--s2); border-radius: 8px; border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.16); border-bottom-color: var(--lis-bas); padding: 24px; max-width: 1000px; max-height: 92%; }
+
 .fen-tete { align-items: center; margin-bottom: 14px; }
 
 /* ---------- Club : sous-onglets ---------- */

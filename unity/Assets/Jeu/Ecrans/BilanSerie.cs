@@ -33,7 +33,8 @@ namespace Kickdrive.Ecrans
 
             // ---------- le score de la série ----------
             var h = El(ec, "carte", "pq-hero");
-            h.Add(new FondBandeau(r.Gagne ? u.Col[0] : o.Col[0], "#0f141d"));
+            h.Add(FondBandeau.Resultat(r.Gagne)); // règle unique du résultat (systeme-design.md) : jamais la couleur d'un club
+
             L(h, T("u.pq.serie", ("n", r.Bo), ("e", r.Event ?? "")).ToUpperInvariant(), "b-surtitre", "pq-centre");
             var vs = El(h, "ligne", "pq-vs");
             Camp(vs, u, C.M.TeamOvr(u).ToString());

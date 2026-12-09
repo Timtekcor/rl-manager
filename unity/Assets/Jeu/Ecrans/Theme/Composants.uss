@@ -1,0 +1,102 @@
+/* Système de design (passe AAA) : styles des composants de Ecrans/Composants.cs. Guide : /home/user/equipe/systeme-design.md.
+   Chargé en dernier (Kickdrive.tss). Tailles : variables --t-* seulement ; durées et courbes du playbook §3 ; rien ne boucle. */
+
+/* ---------- élévation (Profondeur) : l'ombre et le dégradé sont dessinés en C#, ici le liseré et l'escalier de surfaces ---------- */
+.elev { border-top-color: var(--lis-haut); border-bottom-color: var(--lis-bas); }
+.carte.elev-2 { background-color: var(--s3); border-color
+: rgba(255, 255, 255, 0.10); border-top-color: rgba(255, 255, 255, 0.16); border-bottom-color: var(--lis-bas); }
+
+/* ---------- états communs (playbook §2.5) : la transition est sur la classe de base, jamais sur :hover ---------- */
+.ds-cliquable { transition-property: translate, scale, background-color, border-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.ds-cliquable:hover { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); translate: 0 -2px; }
+.ds-cliquable:active { scale: 0.98 0.98; translate: 0 0; transition-duration: 100ms; }
+.ds-choisi { background-color: rgba(255, 138, 31, 0.12); border-left-width: 3px; border-left-color: var(--club); }
+.ds-choisi:hover { background-color: rgba(255, 138, 31, 0.16); }
+.ds-off, .ds-off:hover { color: var(--mute); background-color: var(--s1); border-color: var(--line); opacity: 1; translate: 0 0; }
+.ds-off.go { background-color: var(--s2); color: var(--mute); border-color: var(--line); }
+.ds-cadenas { color: var(--mute); margin-right: 6px; align-self: center; }
+.btn.ds-off, .go.ds-off { flex-direction: row; justify-content: center; align-items: center; }
+
+/* anneau de focus clavier et manette (AnneauFocus) : 2 px, décalé de 3 px, toujours visible ; et la couche qui le porte */
+.ds-couche { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.ds-anneau { position: absolute; border-width: 2px; border-color: var(--focus); border-radius: 8px; }
+
+/* infobulle (Infobulle) */
+.ds-bulle { position: absolute; max-width: 420px; padding: 8px 12px; border-radius: 4px; background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.16);
+    color: var(--ink); font-size: var(--t-legende); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: normal; }
+
+/* ---------- KPI ---------- */
+.ds-kpi { background-color: var(--s2); border-radius: 8px; border-width: 1px; border-color: var(--line); padding: 16px 20px; min-width: 0; flex-grow: 1; flex-basis: 0; margin-right: 16px; }
+.ds-kpi-l { margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-kpi-ligne { flex-direction: row; align-items: flex-end; }
+.ds-kpi-v { -unity-text-align: lower-left; white-space: nowrap; margin: 0; padding: 0; }
+.ds-kpi-u { font-size: var(--t-titre); color: var(--mute); margin: 0 0 4px 6px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-kpi-ctx { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 6px; min-height: 22px; }
+.ds-kpi-ctx > * { margin-right: 10px; }
+.ds-kpi-rang { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-kpi-note { white-space: normal; flex-shrink: 1; }
+
+/* delta : la forme ET la couleur */
+.ds-delta { font-size: var(--t-legende); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: nowrap; }
+.ds-delta-bon { color: var(--good); }
+.ds-delta-mauvais { color: var(--bad); }
+.ds-delta-nul { color: var(--mute); }
+
+/* ---------- état vide ---------- */
+.ds-vide { align-items: center; justify-content: center; padding: 24px 16px; flex-grow: 1; }
+.ds-vide-i { color: var(--mute); opacity: 0.8; margin-bottom: 12px; }
+.ds-vide-t { color: var(--mute); -unity-text-align: middle-center; max-width: 460px; }
+.ds-vide-b { margin-top: 12px; }
+
+/* ---------- en-tête de section ---------- */
+.ds-section { flex-direction: row; align-items: center; margin-bottom: 12px; min-height: 28px; }
+.ds-section-t { flex-shrink: 1; white-space: normal; margin-right: 12px; }
+.ds-section-filet { flex-grow: 1; height: 1px; background-color: var(--line); }
+.ds-section-a { margin-left: 12px; font-size: var(--t-legende); flex-shrink: 0; min-height: 28px; }
+
+/* ---------- pastille de note (sur 99) ---------- */
+.ds-note { min-width: 44px; height: 30px; padding: 0 8px; border-radius: 4px; -unity-text-align: middle-center; font-size: var(--t-corps);
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: var(--s3); border-width: 1px; border-color: var(--line); flex-shrink: 0; }
+.ds-note-haut { color: var(--good); border-color: rgba(47, 209, 124, 0.45); }
+.ds-note-moy { color: var(--ink); }
+.ds-note-bas { color: var(--mute); }
+.daltonien .ds-note-haut { border-color: rgba(86, 180, 233, 0.45); }
+.ds-note-g { min-width: 72px; height: 56px; font-size: var(--t-ecran); border-radius: 8px; }
+
+/* ---------- comparaison en miroir ---------- */
+.ds-cmp { flex-direction: row; align-items: center; min-height: 32px; margin-bottom: 4px; }
+.ds-cmp-v { width: 64px; flex-shrink: 0; font-size: var(--t-corps); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-left; }
+.ds-cmp-va { -unity-text-align: middle-right; }
+.ds-cmp-gagne { color: var(--ink); }
+.ds-cmp-piste { flex-grow: 1; flex-basis: 0; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.05); flex-direction: row; }
+.ds-cmp-pa { justify-content: flex-end; }
+.ds-cmp-b { height: 100%; border-radius: 2px; }
+.ds-cmp-perd { opacity: 0.45; }
+.ds-cmp-l { width: 168px; flex-shrink: 0; -unity-text-align: middle-center; font-size: var(--t-legende); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- onglets : un seul composant, indicateur qui glisse (200 ms ease-out-cubic) ---------- */
+.ds-onglets { flex-direction: row; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 16px; }
+.ds-onglet { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin: 0 4px 0 0;
+ padding: 0 16px;
+    min-height: 44px; color: var(--mute); font-size: var(--t-corps); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: nowrap;
+    transition-property: color, background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.ds-onglet:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
+.ds-onglet.on { color: var(--ink); }
+.ds-onglet-n { margin-left: 8px; padding: 0 6px; min-width: 22px; height: 22px; border-radius: 999px; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center;
+    font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-onglets-ind { position: absolute; left: 0; bottom: -1px; height: 3px; background-color: var(--club); border-radius: 2px;
+    transition-property: translate, width; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+.ds-onglets-ind.fixe { transition-duration: 0s; }
+
+/* ---------- mouvement commun ---------- */
+/* entrée d'écran et cascade (.entree, .cascade : Kickdrive.uss, 220 ms ease-out-cubic, 35 ms entre cartes, 6 au plus) ;
+   compteur (.compteur.pouls : Interface.uss) ; sortie : opacité seule, 140 ms */
+.ds-sortie { opacity: 0; transition-property: opacity; transition-duration: 140ms; transition-timing-function: ease-in-cubic; }
+/* jauge qui se remplit en scale (pas en width : pas de layout) */
+.ds-jauge-r { transform-origin: left; scale: 0 1; transition-property: scale; transition-duration: 400ms; transition-timing-function: ease-out-cubic; }
+.ds-jauge-r.vu { scale: 1 1; }
+
+/* animations réduites : rien ne bouge (en dernier : l'emporte sur les règles ci-dessus) */
+.anim-reduites .ds-cliquable, .anim-reduites .ds-onglet, .anim-reduites .ds-onglets-ind, .anim-reduites .ds-sortie, .anim-reduites .ds-jauge-r,
+.anim-reduites .entree, .anim-reduites .cascade, .anim-reduites .compteur { transition-duration: 0s; }
+.anim-reduites .ds-cliquable:hover { translate: 0 0; }
