@@ -45,29 +45,65 @@ namespace Kickdrive.Ecrans
         {
             var rx = El(ec, "ligne-haut", "lc-duo");
             var g = El(rx, "col", "lc-g");
-            LotC.Seg(g, Carriere.CATEGORIES_RECORDS.Select(k => (k, T("leg.cat." + k))), Cat, k => { Cat = k; Rafraichir(); }, "lc-cats");
+            // passe interface 6 (jury 5 : 4 niveaux de navigation) : la catégorie n'est plus un 3e rang d'onglets mais un filtre en
+            // pastilles, avec le nombre de records de chacune
+            var fl = El(g, "ligne", "ea-filtres");
+            foreach (var k in Carriere.CATEGORIES_RECORDS)
+            {
+                var kk = k;
+                var b = B(fl, "", () => { Cat = kk; Rafraichir(); }, "ea-filtre");
+                if (k == Cat) b.AddToClassList("on");
+                L(b, T("leg.cat." + k));
+                int nb = C.Records(k).Count; if (nb > 0) L(b, Composants.Tab(nb.ToString()), "ea-filtre-n");
+            }
             var c = El(g, "carte", "lc-carte"); c.style.marginTop = 12;
             var recs = C.Records(Cat);
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
             foreach (var r in recs) Record(c, C, r);
             // ce que les records comptent (périmètre)
             L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
-            // derniers records tombés
+            // derniers records tombés : une frise par saison (jury 5 : la colonne répétait la liste de gauche), chaque record avec le visage
+            // ou l'écusson de son détenteur et sa valeur en grand
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
             var rc = C.RecordsRecents(6);
-            if (rc.Count == 0) L(d, T("u.hi.recents.vide"), "petit", "mute");
-            foreach (var r in rc)
+            if (rc.Count == 0) Composants.EtatVide(d, "hist", T("u.hi.recents.vide")).AddToClassList("ea-vide-court");
+            var frise = El(d, "col", "ea-frise");
+            foreach (var gs in rc.GroupBy(r => r.S))
             {
-                var l = El(d, "col", "lc-row");
-                L(l, Carriere.NomRecord(r.Cle), "gras", "petit", "lc-wrap");
-                string gp = Carriere.MancheRecord(r);
-                L(l, T("u.hi.battu", ("j", r.Nom), ("v", Carriere.ValeurRecord(r) + (gp != "" ? " (" + gp + ")" : "")), ("s", r.S)), "tiny", "lc-wrap");
+                var sh = El(frise, "ligne", "ea-frise-s");
+                El(sh, "ea-frise-pt");
+                L(sh, T("u.ea.hi.saison", ("s", gs.Key)).ToUpperInvariant(), "t-surtitre");
+                foreach (var r in gs)
+                {
+                    var l = El(frise, "ligne", "ea-frise-l");
+                    l.Add(Visage(C, r, 40));
+                    var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.minWidth = 0; tx.style.marginLeft = 12;
+                    L(tx, Carriere.NomRecord(r.Cle), "t-legende", "t-retour");
+                    var vl = El(tx, "ligne"); vl.style.alignItems = Align.FlexEnd;
+                    L(vl, Composants.Tab(Carriere.ValeurRecord(r)), "t-titre", "ea-frise-v");
+                    Composants.Ellipse(L(vl, r.Nom ?? "—", "t-corps", "t-fort")).style.marginLeft = 8;
+                }
             }
+        }
+
+        /// <summary>Visage du détenteur d'un record (joueur aux couleurs de son club), sinon l'écusson de son club, sinon un pictogramme.</summary>
+        static VisualElement Visage(Carriere C, RecordLegende r, float t)
+        {
+            if (r.Pid != null)
+            {
+                var cl = C.Team(r.Club);
+                var v = new Portrait(r.Nom, cl?.Col[0] ?? "#3b4659", cl?.Col[1] ?? "#8e9bb1", t, C.Pl(r.Pid) != null ? r.Pid : null);
+                return r.Club != null && cl != null ? Medaillon.AvecClub(v, r.Club, t) : v;
+            }
+            if (r.Club != null && C.Team(r.Club) != null) return Medaillon.Club(r.Club, t);
+            var e = El("ea-rec-ic"); e.style.width = t; e.style.height = t; e.Add(new Icone("comp", Mathf.Round(t * .5f)));
+            return e;
         }
 
         static void Record(VisualElement c, Carriere C, RecordLegende r)
         {
             var l = El(c, "ligne", "lc-record");
+            l.Add(Visage(C, r, 44)); l[0].style.marginRight = 16;
             var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
             L(tx, Carriere.NomRecord(r.Cle), "gras", "lc-wrap");
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »

@@ -3962,5 +3962,6 @@
   "u.ea.ms.derniere": "sem. dernière",
   "u.ea.ms.ilya": "il y a {n} sem.",
   "u.ea.pr.pose": "VOUS INTERROGE",
-  "u.ea.fx.mercato": "Voir le mercato"
+  "u.ea.fx.mercato": "Voir le mercato",
+  "u.ea.hi.saison": "Saison {s}"
 }

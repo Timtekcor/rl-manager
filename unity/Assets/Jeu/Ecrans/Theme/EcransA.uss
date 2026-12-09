@@ -135,3 +135,19 @@
 .pr-stat > .icone { width: 18px; height: 18px; }
 .ea-vide-court { padding: 12px 8px; flex-grow: 0; }
 .ea-vide-court > .ds-vide-i { width: 32px; height: 32px; }
+
+/* ---------- filtres en pastilles (3e niveau de navigation) ---------- */
+.ea-filtres { flex-wrap: wrap; }
+.ea-filtre { flex-direction: row; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 999px; background-color: var(--s2);
+    border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); transition-property: background-color, border-color, color; transition-duration: 150ms; }
+.ea-filtre:hover { background-color: var(--s3); color: var(--ink); }
+.ea-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
+.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+
+/* ---------- Histoire : visages des détenteurs, frise des records récents ---------- */
+.ea-rec-ic { border-radius: 999px; background-color: var(--s3); align-items: center; justify-content: center; color: var(--warn); flex-shrink: 0; }
+.ea-frise { border-left-width: 2px; border-color: var(--line); margin-left: 6px; padding-left: 16px; }
+.ea-frise-s { align-items: center; margin: 8px 0 8px -23px; }
+.ea-frise-pt { width: 12px; height: 12px; border-radius: 999px; background-color: var(--warn); border-width: 2px; border-color: var(--s2); margin-right: 12px; }
+.ea-frise-l { align-items: center; padding: 8px 0; border-bottom-width: 1px; border-color: var(--line); }
+.ea-frise-v { color: var(--warn); padding: 0; white-space: nowrap; }
