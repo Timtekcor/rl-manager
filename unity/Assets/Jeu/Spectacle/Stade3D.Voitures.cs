@@ -9,9 +9,9 @@ namespace Kickdrive.Spectacle
     /// Les six voitures du match (P25, #431) : modèles FBX faits par script (outils/blender/voitures.py), deux niveaux de détail chacun
     /// (LODGroup), livrée par masques de matériau. Chaque joueur a son modèle : celui de sa voiture de la Concession s'il en a acheté une
     /// (<see cref="ModeleDe"/>, donné par l'écran du match), sinon un modèle tiré de son pseudo (toujours le même d'un match à l'autre).
-    /// Masques (Stade3D.Livree) : quand les deux clubs ont des couleurs bien distinctes, Carrosserie = couleur du club (pack P24 ou
-    /// club), Club (bandes, toit, aileron) et Lueur (filets lumineux) = couleur du côté ; sinon repli lisible : Carrosserie = couleur
-    /// du côté (bleu / orange), Club et Lueur = livrée du club. Accent = troisième couleur, Neon = néons du côté (toujours).
+    /// Masques (Stade3D.Livree, passe 2 « lisibilité ») : Carrosserie = TOUJOURS la couleur du côté (bleu électrique / orange vif),
+    /// Club (bandes, toit, aileron) = couleur du club ou du pack P24 (adaptée si elle rappelle le camp adverse), Accent = troisième
+    /// couleur (même adaptation), Lueur (filets lumineux, liseré des pneus) et Neon (néons de bas de caisse) = couleur du côté.
     /// Sans modèles (scène ancienne), le modèle unique <see cref="Modele"/>, sinon les voitures en boîtes.
     /// </summary>
     public sealed partial class Stade3D
@@ -74,7 +74,7 @@ namespace Kickdrive.Spectacle
         void LivreeAccent(int team, Color club)
         {
             if (accent[team] == null) return;
-            var k = accentDonne[team] ?? Color.Lerp(club, Color.white, .62f);
+            var k = accentDonne[team] != null ? LivreeLisible(accentDonne[team].Value, team) : Color.Lerp(club, Color.white, .62f);
             accent[team].SetColor("_BaseColor", k);
         }
 
@@ -84,16 +84,18 @@ namespace Kickdrive.Spectacle
             int team = i < 3 ? 0 : 1;
             if (pneuM == null)
             {
-                // gomme satinée (pas noire d'encre : le flanc marqué doit se lire), alu poli clair, diodes froides des phares
-                pneuM = Mat(new Color32(0x16, 0x16, 0x18, 0xff), .38f, 0);
-                janteM = Mat(new Color32(0xb8, 0xbd, 0xc6, 0xff), .84f, 1f);
-                pharesM = Mat(Color.white, .5f, 0, new Color(4.4f, 4.6f, 5f));
-                feuxM = Mat(new Color(.6f, .02f, .02f), .6f, 0, new Color(3.4f, .14f, .1f));
+                // gomme sombre satinée, alu clair à demi métallique (une jante tout métal reflète l'arène de nuit et s'éteint : la
+                // part diffuse garde le contraste jante claire / pneu sombre lisible de loin), diodes froides des phares bien marquées
+                pneuM = Mat(new Color32(0x10, 0x10, 0x12, 0xff), .32f, 0);
+                janteM = Mat(new Color32(0xd0, 0xd4, 0xdc, 0xff), .78f, .7f);
+                pharesM = Mat(Color.white, .5f, 0, new Color(6.2f, 6.4f, 7f));
+                feuxM = Mat(new Color(.6f, .02f, .02f), .6f, 0, new Color(4.6f, .18f, .12f));
                 echapM = Mat(new Color(1, .5f, .2f), .4f, 0, new Color(3.2f, 1.3f, .35f));
                 Qualite.Change += AppliquerVernis;
             }
-            // verre teinté réfléchissant : sombre, très lisse, à peine bleuté (les reflets du stade y glissent)
-            vitre.SetColor("_BaseColor", new Color(.025f, .035f, .05f)); vitre.SetFloat("_Smoothness", .96f); vitre.SetFloat("_Metallic", .25f);
+            // verre fumé réfléchissant : distinct du noir des garnitures (plus clair, bleuté, miroir), les reflets du stade y glissent
+            vitre.SetColor("_BaseColor", new Color(.07f, .1f, .15f)); vitre.SetFloat("_Smoothness", .97f); vitre.SetFloat("_Metallic", .45f);
+            vitre.SetColor("_EmissionColor", new Color(.03f, .05f, .09f));
             if (accent[team] == null) { accent[team] = Mat(new Color(.85f, .87f, .9f), .6f, .3f); LivreeAccent(team, club.GetColor("_BaseColor")); }
             // carbone sergé (texture en UV métriques des modèles) sous un vernis : lisse, un peu métallique, la trame accroche la lumière
             var carbone = Mat(new Color32(0x2a, 0x2d, 0x34, 0xff), .82f, .4f, null, TextureCarbone());
