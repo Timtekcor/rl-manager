@@ -58,6 +58,9 @@ namespace Kickdrive.Spectacle
             public Transform[] Lyres; public Vector2[] LyresBase; public Material LyreMat; public Color LyreRepos;
             // effet de but de l'arène (CO2, confettis, flammes) et ses éclairs
             public ParticleSystem Jets; public Vector3[] Buses; public int JetsType; public Light[] Eclairs;
+            // projecteurs (lot A) : spots sans ombre qui font la hiérarchie de lumière (terrain plus clair que les tribunes, reflets
+            // multiples sur les carrosseries) ; en Moyen et Haut seulement, la lumière principale baisse d'autant (SolProjos)
+            public Light[] Projos; public float[] ProjosForce; public float SolProjos = .62f;
         }
 
         readonly Dictionary<string, Decor> decors = new Dictionary<string, Decor>();
@@ -115,8 +118,8 @@ namespace Kickdrive.Spectacle
             bool premier = d.EcranTex == null;
             if (premier)
             {
-                d.EcranTex = new Texture2D(256, 128, TextureFormat.RGBA32, true) { name = "Score", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
-                d.EcranPx = new Color32[256 * 128];
+                d.EcranTex = new Texture2D(ECRAN_L, ECRAN_H, TextureFormat.RGBA32, true) { name = "Score", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+                d.EcranPx = new Color32[ECRAN_L * ECRAN_H];
                 d.Ecran = Mat(Color.black, .6f, 0, Color.white * d.EcranForce, d.EcranTex);
                 d.Ecran.SetTexture("_EmissionMap", d.EcranTex);
             }
@@ -135,11 +138,11 @@ namespace Kickdrive.Spectacle
         {
             var d = new Decor
             {
-                Cle = Arenes.Studio, Fond = new Color(.012f, .008f, .025f), Accent = new Color32(0xb0, 0x5c, 0xff, 0xff),
+                Cle = Arenes.Studio, Fond = new Color(.012f, .008f, .025f), Accent = new Color32(0xb0, 0x5c, 0xff, 0xff), EcranForce = 1.3f,
                 SolCouleur = new Color(.86f, .82f, 1f), SolForce = 1.05f, SolAngles = new Vector3(76, 18, 0),
                 CjCouleur = new Color(1f, .3f, .9f), CjForce = .6f, CjAngles = new Vector3(22, 200, 0),
-                AmbCiel = new Color(.13f, .09f, .22f), AmbHorizon = new Color(.12f, .08f, .17f), AmbSol = new Color(.04f, .03f, .06f),
-                Expo = .22f, Contraste = 18, Saturation = 8, Temperature = -8, Teinte = 8, BloomForce = 1.45f, BloomSeuil = 1f, Vignette = .4f,
+                AmbCiel = new Color(.095f, .065f, .16f), AmbHorizon = new Color(.085f, .058f, .12f), AmbSol = new Color(.028f, .022f, .04f),
+                Expo = .2f, Contraste = 22, Saturation = 6, Temperature = -8, Teinte = 8, BloomForce = .95f, BloomSeuil = 1.12f, Vignette = .28f,
                 Filtre = new Color(1f, .97f, 1.03f), BloomTeinte = new Color(1f, .85f, 1f), RefletForce = 1.1f,
             };
             d.Racine = Groupe("Arène studio", R); var T = d.Racine.transform;
@@ -235,13 +238,17 @@ namespace Kickdrive.Spectacle
             Lyres(d, T, new[] { new Vector3(-50, 43, 46), new Vector3(-17, 43, 46), new Vector3(17, 43, 46), new Vector3(50, 43, 46),
                 new Vector3(-74, 43, 10), new Vector3(74, 43, 10) }, 58, 4f);
 
+            // projecteurs accrochés aux ponts : quatre côté mur LED (contre-jour), deux de chaque côté et deux derrière la caméra
+            Projecteurs(d, T, new[] { new Vector3(-60, 43, 46), new Vector3(-20, 43, 46), new Vector3(40, 43, -46), new Vector3(-74, 43, 0),
+                new Vector3(60, 43, 46), new Vector3(20, 43, 46), new Vector3(-40, 43, -46), new Vector3(74, 43, 0) }, new Color(.93f, .88f, 1f), .17f);
+
             // CO2 : jets blancs au pied des tribunes et du mur LED
             d.JetsType = 0;
             d.Buses = new[] { new Vector3(-70, 2.4f, -20), new Vector3(-70, 2.4f, 20), new Vector3(70, 2.4f, -20), new Vector3(70, 2.4f, 20),
                 new Vector3(-40, 3, 55), new Vector3(0, 3, 56), new Vector3(40, 3, 55) };
             d.Jets = Jets(T, "CO2", Lum(Transparent, new Color(.92f, .9f, 1f, .55f)), 400, true);
 
-            d.Public = new Foule(this, T, "Public", sieges, 0.58f, new Color(1f, .9f, 1.05f), true);
+            d.Public = new Foule(this, T, "Public", sieges, .54f, new Color(1f, .9f, 1.05f), true);
             return d;
         }
 
@@ -256,8 +263,8 @@ namespace Kickdrive.Spectacle
                 Cle = Arenes.PleinAir, Fond = new Color(.9f, .5f, .35f), Accent = new Color32(0xff, 0x6f, 0x91, 0xff),
                 SolCouleur = new Color(1f, .66f, .4f), SolForce = 2.05f, SolAngles = sol,
                 CjCouleur = new Color(.45f, .5f, .9f), CjForce = .38f, CjAngles = new Vector3(48, -70, 0),
-                AmbCiel = new Color(.36f, .32f, .5f), AmbHorizon = new Color(.6f, .42f, .36f), AmbSol = new Color(.16f, .12f, .1f),
-                Expo = .12f, Contraste = 10, Saturation = 6, Temperature = 16, Teinte = 4, BloomForce = 1f, BloomSeuil = 1.05f, Vignette = .26f,
+                AmbCiel = new Color(.3f, .27f, .43f), AmbHorizon = new Color(.5f, .35f, .3f), AmbSol = new Color(.12f, .09f, .075f),
+                Expo = .12f, Contraste = 15, Saturation = 6, Temperature = 16, Teinte = 4, BloomForce = .8f, BloomSeuil = 1.12f, Vignette = .22f,
                 Filtre = new Color(1f, .96f, .92f), BloomTeinte = new Color(1f, .82f, .62f), RefletForce = 1,
             };
             d.Racine = Groupe("Arène plein air", R); var T = d.Racine.transform;
@@ -348,11 +355,18 @@ namespace Kickdrive.Spectacle
             float yaw = Mathf.Atan2(-ecranPos.x, -ecranPos.z) * Mathf.Rad2Deg + 180;
             var ry = Quaternion.Euler(0, yaw, 0);
             foreach (float lx in new[] { -8f, 8f }) mats.Boite(new Vector3(ecranPos.x, 7.5f, ecranPos.z) + ry * new Vector3(lx, 0, 1.5f), new Vector3(1.4f, 15, 1.4f), ry);
-            d.EcranForce = 1.3f;
+            d.EcranForce = 1.15f;
             TableauEcran(d, T, ecranPos, yaw, 26, 13, cadre);
             Piece("Mâts", T, mats, Mat(new Color(.3f, .3f, .33f), .5f, .7f));
             Piece("Cadre", T, cadre, Mat(new Color(.05f, .05f, .06f), .4f));
             Piece("Rampes", T, lampes, Mat(Color.white, .5f, 0, new Color(2.4f, 2.2f, 1.9f)));
+
+            // les rampes des quatre mâts éclairent vraiment le terrain (deux spots par mât, blanc chaud) ; le soleil rasant reste la lumière principale
+            var projos = new List<Vector3>();
+            foreach (var (sx, sz) in new[] { (-1f, 1f), (1f, -1f), (1f, 1f), (-1f, -1f) })
+                foreach (float k in new[] { -4f, 4f }) projos.Add(new Vector3(sx * 104 + k, 60, sz * 86));
+            Projecteurs(d, T, projos.ToArray(), new Color(1f, .9f, .76f), .13f);
+            d.SolProjos = .8f;
 
             // confettis aux couleurs de l'équipe qui marque, tirés du bord des tribunes
             d.JetsType = 1;
@@ -373,8 +387,8 @@ namespace Kickdrive.Spectacle
                 Cle = Arenes.Finale, Fond = new Color(.01f, .015f, .03f), Accent = new Color32(0xe8, 0xc4, 0x67, 0xff),
                 SolCouleur = new Color(.9f, .95f, 1f), SolForce = 1.35f, SolAngles = new Vector3(66, -24, 0),
                 CjCouleur = new Color(.45f, .6f, 1f), CjForce = .55f, CjAngles = new Vector3(32, 160, 0),
-                AmbCiel = new Color(.15f, .17f, .26f), AmbHorizon = new Color(.15f, .16f, .23f), AmbSol = new Color(.05f, .05f, .08f),
-                Expo = .3f, Contraste = 16, Saturation = 2, Temperature = -6, Teinte = 0, BloomForce = 1.3f, BloomSeuil = 1.02f, Vignette = .34f,
+                AmbCiel = new Color(.105f, .12f, .19f), AmbHorizon = new Color(.1f, .11f, .16f), AmbSol = new Color(.035f, .035f, .055f),
+                Expo = .26f, Contraste = 21, Saturation = 3, Temperature = -6, Teinte = 0, BloomForce = .95f, BloomSeuil = 1.12f, Vignette = .26f,
                 Filtre = Color.white, BloomTeinte = new Color(.9f, .95f, 1f), RefletForce = 1.15f,
             };
             d.Racine = Groupe("Arène finale", R); var T = d.Racine.transform;
@@ -414,7 +428,7 @@ namespace Kickdrive.Spectacle
 
             // deux écrans géants dans l'anneau du haut, face à la caméra de diffusion, de part et d'autre du score du bandeau TV
             var cadre = new Lot();
-            d.EcranForce = 1.7f;
+            d.EcranForce = 1.35f;
             // écartés et un peu moins larges (bord intérieur à 37 m du centre au lieu de 26) : hors de la zone du score quand la
             // caméra de diffusion est centrée ; quand elle suit le jeu d'un côté, l'écran qui passe sous le score s'éteint (MasquerEcrans)
             foreach (float sg in new[] { -1f, 1f }) TableauEcran(d, T, new Vector3(sg * 52, 23.4f, B + 14.4f), 0, 30, 14f, cadre);
@@ -425,6 +439,10 @@ namespace Kickdrive.Spectacle
             // demi-couronne opposée à la caméra : les faisceaux tombent sur les tribunes, pas en travers de l'image
             for (int i = 0; i < 7; i++) { float a = (i + .5f) * Mathf.PI / 7; lyres.Add(new Vector3(Mathf.Cos(a) * 92, 44, Mathf.Sin(a) * 74)); }
             Lyres(d, T, lyres.ToArray(), 80, 5.5f);
+
+            // couronne de projecteurs sous le toit : contre-jour depuis le fond et les côtés, face depuis le côté de la caméra
+            Projecteurs(d, T, new[] { new Vector3(-60, 36, 80), new Vector3(-20, 37, 82), new Vector3(40, 40, -82), new Vector3(-100, 36, 10),
+                new Vector3(60, 36, 80), new Vector3(20, 37, 82), new Vector3(-40, 40, -82), new Vector3(100, 36, 10) }, new Color(.95f, .97f, 1f), .17f);
 
             // pyrotechnie : flammes au bord de l'anneau bas (côté opposé et derrière les buts), éclairs orange
             d.JetsType = 2;
@@ -440,7 +458,7 @@ namespace Kickdrive.Spectacle
                 l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.enabled = false;
             }
 
-            d.Public = new Foule(this, T, "Public", sieges, .72f, new Color(.92f, .96f, 1.05f), true);
+            d.Public = new Foule(this, T, "Public", sieges, .66f, new Color(.92f, .96f, 1.05f), true);
             return d;
         }
 
@@ -469,6 +487,27 @@ namespace Kickdrive.Spectacle
                 corps.Boite(pos[i] + Vector3.up * .8f, new Vector3(1.4f, 1.6f, 1.4f), Quaternion.identity);
             }
             Piece("Lyres", T, corps, Mat(new Color(.06f, .06f, .07f), .5f, .5f));
+        }
+
+        /// <summary>
+        /// Projecteurs d'une arène (lot A) : spots sans ombre portée, chacun visé sur un point du terrain (vers le centre), réglés
+        /// pour donner l'éclairement <paramref name="e"/> à leur point visé (intensité = e × distance², l'atténuation d'URP en 1/d²).
+        /// Ils font la flaque de lumière du terrain (plus clair au centre que les tribunes) et les reflets multiples sur les
+        /// carrosseries. Éteints en Bas ; en Moyen un sur deux (ordre choisi pour rester équilibré), deux fois plus fort.
+        /// </summary>
+        void Projecteurs(Decor d, Transform T, Vector3[] pos, Color c, float e)
+        {
+            d.Projos = new Light[pos.Length]; d.ProjosForce = new float[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var p = pos[i];
+                var vise = new Vector3(p.x * .32f, 0, p.z * .22f);
+                var g = Groupe("Projecteur", T); g.transform.localPosition = p; g.transform.localRotation = Quaternion.LookRotation(vise - p);
+                var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.range = 320; l.spotAngle = 70; l.innerSpotAngle = 24;
+                l.shadows = LightShadows.None; l.cullingMask = 1 << COUCHE; l.renderMode = LightRenderMode.ForcePixel; l.enabled = false;
+                d.ProjosForce[i] = e * (vise - p).sqrMagnitude; l.intensity = d.ProjosForce[i];
+                d.Projos[i] = l;
+            }
         }
 
         /// <summary>Système de particules d'un effet de but de l'arène (émis à la main, jamais en boucle).</summary>
@@ -703,6 +742,16 @@ namespace Kickdrive.Spectacle
             bool bas = Qualite.Niveau == Qualite.Bas;
             if (decor.Lyres != null) foreach (var t in decor.Lyres) t.gameObject.SetActive(!bas);
             if (decor.Eclairs != null) foreach (var l in decor.Eclairs) { l.intensity = 0; l.enabled = false; }   // rallumés par MajArene selon la qualité
+            // projecteurs : aucun en Bas (la lumière principale seule, à pleine force), un sur deux en Moyen, tous en Haut
+            bool haut = Qualite.Niveau == Qualite.Haut, avecProjos = !bas && decor.Projos != null;
+            if (decor.Projos != null)
+                for (int i = 0; i < decor.Projos.Length; i++)
+                {
+                    var l = decor.Projos[i]; if (l == null) continue;
+                    l.enabled = avecProjos && (haut || i % 2 == 0);
+                    l.intensity = decor.ProjosForce[i] * (haut ? 1 : 2);
+                }
+            if (soleil != null) soleil.intensity = decor.SolForce * (avecProjos ? decor.SolProjos : 1);
             decor.Public.Densite(Qualite.Niveau);
         }
 
@@ -948,7 +997,9 @@ namespace Kickdrive.Spectacle
         Texture2D TextureSieges(Color siege, Color beton, float occupe)
         {
             const int W = 512, H = 64, P = W / 16;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Sièges", wrapMode = TextureWrapMode.Repeat, anisoLevel = 8 };
+            // lot A (moiré des tribunes) : la rangée de sièges est un motif régulier de 0,75 m ; anisotropie modérée et mipmaps un
+            // peu plus tôt, pour que les rangs lointains se fondent en matière au lieu de battre avec la grille des pixels
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Sièges", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .5f };
             var px = new Color32[W * H];
             var h = new Hasard01(7 + (int)(occupe * 100));
             for (int y = 0; y < H; y++)
@@ -987,18 +1038,21 @@ namespace Kickdrive.Spectacle
         Texture2D TextureLed()
         {
             int W = 256, H = 32;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, name = "Bandeau" };
+            // lot A : mipmaps et filtrage trilinéaire (sans eux, les chevrons qui défilent crénelaient et scintillaient tout autour des tribunes)
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Bandeau", filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .3f };
             var px = new Color32[W * H];
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
                     float u = x / (float)W; var c = u < .5f ? EQ[0] : EQ[1];
                     float chev = Mathf.Repeat((x + Mathf.Abs(y - H / 2f)) / 16f, 1);
-                    float k = chev < .5f ? .9f : .25f;
+                    // bord du chevron adouci sur un pixel et demi (moins d'escalier sur les obliques)
+                    float ds = (chev < .5f ? Mathf.Min(chev, .5f - chev) : -Mathf.Min(chev - .5f, 1 - chev)) * 16;
+                    float k = Mathf.Lerp(.25f, .9f, Mathf.Clamp01(.5f + ds / 1.5f));
                     if (y < 3 || y > H - 4) k = .1f;
                     px[y * W + x] = c * k * 1.2f;
                 }
-            t.SetPixels32(px); t.Apply(false);
+            t.SetPixels32(px); t.Apply(true);
             return t;
         }
 
@@ -1006,7 +1060,7 @@ namespace Kickdrive.Spectacle
         static Texture2D TextureMurLed(Color a, Color b)
         {
             const int W = 512, H = 128;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Mur LED", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Mur LED", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .4f };
             var px = new Color32[W * H];
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -1015,7 +1069,7 @@ namespace Kickdrive.Spectacle
                     float o1 = Mathf.Sin(u * 2 + v * 5) * .5f + .5f, o2 = Mathf.Sin(u * 3 - v * 9 + 1.3f) * .5f + .5f;
                     float lignes = Mathf.Pow(Mathf.Abs(Mathf.Sin((v * 14 + o1 * 1.6f) * Mathf.PI)), 18) * .9f + Mathf.Pow(o2, 6) * .35f;
                     var c = Color.Lerp(a, b, o1) * (.08f + lignes);
-                    if (x % 4 == 0 || y % 4 == 0) c *= .55f;
+                    if (x % 4 == 0 || y % 4 == 0) c *= .8f;   // grille de pixels discrète (moins de moiré au loin)
                     px[y * W + x] = c;
                 }
             t.SetPixels32(px); t.Apply(true);
@@ -1069,57 +1123,105 @@ namespace Kickdrive.Spectacle
             return t;
         }
 
+        const int ECRAN_L = 512, ECRAN_H = 256;
+
         /// <summary>
-        /// Tableau d'affichage (256 × 128) : deux panneaux aux couleurs des côtés, chiffres à segments, tiret ; pendant un ralenti,
-        /// un triangle « lecture » en haut au centre. Aucun texte (les textes du jeu sont dans les fichiers de langue).
+        /// Tableau d'affichage (512 × 256, lot A) : deux panneaux arrondis aux couleurs des côtés (dégradé vertical, barre de couleur
+        /// en bas), chiffres à segments biseautés en italique légère, tracés à la distance exacte (bords adoucis : plus d'escalier
+        /// de pixels en gros plan), segments éteints à peine visibles comme un vrai panneau LED, tiret ; pendant un ralenti, un
+        /// triangle « lecture » en haut au centre. Aucun texte (les textes du jeu sont dans les fichiers de langue).
         /// </summary>
         static void PeindreEcran(Decor d, int a, int b, bool ralenti, int dernier)
         {
-            const int W = 256, H = 128;
+            const int W = ECRAN_L, H = ECRAN_H;
             var px = d.EcranPx;
-            var fond = new Color32(6, 8, 14, 255);
-            for (int i = 0; i < px.Length; i++) px[i] = (i / W) % 3 == 0 ? new Color32(4, 5, 9, 255) : fond;
-            void Rect(int x0, int y0, int w, int h, Color32 c) { for (int y = Mathf.Max(0, y0); y < Mathf.Min(H, y0 + h); y++) for (int x = Mathf.Max(0, x0); x < Mathf.Min(W, x0 + w); x++) px[y * W + x] = c; }
-            Color32 bleu = EQ[0], orange = EQ[1];
-            Rect(8, 14, 108, 100, Teinte(bleu, .18f)); Rect(140, 14, 108, 100, Teinte(orange, .18f));
-            Rect(8, 108, 108, 6, bleu); Rect(140, 108, 108, 6, orange);
-            if (dernier == 0) Rect(8, 8, 108, 4, bleu); else if (dernier == 1) Rect(140, 8, 108, 4, orange);
-            Nombre(px, W, Mathf.Min(a, 99), 62, 22, Color.white);
-            Nombre(px, W, Mathf.Min(b, 99), 194, 22, Color.white);
-            Rect(120, 60, 16, 6, new Color32(200, 205, 220, 255));
+            if (px == null || px.Length < W * H) return;
+            Color bleu = EQ[0], orange = EQ[1];
+            for (int y = 0; y < H; y++)
+            {
+                var f = new Color(.018f, .026f, .05f) * (.8f + .25f * y / H);
+                for (int x = 0; x < W; x++) px[y * W + x] = f;
+            }
+            void Melange(int x, int y, Color c, float k)
+            {
+                if (k <= 0 || x < 0 || y < 0 || x >= W || y >= H) return;
+                px[y * W + x] = Color.Lerp(px[y * W + x], c, Mathf.Min(1, k));
+            }
+            // rectangle arrondi (coin r), couleur selon la hauteur (dégradé bas → haut)
+            void Panneau(int x0, int y0, int x1, int y1, float r, Color bas, Color haut)
+            {
+                float cx = (x0 + x1) / 2f, cy = (y0 + y1) / 2f, hx = (x1 - x0) / 2f - r, hy = (y1 - y0) / 2f - r;
+                for (int y = y0 - 1; y <= y1 + 1; y++)
+                    for (int x = x0 - 1; x <= x1 + 1; x++)
+                    {
+                        float qx = Mathf.Max(Mathf.Abs(x + .5f - cx) - hx, 0), qy = Mathf.Max(Mathf.Abs(y + .5f - cy) - hy, 0);
+                        float dd = Mathf.Sqrt(qx * qx + qy * qy) - r;
+                        Melange(x, y, Color.Lerp(bas, haut, Mathf.Clamp01((y - y0) / (float)(y1 - y0))), Mathf.Clamp01(.5f - dd));
+                    }
+            }
+            Panneau(14, 26, 242, 230, 12, bleu * .07f, bleu * .26f); Panneau(270, 26, 498, 230, 12, orange * .07f, orange * .26f);
+            Panneau(26, 30, 230, 40, 4, bleu, bleu); Panneau(282, 30, 486, 40, 4, orange, orange);
+            if (dernier == 0) Panneau(26, 218, 230, 224, 3, bleu, bleu); else if (dernier == 1) Panneau(282, 218, 486, 224, 3, orange, orange);
+            var blanc = new Color(.94f, .96f, 1f);
+            Nombre(px, W, H, Mathf.Clamp(a, 0, 99), 128, 74, blanc);
+            Nombre(px, W, H, Mathf.Clamp(b, 0, 99), 384, 74, blanc);
+            Panneau(246, 127, 266, 137, 5, new Color(.78f, .8f, .86f), new Color(.78f, .8f, .86f));
             // filets haut et bas à la couleur d'habillage de l'arène, comme le bandeau TV
-            Rect(0, 0, W, 4, d.Accent); Rect(0, H - 4, W, 4, d.Accent);
+            Color acc = d.Accent;
+            for (int x = 0; x < W; x++) for (int y = 0; y < 6; y++) { px[y * W + x] = acc; px[(H - 1 - y) * W + x] = acc; }
             if (ralenti)
-                for (int y = 0; y < 18; y++)
-                    for (int x = 0; x < 16; x++)
-                        if (x < 16 - Mathf.Abs(y - 9) * 16 / 9) px[(96 + y) * W + 120 + x] = new Color32(255, 255, 255, 255);
+                for (int y = 226; y < 252; y++)
+                    for (int x = 244; x < 272; x++)
+                    {
+                        // triangle pointe à droite : demi-plans adoucis
+                        float fx = x + .5f - 246, fy = y + .5f - 239;
+                        float dd = Mathf.Max(-fx, (Mathf.Abs(fy) * 22 + fx * 12) / 25f - 12);
+                        Melange(x, y, Color.white, Mathf.Clamp01(.5f - dd));
+                    }
             d.EcranTex.SetPixels32(px); d.EcranTex.Apply(true);
         }
 
-        static Color32 Teinte(Color32 c, float k) => new Color32((byte)(c.r * k), (byte)(c.g * k), (byte)(c.b * k), 255);
-
-        /// <summary>Nombre en chiffres à segments (1 ou 2 chiffres), centré en cx, bas à y0 ; chiffre de 34 × 64 px.</summary>
-        static void Nombre(Color32[] px, int W, int n, int cx, int y0, Color32 c)
+        /// <summary>Nombre en chiffres à segments (1 ou 2 chiffres), centré en cx, bas à y0 ; chiffre de 62 × 112 px.</summary>
+        static void Nombre(Color32[] px, int W, int H, int n, int cx, int y0, Color c)
         {
-            if (n >= 10) { Chiffre(px, W, n / 10, cx - 40, y0, c); Chiffre(px, W, n % 10, cx + 4, y0, c); }
-            else Chiffre(px, W, n, cx - 18, y0, c);
+            const int L = 62, ESP = 16;
+            if (n >= 10) { Chiffre(px, W, H, n / 10, cx - L - ESP / 2, y0, c); Chiffre(px, W, H, n % 10, cx + ESP / 2, y0, c); }
+            else Chiffre(px, W, H, n, cx - L / 2, y0, c);
         }
 
         static readonly byte[] SEG = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
 
-        static void Chiffre(Color32[] px, int W, int k, int x0, int y0, Color32 c)
+        /// <summary>Un chiffre à 7 segments (capsules espacées, italique 8 %), segments éteints à 7 %, bords adoucis d'un pixel.</summary>
+        static void Chiffre(Color32[] px, int W, int H, int k, int x0, int y0, Color c)
         {
-            const int L = 36, Hh = 70, E = 8;
-            int m = SEG[k];
-            void R(int x, int y, int w, int h) { for (int yy = y; yy < y + h; yy++) for (int xx = x; xx < x + w; xx++) if (xx >= 0 && xx < W && yy >= 0 && yy * W + xx < px.Length) px[yy * W + xx] = c; }
-            // segments a (haut) b c (droite) d (bas) e f (gauche) g (milieu), y vers le haut
-            if ((m & 1) != 0) R(x0 + E, y0 + Hh - E, L - 2 * E, E);
-            if ((m & 2) != 0) R(x0 + L - E, y0 + Hh / 2, E, Hh / 2 - 1);
-            if ((m & 4) != 0) R(x0 + L - E, y0 + 1, E, Hh / 2 - 1);
-            if ((m & 8) != 0) R(x0 + E, y0, L - 2 * E, E);
-            if ((m & 16) != 0) R(x0, y0 + 1, E, Hh / 2 - 1);
-            if ((m & 32) != 0) R(x0, y0 + Hh / 2, E, Hh / 2 - 1);
-            if ((m & 64) != 0) R(x0 + E, y0 + Hh / 2 - E / 2, L - 2 * E, E);
+            const float L = 62, Hh = 112, E = 15, r = E / 2, g = E * .62f, PENTE = .08f;
+            int m = SEG[Mathf.Clamp(k, 0, 9)];
+            // segments a b c d e f g : extrémités (repère du chiffre, y vers le haut)
+            var s = new[]
+            {
+                new Vector4(r + g, Hh - r, L - r - g, Hh - r), new Vector4(L - r, Hh - r - g, L - r, Hh / 2 + g * .6f), new Vector4(L - r, Hh / 2 - g * .6f, L - r, r + g),
+                new Vector4(r + g, r, L - r - g, r), new Vector4(r, Hh / 2 - g * .6f, r, r + g), new Vector4(r, Hh - r - g, r, Hh / 2 + g * .6f),
+                new Vector4(r + g, Hh / 2, L - r - g, Hh / 2),
+            };
+            for (int y = y0 - 2; y < y0 + Hh + 2; y++)
+                for (int x = x0 - 4; x < x0 + L + Hh * PENTE + 4; x++)
+                {
+                    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+                    float lx = x + .5f - x0 - (y + .5f - y0) * PENTE, ly = y + .5f - y0;
+                    float allume = 0, eteint = 0;
+                    for (int i = 0; i < 7; i++)
+                    {
+                        var v = s[i]; float ax = v.x, ay = v.y, bx = v.z - v.x, by = v.w - v.y;
+                        float t = Mathf.Clamp01(((lx - ax) * bx + (ly - ay) * by) / Mathf.Max(1e-4f, bx * bx + by * by));
+                        float dx = lx - ax - bx * t, dy = ly - ay - by * t;
+                        float cov = Mathf.Clamp01(r + .5f - Mathf.Sqrt(dx * dx + dy * dy));
+                        if ((m & (1 << i)) != 0) allume = Mathf.Max(allume, cov); else eteint = Mathf.Max(eteint, cov);
+                    }
+                    if (allume <= 0 && eteint <= 0) continue;
+                    var o = (Color)px[y * W + x];
+                    o = Color.Lerp(o, c, eteint * .07f);
+                    px[y * W + x] = Color.Lerp(o, c, allume);
+                }
         }
 
         /// <summary>Couleur de maillot : celle d'un des deux clubs, celle de son côté (bleu ou orange), ou une couleur neutre.</summary>

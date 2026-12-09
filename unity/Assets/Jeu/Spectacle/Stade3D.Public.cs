@@ -117,6 +117,11 @@ namespace Kickdrive.Spectacle
                     float pb = Mathf.Clamp01(.42f - x * .3f), po = Mathf.Clamp01(.42f + x * .3f), r = Mathf.Lerp(h.Val(), bloc, .7f);
                     byte c = r < pb ? (byte)0 : r < pb + po ? (byte)1 : (byte)2;
                     var col = c == 0 ? Maillot(h, clubA, EQ[0]) : c == 1 ? Maillot(h, clubB, EQ[1]) : Maillot(h, Color.Lerp(clubA, clubB, h.Val()) * .6f, new Color(.5f, .5f, .55f));
+                    // perspective aérienne (lot A) : plus loin de la caméra de diffusion, maillots moins saturés et un peu plus sombres ;
+                    // les silhouettes lointaines, petites à l'écran, scintillaient de couleurs vives place à place
+                    float loin = Mathf.Clamp01(((sp - CAM_REF).magnitude - 85) / 150f);
+                    float gris = col.r * .3f + col.g * .59f + col.b * .11f;
+                    col = Color.Lerp(col, new Color(gris, gris, gris * 1.08f), loin * .55f) * (1 - loin * .28f);
                     idx[n] = s; camp[n] = c; allure[n] = (byte)(h.Val() < .5f ? 0 : 1); phase[n] = h.Val() * 6.283f; hasard[n] = h.Val();
                     couleur[n] = col;
                     var p = parts[n];
@@ -168,18 +173,19 @@ namespace Kickdrive.Spectacle
                     int f = hz < debout ? 1 : 0;
                     // debout : rebond visible de la caméra de diffusion, et les plus excités battent des bras (un bras levé une demi-seconde)
                     float lift = reduit || f == 0 ? 0 : (Mathf.Sin(now * 3.1f + ph) * .5f + .5f) * (.06f + exc * .14f);
-                    if (f == 1 && !reduit && hz < exc * .5f && Mathf.Sin(now * 4.2f + ph * 3) > .35f) f = 2;
+                    // lot A (scintillement) : gestes plus rares et plus lents, sinon des milliers de silhouettes changeaient d'image sans arrêt
+                    if (f == 1 && !reduit && hz < exc * .5f && Mathf.Sin(now * 1.8f + ph * 3) > .6f) f = 2;
                     var col = couleur[i];
                     bool lumiere = false;
                     if (fete)
                     {
                         if (c == butCote)
                         {
-                            float sa = Mathf.Sin(now * (6.2f + hz * 2) + ph);
+                            float sa = Mathf.Sin(now * (4.6f + hz * 1.5f) + ph);
                             f = sa > 0 ? 3 : 2; lift = reduit ? 0 : Mathf.Abs(sa) * .5f * dec;
                             lumiere = hz < .55f;
                         }
-                        else if (c == 2) f = hz > .45f && Mathf.Sin(now * 10 + ph * 5) > 0 ? 2 : 1;
+                        else if (c == 2) f = hz > .45f && Mathf.Sin(now * 5 + ph * 5) > 0 ? 2 : 1;
                         else f = 0;
                     }
                     else if (moment > .3f && hz < moment) f = 2;
@@ -229,7 +235,9 @@ namespace Kickdrive.Spectacle
             {
                 const int W = 64 * PLANCHE, H = 128;
                 const float CONTOUR = 2.5f;
-                var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Public", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                // lot A (scintillement) : mipmaps un peu plus tôt (biais +0,6) ; une silhouette de 6 à 10 pixels à l'écran est lue dans
+                // une image déjà filtrée, au lieu de sauter d'un texel net à l'autre quand la caméra bouge
+                var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Public", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, mipMapBias = .6f };
                 var px = new Color32[W * H];
                 float Capsule(float x, float y, Vector2 a, Vector2 b, float r)
                 {
@@ -266,7 +274,7 @@ namespace Kickdrive.Spectacle
                             // ombre douce en bas du maillot, lumière en haut : un peu de volume
                             c *= Mathf.Lerp(.78f, 1.05f, Mathf.Clamp01((fy - ty0) / (ty1 - ty0 + 1)));
                             // contour sombre (presque noir : la teinte du maillot ne l'éclaircit pas)
-                            c = Color.Lerp(new Color(.05f, .05f, .07f), c, a);
+                            c = Color.Lerp(new Color(.09f, .09f, .11f), c, a);
                             c.a = Mathf.Max(a, bord);
                             px[y * W + img * 64 + x] = c;
                         }
