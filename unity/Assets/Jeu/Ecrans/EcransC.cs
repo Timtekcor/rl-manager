@@ -88,6 +88,19 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /* ---------- passe 10 : icône propre au direct ---------- */
+        /// <summary>Bulle de parole (« Recadrer » : on parle au joueur), ajoutée au jeu d'icônes au premier usage (pas dans Icones.cs, commun).</summary>
+        public static string IconeBulle
+        {
+            get
+            {
+                const string k = "ec-bulle";
+                if (!Icone.ICON.ContainsKey(k))
+                    Icone.ICON[k] = "<path d=\"M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z\"/><path d=\"M12 8v4M12 14.5v.5\"/>";
+                return k;
+            }
+        }
+
         /* ---------- passe 8 : le lien club ↔ camp ---------- */
         // Jury 7 (défaut 2) : « Ember est bronze sur l'écusson mais bleu en match ». On garde bleu (gauche, votre club) et orange
         // (droite) sur le terrain pour la lecture du jeu, et on rend le lien évident partout où le club apparaît en match : son

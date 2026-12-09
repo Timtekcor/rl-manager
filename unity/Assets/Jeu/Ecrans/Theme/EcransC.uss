@@ -281,7 +281,7 @@
 .md-live .tv-duo { width: 40%; max-width: 600px; min-width: 440px; }
 .tv-duo-n { letter-spacing: 1.5px; }
 /* tiroir ouvert : le bandeau s'arrête à 56 px des jauges de boost de droite */
-.md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
+.md-live .md-scene.md-tir-on > .tv-duo { left: 224px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
 .panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 600px; }
 /* jauges de boost : en-tête BOOST en 14 px réels, chiffre à chasse fixe dans une case de 32 px */
 .ec-boost-t { font-size: var(--t-legende); letter-spacing: 1.5px; }

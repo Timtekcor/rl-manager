@@ -499,6 +499,8 @@ namespace Kickdrive.Ecrans
         /// <summary>Effet d'une option précise du plan de jeu (u.ec.tac.k.v), à défaut la description générale du réglage.</summary>
         static string DescConsigne(string k, string v)
         {
+            // passe 10 (jury 9, n° 66) : une seule phrase par option, celle de l'écran Tactique (u.eb.tac), la nôtre à défaut
+            if (Langue.Existe($"u.eb.tac.{k}.{v}")) return T($"u.eb.tac.{k}.{v}");
             string cle = $"u.ec.tac.{k}.{v}";
             if (Langue.Existe(cle)) return T(cle);
             return Langue.Existe("tac.dd." + k) ? T("tac.dd." + k) : "";
@@ -791,6 +793,9 @@ namespace Kickdrive.Ecrans
                             if (posNoms[b].y < -9000) continue; // plaque cachée
                             float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
                             if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (ha + hb) / 2 + 3) k = b;
+                            // passe 10 (jury 9, n° 63) : une plaque posée JUSTE SOUS une autre (moins de 56 px) tombe sur la voiture de
+                            // l'autre (Oxyey et arcux66 sur la voiture orange) : même traitement qu'un chevauchement (elle monte, ou se cache)
+                            else if (Mathf.Abs(posNoms[b].x - x) < (wa + wb) / 2 + 6 && y > posNoms[b].y && y - posNoms[b].y < hb / 2 + 56) k = b;
                         }
                         if (k < 0) break;
                         y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
@@ -1147,11 +1152,16 @@ namespace Kickdrive.Ecrans
                 if (d.G != null)
                 {
                     Button rb = null;
-                    rb = BoutonIcone(seg, "msg", /* passe 9 (jury 8, n° 66) : bulle de parole (on parle au joueur), plus le haut-parleur */ T("u.dx.recadrer"), () =>
+                    // passe 10 (jury 9, n° 64) : l'icône « msg » était une enveloppe : vraie bulle de parole (on parle au joueur,
+                    // « Have a word » en anglais) ; le bouton passe sur la ligne du nom : une rangée de moins par joueur, le tiroir
+                    // montre le plan de jeu en entier (Pression n'est plus coupé)
+                    rb = B(h, "", () =>
                     {
                         var x = d.Recadrer(pid); if (x == null) return;
                         Reaction(rea, T("u.dx.rec." + x.Reaction), x.Reaction); rb.SetEnabled(false); LigneDecision(x); Jeu.I.Sauver();
-                    }); rb.AddToClassList("dx-rec");
+                    }, "btn", "s", "g", "dx-rec", "ec-rec");
+                    rb.Add(new Icone(EcC.IconeBulle, 16)); L(rb, T("u.dx.recadrer"), "ec-rec-t").pickingMode = PickingMode.Ignore;
+                    rb.tooltip = T("u.dx.recadrer");
                     rb.SetEnabled(d.Bord != null && !d.Bord.Recadres.Contains(pid) && !d.G.Done);
                 }
             }
