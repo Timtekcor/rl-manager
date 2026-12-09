@@ -104,7 +104,7 @@ namespace Kickdrive.Ecrans
                 var r = C.Demissionner();
                 if (LotC.Res(r)) { Jeu.I.Toast(T("u.mg.demission.ok", ("r", LotC.Signe(r.DRep)))); Jeu.I.Afficher(new Bureau()); }
             });
-            if (bl != null) { dem.SetEnabled(false); dem.tooltip = T(bl); L(ct, T(bl), "tiny", "mute"); }
+            if (bl != null) { if (dem is Button db) Composants.Desactiver(db, T(bl)); else dem.SetEnabled(false); L(ct, T(bl), "t-legende", "t-retour"); }
             else L(ct, T("u.mg.demission.d"), "tiny", "mute").style.marginTop = 6;
 
             var jr = LotC.Carte(d, T("u.mg.journal"));
@@ -191,7 +191,7 @@ namespace Kickdrive.Ecrans
                     var r = C.RepondreOffreEmploi(id, true);
                     if (LotC.Res(r)) { Jeu.I.Toast(T("u.mg.signe", ("c", t.Name))); Jeu.I.Afficher(new Bureau()); }
                 }, "go", "s");
-                if (bl != null) { oui.SetEnabled(false); oui.tooltip = T(bl); L(c, T(bl), "tiny", "bad"); }
+                if (bl != null) { Composants.Desactiver(oui, T(bl)); L(c, T(bl), "t-legende", "bad"); }
                 LotC.Confirmer(act, T("u.mg.refuser"), () => LotC.Res(C.RepondreOffreEmploi(id, false), apres));
                 L(c, T("u.mg.offre.d"), "tiny", "mute");
             }
