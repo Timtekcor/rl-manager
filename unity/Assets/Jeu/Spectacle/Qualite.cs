@@ -65,7 +65,7 @@ namespace Kickdrive.Spectacle
             Application.targetFrameRate = on ? (hz >= 30 ? hz : 60) : -1;
         }
 
-        /// <summary>Part de la résolution de l'écran où le stade est rendu (l'image est agrandie ensuite).</summary>
+        /// <summary>Part de la résolution de l'écran où le stade est rendu (renderScale d'URP ; l'image est agrandie ensuite par FSR 1 avec netteté).</summary>
         public static float Echelle => Niveau == Bas ? .67f : Niveau == Moyen ? .85f : 1f;
         /// <summary>Échantillons d'anticrénelage (MSAA) de l'image du stade.</summary>
         public static int Msaa => Niveau == Bas ? 1 : Niveau == Moyen ? 2 : 4;

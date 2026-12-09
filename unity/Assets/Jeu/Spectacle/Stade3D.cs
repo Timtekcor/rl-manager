@@ -79,7 +79,16 @@ namespace Kickdrive.Spectacle
             camDonnees.antialiasingQuality = n == Qualite.Haut ? AntialiasingQuality.High : AntialiasingQuality.Medium;
             soleil.shadows = n == Qualite.Bas ? LightShadows.Hard : LightShadows.Soft;
             // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin) ; l'URP change avec le niveau
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+                // passe 2 (jury : « Bas très flou ») : la résolution réduite n'est plus agrandie en bilinéaire par l'interface, mais
+                // par URP avec FSR 1 (reconstruction des contours + netteté RCAS), dans la texture du stade à la taille de l'écran ;
+                // même nombre de pixels ombrés qu'avant, une passe plein écran de plus (bon marché, même sur un GPU intégré)
+                urp.renderScale = Qualite.Echelle;
+                urp.upscalingFilter = Qualite.Echelle < .99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+                urp.fsrOverrideSharpness = true; urp.fsrSharpness = n == Qualite.Bas ? .9f : .8f;
+            }
             bloom.highQualityFiltering.Override(n == Qualite.Haut);
             bloom.downscale.Override(n == Qualite.Haut ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter);
             bloom.maxIterations.Override(n == Qualite.Haut ? 6 : 4);
@@ -161,8 +170,9 @@ namespace Kickdrive.Spectacle
         {
             bool force = demW == 0;
             demW = w; demH = h;
-            // résolution de rendu selon la qualité (l'écran du match agrandit l'image)
-            w = Mathf.Clamp(Mathf.RoundToInt(w * Qualite.Echelle), 64, 3840); h = Mathf.Clamp(Mathf.RoundToInt(h * Qualite.Echelle), 64, 2160);
+            // texture à la taille de l'image affichée : la résolution réduite de Bas et Moyen est faite par URP (renderScale + FSR 1,
+            // AppliquerQualite), plus par un agrandissement bilinéaire de l'interface
+            w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
             if (!force && Rt != null && Rt.width == w && Rt.height == h) return;
             using var _m = Mesure.Section("stade.rendertexture");
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
@@ -368,35 +378,109 @@ namespace Kickdrive.Spectacle
             g.transform.localRotation = Quaternion.Euler(0, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, 0);
         }
 
+        /// <summary>
+        /// Une cage (passe 2, jury : « caissons blancs épais, filet en damier moiré ») : poteaux et barre fins, ronds à 16 pans et
+        /// chanfreinés (métal clair qui prend les reflets de l'arène, à peine teinté), filet de LED à la couleur du camp sur la face
+        /// avant (une ligne fine que le bloom fait briller, plus un gros pavé blanc saturé), cadre arrière en tubes fins, fond sombre
+        /// éclairé de l'intérieur à la couleur du camp (bandes de LED au pied et en haut du fond, flaque de lumière au sol de la
+        /// cage). Plus aucun plan lumineux en travers de l'entrée du but : vu de la caméra du ralenti placée dans la cage, il teignait
+        /// toute l'image en orange (ralenti-2).
+        /// </summary>
         void But(Transform R, int i)
         {
             float sx = i == 0 ? -1 : 1; var c = EQ[i];
-            var cadre = Mat(c * .6f, .6f, .3f, c * 4.5f);
-            var fond = Mat(new Color32(0x06, 0x08, 0x0d, 0xff), .1f, 0, c * .12f);
             float x0 = sx * FX, x1 = sx * (FX + GD);
-            Boite("Poteau", R, new Vector3(x0, GH / 2, -GW), new Vector3(.5f, GH, .5f), cadre);
-            Boite("Poteau", R, new Vector3(x0, GH / 2, GW), new Vector3(.5f, GH, .5f), cadre);
-            Boite("Barre", R, new Vector3(x0, GH, 0), new Vector3(.5f, .5f, GW * 2 + .5f), cadre);
-            // fond sombre (le filet clair s'y détache), toit et côtés en filet : la cage se lit de la caméra de diffusion
+            const float RP = .19f, RT = .085f;
+            // poteaux et barre : un seul maillage, métal clair verni
+            var cadre = Mat(new Color(.8f, .82f, .86f), .82f, .75f, c * .16f);
+            var mc = new MaillageTubes();
+            mc.Tube(new Vector3(x0, 0, -GW), new Vector3(x0, GH + RP, -GW), RP);
+            mc.Tube(new Vector3(x0, 0, GW), new Vector3(x0, GH + RP, GW), RP);
+            mc.Tube(new Vector3(x0, GH, -GW - RP), new Vector3(x0, GH, GW + RP), RP);
+            Forme("Cadre du but", R, mc.Maillage("Cadre du but"), cadre).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            // filets de LED à la couleur du camp, sur la face intérieure des poteaux et sous la barre
+            var led = Mat(c * .4f, .5f, 0, c * 3.4f);
+            float xi = x0 + sx * .02f;
+            Boite("LED du but", R, new Vector3(xi, GH / 2, -GW + RP * .92f), new Vector3(.07f, GH - .1f, .05f), led);
+            Boite("LED du but", R, new Vector3(xi, GH / 2, GW - RP * .92f), new Vector3(.07f, GH - .1f, .05f), led);
+            Boite("LED du but", R, new Vector3(xi, GH - RP * .92f, 0), new Vector3(.07f, .05f, GW * 2 - RP * 2), led);
+            // fond sombre, très légèrement lumineux (le filet clair s'y détache) ; sol du but
+            var fond = Mat(new Color32(0x06, 0x08, 0x0d, 0xff), .25f, 0, c * .1f);
             Boite("Fond", R, new Vector3(x1 + sx * .2f, GH / 2, 0), new Vector3(.3f, GH, GW * 2), fond);
-            Boite("Sol du but", R, new Vector3((x0 + x1) / 2, .02f, 0), new Vector3(GD, .04f, GW * 2), fond);
-            // montants arrière et barres du toit : le filet est tendu sur un cadre
-            var tube = Mat(new Color(.75f, .78f, .84f), .6f, .7f, c * .3f);
+            Boite("Sol du but", R, new Vector3((x0 + x1) / 2, .02f, 0), new Vector3(GD, .04f, GW * 2), Mat(new Color32(0x08, 0x0a, 0x10, 0xff), .55f, .2f, c * .05f));
+            // lumière intérieure : deux bandes de LED sur le fond (pied et haut), qui éclairent la cage à la couleur du camp
+            var ledFond = Mat(c * .3f, .5f, 0, c * 1.8f);
+            Boite("LED du fond", R, new Vector3(x1 + sx * .02f, .25f, 0), new Vector3(.06f, .12f, GW * 2 - .4f), ledFond);
+            Boite("LED du fond", R, new Vector3(x1 + sx * .02f, GH - .3f, 0), new Vector3(.06f, .08f, GW * 2 - .4f), ledFond);
+            // cadre arrière en tubes fins : le filet est tendu dessus
+            var tube = Mat(new Color(.7f, .73f, .78f), .7f, .75f, c * .08f);
+            var mt = new MaillageTubes();
             foreach (float z in new[] { -GW, GW })
             {
-                Boite("Montant", R, new Vector3(x1, GH / 2, z), new Vector3(.22f, GH, .22f), tube);
-                Boite("Barre", R, new Vector3((x0 + x1) / 2, GH, z), new Vector3(GD, .22f, .22f), tube);
+                mt.Tube(new Vector3(x1, 0, z), new Vector3(x1, GH, z), RT);
+                mt.Tube(new Vector3(x0, GH, z), new Vector3(x1, GH, z), RT);
             }
-            Boite("Barre", R, new Vector3(x1, GH, 0), new Vector3(.22f, .22f, GW * 2), tube);
-            var lueur = Lum(Additif, new Color(c.r, c.g, c.b, .16f));
+            mt.Tube(new Vector3(x1, GH, -GW), new Vector3(x1, GH, GW), RT);
+            Forme("Tubes du but", R, mt.Maillage("Tubes du but"), tube);
+            // flaque de lumière au sol de la cage (additive, horizontale : jamais en travers de la vue)
+            var lueur = Lum(Additif, new Color(c.r, c.g, c.b, .22f));
             if (i == 0) butLueur0 = lueur; else butLueur1 = lueur;
-            var q = Boite("Lueur", R, new Vector3(x0 + sx * .3f, GH / 2, 0), new Vector3(.05f, GH, GW * 2), lueur);
-            // filet : mailles en losange (texture alpha à mipmaps, matériau sans élimination des faces : vu des deux côtés)
+            var fl = Forme("Lueur du but", R, Disque(1, 24), lueur);
+            fl.transform.localPosition = new Vector3((x0 + x1) / 2 + sx * .6f, .06f, 0); fl.transform.localScale = new Vector3(GD * .62f, 1, GW * 1.05f);
+            // filet : mailles hexagonales fines (texture alpha à mipmaps, vue des deux côtés), voile léger presque blanc
             if (texFilet == null) texFilet = TextureFilet();
-            // voile léger (lot A) : cordes presque blanches, moins opaques ; la cage se lit par son cadre lumineux, le filet ne fait plus écran
-            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .8f), Mathf.Lerp(c.g, 1, .8f), Mathf.Lerp(c.b, 1, .8f), .72f));
+            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .82f), Mathf.Lerp(c.g, 1, .82f), Mathf.Lerp(c.b, 1, .82f), .8f));
             filet.SetTexture("_BaseMap", texFilet);
             Forme("Filet", R, MaillageFilet(x0, x1), filet).GetComponent<MeshRenderer>().receiveShadows = false;
+        }
+
+        /// <summary>Tubes ronds (16 pans, normales lisses) à bouts chanfreinés, fusionnés en un maillage (poteaux, barres, rampes).</summary>
+        sealed class MaillageTubes
+        {
+            readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+            readonly List<int> t = new List<int>();
+
+            public void Tube(Vector3 a, Vector3 b, float r, int pans = 16)
+            {
+                var ax = b - a; float l = ax.magnitude; if (l < 1e-4f) return; ax /= l;
+                var u = Vector3.Cross(ax, Mathf.Abs(ax.y) < .9f ? Vector3.up : Vector3.right).normalized; var w = Vector3.Cross(ax, u);
+                float ch = Mathf.Min(r * .35f, l * .25f);
+                // anneaux : bout a (rayon réduit, chanfrein), corps, bout b
+                var anneaux = new[] { (0f, r - ch), (ch, r), (l - ch, r), (l, r - ch) };
+                int b0 = v.Count;
+                foreach (var (d, rr) in anneaux)
+                    for (int k = 0; k < pans; k++)
+                    {
+                        float ang = k * Mathf.PI * 2 / pans; var dir = u * Mathf.Cos(ang) + w * Mathf.Sin(ang);
+                        v.Add(a + ax * d + dir * rr);
+                        // normales : radiales au corps, inclinées sur les chanfreins (le reflet glisse sur l'arête)
+                        n.Add(d <= 0 || d >= l ? (dir - ax * (d <= 0 ? 1 : -1)).normalized : dir);
+                    }
+                for (int s = 0; s < 3; s++)
+                    for (int k = 0; k < pans; k++)
+                    {
+                        int k1 = (k + 1) % pans, p0 = b0 + s * pans, p1 = p0 + pans;
+                        t.Add(p0 + k); t.Add(p1 + k); t.Add(p0 + k1); t.Add(p0 + k1); t.Add(p1 + k); t.Add(p1 + k1);
+                    }
+                // bouchons plats
+                for (int e = 0; e < 2; e++)
+                {
+                    int c0 = v.Count; var cn = e == 0 ? -ax : ax;
+                    v.Add(e == 0 ? a : b); n.Add(cn);
+                    int ring = b0 + (e == 0 ? 0 : 3 * pans);
+                    for (int k = 0; k < pans; k++) { v.Add(v[ring + k]); n.Add(cn); }
+                    for (int k = 0; k < pans; k++)
+                    {
+                        int k1 = (k + 1) % pans;
+                        if (e == 0) { t.Add(c0); t.Add(c0 + 1 + k); t.Add(c0 + 1 + k1); } else { t.Add(c0); t.Add(c0 + 1 + k1); t.Add(c0 + 1 + k); }
+                    }
+                }
+            }
+
+            public Mesh Maillage(string nom)
+            {
+                var m = new Mesh { name = nom }; m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
+            }
         }
 
         void Voiture(Transform R, int i)
@@ -455,18 +539,21 @@ namespace Kickdrive.Spectacle
         /* ---------- maillages et textures faits par le code ---------- */
 
         static Texture2D texFilet;
-        /// <summary>Taille d'une maille du filet (m) : assez grande pour se lire de loin sans moirage.</summary>
-        const float MAILLE = .85f;
+        /// <summary>Largeur d'une maille hexagonale du filet (m, d'un plat à l'autre) ; la texture en montre 2 × 2 en largeur.</summary>
+        const float MAILLE = .5f;
+        /// <summary>Hauteur de la tuile de texture rapportée à sa largeur (réseau hexagonal : √3, arrondi à la texture 128 × 224).</summary>
+        const float HEX_V = 1.75f;
 
         /// <summary>Filet d'une cage : toit, deux côtés et fond, UV en mailles (la texture se répète).</summary>
         static Mesh MaillageFilet(float x0, float x1)
         {
             float s = Mathf.Sign(x1), xi = x0 + s * .3f, xf = x1 - s * .05f, prof = Mathf.Abs(xf - xi), haut = GH - .05f;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            float mu = MAILLE * 2, mv = MAILLE * 2 * HEX_V;
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float lu, float lv)
             {
                 int i = v.Count; v.Add(a); v.Add(b); v.Add(c); v.Add(d);
-                uv.Add(Vector2.zero); uv.Add(new Vector2(lu / MAILLE, 0)); uv.Add(new Vector2(lu / MAILLE, lv / MAILLE)); uv.Add(new Vector2(0, lv / MAILLE));
+                uv.Add(Vector2.zero); uv.Add(new Vector2(lu / mu, 0)); uv.Add(new Vector2(lu / mu, lv / mv)); uv.Add(new Vector2(0, lv / mv));
                 t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i); t.Add(i + 2); t.Add(i + 3);
             }
             Quad(new Vector3(xi, haut, -GW), new Vector3(xf, haut, -GW), new Vector3(xf, haut, GW), new Vector3(xi, haut, GW), prof, GW * 2);
@@ -479,24 +566,33 @@ namespace Kickdrive.Spectacle
         }
 
         /// <summary>
-        /// Maille du filet (128 × 128, répétée) : cordes en losange au bord adouci, transparent entre les cordes. Lot A (moiré) :
-        /// deux fois plus de pixels par maille, anisotropie faible et mipmaps un peu plus tôt (biais +0,6) : au loin les mailles
-        /// se fondent en voile régulier au lieu de battre avec la grille des pixels.
+        /// Maille du filet (passe 2) : réseau hexagonal fin (128 × 224, 2 × 2 mailles en largeur), cordes de 7 px au bord adouci
+        /// (≈ 5 cm), blanches partout (pas de frange sombre dans les mipmaps), transparent entre les cordes. Les cordes ne sont pas alignées sur une grille carrée (plus de
+        /// damier) ; mipmaps filtrées en moyenne de couverture, biais +0,5 et anisotropie 4 : au loin le filet devient un voile
+        /// régulier, sans moiré avec la grille des pixels.
         /// </summary>
         static Texture2D TextureFilet()
         {
-            const int W = 128;
-            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2, mipMapBias = .6f };
-            var px = new Color32[W * W];
-            for (int y = 0; y < W; y++)
+            const int W = 128, H = 224;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .5f };
+            var px = new Color32[W * H];
+            // unités : largeur d'une maille (plat à plat) = 1 ; la tuile fait 2 × 2·HEX_V
+            float sx = 2f / W, sy = 2f * HEX_V / H, ep = .055f;
+            float Hex(float x, float y) { x = Mathf.Abs(x); y = Mathf.Abs(y); return Mathf.Max(x, x * .5f + y * .866f); }
+            for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    float fx = x + .5f, fy = y + .5f;
-                    // distance (px) aux deux familles de diagonales x + y = k·W et x − y = k·W
-                    float d1 = Mathf.Abs(Mathf.Repeat(fx + fy + W / 2f, W) - W / 2f) * .7071f, d2 = Mathf.Abs(Mathf.Repeat(fx - fy + W / 2f, W) - W / 2f) * .7071f;
-                    float a = Mathf.Clamp01(4.6f - Mathf.Min(d1, d2)) * .95f;
-                    float k = Mathf.Max(d1, d2) < 7 ? 1 : .88f;   // nœuds un peu plus clairs
-                    px[y * W + x] = new Color(k, k, k, a);
+                    float px0 = (x + .5f) * sx, py0 = (y + .5f) * sy, dmin = 9;
+                    // centres du réseau (deux grilles décalées), voisins de la tuile compris (texture répétée sans couture)
+                    for (int j = -1; j <= 3; j++)
+                        for (int i = -1; i <= 3; i++)
+                        {
+                            dmin = Mathf.Min(dmin, Hex(px0 - i, py0 - j * HEX_V));
+                            dmin = Mathf.Min(dmin, Hex(px0 - i - .5f, py0 - (j + .5f) * HEX_V));
+                        }
+                    float e = .5f - dmin;                     // distance au bord de la maille
+                    float a = Mathf.Clamp01((ep - e) / sx + .5f);
+                    px[y * W + x] = new Color(1, 1, 1, a * .92f);
                 }
             t.SetPixels32(px); t.Apply(true);
             return t;
@@ -718,7 +814,8 @@ namespace Kickdrive.Spectacle
             if (cote < 0) return;
             var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
             Eclater(w, Particules(320), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
-            Secouer(.7f); eclair = AnimReduites ? .4f : 1;
+            // flash bref et neutre (passe 2 : jamais toute l'image d'une couleur)
+            Secouer(.7f); eclair = AnimReduites ? .3f : .7f;
             EffetBut(cote, w);
         }
 
