@@ -194,6 +194,8 @@ namespace Kickdrive.Ecrans
             Ligne(c, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
             Ligne(c, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
+            if (j.C != null && Conseils.Possible(j.C))
+                Ligne(c, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
             var cs = El(ec, "carte", "opt-c"); cs.style.marginTop = 14;
             Ligne(cs, T("opt.son"), T("opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
