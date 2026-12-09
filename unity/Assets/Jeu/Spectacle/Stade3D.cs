@@ -443,7 +443,8 @@ namespace Kickdrive.Spectacle
                 roues[i][k++] = w.transform;
             }
             }
-            var lueur = Forme("Lueur", v.transform, Disque(2.8f, 20), Lum(Additif, new Color(c.r, c.g, c.b, .4f)));
+            // halo au sol à la couleur du côté (lecture des équipes en vue large), un peu plus présent depuis la passe 2
+            var lueur = Forme("Lueur", v.transform, Disque(2.9f, 20), Lum(Additif, new Color(c.r, c.g, c.b, .48f)));
             lueur.transform.localPosition = new Vector3(0, .06f, 0); lueur.transform.localScale = new Vector3(1, 1, 1.6f);
             voitures[i] = v.transform;
             // flamme de boost à chaque sortie d'échappement et traînée (P25, Stade3D.Effets.cs)
