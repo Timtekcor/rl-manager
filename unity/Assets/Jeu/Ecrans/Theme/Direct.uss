@@ -8,8 +8,8 @@
 .md-live > .md-haut .md-hs { flex-direction: row; padding: 4px 12px; border-radius: 8px; }
 .md-live > .md-haut .md-hs > .tiny { margin-right: 10px; }
 .md-live > .md-haut .md-hsv { font-size: 18px; }
-.md-live .md-corps { flex-grow: 1; }
-.md-live .md-g { margin-right: 0; }
+.md-live .md-corps { flex-grow: 1; align-items: stretch; }
+.md-live .md-g { margin-right: 0; align-self: stretch; }
 .md-live .md-scene { border-radius: 0; border-width: 0; min-height: 0; }
 
 /* barre d'outils : bandeau fin posé sur le bas de l'image */

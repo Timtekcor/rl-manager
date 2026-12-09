@@ -357,7 +357,7 @@ namespace Kickdrive.Ecrans
             sceneM.Add(ctl);
             sceneM.Add(cote); cote.AddToClassList("md-tiroir");
             tmBtn = B(ctl, "", () => OuvrirTempsMort(d), "go", "dx-tm");
-            tmBtn.style.marginRight = 16; MajTm(d);
+            tmBtn.style.marginRight = 6; MajTm(d);
             var vit = El(ctl, "ligne", "md-g2");
             L(vit, T("u.md.vitesse").ToUpperInvariant(), "tiny").style.marginRight = 8;
             var seg = El(vit, "seg"); var bs = new List<Button>();
