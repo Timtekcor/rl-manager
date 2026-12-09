@@ -1,0 +1,76 @@
+/* =====================================================================================================================
+   Passe interface 6 · écrans d'équipe et de mercato (Garage, fiche joueur, Tactique, Entraînement, Staff, Recrutement,
+   négociation). Préfixe eb-. Seulement des variables du système de design (Theme/Kickdrive.uss) ; composants C# dans
+   Ecrans/EcransB.cs (Eb.*). Importé en dernier : ces règles l'emportent à spécificité égale sur Kickdrive.uss.
+   ===================================================================================================================== */
+
+/* ---------- composants Eb ---------- */
+.eb-tend-vide { color: var(--mute); font-size: var(--t-legende); -unity-text-align: middle-center; }
+.eb-forme { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.eb-fp { width: 28px; height: 28px; margin-right: 6px; border-radius: 4px; -unity-text-align: middle-center; font-size: var(--t-etiq); letter-spacing: 1px;
+    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: #10131a; padding: 0; }
+.eb-fp-v { background-color: var(--victoire); }
+.eb-fp-d { background-color: var(--defaite); }
+.eb-forme-vide { white-space: normal; }
+
+.t-num { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.eb-droite { justify-content: flex-end; -unity-text-align: middle-right; }
+
+/* tableau dense triable */
+.eb-th { flex-direction: row; align-items: center; min-height: 36px; padding: 0 12px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
+.eb-th-l, .eb-th-b { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal;
+    margin: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-left; }
+.eb-th-b { background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 4px; min-height: 32px; transition-property: color, background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-th-b:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
+.eb-th-b.on { color: var(--ink); }
+.eb-th-l.eb-droite, .eb-th-b.eb-droite { -unity-text-align: middle-right; }
+.eb-tr { flex-direction: row; align-items: center; min-height: 44px; padding: 0 12px 0 9px; margin: 0; border-radius: 4px; border-width: 0; border-left-width: 3px;
+    border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); color: var(--ink); -unity-text-align: middle-left;
+    transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+.eb-tr:hover { background-color: var(--s3); }
+.eb-tr.ds-choisi { border-left-color: var(--club); }
+.eb-td { flex-direction: row; align-items: center; padding: 0 4px; overflow: hidden; }
+.eb-td-nom { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; align-items: center; padding: 0 4px; }
+
+/* jauge à seuil, barre empilée, progression */
+.eb-jauge { height: 10px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); margin: 8px 0 4px 0; }
+.eb-jauge-i { height: 100%; border-radius: 2px; }
+.eb-jauge-s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background-color: var(--ink); }
+.eb-empile { flex-direction: row; height: 10px; border-radius: 2px; overflow: hidden; background-color: rgba(255, 255, 255, 0.06); }
+.eb-empile-s { height: 100%; }
+.eb-prog { align-items: center; flex-shrink: 0; }
+.eb-prog-p { flex-grow: 1; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.10); }
+.eb-prog-i { height: 100%; border-radius: 2px; background-color: var(--club); }
+.eb-prog-t { margin-left: 8px; font-size: var(--t-legende); color: var(--ink); white-space: nowrap; }
+
+.eb-silhouette { border-width: 1px; border-color: rgba(169, 180, 200, 0.45); background-color: var(--s1); }
+
+/* ---------- Garage ---------- */
+.eb-gl { min-height: 56px; padding: 8px 10px; }
+.eb-gl-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 10px; overflow: hidden; }
+.eb-gl-nom { flex-shrink: 1; }
+.eb-gl-meta { align-items: center; margin-top: 2px; flex-wrap: nowrap; }
+.eb-gl-role { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-gl-age { margin-left: 8px; white-space: nowrap; flex-shrink: 0; }
+.eb-gl-tend { width: 48px; margin-right: 8px; flex-shrink: 0; align-items: center; }
+.eb-gl > .gx-m { width: 44px; margin: 0 8px 0 0; }
+.eb-vide-c { padding: 12px 8px; }
+.eb-vide-c > .ds-vide-i { margin-bottom: 6px; }
+
+.eb-gc { padding: 0; }
+.eb-gc-heros { align-items: center; padding: 24px 24px 20px 24px; overflow: hidden; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.eb-gc-portrait { width: 156px; height: 156px; border-radius: 10px; border-width: 2px; border-color: rgba(255, 255, 255, 0.12); border-bottom-width: 4px;
+    background-color: rgba(0, 0, 0, 0.25); align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+.eb-gc-id { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 20px; }
+.eb-gc-sur { color: var(--club); }
+.eb-gc-nom { margin: 0; padding: 2px 0; }
+.eb-gc-ri { align-items: center; margin-top: 4px; }
+.eb-gc-car { justify-content: flex-start; margin-top: 8px; flex-wrap: wrap; }
+.eb-gc-note { align-items: center; flex-shrink: 0; margin-left: 16px; }
+.eb-kpis { padding: 16px 24px 0 24px; align-items: stretch; }
+.eb-kpis > .ds-kpi { padding: 12px 14px; }
+.eb-kpi-pot .ds-kpi-note { color: var(--warn); letter-spacing: 1px; }
+.eb-gc-radar { margin: 12px 0 0 0; padding: 16px 0 8px 0; align-items: center; }
+.eb-gc-act { align-items: center; padding: 12px 24px 20px 24px; border-top-width: 1px; border-color: var(--line); margin-top: 8px; }
+.eb-gc > .gx-swap { margin: 0 24px 20px 24px; }
+.eb-tab { padding: 8px 12px 16px 12px; }

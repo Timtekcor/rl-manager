@@ -35,6 +35,7 @@ namespace Kickdrive.Ecrans
             var racine = El("col", "bureau");
             racine.focusable = true;
             Regie.Entete(racine, C, u, "squad");
+            Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
 
@@ -72,11 +73,14 @@ namespace Kickdrive.Ecrans
             var gx = El(ec, "gx");
             // liste
             var liste = El(gx, "carte", "gx-liste");
-            L(liste, T("gar.titulaires").ToUpperInvariant(), "b-surtitre");
+            Composants.Section(liste, T("gar.titulaires") + " · " + st.Count + "/3");
             foreach (var p in st) Ligne(liste, C, u, p);
-            var bt = L(liste, T("tac.banc").ToUpperInvariant(), "b-surtitre"); bt.style.marginTop = 14;
-            if (banc.Count == 0) L(liste, T("gar.aucunremp"), "tiny", "mute");
+            var bt = Composants.Section(liste, T("tac.banc") + " · " + banc.Count); bt.style.marginTop = 16;
+            if (banc.Count == 0) Composants.EtatVide(liste, "squad", T("gar.aucunremp"), T("u.eb.gar.recruter"), () => Regie.Ouvrir("rec")).AddToClassList("eb-vide-c");
             foreach (var p in banc) Ligne(liste, C, u, p);
+            // forme du club (5 dernières séries), sous l'effectif
+            var fz = Composants.Section(liste, T("u.eb.forme")); fz.style.marginTop = 16;
+            Eb.FormeEquipe(liste, C);
 
             // centre
             if (sel == null) L(El(gx, "carte", "gx-c"), T("gar.aucunjoueur"), "mute");
@@ -84,12 +88,9 @@ namespace Kickdrive.Ecrans
 
             // détail
             var det = El(gx, "carte", "gx-d");
-            var seg = El(det, "seg");
-            foreach (var (k, n) in new[] { ("attr", T("gar.attributs")), ("saison", T("sai.saisoncol")), ("contrat", T("msg.cat.contrat")) })
-            {
-                var b = B(seg, n, () => { Onglet = k; j.Afficher(this, false); }, "seg-b");
-                if (Onglet == k) b.AddToClassList("on");
-            }
+            var onglets = new[] { "attr", "saison", "contrat" };
+            Composants.Onglets(det, "gar.detail", new[] { T("gar.attributs"), T("sai.saisoncol"), T("msg.cat.contrat") }, Math.Max(0, Array.IndexOf(onglets, Onglet)),
+                i => { Onglet = onglets[i]; j.Afficher(this, false); });
             if (sel != null)
             {
                 var corps = El(det, "gx-db");
@@ -119,83 +120,112 @@ namespace Kickdrive.Ecrans
         static void Ligne(VisualElement liste, Carriere C, Equipe u, Joueur p)
         {
             var r = u.RoleDe(p.Id) ?? p.Role;
-            var b = B(liste, "", () => { if (glisse) return; Sel = p.Id; Jeu.I.Afficher(new Garage(), false); }, "gx-l");
+            var b = B(liste, "", () => { if (glisse) return; Sel = p.Id; Jeu.I.Afficher(new Garage(), false); }, "gx-l", "eb-gl");
             if (p.Id == Sel) b.AddToClassList("on");
             b.userData = p.Id;
             if (u.Starters.Contains(p.Id)) { b.AddToClassList("gx-drop"); L(b, "", "gx-dd").pickingMode = PickingMode.Ignore; }
             else { b.AddToClassList("gx-drag"); Glisser(b, C, u, p); }
-            b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 38, p.Id));
-            var n = El(b, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10;
+            // jury 5 (D10) : le même visage partout (photo de la liste = photo du centre et de la fiche)
+            b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
+            var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            L(nl, p.Nom, "gras");
+            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom"));
             if (C.PromesseDe(p.Id) != null) L(nl, T("u.p11.promis"), "tag", "vs-prom-p").style.marginLeft = 6;
-            L(n, Regie.Role(r) + " · " + T("gar.ans", ("n", p.Age)), "tiny").style.whiteSpace = WhiteSpace.Normal; // #369 : un long rôle passe à la ligne
+            // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
+            var ml = El(n, "ligne", "eb-gl-meta");
+            L(ml, Regie.Role(r), "tag", "r-" + r, "eb-gl-role");
+            L(ml, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age");
             var hu = new Humeur(p.Mor, 20); hu.style.marginRight = 8; b.Add(hu);
+            // forme : tendance de la note sur les dernières semaines relevées
+            var tz = El(b, "eb-gl-tend"); Eb.Tendance(tz, Eb.Serie(C, p.Id, "o"));
             var m = El(b, "gx-m");
             m.Add(new Barre(p.Mor, Dessin.Bleu)); m.Add(new Barre(100 - p.Fat, Regie.Bon));
-            Note(b, MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
+            m.tooltip = T("u.eb.gar.jauges", ("m", Math.Round(p.Mor)), ("f", Math.Round(100 - p.Fat)));
+            Composants.PastilleNote(b, MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
         }
 
         void Centre(VisualElement gx, Carriere C, Equipe u, Joueur sel, List<Joueur> st)
         {
             var j = Jeu.I; var S = C.S;
             var r = u.RoleDe(sel.Id) ?? sel.Role; bool tit = u.Starters.Contains(sel.Id);
-            var c = El(gx, "carte", "gx-c");
-            c.Add(new FondBandeau(u.Col[0], u.Col[1]));
-            var haut = El(c, "gx-haut");
-            haut.Add(new Buste(sel.Nom, u.Col[0], u.Col[1], 190, Teinte(sel)));
-            var o = L(haut, MoteurMatch.Ovr(sel, u.RoleDe(sel.Id)).ToString(), "ovr", "gx-ovr", Obc(MoteurMatch.Ovr(sel, u.RoleDe(sel.Id))));
-            L(c, ((tit ? T("tac.titulaire") : T("gar.remplacant")) + " · " + u.Name).ToUpperInvariant(), "b-surtitre").style.alignSelf = Align.Center;
-            L(c, sel.Nom, "gx-nom");
-            var id = El(c, "ligne"); id.style.justifyContent = Justify.Center;
-            L(id, Regie.Role(r), "tag", "r-" + r);
-            L(id, T("gar.ans", ("n", sel.Age)) + " · " + sel.Nat, "petit").style.marginLeft = 8;
+            var (c0, c1, _) = Medaillon.Couleurs(u.Id);
+            int ovr = MoteurMatch.Ovr(sel, u.RoleDe(sel.Id));
+            var c = El(gx, "carte", "gx-c", "eb-gc");
+            // héros : portrait (la photo, comme dans la liste et la fiche ; plus de buste dessiné « KE »), identité, note
+            var heros = El(c, "ligne", "eb-gc-heros");
+            heros.Add(new FondBandeau(c0, c1, .62f));
+            var cadre = El(heros, "eb-gc-portrait");
+            cadre.style.borderBottomColor = Composants.CouleurClub(u.Id);
+            cadre.Add(new Portrait(sel.Nom, c0, c1, 152, sel.Id, true));
+            var id = El(heros, "col", "eb-gc-id");
+            L(id, ((tit ? T("tac.titulaire") : T("gar.remplacant")) + " · " + u.Name).ToUpperInvariant(), "t-surtitre", "eb-gc-sur");
+            Composants.Ellipse(L(id, sel.Nom, "t-ecran", "eb-gc-nom"));
+            var ri = El(id, "ligne", "eb-gc-ri");
+            L(ri, Regie.Role(r), "tag", "r-" + r);
+            L(ri, T("gar.ans", ("n", sel.Age)) + " · " + sel.Nat, "t-legende").style.marginLeft = 10;
             // portrait court (P11) : caractère, humeur et relation en mots
-            var ca = El(c, "ligne", "vs-court");
+            var ca = El(id, "ligne", "vs-court", "eb-gc-car");
             VestiaireUi.Archetype(ca, Personnalites.De(sel));
             ca.Add(new Humeur(sel.Mor, 20)); ca[ca.childCount - 1].style.marginLeft = 10;
-            L(ca, T(Personnalites.HumeurCle(sel.Mor)), "petit").style.marginLeft = 6;
-            L(ca, "· " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "petit", "mute").style.marginLeft = 6;
-            VestiaireUi.Badges(c, C, sel).style.alignSelf = Align.Center;
+            L(ca, T(Personnalites.HumeurCle(sel.Mor)), "t-legende").style.marginLeft = 6;
+            L(ca, "· " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
+            VestiaireUi.Badges(id, C, sel).style.marginTop = 4;
+            var nz = El(heros, "col", "eb-gc-note");
+            var pn = Composants.PastilleNote(nz, ovr, true); pn.tooltip = T("u.eb.note.d", ("r", Regie.Role(r)));
+            L(nz, T("gar.niveau"), "t-legende").style.marginTop = 4;
+            var so = Eb.Serie(C, sel.Id, "o");
+            if (Eb.Depuis(so) is double dso) Composants.Delta(nz, dso, (dso > 0 ? "+" : dso < 0 ? "−" : "") + Math.Abs(dso), true).tooltip = T("u.eb.depuis", ("n", so.Count));
 
-            var bande = El(c, "gx-bande");
+            // KPI : chacun avec son contexte (tendance, rang, phrase)
+            var kp = El(c, "ligne", "eb-kpis");
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
             var etoiles = StarsEst(C, sel);
-            Case(bande, T("gar.potentiel"), Etoiles(etoiles), "etoiles");
-            CaseC(bande, T("bur.moral"), "gm" + sel.Id, sel.Mor);
-            CaseC(bande, T("bur.fraicheur"), "gf" + sel.Id, 100 - sel.Fat);
-            Case(bande, T("sai.saisoncol"), $"{sel.Ss.G} {T("gar.b")}  {sel.Ss.As} {T("gar.pd")}", null);
+            Composants.Kpi(kp, etoiles != null ? etoiles.Value.ToString("0.#") : "—", T("gar.potentiel"), unite: "/5", note: Etoiles(etoiles)).AddToClassList("eb-kpi-pot");
+            var sm = Eb.Serie(C, sel.Id, "m");
+            Composants.Kpi(kp, Math.Round(sel.Mor).ToString(), T("bur.moral"), unite: "/100", delta: Eb.Ecart(sm), deltaTexte: Eb.Ecart(sm) is double dm ? Ecrit(dm) : null, serie: sm.Count >= 2 ? sm : null,
+                note: sm.Count < 2 ? T(Personnalites.HumeurCle(sel.Mor)) : null);
+            var sf = Eb.Serie(C, sel.Id, "f");
+            Composants.Kpi(kp, Math.Round(100 - sel.Fat).ToString(), T("bur.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? Ecrit(df) : null,
+                rang: Eb.RangTexte(Eb.Rang(ro.Select(x => 100 - x.Fat), 100 - sel.Fat), ro.Count));
+            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: Eb.RangTexte(Eb.Rang(ro.Select(x => (double)x.Ss.G), sel.Ss.G), ro.Count),
+                note: T("u.eb.gar.saison", ("p", sel.Ss.As), ("m", sel.Ss.Gp)));
 
-            // profil
-            var pr = El(c, "gx-profil");
+            // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)
+            var pr = El(c, "gx-profil", "eb-gc-radar");
             var A = sel.A;
-            pr.Add(new Radar(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Dessin.Couleur(u.Col[0], Dessin.Club), 300));
+            pr.Add(new Radar(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), 240));
+            L(pr, T("u.eb.radar.echelle"), "t-legende").style.marginTop = 4;
 
-            // amélioration
-            var am = El(c, "ligne"); am.style.justifyContent = Justify.Center; am.style.marginTop = 14;
-            B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "g", "s", "gx-fiche").style.marginRight = 8;
+            // actions : la fiche, la convocation, le palier d'amélioration (progression et prix)
+            var am = El(c, "ligne", "eb-gc-act");
+            B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "s", "gx-fiche").style.marginRight = 8;
             B(am, T("p11.convoquer"), () => VestiaireUi.Convoquer(sel.Id), "btn", "g", "s", "vs-convoquer").style.marginRight = 12;
-            var pips = El(am, "pips");
-            for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < (sel.Upg ?? 0)) pi.AddToClassList("on"); }
+            Sp(am);
+            int nu = sel.Upg ?? 0;
+            Eb.Progression(am, nu, Carriere.UPG_COST.Length, T("trn.palier", ("n", nu), ("m", Carriere.UPG_COST.Length))).style.width = 120;
             double cout = C.UpgCost(sel);
             var bu = B(am, cout == 0 ? T("u.gar.upg.max") : T("u.gar.upg", ("c", Carriere.Keur(cout))), () => Ameliorer(C, u, sel), "btn", "s");
             bu.style.marginLeft = 12;
-            if (cout == 0 || C.UpgAttente(sel)) bu.SetEnabled(false);
-            if (C.UpgAttente(sel)) L(am, T("u.gar.upg.attente", ("s", S.Season + 1)), "tiny").style.marginLeft = 10;
+            if (cout == 0) Composants.Desactiver(bu, T("trn.max"));
+            else if (C.UpgAttente(sel)) Composants.Desactiver(bu, T("u.gar.upg.attente", ("s", S.Season + 1)));
+            else if ((S.Budget ?? 0) < cout) Composants.Desactiver(bu, T("u.eb.manque", ("c", Carriere.Keur(cout - (S.Budget ?? 0)))));
 
             if (!tit && st.Count > 0)
             {
                 var sw = El(c, "gx-swap");
-                L(sw, T("gar.entrer"), "tiny");
+                L(sw, T("gar.entrer"), "t-legende");
                 var bs = El(sw, "ligne"); bs.style.justifyContent = Justify.Center; bs.style.marginTop = 6;
                 foreach (var q in st)
                 {
                     int d = DeltaSyn(C, u, sel.Id, q.Id);
                     var b = B(bs, q.Nom, () => SwapIn(C, u, sel.Id, q.Id), "btn", "g", "s");
-                    L(b, (d >= 0 ? "+" : "") + d, "gx-delta", d >= 0 ? "good" : "bad");
+                    L(b, (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "= ") + Math.Abs(d), "gx-delta", d >= 0 ? "good" : "bad");
                     b.style.marginRight = 8;
                 }
             }
         }
+
+        static string Ecrit(double d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.Abs(Math.Round(d)) + " " + T("u.eb.sem");
 
         /* ---------- glisser-déposer : un remplaçant tenu à la souris, lâché sur un titulaire, prend sa place (swapIn) ---------- */
         static void Glisser(Button b, Carriere C, Equipe u, Joueur p)
@@ -259,38 +289,73 @@ namespace Kickdrive.Ecrans
             return p;
         }
 
-        /* ---------- vue Liste (UI.sqv = list) : un tableau, un clic ouvre la fiche complète ---------- */
+        /* ---------- vue Liste (UI.sqv = list) : tableau dense triable ; un clic ouvre la fiche complète ---------- */
+        /// <summary>Tri de la vue Liste (clé de colonne) et sens, gardés d'une visite à l'autre.</summary>
+        public static string Tri = "ovr"; public static bool TriDesc = true;
+
+        static double CleTri(Carriere C, Equipe u, Joueur p, string k)
+        {
+            switch (k)
+            {
+                case "nom": return 0;
+                case "age": return p.Age;
+                case "pot": return StarsEst(C, p) ?? -1;
+                case "forme": return Eb.Depuis(Eb.Serie(C, p.Id, "o")) ?? 0;
+                case "mor": return p.Mor;
+                case "fat": return p.Fat;
+                case "buts": return p.Ss.G;
+                case "sal": return p.Ct?.Sal ?? 0;
+                case "fin": return p.Ct?.End ?? 0;
+                case "upg": return p.Upg ?? 0;
+                default: return MoteurMatch.Ovr(p, u.RoleDe(p.Id));
+            }
+        }
+
         static void Liste(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
         {
             var S = C.S;
-            var c = El(ec, "carte", "gx-tab");
-            var en = El(c, "tr-ligne", "gx-tr");
-            (string t, float w)[] cols = { (T("trn.c.joueur"), 0), (T("gar.role"), 150), (T("trn.c.age"), 60), (T("gar.niveau"), 80), (T("gar.potentiel"), 110), (T("bur.moral"), 70), (T("msg.cat.fatigue"), 80), (T("sai.saisoncol"), 150), (T("gar.salaire"), 90), (T("gar.fin"), 60), (T("bur.amelioration"), 190) };
-            foreach (var (t, w) in cols) { var l = L(en, t, "tiny"); l.style.marginLeft = 0; l.style.marginRight = 0; l.style.paddingLeft = 0; if (w == 0) { l.style.flexGrow = 1; l.style.flexBasis = 0; } else { l.style.width = w; l.style.flexShrink = 0; } }
-            foreach (var p in ps)
+            var c = El(ec, "carte", "gx-tab", "eb-tab");
+            var cols = new[]
+            {
+                new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), 64, "age", true),
+                new Eb.Colonne(T("gar.niveau"), 84, "ovr", true), new Eb.Colonne(T("u.eb.forme.c"), 76, "forme"), new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
+                new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 70, "buts", true),
+                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 210, "upg"),
+            };
+            Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
+            var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
+                : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
+            foreach (var p in tries)
             {
                 var id = p.Id; var r = u.RoleDe(p.Id) ?? p.Role;
-                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "tr-ligne", "gx-tr", "gx-trb");
-                var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.flexBasis = 0; n.style.overflow = Overflow.Hidden;
-                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id));
-                L(n, p.Nom, "gras").style.marginLeft = 10;
-                L(n, p.Nat + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "tiny", "mute").style.marginLeft = 6;
-                Cell(b, 150).Add(L(Regie.Role(r), "tag", "r-" + r));
-                L(Cell(b, 60), p.Age.ToString(), "petit");
-                Note(Cell(b, 80), MoteurMatch.Ovr(p, u.RoleDe(p.Id))).AddToClassList("mini");
-                L(Cell(b, 110), Etoiles(StarsEst(C, p)), "petit", "etoiles");
-                L(Cell(b, 70), Math.Round(p.Mor).ToString(), "petit", p.Mor < 40 ? "bad" : "x");
-                L(Cell(b, 80), Math.Round(p.Fat).ToString(), "petit", p.Fat > 70 ? "bad" : "x");
-                L(Cell(b, 150), T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv)), "petit");
-                L(Cell(b, 90), Carriere.Keur(p.Ct.Sal), "petit");
-                L(Cell(b, 60), "S" + p.Ct.End, "petit");
-                var up = Cell(b, 190);
-                var pips = El(up, "pips"); for (int k = 0; k < Carriere.UPG_COST.Length; k++) { var pi = El(pips, "pip"); if (k < (p.Upg ?? 0)) pi.AddToClassList("on"); }
+                var b = B(c, "", () => FicheJoueur.Ouvrir(id), "eb-tr");
+                if (id == Sel) Composants.Choisir(b, true);
+                var n = El(b, "ligne", "eb-td-nom");
+                n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.S, p.Id));
+                Composants.Ellipse(L(n, p.Nom, "gras")).style.marginLeft = 10;
+                L(n, p.Nat + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende").style.marginLeft = 8;
+                L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
+                L(Eb.Cellule(b, 64, true), Composants.Tab(p.Age.ToString()), "t-num");
+                Composants.PastilleNote(Eb.Cellule(b, 84, true), MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
+                Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
+                var st = StarsEst(C, p);
+                L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
+                var mc = Eb.Cellule(b, 84, true);
+                L(mc, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", p.Mor < 40 ? "bad" : "x");
+                var fc = Eb.Cellule(b, 90, true);
+                if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
+                L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
+                L(Eb.Cellule(b, 70, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
+                var fin = Eb.Cellule(b, 64, true);
+                var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
+                var up = Eb.Cellule(b, 210);
+                Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
             }
-            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "tiny", "mute");
-            bt.enableRichText = true; bt.style.marginTop = 8;
+            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "t-legende");
+            bt.enableRichText = true; bt.style.marginTop = 12;
         }
 
         static VisualElement Cell(VisualElement l, float w) { var c = El(l, "ligne"); c.style.width = w; c.style.flexShrink = 0; return c; }
@@ -316,7 +381,8 @@ namespace Kickdrive.Ecrans
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
             foreach (var g in new[] { "m", "j", "x" })
             {
-                L(corps, T("u.grp." + g).ToUpperInvariant(), "b-surtitre").style.marginTop = g == "m" ? 4 : 12;
+                // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
+                var sg = Composants.Section(corps, T("u.grp." + g) + " · " + T("u.eb.sur20")); sg.style.marginTop = g == "m" ? 4 : 12; sg.style.marginBottom = 4;
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
