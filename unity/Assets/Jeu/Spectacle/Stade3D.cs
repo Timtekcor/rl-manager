@@ -80,7 +80,8 @@ namespace Kickdrive.Spectacle
         /// </summary>
         public void Activer(Lecture l, int w, int h, Color? clubA = null, Color? clubB = null, Vector2? finA = null, Vector2? finB = null)
         {
-            if (!Pret) Construire();
+            using var _m = Mesure.Section("stade.activer");
+            if (!Pret) { using (Mesure.Section("stade.construire")) Construire(); }
             Livree(0, clubA, finA); Livree(1, clubB, finB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
@@ -119,6 +120,7 @@ namespace Kickdrive.Spectacle
             // résolution de rendu selon la qualité (l'écran du match agrandit l'image)
             w = Mathf.Clamp(Mathf.RoundToInt(w * Qualite.Echelle), 64, 3840); h = Mathf.Clamp(Mathf.RoundToInt(h * Qualite.Echelle), 64, 2160);
             if (!force && Rt != null && Rt.width == w && Rt.height == h) return;
+            using var _m = Mesure.Section("stade.rendertexture");
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
             Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = Qualite.Msaa };
             Rt.Create();

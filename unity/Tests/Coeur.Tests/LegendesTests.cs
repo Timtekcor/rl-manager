@@ -154,6 +154,44 @@ namespace Kickdrive.Coeur.Tests
             }
         }
 
+        /// <summary>
+        /// Périmètre des records (défaut de la 3e vérification : « 304 buts en une saison » contre « record du club 25 », « 16 RECORDS »
+        /// pour une saison 0–8) : les stats de saison comptent toutes les manches officielles, tous clubs ; un record du club ne dépasse
+        /// jamais le record du monde de même nature ; les archives (et la carte de saison) ne comptent que les records battus par le club,
+        /// ses joueurs ou le manager — aucun la première saison, qui installe les records.
+        /// </summary>
+        [TestCase(77)]
+        public void RecordsCoherents_ClubSousMonde_ArchivesDuClub(long graine)
+        {
+            var c = Debut(graine);
+            int maxGp = 0;
+            Jusqua(c, 3, x =>
+            {
+                foreach (var p in x.S.Players.Valeurs()) if (p.Ss != null) maxGp = Math.Max(maxGp, p.Ss.Gp);
+                foreach (var (club, monde) in new[] { ("c.buts_saison", "j.buts_saison"), ("c.serie", "w.serie"), ("c.points", "w.points") })
+                {
+                    var rc = x.Record(club); var rm = x.Record(monde);
+                    if (rc != null) Assert.That(rm, Is.Not.Null, monde);
+                    if (rc != null) Assert.That(rc.Val, Is.LessThanOrEqualTo(rm.Val), club + " ≤ " + monde);
+                }
+            });
+            var rb = c.Record("j.buts_saison");
+            Assert.That(rb.Val, Is.LessThanOrEqualTo(4 * (maxGp + 40)), "buts de saison : au plus 4 par manche officielle");
+            var L = c.Legendes();
+            var a1 = L.Archives.First(a => a.S == 1); var a2 = L.Archives.First(a => a.S == 2);
+            Assert.That(a1.Records, Is.Empty, "la première saison installe les records sans en battre");
+            Assert.That(c.CarteDeSaison(1).Records, Is.EqualTo(0));
+            Assert.That(a2.Records.Count, Is.LessThanOrEqualTo(Carriere.Carriere.RECORDS.Length));
+            Assert.That(c.CarteDeSaison(2).Records, Is.EqualTo(a2.Records.Count));
+            foreach (var k in a2.Records)
+            {
+                // la clé est un record du club, du manager, ou d'un joueur (club du joueur) : jamais un record tombé chez un autre club seul
+                var r = c.Legendes().Records.Valeurs().Where(x => x.Cle == k).ToList();
+                Assert.That(r.Any(c.RecordDuClub), Is.True, k);
+            }
+            TestContext.WriteLine($"buts saison {rb.Val} ({rb.Nom}), club {c.Record("c.buts_saison")?.Val}, manches max {maxGp}, records S2 {a2.Records.Count}");
+        }
+
         /// <summary>Dix saisons : records cohérents, Hall of Fame peuplé raisonnablement, anciens devenus staff, archives, taille bornée.</summary>
         [TestCase(2027), TestCase(31)]
         public void DixSaisons(long graine)

@@ -79,6 +79,7 @@ namespace Kickdrive.Spectacle
             /// <summary>Choisit les places occupées (selon le remplissage et la qualité), le camp, le maillot et l'allure de chacun.</summary>
             public void Preparer(float rempl, float ferv, Color a, Color b)
             {
+                using var _m = Mesure.Section("public.preparer");
                 remplissage = rempl; ferveur = ferv; clubA = a; clubB = b;
                 int nq = Spectacle.Qualite.Niveau;
                 int cap = nq == Spectacle.Qualite.Bas ? 1400 : nq == Spectacle.Qualite.Moyen ? 4500 : 9000;

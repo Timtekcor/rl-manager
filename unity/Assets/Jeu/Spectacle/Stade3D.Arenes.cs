@@ -614,6 +614,7 @@ namespace Kickdrive.Spectacle
         void ActiverArene(Color? clubA, Color? clubB)
         {
             if (decors.Count == 0) return;
+            using var _m = Mesure.Section("arene.activer");
             if (lecArene != null) { lecArene.But -= SurButArene; lecArene.Demo -= SurDemoArene; }
             lecArene = L; L.But += SurButArene; L.Demo += SurDemoArene;
             clubA0 = clubA ?? EQ[0]; clubB0 = clubB ?? EQ[1];
@@ -626,6 +627,27 @@ namespace Kickdrive.Spectacle
             AppliquerRendu(d);
             d.Public.Preparer(Remplissage, Ferveur, clubA0, clubB0);
             QualiteArene();
+        }
+
+        /// <summary>Préchauffage : chaque arène allumée à tour de rôle avec son public et ses jets, rendue, puis éteinte.</summary>
+        void PrechaufferArenes(System.Action rendre)
+        {
+            if (decors.Count == 0) return;
+            var avant = decor;
+            foreach (var d in decors.Values)
+            {
+                foreach (var x in decors.Values) x.Racine.SetActive(x == d);
+                decor = d;
+                AppliquerRendu(d);
+                d.Public.Preparer(Remplissage, Ferveur, EQ[0], EQ[1]);
+                if (d.Jets != null) d.Jets.Emit(6);
+                rendre();
+                if (d.Jets != null) d.Jets.Clear(true);
+                d.Racine.SetActive(false);
+            }
+            decor = avant;
+            if (avant != null) avant.Racine.SetActive(true);
+            DesactiverArene();
         }
 
         void DesactiverArene()

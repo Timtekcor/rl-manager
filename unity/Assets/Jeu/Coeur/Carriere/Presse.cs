@@ -387,7 +387,9 @@ namespace Kickdrive.Coeur.Carriere
         Auteur Caster(Hasard h) { string n = h.Pick(CASTERS); return new Auteur { Type = "caster", Nom = n, Handle = "@" + n.Replace(" ", ""), Certifie = true, Audience = 900 }; }
         string MediaAuHasard(Hasard h) => MEDIAS[(int)Math.Floor(h.Rnd() * MEDIAS.Length)].cle;
         Auteur DeMedia(string media) => new Auteur { Type = "media", Nom = MediaNom(media), Handle = "@" + MediaNom(media).Replace(" ", ""), Certifie = true, Audience = 700 };
-        string Journaliste(Hasard h) => h.Pick(FIRST) + " " + h.Pick(LAST);
+        /// <summary>Journaliste d'une conférence : jamais le nom d'un manager, d'un membre du staff ou d'un sélectionneur (un même
+        /// journaliste peut revenir d'une conférence à l'autre).</summary>
+        string Journaliste(Hasard h) => NomUnique(h.Pick(FIRST) + " " + h.Pick(LAST), "journaliste", NomsPortes(sansJournalistes: true));
 
         /// <summary>Publie un post dans le fil (le plus récent en tête, FIL_MAX au plus). Poids : 1 Open, 3 LAN, 5 Mondial ou titre.</summary>
         PostFlux Post(string type, Hasard h, Auteur a, string ton, double poids, Ordre<string> vals, string club = null)

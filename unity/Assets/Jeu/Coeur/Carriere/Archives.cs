@@ -167,7 +167,9 @@ namespace Kickdrive.Coeur.Carriere
                 Buteur = but == null ? null : new ArchiveNom { Nom = but.Nom, Club = u.Name, V = but.Ss.G },
                 MeilleurManager = pal?.Manager != null && pal.Manager.EstJoueur,
             };
-            a.Records = L.Records.Valeurs().Where(r => r.S == S.Season && (r.Portee == null || r.Portee == S.User)).Select(r => r.Cle).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
+            // records de la saison : ceux que le club, un de ses joueurs ou le manager ont battus (un record d'une saison passée tombé) ;
+            // la première saison suivie installe les records sans en battre aucun, et les records des autres clubs n'y sont pas
+            a.Records = L.Records.Valeurs().Where(r => r.S == S.Season && r.Battu > 0 && RecordDuClub(r)).Select(r => r.Cle).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToList();
             L.Archives.RemoveAll(x => x.S == a.S);
             L.Archives.Insert(0, a);
             if (L.Archives.Count > ARCHIVES_MAX) L.Archives.RemoveRange(ARCHIVES_MAX, L.Archives.Count - ARCHIVES_MAX);

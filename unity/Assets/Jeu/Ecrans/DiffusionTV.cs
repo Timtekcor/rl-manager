@@ -234,6 +234,8 @@ namespace Kickdrive.Ecrans
 
         void Plan(int plan)
         {
+            using var _m = Mesure.Section("entree.carton" + plan);
+            Mesure.Phase = "entrée plan " + plan;
             planVu = plan; PlanEntree = plan;
             Stade3D.I?.Entree(plan, duo.Lan);
             entreeCorps.Clear();

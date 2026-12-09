@@ -139,7 +139,9 @@ namespace Kickdrive.Ecrans
                 var info = Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)); var n = NextInfo(S);
                 var haut = El(h, "ligne-haut");
                 var tg = El(haut, "col");
-                L(tg, (Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
+                // surtitre et titre parlent de la même épreuve : la semaine du prochain match (avant : l'épreuve de la semaine en cours,
+                // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
+                L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", S.Week + 1))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
                 L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
                 Sp(haut);

@@ -58,14 +58,14 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Lance un travail d'écriture sur un fil de fond ; à la fin (sur le fil principal), l'avis avec le chemin, ou l'erreur.</summary>
-        public static void EnFond(Action travail, string chemin, string titreCle, Action fini = null)
+        public static void EnFond(Action travail, string chemin, string titreCle, Action fini = null, string[] tous = null)
         {
             if (Jeu.I == null) return;
             EnCours++;
-            Jeu.I.StartCoroutine(Attendre(Task.Run(travail), chemin, titreCle, fini));
+            Jeu.I.StartCoroutine(Attendre(Task.Run(travail), chemin, titreCle, fini, tous));
         }
 
-        static IEnumerator Attendre(Task t, string chemin, string titreCle, Action fini)
+        static IEnumerator Attendre(Task t, string chemin, string titreCle, Action fini, string[] tous)
         {
             while (!t.IsCompleted) yield return null;
             EnCours--;
@@ -75,7 +75,7 @@ namespace Kickdrive.Ecrans
                 Debug.LogWarning("Partage : écriture impossible : " + e);
                 Jeu.I.Toast(T("partage.erreur", ("e", e?.Message ?? "?")));
             }
-            else { DernierFichier = chemin; Avis(titreCle, chemin); }
+            else { DernierFichier = chemin; if (titreCle != null) Avis(titreCle, chemin, tous); }
             fini?.Invoke();
         }
 
@@ -136,18 +136,20 @@ namespace Kickdrive.Ecrans
         /* ---------- avis à l'écran ---------- */
 
         /// <summary>
-        /// Avis en bas à droite : ce qui a été enregistré, le chemin, « Ouvrir le dossier » et « OK ». Ne prend pas le focus (le match
+        /// Avis en haut à droite, sous le bandeau (opaque, il ne cache aucun bouton principal, qui sont en bas) : ce qui a été enregistré, le chemin, « Ouvrir le dossier » et « OK ». Ne prend pas le focus (le match
         /// continue) ; atteignable aux flèches, se ferme seul après 10 secondes.
         /// </summary>
-        public static void Avis(string titreCle, string chemin)
+        public static void Avis(string titreCle, string chemin, string[] tous = null)
         {
             if (Jeu.I?.Calque == null) return;
             avis?.RemoveFromHierarchy();
+            Jeu.I.CacherToast();
             var a = avis = El("col", "pt-avis");
             var t = El(a, "ligne");
             El(t, "pt-avis-p");
             L(t, T(titreCle), "gras");
-            L(a, Path.GetFileName(chemin), "petit", "pt-avis-nom");
+            // plusieurs fichiers écrits ensemble (carte de saison en deux formats) : tous sont cités
+            foreach (var f in tous != null && tous.Length > 0 ? tous : new[] { chemin }) L(a, Path.GetFileName(f), "petit", "pt-avis-nom");
             L(a, Path.GetDirectoryName(chemin), "tiny", "pt-avis-ch");
             L(a, T("partage.local"), "tiny", "mute");
             var b = El(a, "ligne", "pt-avis-b");

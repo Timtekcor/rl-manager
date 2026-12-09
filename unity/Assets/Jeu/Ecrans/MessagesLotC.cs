@@ -78,7 +78,7 @@ namespace Kickdrive.Ecrans
                     var s = C.SelectionDuManager();
                     if (Attend(C, m))
                     {
-                        L(z, T("u.mg.sel.proposition", ("p", LotC.Pays(s.Nat)), ("s", s.Saison)), "petit");
+                        // la proposition est déjà le texte du message : seulement les boutons (la phrase était lue deux fois)
                         var act = El(z, "ligne", "lc-actions");
                         B(act, T("u.mg.sel.accepter"), () => LotC.Res(C.RepondreSelection(true), () => { Jeu.I.Toast(T("u.mg.sel.nomme", ("p", LotC.Pays(s.Nat)))); apres(); }), "go", "s").style.marginRight = 8;
                         LotC.Confirmer(act, T("u.mg.sel.decliner"), () => LotC.Res(C.RepondreSelection(false), apres));
@@ -173,7 +173,7 @@ namespace Kickdrive.Ecrans
             else
             {
                 var actifs = C.SponsorsActifs();
-                LotC.Kv(c, T("u.lc.ctx.sponsors"), actifs.Count(x => !x.Ligue) + " · " + T("u.lc.ctx.partenaires", ("n", actifs.Count(x => x.Place == "partenaire")), ("m", Carriere.PARTENAIRES_MAX)));
+                LotC.Kv(c, T("u.lc.ctx.sponsors"), T("u.lc.ctx.sponsors.v", ("n", actifs.Count(x => !x.Ligue)), ("p", actifs.Count(x => x.Place == "partenaire")), ("m", Carriere.PARTENAIRES_MAX)));
                 LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(C.SponsorsParSemaine()) + " " + T("u.com.parsem"));
                 LotC.Kv(c, T("u.lc.ctx.attrait"), Math.Round(C.Attrait() * 100) + " %");
             }

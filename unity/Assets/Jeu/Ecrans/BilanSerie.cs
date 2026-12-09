@@ -58,6 +58,7 @@ namespace Kickdrive.Ecrans
                 var f = BasDePage(ec);
                 if (construit && bo != null) f = bo;
                 f.schedule.Execute(() => f.Focus()).StartingIn(60);
+                if (!construit) ec.schedule.Execute(() => ec.scrollOffset = Vector2.zero).StartingIn(140);
                 construit = true;
                 Regie.Cascade(racine);
                 return racine;
@@ -95,6 +96,8 @@ namespace Kickdrive.Ecrans
             var go = BasDePage(ec);
             if (construit && bo != null) go = bo;
             go.schedule.Execute(() => go.Focus()).StartingIn(60);
+            // le focus du bouton du bas faisait défiler la vue : elle s'ouvre en haut, sur le score de la série
+            if (!construit) ec.schedule.Execute(() => ec.scrollOffset = Vector2.zero).StartingIn(140);
 
             if (r.Gagne && !construit) racine.schedule.Execute(() => racine.Add(new Confettis(Dessin.Couleur(u.Col[0], Dessin.Club), Dessin.Couleur(u.Col[1], Dessin.Bleu)))).StartingIn(500);
             construit = true;

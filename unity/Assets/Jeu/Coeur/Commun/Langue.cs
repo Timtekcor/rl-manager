@@ -180,6 +180,39 @@ namespace Kickdrive.Coeur.Commun
         /// <summary>Texte écrit en français par le cœur (message, objectif, ligne de finances, action du match), dans la langue choisie.</summary>
         public static string Coeur(string texte) => Code == "fr" || string.IsNullOrEmpty(texte) ? texte : Coeur(texte, 0, out _);
 
+        /// <summary>
+        /// Texte montré à l'écran : formats de jeu en « 2v2 » (Formats) et, en anglais, virgule décimale entre deux chiffres remplacée
+        /// par un point (« 2,6 k€ » → « 2.6 k€ ») : les montants écrits en français par le cœur se lisent à l'anglaise.
+        /// </summary>
+        public static string Affiche(string t)
+        {
+            t = Formats(t);
+            if (Code != "en" || string.IsNullOrEmpty(t) || t.IndexOf(',') < 0) return t;
+            char[] r = null;
+            for (int i = 1; i + 1 < t.Length; i++)
+                if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1])) (r ??= t.ToCharArray())[i] = '.';
+            return r == null ? t : new string(r);
+        }
+
+        /// <summary>
+        /// Affichage seulement : les formats de jeu « 3c3 », « 2c2 », « 1c1 » s'affichent « 3v3 », « 2v2 », « 1v1 » (FR et EN). Les clés,
+        /// identifiants, noms d'épreuve écrits par le cœur et la sauvegarde gardent « 2c2 » ; seuls les textes montrés passent ici.
+        /// </summary>
+        public static string Formats(string t)
+        {
+            if (string.IsNullOrEmpty(t) || t.IndexOf('c') < 0) return t;
+            char[] r = null;
+            for (int i = 0; i + 2 < t.Length; i++)
+            {
+                char a = t[i];
+                if (a < '1' || a > '3' || t[i + 1] != 'c' || t[i + 2] != a) continue;
+                if (i > 0 && char.IsLetterOrDigit(t[i - 1])) continue;
+                if (i + 3 < t.Length && char.IsLetterOrDigit(t[i + 3])) continue;
+                (r ??= t.ToCharArray())[i + 1] = 'v';
+            }
+            return r == null ? t : new string(r);
+        }
+
         /// <summary>Comme Coeur(texte), et dit si tout le texte a été reconnu (tests).</summary>
         public static string Coeur(string texte, out bool reconnu)
         {

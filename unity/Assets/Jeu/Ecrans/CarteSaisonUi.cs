@@ -82,6 +82,8 @@ namespace Kickdrive.Ecrans
         {
             rendu = true;
             var src = Jeu.I.GetComponent<UIDocument>().panelSettings;
+            var chemins = new System.Collections.Generic.List<string>();
+            int reste = formats.Length;
             foreach (var f in formats)
             {
                 var (w, h) = CarteSaison.Taille(f);
@@ -115,7 +117,11 @@ namespace Kickdrive.Ecrans
                 UnityEngine.Object.Destroy(go); UnityEngine.Object.Destroy(ps);
                 rt.Release(); UnityEngine.Object.Destroy(rt);
                 string chemin = Partage.Chemin("carte", "png", d.Saison, d.Court, w + "x" + h);
-                Partage.EnFond(() => Partage.EcrirePng(chemin, px, w, h), chemin, "partage.carte.ok");
+                chemins.Add(chemin);
+                // un seul avis à la fin, qui cite tous les fichiers écrits (les deux formats)
+                bool dernier = --reste == 0;
+                if (dernier) Partage.EnFond(() => Partage.EcrirePng(chemin, px, w, h), chemin, formats.Length > 1 ? "partage.carte.ok.deux" : "partage.carte.ok", null, chemins.ToArray());
+                else Partage.EnFond(() => Partage.EcrirePng(chemin, px, w, h), chemin, null);
             }
             rendu = false;
         }

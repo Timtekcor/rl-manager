@@ -12,7 +12,8 @@ namespace Kickdrive.Ecrans
     /// <summary>
     /// P23 : clip GIF d'un but (docs/GDD.md § 22). Pendant le premier angle du ralenti (derrière le buteur, environ 5 s), l'image du
     /// stade 3D est réduite (Graphics.Blit) puis lue sans attendre le GPU (AsyncGPUReadback), à une cadence et une taille qui suivent
-    /// la qualité : Bas 384×216 à 15 i/s, Moyen 512×288 à 20 i/s, Haut 640×360 à 20 i/s, 6 s au plus. Les images restent en mémoire
+    /// la qualité : Bas 384×216 à 12 i/s, Moyen 512×288 à 15 i/s, Haut 640×360 à 15 i/s, 6 s au plus, recadrée en 16:9 strict
+    /// et commencée après la coupe vers la caméra du ralenti. Le GIF reste sous 5 Mo (EncodeurGif.SousBudget). Les images restent en mémoire
     /// (RVB, 76 Mo au plus en Haut) jusqu'au ralenti suivant ou la fin du direct. « Clip » (bouton, touche C, stick droit enfoncé)
     /// pendant le ralenti ou jusqu'à 8 s après : palette, tramage, filigrane et GIF sur un fil de fond ; l'image du jeu ne bloque pas.
     /// MP4 : aucun encodeur vidéo n'est disponible dans Unity hors de l'éditeur sans bibliothèque tierce ; le réglage « images PNG »
@@ -29,10 +30,14 @@ namespace Kickdrive.Ecrans
         float prochain, debut = -1, finEnr = -1;
         int angle0 = -1;
         bool enregistre, demande;
+        Vector2 echelle = Vector2.one, decalage = Vector2.zero;
 
         /// <summary>Taille et cadence du clip pour la qualité graphique en cours.</summary>
         public static (int l, int h, int ips) Reglage(int niveau) =>
-            niveau == Qualite.Bas ? (384, 216, 15) : niveau == Qualite.Moyen ? (512, 288, 20) : (640, 360, 20);
+            niveau == Qualite.Bas ? (384, 216, 12) : niveau == Qualite.Moyen ? (512, 288, 15) : (640, 360, 15);
+
+        /// <summary>Poids maximal d'un clip (octets) : partageable partout sans être recompressé.</summary>
+        public const long POIDS_MAX = 5_000_000 - 64 * 1024;
 
         /// <summary>Vrai pendant l'enregistrement, ou quand le dernier ralenti est encore là (le bouton « Clip » s'affiche).</summary>
         public bool Disponible(float now) => !demande && (enregistre || (images.Count > 0 && finEnr >= 0 && now - finEnr < GARDE));
@@ -50,7 +55,8 @@ namespace Kickdrive.Ecrans
         {
             var st = Stade3D.I;
             bool vue = st != null && st.L == lec && st.Rt != null && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
-            if (!enregistre && lec.Ralenti && lec.RalentiAngle >= 0 && vue && angle0 < 0) Commencer(st, now);
+            // l'enregistrement commence quand l'image du stade montre déjà la caméra du ralenti (deux images après la coupe)
+            if (!enregistre && lec.Ralenti && lec.RalentiAngle >= 0 && vue && angle0 < 0 && st.AngleRendu == lec.RalentiAngle && Time.frameCount - st.ImageCoupe >= 2) Commencer(st, now);
             if (!enregistre)
             {
                 if (!lec.Ralenti) angle0 = -1;
@@ -70,8 +76,11 @@ namespace Kickdrive.Ecrans
             generation++;
             var (rl, _, ri) = Reglage(Qualite.Niveau);
             l = rl; ips = ri;
-            // hauteur selon le format de l'image du stade (paire), pour ne pas étirer l'image
-            h = Mathf.Clamp(Mathf.RoundToInt(l * (float)st.Rt.height / Mathf.Max(1, st.Rt.width) / 2f) * 2, 64, l);
+            // 16:9 strict : l'image du stade est recadrée au centre (Saisir), jamais étirée
+            h = l * 9 / 16;
+            float a = (float)st.Rt.width / Mathf.Max(1, st.Rt.height), k = 16f / 9f;
+            echelle = a > k ? new Vector2(k / a, 1) : new Vector2(1, a / k);
+            decalage = new Vector2((1 - echelle.x) / 2, (1 - echelle.y) / 2);
             if (petit == null || petit.width != l || petit.height != h)
             {
                 Liberer(false);
@@ -86,7 +95,7 @@ namespace Kickdrive.Ecrans
 
         void Saisir(RenderTexture rt)
         {
-            Graphics.Blit(rt, petit);
+            Graphics.Blit(rt, petit, echelle, decalage);
             int k = images.Count; images.Add(null);
             int gen = generation, ll = l, hh = h;
             if (SystemInfo.supportsAsyncGPUReadback)
@@ -122,7 +131,8 @@ namespace Kickdrive.Ecrans
         {
             if (!Disponible(now)) return false;
             demande = true;
-            Jeu.I?.Toast(T(enregistre ? "partage.clip.enreg" : "partage.clip.encodage"));
+            // pendant l'enregistrement seulement ; l'écriture du GIF ne fait plus d'avis « en préparation » (l'avis final suffit)
+            if (enregistre) Jeu.I?.Toast(T("partage.clip.enreg"));
             return true;
         }
 
@@ -137,13 +147,14 @@ namespace Kickdrive.Ecrans
             int ll = l, hh = h, delai = Mathf.RoundToInt(100f / ips);
             bool png = Partage.ClipPng;
             string chemin = Partage.Chemin("clip", "gif");
-            Jeu.I?.Toast(T("partage.clip.encodage"));
             Partage.EnFond(() =>
             {
-                foreach (var img in lot) Filigrane.Dessiner(img, ll, hh, basEnHaut: true, octets: 3);
                 var tmp = chemin + ".tmp";
-                using (var f = File.Create(tmp)) EncodeurGif.Ecrire(f, lot, ll, hh, delai, basEnHaut: true, tramage: 6, octets: 3);
+                // sous 5 Mo : pixels inchangés transparents, puis moins d'images ou demi-taille si besoin ; filigrane à la taille finale
+                var (gif, _, _, _) = EncodeurGif.SousBudget(lot, ll, hh, delai, true, 4, 3, POIDS_MAX, (img, l2, h2) => Filigrane.Dessiner(img, l2, h2, basEnHaut: true, octets: 3));
+                File.WriteAllBytes(tmp, gif);
                 File.Move(tmp, chemin);
+                foreach (var img in lot) Filigrane.Dessiner(img, ll, hh, basEnHaut: true, octets: 3);
                 if (png)
                 {
                     // série PNG pour un montage vidéo : un dossier au nom du clip, images numérotées

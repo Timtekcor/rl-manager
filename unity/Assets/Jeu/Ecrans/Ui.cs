@@ -7,7 +7,8 @@ namespace Kickdrive.Ecrans
     /// <summary>Petits constructeurs d'éléments, pour écrire les écrans comme les gabarits du navigateur.</summary>
     public static class Ui
     {
-        public static string T(string cle, params (string, object)[] v) => Langue.Tx(cle, v);
+        /// <summary>Texte affiché (formats de jeu en « 2v2 », point décimal en anglais : voir Langue.Affiche).</summary>
+        public static string T(string cle, params (string, object)[] v) => Langue.Affiche(Langue.Tx(cle, v));
 
         public static VisualElement El(params string[] classes)
         {
@@ -24,6 +25,7 @@ namespace Kickdrive.Ecrans
         /// </summary>
         public static string Typo(string s)
         {
+            s = Langue.Affiche(s);
             if (string.IsNullOrEmpty(s) || Langue.Code != "fr" || s.IndexOf(' ') < 0) return s;
             return InsecAvant.Replace(s, "\u00A0$1").Replace("« ", "«\u00A0");
         }
@@ -42,7 +44,7 @@ namespace Kickdrive.Ecrans
         {
             // petit son d'interface (SND.ui du navigateur) : valider pour un bouton principal, onglet pour un segment, clic sinon
             string son = Array.IndexOf(classes, "go") >= 0 ? "valider" : Array.IndexOf(classes, "seg-b") >= 0 || Array.IndexOf(classes, "rub") >= 0 ? "onglet" : "clic";
-            var b = new Button(() => { Kickdrive.Spectacle.Sons.Ui(son); action?.Invoke(); }) { text = texte };
+            var b = new Button(() => { Kickdrive.Spectacle.Sons.Ui(son); action?.Invoke(); }) { text = Langue.Affiche(texte) };
             b.RemoveFromClassList("unity-button");
             b.RemoveFromClassList("unity-text-element");
             foreach (var c in classes) b.AddToClassList(c);

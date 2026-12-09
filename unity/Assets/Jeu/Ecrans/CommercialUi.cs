@@ -188,7 +188,7 @@ namespace Kickdrive.Ecrans
             var rx = El(ec, "ligne-haut", "lc-duo");
             var g = LotC.Carte(rx, T("u.com.courbe"), null, "lc-g");
             var hist = C.FansHistorique();
-            if (hist.Count < 2) L(g, T("u.com.courbe.vide"), "petit", "mute");
+            if (hist.Count == 0) L(g, T("u.com.courbe.vide"), "petit", "mute");
             else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170, null, null, .2, x => Carriere.Milliers((long)Math.Round(x))));
             var rg = LotC.Carte(rx, T("u.com.regions"), null, "lc-d");
             var par = C.FansParRegion(); double tot = Math.Max(1, par.Sum(x => x.fans));

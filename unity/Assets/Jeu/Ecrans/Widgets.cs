@@ -166,7 +166,14 @@ namespace Kickdrive.Ecrans
             Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, club, .30f), fond, fond, Color.Lerp(fond, club2, .18f));
             var p = mgc.painter2D; p.lineWidth = 1;
             p.strokeColor = new Color(1, 1, 1, .035f);
-            for (float x = -h; x < w; x += 14) { p.BeginPath(); p.MoveTo(new Vector2(x, h)); p.LineTo(new Vector2(x + h, 0)); p.Stroke(); }
+            // rayures coupées au rectangle : sur un panneau haut, elles ne débordent plus en triangle sous le panneau
+            for (float x = -h; x < w; x += 14)
+            {
+                var a = x < 0 ? new Vector2(0, h + x) : new Vector2(x, h);
+                var b = x + h > w ? new Vector2(w, h - (w - x)) : new Vector2(x + h, 0);
+                if (b.x - a.x < 1) continue;
+                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+            }
             // filet du bas aux couleurs du club
             Dessin.Degrade(mgc, new Rect(0, h - 3, w, 3), club, Dessin.A(club, .2f), Dessin.A(club, .2f), club);
         }

@@ -185,6 +185,21 @@ namespace Kickdrive.Ecrans
             B(ctl, T("u.md.simserie"), () => { d.SimulerFin(); Fin(d); }, "btn", "g").style.marginRight = 10;
             B(ctl, T("u.md.trio"), () => Regie.Ouvrir("tac"), "btn", "g");
             Sp(ctl); Vues(d);
+            Precharger(ctl, d);
+        }
+
+        /// <summary>
+        /// Avant le match, une image sur deux : les visages des six titulaires (Resources.Load) sont chargés pendant que le joueur lit
+        /// l'écran, et plus dans l'image où l'entrée des équipes montre leurs cartons.
+        /// </summary>
+        static void Precharger(VisualElement e, SerieDirecte d)
+        {
+            var ids = d.U.Starters.Concat(d.O.Starters).Where(id => !string.IsNullOrEmpty(id) && !VisageDessine.Regle(id)).ToList();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var id = ids[i];
+                e.schedule.Execute(() => Visages.Image(Visages.De(id))).StartingIn(200 + 40 * i);
+            }
         }
 
         /// <summary>analystReport : les titulaires adverses, leur plan de jeu et leur point faible si on les connaît assez.</summary>
@@ -306,6 +321,7 @@ namespace Kickdrive.Ecrans
         void Dimensionner(Stade3D st)
         {
             if (image3D?.panel == null) return;
+            using var _m = Mesure.Section("direct.stade");
             var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
             int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
             if (w < 64 || h < 64) return;

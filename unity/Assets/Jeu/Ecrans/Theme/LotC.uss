@@ -10,7 +10,7 @@
 .lc-tete, .lc-duo, .lc-kpis, .lc-carte, .lc-hero, .lc-vide { flex-shrink: 0; }
 /* sélecteurs du lot C : un peu d'air entre les choix (« 1 saison · 2 saisons », « Non · Oui ») */
 .lc-seg { align-self: flex-start; }
-.lc-seg > .seg-b { flex-grow: 0; padding: 0 14px; margin: 0 1px; }
+.lc-seg > .seg-b { flex-grow: 0; flex-shrink: 0; padding: 0 14px; margin: 0 1px; white-space: nowrap; }
 /* texte qui revient à la ligne plutôt que d'être coupé */
 .lc-wrap { white-space: normal; flex-shrink: 1; min-width: 0; }
 /* rangée dont les cartes prennent toutes la même hauteur */
@@ -124,13 +124,13 @@
 .lc-marque.c-alimentation { background-color: #b07a2c; }
 .lc-marque.c-assurance { background-color: #3f7d8f; }
 .lc-marque.c-ligue { background-color: var(--s4); border-width: 1px; border-color: var(--line); }
-.lc-crea { padding: 9px 4px; }
+.lc-crea { padding: 14px 8px; margin-bottom: 6px; align-items: flex-start; }
 .lc-crea-av { width: 40px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; background-color: var(--s4); flex-shrink: 0; }
 .lc-crea-av.s-humour { background-color: #b07a2c; }
 .lc-crea-av.s-analyse { background-color: #1f6a8a; }
 .lc-crea-av.s-freestyle { background-color: #7a3fb0; }
 .lc-crea-av.s-vlog { background-color: #2c8a5a; }
-.lc-crea-i { color: #ffffff; font-size: 18px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.lc-crea-i { color: #ffffff; font-size: 18px; margin: 0; padding: 0; -unity-text-align: middle-center; width: 100%; height: 100%; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .lc-streams > .seg-b { width: 40px; flex-grow: 0; min-height: 32px; padding: 0; }
 .lc-pieces { flex-wrap: wrap; margin-bottom: 16px; }
 .lc-piece { width: 280px; min-height: 230px; margin: 0 16px 16px 0; }

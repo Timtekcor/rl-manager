@@ -119,14 +119,15 @@ namespace Kickdrive.Ecrans
             B(bas, T("u.df.abandon"), () => Abandonner(C), "btn", "g", "s", "df-abandon");
         }
 
-        public static void LignePalier(VisualElement parent, SuiviPalier s)
+        /// <summary>Un palier : en cours, horloge et « Actuellement » ; scénario fini (<paramref name="fini"/>), ✓ ou ✗ et « Final ».</summary>
+        public static void LignePalier(VisualElement parent, SuiviPalier s, bool fini = false)
         {
             var e = El(parent, "ligne", "df-palier"); if (s.Ok) e.AddToClassList("ok");
             Pastille(e, s.Niveau);
             var x = El(e, "col"); x.style.flexGrow = 1; x.style.flexShrink = 1; x.style.marginLeft = 10;
             L(x, NomMedaille(s.Niveau) + " · " + TextePalier(s.P), "petit", "gras");
-            L(x, T("u.df.actuel", ("v", Valeur(s.P.Mesure, s.Valeur))), "tiny");
-            L(e, s.Ok ? "✓" : "◷", "df-coche", s.Ok ? "good" : "mute");
+            L(x, T(fini ? "u.df.final" : "u.df.actuel", ("v", Valeur(s.P.Mesure, s.Valeur))), "tiny");
+            L(e, s.Ok ? "✓" : fini ? "✗" : "◷", "df-coche", s.Ok ? "good" : fini ? "bad" : "mute");
         }
 
         static void Abandonner(Carriere C)
@@ -179,7 +180,7 @@ namespace Kickdrive.Ecrans
         {
             var racine = El("plein");
             racine.Add(new FondArene());
-            var geant = L(racine, T("u.df.geant"), "acc-geant"); geant.pickingMode = PickingMode.Ignore;
+            var geant = L(racine, T("u.df.geant"), "acc-geant", "df-geant"); geant.pickingMode = PickingMode.Ignore;
             var zone = El(racine, "df");
             var haut = El(zone, "ligne", "df-haut");
             L(haut, "KICKDRIVE", "acc-logo").style.fontSize = 16; L(haut, "MANAGER", "acc-logo", "acc-logo-b").style.fontSize = 16;
@@ -318,7 +319,7 @@ namespace Kickdrive.Ecrans
             L(cc, T("u.df.code.partage"), "tiny").style.marginTop = 6;
             var rec = DefisUi.Records().De(SelHebdo != null ? "semaine:" + SelHebdo : def.Id);
             if (rec != null) L(cc, T("u.df.record", ("m", DefisUi.NomMedaille(rec.Medaille))) + " · " + DefisUi.Valeur(def.Score, rec.Score), "petit", "good").style.marginTop = 6;
-            var bas = El(d2, "ligne"); bas.style.marginTop = 16;
+            var bas = El(d2, "ligne", "df-bas"); bas.style.marginTop = 16;
             if (SelHebdo == null)
                 B(bas, T("u.df.graine"), () => { Sel = Carriere.LireCode(Carriere.CodeNeuf(code.Scenario, DateTime.UtcNow.Ticks), out _); Rafraichir(); }, "btn", "g").style.marginRight = 10;
             Sp(bas);
@@ -368,7 +369,7 @@ namespace Kickdrive.Ecrans
             if (record) L(x, "★ " + T("u.df.nouveaurecord"), "petit", "good", "gras").style.marginTop = 6;
             L(x, T("u.df.score", ("v", DefisUi.Valeur(def.Score, sc.Score))), "petit").style.marginTop = 6;
             var pl = El(box, "df-paliers"); pl.style.marginTop = 14;
-            foreach (var s in C.SuiviScenario()) DefisUi.LignePalier(pl, s);
+            foreach (var s in C.SuiviScenario()) DefisUi.LignePalier(pl, s, true);
             var lc = El(box, "ligne"); lc.style.marginTop = 12;
             L(lc, T("u.df.code"), "tiny"); L(lc, sc.Code, "df-code").style.marginLeft = 8;
             Sp(lc);

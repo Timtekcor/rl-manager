@@ -25,6 +25,10 @@ namespace Kickdrive.Spectacle
 
         bool Effets => entreeLan && Qualite.Niveau != Qualite.Bas;
 
+        /// <summary>Angle du ralenti que la caméra montre (−1 hors ralenti) et image de la dernière coupe : le clip GIF part après elle.</summary>
+        public int AngleRendu => special && PlanEntree < 0 ? angleVu : -1;
+        public int ImageCoupe { get; private set; } = -1;
+
         /// <summary>Passe au plan <paramref name="phase"/> de l'entrée des équipes (−1 : fin, retour à la caméra du match).</summary>
         public void Entree(int phase, bool lan)
         {
@@ -45,6 +49,7 @@ namespace Kickdrive.Spectacle
         /// </summary>
         public void Prechauffer()
         {
+            using var _m = Mesure.Section("stade.prechauffage");
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || (Pret && L != null)) return;
             if (!Pret) Construire();
             racine.SetActive(true);
@@ -59,12 +64,20 @@ namespace Kickdrive.Spectacle
             eclats.Emit(ep, 4);
             // vue d'ensemble, plan d'équipe (voitures de près) et caméra de diffusion
             var plans = new[] { (new Vector3(0, 46, -110), 46f), (new Vector3(-12, 3.4f, 6), 46f), (new Vector3(0, 44, -FZ - 64), 36f) };
-            foreach (var (pos, fov) in plans)
+            void Rendre()
             {
-                cam.transform.localPosition = pos; cam.fieldOfView = fov;
-                cam.transform.LookAt(transform.TransformPoint(Vector3.up * 2));
-                cam.Render();
+                foreach (var (pos, fov) in plans)
+                {
+                    cam.transform.localPosition = pos; cam.fieldOfView = fov;
+                    cam.transform.LookAt(transform.TransformPoint(Vector3.up * 2));
+                    cam.Render();
+                }
             }
+            Rendre();
+            // P25 : chaque arène aussi (décor, public, jets du but, reflets) : ses textures montent sur la carte graphique et les
+            // shaders des particules du public et des effets sont compilés ici. Avant, les arènes restaient éteintes au préchauffage
+            // et la première image du direct les rendait pour la première fois.
+            PrechaufferArenes(Rendre);
             for (int i = 0; i < 6; i++) { flammes[i].gameObject.SetActive(false); trainees[i].Clear(); }
             eclats.Clear(true);
             if (fumee != null) fumee.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -157,11 +170,14 @@ namespace Kickdrive.Spectacle
             if (entree) CamEntree(AnimReduites ? 0 : now - planDebut, out pos, out voulu, out fov);
             else if (L.Ralenti && L.RalentiAngle >= 0)
             {
-                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; }
+                if (L.RalentiAngle != angleVu) { angleVu = L.RalentiAngle; couper = true; ImageCoupe = Time.frameCount; }
                 CamRalenti(bw, out pos, out voulu, out fov);
             }
-            else { if (special) { special = false; couper = true; angleVu = -1; } return false; }
+            else { if (special) { special = false; couper = true; angleVu = -1; BloomCamBut(false); } return false; }
             special = true;
+            // caméra du but (tout près des effets du but) : bloom et flash d'exposition adoucis, l'image n'est plus délavée
+            bool camBut = !entree && L.RalentiAngle == 2;
+            BloomCamBut(camBut);
             if (couper) { camPos = pos; cible = voulu; camVit = Vector3.zero; cam.fieldOfView = fov; couper = false; }
             else
             {
@@ -173,8 +189,20 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = expoBase + eclair * 1.1f + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0);
+            reglage.postExposure.value = expoBase + eclair * (camBut ? .35f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0);
             return true;
+        }
+
+        bool bloomBut;
+
+        /// <summary>Bloom de l'arène, réduit de moitié et plus sélectif pendant la caméra du but.</summary>
+        void BloomCamBut(bool but)
+        {
+            if (but == bloomBut) return;
+            bloomBut = but;
+            float force = decor?.BloomForce ?? 1.15f, seuil = decor?.BloomSeuil ?? 1.05f;
+            bloom.intensity.Override(but ? force * .45f : force);
+            bloom.threshold.Override(but ? seuil + .45f : seuil);
         }
 
         /// <summary>Plans de l'entrée : vue d'ensemble qui tourne, travelling devant chaque équipe, grue sur le face-à-face.</summary>

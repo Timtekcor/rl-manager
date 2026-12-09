@@ -278,7 +278,7 @@
 .onglet:hover { background-color: var(--s3); color: var(--ink); }
 .onglet:focus { color: var(--ink); background-color: var(--s3); }
 .onglet.on { color: var(--ink); background-color: var(--s3); border-bottom-width: 2px; border-color: var(--club); border-radius: 8px 8px 2px 2px; }
-.pastille { margin: -20px 0 0 -16px; min-width: 18px; height: 18px; border-radius: 9px; background-color: var(--bad); color: #ffffff; font-size: 11px; -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.pastille { margin: -20px 0 0 -16px; min-width: 18px; height: 18px; border-radius: 9px; background-color: var(--bad); color: #ffffff; font-size: 12px; -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .puce-kpi { margin-left: 22px; align-items: flex-end; }
 .puce-v { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
@@ -535,6 +535,9 @@
 .fn-l > .jauge { margin-top: 4px; }
 .fn-prev { align-items: flex-end; margin: 4px 0 10px 0; }
 .kpis .kpi > .tiny { margin-top: 4px; }
+/* étiquettes des chiffres clés : à la ligne plutôt que coupées (« SPECTATEURS ATTENDUS », « CONNAISSANCE ») */
+.kpi > .tiny { white-space: normal; }
+.kpi { min-width: 0; }
 
 /* ---------- Messages ---------- */
 .ms-f { margin-bottom: 12px; flex-wrap: wrap; }
@@ -604,7 +607,7 @@
 .pq-sc.g { color: var(--good); }
 .pq-r { margin-top: 14px; padding-top: 12px; border-top-width: 1px; border-top-color: var(--line); }
 .pq-i { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; border-width: 1px; }
-.pq-k { font-size: 11px; letter-spacing: 1.5px; margin-bottom: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pq-k { font-size: 12px; letter-spacing: 1.5px; margin-bottom: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pq-bas { margin: 10px 0 30px 0; }
 
 /* ---------- Match en direct (U4a) ---------- */
@@ -626,8 +629,8 @@
 .md-bs { min-width: 52px; padding: 4px 10px; background-color: var(--s1); -unity-text-align: middle-center; font-size: 26px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-bc { min-width: 110px; padding: 3px 10px; background-color: rgba(3, 5, 10, 0.92); align-items: center; justify-content: center; }
 .md-clk { font-size: 20px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.md-clks { font-size: 10px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.md-boosts { position: absolute; bottom: 12px; width: 150px; }
+.md-clks { font-size: 12px; letter-spacing: 1.5px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-boosts { position: absolute; bottom: 14px; width: 156px; padding: 8px 10px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.84); }
 .md-boosts.l { left: 14px; }
 .md-boosts.r { right: 14px; }
 .md-bb { background-color: rgba(8, 11, 17, 0.7); border-radius: 6px; padding: 3px 8px 5px 8px; margin-top: 4px; }
@@ -635,7 +638,7 @@
 .md-ban.b { color: #7fb8ff; border-top-width: 2px; border-bottom-width: 2px; border-color: #3d8cff; }
 .md-ban.o { color: #ffb15c; border-top-width: 2px; border-bottom-width: 2px; border-color: #ff9233; }
 .md-ban.n { font-size: 30px; }
-.md-cast { position: absolute; left: 24%; right: 24%; bottom: 16px; padding: 10px 16px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.86); border-left-width: 3px; border-color: var(--club); }
+.md-cast { position: absolute; left: 27%; right: 27%; bottom: 16px; padding: 10px 16px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.86); border-left-width: 3px; border-color: var(--club); }
 .md-ctl { margin-top: 12px; align-items: center; min-height: 48px; }
 .md-g2 { align-items: center; }
 .md-cote { width: 430px; flex-shrink: 0; padding: 18px; }
@@ -702,7 +705,7 @@
 .in-st.on { color: var(--warn); }
 .in-mn { -unity-text-align: middle-center; font-size: 16px; white-space: normal; }
 .in-sub { justify-content: center; align-items: center; margin: 4px 0 10px 0; }
-.in-rar { margin-left: 6px; background-color: rgba(255, 255, 255, 0.06); font-size: 11px; }
+.in-rar { margin-left: 6px; background-color: rgba(255, 255, 255, 0.06); font-size: 12px; }
 .in-pl { padding: 8px 0; border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); align-items: center; }
 .in-pied { margin-top: 10px; align-items: center; }
 .in-px { color: var(--good); font-size: 18px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
@@ -736,7 +739,7 @@
 .bk-l.sel .bk-tag { border-color: var(--club); }
 .bk-l.act .bk-tag { border-color: #3df5ff; }
 .bk-n { font-size: 13px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); color: var(--ink); }
-.bk-s { font-size: 11px; color: var(--good); }
+.bk-s { font-size: 12px; color: var(--good); }
 .bk-l.act .bk-s { color: #3df5ff; }
 .bk-p { width: 340px; flex-shrink: 0; }
 .bk-ill { align-items: center; margin: 10px 0; }
@@ -839,7 +842,7 @@
 .gx-vue { width: 240px; }
 .gx-l.gx-drop.over { border-color: var(--good); background-color: rgba(47, 209, 124, 0.10); }
 .gx-l.drag { opacity: 0.5; }
-.gx-dd { position: absolute; right: 64px; top: 4px; font-size: 11px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
+.gx-dd { position: absolute; right: 64px; top: 4px; font-size: 12px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
 .gx-fantome { position: absolute; padding: 6px 12px; border-radius: 10px; background-color: var(--s3); border-width: 1px; border-color: var(--club); color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); }
 .gx-tab { padding: 12px 16px; }
 .gx-tr { padding: 8px 6px; }
@@ -852,9 +855,9 @@
 .fedit { padding: 0; margin: 0; background-color: transparent; border-width: 0; border-radius: 14px; }
 .fi-visage.fedit { border-width: 2px; padding: 0; margin: 0 18px 0 0; justify-content: center; }
 .fedit-b { position: absolute; left: 0; right: 0; bottom: 4px; flex-direction: row; justify-content: center; }
-.fedit-l { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0.72); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 6px; opacity: 0; transition: opacity 0.15s; }
+.fedit-l { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0.72); color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 6px; opacity: 0; transition: opacity 0.15s; }
 .fedit-l > .icone { margin-right: 4px; }
-.fedit-l > Label { color: #fff; font-size: 11px; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+.fedit-l > Label { color: #fff; font-size: 12px; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
 .fedit:hover .fedit-l, .fedit:focus .fedit-l { opacity: 1; }
 .fedit:focus { border-color: var(--blue); }
 .fv-grille { flex-direction: row; flex-wrap: wrap; margin: 16px -6px 0 -6px; }
@@ -867,12 +870,12 @@
 .onglet.rub .onglet-t { font-size: 15px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); letter-spacing: 1.2px; }
 .onglet.rub > .icone { width: 18px; height: 18px; margin-right: 8px; }
 .onglet.rub.on > .icone { color: var(--club); }
-.rub-kbd { font-size: 11px; color: var(--mute); opacity: 0.65; margin-right: 8px; padding: 0; }
+.rub-kbd { font-size: 12px; color: var(--mute); opacity: 0.65; margin-right: 8px; padding: 0; }
 .sous { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 28px; padding: 10px 0; border-bottom-width: 1px; border-color: var(--line); }
 .ariane-r { font-size: 12.5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); letter-spacing: 1.8px; padding: 0; margin: 0; }
 .ariane-o { font-size: 12.5px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); letter-spacing: 1.8px; padding: 0; margin: 0; }
 .sous-o { align-items: center; }
-.sous-o > .kbd { font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 1px 6px; margin: 0 6px; }
+.sous-o > .kbd { font-size: 12px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 1px 6px; margin: 0 6px; }
 .onglet.sous-b { border-radius: 999px; border-width: 1px; border-color: rgba(0, 0, 0, 0); padding: 7px 16px; margin: 0 2px; font-size: 14px; }
 .onglet.sous-b.on { color: var(--ink); background-color: var(--s3); border-color: var(--line); border-bottom-width: 1px; border-radius: 999px; }
 /* clavier à l'écran (manette) */
@@ -887,7 +890,8 @@
 
 /* ---------- Vestiaire (P11, #417) : caractère, humeur, convocation, bulle de réaction ---------- */
 .vs-arch { font-size: 22px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); white-space: normal; }
-.tag.vs-arch-t { background-color: rgba(176, 124, 255, 0.18); color: #d3b8ff; }
+.tag.vs-arch-t { background-color: rgba(176, 124, 255, 0.18); color: #d3b8ff; align-self: flex-start; flex-grow: 0; }
+.ligne > .tag.vs-arch-t { align-self: center; }
 .vs-citation { white-space: normal; font-size: 15px; color: var(--mute); -unity-font-style: italic; margin: 4px 0 10px 0; padding-left: 10px; border-left-width: 2px; border-color: rgba(176, 124, 255, 0.5); }
 .vs-tags { flex-wrap: wrap; margin-bottom: 8px; }
 .vs-tags > .tag { margin: 0 6px 6px 0; }
@@ -1013,7 +1017,7 @@
 .cx-score { align-items: center; width: 64px; flex-shrink: 0; }
 .cx-prix { padding: 10px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
 .cx-prix.me { background-color: rgba(255, 138, 31, 0.08); border-radius: 8px; }
-.cx-prix-t { font-size: 11px; }
+.cx-prix-t { font-size: 12px; }
 .cx-pal { margin-bottom: 16px; }
 .cx-revoir { margin-left: 10px; }
 .cx-champ { width: 240px; align-items: center; padding: 8px 12px; margin-right: 18px; border-radius: 14px; background-color: rgba(255, 197, 61, 0.06); border-width: 1px; border-color: rgba(255, 197, 61, 0.3); }
@@ -1027,7 +1031,7 @@
 .cer-haut { align-items: flex-start; }
 .cer-passer { flex-direction: row; align-items: center; flex-shrink: 0; min-width: 120px; justify-content: center; }
 .cer-passer-t { white-space: nowrap; flex-shrink: 0; padding: 0; margin: 0; }
-.cer-kbd { flex-shrink: 0; white-space: nowrap; margin-left: 8px; font-size: 11px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 0 5px; }
+.cer-kbd { flex-shrink: 0; white-space: nowrap; margin-left: 8px; font-size: 12px; color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 0 5px; }
 .cer-scene { flex-grow: 1; align-items: center; justify-content: center; }
 .cer-carte { align-items: center; max-width: 1100px; }
 .cer-cat { font-size: 20px; letter-spacing: 6px; color: var(--warn); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-bottom: 18px; -unity-text-align: middle-center; }
@@ -1103,7 +1107,7 @@
 /* ---------- P15 · direct interactif (MatchDirect.cs) : élan, temps mort, moment clé, consignes individuelles ---------- */
 .dx-elan { position: absolute; top: 66px; left: 50%; translate: -50% 0; width: 360px; padding: 5px 10px 7px 10px; border-radius: 8px; background-color: rgba(8, 11, 17, 0.78); }
 .dx-elan-t { align-items: center; margin-bottom: 4px; }
-.dx-elan-n { font-size: 10px; letter-spacing: 2.5px; }
+.dx-elan-n { font-size: 12px; letter-spacing: 2.5px; }
 .dx-elan-b { height: 10px; border-radius: 5px; background-color: #ff9233; overflow: hidden; border-width: 1px; border-color: rgba(255, 255, 255, 0); transition-property: border-color; transition-duration: 200ms; }
 .dx-elan-b.chaud { border-color: var(--warn); }
 .dx-elan-f { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background-color: #3d8cff; transition-property: width; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
@@ -1169,15 +1173,15 @@
 .pr-post.ton-neu { border-left-color: var(--line); }
 .pr-post.me { background-color: rgba(255, 138, 31, 0.05); }
 .pr-av { flex-shrink: 0; }
-.pr-glint { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 10px; background-color: #9b5cff; color: #ffffff; font-size: 11px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; border-width: 2px; border-color: var(--s1); padding: 0; }
+.pr-glint { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 10px; background-color: #9b5cff; color: #ffffff; font-size: 12px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; border-width: 2px; border-color: var(--s1); padding: 0; }
 .pr-post-c { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 12px; }
 .pr-post-h { flex-wrap: wrap; }
 .pr-nom { font-size: 16px; }
-.pr-certif { width: 18px; height: 18px; border-radius: 9px; margin-left: 6px; background-color: var(--blue); color: #ffffff; font-size: 11px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
+.pr-certif { width: 18px; height: 18px; border-radius: 9px; margin-left: 6px; background-color: var(--blue); color: #ffffff; font-size: 12px; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .pr-handle { margin-left: 8px; letter-spacing: 0.5px; }
 .pr-post-r { margin-top: 4px; }
 .pr-post-r > .ecu { margin-left: 8px; }
-.tag.pr-auteur { font-size: 11px; }
+.tag.pr-auteur { font-size: 12px; }
 .tag.pr-auteur.a-media, .tag.pr-auteur.a-journaliste { background-color: rgba(47, 128, 255, 0.18); color: #8db8ff; }
 .tag.pr-auteur.a-caster { background-color: rgba(155, 92, 255, 0.2); color: #d3b8ff; }
 .tag.pr-auteur.a-joueur { background-color: rgba(255, 138, 31, 0.18); color: var(--club); }
@@ -1212,7 +1216,7 @@
 .pr-mur-l.pr-logo .pr-logo-t { color: #ffffff; -unity-text-outline-width: 0.6px; -unity-text-outline-color: rgba(0, 0, 0, 0.7); }
 .pr-mur-l.pr-logo.m-tribune { background-color: #b3122a; }
 .pr-micros { position: absolute; left: 50%; bottom: 22px; width: 220px; height: 82px; translate: -110px 0; }
-.pr-pupitre { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; -unity-text-align: middle-center; font-size: 11px; letter-spacing: 3px; color: var(--mute); background-color: rgba(8, 11, 17, 0.85); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.pr-pupitre { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; -unity-text-align: middle-center; font-size: 12px; letter-spacing: 3px; color: var(--mute); background-color: rgba(8, 11, 17, 0.85); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pr-flash { position: absolute; width: 26px; height: 26px; border-radius: 13px; background-color: #ffffff; opacity: 0; scale: 0.6 0.6; transition-property: opacity, scale; transition-duration: 120ms; transition-timing-function: ease-out; }
 .pr-flash.on { opacity: 0.45; scale: 1 1; }
 .pr-conf-sv { flex-shrink: 1; padding: 14px 24px 0 24px; }
@@ -1350,6 +1354,7 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-droite { width: 540px; flex-shrink: 0; min-height: 0; }
 .mc-droite-sv { flex-grow: 0; flex-shrink: 1; min-height: 0; }
 .mc-droite-sv .unity-scroller--vertical { margin-left: 6px; }
+.mc-droite-sv .unity-scroll-view__content-container { padding-bottom: 18px; }
 .mc-inter { padding: 12px; border-radius: 14px; background-color: var(--s2); }
 .mc-pat { align-items: flex-end; margin-left: 12px; flex-shrink: 0; }
 .mc-pat-c { margin-top: 4px; }
@@ -1446,10 +1451,16 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .ed-pastille:hover { border-color: var(--mute); }
 .ed-pastille:focus { border-color: var(--blue); scale: 1.12 1.12; }
 .ed-pastille.on { border-color: var(--ink); border-width: 3px; }
-.ed-attr { flex-direction: row; }
-.ed-attr-col { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
-.ed-attr-col .ed-pas .petit { font-size: 12px; }
-.ed-attr-col .ed-val { min-width: 30px; }
+.ed-attr { flex-direction: row; flex-wrap: wrap; }
+.ed-attr-col { flex-grow: 1; flex-shrink: 1; flex-basis: 230px; min-width: 210px; margin-right: 12px; margin-bottom: 8px; }
+.ed-attr-col .ed-pas > .petit { font-size: 13px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
+.ed-attr-col .ed-pas > .btn { flex-shrink: 0; }
+.ed-attr-col .ed-val { min-width: 30px; flex-shrink: 0; }
+.ed-ecran .rx-d { overflow: hidden; }
+.ed-fj-g { flex-grow: 0; width: 380px; flex-shrink: 0; }
+.ed-fj-d { flex-grow: 1; flex-shrink: 1; width: auto; min-width: 0; }
+.ed-fc-d { width: 440px; }
+.ed-pied { height: 48px; flex-shrink: 0; }
 .ed-err { padding: 8px 10px; border-radius: 10px; background-color: rgba(255, 77, 106, 0.10); border-width: 1px; border-color: rgba(255, 77, 106, 0.35); }
 .ed-err .petit { white-space: normal; margin-top: 2px; }
 .ed-bon { color: var(--good); }
@@ -1459,3 +1470,14 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .ed-fen { width: 640px; }
 .ed-fen .petit { margin-top: 8px; }
 .crea-monde { align-items: center; padding: 8px 10px; border-radius: 12px; background-color: var(--s2); border-width: 1px; border-color: var(--line); }
+
+/* barres de défilement du jeu : fines, sans flèches, poignée arrondie (plus de barre Unity brute) */
+.unity-scroller--vertical { width: 8px; min-width: 8px; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.unity-scroller--vertical .unity-scroller__low-button, .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(255, 255, 255, 0.04); border-width: 0; border-radius: 4px; }
+.unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(255, 255, 255, 0.22); border-width: 0; border-radius: 4px; width: 8px; left: 0; }
+.unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: rgba(255, 255, 255, 0.36); }
+.unity-scroller--vertical .unity-slider { margin: 0; }
+
+/* 1280×720 : l’échelle est plafonnée à 0,86 ; le petit texte passe à 14 px pour rester à 12 px réels */
+.ecran-petit .tiny { font-size: 14px; }

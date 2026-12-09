@@ -97,7 +97,8 @@ namespace Kickdrive.Ecrans
         public static VisualElement Kpis(VisualElement parent) => El(parent, "kpis", "lc-kpis");
         public static VisualElement Kpi(VisualElement kp, string v, string n, string aide = null)
         {
-            var e = El(kp, "kpi"); L(e, v, "kpi-v"); L(e, n, "tiny");
+            // étiquette toujours en capitales (même casse partout : NOTE, PROGRÈS, CONNAISSANCE, MORAL)
+            var e = El(kp, "kpi"); L(e, v, "kpi-v"); L(e, (n ?? "").ToUpperInvariant(), "tiny");
             if (aide != null) L(e, aide, "tiny", "mute").style.marginTop = 2;
             return e;
         }
@@ -289,9 +290,19 @@ namespace Kickdrive.Ecrans
                     Add(l);
                 }
             gauche = graduation != null ? G : 0;
+            // un seul point (ou des points tous égaux, pris la même semaine) : un point seul et un mot, pas une ligne plate sur toute la largeur
+            seul = v.Count < 2 || v.All(x => Math.Abs(x - v[0]) < 1e-9);
+            if (seul && v.Count > 0)
+            {
+                var m = new Label(Ui.T("u.courbe.peu")) { pickingMode = PickingMode.Ignore };
+                m.AddToClassList("tiny"); m.AddToClassList("lc-courbe-peu");
+                m.style.position = Position.Absolute; m.style.left = gauche + 12; m.style.right = 12; m.style.bottom = 8; m.style.unityTextAlign = TextAnchor.MiddleCenter;
+                Add(m);
+            }
         }
 
         readonly float gauche;
+        readonly bool seul;
 
         void Dessiner(MeshGenerationContext mgc)
         {
@@ -304,6 +315,14 @@ namespace Kickdrive.Ecrans
             p.strokeColor = new Color(1, 1, 1, .06f); p.lineWidth = 1;
             for (int i = 0; i <= 4; i++) { float y = r.y + 6 + (r.height - 12) * i / 4f; p.BeginPath(); p.MoveTo(new Vector2(r.x, y)); p.LineTo(new Vector2(r.xMax, y)); p.Stroke(); }
             if (v.Count == 0) return;
+            if (seul)
+            {
+                float f0 = Mathf.Clamp01((float)((v[v.Count - 1] - bas) / (haut - bas)));
+                var q = new Vector2(r.x + r.width / 2, r.y + 6 + (r.height - 12) * (1 - f0));
+                p.fillColor = Dessin.A(c, .25f); p.BeginPath(); p.Arc(q, 9, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                p.fillColor = c; p.BeginPath(); p.Arc(q, 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                return;
+            }
             Vector2 Pt(int i)
             {
                 float f = Mathf.Clamp01((float)((v[i] - bas) / (haut - bas)));

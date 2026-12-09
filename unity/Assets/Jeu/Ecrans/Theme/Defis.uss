@@ -12,7 +12,7 @@
 /* défi de la semaine */
 .df-semaine { border-left-width: 4px; border-left-color: var(--club); background-color: rgba(21, 28, 40, 0.92); }
 .df-modif { color: var(--warn); white-space: normal; margin: 2px 0 6px 0; }
-.df-code { font-size: 20px; letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); }
+.df-code { flex-shrink: 0; font-size: 20px; letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--ink); }
 
 /* grille des scénarios : 4 par ligne */
 .df-grille { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
@@ -27,8 +27,8 @@
 .df-carte-t { font-size: 17px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 6px 0 2px 0; }
 .df-num { font-size: 13px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .df-diff { margin: 4px 0; }
-.df-diff-on { color: var(--club); font-size: 11px; margin-right: 2px; }
-.df-diff-off { color: var(--s4); font-size: 11px; margin-right: 2px; }
+.df-diff-on { color: var(--club); font-size: 12px; margin-right: 2px; }
+.df-diff-off { color: var(--s4); font-size: 12px; margin-right: 2px; }
 
 /* pastille de médaille */
 .df-pastille { width: 26px; height: 26px; border-radius: 13px; align-items: center; justify-content: center; border-width: 2px; flex-shrink: 0; }
@@ -65,5 +65,12 @@ Label.df-or { color: #f2c14e; } Label.df-argent { color: #d5dde8; } Label.df-bro
 /* résultat */
 .df-resultat { align-items: center; justify-content: center; }
 .df-res-box { width: 760px; max-width: 100%; }
-.df-res-med { align-items: center; width: 130px; }
-.df-res-nom { margin-top: 8px; font-size: 18px; letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.df-res-med { align-items: center; width: 170px; flex-shrink: 0; }
+.df-res-nom { margin-top: 8px; font-size: 18px; letter-spacing: 1px; white-space: normal; -unity-text-align: upper-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+
+/* textes de la colonne de droite (code, médailles) : à la ligne plutôt que coupés ; filigrane géant entier ; bouton « Commencer » sur une ligne */
+.df-d .tiny, .df-d .petit { white-space: normal; }
+.df-geant { right: 24px; }
+.df-bas { flex-wrap: wrap; justify-content: flex-end; }
+.df-bas > .btn, .df-bas > .go { margin-bottom: 8px; }
+.df-commencer, .df-relever { white-space: nowrap; flex-shrink: 0; }

@@ -50,7 +50,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var p = P;
             var racine = El("col", "bureau", "ed");
-            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
+            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); ec.AddToClassList("ed-ecran"); racine.Add(ec);
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
@@ -70,6 +70,7 @@ namespace Kickdrive.Ecrans
             else if (Onglet == "joueurs") Joueurs(ec);
             else if (Onglet == "fiche") Fiche(ec);
             else Packs(ec);
+            El(ec, "ed-pied"); // marge du bas : le dernier bouton d'une fiche reste entier au bout du défilement
             Regie.Cascade(racine);
             return racine;
         }
@@ -153,13 +154,22 @@ namespace Kickdrive.Ecrans
 
         static string NomClub(string id) => id == null ? null : P.Clubs.FirstOrDefault(c => c.Id == id)?.Nom;
 
+        /// <summary>Note du joueur sur 100, comme dans le jeu (même calcul que MoteurMatch.Ovr dans son rôle ; attributs absents ignorés).</summary>
         static string Niveau(PackJoueur x)
         {
-            var v = x.A.Where(a => a.HasValue).Select(a => (double)a.Value).ToList();
-            if (v.Count == 0) return "—";
-            var s = (Math.Round(v.Average() * 10) / 10).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-            return Langue.Code == "fr" ? s.Replace('.', ',') : s;
+            if (!x.A.Any(a => a.HasValue)) return "—";
+            var rw = Roles.Poids.TryGetValue(x.Role ?? "", out var r) ? r : null;
+            double s = 0, w = 0;
+            for (int k = 0; k < Attr.Nombre; k++)
+            {
+                if (!x.A[k].HasValue) continue;
+                double ww = Attr.Poids[k] + (rw != null ? rw[k] : 0); s += x.A[k].Value * ww; w += ww;
+            }
+            return w <= 0 ? "—" : ((int)Math.Round(Math.Max(1, Math.Min(99, s / w * 5.2 - 2)))).ToString();
         }
+
+        /// <summary>Potentiel (stocké sur 20 dans le pack) affiché sur 100, comme la note.</summary>
+        static string Pot100(double p) => ((int)Math.Round(Math.Max(1, Math.Min(99, p * 5.2 - 2)))).ToString();
 
         /// <summary>Erreurs de validation d'un élément du pack (indice dans sa liste), pour la fiche et les listes.</summary>
         static List<ErreurPack> Erreurs(string type, int i) => P.Valider().Where(e => e.OuType == type && e.OuIndice == i + 1).ToList();
@@ -278,7 +288,7 @@ namespace Kickdrive.Ecrans
             Supprimer(g, () => { P.Clubs.Remove(x); foreach (var pj in P.Joueurs.Where(pj => pj.Club == x.Id)) { pj.Club = null; pj.Region = pj.Region ?? x.Region; } P.Livrees.RemoveAll(l => l.Id == x.Livree && !P.Clubs.Any(c => c.Livree == l.Id)); });
 
             // aperçu : écusson et livrée de la voiture
-            var d = El(rx, "carte", "rx-d");
+            var d = El(rx, "carte", "rx-d", "ed-fc-d");
             d.Add(new FondBandeau(x.C0, x.C1));
             var h = El(d, "ligne", "rx-h");
             h.Add(new Ecusson(x.C0, x.C1, x.Sigle ?? "", 64));
@@ -317,7 +327,7 @@ namespace Kickdrive.Ecrans
         {
             int ix = P.Joueurs.IndexOf(x);
             var rx = El(ec, "ligne-haut");
-            var g = El(rx, "carte", "rx-g");
+            var g = El(rx, "carte", "rx-g", "ed-fj-g");
             Regie.Titre(g, T("u.ed.fiche.joueur"));
             var ps = Champ(g, T("u.ed.f.pseudo"), x.Pseudo, 16, v => x.Pseudo = v);
             Pas(g, T("u.ed.f.nat"), T("coeur.nation." + x.Nat) + " (" + x.Nat + ")", () => x.Nat = Voisin(Carriere.NATIONS, x.Nat, -1), () => x.Nat = Voisin(Carriere.NATIONS, x.Nat, 1));
@@ -328,14 +338,14 @@ namespace Kickdrive.Ecrans
             Pas(g, T("u.ed.f.club"), x.Club == null ? T("u.ed.libre") : NomClub(x.Club) ?? x.Club, () => x.Club = Voisin(clubs, x.Club, -1), () => x.Club = Voisin(clubs, x.Club, 1));
             var regs = new List<string> { null }; regs.AddRange(Carriere.REG.Select(r => r.Cle));
             Pas(g, T("u.ed.f.regionj"), x.Region == null ? T("u.ed.region.club") : T("u.reg." + x.Region), () => x.Region = Voisin(regs, x.Region, -1), () => x.Region = Voisin(regs, x.Region, 1));
-            string pot = x.Potentiel.HasValue ? x.Potentiel.Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : T("u.ed.auto");
-            Pas(g, T("u.ed.f.pot"), Langue.Code == "fr" ? pot.Replace('.', ',') : pot,
+            string pot = x.Potentiel.HasValue ? Pot100(x.Potentiel.Value) : T("u.ed.auto");
+            Pas(g, T("u.ed.f.pot"), pot,
                 () => x.Potentiel = x.Potentiel.HasValue && x.Potentiel <= PackMonde.POT_MIN + .01 ? (double?)null : Math.Max(PackMonde.POT_MIN, Math.Round((x.Potentiel ?? 14) - .5, 1)),
                 () => x.Potentiel = Math.Min(PackMonde.POT_MAX, Math.Round((x.Potentiel ?? 13.5) + .5, 1)));
             Problemes(g, Erreurs("joueur", ix));
             Supprimer(g, () => P.Joueurs.Remove(x));
 
-            var d = El(rx, "carte", "rx-d"); d.style.width = 560;
+            var d = El(rx, "carte", "rx-d", "ed-fj-d");
             var h = El(d, "ligne");
             L(h, x.Pseudo ?? "", "titre-2").style.flexGrow = 1; L(h, Niveau(x), "chiffre");
             L(d, T("u.ed.attributs"), "champ-l").style.marginTop = 6;
@@ -442,7 +452,7 @@ namespace Kickdrive.Ecrans
             var od = El(d, "ligne"); od.style.marginTop = 12;
             B(od, T("u.ed.dossier"), () => PacksLocaux.OuvrirDossier(PacksLocaux.Dossier), "btn", "g", "s");
             B(od, T("u.ed.dossier.import"), () => PacksLocaux.OuvrirDossier(PacksLocaux.DossierImport), "btn", "g", "s").style.marginLeft = 8;
-            L(d, PacksLocaux.Dossier, "tiny", "sv-chemin").style.marginTop = 6;
+            L(d, PacksLocaux.Court(PacksLocaux.Dossier), "tiny", "sv-chemin").style.marginTop = 6;
             NavManette.FocusDiffere(enr);
         }
 

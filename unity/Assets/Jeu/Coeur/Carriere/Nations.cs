@@ -218,7 +218,7 @@ namespace Kickdrive.Coeur.Carriere
                 t.Tac = new Tactique { Tempo = 1, Press = 1, Boost = 1, Style = h.Pick(STYLES), Demo = h.Ri(0, 2), Kick = "std" };
                 foreach (var id in ids) { var q = Copie(Pl(id)); foreach (var o in ids) if (o != id) q.Chem[o] = 45; t.Joueurs[id] = q; }
                 if (sel != null && n.Code == sel.Nat) { t.Manager = new Direction { Coach = Clamp(8 + e.Rep / 10, 4, 18) }; c.Selectionneurs[n.Code] = S.Man; }
-                else c.Selectionneurs[n.Code] = h.Pick(FIRST) + " " + h.Pick(LAST);
+                else c.Selectionneurs[n.Code] = NomUnique(h.Pick(FIRST) + " " + h.Pick(LAST), "sel|" + n.Code, NomsAvec(c.Selectionneurs));
                 eqs[n.Code] = t;
             }
             var mm = new MoteurMatch(h) { Pl = id => null };

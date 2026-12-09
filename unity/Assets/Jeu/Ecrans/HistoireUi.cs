@@ -50,6 +50,8 @@ namespace Kickdrive.Ecrans
             var recs = C.Records(Cat);
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
             foreach (var r in recs) Record(c, C, r);
+            // ce que les records comptent (périmètre)
+            L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
             // derniers records tombés
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
             var rc = C.RecordsRecents(8);

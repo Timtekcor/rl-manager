@@ -729,7 +729,7 @@ namespace Kickdrive.Coeur.Carriere
             if (!c.Managers.Essayer(t.Id, out nom)) nom = t.Id == S.User ? null : ManagerDe(t.Id);
             if (nom == null) return null;
             // un nom déjà porté (autre manager, staff, journaliste) : on en invente un autre, le circuit le reprend
-            if (NomPris(nom)) { nom = NomLibre(AleaMgr("ia-nom", t.Id)); c.Managers[t.Id] = nom; }
+            if (NomsPortes(sansCircuit: t.Id).Contains(nom)) { nom = NomLibre(AleaMgr("ia-nom", t.Id)); c.Managers[t.Id] = nom; }
             var h = AleaMgr("ia", t.Id);
             m = new ManagerIA { Id = "mi" + e.Nid++, Nom = nom, Club = t.Id, Rep = RoundJs(Clamp(t.Rep * .8 + (h.Rnd() - .5) * 16, 5, 95)), Debut = S.Season };
             e.Ia[m.Id] = m;
@@ -737,15 +737,14 @@ namespace Kickdrive.Coeur.Carriere
         }
 
         /// <summary>Nom déjà porté dans le monde : un autre manager, un membre du staff, un journaliste des conférences, vous.</summary>
-        bool NomPris(string nom) =>
-            nom == S.Man || Mgr().Ia.Valeurs().Any(m => m.Nom == nom) || S.Staff.Valeurs().Any(x => x.Name == nom) || (S.Presse?.Confs.Any(x => x.Journaliste == nom) ?? false);
+        bool NomPris(string nom) => NomsPortes().Contains(nom);
 
         /// <summary>Un nom de manager inventé que personne ne porte encore (12 essais, puis le dernier tiré).</summary>
         string NomLibre(Hasard h)
         {
             string nom = h.Pick(FIRST) + " " + h.Pick(LAST);
             for (int i = 0; i < 12 && NomPris(nom); i++) nom = h.Pick(FIRST) + " " + h.Pick(LAST);
-            return nom;
+            return NomUnique(nom, "mgr");
         }
 
         /// <summary>Nomme un manager à la tête d'un club : le meilleur sans poste à la hauteur, sinon un nouveau nom inventé.</summary>

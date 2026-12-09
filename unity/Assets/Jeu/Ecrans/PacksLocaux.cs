@@ -23,6 +23,19 @@ namespace Kickdrive.Ecrans
         }
 
         public static string Dossier => Path.Combine(Jeu.DossierSauvegarde, "Packs");
+        /// <summary>
+        /// Chemin à afficher : séparateurs du système (pas de mélange / et \), et seulement les trois derniers dossiers précédés de « … »
+        /// (pas le nom de l'utilisateur ni le chemin complet). Ex. « …\Kickdrive Manager\Packs ».
+        /// </summary>
+        public static string Court(string chemin, int garder = 2)
+        {
+            if (string.IsNullOrEmpty(chemin)) return "";
+            char sep = Path.DirectorySeparatorChar;
+            var parts = chemin.Replace('\\', '/').Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length <= garder) return string.Join(sep.ToString(), parts);
+            return "…" + sep + string.Join(sep.ToString(), parts, parts.Length - garder, garder);
+        }
+
         public static string DossierImport => Path.Combine(Dossier, "Import");
         public static string DossierExports => Path.Combine(Dossier, "Exports");
 

@@ -2,7 +2,7 @@
    La carte est dessinée à sa taille réelle (1080×1350 ou 1920×1080 px) : tailles en pixels de l'image finale. */
 
 /* ---------- avis et filigrane ---------- */
-.pt-avis { position: absolute; right: 24px; bottom: 24px; width: 420px; padding: 14px 16px; border-radius: 12px; background-color: var(--verre); border-width: 1px; border-color: var(--line); }
+.pt-avis { position: absolute; right: 24px; top: 88px; width: 400px; padding: 14px 16px; border-radius: 12px; background-color: rgb(21, 28, 40); border-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
 .pt-avis-p { width: 9px; height: 9px; border-radius: 5px; background-color: var(--good); margin-right: 8px; }
 .pt-avis-nom { margin-top: 6px; white-space: normal; }
 .pt-avis-ch { white-space: normal; margin: 2px 0 6px 0; letter-spacing: 0; }
@@ -44,12 +44,12 @@
 .pc-joueur-n { font-size: 72px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 6px 0; white-space: nowrap; }
 .pc-joueur-r { font-size: 30px; color: var(--warn); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .pc-joueur-b { font-size: 24px; color: var(--mute); margin-top: 6px; }
-.pc-panneau { padding: 24px 28px; border-radius: 24px; background-color: rgba(15, 20, 29, 0.72); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.pc-panneau { padding: 24px 28px; border-radius: 24px; background-color: rgba(15, 20, 29, 0.92); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
 .pc-panneau > .pc-etiq { margin-bottom: 14px; }
-.pc-cl { padding: 8px 12px; margin-bottom: 4px; border-radius: 10px; border-left-width: 6px; border-left-color: rgba(0, 0, 0, 0); }
+.pc-cl { padding: 4px 12px 8px 12px; margin-bottom: 4px; align-items: center; border-radius: 10px; border-left-width: 6px; border-left-color: rgba(0, 0, 0, 0); }
 .pc-cl.moi { background-color: rgba(255, 255, 255, 0.10); }
 .pc-cl-r { width: 52px; font-size: 30px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.pc-cl-n { font-size: 30px; white-space: nowrap; overflow: hidden; }
+.pc-cl-n { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 4px; -unity-text-align: middle-left; }
 .pc-cl.moi > .pc-cl-n { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .pc-cl-p { font-size: 30px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pc-pal { margin-bottom: 10px; align-items: flex-start; }
@@ -64,9 +64,11 @@
 .daltonien .pc-obj.ko { color: #e69f00; }
 .pc-carr { font-size: 22px; color: var(--mute); margin-top: 10px; }
 .pc-stats { justify-content: space-between; }
-.pc-stats-g { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-content: space-between; }
-.pc-stat { width: 220px; height: 140px; padding: 20px; border-radius: 20px; background-color: rgba(15, 20, 29, 0.72); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); justify-content: center; }
-.pc-stats-g > .pc-stat { width: 412px; height: 138px; }
+.pc-stats-g { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; }
+.pc-stat { width: 220px; height: 140px; padding: 20px; border-radius: 20px; background-color: rgb(15, 20, 29); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); justify-content: center; }
+.pc-stats-g > .pc-stat { width: 412px; height: 138px; margin-bottom: 12px; }
+/* paysage : la note du manager sur un panneau plein, les bandes du fond ne passent plus dessous */
+.pc-paysage .pc-note { background-color: rgb(15, 20, 29); border-radius: 24px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
 .pc-stat-v { font-size: 54px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .pc-pied { align-items: center; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.12); padding-top: 8px; }
 .pc-marque { font-size: 24px; letter-spacing: 5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }

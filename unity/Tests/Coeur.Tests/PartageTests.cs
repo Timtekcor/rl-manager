@@ -24,7 +24,7 @@ namespace Kickdrive.Coeur.Tests
         }
 
         /* ---------- décodeur GIF minimal (pour relire ce que l'encodeur écrit) ---------- */
-        sealed class GifLu { public int L, H; public byte[] Palette; public List<byte[]> Images = new List<byte[]>(); public List<int> Delais = new List<int>(); public bool Boucle; }
+        sealed class GifLu { public int L, H; public byte[] Palette; public List<byte[]> Images = new List<byte[]>(); public List<int> Delais = new List<int>(); public List<int> Transparents = new List<int>(); public bool Boucle; }
 
         static GifLu Decoder(byte[] f)
         {
@@ -47,7 +47,7 @@ namespace Kickdrive.Coeur.Tests
                     var donnees = new List<byte>();
                     while (f[p] != 0) { int t = f[p++]; donnees.AddRange(f.Skip(p).Take(t)); p += t; }
                     p++;
-                    if (lab == 0xF9) g.Delais.Add(donnees[1] | (donnees[2] << 8));
+                    if (lab == 0xF9) { g.Delais.Add(donnees[1] | (donnees[2] << 8)); g.Transparents.Add((donnees[0] & 1) != 0 ? donnees[3] : -1); }
                     if (lab == 0xFF && System.Text.Encoding.ASCII.GetString(donnees.Take(11).ToArray()) == "NETSCAPE2.0") g.Boucle = true;
                     continue;
                 }
@@ -178,6 +178,50 @@ namespace Kickdrive.Coeur.Tests
             var g = Decoder(ms.ToArray());
             Assert.That(g.Images[0].Length, Is.EqualTo(1));
             Assert.That(g.Palette.Take(3), Is.EqualTo(new byte[] { 10, 20, 30 }));
+        }
+
+        [Test]
+        public void Gif_Differences_RecomposeLesMemesImages()
+        {
+            // pixels inchangés transparents : une fois recomposées (méthode 1), les images sont celles d'un GIF sans différences
+            var imgs = Enumerable.Range(0, 5).Select(k => Image(48, 27, (x, y) => x < 10 + k * 6 ? (200, 40, 40) : ((x + y) % 7 == 0 ? (20, 20, 220) : (30, 160, 60)))).ToList();
+            var m0 = new MemoryStream(); var m1 = new MemoryStream();
+            EncodeurGif.Ecrire(m0, imgs, 48, 27, 5, false, 0, 255);
+            EncodeurGif.Ecrire(m1, imgs, 48, 27, 5, false, 0, 255, differences: true);
+            var a = Decoder(m0.ToArray()); var b = Decoder(m1.ToArray());
+            Assert.That(b.Transparents.Skip(1), Is.All.GreaterThanOrEqualTo(0));
+            byte[] vu = null;
+            for (int k = 0; k < 5; k++)
+            {
+                var img = b.Images[k]; int tr = b.Transparents[k];
+                var comp = new byte[img.Length];
+                for (int i = 0; i < img.Length; i++) comp[i] = tr >= 0 && img[i] == tr ? vu[i] : img[i];
+                vu = comp;
+                for (int i = 0; i < img.Length; i++)
+                {
+                    int p0 = a.Images[k][i] * 3, p1 = comp[i] * 3;
+                    Assert.That((b.Palette[p1], b.Palette[p1 + 1], b.Palette[p1 + 2]), Is.EqualTo((a.Palette[p0], a.Palette[p0 + 1], a.Palette[p0 + 2])), $"image {k} pixel {i}");
+                }
+            }
+            Assert.That(m1.Length, Is.LessThan(m0.Length), "plus petit");
+        }
+
+        [Test]
+        public void Gif_SousBudget_ReduitCadencePuisTaille()
+        {
+            // 30 images de bruit 160×90 : trop lourd en entier, l'encodeur saute des images puis réduit la taille pour tenir le budget
+            var h = new Hasard(7);
+            var imgs = Enumerable.Range(0, 30).Select(k => Image(160, 90, (x, y) => ((int)(h.Rnd() * 256), (int)(h.Rnd() * 256), (int)(h.Rnd() * 256)))).ToList();
+            var (gif, l, hh, n) = EncodeurGif.SousBudget(imgs, 160, 90, 5, false, 6, 4, 120_000);
+            Assert.That(gif.Length, Is.LessThanOrEqualTo(120_000));
+            Assert.That(n, Is.LessThan(30));
+            var g = Decoder(gif);
+            Assert.That((g.L, g.H), Is.EqualTo((l, hh)));
+            Assert.That(l * 9, Is.EqualTo(hh * 16), "16:9 gardé");
+            // un clip léger reste entier
+            var uni = Enumerable.Range(0, 10).Select(k => Image(64, 36, (x, y) => (10, 20, 30 + k))).ToList();
+            var r = EncodeurGif.SousBudget(uni, 64, 36, 5, false, 0, 4, 5_000_000);
+            Assert.That((r.n, r.l, r.h), Is.EqualTo((10, 64, 36)));
         }
 
         [Test]

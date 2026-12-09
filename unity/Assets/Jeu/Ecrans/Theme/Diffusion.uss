@@ -19,8 +19,9 @@
 /* ralenti : angle et bouton Passer, sous le bandeau « Ralenti » */
 .tv-ral { position: absolute; top: 158px; left: 0; right: 0; justify-content: center; align-items: center; }
 .tv-ral-a { padding: 5px 12px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); font-size: 13px; letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
-.tv-passer { margin-left: 10px; flex-direction: row; align-items: center; }
-.tv-passer-t { white-space: nowrap; }
+.tv-passer { margin-left: 10px; flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-width: 116px; }
+.tv-passer-t { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-left; }
+.tv-passer > .cer-kbd { position: relative; margin-left: 10px; flex-shrink: 0; }
 
 /* volet au logo du jeu (le fondu remplace le glissement avec les animations réduites) */
 .tv-volet { position: absolute; top: 0; bottom: 0; left: 0; right: 0; justify-content: center; align-items: center; background-color: var(--bg); border-left-width: 6px; border-right-width: 6px; border-color: var(--club); translate: -110% 0; transition-property: translate, opacity; transition-duration: 0s; }

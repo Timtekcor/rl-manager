@@ -141,7 +141,8 @@ namespace Kickdrive.Ecrans
             p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Fill();
             p.fillColor = c1;
             p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39)); p.ClosePath(); p.Fill();
-            p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = Mathf.Max(1, s * 1.2f);
+            // joints arrondis : en onglet (par défaut), les pointes du haut et du bas du bouclier faisaient de longs traits blancs
+            p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = Mathf.Max(1, s * 1.2f); p.lineJoin = LineJoin.Round;
             p.BeginPath(); p.MoveTo(P(20, 2)); p.LineTo(P(36, 8)); p.LineTo(P(36, 20)); p.BezierCurveTo(P(36, 30), P(28, 36), P(20, 39));
             p.BezierCurveTo(P(12, 36), P(4, 30), P(4, 20)); p.LineTo(P(4, 8)); p.ClosePath(); p.Stroke();
         }
@@ -199,7 +200,7 @@ namespace Kickdrive.Ecrans
                     foreach (var (y, l) in new[] { (40f, 44f), (70f, 30f), (100f, 56f) }) { p.BeginPath(); p.MoveTo(V(120, y)); p.LineTo(V(120 + l, y)); p.Stroke(); }
                     Engrenage(p, V(236, 82), s);
                     break;
-                case Sujet.Defis: Medaille(p, V(250, 18), s); break;
+                case Sujet.Defis: Medaille(p, V(232, 18), s); break; // 72 de large et le trait : finit avant le bord droit (320)
                 case Sujet.Editeur:
                     {
                         // un écusson à moitié colorié et le crayon qui le dessine

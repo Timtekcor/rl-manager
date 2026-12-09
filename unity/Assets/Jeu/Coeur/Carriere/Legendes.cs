@@ -333,6 +333,9 @@ namespace Kickdrive.Coeur.Carriere
         /// <summary>Un record (clé de RECORDS ; club pour un record du club), null s'il n'est pas encore établi.</summary>
         public RecordLegende Record(string cle, string club = null) => Legendes().Records.Ou(DefRecord(cle).cat == "club" ? cle + "@" + (club ?? S.User) : cle);
 
+        /// <summary>Record qui appartient au club du joueur : record du club, record du manager, ou record détenu par le club ou un de ses joueurs.</summary>
+        public bool RecordDuClub(RecordLegende r) => r != null && (r.Portee == S.User || r.Cat == "manager" || r.Club == S.User);
+
         /// <summary>Les derniers records tombés (pas ceux qui se sont installés), le plus récent en tête.</summary>
         public List<RecordLegende> RecordsRecents(int max = 10) =>
             Legendes().Records.Valeurs().Where(r => r.Battu > 0 && (r.Portee == null || r.Portee == S.User)).OrderByDescending(r => r.S).ThenByDescending(r => r.W).ThenBy(r => r.Cle, StringComparer.Ordinal).Take(max).ToList();

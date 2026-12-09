@@ -159,12 +159,16 @@ namespace Kickdrive.Coeur.Partage
         /// <summary>Nombre d'images écrites.</summary>
         public int Images { get; private set; }
 
-        public EncodeurGif(Stream sortie, int largeur, int hauteur, Palette palette, bool boucle = true)
+        /// <summary>Indice réservé à la transparence (pixel inchangé depuis l'image précédente), −1 sans transparence.</summary>
+        readonly int transparent = -1;
+
+        public EncodeurGif(Stream sortie, int largeur, int hauteur, Palette palette, bool boucle = true, int indiceTransparent = -1)
         {
+            transparent = indiceTransparent;
             if (largeur < 1 || hauteur < 1 || largeur > 65535 || hauteur > 65535) throw new ArgumentOutOfRangeException(nameof(largeur));
             this.sortie = sortie ?? throw new ArgumentNullException(nameof(sortie));
             l = largeur; h = hauteur; pal = palette ?? throw new ArgumentNullException(nameof(palette));
-            bits = 1; while ((1 << bits) < pal.Nombre) bits++;
+            bits = 1; while ((1 << bits) < Math.Max(pal.Nombre, transparent + 1)) bits++;
             // en-tête, écran logique avec la table de couleurs globale (2^bits entrées, complétée de noir)
             Octets((byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a');
             Mot(l); Mot(h);
@@ -186,8 +190,8 @@ namespace Kickdrive.Coeur.Partage
         {
             if (ferme) throw new InvalidOperationException("GIF déjà fermé");
             if (indices == null || indices.Length < l * h) throw new ArgumentException("image trop courte");
-            // contrôle graphique : pas de transparence, l'image reste en place (méthode 1), délai
-            Octets(0x21, 0xF9, 4, 0x04); Mot(Math.Max(2, Math.Min(65535, delaiCs))); Octets(0, 0);
+            // contrôle graphique : l'image reste en place (méthode 1), délai ; avec transparence, les pixels inchangés laissent voir l'image d'avant
+            Octets(0x21, 0xF9, 4, (byte)(transparent >= 0 ? 0x05 : 0x04)); Mot(Math.Max(2, Math.Min(65535, delaiCs))); Octets((byte)Math.Max(0, transparent), 0);
             // descripteur d'image : tout l'écran, sans table locale
             sortie.WriteByte(0x2C); Mot(0); Mot(0); Mot(l); Mot(h); sortie.WriteByte(0);
             int taille = Math.Max(2, bits);
@@ -211,16 +215,76 @@ namespace Kickdrive.Coeur.Partage
         /// Tout le clip d'un coup : palette commune, indexation, écriture. <paramref name="images"/> en RGBA (ou RGB, <paramref name="octets"/> = 3) (ligne du bas d'abord si
         /// <paramref name="basEnHaut"/>). Renvoie le nombre d'images écrites.
         /// </summary>
-        public static int Ecrire(Stream sortie, IList<byte[]> images, int largeur, int hauteur, int delaiCs, bool basEnHaut, int tramage = 0, int couleurs = 256, int octets = 4)
+        public static int Ecrire(Stream sortie, IList<byte[]> images, int largeur, int hauteur, int delaiCs, bool basEnHaut, int tramage = 0, int couleurs = 256, int octets = 4, bool differences = false)
         {
             if (images == null || images.Count == 0) throw new ArgumentException("aucune image");
             // histogramme : environ 40 000 pixels par image suffisent
             int pas = Math.Max(1, largeur * hauteur * images.Count / 4_000_000);
-            var pal = Quantification.Construire(images, pas, couleurs, octets);
-            var gif = new EncodeurGif(sortie, largeur, hauteur, pal);
-            foreach (var img in images) gif.Ajouter(Quantification.Indexer(img, largeur, hauteur, pal, basEnHaut, tramage, octets), delaiCs);
+            // différences : une entrée de la palette est gardée pour la transparence (255 couleurs au plus)
+            var pal = Quantification.Construire(images, pas, differences ? Math.Min(couleurs, 255) : couleurs, octets);
+            int tr = differences && images.Count > 1 ? pal.Nombre : -1;
+            var gif = new EncodeurGif(sortie, largeur, hauteur, pal, true, tr);
+            byte[] avant = null;
+            foreach (var img in images)
+            {
+                var ix = Quantification.Indexer(img, largeur, hauteur, pal, basEnHaut, tramage, octets);
+                if (tr >= 0 && avant != null)
+                {
+                    // pixel identique à l'image affichée : transparent (de longues suites du même code, que le LZW compresse très bien)
+                    var o = new byte[ix.Length];
+                    for (int i = 0; i < ix.Length; i++) o[i] = ix[i] == avant[i] ? (byte)tr : ix[i];
+                    gif.Ajouter(o, delaiCs);
+                }
+                else gif.Ajouter(ix, delaiCs);
+                avant = ix;
+            }
             gif.Fermer();
             return gif.Images;
+        }
+
+        /// <summary>
+        /// Clip sous un poids maximal (<paramref name="budget"/> octets) : essai à pleine cadence et pleine taille, puis une image sur
+        /// deux (délai doublé), puis une sur trois, puis à demi-taille. <paramref name="preparer"/> (filigrane) est appliqué à chaque
+        /// image à la taille finale, sur une copie. Rend (octets du GIF, largeur, hauteur, images).
+        /// </summary>
+        public static (byte[] gif, int l, int h, int n) SousBudget(IList<byte[]> images, int largeur, int hauteur, int delaiCs, bool basEnHaut, int tramage, int octets, long budget, Action<byte[], int, int> preparer = null)
+        {
+            if (images == null || images.Count == 0) throw new ArgumentException("aucune image");
+            var essais = new[] { (1, 1), (2, 1), (3, 1), (2, 2), (3, 2) };
+            byte[] dernier = null; int dl = largeur, dh = hauteur, dn = 0;
+            foreach (var (pasImg, reduction) in essais)
+            {
+                int l = largeur / reduction, h = hauteur / reduction;
+                var lot = new List<byte[]>();
+                for (int i = 0; i < images.Count; i += pasImg)
+                {
+                    var img = reduction == 1 ? (byte[])images[i].Clone() : Reduire(images[i], largeur, hauteur, reduction, octets);
+                    preparer?.Invoke(img, l, h);
+                    lot.Add(img);
+                }
+                using (var ms = new MemoryStream())
+                {
+                    Ecrire(ms, lot, l, h, delaiCs * pasImg, basEnHaut, tramage, 256, octets, differences: true);
+                    dernier = ms.ToArray(); dl = l; dh = h; dn = lot.Count;
+                }
+                if (dernier.Length <= budget) break;
+            }
+            return (dernier, dl, dh, dn);
+        }
+
+        /// <summary>Image réduite d'un facteur entier (moyenne de chaque carré de pixels).</summary>
+        public static byte[] Reduire(byte[] img, int l, int h, int k, int octets)
+        {
+            int nl = l / k, nh = h / k; var o = new byte[nl * nh * octets];
+            for (int y = 0; y < nh; y++)
+                for (int x = 0; x < nl; x++)
+                    for (int c = 0; c < octets; c++)
+                    {
+                        int s = 0;
+                        for (int dy = 0; dy < k; dy++) for (int dx = 0; dx < k; dx++) s += img[((y * k + dy) * l + x * k + dx) * octets + c];
+                        o[(y * nl + x) * octets + c] = (byte)(s / (k * k));
+                    }
+            return o;
         }
     }
 

@@ -40,6 +40,8 @@ namespace Kickdrive.Ecrans
         public bool ModeCapture => modeCapture;
         /// <summary>Captures : la capture attend que cette condition soit vraie (plan de l'entrée, angle du ralenti), puis -apres secondes.</summary>
         Func<bool> captureQuand;
+        /// <summary>-entree -mesure : le clic « Regarder » que la mesure fait elle-même, une fois la capture installée.</summary>
+        Action clicMesure;
         /// <summary>Captures : le direct interactif P15 (-tm, -moment, -consigne, -mc, -pas n) plutôt que la diffusion P16.</summary>
         static bool DirectP15() => Drapeau("-tm") || Drapeau("-moment") || Drapeau("-consigne") || Drapeau("-mc") || Arg("-pas") != null;
 
@@ -80,11 +82,19 @@ namespace Kickdrive.Ecrans
         }
 
         float echelleBase = -1;
+        const float ECHELLE_MIN = 0.86f;
+        Vector2Int ecranVu;
         /// <summary>Applique la taille du texte et les couleurs pour daltoniens à toute l'interface.</summary>
         public void Accessibilite()
         {
             var ps = GetComponent<UIDocument>().panelSettings;
-            if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille]; }
+            // Petits écrans (1280×720) : l'échelle automatique (réf. 1920×1080, mélange 0,5) tomberait à 0,67 et le texte de 12 px à 8 px.
+            // On la plafonne par le bas à 0,86 et la classe ecran-petit grossit le texte « tiny » (14 px × 0,86 ≈ 12 px réels).
+            float k = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(Mathf.Max(1, Screen.width) / 1920f, 2f), Mathf.Log(Mathf.Max(1, Screen.height) / 1080f, 2f), 0.5f));
+            bool petit = k < ECHELLE_MIN;
+            if (ps != null) { if (echelleBase < 0) echelleBase = ps.scale; ps.scale = echelleBase * Regie.ECHELLES[Regie.Taille] * (petit ? ECHELLE_MIN / k : 1f); }
+            racine?.EnableInClassList("ecran-petit", petit);
+            ecranVu = new Vector2Int(Screen.width, Screen.height);
             racine?.EnableInClassList("daltonien", Regie.Daltonien);
             racine?.EnableInClassList("texte-grand", Regie.Taille > 0);
         }
@@ -107,6 +117,7 @@ namespace Kickdrive.Ecrans
         /// </summary>
         void Update()
         {
+            if (Screen.width != ecranVu.x || Screen.height != ecranVu.y) Accessibilite();
             if (modeCapture || courant == null) return;
             var kb = Keyboard.current; var pad = Gamepad.current;
             var focus = racine?.panel?.focusController?.focusedElement as VisualElement;
@@ -253,6 +264,7 @@ namespace Kickdrive.Ecrans
             Regie.Actif = null;
             scene.Clear();
             VisualElement v;
+            using var _m = Kickdrive.Spectacle.Mesure.Section("ecran." + e.GetType().Name);
             try { v = e.Construire(); }
             catch (Exception ex) { Debug.LogException(ex); v = new Label("Erreur d'affichage : " + ex.Message); }
             v.style.flexGrow = 1;
@@ -262,6 +274,9 @@ namespace Kickdrive.Ecrans
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
             if (animer && !FondArene.Reduit) { v.AddToClassList("entree"); v.schedule.Execute(() => v.AddToClassList("vu")).StartingIn(20); }
         }
+
+        /// <summary>Retire tout de suite l'avis court en cours (un avis d'enregistrement le remplace).</summary>
+        public void CacherToast() { toast?.RemoveFromClassList("vu"); }
 
         public void Toast(string texte)
         {
@@ -697,7 +712,10 @@ namespace Kickdrive.Ecrans
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
                 if (o == "fin" && dd != null) { dd.SimulerFin(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
-                if (o == "live") MatchDirect.Regarder();
+                // -entree -mesure : l'écran d'avant-match d'abord ; la mesure clique « Regarder » elle-même quand tout est installé,
+                // pour que la construction de la capture (monde, carrière, semaines jouées) ne compte pas comme une image du jeu
+                if (o == "live" && Drapeau("-entree") && Arg("-mesure") != null) clicMesure = MatchDirect.Regarder;
+                else if (o == "live") MatchDirect.Regarder();
                 if (Drapeau("-entree") && int.TryParse(Arg("-plan"), out var plan)) captureQuand = () => DiffusionTV.PlanEntree == plan;
                 if (o == "live" && Drapeau("-ralenti") && dd?.G != null)
                 {
@@ -819,26 +837,62 @@ namespace Kickdrive.Ecrans
             {
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
                 var d = new List<float>();
+                // journal : pour chaque image, sa durée, sa phase, les sections notées (Spectacle.Mesure), les ramasse-miettes et la mémoire
+                var journal = new List<(float ms, string phase, string sections, double notees, int gc0, int gc2, long mem)>();
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                Kickdrive.Spectacle.Mesure.Actif = true;
+                double tPrec = 0; int g0 = GC.CollectionCount(0), g2 = GC.CollectionCount(2); long m0 = GC.GetTotalMemory(false);
+                void Noter(float duree)
+                {
+                    var sec = Kickdrive.Spectacle.Mesure.Prendre(out var tot);
+                    int n0 = GC.CollectionCount(0), n2 = GC.CollectionCount(2); long mm = GC.GetTotalMemory(false);
+                    journal.Add((duree * 1000, Kickdrive.Spectacle.Mesure.Phase, sec, tot, n0 - g0, n2 - g2, mm - m0));
+                    g0 = n0; g2 = n2; m0 = mm;
+                    d.Add(duree);
+                }
                 if (mesureEntree)
                 {
+                    // l'avant-match à l'écran (stade actif) pendant 1,5 s : la construction de la capture est passée
+                    Kickdrive.Spectacle.Mesure.Phase = "avant-match";
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    yield return new WaitForEndOfFrame();
+                    Kickdrive.Spectacle.Mesure.Prendre(out _);
+                    tPrec = sw.Elapsed.TotalSeconds; g0 = GC.CollectionCount(0); g2 = GC.CollectionCount(2); m0 = GC.GetTotalMemory(false);
+                    if (clicMesure != null) { Kickdrive.Spectacle.Mesure.Phase = "clic Regarder"; clicMesure(); clicMesure = null; }
                     float lim = Time.realtimeSinceStartup + 20;
-                    while (!DiffusionTV.EntreeEnCours && Time.realtimeSinceStartup < lim) yield return null;
                     float fin = Time.realtimeSinceStartup + mesure;
-                    while (DiffusionTV.EntreeEnCours && Time.realtimeSinceStartup < fin) { yield return null; d.Add(Time.unscaledDeltaTime); }
+                    // durée de chaque image : d'une fin d'image à la suivante (les sections notées dans l'intervalle sont les siennes)
+                    while (Time.realtimeSinceStartup < fin && (DiffusionTV.EntreeEnCours || (journal.Count < 3 && Time.realtimeSinceStartup < lim)))
+                    {
+                        yield return new WaitForEndOfFrame();
+                        double t = sw.Elapsed.TotalSeconds; Noter((float)(t - tPrec)); tPrec = t;
+                    }
                 }
                 else
                 {
                     yield return new WaitForSecondsRealtime(Mathf.Max(0, attente - mesure));
+                    Kickdrive.Spectacle.Mesure.Prendre(out _);
                     float fin = Time.realtimeSinceStartup + mesure;
-                    while (Time.realtimeSinceStartup < fin) { yield return null; d.Add(Time.unscaledDeltaTime); }
+                    while (Time.realtimeSinceStartup < fin) { yield return null; Noter(Time.unscaledDeltaTime); }
                 }
+                Kickdrive.Spectacle.Mesure.Actif = false;
+                var pires = journal.Select((x, i) => (x, i)).OrderByDescending(y => y.x.ms).Take(5).ToList();
                 d.Sort();
                 float moy = 0; foreach (var x in d) moy += x; moy /= Math.Max(1, d.Count);
                 float p99 = d.Count > 0 ? d[Math.Min(d.Count - 1, (int)(d.Count * .99f))] : 0, pire = d.Count > 0 ? d[d.Count - 1] : 0;
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
-                System.IO.File.WriteAllText(fichier + ".fps.txt", string.Format(inv,
+                var txt = new System.Text.StringBuilder(string.Format(inv,
                     "images {0}|resolution {1}x{2}|gpu {9}|qualite {10}|ips_moyen {3:0.0}|ms_moyen {4:0.00}|ms_p99 {5:0.00}|ips_1pc_bas {6:0.0}|ms_pire {7:0.00}|son_crete {8:0.000}|".Replace('|', '\n'),
                     d.Count, Screen.width, Screen.height, 1 / Math.Max(1e-6f, moy), moy * 1000, p99 * 1000, 1 / Math.Max(1e-6f, p99), pire * 1000, Spectacle.Sons.Crete, SystemInfo.graphicsDeviceName, QualitySettings.names[QualitySettings.GetQualityLevel()]));
+                // les 5 images les plus longues : rang dans la mesure, phase, sections mesurées et reste (rendu, mise en page et texte de l'interface, GPU)
+                for (int k = 0; k < pires.Count; k++)
+                {
+                    var (x, i) = pires[k];
+                    txt.AppendFormat(inv, "pire_{0} {1:0.00} ms | image {2} | phase {3} | {4} | reste {5:0.0} ms (rendu, interface, GPU) | gc0 +{6} gc2 +{7} | memoire {8:+0.0;-0.0} Mo\n",
+                        k + 1, x.ms, i + 1, string.IsNullOrEmpty(x.phase) ? "-" : x.phase, string.IsNullOrEmpty(x.sections) ? "aucune section" : x.sections,
+                        Math.Max(0, x.ms - x.notees), x.gc0, x.gc2, x.mem / 1048576.0);
+                }
+                System.IO.File.WriteAllText(fichier + ".fps.txt", txt.ToString());
             }
             else yield return new WaitForSecondsRealtime(attente);
             yield return new WaitForEndOfFrame();
@@ -891,7 +945,7 @@ namespace Kickdrive.Ecrans
                 // un créateur peu fiable recruté : sa polémique finit par arriver
                 C.S.Budget = Math.Max(C.S.Budget ?? 0, 20000);
                 var cr = C.VivierCreateurs().OrderBy(x => x.Fiab).FirstOrDefault();
-                if (cr != null && C.RecruterCreateur(cr.Id).Ok) { var mien = C.Createurs().FirstOrDefault(x => x.Id == cr.Id); if (mien != null) mien.Fiab = 0; }
+                if (cr != null && C.RecruterCreateur(cr.Id).Ok) { var mien = C.Createurs().FirstOrDefault(x => x.Id == cr.Id); if (mien != null) mien.Fiab = 40; }
             }
             else if (type == "acad")
             {

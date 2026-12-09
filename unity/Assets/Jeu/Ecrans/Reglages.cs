@@ -90,7 +90,7 @@ namespace Kickdrive.Ecrans
                 L(ap, T("u.sv.auto"), "petit", "mute").style.marginTop = 12;
                 Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); }, true);
                 Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Application.persistentDataPath.Replace('\\', '/')), false);
-                L(ap, Jeu.Fichier, "tiny", "sv-chemin").style.marginTop = 8;
+                L(ap, PacksLocaux.Court(Jeu.Fichier, 3), "tiny", "sv-chemin").style.marginTop = 8;
             }
             else if (svSel == "sec")
             {
