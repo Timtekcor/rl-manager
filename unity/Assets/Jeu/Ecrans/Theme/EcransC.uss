@@ -463,3 +463,16 @@
 .ec-est-t { color: var(--mute); margin: 0; white-space: nowrap; }
 .b-camp > .ec-est { justify-content: center; margin-top: 4px; }
 .ec-faa-est { justify-content: center; margin-top: -4px; margin-bottom: 4px; }
+
+/* ---------- passe 10 (jury 9, n° 20-23) : fin de manche ---------- */
+/* plaque du titre opaque plus bas : les mini-tableaux du stade (« U 5 ») sont couverts */
+.md-post .md-tpost { padding-bottom: 104px; }
+/* homme du match : actions décisives dans la place libre à droite des notes */
+.ec-hdm-act { flex-shrink: 0; width: 280px; margin-left: 20px; padding-left: 20px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.08); align-self: stretch; justify-content: center; }
+.ec-hdm-act-t { margin: 0 0 8px 0; }
+.ec-hdm-act-l { align-items: center; height: 32px; }
+.ec-hdm-act-q { width: 78px; color: var(--mute); margin: 0; flex-shrink: 0; }
+.ec-hdm-act-k { flex-grow: 1; margin: 0; white-space: nowrap; }
+.ec-hdm-act-sc { margin: 0; color: var(--ink); -unity-text-align: middle-right; }
+.ec-hdm-act-v { color: var(--mute); margin: 4px 0 0 0; white-space: normal; }
+.panneau-etroit .ec-hdm-act { display: none; }

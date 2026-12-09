@@ -4320,5 +4320,13 @@
   "u.ec.pq.ariane": "Series review",
   "u.ec.pq.q.g": "What made the difference?",
   "u.ec.pq.q.p": "What was missing?",
-  "u.ec.niv": "Rating"
+  "u.ec.niv": "Rating",
+  "u.ec.hdm.act": "Key plays",
+  "u.ec.hdm.act.zero": "No goal or assist: this match was played in defence and in the duels.",
+  "u.ec.hdm.act.m": "G{n}",
+  "u.ec.hdm.act.but": "Goal",
+  "u.ec.hdm.act.passe": "Assist",
+  "u.ec.hdm.act.plus": "+ {n} more {n|play|plays}",
+  "u.ec.md.q.manche": "What needs adjusting for the next game?",
+  "u.ec.md.q.serie": "What should we take from this series?"
 }

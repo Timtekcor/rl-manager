@@ -489,6 +489,28 @@ namespace Kickdrive.Ecrans
             var cart = El(nt, "ligne", "ec-hdm-cart");
             L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
             if (h.Mvp > 0) L(nt, T("u.ec.hdm.mvp", ("n", h.Mvp)), "t-legende", "ec-hdm-mvp").style.marginLeft = 12;
+            // passe 10 (jury 9, n° 22) : 380 px vides à droite des notes : ses actions décisives de la série (buts et passes
+            // décisives, manche et minute, score d'après), les trois dernières au plus ; rien qui répète le tableau de droite
+            var actions = new List<(int m, Evenement e, bool but)>();
+            for (int mi = 0; mi < d.Manches.Count; mi++)
+                foreach (var e in d.Manches[mi]?.Evs ?? new List<Evenement>())
+                {
+                    if (e == null || e.Kind != "goal" || e.Goal != h.Cote) continue;
+                    if (e.Act?.P != null && e.Act.P.Id == h.P.Id) actions.Add((mi + 1, e, true));
+                    else if (e.Assist?.P != null && e.Assist.P.Id == h.P.Id) actions.Add((mi + 1, e, false));
+                }
+            var ac = El(c, "col", "ec-hdm-act");
+            L(ac, T("u.ec.hdm.act").ToUpperInvariant(), "tv-e-sur", "ec-hdm-act-t");
+            if (actions.Count == 0) L(ac, T("u.ec.hdm.act.zero"), "t-legende", "ec-hdm-act-v");
+            foreach (var (m, e, but) in actions.Skip(Math.Max(0, actions.Count - 3)))
+            {
+                var l = El(ac, "ligne", "ec-hdm-act-l");
+                double tj = e.T; int sec = (int)Math.Max(0, Math.Round(tj > 300 ? tj - 300 : 300 - tj));
+                L(l, T("u.ec.hdm.act.m", ("n", m)) + " · " + (tj > 300 ? "+" : "") + $"{sec / 60}:{sec % 60:00}", "t-legende", "t-num", "ec-hdm-act-q");
+                L(l, T(but ? "u.ec.hdm.act.but" : "u.ec.hdm.act.passe"), "t-corps", "t-fort", "ec-hdm-act-k");
+                if (e.Sc != null && e.Sc.Length >= 2) L(l, $"{e.Sc[0]} – {e.Sc[1]}", "t-num", "ec-hdm-act-sc");
+            }
+            if (actions.Count > 3) L(ac, T("u.ec.hdm.act.plus", ("n", actions.Count - 3)), "t-legende", "ec-hdm-act-v");
             // passe 8 (jury 7, n° 69) : plus de plaque « Statistiques de la série » ici : les mêmes chiffres sont dans la colonne de
             // droite (vue Série). Le carton de l'homme du match est seul sur l'image.
             c.AddToClassList("ec-hdm");

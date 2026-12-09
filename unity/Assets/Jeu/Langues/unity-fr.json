@@ -4320,5 +4320,13 @@
   "u.ec.pq.ariane": "Bilan de série",
   "u.ec.pq.q.g": "Qu’est-ce qui a fait la différence ?",
   "u.ec.pq.q.p": "Qu’est-ce qui a manqué ?",
-  "u.ec.niv": "Niveau"
+  "u.ec.niv": "Niveau",
+  "u.ec.hdm.act": "Actions décisives",
+  "u.ec.hdm.act.zero": "Pas de but ni de passe décisive : son match s’est joué en défense et dans les duels.",
+  "u.ec.hdm.act.m": "M{n}",
+  "u.ec.hdm.act.but": "But",
+  "u.ec.hdm.act.passe": "Passe décisive",
+  "u.ec.hdm.act.plus": "+ {n} {n|autre action|autres actions}",
+  "u.ec.md.q.manche": "Que faut-il ajuster pour la manche suivante ?",
+  "u.ec.md.q.serie": "Que retenir de cette série ?"
 }

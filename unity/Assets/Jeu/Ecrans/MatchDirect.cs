@@ -139,6 +139,8 @@ namespace Kickdrive.Ecrans
             var ti = El(haut, "col"); ti.style.marginLeft = 16;
             L(ti, $"{Regie.Epreuve(S.Event.Name)} · BO{d.Bo}{(S.Event.Lan ? " · LAN" : "")}", "tiny");
             var vs = El(ti, "ligne"); L(vs, u.Name, "md-eq"); L(vs, "vs", "md-vs", "mute"); L(vs, o.Name, "md-eq");
+            // passe 10 (jury 9, n° 23) : après la manche, la question de l'écran comme sur les écrans de gestion
+            if (etape == "post" && d.Last != null) L(haut, T(d.Finie ? "u.ec.md.q.serie" : "u.ec.md.q.manche"), "question", "ec-md-q");
             Sp(haut);
             // en direct : « Finir la manche » et « Résultat immédiat » (on quitte le direct) rangés ici, loin des réglages de la réalisation
             actH = El(haut, "ligne", "md-haut-act");
@@ -1227,13 +1229,17 @@ namespace Kickdrive.Ecrans
                 // transparaissait derrière le titre. Le panneau est désormais opaque jusqu'au liseré, posé 12 px SOUS le sous-titre
                 // mesuré, puis s'efface en 40 px
                 float bas = sousL != null && !float.IsNaN(sousL.layout.yMax) && sousL.layout.yMax > 0 ? sousL.layout.yMax : r.height * .72f;
-                float hp = Mathf.Min(bas + 12, r.height - 4);
+                // passe 10 (jury 9, n° 20) : deux mini-tableaux « U 5 » du stade (écrans géants vus de loin, illisibles) flottaient
+                // juste sous le liseré : la plaque reste opaque 52 px de plus (padding bas de .md-tpost, Theme/EcransC.uss) et les
+                // couvre ; le liseré reste 12 px sous le sous-titre
+                float lis = Mathf.Min(bas + 12, r.height - 4);
+                float hp = Mathf.Min(bas + 64, r.height - 4);
                 // jury 5 (bug) : « DÉFAITE 0 – 3 » se superposait encore au mot du décor 3D et aux sigles des écrans géants (image HDR
                 // du stade : 3 % de transparence suffisaient à les laisser passer). Plaque TOTALEMENT opaque jusqu'au liseré, fondu court.
                 Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), n, n, n, n);
-                Dessin.Degrade(mgc, new Rect(0, hp, r.width, Mathf.Min(24, r.height - hp)), n, n, Dessin.A(n, 0), Dessin.A(n, 0));
+                Dessin.Degrade(mgc, new Rect(0, hp, r.width, Mathf.Min(40, r.height - hp)), n, n, Dessin.A(n, 0), Dessin.A(n, 0));
                 // liseré du résultat sous le titre, plein au centre et qui s'efface sur les côtés
-                float y = hp - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
+                float y = lis - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
                 Dessin.Degrade(mgc, new Rect(cx - lw, y, lw, 3), Dessin.A(acc, 0), acc, acc, Dessin.A(acc, 0));
                 Dessin.Degrade(mgc, new Rect(cx, y, lw, 3), acc, Dessin.A(acc, 0), Dessin.A(acc, 0), acc);
             };

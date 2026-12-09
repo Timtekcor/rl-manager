@@ -283,3 +283,12 @@
 .ec-dx-reg > .md-g2 > .seg > .seg-b { min-height: 36px; padding: 0 14px; min-width: 48px; font-size: var(--t-corps); flex-grow: 0; }
 .md-scene.md-ctl-cache > .ec-dx-reg { display: none; }
 .anim-reduites .ec-dx-regb-ch { transition-duration: 0s; }
+
+/* ---------- passe 10 (jury 9, n° 6, 21, 23) : fin de manche et de série ---------- */
+/* marges de 40 px comme les écrans de gestion (22 px avant) */
+.md.md-post { padding-left: 40px; padding-right: 40px; }
+/* la colonne de droite tient dans l'écran et défile avec le fondu commun (les causes n'étaient plus coupées à 900 px sans signal) */
+.md-post > .md-corps { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; align-items: stretch; }
+.md-post .md-cote { align-self: stretch; flex-shrink: 1; min-height: 0; }
+.md-post .md-g { align-self: stretch; }
+.ec-md-q { align-self: center; margin-left: 24px; }
