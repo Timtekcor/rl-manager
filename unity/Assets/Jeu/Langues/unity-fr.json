@@ -4236,5 +4236,12 @@
   "u.ec.camp.d": "{c} joue en {k} sur le terrain (bleu à gauche pour votre club, orange à droite pour l'adversaire).",
   "u.ec.forts": "Temps forts · manche {n}",
   "u.ec.forts.zero": "Les buts de la manche sont dans le fil du match.",
-  "u.ec.forts.plus": "+ {n} {n|autre but|autres buts} (fil du match)"
+  "u.ec.forts.plus": "+ {n} {n|autre but|autres buts} (fil du match)",
+  "u.eb.stf.meilleur.rec": "Meilleur jugement libre : {n}/20 pour {s}/mois",
+  "u.eb.stf.licenc2": "Coût d’un renvoi futur : {c}",
+  "u.eb.stf.profil": "Face à {j}",
+  "u.eb.stf.rangmarche": "{r} sur le marché au poste {p}",
+  "u.eb.stf.renvoi.now": "{j} repartira sur le marché, sans indemnité ({c}/mois économisés).",
+  "u.eb.stf.note": "Note du poste",
+  "u.eb.stf.note.d": "Compétence ; pour un recruteur, son jugement (ce qui compte à son poste)"
 }

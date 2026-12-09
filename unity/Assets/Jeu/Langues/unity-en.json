@@ -4236,5 +4236,12 @@
   "u.ec.camp.d": "{c} plays in {k} on the pitch (blue on the left for your club, orange on the right for the opponent).",
   "u.ec.forts": "Highlights · game {n}",
   "u.ec.forts.zero": "The goals of this game are in the match feed.",
-  "u.ec.forts.plus": "+ {n} more {n|goal|goals} (match feed)"
+  "u.ec.forts.plus": "+ {n} more {n|goal|goals} (match feed)",
+  "u.eb.stf.meilleur.rec": "Best available judgement: {n}/20 for {s}/month",
+  "u.eb.stf.licenc2": "Cost of a future dismissal: {c}",
+  "u.eb.stf.profil": "Compared with {j}",
+  "u.eb.stf.rangmarche": "{r} on the market as {p}",
+  "u.eb.stf.renvoi.now": "{j} goes back to the market, at no cost ({c}/month saved).",
+  "u.eb.stf.note": "Role rating",
+  "u.eb.stf.note.d": "Skill; for a scout, his judgement (what matters in that role)"
 }

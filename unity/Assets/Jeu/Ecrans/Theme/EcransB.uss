@@ -326,3 +326,14 @@
    (FonduDefilement, posé au bas de la ScrollView) recouvrait surtout la marge vide : il recouvre maintenant le contenu coupé. */
 .ecran.eb-defile, .aere .ecran.eb-defile, .panneau-court .aere .ecran.eb-defile { padding-bottom: 0; }
 .eb-defile > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 28px; }
+
+/* =====================================================================================================================
+   Passe 9 · finition (jury 8).
+   ===================================================================================================================== */
+
+/* Staff : colonnes Nom et Rôle souples (plus de 600 px de vide), profil du candidat dans le panneau détail */
+.eb-td-souple { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.eb-sx-profil { margin-top: 16px; }
+.eb-sx-profil > .ds-cmp { margin-bottom: 6px; }
+.eb-sx-rang-l { margin-top: 8px; }
+.eb-sx-rang-l > Label { color: var(--mute); }
