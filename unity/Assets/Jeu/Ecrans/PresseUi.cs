@@ -269,7 +269,7 @@ namespace Kickdrive.Ecrans
             foreach (var (texte, cls) in mes) L(ap, texte, "pr-puce", "ea-pr-puce", cls);
             if (mes.Count == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "ea-pr-puce", "neutre");
             int max = Carriere.TONS.Max(x => Math.Max(1, Effets(c, q, x).Count));
-            for (int k = Math.Max(1, mes.Count); k < max; k++) { var vide = L(ap, " ", "pr-puce", "ea-pr-puce", "ea-pr-vide"); vide.style.visibility = Visibility.Hidden; }
+            for (int k = Math.Max(1, mes.Count); k < max; k++) { var vide = L(ap, T("u.pr.eff.calme"), "pr-puce", "ea-pr-puce", "ea-pr-vide"); vide.style.visibility = Visibility.Hidden; } // jury 8 (n° 75) : un vrai texte caché (« » mesurait 0 ligne) : mêmes hauteurs partout
             return b;
         }
 
