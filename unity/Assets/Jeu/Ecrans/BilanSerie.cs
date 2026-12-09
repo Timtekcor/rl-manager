@@ -43,7 +43,8 @@ namespace Kickdrive.Ecrans
             L(mil, $"{r.Wa}  –  {r.Wb}", "pq-score");
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
-            var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString(), 1);
+            // passe 9 (jury 8, n° 56) : le chiffre vu avant le match (EcC.Niveau)
+            var est = EcC.Niveau(C, o); Camp(vs, o, est == null ? "?" : est.ToString(), 1);
             // passe 7 (jury 6) : les 3 stats clés de la série en barres comparées sous le score, aux couleurs des camps du match
             var cles = Diffusion.Stats(r.Manches).Where(s => s.Cle == "tirs" || s.Cle == "possession" || s.Cle == "arrets").ToList();
             if (cles.Count > 0)
@@ -75,9 +76,9 @@ namespace Kickdrive.Ecrans
             }
 
             // ---------- les raisons, manche par manche ----------
-            var tt = El(ec, "ligne", "pq-tete");
-            L(tt, r.Gagne ? T("u.pq.gagne") : T("u.pq.perdu"), "titre");
-            L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "mute", "petit");
+            // passe 9 (jury 8, n° 58) : plus de titre « Pourquoi vous avez perdu » sous l'onglet « Pourquoi ce résultat » qui le dit
+            // déjà : la phrase de résumé seule, et les cartes de manche remontent d'environ 70 px (au-dessus de la barre basse)
+            L(ec, T("u.pq.resume", ("a", r.Wa), ("n", r.Manches.Count), ("s", r.Wa > 1 ? "s" : ""), ("se", r.Wa == 1 ? "" : "s")), "t-legende", "mute", "ec-pq-resume");
 
             CauseUne(ec);
             var grille = El(ec, "pq-grille");
@@ -126,8 +127,11 @@ namespace Kickdrive.Ecrans
             var toutes = r.Manches.SelectMany((x, i) => Pourquoi.Raisons(x.G, x.Evs).Select(ra => (ra, i))).Where(z => z.ra.Bon == r.Gagne).ToList();
             if (toutes.Count == 0) return;
             var top = toutes.GroupBy(z => z.ra.F.K).OrderByDescending(gp => gp.Select(z => z.i).Distinct().Count()).ThenBy(gp => gp.Min(z => z.i)).First();
-            var ex = top.First().ra;
             int n = top.Select(z => z.i).Distinct().Count();
+            // passe 9 (jury 8, n° 57) : la cause n° 1 parle de toute la série (« 3/3 manches ») : ses chiffres sont donc ceux de la
+            // série entière, comme le cumul de fin de série, et non ceux de la première manche où elle a pesé (52 contre 67 en
+            // manche 1, 40 contre 72 sur la série). Boost et possession : Diffusion.Stats (la source du cumul) ; comptes : sommes.
+            var ex = new Raison { F = Cumul(top.Key), Bon = top.First().ra.Bon };
             var c = El(ec, "carte", "ligne-haut", "ec-pq-cause", r.Gagne ? "g" : "p");
             var ic = new IconePq(ex.F.Icone, ex.Bon); ic.AddToClassList("ec-pq-cause-i"); c.Add(ic);
             var tx = El(c, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1; tx.style.marginLeft = 18;
@@ -136,6 +140,22 @@ namespace Kickdrive.Ecrans
             var m = El(c, "col", "ec-pq-cause-n");
             L(m, Composants.Tab(n + "/" + r.Manches.Count), "t-ecran", "t-num");
             L(m, T("u.ec.pq.manches"), "t-legende");
+        }
+
+        /// <summary>Le facteur <paramref name="k"/> (Pourquoi.Facteurs) sur toute la série : comptes additionnés, boost et possession
+        /// moyens lus dans Diffusion.Stats (mêmes chiffres que le cumul de fin de série). Lecture seule.</summary>
+        Facteur Cumul(string k)
+        {
+            var fs = r.Manches.Select(x => Pourquoi.Facteurs(x.G, x.Evs).FirstOrDefault(f => f.K == k)).Where(f => f != null).ToList();
+            var c = new Facteur { K = k, Icone = fs[0].Icone, D = fs.Sum(f => f.D) };
+            foreach (var cle in fs.SelectMany(f => f.N.Keys).Distinct())
+                c.N[cle] = cle == "np" ? fs.Max(f => f.N.TryGetValue(cle, out var v) ? v : 0) : fs.Sum(f => f.N.TryGetValue(cle, out var v) ? v : 0);
+            var st = Diffusion.Stats(r.Manches);
+            string sk = k == "bst" ? "boost" : k == "pos" ? "possession" : null;
+            var s = sk == null ? null : st.FirstOrDefault(z => z.Cle == sk);
+            if (s != null) { c.N["a"] = s.A; c.N["b"] = s.B; }
+            else if (sk != null) { c.N["a"] = Math.Round(fs.Average(f => f.N["a"])); c.N["b"] = Math.Round(fs.Average(f => f.N["b"])); }
+            return c;
         }
 
         Button BasDePage(VisualElement racine)
@@ -202,8 +222,8 @@ namespace Kickdrive.Ecrans
         static void Camp(VisualElement p, Equipe t, string niveau, int camp)
         {
             var c = El(p, "col", "pq-camp");
-            EcC.Marque(c, t, camp, 72);
-            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 8;
+            EcC.Marque(c, t, camp, 60);
+            L(c, t.Name, "titre-2", "pq-centre").style.marginTop = 6;
             var ln = El(c, "ligne", "ec-pq-camp-l");
             L(ln, T("bur.niveau", ("n", niveau)), "tiny", "pq-centre");
             EcC.PuceCamp(ln, camp).style.marginLeft = 10;

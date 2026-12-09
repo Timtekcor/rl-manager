@@ -26,6 +26,23 @@ namespace Kickdrive.Ecrans
         public static Color CampTexte(int camp) => camp == 1 ? OrangeT : BleuT;
         public static string CampHex(int camp) => camp == 1 ? OrangeHex : BleuHex;
 
+        /* ---------- passe 9 : un seul niveau d'équipe par semaine ---------- */
+        // Jury 8 (n° 56) : « Cyclone niveau 86 au Bureau, 82 au bilan ». La source reste Bureau.EstTeam (le vrai niveau pour votre
+        // club, l'estimation des recruteurs pour l'adversaire) ; mais la série elle-même affine la connaissance de l'adversaire
+        // (Carriere.ApresSerie), et le bilan recalculait donc un autre chiffre que celui vu avant le match. Le premier niveau lu
+        // dans une semaine est gardé jusqu'à la semaine suivante : entrée des équipes, Compétition et bilan montrent le même chiffre
+        // (ou le même « ? »), et la nouvelle estimation arrive avec la semaine suivante, comme au Bureau.
+        static readonly System.Collections.Generic.Dictionary<string, int?> niveaux = new System.Collections.Generic.Dictionary<string, int?>();
+        public static int? Niveau(Kickdrive.Coeur.Carriere.Carriere C, Kickdrive.Coeur.Moteur.Equipe t)
+        {
+            if (C == null || t == null) return null;
+            if (t.Id == C.S.User) return C.M.TeamOvr(t);
+            string k = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(C) + "|" + t.Id + "|" + C.S.Season + "|" + C.S.Week;
+            if (niveaux.TryGetValue(k, out var v)) return v;
+            if (niveaux.Count > 256) niveaux.Clear();
+            v = Bureau.EstTeam(C, t); niveaux[k] = v; return v;
+        }
+
         /* ---------- passe 8 : le lien club ↔ camp ---------- */
         // Jury 7 (défaut 2) : « Ember est bronze sur l'écusson mais bleu en match ». On garde bleu (gauche, votre club) et orange
         // (droite) sur le terrain pour la lecture du jeu, et on rend le lien évident partout où le club apparaît en match : son
@@ -84,6 +101,43 @@ namespace Kickdrive.Ecrans
             var b = Bouton(parent, texte, action, classes);
             if (!ok) Composants.Desactiver(b, raison);
             return b;
+        }
+    }
+
+    /// <summary>
+    /// Passe 9 (jury 8, n° 77) : dégradé vertical vers le noir de diffusion, dessiné (USS n'a pas de dégradé). Posé sous le panneau
+    /// du face-à-face : le bas de l'image (là où le cadrage 3D du stade s'arrête) devient un sol sombre continu, comme le bas d'une
+    /// image de télévision, au lieu d'une bande noire nette sous le panneau.
+    /// </summary>
+    public sealed class DegradeBas : VisualElement
+    {
+        readonly Color c;
+        public DegradeBas(Color couleur)
+        {
+            c = couleur; pickingMode = PickingMode.Ignore; AddToClassList("ec-degrade-bas");
+            generateVisualContent += Dessiner;
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            float w = layout.width, h = layout.height;
+            if (float.IsNaN(w) || w < 1 || h < 1) return;
+            // trois paliers : transparent, mi-hauteur à 70 %, bas plein : la transition ne se voit pas
+            float[] y = { 0, h * .45f, h };
+            float[] a = { 0, .72f, .96f };
+            var m = mgc.Allocate(6, 12);
+            for (int i = 0; i < 3; i++)
+            {
+                Color32 k = new Color(c.r, c.g, c.b, a[i]);
+                m.SetNextVertex(new Vertex { position = new Vector3(0, y[i], Vertex.nearZ), tint = k });
+                m.SetNextVertex(new Vertex { position = new Vector3(w, y[i], Vertex.nearZ), tint = k });
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                ushort b = (ushort)(i * 2);
+                m.SetNextIndex(b); m.SetNextIndex((ushort)(b + 1)); m.SetNextIndex((ushort)(b + 3));
+                m.SetNextIndex(b); m.SetNextIndex((ushort)(b + 3)); m.SetNextIndex((ushort)(b + 2));
+            }
         }
     }
 }

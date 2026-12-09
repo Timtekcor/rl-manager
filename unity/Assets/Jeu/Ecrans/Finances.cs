@@ -48,8 +48,12 @@ namespace Kickdrive.Ecrans
             var kp = El(tete, "ligne", "ec-fin-kpis");
             // passe 8 (jury 7, n° 66) : le solde a toujours un contexte, l'écart depuis le premier relevé de la saison (sinon depuis
             // la semaine dernière), et jamais « tendance dès la semaine prochaine » seul
+            // passe 9 (jury 8, n° 69) : « =+0 € depuis le début de la saison » alors que la carte Saison affichait −539 € (le premier
+            // relevé de l'historique est pris APRÈS les premières opérations). Une seule source : le bilan de la saison (S.FinS, la
+            // somme des recettes et dépenses de la carte « Saison n »), le relevé d'historique seulement s'il n'existe pas.
             var hs = S.Fin.Hist.Where(x => x.S == S.Season).ToList();
-            double? dSai = hs.Count > 0 ? budget - hs[0].B : (double?)null;
+            double? netSai = S.FinS != null && S.FinS.Cles.Any() ? S.FinS.Cles.Sum(k => S.FinS[k]) : (double?)null;
+            double? dSai = netSai ?? (hs.Count > 0 ? budget - hs[0].B : (double?)null);
             if (dSai.HasValue && Math.Abs(dSai.Value) < 0.5 && dSem.HasValue) dSai = null;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
                 delta: dSai ?? dSem, deltaTexte: dSai.HasValue ? T("u.ec.fin.depuis", ("v", Signe(dSai.Value)), ("n", S.Season)) : dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
@@ -85,7 +89,8 @@ namespace Kickdrive.Ecrans
             var proj = new List<double>(); for (int i = 1; i <= reste; i++) proj.Add(budget + hebdo * i);
             var reel = hist.Count > 0 ? hist : new List<double> { budget };
             if (Math.Abs(reel[reel.Count - 1] - budget) > 0.5) reel = reel.Concat(new[] { budget }).ToList();
-            ev.Add(new Courbe(reel, proj));
+            int sem0 = Math.Max(1, S.Week + 1 - (reel.Count - 1)); // un relevé par semaine, le dernier = la semaine en cours
+            ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
             var lg = El(ev, "ligne", "ec-courbe-lg");
             El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
             El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste)), "t-legende");
@@ -106,7 +111,7 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
-        static string Signe(double v) => (v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));
+        static string Signe(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));
 
         /// <summary>finStreamSem : streams et produits dérivés moyens par semaine depuis le début de saison.</summary>
         static double StreamSem(Partie S)
@@ -159,9 +164,12 @@ namespace Kickdrive.Ecrans
     public sealed class Courbe : VisualElement
     {
         readonly List<double> d, pr; readonly double lo, hi; float k; readonly int n;
-        const float G = 78, D = 14, H0 = 14, B0 = 18;   // passe 8 : 14 px entre les libellés d'axe et le premier point
+        const float G = 78, D = 14, H0 = 14;   // passe 8 : 14 px entre les libellés d'axe et le premier point
+        readonly float B0 = 18;
+        readonly Label[] axe;
 
-        public Courbe(List<double> valeurs, List<double> projection = null)
+        /// <param name="axeX">passe 9 (jury 8, n° 70) : libellés de l'axe des semaines (début, maintenant, fin), ou null.</param>
+        public Courbe(List<double> valeurs, List<double> projection = null, string[] axeX = null)
         {
             d = valeurs != null && valeurs.Count > 0 ? valeurs : new List<double> { 0 };
             pr = projection ?? new List<double>();
@@ -176,6 +184,7 @@ namespace Kickdrive.Ecrans
             if (mn >= 0 && mn < ecart * .6) lo = Math.Min(lo, 0);
             if (hi <= lo) hi = lo + 1000;
             style.height = 190; style.flexGrow = 1;
+            if (axeX != null && axeX.Length == 3) { B0 = 34; style.height = 210; }
             k = FondArene.Reduit ? 1 : 0;
             generateVisualContent += Dessiner;
             foreach (var v in new[] { lo, (lo + hi) / 2, hi })
@@ -184,7 +193,27 @@ namespace Kickdrive.Ecrans
                 l.style.position = Position.Absolute; l.style.left = 0; l.style.width = G - 8; l.style.unityTextAlign = TextAnchor.MiddleRight;
                 l.userData = v; Add(l);
             }
-            RegisterCallback<GeometryChangedEvent>(_ => { foreach (var l in Children()) if (l.userData is double v) l.style.top = Y(v) - 10; });
+            if (B0 > 18)
+            {
+                axe = new Label[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    var l = new Label(axeX[i]); l.AddToClassList("t-legende"); l.AddToClassList("ec-axe-x"); l.pickingMode = PickingMode.Ignore;
+                    l.style.position = Position.Absolute; l.style.bottom = 0; Add(axe[i] = l);
+                }
+            }
+            RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                foreach (var l in Children()) if (l.userData is double v) l.style.top = Y(v) - 10;
+                if (axe == null) return;
+                // début à gauche, « maintenant » centré sur le point courant (masqué s'il touche un voisin), fin à droite
+                axe[0].style.left = X(0) - 4;
+                axe[2].style.right = D - 2;
+                float xc = X(d.Count - 1), lw = axe[1].layout.width; if (float.IsNaN(lw)) lw = 90;
+                axe[1].style.left = xc - lw / 2;
+                bool loin = xc - lw / 2 > X(0) + 70 && xc + lw / 2 < contentRect.width - D - 90;
+                axe[1].style.display = loin ? DisplayStyle.Flex : DisplayStyle.None;
+            });
             if (k < 1)
             {
                 float t0 = -1;
@@ -210,6 +239,15 @@ namespace Kickdrive.Ecrans
             float Yk(int i) => Y(lo + (V(i) - lo) * k);
             int nr = d.Count;
             float bas = Y(lo);
+            // passe 9 (jury 8, n° 70) : la partie à venir (projection) sur une zone grisée, séparée du réel par un trait vertical
+            if (pr.Count > 0)
+            {
+                float x0 = X(nr - 1), x1 = w - D;
+                p.fillColor = new Color(1, 1, 1, .035f);
+                p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x1, Y(hi))); p.LineTo(new Vector2(x1, bas)); p.LineTo(new Vector2(x0, bas)); p.ClosePath(); p.Fill();
+                p.strokeColor = new Color(1, 1, 1, .18f); p.lineWidth = 1;
+                p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x0, bas)); p.Stroke();
+            }
             // aire sous l'historique réel : bandes dont l'opacité baisse vers le bas
             if (nr >= 2)
                 for (int b = 0; b < 12; b++)

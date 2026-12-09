@@ -388,3 +388,71 @@
 .ec-pq-cause-i { width: 40px; height: 40px; }
 .pq-grille { margin-top: 12px; }
 .an-cmp-t { align-items: center; }
+
+/* ================= PASSE 9 (jury 8) ================= */
+/* homme du match : la note de chaque manche (le tableau de droite n'a que la moyenne), plus de buts/passes en double */
+.ec-hdm-m { min-width: 84px; padding: 6px 10px; align-items: center; }
+.ec-hdm-m-l { font-size: var(--t-legende); letter-spacing: 1px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; white-space: nowrap; }
+.ec-hdm-m-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0 0 0; padding: 0; }
+.ec-hdm-mvp { color: var(--warn); margin: 0; }
+/* tableau de série : le nom d'abord, en entier ; badges HDM / MVP ×n sur la ligne du dessous (jamais « … » à la place du nom) */
+.md-sl-n { flex-direction: column; align-items: flex-start; justify-content: center; }
+.md-sl-n > .md-sl-nom { flex-shrink: 0; max-width: 100%; }
+.md-sl-n > .md-badges { margin: 2px 0 0 0; }
+.md-sl-n > .md-badges > .tag { min-height: 16px; padding: 0 4px; font-size: var(--t-etiq); letter-spacing: 1px; }
+/* bilan de série : héros plus serré, résumé sous les onglets, cartes de manche visibles au-dessus de la barre basse */
+.pq-hero { padding: 14px 32px 12px 32px; margin-bottom: 8px; }
+.pq-hero .ec-pq-stats .ds-cmp { min-height: 26px; margin-bottom: 2px; }
+.ec-pq-ong { margin-top: 0; }
+.ec-pq-resume { margin: 8px 0 0 0; }
+.ec-pq-cause { margin-top: 8px; padding: 10px 18px; }
+.pq-grille { margin-top: 10px; }
+.pq-grille > .pq-manche { padding: 12px 16px; }
+/* entrée des équipes : sol en dégradé sous les cartons, sous le contenu (position absolue, premier enfant) */
+.ec-degrade-bas { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; }
+/* finances : axe des semaines sous la courbe */
+.ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
+/* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
+.ec-com-offres { max-height: 420px; flex-shrink: 0; }
+.ec-com-offres .lc-offre-sp { margin-right: 8px; }
+.lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
+.lc-offre-sp .lc-sp-l { margin-top: 6px; }
+.lc-offre-sp .lc-actions { margin-top: 8px; }
+.ec-com-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
+.com-empl .com-case-p { margin-bottom: 6px; }
+.com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
+.com-empl .com-case-n { margin-top: 4px; }
+.com-empl .lc-wrap, .com-empl .ec-com-ligue { white-space: normal; -unity-text-align: middle-center; }
+/* direct (jury 8, n° 65) : UN bloc BOOST miroir. Une seule plaque sombre par côté (en-tête, pseudos, chiffres, barres dedans),
+   plus aucune case par cellule : gauche et droite ont exactement le même style, seul l'ordre est inversé */
+.md-live .md-boosts { width: 176px; padding: 6px 10px 8px 10px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.8); border-width: 0; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.1); }
+.md-live .md-boosts.l { border-left-width: 3px; border-left-color: #3d8cff; }
+.md-live .md-boosts.r { border-right-width: 3px; border-right-color: #ff9233; }
+.md-live .md-boosts > .ec-boost-t { align-self: stretch; padding: 0; margin: 0 0 2px 0; background-color: rgba(0, 0, 0, 0); border-radius: 0; }
+.md-live .md-boosts.l > .ec-boost-t { -unity-text-align: middle-left; }
+.md-live .md-boosts.r > .ec-boost-t { -unity-text-align: middle-right; }
+.md-live .md-bb-n, .md-live .md-bb-v { background-color: rgba(0, 0, 0, 0); border-radius: 0; padding: 0; }
+.md-live .md-bb-v { width: 32px; min-width: 32px; }
+.md-live .md-boosts.l .md-bb-v { -unity-text-align: middle-right; }
+.md-live .md-boosts.r .md-bb-v { -unity-text-align: middle-left; }
+/* ralenti (jury 8, n° 78) : « Enregistrer le clip » et « Passer » de la même hauteur (40 px), centrés sur la même ligne dans la
+   bande basse de 72 px ; légende du but en 24 logique (≈ 20 px réels, plancher 16 px), buteur en titre d'écran */
+.md-lb { height: 72px; max-height: 72px; }
+.md-ral-on > .md-clip.ec-clip { min-height: 40px; height: 40px; bottom: 16px; }
+.md-lb-bas > .tv-ral > .tv-passer, .tv-ral > .tv-passer { min-height: 40px; height: 40px; }
+.ec-ral-rap { font-size: var(--t-titre); letter-spacing: 0.5px; }
+.ec-ral-but { font-size: var(--t-ecran); }
+.ec-clip-t { font-size: var(--t-corps); }
+/* installations : progression en 4 crans (un par bâtiment), piste visible même à 0 */
+.ec-in-crans { margin-top: 10px; }
+.ec-in-cran { flex-grow: 1; flex-basis: 0; height: 6px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.1); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); overflow: hidden; }
+/* forme récente : les cases du Bureau (.fm), vides contournées */
+.fm.ec-fm-vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+/* compétition : enjeux de la prochaine épreuve au centre du héros (points, prime) */
+.ec-cx-enjeux { position: absolute; left: 36%; top: 28px; }
+.ec-cx-enjeu { min-width: 150px; margin-right: 24px; padding: 8px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); border-left-width: 2px; border-color: rgba(255, 255, 255, 0.2); }
+.ec-cx-enjeu > .t-titre { margin: 0; padding: 0; }
+.ec-cx-enjeu > .t-legende { margin: 2px 0 0 0; padding: 0; }
+.panneau-etroit .ec-cx-enjeux { left: 32%; }
+.panneau-etroit .ec-cx-enjeu { min-width: 120px; margin-right: 12px; }

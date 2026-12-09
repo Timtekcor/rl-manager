@@ -81,17 +81,28 @@ namespace Kickdrive.Ecrans
             L(h, T("sai.prochaine").ToUpperInvariant(), "b-surtitre");
             L(h, n != null ? n.Value.i.L : T("bur.finsaison"), "b-geant");
             L(h, n == null ? T("sai.terminee") : n.Value.w == S.Week ? T("sai.cettesemaine") : T(n.Value.w - S.Week > 1 ? "sai.dans.n" : "sai.dans.1", ("n", n.Value.w - S.Week), ("s", n.Value.w + 1)), "mute");
+            // passe 9 (jury 8, n° 73) : 1 000 px de vide entre « Open 1 » et la forme : ce que l'épreuve rapporte au vainqueur (points
+            // du circuit et prime, tables du cœur PTS et PRIZE), au centre du héros
+            if (n != null && n.Value.i.Ev != null && Carriere.PRIZE.ContainsKey(n.Value.i.Ev))
+            {
+                string ev = n.Value.i.Ev;
+                var enj = El(h, "ligne", "ec-cx-enjeux");
+                void Enjeu(string v, string l, string tip) { var k = El(enj, "col", "ec-cx-enjeu"); L(k, v, "t-titre", "t-num"); L(k, l, "t-legende", "mute"); k.tooltip = tip; }
+                double pts = Carriere.PTS.TryGetValue(ev, out var pp) ? pp[0] : 0;
+                Enjeu(pts > 0 ? T("u.ec.cx.pts", ("n", pts)) : T("u.ec.cx.pts0"), T("u.ec.cx.pts.l"), T("u.ec.cx.pts.d"));
+                Enjeu(T("u.ec.cx.prime", ("v", Carriere.Keur(Carriere.PRIZE[ev][0]))), T("u.ec.cx.prime.l"), T("u.ec.cx.prime.d", ("v", Carriere.Keur(Carriere.PRIZE[ev][Carriere.PRIZE[ev].Length - 1]))));
+            }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
             var fz = El(h, "col", "cx-forme");
             L(fz, T("bur.forme").ToUpperInvariant(), "tiny");
             var fl = El(fz, "ligne"); fl.style.alignItems = Align.Center; fl.style.marginTop = 6;
-            if (S.Form != null && S.Form.Count > 0) { fl.Add(new BarresForme(S.Form, 5, 32)); L(fl, Bilan(S.Form), "petit", "gras").style.marginLeft = 10; }
-            else
-            {
-                // jury 5 : cinq pastilles vides à remplir plutôt qu'un « Aucun match joué » gris
-                for (int i = 0; i < 5; i++) El(fl, "ec-forme-vide");
-                L(fl, T("u.ec.cx.forme0"), "t-legende").style.marginLeft = 10;
-            }
+            // passe 9 (jury 8, transversal n° 4) : UN composant de forme dans tout le jeu, celui du Bureau : cases carrées V / D
+            // (classe commune .forme/.fm), cases vides contournées avant le premier match ; plus de ronds ni de barres ici
+            var fm = El(fl, "forme"); fm.style.marginTop = 0;
+            var lf = (S.Form ?? new List<string>()).Take(5).ToList();
+            foreach (var r in lf) L(fm, r, "fm", r == "V" ? "v" : "d").tooltip = T(r == "V" ? "u.ec.cx.fm.v" : "u.ec.cx.fm.d");
+            for (int i = lf.Count; i < 5; i++) El(fm, "fm", "ec-fm-vide");
+            L(fl, lf.Count > 0 ? Bilan(S.Form) : T("u.ec.cx.forme0"), lf.Count > 0 ? "t-corps" : "t-legende", lf.Count > 0 ? "t-fort" : "mute").style.marginLeft = 10;
             Parcours(ec, C);
             var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
             MiniClassement(El(g2, "carte", "cx-g2"), C, u);
@@ -233,7 +244,7 @@ namespace Kickdrive.Ecrans
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
                 L(n, T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
-                var est = Bureau.EstTeam(C, tm);
+                var est = EcC.Niveau(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
                 if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
                 else
@@ -588,7 +599,7 @@ namespace Kickdrive.Ecrans
                 n.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 26)); var nl = L(n, x.Name, "gras"); nl.style.marginLeft = 10;
                 if (x.Id == S.User) nl.AddToClassList("club");
                 L(l, Math.Round(x.Rep).ToString(), "petit").style.width = 110;
-                var est = x.Id == S.User ? C.M.TeamOvr(x) : Bureau.EstTeam(C, x);
+                var est = x.Id == S.User ? C.M.TeamOvr(x) : EcC.Niveau(C, x);
                 L(l, est?.ToString() ?? "?", "gx-v", "petit-v").style.width = 120;
                 L(l, Math.Round(x.Pts.Ss).ToString(), "gx-v", "petit-v").style.width = 90;
                 var tr = El(l, "ligne"); tr.style.width = 130;
@@ -604,7 +615,7 @@ namespace Kickdrive.Ecrans
             L(hn, (Carriere.Reg(sel.Region)?.Nom ?? sel.Region).ToUpperInvariant(), "b-surtitre");
             L(hn, sel.Name, "titre-2");
             var st = El(ap, "ligne", "rx-stats");
-            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : Bureau.EstTeam(C, sel);
+            var e = sel.Id == S.User ? C.M.TeamOvr(sel) : EcC.Niveau(C, sel);
             foreach (var (nm, v) in new[] { (T("sai.reputation"), Math.Round(sel.Rep).ToString()), (T("sai.niveauest"), e?.ToString() ?? "?"), (T("sai.pointssaison"), Math.Round(sel.Pts.Ss).ToString()) })
             {
                 var s = El(st, "col", "rx-s"); L(s, v, "gx-v"); L(s, nm, "tiny");
