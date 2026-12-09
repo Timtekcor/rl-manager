@@ -160,6 +160,7 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 - **Sorties** : salaires des joueurs et du staff, frais de fonctionnement (`FRAIS`), améliorations, voitures, installations (bâtiments + entretien, matériel, lieu de vie), transferts.
 - Garde-fous mesurés par `tests/test-saison.js` : un club non géré garde entre 0,6 et 1,3 fois son budget en 2 saisons ; aucune faillite automatique des petits clubs.
 - État : **À finir** : trop de « puits d'argent » qui se recouvrent (voir §13).
+- Jeu Unity : sponsors négociés, créateurs, streams, fans, collections et maison d'équipe (P20) : § 21.
 
 ## 11. Le club et le manager
 
@@ -370,3 +371,54 @@ Les rumeurs sont celles du mercato (§ 8), seule source : la presse ne garde plu
 Série de 4 victoires ou plus, exploit (adversaire de 4 points de note de plus, en LAN ou en finale), retour d'un remplaçant (2 semaines de banc ou plus, puis homme du match ou 3 buts), jeune de 19 ans ou moins qui explose (5 buts + passes ou 2 MVP de manche dans une série), crise (4 défaites sur les 5 dernières séries, au plus une fois en 6 semaines), titre, finale perdue, rivalité née, conférence (selon le ton), trophée P14 d'un joueur du club. **À la une** (aussi dans la boîte) : titres et finales de LAN, exploits et jeunes en LAN, crise, rivalité née, trophées ; environ 3 à 6 messages par saison.
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Presse/Flux, fenêtre de conférence, articles au Bureau).
+
+## 21. Le club qui grandit (P20, #426, jeu Unity, zone `majeur`)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Sponsors.cs` (sponsors et négociation), `Contenu.cs` (état du club, base de fans, créateurs, streams, collection, journée des fans, semaine du club) et `MaisonEquipe.cs` ; tests : `unity/Tests/Coeur.Tests/ClubTests.cs` ; textes : clés `p20.*` (écrans), `coeur.p20.*` (messages et lignes de finances) et `presse.post.club.*` (posts Flux). Sauvegarde : clé `club` ; une partie d'avant P20 se charge sans elle et l'état se recrée au besoin. Hasard : générateur dérivé (graine du club, semaine, sujet), jamais celui du monde. Tout l'argent passe par `Payer`/`Debiter`/`Crediter` avec une ligne lisible.
+
+**Règle d'or** : un club non géré ne gagne rien de plus qu'avant P20. Le sponsor maillot de départ est le **contrat de la ligue**, qui paie exactement l'ancien `SPONS(réputation)` chaque semaine, ne se négocie pas et ne part jamais. Partenaires, créateurs, streams en plus, collections, journées des fans et maison demandent tous une décision. Mesure (`SaisonBornesTests`, 12 mondes, 2 saisons sans gestion) : budget ×1,17 en moyenne, identique à avant P20.
+
+### Sponsors (marques inventées)
+
+- Places : 1 **sponsor maillot** + 3 **partenaires** au plus. Huit catégories de trois marques inventées : boissons énergisantes, périphériques, banque en ligne, télécoms, automobile, mode urbaine, snacks, assurances.
+- **Attrait** du club (0,7 à 1,4) = 1 + 0,15 × log2(fans / fans de départ selon la réputation) + (humeur des fans − 50) × 0,004 + 0,05 si qualifié pour un Major + 0,1 si titre majeur dans la saison.
+- **Offre** : fixe par semaine = `SPONS(réputation)` × (1 maillot, 0,2 partenaire) × attrait × 0,95 à 1,15 (× 1,12 si la marque veut l'exclusivité, 4 fois sur 10) ; durée 1 à 3 saisons ; primes 6 fois sur 10 : 3 semaines de fixe par dernier carré de Major ou du Mondial, 8 semaines par titre. Valable 3 semaines (le message disparaît de la boîte à l'expiration).
+- Arrivée des offres : semaine 0 de chaque saison (une pour le maillot s'il est à la ligue, une pour un partenaire), puis 10 % × attrait par semaine ; 4 offres ouvertes au plus. **Agence de partenariats** : 2 000 €, toutes les 4 semaines, 2 offres tout de suite.
+- **Négociation** : le manager propose fixe, durée, primes et exclusivité. La marque compare le coût par saison (fixe × 21 + primes × chances de dernier carré estimées par la réputation, (réputation − 40) / 120 entre 2 et 45 %, le titre au quart, 3 LAN) à son budget : coût de l'offre de départ × réserve (1,05 à 1,25) × (1 − 0,06 par saison d'écart avec sa durée préférée) × 0,88 si on refuse l'exclusivité qu'elle voulait (× 1,05 si on l'offre). Dans le budget : contrat signé. Sinon patience −1 (−2 si la demande dépasse le budget de 35 %), contre-proposition à mi-chemin entre son offre et son budget ; patience 2 à 4, à 0 la marque se retire.
+- **Exclusivité** : aucune autre marque de la même catégorie pendant le contrat. Signer un maillot remplace le contrat de la ligue ; rompre coûte 6 semaines de fixe (« Indemnité de rupture ») et le maillot revient à la ligue.
+- **Satisfaction** (0 à 100, départ 60) : va de 20 % par semaine vers 30 + humeur × 0,4 + (réputation − réputation à la signature) × 1,5 (−20 à +15) + 5 qualifié Major + 5 dernier carré + 10 titre − 10 budget négatif, écart à 50 multiplié par la sensibilité de la marque (0,8 à 1,3). Primes : +6 (dernier carré), +12 (titre). Sous 32 : message d'inquiétude (une fois par saison) ; sous 20 : départ 3 fois sur 10 chaque semaine (message, post d'un média). **Journée d'activation** : satisfaction +15, fatigue +4 aux titulaires, toutes les 6 semaines, pas pendant un tournoi.
+- Fin de contrat : si la satisfaction est ≥ 45, la marque propose de prolonger au prix du marché du jour + 5 % (mêmes primes) ; sinon elle s'en va.
+
+### Base de fans (taille, régions) et humeur P12
+
+- Taille de départ = 3 000 + réputation² × 10 ; plafond = 2,5 × ce départ (au-delà, −5 % de l'excédent par semaine) ; plancher 0,3 ×. Parts par région : 85 % dans la région du club, 15 % ailleurs selon la taille des régions.
+- Chaque semaine : croissance = (humeur P12 − 50) × 0,02 % + 0,2 % par jour « stream » du planning + 0,15 % × popularité / 100 par session de stream en plus (× 1 + 15 % par niveau du studio de la maison), freinée par le plafond ; + 0,4 % de l'audience de chaque créateur (humour × 1,3).
+- Résultats : dernier carré d'un Major ou du Mondial +2 % de fans et 3 % de la région du club passent à l'étranger ; titre +5 % (Mondial +8 %) et 6 % ; Open gagné +1 %. Journée des fans +1,5 %. Jamais au-delà du plafond.
+- Les fans rapportent seulement par décision : attrait des sponsors, collections, billetterie.
+
+### Créateurs de contenu et streams (plateforme inventée Glint)
+
+- **Vivier** de 5 créateurs inventés par saison : audience 8 000 à 150 000 abonnés (× 0,6 + 0,4 × attrait), style humour, analyse, freestyle ou vlog, fiabilité 40 à 95, salaire = 300 + audience × 0,008 € par semaine. Places : 1 + niveau du studio de stream. Recrutement : 2 semaines de salaire ; séparation : 4 semaines.
+- Revenu par semaine = audience × 0,0095 × studio (+10 % par niveau) × (0,7 + humeur × 0,6 / 100) ; analyse × 0,8 mais satisfaction des sponsors +0,5 par semaine ; freestyle : 0,2 % de la région du club passe à l'étranger chaque semaine ; vlog : popularité +0,1 et moral +0,2 pour chaque joueur. Un créateur rapporte peu d'argent net : sa valeur, ce sont les fans.
+- **Polémique** : (100 − fiabilité) % × 3 % par semaine : humeur −3, fans −0,5 %, satisfaction des sponsors −6, message. Avec une humeur sous 25, un créateur part 1 fois sur 10 chaque semaine.
+- **Streams des joueurs** : 0 à 3 sessions Glint en plus par semaine et par joueur (en plus du jour « stream » du planning, qui rapporte aussi +10 % par niveau du studio). Session : popularité × 7 € × (1 + 15 % par niveau du studio de création) × studio de la maison ; fatigue +2,5, popularité +0,25 ; moral +0,5 si ego ≥ 13, −0,7 si pro ≥ 14, sinon −0,6 à 3 sessions.
+
+### Collection de maillots et journée des fans
+
+- **Collection** : production 12 000 € + 0,15 € par fan ; ventes sur 4 semaines = fans × 0,5 € × (0,4 + humeur × 1,2 / 100) × 0,7 par collection déjà lancée dans la saison × (1 + 5 % par niveau du studio) ; humeur +1 ; 8 semaines entre deux.
+- **Journée des fans** (pas pendant un tournoi, 8 semaines entre deux) : spectateurs = min(500 + réputation × 30, fans × 5 % × (0,5 + humeur / 100)), billet 15 €, coût 6 000 € + 4 € par spectateur ; humeur +4, fans +1,5 %, sponsors +5, joueurs fatigue +4 et moral +2.
+
+### Maison d'équipe (gaming house)
+
+Quatre pièces, niveaux 0 à 5, plafonnés par le lieu de vie (§ 12 : garage 1, appartement 2, loft 3, villa 4, immeuble et stade 5). Prix du niveau suivant = base × 1,6^niveau (chambres 25 000 €, salle d'entraînement 35 000 €, studio de stream 30 000 €, salle de sport 20 000 €) ; entretien 150 € par niveau et par semaine (catégorie « Entretien des installations »).
+
+| Pièce | Effet par niveau |
+|---|---|
+| Chambres | moral +0,35 par semaine ; attrait au mercato (P13) +0,03 sur le score d'un contrat |
+| Salle d'entraînement | progression des attributs mécaniques +4 % (le centre d'entraînement fait +8 % sur tout) ; mercato +0,01 |
+| Studio de stream | revenus de stream (planning, sessions, créateurs) +10 %, fans gagnés en stream +15 %, +1 place de créateur, collection +5 % |
+| Salle de sport | fatigue −0,5 et moral +0,1 par semaine ; mercato +0,01 |
+
+**Équilibrage** : `SaisonBornesTests` ×1,17 (inchangé, borne 0,6–1,3). Test long `CinqSaisonsUnClubBienGereGranditSansExploser` (6 mondes, 5 saisons, un manager qui négocie +10 %, remplit ses places, recrute des créateurs, fait streamer avec mesure, lance collections et journées, construit la maison) : budget ×1,87 en moyenne contre ×1,16 sans gestion (un monde où le manager est licencié n'est pas compté ; certains mondes gérés finissent sous le non géré : dépenser trop dans la maison et les créateurs coûte), base de fans +10 à +65 % et toujours sous son plafond.
+
+- État : **Nouveau** (cœur et tests ; écrans à faire : sponsors et négociation, créateurs et streams, fans, maison d'équipe).

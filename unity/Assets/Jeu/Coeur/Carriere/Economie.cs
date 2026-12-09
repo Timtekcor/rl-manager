@@ -113,7 +113,16 @@ namespace Kickdrive.Coeur.Carriere
             : l.StartsWith("Indemnité", StringComparison.Ordinal) || l.StartsWith("Départ", StringComparison.Ordinal) ? "Indemnités"
             : l.StartsWith("Amélioration", StringComparison.Ordinal) ? "Améliorations"
             : l.StartsWith("Boutique", StringComparison.Ordinal) || l.StartsWith("Concession", StringComparison.Ordinal) ? "Boutique et concession"
-            : NiveauN.IsMatch(l) ? "Installations (travaux)" : l;
+            : NiveauN.IsMatch(l) ? "Installations (travaux)" : FinCatClub(l) ?? l;
+
+        /// <summary>Catégories des lignes du club qui grandit (P20) ; null si la ligne n'en est pas.</summary>
+        static string FinCatClub(string l) =>
+            l.StartsWith("Prime sponsor", StringComparison.Ordinal) || l.StartsWith("Agence de partenariats", StringComparison.Ordinal) ? "Sponsors"
+            : l.StartsWith("Créateur", StringComparison.Ordinal) ? "Créateurs de contenu"
+            : l.StartsWith("Streams des joueurs", StringComparison.Ordinal) ? "Streams des joueurs"
+            : l.StartsWith("Collection du club", StringComparison.Ordinal) ? "Produits dérivés"
+            : l.StartsWith("Journée des fans", StringComparison.Ordinal) ? "Journée des fans"
+            : l.StartsWith("Entretien de la maison", StringComparison.Ordinal) ? "Entretien des installations" : null;
 
         /* ---------- argent du club (#268) ---------- */
         public const double SKEUR = 50000;

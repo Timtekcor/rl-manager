@@ -42,7 +42,7 @@ namespace Kickdrive.Coeur.Carriere
                         double rate = 0; foreach (var d in plan) rate += ACT[d].Groupe(g);
                         double sf = g == "m" ? .7 + assist / 20.0 * .6 : g == "j" ? .7 + (coach + analyst) / 40.0 * .6 : .8 + psy / 20.0 * .4;
                         double ff = foc == Attr.Cles[k] ? 2.2 : foc == g ? 1.5 : 1;
-                        p.A[k] = Clamp(p.A[k] + .02 * rate * ageF * gapF * proF * sf * ff * (1 + InstNiv("ent") * .08 + CampProg() / 100) * (.6 + H.Rnd() * .8), 1, 20);
+                        p.A[k] = Clamp(p.A[k] + .02 * rate * ageF * gapF * proF * sf * ff * (1 + InstNiv("ent") * .08 + CampProg() / 100 + (g == "m" ? MaisonMeca() : 0)) * (.6 + H.Rnd() * .8), 1, 20);
                     }
                     double fs = 0; foreach (var d in plan) fs += ACT[d].F;
                     double f = fs * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - psy / 20.0 * .3); if (info.Ev != null) f += 6;
@@ -82,9 +82,9 @@ namespace Kickdrive.Coeur.Carriere
             double wages = RoundJs(sal / 4.33);
             double ssal = 0; foreach (var x in StaffList()) ssal += x.Sal;
             double sw = RoundJs(ssal / 4.33);
-            double spons = SPONS(u.Rep);
+            double spons = SponsorsSemaine(); // P20 : maillot de la ligue = SPONS(réputation), plus les contrats négociés
             double pops = 0; foreach (var id in u.Roster) pops += Pl(id).Pop * 7;
-            double stream = RoundJs(Cnt("stream") * pops * (1 + InstNiv("str") * .15)), merch = InstNiv("str") * 250, entr = InstEntretien();
+            double stream = RoundJs(Cnt("stream") * pops * (1 + InstNiv("str") * .15) * MaisonStream()), merch = InstNiv("str") * 250, entr = InstEntretien();
             double fr = FRAIS(u.Rep), aide = AIDE(u.Rep);
             S.Budget += spons + aide + stream + merch - wages - sw - fr - entr;
             if (aide != 0) FinLog("Aide de la ligue", aide);
@@ -93,6 +93,7 @@ namespace Kickdrive.Coeur.Carriere
             FinLog("Sponsors", spons); FinLog("Frais du club", -fr);
             if (stream != 0) FinLog("Streams des joueurs", stream);
             FinLog("Salaires joueurs", -wages); FinLog("Salaires staff", -sw);
+            ClubSemaine(Cnt("stream")); // P20
             S.Fin.Hist.Add(new LigneHisto { S = S.Season, W = S.Week, B = RoundJs(S.Budget.Value) });
             if (S.Fin.Hist.Count > 63) S.Fin.Hist.RemoveAt(0);
             if (S.Budget < 0)
@@ -262,6 +263,7 @@ namespace Kickdrive.Coeur.Carriere
                 });
                 foreach (var p in fa.Skip(230)) { S.Players.Retirer(p.Id); S.Know.Retirer(p.Id); }
             }
+            ClubNouvelleSaison(); // P20
             EnsureRoster(); M.FixStarters(u); S.Sb = new SaisonBilan(); S.Board.Obj = ObjFor(u); S.Board.C0 = S.Board.Conf;
             NewsAdd($"Saison {S.Season} : nouvel objectif", $"Le propriétaire attend : « {S.Board.Obj.Text} ». Le mercato d’intersaison est ouvert pendant deux semaines.");
         }
