@@ -326,7 +326,6 @@ namespace Kickdrive.Ecrans
             Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
             var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
             kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
-            kf.style.marginRight = 0;
             L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "t-legende", "b-tendance");
             foreach (var id in u.Starters)
             {

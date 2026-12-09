@@ -169,3 +169,11 @@
 .b-kpis.ea-kpis.ea-pouls-2x2 > .ds-kpi { flex-basis: 40%; }
 .ea-fav-t { margin: 4px 0 6px 8px; }
 .ea-fav > .ds-note { margin-left: 8px; }
+
+/* ---------- Accueil (passe 7) : chiffres de la carrière sur une plaque opaque, dans la rangée de l'action (bas de la tuile) ---------- */
+.ea-acc-rangee { align-items: flex-end; flex-wrap: wrap; margin-top: 24px; }
+.ea-acc-rangee > .tu-cta { margin-top: 0; align-self: flex-end; }
+.ea-acc-kpis-bas { margin: 0; align-items: stretch; padding: 6px; border-radius: 8px; flex-shrink: 0;
+    background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); }
+.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 3px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
+.ea-acc-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }

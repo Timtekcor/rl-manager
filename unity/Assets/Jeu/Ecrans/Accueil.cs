@@ -33,7 +33,9 @@ namespace Kickdrive.Ecrans
             puce.Add(Profil.LogoImage(Profil.Logo, 34));
             var pn = El(puce, "col"); pn.style.marginLeft = 10;
             L(pn, Profil.Ps != "" ? Profil.Ps : j.CarriereEnCours && !string.IsNullOrEmpty(j.C.S.Man) ? j.C.S.Man : T("acc.manager")).AddToClassList("gras");
-            L(pn, Profil.W + Profil.Lo > 0 ? T("acc.bilan", ("w", Profil.W), ("l", Profil.Lo)) : T("acc.aucun"), "tiny");
+            // jury 6 : « Aucun match joué » alors qu'une carrière tourne : le club et la saison en cours à la place
+            L(pn, Profil.W + Profil.Lo > 0 ? T("acc.bilan", ("w", Profil.W), ("l", Profil.Lo))
+                : j.CarriereEnCours && j.C.U() != null ? T("u.ea.acc.mgr.club", ("c", j.C.U().Name), ("s", j.C.S.Season)) : T("acc.aucun"), "tiny");
 
             var tuiles = El(acc, "tuiles");
             // P22 : la colonne de gauche porte la carrière et, dessous, les défis (défi de la semaine mis en avant)
@@ -45,7 +47,9 @@ namespace Kickdrive.Ecrans
                 u != null ? T("acc.encours") : null);
             big.style.flexGrow = 2.2f;
             // la seule action principale de l'écran : écrite sur l'image de la Carrière, à la couleur du club
-            var cta = El(big.Q(className: "tu-lbl"), "ligne", "tu-cta");
+            // passe 7 : rangée du bas de la tuile = l'action à gauche, les chiffres de la carrière à droite (même ligne, jamais sur l'image)
+            var rangee = El(big.Q(className: "tu-lbl"), "ligne", "ea-acc-rangee"); rangee.pickingMode = PickingMode.Ignore;
+            var cta = El(rangee, "ligne", "tu-cta");
             L(cta, u != null ? T("u.acc.cta.cont") : T("u.acc.cta.neuf"), "tu-cta-t"); L(cta, "→", "tu-cta-f");
             if (u != null)
             {
@@ -69,10 +73,16 @@ namespace Kickdrive.Ecrans
                     // passe interface 6 (jury 5 : « un hub vivant ») : trois chiffres de la carrière sous le prochain match, chacun avec
                     // son contexte : rang dans la région (« 15e/16 »), budget et sa variation depuis la semaine d'avant, forme (5 derniers)
                     var reg = S.Teams.Valeurs().Where(t => t.Region == u.Region).OrderByDescending(t => t.Pts.Ss).ThenByDescending(t => t.Rep).ToList();
+                    // passe 7 (jury 6) : avant le premier point, le rang « au classement » n'est que l'ordre de réputation : rang de NIVEAU
+                    bool sansPoints = reg.All(t => t.Pts.Ss <= 0);
+                    if (sansPoints) reg = reg.OrderByDescending(t => C.M.TeamOvr(t)).ToList();
                     int rang = reg.FindIndex(t => t.Id == S.User) + 1;
-                    var kp = El(bloc, "ligne", "ea-acc-kpis"); kp.pickingMode = PickingMode.Ignore;
+                    // jury 6 : plus posés sur la voiture en haut à droite, mais sur une plaque opaque en bas de la tuile, à la même hauteur
+                    Sp(rangee).pickingMode = PickingMode.Ignore;
+                    var kp = El(rangee, "ligne", "ea-acc-kpis", "ea-acc-kpis-bas"); kp.pickingMode = PickingMode.Ignore;
                     if (rang > 0)
-                        Chiffre(kp, rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang)), T("u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)), null);
+                        Chiffre(kp, rang == 1 ? T("u.cx.place1") : T("u.cx.place", ("n", rang)),
+                            T(sansPoints ? "u.ea.acc.rang.niv" : "u.ea.acc.rang", ("n", reg.Count), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region)), null);
                     double bud = S.Budget ?? 0;
                     var hist = S.Fin?.Hist;
                     double? avant = hist != null && hist.Count >= 2 ? hist[hist.Count - 2].B : (double?)null;
@@ -82,7 +92,13 @@ namespace Kickdrive.Ecrans
                     var cf = Chiffre(kp, null, T("bur.forme"), null);
                     var form = (S.Form ?? new System.Collections.Generic.List<string>()).Take(5).ToList();
                     var fl = El(cf, "ligne", "ea-acc-forme"); fl.pickingMode = PickingMode.Ignore; cf.Insert(0, fl);
-                    if (form.Count == 0) L(fl, T("u.ea.acc.forme0"), "t-corps", "t-fort").pickingMode = PickingMode.Ignore;
+                    if (form.Count == 0)
+                    {
+                        // jury 6 : « À venir » sans valeur ; 5 pastilles vides et la semaine de la première série
+                        for (int i = 0; i < 5; i++) L(fl, "", "ea-acc-fm", "vide").pickingMode = PickingMode.Ignore;
+                        var nx = Bureau.NextInfo(S);
+                        if (nx != null && cf.Q<Label>(className: "t-legende") is Label lg) lg.text = Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1)));
+                    }
                     foreach (var r in form) { var x = L(fl, r, "ea-acc-fm", r == "V" ? "v" : "d"); x.pickingMode = PickingMode.Ignore; x.tooltip = r == "V" ? T("u.ea.acc.v") : T("u.ea.acc.d"); }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }

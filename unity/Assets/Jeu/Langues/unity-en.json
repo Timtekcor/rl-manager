@@ -4138,5 +4138,8 @@
   "u.ea.bur.k.moral": "Morale",
   "u.ea.bur.k.fatigue": "Fatigue",
   "u.ea.bur.favoris": "Favourites · team rating",
-  "u.ea.bur.rangn": "#{r}"
+  "u.ea.bur.rangn": "#{r}",
+  "u.ea.acc.mgr.club": "{c} · season {s}",
+  "u.ea.acc.rang.niv": "rating · of {n}",
+  "u.ea.acc.forme.prem": "1st series · wk {s}"
 }

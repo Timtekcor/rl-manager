@@ -4138,5 +4138,8 @@
   "u.ea.bur.k.moral": "Moral",
   "u.ea.bur.k.fatigue": "Fatigue",
   "u.ea.bur.favoris": "Favoris · niveau d'équipe",
-  "u.ea.bur.rangn": "{r}e"
+  "u.ea.bur.rangn": "{r}e",
+  "u.ea.acc.mgr.club": "{c} · saison {s}",
+  "u.ea.acc.rang.niv": "niveau · sur {n}",
+  "u.ea.acc.forme.prem": "1re série · sem. {s}"
 }
