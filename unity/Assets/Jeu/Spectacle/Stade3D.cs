@@ -332,7 +332,7 @@ namespace Kickdrive.Spectacle
                 var pg = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pg.GetComponent<Collider>());
                 pg.name = "Pastille"; pg.layer = COUCHE; pg.transform.SetParent(R, false); pg.transform.localPosition = new Vector3(x * FX, .06f, z * FZ); pg.transform.localScale = new Vector3(2.7f, .06f, 2.7f);
                 var pr0 = pg.GetComponent<MeshRenderer>(); pr0.sharedMaterial = socle; pr0.shadowCastingMode = ShadowCastingMode.Off;
-                var dq = Forme("Plateau", R, disquePast, plateau); dq.transform.localPosition = new Vector3(x * FX, .125f, z * FZ);
+                var dq = Forme("Plateau", R, disquePast, plateau); dq.transform.localPosition = new Vector3(x * FX, .14f, z * FZ);
                 var hq = Forme("Halo", R, Disque(3.4f, 32), halo); hq.transform.localPosition = new Vector3(x * FX, .04f, z * FZ);
             }
 
