@@ -422,7 +422,7 @@ namespace Kickdrive.Ecrans
             foreach (var p in ps)
             {
                 var l = El(c, "ligne", "md-pj");
-                l.Add(new Portrait(p.Nom, o.Col[0], o.Col[1], 38, p.Id));
+                l.Add(new Portrait(p.Nom, EcC.OrangeHex, o.Col.Length > 1 ? o.Col[1] : null, 38, p.Id)); // passe 7 : anneau du camp adverse (orange)
                 var n = El(l, "col"); n.style.marginLeft = 10; n.style.flexGrow = 1;
                 L(n, p.Nom, "gras"); L(n, Regie.Role(o.RoleDe(p.Id) ?? p.Role), "tiny");
                 var kn = C.Know(p.Id);

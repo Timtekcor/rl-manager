@@ -44,6 +44,17 @@ namespace Kickdrive.Ecrans
             var pts = El(mil, "ligne", "pq-pts");
             foreach (var x in r.Manches) El(pts, "pq-pt", x.G.Sc[0] > x.G.Sc[1] ? "g" : "p");
             var est = Bureau.EstTeam(C, o); Camp(vs, o, est == null ? "?" : est.ToString());
+            // passe 7 (jury 6) : les 3 stats clés de la série en barres comparées sous le score, aux couleurs des camps du match
+            var cles = Diffusion.Stats(r.Manches).Where(s => s.Cle == "tirs" || s.Cle == "possession" || s.Cle == "arrets").ToList();
+            if (cles.Count > 0)
+            {
+                var bs = El(h, "col", "ec-pq-stats");
+                foreach (var s in cles)
+                {
+                    string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    Composants.BarreComparaison(bs, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), true, EcC.Bleu, EcC.Orange);
+                }
+            }
 
             // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------
             // passe interface 6 : le composant d'onglets commun ; barre d'actions collée en bas de l'écran (plus coupée au pli)
@@ -76,6 +87,7 @@ namespace Kickdrive.Ecrans
                 i++;
                 var g = x.G; bool gagne = g.Sc[0] > g.Sc[1];
                 var c = El(grille, "carte", "pq-manche", gagne ? "g" : "p");
+                if (i % 3 == 0) c.AddToClassList("ec-pq-bord"); // passe 7 : la 3e carte d'une rangée touche le bord droit de la grille
                 var ch = El(c, "ligne");
                 L(ch, T("u.pq.manche", ("n", i)).ToUpperInvariant(), "b-surtitre");
                 Sp(ch);
