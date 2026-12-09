@@ -292,6 +292,7 @@ namespace Kickdrive.Spectacle
             var voulu = avec ? shaderVerni : Lit.shader;
             if (m.shader != voulu) m.shader = voulu;
             m.EnableKeyword("_EMISSION");
+            MotsMatiere(m);   // passe 4 : mots-clés des matières CC0 (carbone) repris après le changement de shader
             if (avec)
             {
                 m.EnableKeyword("_CLEARCOAT");

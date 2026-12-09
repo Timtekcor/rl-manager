@@ -129,7 +129,7 @@ def ciel(slug, cible, desat=0., teinte=(1, 1, 1), nom=None):
     hdr.ecrire(os.path.join(OUT, slug, nom + '_1k.hdr'), a.astype(np.float32))
     stats[nom] = {'moy': cible, 'max': float(a.max())}
     # aperçu tonemappé
-    Image.fromarray((srgb(a / (1 + a)) * 255).astype(np.uint8)).save('/tmp/cc0work/apercu_' + nom + '.png')
+    if os.environ.get('APERCU'): Image.fromarray((srgb(a / (1 + a)) * 255).astype(np.uint8)).save(os.path.join(os.environ['APERCU'], 'apercu_' + nom + '.png'))
 
 ciel('circus_arena', .2, desat=.75, teinte=(.95, 1, 1.08))
 ciel('rooftop_night', .4)

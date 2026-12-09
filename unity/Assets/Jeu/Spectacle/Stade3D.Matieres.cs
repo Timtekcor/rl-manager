@@ -132,6 +132,18 @@ namespace Kickdrive.Spectacle
             {
                 if (m == null) continue;
                 if (relief) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
+                if (m.GetTexture(ID_MG) != null) m.EnableKeyword("_METALLICSPECGLOSSMAP");
+            }
+        }
+
+        /// <summary>Remet les mots-clés d'un matériau CC0 d'après ses textures et la qualité (après un changement de shader).</summary>
+        void MotsMatiere(Material m)
+        {
+            if (m == null || !matieresBranchees) return;
+            if (m.HasProperty(ID_MG) && m.GetTexture(ID_MG) != null) m.EnableKeyword("_METALLICSPECGLOSSMAP");
+            if (matieresRelief.Contains(m))
+            {
+                if (Qualite.Niveau != Qualite.Bas) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
             }
         }
 
