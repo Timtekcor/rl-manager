@@ -4190,5 +4190,8 @@
   "u.ec.sk.pq.eur": "Budget: {c} short.",
   "u.ec.sk.pq.cr": "Credits: {n} short.",
   "u.ec.sk.pq.d": "Matches and titles raise the club budget.",
-  "u.ec.manque": "The club budget is {c} short."
+  "u.ec.manque": "The club budget is {c} short.",
+  "u.ec.cx.niv": "Team level out of 100 (same measure as the Office), until the first points are scored.",
+  "u.ec.cx.rangniv": "Rank by team level (before the first points)",
+  "u.ec.cx.niv.d": "Team level: average of the starters, out of 100."
 }

@@ -168,23 +168,24 @@ namespace Kickdrive.Ecrans
                 var nx = Bureau.NextInfo(S);
                 L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
                 L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
-                var fav = ls.OrderByDescending(x => C.Team(x.Equipe)?.Rep ?? 0).ToList();
+                // passe 8 (jury 7, n° 96-97) : les favoris sont rangés par NIVEAU D'ÉQUIPE, la même mesure (C.M.TeamOvr) que le
+                // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
+                int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : C.M.TeamOvr(t); }
+                var fav = ls.OrderByDescending(Niv).ToList();
                 vus = fav.Take(5).ToList();
                 if (moi != null && !vus.Contains(moi)) vus.Add(moi);
-                // passe 7 : rang de réputation (plus de tirets) et barre de réputation à côté de la note, pour lui donner un repère
-                double repMax = Math.Max(1, fav.Count > 0 ? (C.Team(fav[0].Equipe)?.Rep ?? 1) : 1);
                 foreach (var x in vus)
                 {
-                    var tm = C.Team(x.Equipe);
+                    var tm = C.Team(x.Equipe); int nv = Niv(x);
                     var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
-                    L(l, (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangrep");
+                    L(l, (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
                     var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
                     if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
-                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent((float)(100 * (tm?.Rep ?? 0) / repMax));
-                    var rp = L(l, Math.Round(tm?.Rep ?? 0).ToString(), "t-num", "cx-mcl-v"); rp.tooltip = T("sai.reputation");
+                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent(Mathf.Clamp(nv, 0, 100));
+                    var pn = Composants.PastilleNote(l, nv); pn.AddToClassList("ec-cx-niv"); pn.tooltip = T("u.ec.cx.niv.d");
                 }
-                L(c, T("u.ec.cx.rep"), "t-legende").style.marginTop = 6;
+                L(c, T("u.ec.cx.niv"), "t-legende").style.marginTop = 6;
                 return;
             }
             LigneCircuit avant = null;

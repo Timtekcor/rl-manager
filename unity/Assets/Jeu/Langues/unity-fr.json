@@ -4190,5 +4190,8 @@
   "u.ec.sk.pq.eur": "Budget : il manque {c}.",
   "u.ec.sk.pq.cr": "Crédits : il manque {n}.",
   "u.ec.sk.pq.d": "Les matchs et les titres font monter le budget du club.",
-  "u.ec.manque": "Il manque {c} sur le budget du club."
+  "u.ec.manque": "Il manque {c} sur le budget du club.",
+  "u.ec.cx.niv": "Niveau d'équipe sur 100 (même mesure que le Bureau), tant qu'aucun point n'est marqué.",
+  "u.ec.cx.rangniv": "Rang au niveau d'équipe (avant les premiers points)",
+  "u.ec.cx.niv.d": "Niveau d'équipe : moyenne des titulaires, sur 100."
 }
