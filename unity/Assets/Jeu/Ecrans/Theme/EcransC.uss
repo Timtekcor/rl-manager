@@ -507,3 +507,8 @@
 .ec-but-txt { padding: 10px 24px 12px 16px; }
 .ec-but-det { white-space: nowrap; }
 .ec-but.petit .ec-but-det { white-space: normal; }
+
+/* ---------- passe 11 (jury 10, n° 10-13) : Boutique, livrées rendues en 3D (Spectacle.Atelier) ---------- */
+.ec-sk-vi.ec-sk-vi-3d { background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.sk-ap .sk-v.ec-sk-v3d { height: 190px; padding: 0; margin: 4px 0 8px 0; background-color: #161a22; border-width: 1px; border-color: var(--line); }
+.ec-sk-ac > .ec-sk-pq { margin: 0 0 10px 0; }
