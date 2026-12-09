@@ -37,6 +37,7 @@ namespace Kickdrive.Ecrans
             // jury 10 : à 1280×720 la moitié du contenu passait sous le pli : mise en page compacte mesurée sur la hauteur réelle
             Eb.Compact(racine, c => { radar?.Taille(c ? RADAR_C : RADAR, c ? RADAR_MC : RADAR_M); if (portrait != null) { portrait.style.width = c ? PORTRAIT_C : PORTRAIT; portrait.style.height = c ? PORTRAIT_C : PORTRAIT; } });
             Regie.Entete(racine, C, u, "squad");
+            Eb.AccorderVisages(C); // jury 11 : portraits du staff accordés au prénom dès le premier écran d'équipe
             Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
@@ -132,7 +133,7 @@ namespace Kickdrive.Ecrans
             b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom"));
+            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
             // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
             L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
