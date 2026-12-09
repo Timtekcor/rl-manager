@@ -4,7 +4,7 @@ Six silhouettes inventées (aucune voiture réelle ni d'un autre jeu) :
   lame     coupé bas en coin, capot très long            (voiture « Dart » de la Concession)
   comete   fastback, toit fuyant jusqu'à la queue        (« Aster »)
   grillon  buggy, roues avant à nu, arceau, gros aileron (« Spectre »)
-  bison    pick-up court, haut et carré, benne, arceau   (« Bastion »)
+  bison    pick-up court et carré, benne, arceau         (« Bastion »)
   vortex   hypercar, bulle avancée, aileron de requin
   puce     compacte, toit haut, hayon presque droit
 
@@ -23,9 +23,12 @@ vers -Z, le stade fait le demi-tour.
 
 Chaque FBX contient deux niveaux de détail, nommés pour le LODGroup d'Unity : Carrosserie_LOD0/_LOD1 et Roue_XX_LOD0/_LOD1
 (XX = AG, AD, RG, RD ; origine au moyeu, pour tourner), et des points vides Echappement_N (sortie du boost, flamme vers -Y).
+Passe 2 (jury « triple A ») : arêtes plus franches (rayons de coin de coque à 70 / 60 %, ligne de caisse marquée), Bison abaissé
+(1,75 m hors tout au lieu de 2,1 m), empattements rapprochés (2,6 à 3 m), branches de jantes plus larges (lisibles de loin),
+liseré du flanc des pneus en Lueur (couleur du côté), vitrage fumé plus clair que les garnitures, phares plus lumineux.
 Masques de livrée = noms des matériaux, remplacés par le stade au lancement :
-  Carrosserie (couleur principale, celle du côté), Club (secondaire, livrée du club), Accent (troisième couleur),
-  Lueur (filets lumineux à la couleur du club), Neon (néons de bas de caisse, couleur du côté),
+  Carrosserie (couleur principale, TOUJOURS celle du côté : bleu électrique / orange vif), Club (secondaire, livrée du club),
+  Accent (troisième couleur), Lueur (filets lumineux et liseré des pneus, couleur du côté), Neon (néons de bas de caisse, couleur du côté),
   Vitre, Noir, Carbone, Phares, Feux, Pneu, Jante, Echappement (intérieur des sorties, lumineux).
 """
 import math
@@ -45,10 +48,10 @@ MATS = ["Carrosserie", "Club", "Accent", "Lueur", "Neon", "Vitre", "Noir", "Carb
 MI = {n: i for i, n in enumerate(MATS)}
 # couleurs des rendus de contrôle seulement (le jeu remplace tous ces matériaux)
 APERCU = {
-    "Carrosserie": ((.06, .25, .85), .25, .4, None), "Club": ((.95, .72, .08), .3, .5, None), "Accent": ((.92, .93, .96), .3, .2, None),
-    "Lueur": ((1, .75, .1), .4, 0, (1, .75, .1)), "Neon": ((.2, .5, 1), .5, 0, (.2, .5, 1)), "Vitre": ((.01, .015, .03), .05, .2, None),
-    "Noir": ((.018, .019, .022), .55, .1, None), "Carbone": ((.035, .037, .042), .3, .3, None), "Phares": ((1, 1, .95), .3, 0, (1, 1, .9)),
-    "Feux": ((1, .05, .05), .3, 0, (1, .05, .05)), "Pneu": ((.02, .02, .022), .85, 0, None), "Jante": ((.6, .62, .66), .22, .95, None),
+    "Carrosserie": ((.006, .1, 1.0), .25, .35, None), "Club": ((.72, .73, .76), .3, .5, None), "Accent": ((.92, .93, .96), .3, .2, None),
+    "Lueur": ((.05, .26, 1), .4, 0, (.05, .26, 1)), "Neon": ((.05, .26, 1), .5, 0, (.05, .26, 1)), "Vitre": ((.035, .055, .09), .04, .45, None),
+    "Noir": ((.018, .019, .022), .55, .1, None), "Carbone": ((.035, .037, .042), .3, .3, None), "Phares": ((1, 1, .95), .3, 0, (1, 1, .95)),
+    "Feux": ((1, .05, .05), .3, 0, (1, .05, .05)), "Pneu": ((.012, .012, .014), .7, 0, None), "Jante": ((.64, .66, .72), .22, .7, None),
     "Echappement": ((1, .45, .1), .4, 0, (1, .45, .1)),
 }
 
@@ -64,7 +67,7 @@ def materiaux():
         b.inputs["Metallic"].default_value = met
         if em:
             b.inputs["Emission Color"].default_value = (*em, 1)
-            b.inputs["Emission Strength"].default_value = 5
+            b.inputs["Emission Strength"].default_value = 14 if n == "Phares" else 5
 
 
 def scene():
@@ -139,7 +142,7 @@ def section(hl, z0, z1, rb, rt, ks, d, ai=0.0):
         u = k / (ns + 1)
         bombe = math.sin(u * math.pi) * .025 * hl  # flanc légèrement galbé
         if d == 0:
-            bombe += .014 * math.exp(-((u - .62) / .09) ** 2)  # ligne de caisse : arête douce qui accroche un reflet
+            bombe += .024 * math.exp(-((u - .62) / .06) ** 2)  # ligne de caisse : arête marquée qui accroche un reflet net
         aj((p0[0] + (p1[0] - p0[0]) * u + bombe, p0[1] + (p1[1] - p0[1]) * u), "flanc")
     for k in range(1, nt + 1):
         a = math.radians(90 * k / nt)
@@ -373,7 +376,7 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
     bm = bmesh.new()
     if d == 0:
         # pneu : épaulements arrondis, deux rainures sur la bande de roulement, flanc extérieur marqué (bourrelet de
-        # protection de jante et filet à la troisième couleur, qui accroche la lumière quand la roue tourne)
+        # protection de jante et liseré lumineux à la couleur du côté, qui se lit quand la roue tourne)
         prof = [(-h + .03, Rr - .02), (-h, Rr + .03), (-h - .012, Rr + .5 * fl), (-h - .004, R - .07), (-h + .02, R - .025), (-h + .06, R),
                 (-.11, R), (-.1, R - .018), (-.075, R - .018), (-.065, R),
                 (.065, R), (.075, R - .018), (.1, R - .018), (.11, R),
@@ -384,7 +387,7 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
             prof = prof[:6] + prof[14:]
             n = 32
         mp = ["Pneu"] * (len(prof) - 1)
-        mp[len(prof) - 6] = "Accent"
+        mp[len(prof) - 6] = "Lueur"  # liseré du flanc à la couleur du côté (lumineux) : l'équipe se lit aussi aux roues
     else:
         prof = [(-h, Rr), (-h, R - .08), (-h + .06, R), (h - .06, R), (h, R - .08), (h, Rr)]
         mp = ["Pneu"] * (len(prof) - 1)
@@ -425,14 +428,14 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
 
     if style == "etoile5":
         for k in range(5):
-            branche(2 * math.pi * k / 5, .075, .05, .06, Rr - .035)
+            branche(2 * math.pi * k / 5, .095, .05, .06, Rr - .035)
     elif style == "double6":
         for k in range(5):
             for e in (-.12, .12):
-                branche(2 * math.pi * k / 5 + e, .035, .045, .07, Rr - .035)
+                branche(2 * math.pi * k / 5 + e, .048, .045, .07, Rr - .035)
     elif style == "turbine":
-        for k in range(8 if d == 0 else 5):
-            branche(2 * math.pi * k / (8 if d == 0 else 5), .055, .03, .06, Rr - .035, 28)
+        for k in range(6 if d == 0 else 5):
+            branche(2 * math.pi * k / (6 if d == 0 else 5), .08, .035, .06, Rr - .035, 28)
     elif style == "beadlock":
         for k in range(6):
             branche(2 * math.pi * k / 6, .12, .06, .06, Rr - .06)
@@ -545,11 +548,15 @@ def prof_de(sp):
             g = math.exp(-((t - tw) / sig) ** 2 * 1.6)
             hl += hanche * g
             ai = max(ai, bosse * g)
-        return (hl, courbe(t, sp["z0"]), courbe(t, sp["z1"]), courbe(t, sp["rb"]), courbe(t, sp["rt"]), courbe(t, sp["ks"]), ai)
+        # passe 2 : arêtes plus nettes (rayons de coin réduits : chanfrein serré, reflet fin et franc au lieu d'un arrondi mou)
+        return (hl, courbe(t, sp["z0"]), courbe(t, sp["z1"]), courbe(t, sp["rb"]) * ARETE_B, courbe(t, sp["rt"]) * ARETE_H,
+                courbe(t, sp["ks"]), ai)
     return prof
 
 
 SPECS = {}
+# rayons des coins bas et hauts de la coque, en fraction des valeurs des fiches (passe 2 : arêtes plus franches)
+ARETE_B, ARETE_H = .7, .6
 
 # 1. LAME : coupé bas en coin, capot très long, petite cabine reculée, aileron bas
 SPECS["lame"] = dict(
@@ -585,14 +592,15 @@ SPECS["grillon"] = dict(
             (lambda l, p, t, n: l == "flanc" and p < .5 and .2 < t < .8, "Accent")],
 )
 
-# 4. BISON : pick-up court, haut et carré, benne, élargisseurs, arceau à projecteurs
+# 4. BISON : pick-up court, carré, benne, élargisseurs, arceau à projecteurs ; passe 2 : caisse et cabine abaissées (hauteur
+#    totale 1,75 m au lieu de 2,1 m, garde au sol 0,36 m), même empattement que les autres, pour une famille de gabarits cohérente
 SPECS["bison"] = dict(
     y=(-2.25, 2.25), hl=cles((0, 1.02), (.05, 1.07), (.95, 1.07), (1, .98)),
-    z0=cles((0, .48), (.06, .44), (.94, .44), (1, .5)), z1=cles((0, 1.1), (.05, 1.15), (.55, 1.16), (.9, 1.14), (1, .98)),
+    z0=cles((0, .42), (.06, .37), (.94, .37), (1, .44)), z1=cles((0, .94), (.05, .99), (.55, 1.0), (.9, .98), (1, .84)),
     rb=.1, rt=.12, ks=.97, elargisseurs=True,
-    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=1.0, z1=cles((0, 1.86), (.7, 1.88), (1, 1.62)),
+    cab=dict(y=(-.62, .78), hl=cles((0, .92), (1, .9)), z0=.88, z1=cles((0, 1.56), (.7, 1.58), (1, 1.36)),
              rb=.06, rt=.13, ks=.93, pav="Accent", montants=((.38, .46),)),
-    R=.58, w=.46, voie=.98, yav=1.45, yar=-1.42, jante="beadlock", crampons=True,
+    R=.54, w=.46, voie=.98, yav=1.45, yar=-1.45, jante="beadlock", crampons=True,
     livree=[(lambda l, p, t, n: l == "flanc" and p < .5 and .1 < t < .9, "Club"),
             (lambda l, p, t, n: l == "dessus" and t > .68 and p > .5, "Club")],
 )
@@ -617,7 +625,7 @@ SPECS["puce"] = dict(
     rb=.22, rt=.24, ks=.93,
     cab=dict(y=(-1.86, .72), hl=cles((0, .82), (.5, .86), (1, .78)), z0=.9, z1=cles((0, 1.6), (.08, 1.7), (.72, 1.72), (1, 1.06)),
              rb=.1, rt=.24, ks=.86, pav="Accent", montants=((.48, .54),)),
-    R=.47, w=.38, voie=.92, yav=1.25, yar=-1.22, jante="plein",
+    R=.47, w=.38, voie=.92, yav=1.3, yar=-1.32, jante="plein",
     livree=[(lambda l, p, t, n: l == "flanc" and .25 < p < .75 and .15 < t < .88, "Club")],
 )
 
@@ -705,25 +713,25 @@ def details(nom, sp, d):
             echappement(i, x, -1.7, 1.28, .075, d, 25)
     elif nom == "bison":
         # benne : creusée dans la coque (booléen dans construire), ridelles et arceau
-        tube("Arceau", [(-.92, -.72, 1.14), (-.82, -.72, 1.95), (.82, -.72, 1.95), (.92, -.72, 1.14)], .055, "Carbone", d)
+        tube("Arceau", [(-.92, -.72, .98), (-.82, -.72, 1.64), (.82, -.72, 1.64), (.92, -.72, .98)], .055, "Carbone", d)
         for x in (-.5, -.17, .17, .5):
-            phare("Phare", x, -.66, 2.04, .24, .14, .12, "Phares", (0, 0, 0), d)
+            phare("Phare", x, -.66, 1.73, .24, .14, .12, "Phares", (0, 0, 0), d)
         for s in (-1, 1):
             for yy in (sp["yav"], sp["yar"]):
                 arche("Elargisseur", s * (1.04), yy, sp["R"], sp["R"] + .1, .2, .07, "Carbone", 5, 175, d, .05 * s)
-            boite("Marchepied", (s * 1.06, .1, .46), (.18, 1.3, .06), "Carbone", (0, 0, 0), .02, d)
-            boite("Retro", (s * .98, .72, 1.42), (.12, .12, .2), "Carbone", (0, 0, 0), .03, d)
-        boite("Parechoc", (0, 2.22, .56), (2.1, .24, .26), "Carbone", (0, 0, 0), .05, d)
-        boite("Parechoc", (0, -2.22, .58), (2.1, .2, .22), "Carbone", (0, 0, 0), .05, d)
-        boite("Calandre", (0, 2.215, .9), (1.3, .06, .3), "Carbone", (0, 0, 0), .02, d)
+            boite("Marchepied", (s * 1.06, .1, .4), (.18, 1.3, .06), "Carbone", (0, 0, 0), .02, d)
+            boite("Retro", (s * .98, .72, 1.2), (.12, .12, .2), "Carbone", (0, 0, 0), .03, d)
+        boite("Parechoc", (0, 2.22, .5), (2.1, .24, .24), "Carbone", (0, 0, 0), .05, d)
+        boite("Parechoc", (0, -2.22, .52), (2.1, .2, .2), "Carbone", (0, 0, 0), .05, d)
+        boite("Calandre", (0, 2.215, .76), (1.3, .06, .26), "Carbone", (0, 0, 0), .02, d)
         for x in (-.3, 0, .3):
-            boite("Barre", (x, 2.235, .9), (.24, .04, .04), "Lueur", biseau=0)
+            boite("Barre", (x, 2.235, .76), (.24, .04, .04), "Lueur", biseau=0)
         for x in (-.82, .82):
-            phare("Phare", x, 2.21, .9, .34, .22, .1, "Phares", (0, 0, 0), d)
-            phare("Feux", x, -2.235, .9, .16, .4, .06, "Feux", (0, 0, 0), d)
-        boite("Hayon", (0, -2.245, .97), (1.5, .02, .1), "Club", biseau=0)
+            phare("Phare", x, 2.21, .76, .34, .2, .1, "Phares", (0, 0, 0), d)
+            phare("Feux", x, -2.235, .76, .16, .34, .06, "Feux", (0, 0, 0), d)
+        boite("Hayon", (0, -2.245, .82), (1.5, .02, .1), "Club", biseau=0)
         for i, x in enumerate((-.75,)):
-            echappement(i, x, -2.28, .45, .07, d)
+            echappement(i, x, -2.28, .42, .07, d)
     elif nom == "vortex":
         # aileron de requin, ailes, prises d'air, phares en lame
         bm = bmesh.new()
@@ -794,7 +802,7 @@ def construire(nom, d):
                              sp["R"] + .08, "Noir", 32 if d == 0 else 16)
                 coupe.append(c)
         if nom == "bison":
-            coupe.append(boite("Benne", (0, -1.46, 1.55), (1.8, 1.55, 1.2), "Carbone", biseau=0))
+            coupe.append(boite("Benne", (0, -1.46, 1.38), (1.8, 1.55, 1.2), "Carbone", biseau=0))
         for c in coupe:
             appliquer(c)
             m = coque.modifiers.new("Coupe", "BOOLEAN")
@@ -806,7 +814,7 @@ def construire(nom, d):
             bpy.data.objects.remove(c)
     if sp.get("cab"):
         c = sp["cab"]
-        pc = lambda t: (courbe(t, c["hl"]), courbe(t, c["z0"]), courbe(t, c["z1"]), courbe(t, c["rb"]), courbe(t, c["rt"]), courbe(t, c["ks"]))
+        pc = lambda t: (courbe(t, c["hl"]), courbe(t, c["z0"]), courbe(t, c["z1"]), courbe(t, c["rb"]), courbe(t, c["rt"]) * .75, courbe(t, c["ks"]))
         lofter("Cabine", c["y"][0], c["y"][1], 12 if d == 0 else 7, pc, habitacle(c["pav"], c["montants"]), d, 40)
     bpy.context.view_layer.update()
     COQUE[0] = coque
@@ -871,7 +879,7 @@ def apercu_finition():
     for nom in ("Carrosserie", "Club", "Accent"):
         b = bpy.data.materials[nom].node_tree.nodes["Principled BSDF"]
         b.inputs["Roughness"].default_value = .14
-        b.inputs["Metallic"].default_value = .55
+        b.inputs["Metallic"].default_value = .35  # comme le jeu : métal modéré, la teinte du côté reste franche
         b.inputs["Coat Weight"].default_value = 1
         b.inputs["Coat Roughness"].default_value = .03
     m = bpy.data.materials["Carbone"]
@@ -1000,9 +1008,91 @@ def exporter(nom):
         rendre(cam, (6.4, 7.2, 3.0), os.path.join(RENDUS, "%s_lod1.png" % nom))
 
 
+# côté orange des rendus de contrôle (les trois dernières voitures de l'alignement), comme Stade3D.PEINTURE / EQ ; la livrée
+# du club orange est un vert sombre (club imaginaire), celle du côté bleu un perle (club bronze neutralisé, voir LivreeLisible)
+ORANGE = {"Carrosserie": (1.0, .133, .003), "Lueur": (1.0, .29, .03), "Neon": (1.0, .29, .03), "Club": (.02, .2, .07)}
+
+
+def peindre_orange(objs):
+    """Remplace sur ces objets les masques du côté par leur variante orange (matériaux copiés, suffixe _O)."""
+    for n, c in ORANGE.items():
+        if n + "_O" in bpy.data.materials:
+            continue
+        m = bpy.data.materials[n].copy()
+        m.name = n + "_O"
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (*c, 1)
+        if n in ("Lueur", "Neon"):
+            b.inputs["Emission Color"].default_value = (*c, 1)
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        for i, m in enumerate(o.data.materials):
+            if m and m.name in ORANGE:
+                o.data.materials[i] = bpy.data.materials[m.name + "_O"]
+
+
+def ballon_apercu(loc):
+    """Ballon du jeu pour l'échelle (1,45 m de rayon) : perle satiné, coutures fines sombres et liseré blanc chaud (comme
+    Stade3D.Ballon.cs, cube gonflé en sphère : six panneaux)."""
+    bpy.ops.mesh.primitive_cube_add(size=2, location=loc)
+    balle = bpy.context.object
+    sub = balle.modifiers.new("Sub", "SUBSURF")
+    sub.levels = sub.render_levels = 5
+    cast = balle.modifiers.new("Rond", "CAST")
+    cast.factor = 1
+    bpy.ops.object.shade_smooth()
+    bpy.context.view_layer.update()
+    balle.dimensions = (2.9, 2.9, 2.9)
+    m = bpy.data.materials.new("BallonApercu")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = .45
+    # coordonnées d'objet : distance au bord du panneau = 1 − max(|x|, |y|, |z|) hors de l'axe dominant (approché par
+    # la médiane des trois valeurs absolues), couture sombre fine et liseré lumineux un peu en retrait
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    ab = []
+    for k in ("X", "Y", "Z"):
+        a = nt.nodes.new("ShaderNodeMath")
+        a.operation = "ABSOLUTE"
+        nt.links.new(sep.outputs[k], a.inputs[0])
+        ab.append(a)
+    def op(o, x, y):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = o
+        for i, v in enumerate((x, y)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                nt.links.new(v.outputs[0], n.inputs[i])
+        return n
+    mx = op("MAXIMUM", op("MAXIMUM", ab[0], ab[1]), ab[2])
+    mn = op("MINIMUM", op("MINIMUM", ab[0], ab[1]), ab[2])
+    somme = op("ADD", op("ADD", ab[0], ab[1]), ab[2])
+    med = op("SUBTRACT", op("SUBTRACT", somme, mx), mn)
+    # rapport médiane / max : proche de 1 sur une arête de panneau
+    r = op("DIVIDE", med, mx)
+    couture = op("GREATER_THAN", r, .955)
+    lis = op("MULTIPLY", op("GREATER_THAN", r, .905), op("LESS_THAN", r, .925))
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value = (.69, .7, .72, 1)  # perle (≈ 0,86 en sRGB)
+    mix.inputs["B"].default_value = (.004, .005, .006, 1)
+    nt.links.new(couture.outputs[0], mix.inputs["Factor"])
+    nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    b.inputs["Emission Color"].default_value = (1.05, .93, .76, 1)
+    nt.links.new(lis.outputs[0], b.inputs["Emission Strength"])
+    balle.data.materials.append(m)
+    return balle
+
+
 def alignement():
     """Rendus de contrôle : les six silhouettes côte à côte (LOD0) avec le ballon du jeu (1,45 m de rayon) pour l'échelle,
-    de trois quarts face, puis de profil (chaque voiture tournée d'un quart de tour sur son pivot)."""
+    de trois quarts face, puis de profil (chaque voiture tournée d'un quart de tour sur son pivot). Les trois premières au
+    côté bleu, les trois dernières au côté orange (lisibilité des équipes)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materiaux()
     pivots = []
@@ -1011,19 +1101,18 @@ def alignement():
         construire(nom, 0)
         piv = bpy.data.objects.new("Pivot_" + nom, None)
         scene().collection.objects.link(piv)
-        for o in scene().objects:
-            if o not in avant and o.parent is None and o is not piv:
-                o.parent = piv
+        neufs = [o for o in scene().objects if o not in avant and o.parent is None and o is not piv]
+        for o in neufs:
+            o.parent = piv
+        if k >= 3:
+            peindre_orange(neufs)
         piv.location.x = (k - 2.5) * 3.2
         pivots.append(piv)
     apercu_finition()
     cam = studio()
     scene().render.resolution_x, scene().render.resolution_y = 1600, 600
     # échelle commune : le ballon du jeu (1,45 m de rayon) au bout de la rangée
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.45, location=(3.5 * 3.2, 0, 1.45), segments=48, ring_count=24)
-    balle = bpy.context.object
-    bpy.ops.object.shade_smooth()
-    balle.data.materials.append(bpy.data.materials["Accent"])
+    balle = ballon_apercu((3.5 * 3.2, 0, 1.45))
     rendre(cam, (3, 24, 8), os.path.join(RENDUS, "alignement.png"), 30, (1.6, 0, .6))
     for k, piv in enumerate(pivots):
         piv.rotation_euler.z = math.radians(-90)
