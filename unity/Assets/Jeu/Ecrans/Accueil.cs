@@ -49,7 +49,24 @@ namespace Kickdrive.Ecrans
             if (u != null)
             {
                 // écusson du club en cours, en haut à droite de l'image (sous les projecteurs)
-                var ecu = Profil.EcussonDe(j.C, u, 96); ecu.AddToClassList("tu-ecu"); ecu.pickingMode = PickingMode.Ignore; big.Add(ecu);
+                // jury 3 : écusson en grand, et le prochain match en surimpression dessous (adversaire et épreuve)
+                var bloc = new VisualElement { pickingMode = PickingMode.Ignore }; bloc.AddToClassList("tu-ecu"); bloc.AddToClassList("tu-club"); big.Add(bloc);
+                var ecu = Profil.EcussonDe(j.C, u, 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
+                try
+                {
+                    var C = j.C; var S = C.S; var m = C.UserMatch();
+                    var o = m != null ? C.Team(m.A == S.User ? m.B : m.A) : null;
+                    if (o != null && S.Event != null)
+                    {
+                        var pm = El(bloc, "col", "tu-prochain"); pm.pickingMode = PickingMode.Ignore;
+                        L(pm, T("bur.prochain").ToUpperInvariant(), "tu-prochain-t").pickingMode = PickingMode.Ignore;
+                        var lv = El(pm, "ligne"); lv.pickingMode = PickingMode.Ignore;
+                        var eo = new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 26); eo.pickingMode = PickingMode.Ignore; lv.Add(eo);
+                        L(lv, o.Name, "tu-prochain-n").pickingMode = PickingMode.Ignore;
+                        L(pm, Regie.Epreuve(S.Event.Name), "tu-prochain-e").pickingMode = PickingMode.Ignore;
+                    }
+                }
+                catch (System.Exception e) { Debug.LogException(e); }
             }
             Vitrine3D(racine, big, u);
             var hebdo = Carriere.DefiDeLaSemaine(System.DateTime.UtcNow);

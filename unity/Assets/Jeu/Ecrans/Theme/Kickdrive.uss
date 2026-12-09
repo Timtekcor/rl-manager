@@ -1662,3 +1662,10 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .ms-lie.nl { border-left-color: var(--club); }
 .ms-lie .ms-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-lect > .ms-act { flex-shrink: 0; }
+
+/* ---------- jury 3 : accueil, club en cours (écusson en grand et prochain match) ---------- */
+.tuile .tu-club { align-items: flex-end; }
+.tu-prochain { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background-color: rgba(5, 7, 12, 0.78); border-left-width: 3px; border-color: var(--club); align-items: flex-end; }
+.tu-prochain-t { font-size: 12px; letter-spacing: 2px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; }
+.tu-prochain-n { font-size: 17px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 0 8px; }
+.tu-prochain-e { font-size: 13px; color: var(--mute); margin: 2px 0 0 0; }
