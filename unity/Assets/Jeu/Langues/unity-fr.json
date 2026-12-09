@@ -3960,5 +3960,6 @@
   "u.ea.ms.saison": "saison {s}",
   "u.ea.ms.cette": "cette semaine",
   "u.ea.ms.derniere": "sem. dernière",
-  "u.ea.ms.ilya": "il y a {n} sem."
+  "u.ea.ms.ilya": "il y a {n} sem.",
+  "u.ea.pr.pose": "VOUS INTERROGE"
 }

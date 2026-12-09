@@ -118,6 +118,8 @@ namespace Kickdrive.Ecrans
             var c = confId != null ? C.Conference(confId) : C.ConferenceEnAttente();
             if (c == null || C.U() == null) { Fenetre.Fermer(); return; }
             var box = Fenetre.Ouvrir(() => Conference(c.Id), "fen-pr-conf");
+            // passe interface 6 (jury 5 : « le bureau reste lisible derrière ») : voile plus dense pour la conférence
+            box.parent?.AddToClassList("ea-voile-dense");
             bool montrer = derniere != null && derniereConf == c.Id && derniereQ >= 0 && derniereQ < c.Q.Count;
             int i = c.Q.FindIndex(q => q.Choix == null);
 
@@ -191,39 +193,28 @@ namespace Kickdrive.Ecrans
             Focus(box, focus ?? box.Q<Button>());
         }
 
-        /// <summary>La salle de presse : mur des médias en fond (logos répétés), micros sur le pupitre, flashs d'appareils photo.</summary>
+        /// <summary>
+        /// La salle de presse (passe interface 6, jury 5 : plan de 24 logos de 28 px et étiquettes de 9 px qui se croisaient) :
+        /// une rangée de 5 médias présents en médaillons de 48 px avec leur nom, le média qui vous interroge en premier et marqué,
+        /// et le pupitre aux couleurs du club. Plus de flashs en boucle (rien ne bouge sur un écran de repos).
+        /// </summary>
         static void Salle(VisualElement box, Carriere C, ConferencePresse c)
         {
-            var s = El(box, "pr-salle");
-            var mur = El(s, "pr-mur"); mur.pickingMode = PickingMode.Ignore;
+            var s = El(box, "pr-salle", "ea-pr-salle");
             var u = C.U();
-            // mur des partenaires : écusson du club un logo sur trois, les médias en rotation (le média de la conférence d'abord) ;
-            // avant, le même logo clair revenait un sur trois et faisait des cases grises vides une fois estompé
-            int m0 = Math.Max(0, Array.FindIndex(Carriere.MEDIAS, m => m.cle == c.Media)), k = 0;
-            for (int n = 0; n < 24; n++)
+            int m0 = Math.Max(0, Array.FindIndex(Carriere.MEDIAS, m => m.cle == c.Media));
+            var rang = El(s, "ligne", "ea-pr-rang");
+            for (int n = 0; n < Math.Min(5, Carriere.MEDIAS.Length); n++)
             {
-                VisualElement e = n % 3 == 1 ? Ecu(C, u.Id, 28) : new LogoMedia(Carriere.MEDIAS[(m0 + k++) % Carriere.MEDIAS.Length].cle, 30);
-                e.AddToClassList("pr-mur-l"); mur.Add(e);
+                var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
+                var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
+                e.Add(new LogoMedia(md.cle, 48));
+                Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
+                if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
-            s.Add(new Micros());
-            L(s, T("u.pr.conf.micro", ("c", u.Name)).ToUpperInvariant(), "pr-pupitre");
-            if (FondArene.Reduit) return;
-            var flashs = new List<VisualElement>();
-            var alea = new System.Random((c.Id ?? "").GetHashCode());
-            for (int n = 0; n < 7; n++)
-            {
-                var f = El(s, "pr-flash"); f.pickingMode = PickingMode.Ignore;
-                f.style.left = Length.Percent(4 + alea.Next(92)); f.style.top = Length.Percent(8 + alea.Next(70));
-                flashs.Add(f);
-            }
-            // un flash discret toutes les 0,6 à 1,4 s (120 ms allumé), seulement tant que la fenêtre est à l'écran
-            s.schedule.Execute(() =>
-            {
-                if (alea.NextDouble() < .45) return;
-                var f = flashs[alea.Next(flashs.Count)];
-                f.AddToClassList("on");
-                f.schedule.Execute(() => f.RemoveFromClassList("on")).StartingIn(120);
-            }).Every(600).StartingIn(400);
+            var pup = El(s, "ligne", "ea-pr-pupitre");
+            pup.Add(Ecu(C, u.Id, 28));
+            L(pup, T("u.pr.conf.micro", ("c", u.Name)).ToUpperInvariant(), "t-surtitre").style.marginLeft = 10;
         }
 
         /// <summary>La question du journaliste en bulle (et le joueur visé, s'il y en a un).</summary>
@@ -274,7 +265,8 @@ namespace Kickdrive.Ecrans
             var ap = El(b, "ligne", "pr-apercu");
             if (Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e))
             {
-                void Puce(string texte, double v) { if (v != 0) L(ap, (v > 0 ? "▲ " : "▼ ") + texte, "pr-puce", v > 0 ? "plus" : "moins"); }
+                // pastilles de 14 px avec la valeur (« ▲ Fans +3 ») au lieu d'un mot de 10 px
+                void Puce(string texte, double v) { if (v != 0) L(ap, (v > 0 ? "▲ " : "▼ ") + texte + " " + Signe(v), "pr-puce", "ea-pr-puce", v > 0 ? "plus" : "moins"); }
                 Puce(T("u.pr.eff.fans"), e.fans);
                 Puce(T("u.pr.eff.proprio"), e.proprio);
                 Puce(T("u.pr.eff.groupe"), e.eq);

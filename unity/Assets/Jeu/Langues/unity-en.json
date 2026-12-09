@@ -3960,5 +3960,6 @@
   "u.ea.ms.saison": "season {s}",
   "u.ea.ms.cette": "this week",
   "u.ea.ms.derniere": "last week",
-  "u.ea.ms.ilya": "{n} wk ago"
+  "u.ea.ms.ilya": "{n} wk ago",
+  "u.ea.pr.pose": "ASKING YOU"
 }

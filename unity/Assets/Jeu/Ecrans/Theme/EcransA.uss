@@ -111,3 +111,16 @@
 .ea-ms-fil-i { width: 36px; height: 36px; margin-left: 16px; border-radius: 999px; align-items: center; justify-content: center; background-color: var(--s3); color: var(--mute); flex-shrink: 0; }
 .ea-ms-vide { padding: 12px 8px; flex-grow: 0; }
 .ms-cite .petit { font-size: var(--t-corps); }
+
+/* ---------- Conférence de presse : voile dense, rangée de 5 médias en médaillons de 48 px, effets lisibles ---------- */
+.fen-voile.ea-voile-dense { background-color: rgba(8, 11, 17, 0.86); }
+.pr-salle.ea-pr-salle { height: auto; min-height: 0; padding: 12px 24px; flex-direction: column; align-items: stretch; }
+.ea-pr-rang { justify-content: center; }
+.ea-pr-media { width: 128px; align-items: center; margin: 0 8px; padding: 8px 4px; border-radius: 8px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.ea-pr-media > .t-legende { margin-top: 6px; max-width: 120px; -unity-text-align: middle-center; }
+.ea-pr-media.ea-pr-pose { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.16); }
+.ea-pr-media.ea-pr-pose > .t-legende { color: var(--ink); }
+.ea-pr-pose-t { color: var(--warn); margin-top: 2px; }
+.ea-pr-pupitre { justify-content: center; align-items: center; margin-top: 8px; }
+.pr-puce.ea-pr-puce { font-size: var(--t-legende); padding: 2px 8px; border-radius: 999px; }
+.fen-pr-conf .pr-eff { font-size: var(--t-legende); }
