@@ -4351,6 +4351,8 @@
   "u.ec.fin.axe.fin": "Sem. {n} · fin",
   "u.ec.est": "Vos recruteurs : {n}",
   "u.ec.cx.fav.l": "favori de la région",
+  "u.ec.com.tend": "{v} de fans en {n} semaines",
+  "u.ec.com.plibres": "{n} {n|place libre|places libres}",
   "u.ec.est.non": "Pas encore observé par vos recruteurs",
   "u.ec.est.non.d": "Le niveau affiché est le niveau public de l’équipe, le même sur tous les écrans. Vos recruteurs ne l’ont pas encore vue jouer : leur propre estimation viendra après un match contre elle ou un rapport.",
   "u.ec.est.d": "Estimation de vos recruteurs, d’après ce qu’ils ont vu des titulaires. Le niveau affiché est le niveau public de l’équipe, le même sur tous les écrans.",

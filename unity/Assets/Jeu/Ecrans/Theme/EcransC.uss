@@ -535,3 +535,10 @@
 .panneau-etroit .ec-cx-enjeux { left: 31%; }
 .panneau-etroit .ec-cx-enjeu { width: 172px; margin-right: 10px; }
 .fm.ec-fm-vide { background-color: var(--s3); border-width: 0; color: var(--mute); -unity-text-align: middle-center; }
+
+/* ---------- passe 11 (jury 10, n° 40-43) : Commercial, emplacements compacts, tendance des fans lisible, propositions compactes ---------- */
+.com-empl > .com-case { min-height: 0; }
+.com-empl > .com-case.ec-com-libres-c { flex-grow: 1; }
+.ec-com-tend { align-items: center; margin: 0 0 4px 0; }
+.ec-com-tend-t { margin: 0 0 0 8px; color: var(--mute); }
+.lc-offre-sp .ec-com-cat { margin: 2px 0 0 0; }
