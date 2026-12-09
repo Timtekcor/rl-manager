@@ -1,0 +1,111 @@
+/* Passe interface 6, expert C (préfixe ec-) : habillage du match (carton de but, ralenti, fin de manche, homme du match, entrée
+   des équipes, tiroir) et écrans Saison/Club (Compétition, Finances, Installations, Boutique, Commercial, Bilan, Analyse).
+   Chargé en dernier (Kickdrive.tss) : ces règles l'emportent à égalité. Tailles : variables --t-* seulement. */
+
+/* ================= MATCH : carton de but (HabillageMatch.cs, CartonBut) ================= */
+/* éclair plein écran de la couleur du camp : 0,25 au plus, 120 ms (playbook §5) */
+.ec-eclair { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.18s; transition-timing-function: ease-out; }
+.ec-eclair.on { opacity: 0.25; transition-duration: 0s; }
+/* le carton : tiers haut de l'image, sous le score TV ; le centre de l'image reste libre */
+.ec-but { position: absolute; left: 0; right: 0; top: 17%; align-items: center; opacity: 0; translate: -48px 0; transition-property: opacity, translate; transition-duration: 0.26s; transition-timing-function: ease-out-cubic; }
+.ec-but.vu { opacity: 1; translate: 0 0; }
+.ec-but.out { opacity: 0; translate: 32px 0; transition-duration: 0.18s; transition-timing-function: ease-in-cubic; }
+.ec-plaque { flex-direction: row; align-items: center; }
+.ec-but-pl { padding: 8px 40px 8px 20px; min-height: 104px; }
+.ec-but-ecu { margin-right: 14px; }
+.ec-but-sigle { font-size: var(--t-titre); letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 22px 0 0; padding: 4px 14px 4px 0; border-right-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+.ec-but-lettres { flex-direction: row; align-items: center; }
+.ec-but-l { font-size: var(--t-affiche-max); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 2px; padding: 0; letter-spacing: 0; opacity: 0; scale: 1.4 1.4; transition-property: opacity, scale; transition-duration: 0.22s; transition-timing-function: ease-out-back; }
+.ec-but-l.vu { opacity: 1; scale: 1 1; }
+/* bandeau du buteur sous la plaque : filet d'accent (couleur du club) qui se déroule, puis le texte */
+.ec-but-bande { flex-direction: row; align-items: stretch; margin-top: 4px; min-width: 420px; max-width: 40%; background-color: #05070c; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.ec-but-bande.vu { opacity: 1; }
+.ec-but-filet { width: 5px; transform-origin: top; scale: 1 0; transition-property: scale; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-filet { scale: 1 1; }
+.ec-but-txt { padding: 8px 18px 10px 14px; flex-shrink: 1; opacity: 0; translate: 0 8px; transition-property: opacity, translate; transition-duration: 0.25s; transition-delay: 0.12s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-txt { opacity: 1; translate: 0 0; }
+.ec-but-nom { font-size: var(--t-ecran); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; white-space: nowrap; }
+.ec-but-det { font-size: var(--t-legende); letter-spacing: 1px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+/* démolition : la même plaque, petite et neutre */
+.ec-but.petit { top: 19%; }
+.ec-but.petit .ec-but-pl { min-height: 56px; padding: 4px 26px 4px 14px; }
+.ec-but.petit .ec-but-l { font-size: var(--t-ecran); letter-spacing: 3px; }
+.ec-but.petit .ec-but-sigle { font-size: var(--t-corps); margin-right: 14px; }
+.ec-but.petit .ec-but-nom { font-size: var(--t-titre); }
+.ec-but.petit .ec-but-bande { min-width: 260px; }
+.anim-reduites .ec-but, .anim-reduites .ec-but-l, .anim-reduites .ec-but-bande, .anim-reduites .ec-but-filet, .anim-reduites .ec-but-txt, .anim-reduites .ec-eclair { transition-duration: 0s; transition-delay: 0s; }
+.md-ral-on > .ec-but { display: none; }
+.panneau-etroit .ec-but-l { font-size: var(--t-affiche-xl); }
+/* pouls du score qui change (350 ms ease-out-back au retour) */
+.md-bs { transition-property: scale, color; transition-duration: 0.35s; transition-timing-function: ease-out-back; }
+.md-bs.ec-pouls { scale: 1.18 1.18; color: var(--warn); transition-duration: 0s; }
+
+/* ================= MATCH : ralenti ================= */
+/* bande du haut : RALENTI en haut à gauche, score réduit au centre */
+.md-lb-haut { flex-direction: row; align-items: center; padding: 0 20px; }
+.md-lb-haut > .md-ral.ec-ral { position: relative; top: 0; left: 0; translate: 0 0; padding: 6px 14px; border-radius: 2px; border-width: 0; border-left-width: 3px; border-color: #ff4b6e; background-color: rgba(255, 255, 255, 0.06); }
+.ec-ral-sc { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-text-align: middle-center; font-size: var(--t-corps); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* bande du bas : rappel du but rejoué */
+.ec-ral-rap { font-size: var(--t-legende); color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; margin: 0; padding: 0 0 0 12px; border-left-width: 3px; border-color: var(--warn); flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* coins du cadre (4 px) sur l'image, entre les deux bandes */
+.ec-ral-cadre { position: absolute; left: 14px; right: 14px; top: 72px; bottom: 72px; display: none; }
+.md-ral-on > .ec-ral-cadre { display: flex; }
+.ec-coin { position: absolute; width: 28px; height: 28px; border-color: rgba(255, 255, 255, 0.85); }
+.ec-coin.hg { left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; }
+.ec-coin.hd { right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; }
+.ec-coin.bg { left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; }
+.ec-coin.bd { right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; }
+/* bouton du clip : neutre, pictogramme et libellé, même hauteur que « Passer » */
+.md-clip.ec-clip { flex-direction: row; align-items: center; min-height: 36px; height: 36px; padding: 0 14px; background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.16); color: var(--ink); }
+.ec-clip > .icone { margin-right: 8px; color: #ff8197; }
+.ec-clip-t { font-size: var(--t-legende); margin: 0; padding: 0; white-space: nowrap; }
+.md-ral-on > .md-clip.ec-clip { bottom: 12px; right: 180px; }
+
+/* ================= MATCH : direct ================= */
+/* pastilles de série sous le score : 3 points de 10 px (au lieu de traits de 14×5) */
+.md-pt { width: 10px; height: 10px; border-radius: 5px; margin: 0 3px; background-color: rgba(255, 255, 255, 0.16); }
+/* pseudos et jauges : plaques plus opaques (lisibles sur le terrain clair) */
+.md-nom.b { background-color: rgba(16, 42, 92, 0.94); }
+.md-nom.o { background-color: rgba(92, 42, 6, 0.94); }
+.md-bb-v { background-color: rgba(5, 7, 12, 0.9); }
+.md-bb-n { padding: 0 6px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+
+/* aide du tiroir : décrit l'option choisie ; l'aperçu d'une option survolée est distinct (italique, liseré) */
+.ec-aide { color: var(--mute); padding-left: 0; border-left-width: 0; }
+.ec-aide.ec-apercu { color: var(--ink); -unity-font-style: italic; padding-left: 8px; border-left-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+
+/* ================= MATCH : fin de manche, fin de série ================= */
+.ec-post-suite { color: var(--mute); }
+.ec-cmp { padding: 12px 12px 8px 12px; border-radius: 8px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-cmp-h { margin-bottom: 8px; }
+.ec-cmp-sig { font-size: var(--t-corps); letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; }
+.ec-cmp .ds-cmp-l { width: 120px; }
+.ec-cmp .ds-cmp-v { width: 52px; }
+/* tableau des joueurs : cellules en corps (15 px réels) */
+.md-stats .md-sl > .md-num { font-size: var(--t-corps); width: 34px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-stats .md-sl > .md-num.md-note { width: 60px; }
+.md-stats .md-sl-nom { font-size: var(--t-corps); }
+
+/* homme du match : portrait 168, nom en afficheur, note en cartouche or ; entrée scale .9→1 en 300 ms */
+.tv-hdm.ec-hdm { opacity: 0; scale: 0.9 0.9; transition-property: opacity, scale; transition-duration: 0.3s; transition-timing-function: ease-out-cubic; padding: 18px 22px; }
+.tv-hdm.ec-hdm.vu { opacity: 1; scale: 1 1; }
+.anim-reduites .tv-hdm.ec-hdm { transition-duration: 0s; }
+.ec-hdm-pf { flex-shrink: 0; }
+.ec-hdm .tv-hdm-n { font-size: var(--t-affiche); margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-hdm .tv-hdm-x { min-width: 72px; padding: 6px 8px; }
+.ec-hdm .tv-hdm-x > .tiny { font-size: var(--t-etiq); letter-spacing: 1.5px; }
+.ec-hdm-cart { align-items: center; padding: 4px 12px; border-radius: 2px; background-color: var(--warn); }
+.ec-hdm-cart-l { font-size: var(--t-etiq); letter-spacing: 1.5px; color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 10px 0 0; }
+.ec-hdm-cart-v { font-size: var(--t-titre); color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; }
+.ec-hdm .tv-hdm-nt > .md-mvp { margin-left: 12px; }
+.panneau-etroit .ec-hdm .tv-hdm-n { font-size: var(--t-ecran); }
+
+/* entrée des équipes : plaque « ENTRÉE DES ÉQUIPES » comme « EN DIRECT », médaillons et niveaux plus grands */
+.tv-live.ec-e-plaque { position: relative; top: 0; left: 0; }
+.tv-faa-c { width: 340px; }
+.tv-faa-j { width: 104px; }
+.tv-faa-jn { max-width: 100px; font-size: var(--t-legende); }
+.tv-faa-nv { margin-top: 8px; }
+.ec-nonobs { align-items: center; padding: 4px 10px; border-radius: 2px; background-color: var(--s4); }
+.ec-nonobs > .icone { color: var(--mute); margin-right: 6px; }
+.ec-nonobs-t { font-size: var(--t-legende); color: var(--ink); margin: 0; }
