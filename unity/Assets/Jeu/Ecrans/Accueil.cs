@@ -122,54 +122,76 @@ namespace Kickdrive.Ecrans
                 Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .72f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
                 Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
             };
-            img.style.display = voile.style.display = DisplayStyle.None;
             // sous le libellé et le badge : juste au-dessus du dessin
             int i = art != null ? big.IndexOf(art) + 1 : 0;
             big.Insert(i, img); big.Insert(i + 1, voile);
-            // jury 3 : la tuile restait noire (image de la vitrine prête mais encore sombre, ou rendue noire). L'image ne remplace le
-            // dessin du stade qu'une fois vérifiée : une lecture de la texture (asynchrone, une seule fois si tout va bien) dit si
-            // elle est assez claire ; sinon on garde le dessin et on revérifie toutes les 3 s.
-            bool verifiee = false, enLecture = false; float prete = -1, prochaine = 0;
+            // jury 4 : la tuile restait NOIRE. Cause : la vérification de clarté lisait directement la texture du stade, qui a de
+            // l'anticrénelage (MSAA en Moyen et Haut) ; AsyncGPUReadback refuse une texture MSAA (req.hasError), et l'erreur était prise
+            // pour « vérifiée » : l'image s'affichait sans contrôle, alors qu'elle était noire. Désormais :
+            // - le dessin du stade (ArtTuile) reste TOUJOURS dessous, visible ; la vitrine se pose par-dessus en fondu (classe « vu ») ;
+            // - l'accueil affiche sa propre copie résolue (sans MSAA) de la vitrine, et c'est cette copie (réduite à 32 × 18) qu'il lit ;
+            // - erreur de lecture, pas de lecture GPU possible, texture absente : la vitrine ne s'affiche pas (le dessin reste) ;
+            // - affichée, elle est revérifiée toutes les 2 s, et repart au bout de deux lectures sombres de suite (un fondu au noir
+            //   entre deux plans de la vitrine ne dure qu'une demi-seconde).
+            RenderTexture copie = null, mini = null;
+            bool vue = false, enLecture = false; int sombres = 0; float prete = -1, prochaine = 0;
+            void Montrer(bool on)
+            {
+                if (vue == on) return;
+                vue = on; sombres = 0;
+                img.EnableInClassList("vu", on); voile.EnableInClassList("vu", on);
+            }
+            void Liberer()
+            {
+                if (copie != null) { copie.Release(); Object.Destroy(copie); copie = null; }
+                if (mini != null) { mini.Release(); Object.Destroy(mini); mini = null; }
+                img.image = null;
+            }
+            img.RegisterCallback<DetachFromPanelEvent>(_ => { Montrer(false); Liberer(); prete = -1; });
             img.schedule.Execute(() =>
             {
                 Texture t = null;
                 try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
                 float now = Time.unscaledTime;
-                if (t == null) prete = -1;
-                else if (prete < 0) prete = now;
-                if (t != null && !verifiee && !enLecture && now - prete > 1.2f && now >= prochaine)
+                if (t == null || !SystemInfo.supportsAsyncGPUReadback) { prete = -1; Montrer(false); return; }
+                if (prete < 0) { prete = now; prochaine = now + .8f; }
+                try
                 {
-                    if (!SystemInfo.supportsAsyncGPUReadback) verifiee = true;
-                    else
+                    if (copie == null || copie.width != t.width || copie.height != t.height)
                     {
+                        if (copie != null) { copie.Release(); Object.Destroy(copie); }
+                        copie = new RenderTexture(t.width, t.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Vitrine de l'accueil" };
+                        copie.Create();
+                        img.image = copie;
+                    }
+                    Graphics.Blit(t, copie); // résout l'anticrénelage : une texture simple, que l'interface et la lecture GPU acceptent
+                    if (vue) img.MarkDirtyRepaint();
+                    if (!enLecture && now >= prochaine)
+                    {
+                        if (mini == null) { mini = new RenderTexture(32, 18, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Vitrine (contrôle)" }; mini.Create(); }
+                        Graphics.Blit(copie, mini);
                         enLecture = true;
-                        try
+                        UnityEngine.Rendering.AsyncGPUReadback.Request(mini, 0, TextureFormat.RGBA32, req =>
                         {
-                            UnityEngine.Rendering.AsyncGPUReadback.Request(t, 0, TextureFormat.RGBA32, req =>
-                            {
-                                enLecture = false;
-                                if (req.hasError) { verifiee = true; return; }
-                                if (Clarte(req.GetData<Color32>()) > .045f) verifiee = true;
-                                else prochaine = Time.unscaledTime + 3f;
-                            });
-                        }
-                        catch (System.Exception) { enLecture = false; verifiee = true; }
+                            enLecture = false;
+                            prochaine = Time.unscaledTime + (vue ? 2f : 1f);
+                            if (img.panel == null) return; // accueil quitté entre-temps
+                            bool claire = !req.hasError && Clarte(req.GetData<Color32>()) > .035f;
+                            if (claire) { sombres = 0; Montrer(true); }
+                            else if (!vue || ++sombres >= 2) Montrer(false);
+                        });
                     }
                 }
-                bool on = t != null && verifiee;
-                if (img.image != t) img.image = t;
-                var d = on ? DisplayStyle.Flex : DisplayStyle.None;
-                if (img.style.display != d) { img.style.display = d; voile.style.display = d; if (art != null) art.style.display = on ? DisplayStyle.None : DisplayStyle.Flex; }
-                if (on) img.MarkDirtyRepaint(); // image rendue en direct : redessinée à chaque passage
-            }).Every(33);
+                catch (System.Exception e) { enLecture = false; Montrer(false); prochaine = now + 3f; Debug.LogWarning("Vitrine de l'accueil : " + e.Message); }
+            }).Every(16);
         }
 
-        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 37 (assez pour dire « noire » ou non).</summary>
+        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 3 de la copie réduite (assez pour dire « noire » ou non).</summary>
         static float Clarte(Unity.Collections.NativeArray<Color32> px)
         {
             if (!px.IsCreated || px.Length == 0) return 0;
             double s = 0; int n = 0;
-            for (int i = 0; i < px.Length; i += 37) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
+            for (int i = 0; i < px.Length; i += 3) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
             return n == 0 ? 0 : (float)(s / n / 255.0);
         }
 

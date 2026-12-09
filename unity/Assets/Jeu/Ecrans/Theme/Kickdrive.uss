@@ -1569,7 +1569,9 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mini-courbe, .barres-forme { margin: 0 6px; }
 .barre-fourchette { min-width: 80px; }
 /* accueil : vitrine 3D dans la tuile Carrière (Accueil.Vitrine3D), plein cadre sous le libellé */
-.tuile .tu-vitrine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.tuile .tu-vitrine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 700ms; transition-timing-function: ease-out; }
+/* jury 4 : la vitrine se pose sur le dessin du stade (toujours dessous) en fondu, seulement une fois vérifiée claire */
+.tuile .tu-vitrine.vu { opacity: 1; }
 /* badges des petites tuiles en haut à droite : en 720p celui des Défis (NOUVEAU) tombait sur le pictogramme, en haut à gauche */
 .tuile .tu-badge { left: auto; right: 20px; }
 .tuile.big .tu-badge { left: 40px; right: auto; }
