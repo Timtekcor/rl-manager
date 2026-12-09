@@ -547,5 +547,5 @@
 .eb-jour { padding: 12px 12px 14px 12px; }
 .eb-jour-h { align-items: center; }
 .eb-jour-f { white-space: nowrap; }
-.eb-jour-g { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-jour-g { margin-top: 4px; white-space: normal; }
 .eb-trn-gj-h, .eb-trn-gj-b { width: 20px; height: 48px; }
