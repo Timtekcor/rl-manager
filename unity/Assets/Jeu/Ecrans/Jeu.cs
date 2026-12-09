@@ -803,6 +803,8 @@ namespace Kickdrive.Ecrans
                         if (clip) EnregistreurClip.Ecrit += x => ecrit = x;
                         Afficher(new MatchDirect(), false);
                         captureQuand = clip ? () => ecrit != null : () => DiffusionTV.AngleRalenti == DiffusionTV.CaptureAngle;
+                        // -but : la capture attend l'explosion du but (effets)
+                        if (!clip && Drapeau("-but")) captureQuand = () => Kickdrive.Spectacle.Stade3D.I != null && Kickdrive.Spectacle.Stade3D.I.DernierBut >= 0;
                     }
                 }
             }

@@ -441,6 +441,8 @@ namespace Kickdrive.Ecrans
                 // P25 : l'arène de l'épreuve (studio, plein air, finale), son public et sa ferveur
                 var lieu = Jeu.I.C?.LieuEnCours();
                 st.Arene = Arenes.EnCours(Jeu.I.C); st.Remplissage = (float)Arenes.Remplissage(lieu); st.Ferveur = (float)Arenes.Ferveur(lieu);
+                // sigles des clubs sur l'écran géant (passe 3)
+                st.SigleA = D?.U?.Short; st.SigleB = D?.O?.Short;
                 st.Activer(lec, w, h, ca, Club(D?.O), fa);
                 // écran géant de l'arène : le score du bandeau (Activer le remet à 0–0 ; l'écran se reconstruit en pleine série)
                 int.TryParse(scA?.text, out var sa); int.TryParse(scB?.text, out var sb); st.Tableau(sa, sb);

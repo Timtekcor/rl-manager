@@ -49,6 +49,9 @@ namespace Kickdrive.Spectacle
         /// 0 derrière le buteur (2,6 s à 0,5), 1 caméra latérale (1,8 s à 0,4), 2 caméra du but (1,2 s à 0,3). Trois plans à ×1, un à ×2.
         /// </summary>
         static readonly (float src, float v)[] PLANS = { (2.6f, .5f), (1.8f, .4f), (1.2f, .3f) };
+        /// <summary>Chaque plan du ralenti continue un peu après le but (secondes de jeu) : l'explosion se voit.</summary>
+        const float APRES = .9f;
+        static float Duree(int i) => (PLANS[i].src + APRES) / PLANS[i].v;
         float rpBut, rpV = .5f; int rpPremier, rpN, voletIdx;
         /// <summary>Durée d'un volet (transition au logo) avant chaque coupe du ralenti : l'image change sous le volet.</summary>
         public const float VOLET = .24f;
@@ -142,7 +145,7 @@ namespace Kickdrive.Spectacle
             if (rpA >= 0)
             {
                 // volet avant chaque coupe : début, changement de plan, fin
-                float b = rpA; for (int k = 0; k < voletIdx && k < rpN; k++) b += PLANS[rpPremier + k].src / PLANS[rpPremier + k].v;
+                float b = rpA; for (int k = 0; k < voletIdx && k < rpN; k++) b += Duree(rpPremier + k);
                 if (voletIdx <= rpN && now >= b - VOLET) { voletIdx++; Volet?.Invoke(); }
             }
             if (rpA >= 0 && now >= rpA)
@@ -151,7 +154,7 @@ namespace Kickdrive.Spectacle
                 {
                     if (!Ralenti) { Ralenti = true; CacheBalle = false; RalentiChange?.Invoke(true); }
                     float e = now - rpA; int k = 0;
-                    while (k < rpN - 1 && e >= PLANS[rpPremier + k].src / PLANS[rpPremier + k].v) { e -= PLANS[rpPremier + k].src / PLANS[rpPremier + k].v; k++; }
+                    while (k < rpN - 1 && e >= Duree(rpPremier + k)) { e -= Duree(rpPremier + k); k++; }
                     var p = PLANS[rpPremier + k];
                     if (RalentiAngle != rpPremier + k) { RalentiAngle = rpPremier + k; AngleChange?.Invoke(RalentiAngle); }
                     rpV = p.v; Rejouer(rpBut - p.src + e * p.v);
@@ -227,7 +230,7 @@ namespace Kickdrive.Spectacle
             if (recN < 2) return;
             rpPremier = Mathf.Clamp(premier, 0, PLANS.Length - 1); rpN = Mathf.Clamp(plans, 1, PLANS.Length - rpPremier);
             rpBut = now; rpA = now + delai; voletIdx = 0; rpLen = 0;
-            for (int k = 0; k < rpN; k++) rpLen += PLANS[rpPremier + k].src / PLANS[rpPremier + k].v;
+            for (int k = 0; k < rpN; k++) rpLen += Duree(rpPremier + k);
         }
 
         /// <summary>Le joueur saute le ralenti (A / Entrée) : il finit à l'image suivante, après un dernier volet.</summary>
