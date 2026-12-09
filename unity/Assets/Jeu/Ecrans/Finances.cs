@@ -68,7 +68,7 @@ namespace Kickdrive.Ecrans
             double dFin = finS - budget;
             var kf = Composants.Kpi(kp, (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS)), T("u.ec.fin.finsaison"),
                 delta: reste > 0 && Math.Abs(dFin) >= 0.5 ? dFin : (double?)null,
-                deltaTexte: T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste)),
+                deltaTexte: T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
                 note: reste > 0 ? (Math.Abs(dFin) >= 0.5 ? null : T("u.ec.fin.dans", ("n", reste))) : T("u.ec.fin.derniere"));
             kf.tooltip = T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
             if (finS < 0 || dFin <= -0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("bad");
@@ -93,7 +93,7 @@ namespace Kickdrive.Ecrans
             ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
             var lg = El(ev, "ligne", "ec-courbe-lg");
             El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
-            El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste)), "t-legende");
+            El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
             SaisonCarte(El(l1, "carte", "fn-demi"), S);
 
             var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
@@ -112,6 +112,9 @@ namespace Kickdrive.Ecrans
         }
 
         static string Signe(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(v));
+        /// <summary>Montant signé toujours en k€ à une décimale (« −0,8 k€ », « +1,1 k€ ») : une seule unité dans une même liste.</summary>
+        static string SigneK(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+")
+            + Math.Round((decimal)Math.Abs(v) / 1000m, 1, MidpointRounding.AwayFromZero).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " k€";
 
         /// <summary>finStreamSem : streams et produits dérivés moyens par semaine depuis le début de saison.</summary>
         static double StreamSem(Partie S)
@@ -148,7 +151,7 @@ namespace Kickdrive.Ecrans
                     var l = El(col, "fn-l");
                     var h = El(l, "ligne");
                     var n = L(h, Langue.Coeur(k), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
-                    L(h, Signe(v), "gras", v < 0 ? "bad" : "good");
+                    L(h, Composants.Tab(SigneK(v)), "gras", "t-num", v < 0 ? "bad" : "good"); // passe 10 (jury 9, n° 43) : une seule unité (k€) par liste
                     l.Add(new Barre(Math.Max(2, Math.Abs(v) / max * 100), v < 0 ? Regie.Mauvais : Regie.Bon));
                 }
             }
@@ -183,6 +186,16 @@ namespace Kickdrive.Ecrans
             if (mn >= 0 && lo < 0) lo = 0;
             if (mn >= 0 && mn < ecart * .6) lo = Math.Min(lo, 0);
             if (hi <= lo) hi = lo + 1000;
+            // passe 10 (jury 9, n° 41) : graduations rondes (30, 40, 50 k€ et non 32, 41, 50) : pas « rond » (1, 2, 5 × 10ⁿ €) de
+            // façon que deux intervalles couvrent les valeurs ; le bas reste à 0 s'il y était
+            {
+                double brut = (hi - lo) / 2, p10 = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, brut))));
+                double pas = new[] { 1, 2, 5, 10 }.Select(m => m * p10).First(x => x >= brut - 1e-6);
+                double lo2 = Math.Floor(lo / pas) * pas;
+                while (lo2 + 2 * pas < hi - 1e-6) { pas = new[] { 1, 2, 5, 10, 20, 50, 100 }.Select(m => m * p10).First(x => x > pas); lo2 = Math.Floor(lo / pas) * pas; }
+                if (mn >= 0 && lo2 < 0) lo2 = 0;
+                lo = lo2; hi = lo2 + 2 * pas;
+            }
             style.height = 190; style.flexGrow = 1;
             if (axeX != null && axeX.Length == 3) { B0 = 34; style.height = 210; }
             k = FondArene.Reduit ? 1 : 0;
