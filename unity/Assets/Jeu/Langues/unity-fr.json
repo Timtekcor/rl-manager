@@ -3947,5 +3947,10 @@
   "u.ec.fin.rien": "Aucune dépense courante.",
   "u.ec.fin.voirspons": "Voir les sponsors",
   "u.ec.fin.lg.reel": "Solde relevé",
-  "u.ec.fin.lg.proj": "Projection : {v} dans {n|semaine|semaines}"
+  "u.ec.fin.lg.proj": "Projection : {v} dans {n|semaine|semaines}",
+  "u.ec.cx.vide": "Le circuit de votre région n'a pas encore de clubs classés : il se remplit à la première épreuve.",
+  "u.ec.cx.favoris": "Favoris de la région",
+  "u.ec.cx.rep": "Rangés par réputation tant qu'aucun point n'est marqué.",
+  "u.ec.cx.rep.long": "Aucun point marqué : les clubs sont rangés par réputation, sans rang, jusqu'à la première épreuve.",
+  "u.ec.cx.forme0": "Vos cinq prochains résultats s'afficheront ici."
 }

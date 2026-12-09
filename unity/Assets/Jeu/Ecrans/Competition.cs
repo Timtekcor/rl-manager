@@ -28,16 +28,17 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var ph = El(ec, "ligne"); ph.style.marginBottom = 8;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre");
-            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "mute", "petit");
-            var seg = El(ph, "seg", "cx-seg");
-            foreach (var k in VUES)
+            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "t-legende");
+            // passe interface 6 (jury 5, D7) : un seul composant d'onglets, et plus de doublon « Monde » (c'est déjà un sous-onglet
+            // de la barre Saison : la vue monde n'a donc pas d'onglets ici)
+            if (Vue != "monde")
             {
-                var kk = k;
-                var b = B(seg, k == "monde" ? T("onglet.world") : k == "top10" || k == "palmares" ? T("u.cir.cv." + k) : T("sai.cv." + k), () => { Vue = kk; j.Afficher(new Competition(), false); }, "seg-b");
-                if (Vue == k) b.AddToClassList("on");
+                var vues = VUES.Where(k => k != "monde").ToList();
+                Composants.Onglets(ec, "cx.vue", vues.Select(k => k == "top10" || k == "palmares" ? T("u.cir.cv." + k) : T("sai.cv." + k)).ToList(),
+                    vues.IndexOf(Vue), i => { Vue = vues[i]; j.Afficher(new Competition(), false); });
             }
 
             if (Vue == "classement") Classement(ec, C, u);
@@ -85,7 +86,12 @@ namespace Kickdrive.Ecrans
             L(fz, T("bur.forme").ToUpperInvariant(), "tiny");
             var fl = El(fz, "ligne"); fl.style.alignItems = Align.Center; fl.style.marginTop = 6;
             if (S.Form != null && S.Form.Count > 0) { fl.Add(new BarresForme(S.Form, 5, 32)); L(fl, Bilan(S.Form), "petit", "gras").style.marginLeft = 10; }
-            else L(fl, T("bur.aucunmatch"), "petit", "mute");
+            else
+            {
+                // jury 5 : cinq pastilles vides à remplir plutôt qu'un « Aucun match joué » gris
+                for (int i = 0; i < 5; i++) El(fl, "ec-forme-vide");
+                L(fl, T("u.ec.cx.forme0"), "t-legende").style.marginLeft = 10;
+            }
             Parcours(ec, C);
             var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
             MiniClassement(El(g2, "carte", "cx-g2"), C, u);
@@ -146,7 +152,7 @@ namespace Kickdrive.Ecrans
             var t = Regie.Titre(c, T("u.cir.cl.titre", ("r", Carriere.Reg(u.Region)?.Nom ?? u.Region)));
             B(t, T("u.cx.complet") + "  →", () => { Vue = "classement"; Jeu.I.Afficher(new Competition(), false); }, "lien");
             var ls = C.ClassementCircuit(u.Region, split);
-            if (ls.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            if (ls.Count == 0) { Composants.EtatVide(c, "comp", T("u.ec.cx.vide")); return; }
             int q = ls.Count(x => x.Qualifie);
             var moi = ls.FirstOrDefault(x => x.EstJoueur);
             var vus = ls.Take(6).ToList();
@@ -157,8 +163,26 @@ namespace Kickdrive.Ecrans
             bool vide = ls.All(x => (split ? x.PtsSplit : x.PtsCircuit) <= 0);
             if (vide)
             {
+                // jury 5 : un classement « 1 à 5 » à 0 point est un ordre arbitraire. Sans points : favoris rangés par réputation,
+                // sans numéro de rang, la réputation en colonne, et la phrase qui dit quand le vrai classement commence
                 var nx = Bureau.NextInfo(S);
-                L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero");
+                L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
+                L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
+                var fav = ls.OrderByDescending(x => C.Team(x.Equipe)?.Rep ?? 0).ToList();
+                vus = fav.Take(5).ToList();
+                if (moi != null && !vus.Contains(moi)) vus.Add(moi);
+                foreach (var x in vus)
+                {
+                    var tm = C.Team(x.Equipe);
+                    var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
+                    L(l, "–", "gras", "cx-mcl-r", "mute");
+                    if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
+                    var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                    if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
+                    var rp = L(l, Composants.Tab(Math.Round(tm?.Rep ?? 0).ToString()), "t-num", "cx-mcl-v"); rp.tooltip = T("sai.reputation");
+                }
+                L(c, T("u.ec.cx.rep"), "t-legende").style.marginTop = 6;
+                return;
             }
             LigneCircuit avant = null;
             foreach (var x in vus)
@@ -208,7 +232,12 @@ namespace Kickdrive.Ecrans
                 var est = Bureau.EstTeam(C, tm);
                 var nv = El(l, "col", "cx-riv-nv");
                 if (est is int e) { L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny"); }
-                else { L(nv, "—", "ovr", "o4"); L(nv, T("u.tv.nonobs"), "tiny", "rx-inconnu"); }
+                else
+                {
+                    // jury 5 : « non observé » en badge œil barré, avec l'action qui le lève (rapport de l'analyste)
+                    var bd = El(nv, "ligne", "ec-nonobs"); bd.Add(new Icone("oeil-barre", 18)); L(bd, T("u.tv.nonobs"), "ec-nonobs-t");
+                    bd.tooltip = T("u.ec.nonobs.d");
+                }
             }
             L(c, T("u.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10;
         }
@@ -272,13 +301,20 @@ namespace Kickdrive.Ecrans
             Col(en, "#", 44); Col(en, T("sai.equipe"), 0, true); Col(en, T("circuit.cl.split"), 120); Col(en, T("circuit.cl.circuit"), 120); Col(en, T("sai.statut"), 130);
             var ls = C.ClassementCircuit(u.Region, split);
             int q = ls.Count(x => x.Qualifie);
+            // jury 5 : à 0 point partout, pas de rang arbitraire : clubs rangés par réputation, rang « – » et la raison écrite
+            bool zero = ls.Count > 0 && ls.All(x => x.PtsSplit <= 0 && x.PtsCircuit <= 0);
+            if (zero)
+            {
+                ls = ls.OrderByDescending(x => C.Team(x.Equipe)?.Rep ?? 0).ToList();
+                L(c, T("u.ec.cx.rep.long"), "t-legende", "cx-zero");
+            }
             foreach (var x in ls)
             {
                 var id = x.Equipe; var tm = C.Team(id);
                 var l = B(c, "", () => { WSel = id; Region = x.Region; Vue = "monde"; j.Afficher(new Competition(), false); }, "cx-clb");
                 if (x.EstJoueur) l.AddToClassList("me");
                 if (x.Qualifie) l.AddToClassList("qualif");
-                L(l, x.Rang.ToString(), "gras").style.width = 44;
+                L(l, zero ? "–" : x.Rang.ToString(), "gras").style.width = 44;
                 var n = El(l, "ligne"); n.style.flexGrow = 1;
                 if (tm != null) n.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 24));
                 L(n, x.Nom, "gras").style.marginLeft = 10;
@@ -286,7 +322,7 @@ namespace Kickdrive.Ecrans
                 var b2 = L(l, Math.Round(x.PtsCircuit).ToString(), split ? "petit" : "gx-v", "petit-v"); b2.style.width = 120;
                 var st = El(l, "ligne"); st.style.width = 130;
                 if (x.Qualifie) L(st, "✓ " + T("circuit.cl.qualifie"), "tag", "etat-good");
-                if (x.Rang == q && q < ls.Count)
+                if (!zero && x.Rang == q && q < ls.Count)
                 {
                     var ql = El(c, "ligne", "cx-qline");
                     El(ql, "cx-qline-t");

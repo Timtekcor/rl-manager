@@ -3947,5 +3947,10 @@
   "u.ec.fin.rien": "No running costs.",
   "u.ec.fin.voirspons": "See sponsors",
   "u.ec.fin.lg.reel": "Recorded balance",
-  "u.ec.fin.lg.proj": "Projection: {v} in {n|week|weeks}"
+  "u.ec.fin.lg.proj": "Projection: {v} in {n|week|weeks}",
+  "u.ec.cx.vide": "Your region's circuit has no ranked clubs yet: it fills up at the first event.",
+  "u.ec.cx.favoris": "Region favourites",
+  "u.ec.cx.rep": "Ranked by reputation until points are scored.",
+  "u.ec.cx.rep.long": "No points yet: clubs are listed by reputation, without a rank, until the first event.",
+  "u.ec.cx.forme0": "Your next five results will show here."
 }

@@ -132,3 +132,16 @@
 .ec-courbe-lg > .t-legende { margin: 0 18px 0 8px; }
 .ec-lg-plein { width: 18px; height: 3px; border-radius: 2px; background-color: var(--club); }
 .ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: #a9b4c8; border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
+
+/* ================= SAISON · COMPÉTITION ================= */
+/* frise : l'étape actuelle et les Majors se distinguent (jalon et nom plus grands, couleur) */
+.cx-jalon.on > .cx-jalon-n { font-size: var(--t-corps); color: var(--club); }
+.cx-jalon.on > .cx-jalon-s { color: var(--ink); }
+.cx-jalon.gros > .cx-point { border-color: var(--warn); }
+.cx-jalon.gros > .cx-jalon-n { color: var(--warn); }
+.cx-jalon.gros.passe > .cx-jalon-n { color: var(--mute); }
+.cx-piste { height: 112px; }
+/* forme vide : cinq pastilles à remplir */
+.ec-forme-vide { width: 12px; height: 12px; border-radius: 6px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
+.cx-mcl > .t-num { font-size: var(--t-corps); }
+.cx-riv-nv > .ec-nonobs { margin-top: 2px; }
