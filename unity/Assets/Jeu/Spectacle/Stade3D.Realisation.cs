@@ -210,7 +210,8 @@ namespace Kickdrive.Spectacle
                 cible = Vector3.Lerp(cible, voulu, 1 - Mathf.Exp(-dt * (entree ? 2.5f : 7f)));
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, dt * 3);
             }
-            cam.transform.localPosition = camPos;
+            // secousse courte de l'explosion rejouée (ButAuRalenti), plus douce qu'en direct ; jamais pendant l'entrée
+            cam.transform.localPosition = camPos + (entree ? Vector3.zero : Tremblement(.6f));
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);

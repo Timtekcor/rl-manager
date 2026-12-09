@@ -113,8 +113,7 @@ namespace Kickdrive.Spectacle
                 camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, planButeur ? .22f : .55f, Mathf.Infinity, dt);
             }
             // tremblement « trauma » : décalage = trauma² × amplitude, bruit de Perlin continu (pas de saut d'une image à l'autre)
-            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * (voiture ? .7f : 1.1f);
-            var sh = secousse > 0 ? new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2 : Vector3.zero;
+            var sh = Tremblement(voiture ? .7f : 1.1f);
             // diffusion : très léger flottement de tête de caméra (cadreur), coupé avec les animations réduites
             var vie = Vector3.zero;
             if (!voiture && !planButeur && !AnimReduites)
@@ -137,6 +136,14 @@ namespace Kickdrive.Spectacle
             reglage.postExposure.value = expoBase + eclair * 1.1f + ExpoNoir;
             // plan du buteur : plan rapproché, profondeur de champ sur la voiture (Moyen, Haut), comme le ralenti
             MajObjectif(dt, voiture ? 2 : planButeur ? 3 : 1, Vector3.Distance(camPos, cible));
+        }
+
+        /// <summary>Tremblement « trauma » : trauma² × amplitude, bruit de Perlin continu (match, et ralenti depuis la passe 3).</summary>
+        Vector3 Tremblement(float amplitude)
+        {
+            if (secousse <= 0) return Vector3.zero;
+            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * amplitude;
+            return new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2;
         }
 
         /// <summary>

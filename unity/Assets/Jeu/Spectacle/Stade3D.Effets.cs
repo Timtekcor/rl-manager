@@ -4,9 +4,10 @@ using UnityEngine.Rendering;
 namespace Kickdrive.Spectacle
 {
     /// <summary>
-    /// Effets des voitures et des buts (P25, #431) : flamme de boost à chaque sortie d'échappement (cœur blanc, enveloppe à la couleur
-    /// du côté, scintillement), traînée de boost et braises, explosion lumineuse du but (éclair, boule, onde au sol et dans le but,
-    /// confettis aux couleurs de l'équipe), étincelles d'atterrissage et de contact entre voitures adverses.
+    /// Effets des voitures et des buts (P25, #431 ; passe 3 AAA) : flamme de boost à chaque sortie d'échappement (cœur blanc-jaune,
+    /// flamme chaude, enveloppe à la couleur du camp, halo, battement), double ruban de traînée et braises ; explosion du but (éclair
+    /// bref, boule, bulle de choc, ondes, étincelles, éclats, fumée qui retombe, confettis en rectangles éclairés), rejouée au ralenti ;
+    /// démolition (éclair, débris, fumée noire, anneau) ; étincelles et traces au sol à l'atterrissage et aux contacts.
     /// Performance : tout est créé une fois (aucune allocation par image), les quantités de particules suivent Qualite (Bas, Moyen, Haut)
     /// et baissent encore quand l'image ralentit sous 40 images/s ; les animations réduites adoucissent l'éclair du but.
     /// </summary>
