@@ -142,3 +142,6 @@
 /* ---------- logo du jeu dessiné (LogoJeu) ---------- */
 .logo-jeu-t { color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
 .logo-jeu-t.plein { color: #10131a; }
+
+/* ---------- Club (lot C) : chiffres clés en cartes compactes (plus de carte de 370 px pour un nombre) ---------- */
+.lc-kpis > .kpi { flex-grow: 0; flex-basis: auto; min-width: 200px; max-width: 280px; margin-right: 12px; padding: 12px 18px; }
