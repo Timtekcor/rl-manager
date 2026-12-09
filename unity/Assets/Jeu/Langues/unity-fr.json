@@ -4175,5 +4175,12 @@
   "u.ec.fin.dans": "prévu dans {n} {n|semaine|semaines}",
   "u.ec.fin.derniere": "dernière semaine de la saison",
   "u.ec.fin.finsaison.d": "Solde prévu à la fin de la saison au rythme actuel ({v} par semaine), hors gains de tournoi et transferts.",
-  "u.ec.cx.rangrep": "Rang à la réputation (avant les premiers points)"
+  "u.ec.cx.rangrep": "Rang à la réputation (avant les premiers points)",
+  "u.eb.stf.marche.d": "{n} {n|membre libre|membres libres} · choisissez une ligne pour voir le détail.",
+  "u.eb.stf.v.equipe": "Votre staff",
+  "u.eb.stf.v.marche": "Marché · {n}",
+  "u.eb.stf.gain.rec2": "Jugement gagné (ou perdu) par rapport à votre meilleur recruteur",
+  "u.eb.stf.cand": "Meilleures recrues possibles",
+  "u.eb.stf.cand.vide": "Personne sur le marché ne ferait mieux que votre staff actuel.",
+  "u.eb.stf.rec.t2": "{n} {n|recruteur|recruteurs} sur 3 possibles"
 }

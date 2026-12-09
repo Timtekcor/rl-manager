@@ -227,3 +227,19 @@
 .eb-sx-kpis .ds-kpi-l { overflow: hidden; text-overflow: ellipsis; }
 .mc-etapes { flex-shrink: 0; }
 .eb-sx-kpis .ds-kpi-ctx > * { flex-shrink: 1; min-width: 0; }
+
+/* =====================================================================================================================
+   Passe 8 · finition (jury 7).
+   ===================================================================================================================== */
+
+/* Staff : bascule Votre staff / Marché ; grille de 4 colonnes en cellules sans marge intérieure (rangées alignées au pixel) */
+.seg.eb-sx-vue { width: 360px; flex-shrink: 0; }
+.eb-sx-grille { flex-direction: row; align-items: stretch; margin-right: -16px; margin-top: 16px; }
+.eb-sx-cel { flex-shrink: 1; min-width: 0; margin-right: 16px; padding: 0; align-items: stretch; }
+.eb-sx-cel > .sx-poste { width: auto; flex-grow: 1; margin-right: 0; min-width: 0; padding: 16px; }
+.eb-sx-carte > .eb-sx-bas { align-items: flex-end; margin-top: 12px; }
+.eb-sx-bilan { flex-direction: column; }
+.eb-sx-cand { margin-top: 16px; padding: 16px 20px 12px 20px; }
+.eb-sx-cand > .ds-section { margin-bottom: 4px; }
+.eb-sx-marche { margin-top: 4px; }
+.eb-sx-sv { max-height: 540px; }
