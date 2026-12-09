@@ -29,10 +29,16 @@ namespace Kickdrive.Ecrans
         public static string Typo(string s)
         {
             s = Langue.Affiche(s);
-            if (string.IsNullOrEmpty(s) || Langue.Code != "fr" || s.IndexOf(' ') < 0) return s;
+            if (string.IsNullOrEmpty(s) || s.IndexOf(' ') < 0) return s;
+            // système de design (jury 5 : « 22 / ans ») : un nombre ne se sépare jamais de son unité (« 22 ans », « 46,5 k€ », « 3 pts »)
+            s = NombreUnite.Replace(s, "$1 ");
+            if (Langue.Code != "fr") return s;
+
             return InsecAvant.Replace(s, "\u00A0$1").Replace("« ", "«\u00A0");
         }
-        static readonly System.Text.RegularExpressions.Regex InsecAvant = new System.Text.RegularExpressions.Regex(@"(?<=\S) ([?!:;»])");
+        static readonly System.Text.RegularExpressions.Regex NombreUnite = new System.Text.RegularExpressions.Regex(@"(\d) (?=[\p{L}€%$])");
+        static readonly System.Text.RegularExpressions.Regex InsecAvant
+ = new System.Text.RegularExpressions.Regex(@"(?<=\S) ([?!:;»])");
 
         public static Label L(string texte, params string[] classes)
         {
