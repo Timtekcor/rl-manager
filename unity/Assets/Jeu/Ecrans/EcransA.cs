@@ -32,6 +32,8 @@ namespace Kickdrive.Ecrans
             Ajouter("ea-ecran", "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M9 20h6M12 16v4\"/>");
             Ajouter("ea-son", "<path d=\"M4 9h4l5-4v14l-5-4H4z\"/><path d=\"M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11\"/>");
             Ajouter("ea-acces", "<circle cx=\"12\" cy=\"4.5\" r=\"1.8\"/><path d=\"M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5L9 21M12 14.5l3 6.5\"/>");
+            Ajouter("ea-chev-g", "<path d=\"M15 5l-7 7 7 7\"/>");
+            Ajouter("ea-chev-d", "<path d=\"M9 5l7 7-7 7\"/>");
             Ajouter("ea-licence", "<path d=\"M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z\"/><path d=\"M9 11h6M9 15h6M9 7h3\"/>");
         }
 

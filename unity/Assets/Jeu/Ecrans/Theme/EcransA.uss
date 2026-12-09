@@ -177,3 +177,9 @@
     background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); }
 .ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 3px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
 .ea-acc-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
+
+/* ---------- Création (passe 7) : cadre fermé en bas, colonnes de même hauteur, chevrons dessinés ---------- */
+.crea-box { border-bottom-color: rgba(255, 255, 255, 0.10); }
+.ea-crea-dc { align-items: stretch; }
+.ea-cc-centre { align-items: center; }
+.btn.ea-chev { width: 40px; min-width: 40px; padding: 0; align-items: center; justify-content: center; }

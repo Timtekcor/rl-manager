@@ -131,7 +131,7 @@ namespace Kickdrive.Ecrans
 
         void Etape1(VisualElement p)
         {
-            var dc = El(p, "deux-col");
+            var dc = El(p, "deux-col", "ea-crea-dc");
             var g = El(dc, "col");
             L(g, T("u.crea.qui"), "titre");
             L(g, T("u.crea.qui.d"), "mute");
@@ -158,7 +158,16 @@ namespace Kickdrive.Ecrans
             Ligne(lic, T("u.crea.l.region"), T("u.reg." + reg));
             Ligne(lic, T("u.crea.l.exp"), T("u.crea.debutant"));
             Ligne(lic, T("u.crea.l.monde"), C.S.Pack != null ? C.S.Pack.Nom : T("u.crea.monde.origine"));
-            var rr = Ligne(lic, T("u.crea.l.rep"), ""); rr.Remove(rr[1]); var et = new Etoiles(1, 5, 16); rr.Add(et);
+            var rr = Ligne(lic, T("u.crea.l.rep"), ""); rr.Remove(rr[1]); var et = new Etoiles(1, 5, 16); rr.Add(et); rr.AddToClassList("ea-cc-centre");
+            // jury 6 : la moitié droite était vide sous la licence : aperçu de la région choisie (clubs, niveau, premier tournoi)
+            var dansReg = C.S.Teams.Valeurs().Where(x => x.Region == reg).ToList();
+            if (dansReg.Count > 0)
+            {
+                Ligne(lic, T("u.ea.crea.l.clubs"), dansReg.Count.ToString());
+                Ligne(lic, T("u.ea.crea.l.niveau"), T("u.ea.crea.niveau", ("a", dansReg.Min(x => C.M.TeamOvr(x))), ("b", dansReg.Max(x => C.M.TeamOvr(x)))));
+            }
+            var nx = Bureau.NextInfo(C.S);
+            if (nx != null) Ligne(lic, T("u.ea.crea.l.tournoi"), T("u.ea.crea.tournoi", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)));
             Nav(p, 0, 2, T("u.crea.choisir"));
         }
 
@@ -181,12 +190,14 @@ namespace Kickdrive.Ecrans
             }
             L(g, T("u.crea.monde"), "champ-l").style.marginTop = 18;
             var l = El(g, "ligne", "crea-monde");
-            var moins = B(l, "◀", () => Choisir(-1), "btn", "g", "s");
+            // jury 6 : les pictos « ◀ ▶ » n'existaient pas dans la police (illisibles) : chevrons dessinés de 20 px
+            EcransA.Icones();
+            var moins = B(l, "", () => Choisir(-1), "btn", "g", "s", "ea-chev"); moins.Add(new Icone("ea-chev-g", 20));
             var n = El(l, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10; n.style.marginRight = 10;
             var pc = options[i];
             L(n, pc == null ? T("u.crea.monde.origine") : pc.Nom, "gras");
             L(n, pc == null ? T("u.crea.monde.origine.d") : T("u.crea.monde.pack", ("c", pc.Clubs.Count), ("j", pc.Joueurs.Count)), "tiny");
-            var plus = B(l, "▶", () => Choisir(1), "btn", "g", "s");
+            var plus = B(l, "", () => Choisir(1), "btn", "g", "s", "ea-chev"); plus.Add(new Icone("ea-chev-d", 20));
             moins.tooltip = T("u.ea.crea.monde.prec"); plus.tooltip = T("u.ea.crea.monde.suiv");
             if (options.Count <= 1) { Composants.Desactiver(moins, T("u.ea.crea.monde.seul")); Composants.Desactiver(plus, T("u.ea.crea.monde.seul")); }
         }

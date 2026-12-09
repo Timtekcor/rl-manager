@@ -4141,5 +4141,10 @@
   "u.ea.bur.rangn": "{r}e",
   "u.ea.acc.mgr.club": "{c} · saison {s}",
   "u.ea.acc.rang.niv": "niveau · sur {n}",
-  "u.ea.acc.forme.prem": "1re série · sem. {s}"
+  "u.ea.acc.forme.prem": "1re série · sem. {s}",
+  "u.ea.crea.l.clubs": "Clubs de la région",
+  "u.ea.crea.l.niveau": "Niveau des clubs",
+  "u.ea.crea.niveau": "de {a} à {b}",
+  "u.ea.crea.l.tournoi": "Premier tournoi",
+  "u.ea.crea.tournoi": "{e} · semaine {s}"
 }
