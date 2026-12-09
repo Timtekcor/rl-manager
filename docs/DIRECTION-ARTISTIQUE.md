@@ -44,6 +44,16 @@ Règles :
 - Écussons des clubs dessinés par le jeu (`js/commun/ecussons.js`), visages dessinés (`js/commun/visages.js`) : jamais de logo ni de photo réels.
 - Responsive : vérifier à 1280×720, 1440×900, 1920×1080 et 390 px de large (téléphone).
 
+### 4 bis. Finition « triple A » de la version Unity (déc. 2026, `Theme/Kickdrive.uss`, `Ecrans/Dessins.cs`)
+
+- **Grille de 8 px** (4 px pour les détails) : marges et écarts 8, 16, 24, 32, 40. Rythme vertical du Bureau : 24 px entre les blocs.
+- **Profondeur sans ombre portée** (l'USS n'a pas `box-shadow`) : chaque surface (`.carte`, `.verre`, `.fen-box`, `.btn`, tuiles) a un **liseré de lumière en haut** (bord haut plus clair, 10 à 16 % de blanc) ; le bouton principal `.go` a un bord de 2 px dont le haut est éclairci. Lumière = halos dessinés (`Dessin.HaloDans`, toujours limités au cadre), jamais de motif répété.
+- **Plus de rayures génériques** : les fonds de bandeau (`FondBandeau`) portent la lumière du club dans un coin, un contre-jour de la 2e couleur et un seul groupe de trois barres obliques à droite (signature d'habillage TV).
+- **Accueil** : une image forte dessinée par le jeu (stade la nuit : projecteurs, tribunes, bandeau LED, pelouse en perspective, ballon sous la lumière) pour la Carrière, qui porte la seule action pleine (« Reprendre » / « Commencer ») ; les autres tuiles partagent un gabarit (halo de leur couleur, grand pictogramme au trait en filigrane qui déborde du bord, pictogramme net dans une pastille). Pictogrammes : `Icone.ICON` (grille 24, trait 1,8), jamais de clipart en couleurs pleines.
+- **Focus clavier et manette** : toujours deux signaux (bord + fond, ou bord à la couleur du club), et jamais de changement d'épaisseur de bord (pas de saut de mise en page).
+- **Sélection dans une liste** : surface relevée neutre (`--s4`) + liseré gauche à la couleur du club ; jamais une teinte orange fixe (elle ne suit pas la couleur du club).
+- **Habillage du match (broadcast)** : le score TV est **une plaque opaque** accrochée au bord haut de l'image (écussons, sigles, score à largeur fixe, horloge, élan intégré dessous, liseré haut à la couleur de l'arène) ; bandeau des casters et jauges de boost sur la même matière (`#05070c`). Barre d'outils : [Temps mort] | réalisation (vitesse, vue, caméra, légendes au-dessus) | capture ; les sorties du direct (« Finir la manche », « Résultat immédiat ») sont dans l'en-tête. Colonne de droite en onglets « Consignes » / « Fil du match ».
+
 ## 5. Mouvement
 
 - 4 durées : 120, 200, 300, 400 ms. Entrée décélérée `cubic-bezier(0,0,.2,1)`, sortie accélérée `cubic-bezier(.3,0,1,.3)`.
