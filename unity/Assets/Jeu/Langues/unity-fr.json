@@ -3967,5 +3967,13 @@
   "u.ec.sk.aucune": "aucune livrée équipée",
   "u.ec.sk.ferme.d": "Aucun achat en argent réel dans le jeu. Les matchs rapportent au budget du club ; les crédits déjà gagnés restent utilisables.",
   "u.ec.sk.acheter": "Acheter · {p}",
-  "u.ec.sk.crmanque": "Il manque {n}."
+  "u.ec.sk.crmanque": "Il manque {n}.",
+  "u.ec.com.mois": "≈ {v} par mois · {n|contrat|contrats}",
+  "u.ec.com.libres": "{n|place libre|places libres} : passez par l'agence",
+  "u.ec.com.libres.o": "{n|place libre|places libres} : signez une proposition",
+  "u.ec.com.complet": "Tous les emplacements sont pris.",
+  "u.ec.com.hum.bon": "▲ enthousiastes : streams et ventes en hausse",
+  "u.ec.com.hum.moy": "= partagés : gagnez pour les réchauffer",
+  "u.ec.com.hum.bas": "▼ mécontents : streams et ventes en baisse",
+  "u.ec.com.nlibres": "{n|place libre|places libres}"
 }

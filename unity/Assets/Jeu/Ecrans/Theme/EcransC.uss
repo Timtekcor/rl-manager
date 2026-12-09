@@ -175,3 +175,15 @@
 .ec-sk-px-non { color: var(--mute); }
 .sk-t { height: 600px; }
 .sk-ac > .sk-b { min-height: 36px; }
+
+/* ================= CLUB · COMMERCIAL ================= */
+.ec-com-kpis { margin: 12px 0 16px 0; }
+.ec-com-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-com-libres { flex-grow: 0; min-width: 200px; }
+.ec-com-slots { flex-direction: row; justify-content: center; margin: 8px 0 6px 0; }
+.ec-com-slot { width: 22px; height: 22px; margin: 0 3px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 255, 255, 0.28); background-color: rgba(255, 255, 255, 0.03); }
+/* jauge continue (patience, confiance) : LotC.Jauge */
+.ec-jauge { align-items: center; }
+.ec-jauge-p { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ec-jauge-r { height: 6px; border-radius: 2px; }
+.ec-jauge-v { margin: 0 0 0 8px; }

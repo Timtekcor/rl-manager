@@ -144,6 +144,21 @@ namespace Kickdrive.Ecrans
             return p;
         }
 
+        /// <summary>
+        /// Passe interface 6 : jauge continue de 6 px (patience, confiance) avec son libellé « n/total » et une couleur à paliers
+        /// (≥ 60 % bon, ≥ 30 % moyen, sinon mauvais), à la place des petits traits de 12 × 4 px illisibles.
+        /// </summary>
+        public static VisualElement Jauge(VisualElement parent, int n, int total, float largeur = 120)
+        {
+            var j = El(parent, "ligne", "ec-jauge");
+            double f = total > 0 ? Math.Max(0, Math.Min(1, n / (double)total)) : 0;
+            var c = f >= .6 ? Regie.Bon : f >= .3 ? Regie.Moyen : Regie.Mauvais;
+            var piste = El(j, "ec-jauge-p"); piste.style.width = largeur;
+            var r = El(piste, "ec-jauge-r"); r.style.width = Length.Percent((float)(f * 100)); r.style.backgroundColor = c;
+            var l = L(j, Composants.Tab(n + "/" + total), "t-legende", "t-num", "ec-jauge-v"); l.style.color = c;
+            return j;
+        }
+
         /// <summary>Écusson d'un club du monde (ou pastille neutre).</summary>
         public static VisualElement Ecu(Carriere C, string club, float t)
         {

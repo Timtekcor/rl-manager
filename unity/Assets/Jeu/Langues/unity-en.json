@@ -3967,5 +3967,13 @@
   "u.ec.sk.aucune": "no livery equipped",
   "u.ec.sk.ferme.d": "No real-money purchases in the game. Matches pay into the club budget; credits already earned remain usable.",
   "u.ec.sk.acheter": "Buy · {p}",
-  "u.ec.sk.crmanque": "{n} short."
+  "u.ec.sk.crmanque": "{n} short.",
+  "u.ec.com.mois": "≈ {v} per month · {n|deal|deals}",
+  "u.ec.com.libres": "{n|free slot|free slots}: use the agency",
+  "u.ec.com.libres.o": "{n|free slot|free slots}: sign an offer",
+  "u.ec.com.complet": "Every slot is taken.",
+  "u.ec.com.hum.bon": "▲ excited: streams and sales up",
+  "u.ec.com.hum.moy": "= mixed: win to warm them up",
+  "u.ec.com.hum.bas": "▼ unhappy: streams and sales down",
+  "u.ec.com.nlibres": "{n|free slot|free slots}"
 }
