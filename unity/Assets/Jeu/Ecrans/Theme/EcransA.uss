@@ -377,3 +377,5 @@
 .fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0 12px; margin-top: 8px; }
 .fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 6px 6px 0; padding: 1px 8px; }
 .fen-pr-conf .pr-reps { align-items: stretch; }
+.pf-b.ea-pf-b { height: 84px; padding: 6px; } /* jury 10 (n° 44) : grilles plus basses, les noms des écussons au-dessus du pli */
+.fen-profil > .fen-tete { margin-bottom: 4px; }

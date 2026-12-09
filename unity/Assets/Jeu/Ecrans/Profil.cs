@@ -106,13 +106,14 @@ namespace Kickdrive.Ecrans
             Charger();
             var j = Jeu.I; var box = Fenetre.Ouvrir(Ouvrir, "fen-profil");
             // jury 6 : barre de défilement horizontale visible : la fenêtre ne défile qu'en hauteur
+            // jury 10 (n° 45) : la barre de défilement longeait le bouton Fermer : l'en-tête reste fixe, seul le contenu défile
+            Fenetre.Tete(box, T("acc.profil"));
             var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("pf-sv"); box.Add(sv);
-            Fenetre.Tete(sv, T("acc.profil"));
             int m = W + Lo, pct = m > 0 ? (int)Outils.RoundJs(W * 100.0 / m) : 0;
 
             var h = El(sv, "ligne", "pf-tete");
-            h.Add(LogoImage(Logo, 84));
+            h.Add(LogoImage(Logo, 64)); // jury 10 (n° 44) : en-tête et grille plus bas, les écussons tiennent entiers
             var hn = El(h, "col"); hn.style.marginLeft = 16;
             L(hn, T("u.pf.votre"), "tiny", "mute");
             L(hn, T("u.logo." + Logo), "pf-nom");
@@ -138,7 +139,7 @@ namespace Kickdrive.Ecrans
                 var b = B(El(lg, "ea-pf-cell"), "", () => { Logo = k; Sauver(); Fenetre.Refaire(); }, "pf-b");
                 if (i == Logo) b.AddToClassList("on");
                 b.AddToClassList("ea-pf-b");
-                b.Add(LogoImage(i, 48)); Composants.Ellipse(L(b, T("u.logo." + i), "t-legende", "pf-bn"));
+                b.Add(LogoImage(i, 40)); Composants.Ellipse(L(b, T("u.logo." + i), "t-legende", "pf-bn"));
             }
 
             Ecussons(sv, j.CarriereEnCours ? j.C : null);
@@ -181,7 +182,7 @@ namespace Kickdrive.Ecrans
                 var b = B(El(lg, "ea-pf-cell"), "", () => { if (id == "") S.Autres.Retirer("ck"); else S.Autres["ck"] = JsonNoeud.De(id); Jeu.I.Sauver(); var ec = Jeu.I.Courant; Jeu.I.Afficher(ec, false); Ouvrir(); }, "pf-b");
                 if (id == cur || (id == "" && !cur.StartsWith("g:"))) b.AddToClassList("on");
                 b.AddToClassList("ea-pf-b");
-                b.Add(new Ecusson(c0, c1, u.Short, 48)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
+                b.Add(new Ecusson(c0, c1, u.Short, 40)); Composants.Ellipse(L(b, nom, "t-legende", "pf-bn"));
             }
             Bouton("", u.Col[0], u.Col[1], T("u.pf.origine"));
             for (int i = 0; i < VARIANTES.Length; i++) Bouton("g:" + i, VARIANTES[i].c0, VARIANTES[i].c1, T("u.ea.pf.var." + (i + 1)));
