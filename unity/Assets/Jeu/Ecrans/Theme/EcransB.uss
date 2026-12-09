@@ -539,3 +539,13 @@
 /* Fiche joueur : mots-clés du caractère sous le titre ; tiroir : ombre portée (Eb.Tiroir) */
 .eb-fi-tags { margin: 4px 0 6px 0; }
 .eb-tiroir-ombre { position: absolute; width: 24px; }
+
+/* Entraînement : légende des apports sur la ligne du sous-titre, fatigue sur la ligne du jour (cartes plus basses : l'impact
+   du staff remonte au-dessus du pli), sous-titre de gain, barres de fatigue jour par jour de 48 px */
+.eb-trn-sl { align-items: center; flex-wrap: wrap; }
+.eb-trn-sl > .eb-trn-leg { margin: 0 0 0 24px; }
+.eb-jour { padding: 12px 12px 14px 12px; }
+.eb-jour-h { align-items: center; }
+.eb-jour-f { white-space: nowrap; }
+.eb-jour-g { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-trn-gj-h, .eb-trn-gj-b { width: 20px; height: 48px; }

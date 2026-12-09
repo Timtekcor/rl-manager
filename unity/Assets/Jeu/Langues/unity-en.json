@@ -4382,5 +4382,11 @@
   "u.eb.tac.aile.d": "right wing",
   "u.eb.tac.aile.a": "central",
   "u.eb.gar.cles.d": "The 3 attributes that weigh most in the {r} rating (not necessarily the highest).",
-  "u.eb.gar.valeur": "Value"
+  "u.eb.gar.valeur": "Value",
+  "u.eb.trn.gain.meca": "Gain: mostly mechanics",
+  "u.eb.trn.gain.scrim": "Gain: mostly game sense",
+  "u.eb.trn.gain.vod": "Gain: game sense and mental",
+  "u.eb.trn.gain.ranked": "Gain: mechanics and game sense",
+  "u.eb.trn.gain.repos": "Recovery, no attribute",
+  "u.eb.trn.gain.stream": "Income for the club"
 }

@@ -4382,5 +4382,11 @@
   "u.eb.tac.aile.d": "aile droite",
   "u.eb.tac.aile.a": "dans l’axe",
   "u.eb.gar.cles.d": "Les 3 attributs qui pèsent le plus dans la note du rôle {r} (pas forcément les plus hauts).",
-  "u.eb.gar.valeur": "Valeur"
+  "u.eb.gar.valeur": "Valeur",
+  "u.eb.trn.gain.meca": "Gain : surtout la mécanique",
+  "u.eb.trn.gain.scrim": "Gain : surtout le jeu collectif",
+  "u.eb.trn.gain.vod": "Gain : jeu et mental",
+  "u.eb.trn.gain.ranked": "Gain : mécanique et jeu",
+  "u.eb.trn.gain.repos": "Récupération, aucun attribut",
+  "u.eb.trn.gain.stream": "Revenus pour le club"
 }
