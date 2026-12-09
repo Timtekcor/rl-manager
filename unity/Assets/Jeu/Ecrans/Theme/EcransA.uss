@@ -157,3 +157,15 @@
 .ea-mg-chiffre-l { white-space: nowrap; }
 .lc-hero .chiffre.good { color: var(--good); }
 .lc-hero .chiffre.bad { color: var(--bad); }
+
+/* ---------- Paramètres (passe 7) ---------- */
+.ea-opt-droite { flex-shrink: 0; align-items: center; align-self: center; }
+.ea-opt-droite > .ea-opt-onglets { margin: 0 16px 0 24px; }
+.ea-opt-ld { flex-shrink: 0; align-items: center; }
+
+/* ---------- Bureau · Régie (passe 7) : pouls en 4 colonnes égales (2 × 2 quand c'est étroit), classement sans tirets ---------- */
+.b-kpis.ea-kpis.ea-pouls-k { flex-wrap: wrap; align-items: stretch; margin-right: -8px; }
+.b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 8px 8px 0; padding: 14px 14px; }
+.b-kpis.ea-kpis.ea-pouls-2x2 > .ds-kpi { flex-basis: 40%; }
+.ea-fav-t { margin: 4px 0 6px 8px; }
+.ea-fav > .ds-note { margin-left: 8px; }

@@ -47,9 +47,11 @@ namespace Kickdrive.Ecrans
                 if (k == "sauvegarde" && !car) continue;
                 cles.Add(k); noms.Add(n);
             }
-            var ong = Composants.Onglets(ph, "reglages", noms, Math.Max(0, cles.IndexOf(Onglet)), i => { Onglet = cles[i]; licence = null; j.Afficher(this, false); });
+            // passe 7 : onglets et Retour dans la même rangée, centrés sur la même ligne (jury 6 : lignes de base décalées)
+            var phd = El(ph, "ligne", "ea-opt-droite");
+            var ong = Composants.Onglets(phd, "reglages", noms, Math.Max(0, cles.IndexOf(Onglet)), i => { Onglet = cles[i]; licence = null; j.Afficher(this, false); });
             ong.AddToClassList("ea-opt-onglets");
-            B(ph, T("acc.retour"), Fermer, "btn", "g", "ea-opt-retour");
+            B(phd, T("acc.retour"), Fermer, "btn", "g", "s", "ea-opt-retour");
 
             if (Onglet == "credits") Credits(ec);
             else if (Onglet == "sauvegarde") Sauvegarde(ec);
@@ -284,7 +286,8 @@ namespace Kickdrive.Ecrans
             });
             // P23 : images et clips à partager (fichiers locaux seulement)
             var cp = Carte(dC, "partage", T("u.ea.opt.partage"));
-            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", Partage.Dossier)), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s"));
+            // chemin raccourci (jury 6 : le chemin Windows complet de l'utilisateur s'affichait) ; le chemin complet en infobulle
+            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", PacksLocaux.Court(Partage.Dossier, 2))), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s").tooltip = Partage.Dossier);
             Ligne(cp, T("partage.opt.capture"), T("partage.opt.capture.d"), g => B(g, T("partage.capture.bouton"), () => { Fermer(); Partage.Capturer(); }, "btn", "g", "s"));
             Ligne(cp, T("partage.opt.png"), T("partage.opt.png.d"), g => Interrupteur(g, Partage.ClipPng, v => { Partage.ClipPng = v; j.Afficher(this, false); }));
         }
@@ -304,7 +307,7 @@ namespace Kickdrive.Ecrans
             var l = El(c, "ligne", "opt-l");
             var g = El(l, "col"); g.style.flexGrow = 1; g.style.flexShrink = 1; g.style.marginRight = 24;
             L(g, t, "t-corps", "t-fort"); L(g, d, "t-legende", "t-retour");
-            droite(El(l, "ligne"));
+            droite(El(l, "ligne", "ea-opt-ld")); // la commande de droite garde sa largeur : « Licence », « Ouvrir le dossier » sur une ligne
         }
 
         static void Interrupteur(VisualElement g, bool on, Action<bool> fixer)

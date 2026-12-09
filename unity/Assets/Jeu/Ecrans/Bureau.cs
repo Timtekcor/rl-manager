@@ -310,7 +310,9 @@ namespace Kickdrive.Ecrans
         {
             var c = El(col, "carte");
             var t = Regie.Titre(c, T("bur.pouls"));
-            var k = El(c, "ligne", "b-kpis", "ea-kpis");
+            var k = El(c, "ligne", "b-kpis", "ea-kpis", "ea-pouls-k");
+            // passe 7 (jury 6 : « SYNERG… » à 720p) : sous 500 px de large, les 4 KPI passent en 2 × 2 plutôt que d'ellipser
+            k.RegisterCallback<GeometryChangedEvent>(ev => k.EnableInClassList("ea-pouls-2x2", ev.newRect.width < 500));
             var ro = u.Roster.Select(C.Pl).Where(p => p != null).ToList();
             var h = Releve(C, u);
             // passe interface 6 (jury 5 : « Fatigue moyenne 16 : bien ou mal ? ») : chaque chiffre a son contexte : rang du niveau dans
@@ -318,11 +320,11 @@ namespace Kickdrive.Ecrans
             // palier de fatigue avec « ! »
             var region = C.S.Teams.Valeurs().Where(t => t.Region == u.Region).Select(t => C.M.TeamOvr(t)).OrderByDescending(x => x).ToList();
             int ovr = C.M.TeamOvr(u), rg = region.IndexOf(ovr) + 1;
-            Kp2(k, Math.Round((double)ovr), T("bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", region.Count)) : null, null);
-            Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("bur.k.synergie"), Serie(h, "s"), true, null, null);
+            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? T("u.ea.bur.rang", ("r", rg), ("n", region.Count)) : null, null);
+            Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
             double mor = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, fat = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0;
-            Kp2(k, mor, T("bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
-            var kf = Kp2(k, fat, T("bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
+            Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
+            var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
             kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
             kf.style.marginRight = 0;
             L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "t-legende", "b-tendance");
@@ -422,8 +424,31 @@ namespace Kickdrive.Ecrans
             // jury 4 : avant le premier point, une colonne de « 0 » ne dit rien : « — » et une phrase sur le premier tournoi
             bool vide = rows.All(t => t.Pts.Ss <= 0);
             if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.cx.zero", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); }
+            if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
             if (moi >= 6) { L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter; Ligne(c, rows[moi], moi, u, vide); }
+        }
+
+        /// <summary>
+        /// Avant le premier point (jury 6 : 8 lignes de tirets) : la phrase du premier tournoi suffit comme état vide, puis les 3 favoris
+        /// de la région par niveau d'équipe (écusson, note), et votre club à son rang de niveau s'il n'en fait pas partie.
+        /// </summary>
+        static void Favoris(VisualElement c, Carriere C, List<Equipe> rows, Equipe u)
+        {
+            var parNiveau = rows.Select(t => (t, n: C.M.TeamOvr(t))).OrderByDescending(x => x.n).ToList();
+            L(c, T("u.ea.bur.favoris").ToUpperInvariant(), "t-surtitre", "ea-fav-t");
+            for (int i = 0; i < parNiveau.Count; i++)
+            {
+                bool top = i < 3, moi = parNiveau[i].t.Id == u.Id;
+                if (!top && !moi) continue;
+                if (!top) L(c, "···", "tiny").style.unityTextAlign = TextAnchor.MiddleCenter;
+                var l = El(c, "b-rang", "ea-fav"); if (moi) l.AddToClassList("moi");
+                L(l, T("u.ea.bur.rangn", ("r", i + 1)), "b-rn");
+                l.Add(new Ecusson(parNiveau[i].t.Col[0], parNiveau[i].t.Col[1], "", 22));
+                Composants.Ellipse(L(l, parNiveau[i].t.Name, "b-rnom"));
+                if (moi) L(l, T("u.bur.vous"), "tag", "on", "b-vous");
+                Composants.PastilleNote(l, parNiveau[i].n);
+            }
         }
 
         static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)

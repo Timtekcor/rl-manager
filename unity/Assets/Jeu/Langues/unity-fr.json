@@ -3949,7 +3949,7 @@
   "u.ea.bur.suivante": "Étape suivante · {n} sur 5",
   "u.ea.bur.rang": "{r}e/{n}",
   "u.ea.bur.sem": "{v} sur la semaine",
-  "u.ea.bur.releve1": "1re semaine relevée",
+  "u.ea.bur.releve1": "1er relevé",
   "u.ea.bur.moral.bas": "moral fragile",
   "u.ea.bur.fat.haute": "fatigue élevée : reposez-les",
   "u.ea.bur.fat.moy": "à surveiller",
@@ -4132,5 +4132,11 @@
   "u.ea.mg.depuis": "DEPUIS L'ARRIVÉE",
   "u.ea.mg.rep.bulle": "Votre réputation de manager : {n} sur 100 (record : {m}). Elle vous suit d'un club à l'autre ; la réputation du club est un autre chiffre.",
   "u.ea.mg.prolong": "prolongation proposée",
-  "u.ea.mg.voirmsg": "Voir le message"
+  "u.ea.mg.voirmsg": "Voir le message",
+  "u.ea.bur.k.niveau": "Niveau",
+  "u.ea.bur.k.synergie": "Synergie",
+  "u.ea.bur.k.moral": "Moral",
+  "u.ea.bur.k.fatigue": "Fatigue",
+  "u.ea.bur.favoris": "Favoris · niveau d'équipe",
+  "u.ea.bur.rangn": "{r}e"
 }

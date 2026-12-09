@@ -3949,7 +3949,7 @@
   "u.ea.bur.suivante": "Next step · {n} of 5",
   "u.ea.bur.rang": "{r}/{n}",
   "u.ea.bur.sem": "{v} this week",
-  "u.ea.bur.releve1": "1st week recorded",
+  "u.ea.bur.releve1": "1st reading",
   "u.ea.bur.moral.bas": "fragile morale",
   "u.ea.bur.fat.haute": "high fatigue: rest them",
   "u.ea.bur.fat.moy": "keep an eye on it",
@@ -4132,5 +4132,11 @@
   "u.ea.mg.depuis": "SINCE ARRIVAL",
   "u.ea.mg.rep.bulle": "Your manager reputation: {n} out of 100 (peak: {m}). It follows you from club to club; the club's reputation is a separate figure.",
   "u.ea.mg.prolong": "extension offered",
-  "u.ea.mg.voirmsg": "View the message"
+  "u.ea.mg.voirmsg": "View the message",
+  "u.ea.bur.k.niveau": "Rating",
+  "u.ea.bur.k.synergie": "Synergy",
+  "u.ea.bur.k.moral": "Morale",
+  "u.ea.bur.k.fatigue": "Fatigue",
+  "u.ea.bur.favoris": "Favourites · team rating",
+  "u.ea.bur.rangn": "#{r}"
 }
