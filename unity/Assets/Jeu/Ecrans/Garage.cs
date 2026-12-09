@@ -37,6 +37,7 @@ namespace Kickdrive.Ecrans
             // jury 10 : à 1280×720 la moitié du contenu passait sous le pli : mise en page compacte mesurée sur la hauteur réelle
             Eb.Compact(racine, c => { radar?.Taille(c ? RADAR_C : RADAR, c ? RADAR_MC : RADAR_M); if (portrait != null) { portrait.style.width = c ? PORTRAIT_C : PORTRAIT; portrait.style.height = c ? PORTRAIT_C : PORTRAIT; } });
             Regie.Entete(racine, C, u, "squad");
+            Eb.AccorderVisages(C); // jury 11 : portraits du staff accordés au prénom dès le premier écran d'équipe
             Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
@@ -132,7 +133,7 @@ namespace Kickdrive.Ecrans
             b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom"));
+            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
             // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
             L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
@@ -202,15 +203,6 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(ro.Select(x => (double)x.Ss.G), sel.Ss.G) : null,
                 note: T("u.eb.gar.saison2", ("p", sel.Ss.As), ("m", sel.Ss.Gp))); // jury 7 : deux lignes propres, sans point médian pendant
 
-            // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)
-            var pr = El(c, "gx-profil", "eb-gc-radar");
-            var A = sel.A;
-            // jury 7 : radar dans un carré de 260 px, libellés à 12 px du cercle et alignés vers l'extérieur (plus de chevauchement)
-            // jury 10 : « Défense » passait sous le pli à 900 px : radar de 220 px (168 en compact), toujours entier
-            radar = new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), cp ? RADAR_C : RADAR, cp ? RADAR_MC : RADAR_M);
-            pr.Add(radar);
-            pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
-
             // actions : la fiche, la convocation, le palier d'amélioration (progression et prix)
             var am = El(c, "ligne", "eb-gc-act");
             B(am, T("gar.fiche"), () => FicheJoueur.Ouvrir(sel.Id), "btn", "s", "gx-fiche").style.marginRight = 8;
@@ -225,6 +217,17 @@ namespace Kickdrive.Ecrans
             else if (C.UpgAttente(sel)) Eb.Off(bu, T("u.gar.upg.attente", ("s", S.Season + 1)));
             else if ((S.Budget ?? 0) < cout) Eb.Off(bu, T("u.eb.manque", ("c", Carriere.Keur(cout - (S.Budget ?? 0)))));
             foreach (var x in am.Children()) if (x is Button) Eb.Fixe(x); // jury 6 : aucun bouton de la barre d'actions ne passe à la ligne à 720p
+            // jury 11 : la barre d'actions passait sous le pli (sous le radar) : elle suit les KPI, le radar ferme la carte
+
+
+            // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)
+            var pr = El(c, "gx-profil", "eb-gc-radar");
+            var A = sel.A;
+            // jury 7 : radar dans un carré de 260 px, libellés à 12 px du cercle et alignés vers l'extérieur (plus de chevauchement)
+            // jury 10 : « Défense » passait sous le pli à 900 px : radar de 220 px (168 en compact), toujours entier
+            radar = new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), cp ? RADAR_C : RADAR, cp ? RADAR_MC : RADAR_M);
+            pr.Add(radar);
+            pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
 
             if (!tit && st.Count > 0)
             {
@@ -459,7 +462,7 @@ namespace Kickdrive.Ecrans
             // EN TÊTE, et la marque devient un repère de rôle (liseré et pastille « CLÉ »), distinct de la couleur des valeurs
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
-            L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))) + " " + T("u.eb.gar.vert"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
             lg.tooltip = T("u.eb.gar.cles.d", ("r", Regie.Role(r))); // jury 10 : règle sur une ou deux lignes, la nuance en infobulle
             foreach (var g in new[] { "m", "j", "x" })
             {
@@ -615,6 +618,6 @@ namespace Kickdrive.Ecrans
         /// <summary>Teinte de peau stable pour un joueur (d'après son identifiant).</summary>
         internal static int Teinte(Joueur p) { int h = 0; foreach (var ch in p.Id ?? "") h = h * 31 + ch; return Math.Abs(h) % 5; }
 
-        internal static Color Vc(double v) => v > 17 ? new Color32(0x2f, 0xf0, 0xa3, 0xff) : v > 14 ? new Color32(0x86, 0xe2, 0x8f, 0xff) : v > 10 ? new Color32(0xe6, 0xed, 0xf6, 0xff) : v > 5 ? new Color32(0xff, 0xad, 0x5c, 0xff) : new Color32(0xff, 0x64, 0x70, 0xff);
+        internal static Color Vc(double v) { v = Math.Round(v); return v > 17 ? new Color32(0x2f, 0xf0, 0xa3, 0xff) : v > 14 ? new Color32(0x86, 0xe2, 0x8f, 0xff) : v > 10 ? new Color32(0xe6, 0xed, 0xf6, 0xff) : v > 5 ? new Color32(0xff, 0xad, 0x5c, 0xff) : new Color32(0xff, 0x64, 0x70, 0xff); }
     }
 }

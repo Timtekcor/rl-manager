@@ -330,6 +330,11 @@ namespace Kickdrive.Ecrans
                 Dessin.Degrade(m, r, Color.clear, new Color(0, 0, 0, .40f), new Color(0, 0, 0, .40f), Color.clear);
             };
             v.Insert(0, ombre);
+            // jury 11 (transversal 43) : « aucun voile sur la zone recouverte » : le voile commun (0,62 en espace linéaire, ≈ 35 %
+            // perçu) passait inaperçu ; un second voile plein cadre l'amène vers 50 % perçus, le tiroir reste seul en pleine lumière
+            var assombri = new VisualElement { pickingMode = PickingMode.Ignore };
+            assombri.AddToClassList("eb-tiroir-voile");
+            v.Insert(0, assombri);
             box.RegisterCallback<GeometryChangedEvent>(_ =>
             {
                 var l = box.layout; if (float.IsNaN(l.x) || l.height <= 0) return;
@@ -536,6 +541,42 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
         public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);
+
+        /* ---------- portraits du staff accordés au prénom ---------- */
+
+        /// <summary>Portraits de Resources/Visages qui montrent une femme (planche relue à l'œil, passe 12).</summary>
+        static readonly HashSet<int> VISAGES_F = new HashSet<int> { 5, 13, 47, 61, 64, 65, 67, 77, 95, 96 };
+        /// <summary>Prénoms féminins de la liste des noms du staff (Carriere.FIRST) ; « Alex » reste épicène.</summary>
+        static readonly HashSet<string> PRENOMS_F = new HashSet<string> { "Sofia", "Nina", "Lena", "Inès", "Sara", "Clara", "Jade", "Eva", "Paula" };
+
+        /// <summary>
+        /// Jury 11 : « Léo Jansen » avait le portrait d'une femme. Le Cœur ne stocke pas de genre ; le visage est choisi par
+        /// Visages.De (un numéro libre tiré du hash de l'id, mémorisé dans Partie.Autres « vis », donnée d'affichage). Ici, un membre
+        /// du staff dont le portrait ne va pas avec le prénom reçoit un autre visage libre qui lui va ; rien d'autre ne change.
+        /// </summary>
+        public static void AccorderVisages(Carriere C)
+        {
+            var S = C?.S; if (S == null) return;
+            foreach (var s in S.Staff.Valeurs())
+            {
+                if (s == null || string.IsNullOrEmpty(s.Name)) continue;
+                var prenom = s.Name.Split(' ')[0];
+                if (prenom == "Alex") continue;
+                int n = Visages.De(s.Id); if (n <= 0) continue;
+                bool f = PRENOMS_F.Contains(prenom);
+                if (VISAGES_F.Contains(n) == f) continue;
+                if (!(S.Autres.Get("vis") is JsonObjet V)) continue;
+                var pris = new HashSet<int>();
+                foreach (var k in V.Cles) if (V.Get(k) is JsonNombre x) pris.Add(x.Entier);
+                long h = Visages.Hsh("v" + s.Id);
+                for (int i = 0; i < Visages.N; i++)
+                {
+                    int c = (int)((h + i) % Visages.N) + 1;
+                    if (pris.Contains(c) || VISAGES_F.Contains(c) != f) continue;
+                    V[s.Id] = JsonNoeud.De(c); break;
+                }
+            }
+        }
 
         /* ---------- comparaison au poste ---------- */
 

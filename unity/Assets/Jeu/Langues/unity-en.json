@@ -4252,7 +4252,7 @@
   "u.eb.rec.niv.min": "Estimated level of {a} or more: your scouts cannot set a ceiling yet",
   "u.eb.gar.fleches": "up and down arrows to switch between players.",
   "u.eb.gar.saison2": "{p} {p|assist|assists}\n{m} {m|round played|rounds played}",
-  "u.eb.note.regle": "Level out of 99: green badge from 80, grey below 65.",
+  "u.eb.note.regle": "Level out of 99: green badge from 80, neutral from 65 to 79, grey below 65.",
   "u.eb.tac.auto": "Auto",
   "u.ec.fin.depuis": "{v} this season",
   "u.ec.fin.dans.d": "{v} by season end (wk {f})",
@@ -4429,5 +4429,17 @@
   "u.eb.ac.qualite.court": "Assistant {n}/20 · level {i}",
   "u.eb.ac.qualite.court.vac": "No assistant · level {i}",
   "u.eb.rec.pot.court": "From 30% known",
-  "u.eb.rec.val.court": "From 20% known"
+  "u.eb.rec.val.court": "From 20% known",
+  "u.eb.gar.vert": "Green figure from 15 out of 20.",
+  "u.eb.exaequo": " (joint)",
+  "u.eb.stf.rangm2": "No. {r}{e} of {n} free candidates for the {p} role",
+  "u.eb.trn.fr.d2": "Freshness: {a}% today, {b}% expected at the end of the week (weighted load {p}, recovery −{r}).",
+  "u.eb.trn.proj": "End of week, same calculation as the week change: load {c} at 40% by stamina and psychologist (≈ {p}), recovery −{r}: {n} fatigue on average.",
+  "u.eb.trn.decharge": "load",
+  "u.eb.trn.nette": "net fatigue {n}",
+  "u.eb.ac.h.note": "Rating",
+  "u.eb.ac.h.prog": "Progress",
+  "u.eb.ac.h.forme": "Form",
+  "u.eb.ac.h.forme.d": "The youngster's trend when known, otherwise their average rating on the amateur circuit.",
+  "u.eb.rec.region": "Region"
 }

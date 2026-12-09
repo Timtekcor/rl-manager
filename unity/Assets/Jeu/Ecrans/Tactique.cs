@@ -34,7 +34,7 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "col"); ph.style.marginBottom = 14;
+            var ph = El(ec, "col", "eb-tac-tete"); ph.style.marginBottom = 14; // jury 11 : titre et sous-titre sur une ligne (le plan de jeu remonte)
             L(ph, T("onglet.tac"), "titre");
             L(ph, T("tac.d"), "mute", "petit");
 
@@ -170,13 +170,21 @@ namespace Kickdrive.Ecrans
                 int k = used[r] = (used.TryGetValue(r, out var v) ? v : 0) + 1; float cc = (k - 1) - (nr[r] - 1) / 2f;
                 // jury 9 : deux jetons du même rôle se touchaient (étiquette sur le portrait) : écart vertical plus grand
                 // jury 10 : deux Ancres à deux hauteurs « sans raison visible » : même colonne, une aile chacune, écrite sous le rôle
-                float x = pos.x, y = Mathf.Clamp(pos.y + cc * 46, 8, 92);
+                // jury 11 : « aile droite » coupée par le bord du terrain, étiquettes de Lynek et Lumux empilées : deux jetons du même
+                // rôle à 30 % et 70 % de la hauteur, le rôle court et l'aile sur UNE étiquette, et les étiquettes du jeton du haut
+                // passent AU-DESSUS de son portrait (plus rien entre les deux jetons, rien qui déborde en bas)
+                float x = pos.x, y = Mathf.Clamp(pos.y + cc * 40, 8, 92);
                 var tok = El(terrain, "tx-tok");
                 tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
                 tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54, p.Id));
                 L(tok, p.Nom, "tx-tok-n");
-                L(tok, Regie.Role(r), "tag", "r-" + r);
-                if (nr[r] > 1) L(tok, T(cc < 0 ? "u.eb.tac.aile.g" : cc > 0 ? "u.eb.tac.aile.d" : "u.eb.tac.aile.a"), "t-legende", "eb-tac-aile");
+                if (nr[r] > 1)
+                {
+                    var et = L(tok, r + " · " + T(cc < 0 ? "u.eb.tac.aile.g" : cc > 0 ? "u.eb.tac.aile.d" : "u.eb.tac.aile.a"), "tag", "r-" + r, "eb-tac-aile2");
+                    et.tooltip = Regie.Role(r);
+                    if (cc < 0) tok.AddToClassList("eb-tok-haut");
+                }
+                else L(tok, Regie.Role(r), "tag", "r-" + r);
             }
             int imp = u.Starters.Count(id => Carriere.IsImport(C.Pl(id), u));
             if (imp > 1) L(c, T("tac.imports"), "bad", "petit").style.marginTop = 10;
