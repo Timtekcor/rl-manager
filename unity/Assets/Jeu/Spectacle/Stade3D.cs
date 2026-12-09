@@ -787,10 +787,8 @@ namespace Kickdrive.Spectacle
                 float dbx = c.x - L.Balle.x, dby = c.y - L.Balle.y;
                 bool saute = !L.CacheBalle && L.Z > .07f && dbx * dbx + dby * dby < .012f;
                 hauteur[i] = Mathf.Lerp(hauteur[i], saute ? (BR + L.Z * 46) * .8f : 0, dt * (saute ? 4 : 6));
-                t.localPosition = Monde(c.x, c.y, hauteur[i]);
-                var dir = new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a));
-                var tangage = saute ? -18f : Mathf.Clamp(-c.s * 4, -6, 0);
-                t.localRotation = Quaternion.LookRotation(dir) * Quaternion.Euler(tangage, 0, 0);
+                // position du moteur, puis assiette (roulis, tangage, suspension : Stade3D.Camera.cs, présentation seulement)
+                Poser(i, t, Monde(c.x, c.y, hauteur[i]), new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a)), saute, dt);
                 MajModele(i, c);
                 // vue voiture : la traînée et les braises de la voiture suivie filaient vers la caméra, juste derrière elle, et
                 // couvraient le bas de l'image d'une grande nappe bleue (la caméra suit toujours une voiture de votre équipe, côté bleu)
@@ -813,54 +811,7 @@ namespace Kickdrive.Spectacle
             MasquerEcrans();
         }
 
-        /// <summary>Caméra du match : diffusion le long du terrain, ou derrière une voiture de votre équipe ; tremblement « trauma ».</summary>
-        void CameraDuMatch(float dt, Vector3 bw)
-        {
-            Vector3 voulu, pos;
-            int suivie = CamVoiture >= 0 && CamVoiture < 6 && L.V[CamVoiture].vis && !L.V[CamVoiture].absent ? CamVoiture : -1;
-            if (Vue == "voiture" && suivie >= 0)
-            {
-                var v = voitures[suivie].localPosition;
-                var vb = bw - v; vb.y = 0; if (vb.sqrMagnitude < .01f) vb = voitures[suivie].forward;
-                vb.Normalize();
-                pos = v - vb * 14 + Vector3.up * 5.5f;
-                // reste dans l'arène : derrière une voiture collée à son mur (engagement, gardien), la caméra passait derrière le mur et l'image restait vide (QA #367)
-                pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2);
-                pos = DansLesCoins(pos);
-                voulu = Vector3.Lerp(v + Vector3.up * 2, bw, .65f);
-                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 62, dt * 3);
-            }
-            else
-            {
-                // panoramique borné : l'image est plus large que l'arène, sans borne elle montrait le vide à côté d'un but
-                voulu = new Vector3(Mathf.Clamp(bw.x * .82f, -20f, 20f), 2 + bw.y * .35f, bw.z * .55f);
-                pos = new Vector3(voulu.x * .85f, 44, -FZ - 64);
-                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 36, dt * 3);
-            }
-            if (couper) { camPos = pos; cible = voulu; camVit = Vector3.zero; couper = false; }
-            cible = Vector3.Lerp(cible, voulu, 1 - Mathf.Exp(-dt * 3.2f));
-            camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, .35f, Mathf.Infinity, dt);
-            // tremblement « trauma » : décalage = trauma² × amplitude, bruit de Perlin continu (pas de saut d'une image à l'autre)
-            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * 1.1f;
-            var sh = secousse > 0 ? new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2 : Vector3.zero;
-            cam.transform.localPosition = camPos + sh;
-            cam.transform.LookAt(transform.TransformPoint(cible));
-            secousse = Mathf.Max(0, secousse - dt * 1.4f);
-            eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = expoBase + eclair * 1.1f;
-        }
-
-        /// <summary>
-        /// Garde la caméra dans l'octogone : le rectangle seul la laissait passer derrière les pans coupés des coins, et l'image
-        /// était vue à travers la vitre teintée et ses liserés bleus. Bord du pan coupé : |z|/FZ + 2,8·|x|/FX ≤ 3,52 (marge comprise).
-        /// </summary>
-        static Vector3 DansLesCoins(Vector3 p)
-        {
-            float u = Mathf.Abs(p.x) / FX, w = Mathf.Abs(p.z) / FZ, e = w + 2.8f * u - 3.38f;
-            if (e <= 0) return p;
-            u -= 2.8f * e / 8.84f; w -= e / 8.84f;
-            return new Vector3(Mathf.Sign(p.x) * u * FX, p.y, Mathf.Sign(p.z) * w * FZ);
-        }
+        // CameraDuMatch et DansLesCoins : Stade3D.Camera.cs
 
         void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; if (Rt != null) Rt.Release(); }
     }
