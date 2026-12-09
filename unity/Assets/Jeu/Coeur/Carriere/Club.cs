@@ -209,6 +209,7 @@ namespace Kickdrive.Coeur.Carriere
             foreach (var id in t.Roster) S.Know[id] = 100;
             M.FixStarters(t); FillAI(old);
             NewsAdd($"Bienvenue chez {t.Name}", $"Nouveau départ ! Le propriétaire vous confie l’équipe. Objectif de la saison : « {S.Board.Obj.Text} ». Le budget est de {Eur(S.Budget.Value)}. Contrat de 2 saisons à {Keur(S.Contrat.Sal * 1000)} par mois. Votre staff vous a suivi.");
+            ManagerNouveauClub(old, t); // P19
         }
 
         public void FinCarriere() { if (S.Chomage == null) return; S.Chomage.Fin = true; }

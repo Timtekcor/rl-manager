@@ -194,6 +194,12 @@ namespace Kickdrive.Coeur.Carriere
         public EtatPresse Presse;
         /// <summary>Histoire et légendes (P21) : records, carnets, Hall of Fame, archives ; null tant que la carrière n'en a pas eu besoin.</summary>
         public EtatLegendes Leg;
+        /// <summary>Le club qui grandit (P20) : fans, sponsors, créateurs, maison d'équipe ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public EtatClub Club;
+        /// <summary>Carrière du manager (P19) : réputation, offres, palmarès, sélection ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public EtatManager Mgr;
+        /// <summary>Formation et détection (P18) : académie, circuit et classement amateurs, rapports ; null tant que la carrière n'en a pas eu besoin.</summary>
+        public EtatFormation Acad;
         /// <summary>Champs d'affichage ou d'écrans gardés tels quels (guide, tuto, bilanS, boot, trn, shop…).</summary>
         public JsonObjet Autres = new JsonObjet();
         /// <summary>Ordre des clés de la sauvegarde chargée, pour la réécrire à l'identique (null : ordre habituel).</summary>

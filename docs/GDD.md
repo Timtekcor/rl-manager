@@ -23,6 +23,7 @@ Concept, public et piliers : `docs/CONCEPT.md`. Style visuel et sonore : `docs/D
 - **Clubs** : nom, sigle, couleurs, écusson dessiné par le jeu, réputation, budget, effectif, staff.
 - **Monde inventé seul** (#313) : clubs, joueurs, écussons et livrées sont créés par le jeu (`newWorld`, `formerMonde` dans `js/carriere/monde.js`). Chaque club commence avec 3 joueurs et chaque région avec un nombre fixe de joueurs libres (`MONDE_LIBRES`), comme le monde mesuré par l'équilibrage. Voir `docs/JURIDIQUE.md`.
 - Le monde vit seul : clubs de l'ordinateur qui recrutent (`aiMarket`), progression et déclin des joueurs, retraites, jeunes générés.
+- Renouvellement (P18, jeu Unity, § 21) : le potentiel s'érode après le pic, les jeunes éclosent ou déçoivent, les clubs de l'ordinateur lancent des jeunes formés chez eux ; la note moyenne du monde est mesurée sur 10 saisons (`FormationTests.MondeStableSurDixSaisons`).
 - État : **Solide**.
 
 ## 3. Joueurs
@@ -161,18 +162,20 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 - **Sorties** : salaires des joueurs et du staff, frais de fonctionnement (`FRAIS`), améliorations, voitures, installations (bâtiments + entretien, matériel, lieu de vie), transferts.
 - Garde-fous mesurés par `tests/test-saison.js` : un club non géré garde entre 0,6 et 1,3 fois son budget en 2 saisons ; aucune faillite automatique des petits clubs.
 - État : **À finir** : trop de « puits d'argent » qui se recouvrent (voir §13).
+- Jeu Unity : sponsors négociés, créateurs, streams, fans, collections et maison d'équipe (P20) : § 21.
 
 ## 11. Le club et le manager
 
 - **Propriétaire** : objectif de saison selon le rang réel du club dans sa région (0 à 6, ≈2 fois sur 3 atteint en jouant à son niveau), bilan de mi-saison, confiance.
 - **Contrat du manager** : durée, offre de renouvellement, licenciement si les objectifs ne sont pas tenus, reprise dans un autre club, fin de carrière.
-- **Réputation** du club : évolue avec le classement, fixe sponsors et attrait.
+- **Réputation** du club : évolue avec le classement, fixe sponsors et attrait. La réputation **du manager** est à part (§ 21).
 - **Bilan de fin de saison** : résultats, finances par catégorie, objectifs.
 - État : **Solide**.
 
 ## 12. Installations (Club › Installations)
 
 - 4 bâtiments à 5 niveaux (`INST`) : centre d'entraînement (progression +8 % par niveau), salle d'analyse (connaissance +3 par semaine et par niveau), studio de création (streams +15 %, ventes de produits), académie (talent des jeunes +4 %).
+- Jeu Unity (P18, § 21) : l'académie fait aussi progresser l'équipe académie (+8 % par niveau), améliore la promotion annuelle (+5 % de qualité par niveau, un 3e jeune au niveau 3) et les chances d'y voir naître une pépite (+4 % par niveau).
 - Coût = base × 1,6 par niveau ; entretien 300 € par niveau et par semaine.
 - **Matériel** (onglet Matériel, ancien Base Camp fusionné par #319) : 8 catégories × 4 raretés, un équipement par catégorie ; chaque équipement ajoute de la progression à l'entraînement (+0,5 à +7,5 %), au plus +20 % au total, en plus du centre d'entraînement (`campProg`, appliqué dans `weekly`).
 - **Lieu de vie** (onglet Lieu de vie) : 6 lieux du garage au stade ; le lieu actif réduit la fraîcheur perdue à l'entraînement (0 à 60 %). Un lieu acheté reste acquis.
@@ -406,3 +409,116 @@ Le monde se souvient : records, Hall of Fame, retraites, anciens joueurs devenus
 - Environ 1,7 ko par saison, 60 saisons au plus ; la clé `leg` pèse environ 50 ko après 10 saisons (6 % de la sauvegarde). Une sauvegarde d'avant P21 reconstruit ses archives depuis l'historique du club, le palmarès du circuit et le journal du mercato (marquées « reconstruites »), et ses records (titres du manager, trophées de MVP, titres mondiaux, transfert record, records du moment).
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Histoire avec Records, Hall of Fame, Archives, cérémonie d'intronisation, hommages).
+## 21. Le club qui grandit (P20, #426, jeu Unity, zone `majeur`)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Sponsors.cs` (sponsors et négociation), `Contenu.cs` (état du club, base de fans, créateurs, streams, collection, journée des fans, semaine du club) et `MaisonEquipe.cs` ; tests : `unity/Tests/Coeur.Tests/ClubTests.cs` ; textes : clés `p20.*` (écrans), `coeur.p20.*` (messages et lignes de finances) et `presse.post.club.*` (posts Flux). Sauvegarde : clé `club` ; une partie d'avant P20 se charge sans elle et l'état se recrée au besoin. Hasard : générateur dérivé (graine du club, semaine, sujet), jamais celui du monde. Tout l'argent passe par `Payer`/`Debiter`/`Crediter` avec une ligne lisible.
+
+**Règle d'or** : un club non géré ne gagne rien de plus qu'avant P20. Le sponsor maillot de départ est le **contrat de la ligue**, qui paie exactement l'ancien `SPONS(réputation)` chaque semaine, ne se négocie pas et ne part jamais. Partenaires, créateurs, streams en plus, collections, journées des fans et maison demandent tous une décision. Mesure (`SaisonBornesTests`, 12 mondes, 2 saisons sans gestion) : budget ×1,17 en moyenne, identique à avant P20.
+
+### Sponsors (marques inventées)
+
+- Places : 1 **sponsor maillot** + 3 **partenaires** au plus. Huit catégories de trois marques inventées : boissons énergisantes, périphériques, banque en ligne, télécoms, automobile, mode urbaine, snacks, assurances.
+- **Attrait** du club (0,7 à 1,4) = 1 + 0,15 × log2(fans / fans de départ selon la réputation) + (humeur des fans − 50) × 0,004 + 0,05 si qualifié pour un Major + 0,1 si titre majeur dans la saison.
+- **Offre** : fixe par semaine = `SPONS(réputation)` × (1 maillot, 0,2 partenaire) × attrait × 0,95 à 1,15 (× 1,12 si la marque veut l'exclusivité, 4 fois sur 10) ; durée 1 à 3 saisons ; primes 6 fois sur 10 : 3 semaines de fixe par dernier carré de Major ou du Mondial, 8 semaines par titre. Valable 3 semaines (le message disparaît de la boîte à l'expiration).
+- Arrivée des offres : semaine 0 de chaque saison (une pour le maillot s'il est à la ligue, une pour un partenaire), puis 10 % × attrait par semaine ; 4 offres ouvertes au plus. **Agence de partenariats** : 2 000 €, toutes les 4 semaines, 2 offres tout de suite.
+- **Négociation** : le manager propose fixe, durée, primes et exclusivité. La marque compare le coût par saison (fixe × 21 + primes × chances de dernier carré estimées par la réputation, (réputation − 40) / 120 entre 2 et 45 %, le titre au quart, 3 LAN) à son budget : coût de l'offre de départ × réserve (1,05 à 1,25) × (1 − 0,06 par saison d'écart avec sa durée préférée) × 0,88 si on refuse l'exclusivité qu'elle voulait (× 1,05 si on l'offre). Dans le budget : contrat signé. Sinon patience −1 (−2 si la demande dépasse le budget de 35 %), contre-proposition à mi-chemin entre son offre et son budget ; patience 2 à 4, à 0 la marque se retire.
+- **Exclusivité** : aucune autre marque de la même catégorie pendant le contrat. Signer un maillot remplace le contrat de la ligue ; rompre coûte 6 semaines de fixe (« Indemnité de rupture ») et le maillot revient à la ligue.
+- **Satisfaction** (0 à 100, départ 60) : va de 20 % par semaine vers 30 + humeur × 0,4 + (réputation − réputation à la signature) × 1,5 (−20 à +15) + 5 qualifié Major + 5 dernier carré + 10 titre − 10 budget négatif, écart à 50 multiplié par la sensibilité de la marque (0,8 à 1,3). Primes : +6 (dernier carré), +12 (titre). Sous 32 : message d'inquiétude (une fois par saison) ; sous 20 : départ 3 fois sur 10 chaque semaine (message, post d'un média). **Journée d'activation** : satisfaction +15, fatigue +4 aux titulaires, toutes les 6 semaines, pas pendant un tournoi.
+- Fin de contrat : si la satisfaction est ≥ 45, la marque propose de prolonger au prix du marché du jour + 5 % (mêmes primes) ; sinon elle s'en va.
+
+### Base de fans (taille, régions) et humeur P12
+
+- Taille de départ = 3 000 + réputation² × 10 ; plafond = 2,5 × ce départ (au-delà, −5 % de l'excédent par semaine) ; plancher 0,3 ×. Parts par région : 85 % dans la région du club, 15 % ailleurs selon la taille des régions.
+- Chaque semaine : croissance = (humeur P12 − 50) × 0,02 % + 0,2 % par jour « stream » du planning + 0,15 % × popularité / 100 par session de stream en plus (× 1 + 15 % par niveau du studio de la maison), freinée par le plafond ; + 0,4 % de l'audience de chaque créateur (humour × 1,3).
+- Résultats : dernier carré d'un Major ou du Mondial +2 % de fans et 3 % de la région du club passent à l'étranger ; titre +5 % (Mondial +8 %) et 6 % ; Open gagné +1 %. Journée des fans +1,5 %. Jamais au-delà du plafond.
+- Les fans rapportent seulement par décision : attrait des sponsors, collections, billetterie.
+
+### Créateurs de contenu et streams (plateforme inventée Glint)
+
+- **Vivier** de 5 créateurs inventés par saison : audience 8 000 à 150 000 abonnés (× 0,6 + 0,4 × attrait), style humour, analyse, freestyle ou vlog, fiabilité 40 à 95, salaire = 300 + audience × 0,008 € par semaine. Places : 1 + niveau du studio de stream. Recrutement : 2 semaines de salaire ; séparation : 4 semaines.
+- Revenu par semaine = audience × 0,0095 × studio (+10 % par niveau) × (0,7 + humeur × 0,6 / 100) ; analyse × 0,8 mais satisfaction des sponsors +0,5 par semaine ; freestyle : 0,2 % de la région du club passe à l'étranger chaque semaine ; vlog : popularité +0,1 et moral +0,2 pour chaque joueur. Un créateur rapporte peu d'argent net : sa valeur, ce sont les fans.
+- **Polémique** : (100 − fiabilité) % × 3 % par semaine : humeur −3, fans −0,5 %, satisfaction des sponsors −6, message. Avec une humeur sous 25, un créateur part 1 fois sur 10 chaque semaine.
+- **Streams des joueurs** : 0 à 3 sessions Glint en plus par semaine et par joueur (en plus du jour « stream » du planning, qui rapporte aussi +10 % par niveau du studio). Session : popularité × 7 € × (1 + 15 % par niveau du studio de création) × studio de la maison ; fatigue +2,5, popularité +0,25 ; moral +0,5 si ego ≥ 13, −0,7 si pro ≥ 14, sinon −0,6 à 3 sessions.
+
+### Collection de maillots et journée des fans
+
+- **Collection** : production 12 000 € + 0,15 € par fan ; ventes sur 4 semaines = fans × 0,5 € × (0,4 + humeur × 1,2 / 100) × 0,7 par collection déjà lancée dans la saison × (1 + 5 % par niveau du studio) ; humeur +1 ; 8 semaines entre deux.
+- **Journée des fans** (pas pendant un tournoi, 8 semaines entre deux) : spectateurs = min(500 + réputation × 30, fans × 5 % × (0,5 + humeur / 100)), billet 15 €, coût 6 000 € + 4 € par spectateur ; humeur +4, fans +1,5 %, sponsors +5, joueurs fatigue +4 et moral +2.
+
+### Maison d'équipe (gaming house)
+
+Quatre pièces, niveaux 0 à 5, plafonnés par le lieu de vie (§ 12 : garage 1, appartement 2, loft 3, villa 4, immeuble et stade 5). Prix du niveau suivant = base × 1,6^niveau (chambres 25 000 €, salle d'entraînement 35 000 €, studio de stream 30 000 €, salle de sport 20 000 €) ; entretien 150 € par niveau et par semaine (catégorie « Entretien des installations »).
+
+| Pièce | Effet par niveau |
+|---|---|
+| Chambres | moral +0,35 par semaine ; attrait au mercato (P13) +0,03 sur le score d'un contrat |
+| Salle d'entraînement | progression des attributs mécaniques +4 % (le centre d'entraînement fait +8 % sur tout) ; mercato +0,01 |
+| Studio de stream | revenus de stream (planning, sessions, créateurs) +10 %, fans gagnés en stream +15 %, +1 place de créateur, collection +5 % |
+| Salle de sport | fatigue −0,5 et moral +0,1 par semaine ; mercato +0,01 |
+
+**Équilibrage** : `SaisonBornesTests` ×1,17 (inchangé, borne 0,6–1,3). Test long `CinqSaisonsUnClubBienGereGranditSansExploser` (6 mondes, 5 saisons, un manager qui négocie +10 %, remplit ses places, recrute des créateurs, fait streamer avec mesure, lance collections et journées, construit la maison) : budget ×1,87 en moyenne contre ×1,16 sans gestion (un monde où le manager est licencié n'est pas compté ; certains mondes gérés finissent sous le non géré : dépenser trop dans la maison et les créateurs coûte), base de fans +10 à +65 % et toujours sous son plafond.
+
+- État : **Nouveau** (cœur et tests ; écrans à faire : sponsors et négociation, créateurs et streams, fans, maison d'équipe).
+## 21. Carrière du manager (P19, #425, jeu Unity)
+
+Fichiers : `unity/Assets/Jeu/Coeur/Carriere/CarriereManager.cs` et `Nations.cs` ; sauvegarde sous la clé `mgr` (absente tant que la carrière n'en a pas eu besoin). Hasard dérivé de la graine de la partie : le hasard principal et l'équilibrage (`SaisonBornesTests`) ne bougent pas.
+
+### Réputation du manager (0 à 100, distincte de celle du club)
+
+- En mots : inconnu (< 15), prometteur (< 30), reconnu (< 45), réputé (< 60), renommé (< 75), star mondiale (< 90), légende.
+- Départ : 8 + 0,12 × réputation du club. Une vieille sauvegarde la reconstruit depuis son historique : + 2,5 par saison jouée (20 au plus), titres de `S.Hist`, finales de LAN, trophées de meilleur manager du circuit.
+- Gains : titre en Open +2, en 2c2/1c1 +1,5, Major +6, Mondial +10 ; finale de LAN +1,5 ; exploit (série gagnée contre des titulaires de 4 points de note de plus) +1 ; meilleur manager de la saison (P14) +6 ; MVP de la saison dans le club +1,5 ; objectif du propriétaire atteint +3 (+5 s'il est dépassé) ; conférence de presse faite (P12) +0,4 ; arrivée dans un club plus réputé (+5) +1 ; nommé sélectionneur +2 ; Coupe des nations gagnée +6, finale +3, demi-finale +1.
+- Pertes : objectif manqué de peu −1,5, manqué −4 ; conférence manquée −1 ; saison sans titre au-dessus de 50 −1,5 ; licenciement −8 ; contrat non renouvelé −3 ; démission −5 (−2 à l'intersaison ou en fin de contrat) ; sortie en quarts de la Coupe des nations −2.
+- Les gains rapetissent près du sommet (× (1,15 − réputation / 100), entre 0,25 et 1,1) et les pertes grandissent avec elle (× (0,6 + réputation / 200)) : une légende se mérite et se perd vite. Chaque changement est gardé avec sa raison (journal, 40 lignes).
+
+### Offres d'autres clubs, démission, changement de club
+
+- Fenêtres : semaines 5, 12 et 18 ; 2 approches par saison au plus, une à la fois. Réputation 25 au moins ; chance = (réputation − 20) / 55, 75 % au plus. Le club vient des 5 plus réputés parmi ceux qui ne dépassent pas la réputation du manager de plus de 15 et ne sont pas nettement plus petits que son club (− 8).
+- Étapes (2 semaines pour répondre à chacune, sinon le club passe à autre chose) : **approche discrète** (accepter l'entretien ; en pleine saison, 30 % de fuite : propriétaire −4, confiance de chaque joueur −3, post Flux) → **entretien** (3 questions : objectif, effectif, budget ; 3 réponses chacune, notées 0 à 3 selon le profil du propriétaire : ambitieux si le club a 70 de réputation, bâtisseur dès 40, prudent sinon) → succès si score + (réputation du manager − réputation du club) / 10 + hasard × 2 ≥ 5 → **offre** : 2 saisons (3 si score ≥ 7), salaire de base du club × (1 + (réputation − 40) / 200 + 2 % par point de score), confiance de départ 48 + 2 × score (45 à 70) ; promettre un titre relève l'objectif d'un cran, promettre la stabilité le baisse d'un cran.
+- Accepter : changement de club immédiat, impossible pendant un tournoi. Même monde, nouvel effectif, budget du nouveau club, objectif et confiance de l'offre, nouveau contrat ; le staff suit le manager ; les installations restent dans l'ancien club (retrouvées si le manager y revient) ; négociations en cours, relations et promesses du vestiaire quitté, rivalités et humeur des fans repartent de zéro ; le nouveau vestiaire part avec une confiance de (réputation − 40) / 5 de plus. Ces règles valent aussi pour un poste pris au chômage.
+- **Démission** à tout moment hors tournoi : réputation (voir plus haut), moral −5 de l'effectif quitté (−2 à l'intersaison), puis chômage : 1 à 3 clubs proposent un poste selon la réputation (plus les offres de contrat en cours).
+- **Licenciement relié** : un licenciement ou un contrat non renouvelé coûte de la réputation et un manager reçoit 1 offre de plus dès 35 de réputation (2 dès 60).
+
+### Sélection nationale et Coupe des nations
+
+- Chaque pays (nationalités des régions) a une sélection ; force = moyenne des 3 meilleurs joueurs du pays.
+- **Coupe des nations** tous les 2 ans (saisons paires), à l'intersaison : 8 meilleures nations, quarts et demies au meilleur des 3, finale au meilleur des 5, en LAN ; jouée au passage à la semaine 1 (ou plus tôt depuis l'écran). Copies des joueurs et moteur à part : stats de saison, fatigue et hasard du club intacts ; moral des joueurs du club appelés : +6 (titre), +3 (finale), −2 (quarts).
+- Sélectionneur (en plus du club) : proposé en semaine 18 de la saison d'avant à un manager de 45 de réputation au moins (80 pour la meilleure nation, 5 de moins par rang jusqu'à la 8e ; 80 % de chance) ; il choisit 3 joueurs du pays (sinon les 3 meilleurs) ; mandat renouvelé s'il atteint les demi-finales.
+
+### Palmarès personnel et managers de l'ordinateur
+
+- Palmarès : clubs entraînés (saisons, séries gagnées et perdues, titres, objectifs, raison du départ), titres, distinctions (meilleur manager, sélectionneur, Coupe des nations), courbe de réputation, records (meilleure série de victoires, plus gros exploit, % de séries gagnées, réputation la plus haute). Servira à P21 (légendes) et P23 (partage).
+- Managers de l'ordinateur : chacun a un club, une réputation et des titres. En fin de saison, celui qui finit 3 places sous son rang attendu dans la région (réputation de début de saison) est remercié 45 % du temps (75 % à 5 places, 6 % s'il est juste sous son rang) ; un manager qui a fini 2 places au-dessus peut être recruté par le club plus grand (60 %), sinon le poste va au meilleur manager sans club ou à un nouveau nom inventé. Le meilleur manager de la saison reste en place. Deux posts Flux par saison au plus ; tout est dans la liste des mouvements.
+- État : **Nouveau** (cœur et tests ; écrans à brancher : Carrière/Palmarès, fenêtres d'offre et d'entretien, Sélection nationale).
+## 21. Formation et détection (P18, #424, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateur, éclosions, formation de l'ordinateur) et `Detection.cs` (classement amateur, tournois, recruteurs, potentiel estimé, pépites) ; tests : `unity/Tests/Coeur.Tests/FormationTests.cs` ; textes : clés `p18.*`, `coeur.p18.*`, `presse.post.academie.*`, `presse.post.pepite.signe.*`, `coeur.presse.art.formation.*`. Tout est inventé (pseudos, clubs amateurs, tournois, rangs). Hasard : un générateur dérivé (graine de l'académie, saison, semaine, sel), jamais le hasard du monde. Sauvegarde : clé `acad` ; une vieille partie sans cette clé la crée à la première lecture (3 ou 4 jeunes, classement amateur).
+
+### Équipe académie (club du joueur)
+
+- 3 à 6 jeunes de 14 à 18 ans, **hors de l'effectif** et hors du monde tant qu'ils ne sont pas promus (ils ne touchent ni le match ni l'économie). Aucun salaire : le coût est l'entretien de l'installation Académie (§ 12).
+- Progression chaque semaine, comme l'entraînement de l'équipe pro : programme de l'académie (Équilibré, Mécaniques, Lecture du jeu, Mental : vitesse par famille d'attributs), **formateur** = l'entraîneur assistant (0,7 + niveau/20 × 0,6), installation Académie (+8 % par niveau), âge et écart au potentiel. Un prêt à un club amateur (jusqu'à l'intersaison) donne +20 % de progression mais le jeune ne joue plus le circuit de l'académie.
+- **Circuit amateur** : l'académie et 7 clubs amateurs inventés (force 40 à 66), une journée par semaine des semaines 2 à 19 (au meilleur des 5 manches, force = moyenne des 3 meilleurs jeunes présents). Chaque jeune aligné reçoit une note (4 à 10), des buts et des passes, et un peu d'expérience (jeu et mental). Bilan dans la boîte en fin de saison. Un jeune qui brille (note ≥ 8,8, moyenne ≥ 7 sur 4 matchs) fait réagir un fan sur Flux (au plus toutes les 4 semaines).
+- **Promotion** dans l'équipe pro (16 ans au moins, effectif pro de 5 au plus) : premier contrat de 3 saisons au salaire demandé (600 € au moins), connaissance 100, post Flux ; le joueur est noté « formé au club ». Quand il manque un joueur pour aligner un trio, l'académie promeut d'abord son meilleur jeune présent (16 ans ou plus) ; sinon un jeune est créé comme avant.
+- **Libération** : il devient agent libre dans le monde. À l'intersaison, un jeune de plus de 18 ans non promu part comme agent libre (prévenu en semaine 16).
+- **Caractère (P11)** : un jeune ambitieux (ambition ≥ 15, 17 ans ou plus, à 8 points de note du plus faible joueur pro) réclame sa promotion (une fois par saison, moral −4) ; s'il a 18 ans à l'intersaison sans avoir été promu, il part une fois sur deux. Promu, il gagne +10 de moral.
+- **Mercato (P13)** : pendant les fenêtres, un club plus réputé de la région peut offrir 110 à 170 % de la valeur d'un jeune qui se montre (note ≥ 58, potentiel ≥ 17, ou moyenne ≥ 7,4 sur 6 matchs ; au plus toutes les 3 semaines) : message avec réponse (accepter : il signe chez eux, l'indemnité entre dans le budget ; refuser : un ambitieux perd 8 de moral).
+- **Promotion annuelle** (intersaison) : 2 jeunes de 14 à 15 ans à l'essai (3 avec une Académie de niveau 3 ou plus), qualité selon la réputation, le formateur et l'installation. Le joueur les garde ou les refuse avant la semaine 2 (académie de 6 au plus) ; sans réponse, l'académie en garde assez pour rester à 3 jeunes, les autres partent dans le classement amateur (ils peuvent éclore ailleurs).
+
+### Détection
+
+- **Classement amateur en ligne** : 6 à 8 prospects par région (14 à 18 ans), pseudo inventé, cote (900 à 2 700, suit le niveau) et rang : Cuivre, Acier (1 500), Titane (1 680), Néon (1 840), Plasma (2 000), Zénith (2 160). Ils progressent comme des agents libres. Au moins un nouveau prospect par région chaque saison ; à 19 ans ils quittent le classement (agents libres dans le monde si leur note atteint 52 ou si c'est une pépite, sinon ils arrêtent).
+- **Tournois en ligne amateurs** semaines 4, 8, 12 et 16, un par région : trio vainqueur (cote +40, connaissance +6) et finalistes.
+- **Recruteurs** (`StaffClub.Scouts`, région fixée) : chaque semaine 3 prospects de leur région observés (connaissance +6 + jugement × 0,5) ; toutes les 2 semaines un **rapport** sur le prospect qu'ils jugent le plus prometteur : fourchette d'étoiles et de note, avis (À faire venir, À suivre, Pas pour nous), deux points forts et deux points faibles, caractère. Le premier rapport sur un prospect que le recruteur voit à 3,5–5 étoiles arrive dans la boîte. Un prospect **suivi** : connaissance +8 + jugement × 0,9 + 3 par niveau de salle d'analyse chaque semaine.
+- **Faire venir un prospect** à l'académie : connaissance 25 au moins, place libre, indemnité de formation (30 % de sa valeur, 1 000 € au moins). Une pépite refuse un club de réputation < 35 sans Académie de niveau 2.
+- **Potentiel caché** : jamais la valeur exacte au départ. Étoiles vraies = (potentiel × 5 − 40) / 11 (0,5 à 5, comme la recherche). Fourchette de largeur (1 − connaissance/100) × (3,2 − 0,11 × jugement), au moins une demi-étoile, décalée par un biais fixe par joueur d'au plus (1 − jugement/20) × 1,5 × (1 − connaissance/130) : un mauvais recruteur se trompe parfois. Valeur exacte (à la demi-étoile) seulement avec une connaissance de 90 et un jugement de 15 ou plus. Les jeunes de l'académie sont jugés par le formateur.
+- **Pépites** : 1 à 3 par saison dans le monde (1 sûre, une 2e une fois sur 2, une 3e une fois sur 5 ; mesuré ≈ 1,7), potentiel 18,6 à 19,6 ; aucun autre jeune ne naît au-dessus de 18,3. La première naît parfois dans votre promotion annuelle (6 % + 4 % par niveau d'Académie). Les clubs de l'ordinateur les repèrent aussi : une pépite de 15 ans ou plus rejoint l'académie d'un des 5 clubs les plus réputés de sa région 3 % des semaines (1 % pour un potentiel ≥ 16,5 à 16 ans), avec un post Flux, et un message si vos recruteurs la connaissaient ; elle passe pro à 18 ans.
+- **Presse (P12)** : posts Flux de promotion, de jeune qui éclabousse le circuit et de pépite signée (8 variantes chacun) ; article à la une quand la révélation de l'année (P14) est un joueur formé au club.
+
+### Éclore, stagner, décevoir (variance réelle) et renouvellement du monde
+
+- À chaque intersaison, le potentiel de chaque jeune de 21 ans ou moins (monde, académie, classement) bouge : éclosion (+0,8 à +2,5) avec 12 % + 12 % × q, déception (−0,8 à −2,5) avec 16 % − 8 % × q + 14 % × (potentiel − 13) × (1,3 − q) au-dessus de 13 (sauf les pépites), sinon ±0,3. q = qualité de l'environnement (0 à 1) : formation du club pour l'académie (formateur, installation), staff du club pour l'ordinateur, 0,2 pour un agent libre ou un prospect. Un potentiel très haut déçoit plus souvent : retour vers la moyenne.
+- Après le pic, le potentiel s'érode de 0,45 par saison au-delà du pic (1,2 au plus par saison).
+- Formation simplifiée de l'ordinateur : chaque intersaison, un club sur deux environ (50 % + 10 % × qualité du staff) lance un jeune formé chez lui (17 à 18 ans) à la place de son plus vieux joueur de 26 ans ou plus.
+- Mesuré (6 mondes, 10 saisons sans gestion) : note moyenne du monde 70,2 → 74,6 (+4,4 ; environ +8 avant P18, mesuré sur 4 de ces mondes), pente des 4 dernières saisons ≈ +0,45 par saison (déjà ≈ +0,5 avant P18 : elle vient de la sélection des agents libres par l'ordinateur, à revoir avec l'économie). `SaisonBornesTests` reste vert.
+- État : **Nouveau** (cœur et tests ; écrans à faire : Académie, classement amateur, rapports, fiche d'un jeune).

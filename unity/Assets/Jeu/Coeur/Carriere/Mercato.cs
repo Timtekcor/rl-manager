@@ -358,7 +358,7 @@ namespace Kickdrive.Coeur.Carriere
             if (dur == 1 && p.Age > 24) sc -= .15;
             if (dur == 3 && p.Age >= 27) sc += .1;
             if (dur == 3 && c.Ambition >= 15 && p.Age <= 23) sc -= .1;
-            sc += ClauseAttrait(o.Ind, o.Part);
+            sc += ClauseAttrait(o.Ind, o.Part) + MaisonAttrait(); // P20 : maison d'équipe
             if (o.Clause > 0) sc += .25 * Clamp(2 - o.Clause / v, 0, 1) * (c.Ambition >= 13 ? 1.4 : 1);
             else if (c.Ambition >= 14 || ag?.Style == "requin") sc -= .15;
             sc -= 5 * (ag?.Exigence ?? 0);

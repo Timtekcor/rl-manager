@@ -112,6 +112,9 @@ namespace Kickdrive.Coeur.Tests
         public void TropheesSurDeuxSaisons(long graine)
         {
             var c = Nouvelle(graine);
+            Jouer(c, () => c.S.Season >= 2);
+            // vérifié tout de suite : la boîte garde 80 messages, celui de la saison 1 peut en être sorti à la fin de la saison 2
+            Assert.That(c.S.Inbox.Any(m => m.Title == "Trophées de la saison 1"), "message des trophées de la saison 1");
             Jouer(c, () => c.S.Season >= 3);
             var pal = c.Palmares();
             Assert.That(pal.Select(p => p.Saison), Is.EqualTo(new[] { 2, 1 }), "un palmarès par saison, le plus récent en premier");
@@ -127,7 +130,7 @@ namespace Kickdrive.Coeur.Tests
                 Assert.That(t.Manager.Obtenu, Is.LessThanOrEqualTo(16));
                 Assert.That(t.EquipeType.Count, Is.EqualTo(3)); Assert.That(t.EquipeType.Select(j => j.Equipe).Distinct().Count(), Is.EqualTo(3));
                 Assert.That(t.Top10.Count, Is.EqualTo(10)); Assert.That(t.Top10.Select(j => j.Rang), Is.EqualTo(Enumerable.Range(1, 10)));
-                Assert.That(c.S.Inbox.Any(m => m.Title == $"Trophées de la saison {t.Saison}"), $"message des trophées de la saison {t.Saison}");
+                if (t.Saison == 2) Assert.That(c.S.Inbox.Any(m => m.Title == $"Trophées de la saison {t.Saison}"), $"message des trophées de la saison {t.Saison}");
             }
             // les noms des Majors sont ceux du circuit dans l'historique (s'il s'est qualifié)
             Assert.That(c.S.Hist.Any(h => h.Name == "Major 1" || h.Name == "Major 2"), Is.False);
