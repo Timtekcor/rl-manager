@@ -4427,5 +4427,9 @@
   "u.eb.trn.fr.d2": "Fraîcheur : {a} % aujourd’hui, {b} % prévue en fin de semaine (charge pondérée {p}, récupération −{r}).",
   "u.eb.trn.proj": "Fin de semaine, même calcul que le passage de semaine : charge {c} à 40 % selon endurance et psychologue (≈ {p}), récupération −{r} : {n} de fatigue en moyenne.",
   "u.eb.trn.decharge": "de charge",
-  "u.eb.trn.nette": "fatigue nette {n}"
+  "u.eb.trn.nette": "fatigue nette {n}",
+  "u.eb.ac.h.note": "Note",
+  "u.eb.ac.h.prog": "Progrès",
+  "u.eb.ac.h.forme": "Forme",
+  "u.eb.ac.h.forme.d": "Tendance du jeune quand elle est connue, sinon sa note moyenne sur le circuit amateur."
 }

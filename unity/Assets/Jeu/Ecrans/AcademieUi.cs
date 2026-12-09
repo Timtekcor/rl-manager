@@ -81,7 +81,10 @@ namespace Kickdrive.Ecrans
                 var en = El(g, "ligne", "lc-en");
                 // jury 10 : en-têtes en casse normale, le style des autres tableaux du jeu (eb-th-l)
                 L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
-                Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 96); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
+                // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
+                // montrait une note moyenne du circuit : la colonne s'appelle Forme (tendance quand elle est connue, sinon note du circuit)
+                Col(en, T("u.eb.ac.h.note"), 70); Col(en, T("u.eb.ac.h.prog"), 96); Col(en, T("gar.potentiel"), 110);
+                Col(en, T("u.eb.ac.h.forme"), 120); en[en.childCount - 1].tooltip = T("u.eb.ac.h.forme.d");
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
             var d = El(rx, "col", "lc-d");

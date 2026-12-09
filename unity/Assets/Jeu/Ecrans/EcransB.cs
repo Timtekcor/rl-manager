@@ -330,6 +330,11 @@ namespace Kickdrive.Ecrans
                 Dessin.Degrade(m, r, Color.clear, new Color(0, 0, 0, .40f), new Color(0, 0, 0, .40f), Color.clear);
             };
             v.Insert(0, ombre);
+            // jury 11 (transversal 43) : « aucun voile sur la zone recouverte » : le voile commun (0,62 en espace linéaire, ≈ 35 %
+            // perçu) passait inaperçu ; un second voile plein cadre l'amène vers 50 % perçus, le tiroir reste seul en pleine lumière
+            var assombri = new VisualElement { pickingMode = PickingMode.Ignore };
+            assombri.AddToClassList("eb-tiroir-voile");
+            v.Insert(0, assombri);
             box.RegisterCallback<GeometryChangedEvent>(_ =>
             {
                 var l = box.layout; if (float.IsNaN(l.x) || l.height <= 0) return;

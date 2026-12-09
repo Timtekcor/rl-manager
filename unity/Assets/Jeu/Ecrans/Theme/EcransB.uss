@@ -650,3 +650,5 @@
 /* Entraînement : piste « aucun apport » hachurée de gris sur SAM et DIM (le bas de carte n'est plus vide), règle de projection */
 .eb-empile.eb-empile-vide { background-color: rgba(169, 180, 200, 0.16); border-width: 1px; border-color: rgba(169, 180, 200, 0.28); }
 .eb-trn-proj { margin: 8px 12px 0 12px; color: var(--mute); }
+/* Tiroirs (fiche joueur, jeune de l'académie) : second voile plein cadre sous l'ombre et la boîte */
+.eb-tiroir-voile { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 6, 10, 0.34); }
