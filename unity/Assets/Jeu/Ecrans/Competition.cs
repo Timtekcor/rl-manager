@@ -93,6 +93,18 @@ namespace Kickdrive.Ecrans
                 double pts = Carriere.PTS.TryGetValue(ev, out var pp) ? pp[0] : 0;
                 Enjeu(pts > 0 ? T("u.ec.cx.pts", ("n", pts)) : T("u.ec.cx.pts0"), T("u.ec.cx.pts.l"), T("u.ec.cx.pts.d"));
                 Enjeu(T("u.ec.cx.prime", ("v", Carriere.Keur(Carriere.PRIZE[ev][0]))), T("u.ec.cx.prime.l"), T("u.ec.cx.prime.d", ("v", Carriere.Keur(Carriere.PRIZE[ev][Carriere.PRIZE[ev].Length - 1]))));
+                // passe 10 (jury 9, n° 52) : 330 px vides dans le héros : le favori de la région (même règle qu'au Bureau : niveau
+                // public, EcC.Niveau), l'adversaire à surveiller dans l'épreuve
+                var fav = S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => EcC.Niveau(C, t)).FirstOrDefault();
+                if (fav != null)
+                {
+                    var fb = El(h, "ligne", "ec-cx-favb");
+                    L(fb, T("u.ea.bur.fav"), "t-legende", "mute", "ec-cx-fav-t");
+                    fb.Add(new Ecusson(fav.Col[0], fav.Col.Length > 1 ? fav.Col[1] : null, "", 22));
+                    L(fb, fav.Name, "t-corps", "t-fort", "ec-cx-fav-n");
+                    Composants.PastilleNote(fb, EcC.Niveau(C, fav));
+                    fb.tooltip = T("u.ec.cx.niv.d");
+                }
             }
             // passe AAA 2 : l'écran ne s'arrête plus à cette carte (70 % de vide) : forme, parcours de la saison, classement, rivaux
             var fz = El(h, "col", "cx-forme");
