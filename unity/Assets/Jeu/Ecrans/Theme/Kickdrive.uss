@@ -138,6 +138,10 @@
 /* bouton principal indisponible (temps mort utilisé, offre hors budget) : gris lisible, pas orange pâli sur orange */
 .go:disabled { background-color: var(--s3); color: var(--mute); opacity: 1; translate: 0 0; }
 
+/* règle globale (jury 6, D1 : « Embauche / r », « Licenc / e », « Pr / om / vo / ir ») : un bouton ne passe JAMAIS à la ligne.
+   Texte sur une ligne, largeur minimale = son texte, jamais écrasé par son rang. Dans un emplacement étroit : raccourcir le libellé. */
+.btn, .go, .lien, .onglet, .seg > .seg-b { white-space: nowrap; flex-shrink: 0; min-width: auto; }
+
 /* ---------- surfaces ---------- */
 /* élévation (systeme-design.md) : --bg < --s1 < --s2 (carte, niveau 1) < --s3 (relief, niveau 2) ; liseré clair en haut, sombre en bas ;
    ombre et dégradé de lumière dessinés par Composants.cs (Profondeur), posés par Ui.El. Rayons : 2 badges, 4 boutons, 8 cartes et fenêtres. */

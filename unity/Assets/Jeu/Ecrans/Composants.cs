@@ -32,17 +32,30 @@ namespace Kickdrive.Ecrans
     {
         /* ---------- chiffres ---------- */
 
-        static readonly Regex CHIFFRES = new Regex(@"\d+");
+        static readonly Regex CHIFFRES = new Regex(@"<[^>]*>|\d+");
 
         /// <summary>Chiffres à chasse fixe (USS n'a pas font-feature-settings) : chaque suite de chiffres passe en &lt;mspace&gt;, les
         /// séparateurs gardent leur largeur. Pour les colonnes de nombres et les compteurs (pas de tremblement quand la valeur change).</summary>
-        public static string Tab(string s) => string.IsNullOrEmpty(s) ? s : CHIFFRES.Replace(s, m => "<mspace=0.58em>" + m.Value + "</mspace>");
+        /// Idempotent et sûr partout (jury 6 : « <mspace=0.58em>0 » affiché en brut dans la Boutique, Tab appliqué deux fois réécrivait
+        /// les chiffres DE LA BALISE) : un texte déjà balisé ressort tel quel, et les chiffres à l'intérieur d'une balise ne sont jamais touchés.
+        public static string Tab(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.IndexOf("<mspace", StringComparison.Ordinal) >= 0) return s;
+            return CHIFFRES.Replace(s, m => m.Value[0] == '<' ? m.Value : "<mspace=0.58em>" + m.Value + "</mspace>");
+        }
+
+        /// <summary>Le texte sans ses balises de texte riche (infobulles, mesures).</summary>
+        public static string SansBalises(string s) => string.IsNullOrEmpty(s) || s.IndexOf('<') < 0 ? s : BALISES.Replace(s, "");
+        static readonly Regex BALISES = new Regex(@"</?(mspace|b|i|color|size|alpha|u|s|sup|sub|mark|noparse|nobr|cspace|voffset|font-weight)(=[^>]*)?>");
+
+        /// <summary>Label de chiffres à chasse fixe : texte enrichi toujours actif (sinon la balise s'afficherait en brut).</summary>
+        public static Label LabelTab(string s) => new Label(Tab(s)) { enableRichText = true };
 
         /// <summary>Une seule ligne, ellipse si le texte ne tient pas, et le texte complet en infobulle (souris ou focus manette).</summary>
         public static Label Ellipse(Label l)
         {
             if (l == null) return null;
-            l.AddToClassList("t-une-ligne"); l.tooltip = l.text;
+            l.AddToClassList("t-une-ligne"); l.tooltip = SansBalises(l.text);
             return l;
         }
 
@@ -85,13 +98,14 @@ namespace Kickdrive.Ecrans
         {
             var k = El("ds-kpi"); Profondeur.Poser(k, 1);
             var s = new Label(Typo(libelle ?? "").ToUpperInvariant()); s.AddToClassList("t-surtitre"); s.AddToClassList("ds-kpi-l"); k.Add(s);
+            s.tooltip = Typo(libelle ?? ""); // libellé sur UNE ligne (jury 6, D2) : s'il est coupé quand même, le texte complet reste en infobulle
             var lv = El(k, "ds-kpi-ligne");
-            var v = new Label(Tab(Langue.Affiche(valeur ?? "—"))); v.AddToClassList(heros ? "t-affiche" : "t-ecran"); v.AddToClassList("ds-kpi-v"); lv.Add(v);
+            var v = LabelTab(Langue.Affiche(valeur ?? "—")); v.AddToClassList(heros ? "t-affiche" : "t-ecran"); v.AddToClassList("ds-kpi-v"); lv.Add(v);
             if (!string.IsNullOrEmpty(unite)) { var u = new Label(unite); u.AddToClassList("ds-kpi-u"); lv.Add(u); }
             var ctx = El(k, "ds-kpi-ctx");
             bool rien = true;
             if (delta.HasValue) { Delta(ctx, delta.Value, deltaTexte ?? Langue.Affiche(delta.Value.ToString("+0.#;−0.#;0")), hausseBonne); rien = false; }
-            if (!string.IsNullOrEmpty(rang)) { var r = new Label(Tab(rang)); r.AddToClassList("ds-kpi-rang"); ctx.Add(r); rien = false; }
+            if (!string.IsNullOrEmpty(rang)) { var r = LabelTab(rang); r.AddToClassList("ds-kpi-rang"); ctx.Add(r); rien = false; }
             if (serie != null && serie.Count >= 2) { var sp = new Sparkline(serie); sp.AddToClassList("ds-kpi-sp"); ctx.Add(sp); rien = false; }
             if (!string.IsNullOrEmpty(note)) { var n = new Label(Typo(note)); n.AddToClassList("t-legende"); n.AddToClassList("ds-kpi-note"); ctx.Add(n); rien = false; }
             if (rien) ctx.style.display = DisplayStyle.None;
@@ -133,7 +147,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Pastille de note (sur 99) : ≥ 80 --good, 65 à 79 --ink, sous 65 --mute ; chiffres à chasse fixe.</summary>
         public static Label PastilleNote(VisualElement parent, int note, bool grande = false)
         {
-            var l = new Label(Tab(note.ToString()));
+            var l = LabelTab(note.ToString());
             l.AddToClassList("ds-note"); l.AddToClassList(note >= 80 ? "ds-note-haut" : note >= 65 ? "ds-note-moy" : "ds-note-bas");
             if (grande) l.AddToClassList("ds-note-g");
             parent?.Add(l);
@@ -153,7 +167,7 @@ namespace Kickdrive.Ecrans
             var l = El("ds-cmp");
             double max = Math.Max(Math.Abs(a), Math.Abs(b)); if (max <= 0) max = 1;
             bool aGagne = plusEstMieux ? a > b : a < b, bGagne = plusEstMieux ? b > a : b < a;
-            var va = new Label(Tab(texteA ?? Langue.Affiche(a.ToString("0.#")))); va.AddToClassList("ds-cmp-v"); va.AddToClassList("ds-cmp-va"); if (aGagne) va.AddToClassList("ds-cmp-gagne"); l.Add(va);
+            var va = LabelTab(texteA ?? Langue.Affiche(a.ToString("0.#"))); va.AddToClassList("ds-cmp-v"); va.AddToClassList("ds-cmp-va"); if (aGagne) va.AddToClassList("ds-cmp-gagne"); l.Add(va);
             var ga = El(l, "ds-cmp-piste", "ds-cmp-pa");
             var ba = El(ga, "ds-cmp-b"); ba.style.width = Length.Percent((float)(Math.Abs(a) / max * 100)); ba.style.backgroundColor = couleurA ?? Regie.Bon;
             if (!aGagne) ba.AddToClassList("ds-cmp-perd");
@@ -161,7 +175,7 @@ namespace Kickdrive.Ecrans
             var gb = El(l, "ds-cmp-piste");
             var bb = El(gb, "ds-cmp-b"); bb.style.width = Length.Percent((float)(Math.Abs(b) / max * 100)); bb.style.backgroundColor = couleurB ?? new Color32(0xa9, 0xb4, 0xc8, 0xff);
             if (!bGagne) bb.AddToClassList("ds-cmp-perd");
-            var vb = new Label(Tab(texteB ?? Langue.Affiche(b.ToString("0.#")))); vb.AddToClassList("ds-cmp-v"); if (bGagne) vb.AddToClassList("ds-cmp-gagne"); l.Add(vb);
+            var vb = LabelTab(texteB ?? Langue.Affiche(b.ToString("0.#"))); vb.AddToClassList("ds-cmp-v"); if (bGagne) vb.AddToClassList("ds-cmp-gagne"); l.Add(vb);
             parent?.Add(l);
             return l;
         }
@@ -183,7 +197,7 @@ namespace Kickdrive.Ecrans
             {
                 int ii = i;
                 var b = B(o, noms[i], () => { if (ii != actif) choix?.Invoke(ii); }, "ds-onglet");
-                if (comptes != null && i < comptes.Count && comptes[i] > 0) { var n = new Label(Tab(comptes[i].ToString())); n.AddToClassList("ds-onglet-n"); b.Add(n); }
+                if (comptes != null && i < comptes.Count && comptes[i] > 0) { var n = LabelTab(comptes[i].ToString()); n.AddToClassList("ds-onglet-n"); b.Add(n); }
                 if (i == actif) b.AddToClassList("on");
                 boutons.Add(b);
             }

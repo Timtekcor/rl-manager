@@ -28,6 +28,9 @@
 /* ---------- KPI ---------- */
 .ds-kpi { background-color: var(--s2); border-radius: 8px; border-width: 1px; border-color: var(--line); padding: 16px 20px; min-width: 0; flex-grow: 1; flex-basis: 0; margin-right: 16px; }
 .ds-kpi-l { margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* rangée de KPI (jury 6, D5) : cartes de même hauteur, contenu calé en haut ; rien ne sort de la carte */
+.ds-kpi { align-self: stretch; justify-content: flex-start; overflow: hidden; }
+.kpi > .kpi-v { white-space: nowrap; }
 .ds-kpi-ligne { flex-direction: row; align-items: flex-end; }
 .ds-kpi-v { -unity-text-align: lower-left; white-space: nowrap; margin: 0; padding: 0; }
 .ds-kpi-u { font-size: var(--t-titre); color: var(--mute); margin: 0 0 4px 6px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
