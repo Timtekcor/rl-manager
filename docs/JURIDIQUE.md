@@ -27,6 +27,41 @@ Le dépôt GitHub est public, le jeu est en ligne sur GitHub Pages et le `.exe` 
 | J13 | **Commentaires et voix des vrais casters** | Droit d'auteur et voix de personnes réelles | Déjà refusé le 6 déc. : on écrit nos propres répliques ; l'import d'extraits audio par le joueur reste local | Règle permanente |
 | J14 | **Classification d'âge** | Steam génère les classifications régionales à partir de son questionnaire de contenu ; l'Allemagne exige une classification | À remplir à l'étape 6 (aucun contenu sensible prévu) | Étape 6 |
 | J15 | **Anciennes sauvegardes** | Une carrière créée avant la mise en conformité garde les vrais noms dans le navigateur du joueur | Ce sont ses données, jamais redistribuées par nous. Le jeu ne les recrée plus | Rien à faire |
+| J16 | **Éditeur de monde et Steam Workshop** (P24, #430) | Contenus créés par les joueurs : vrais noms, logos ou couleurs de clubs et de joueurs ajoutés par des joueurs, droits d'auteur, modération | Le jeu ne livre aucun pack ; packs en fichier local seulement ; **Workshop fermé tant que Tim n'a pas l'avis juridique** (section « Workshop et contenus des joueurs ») | Décision de Tim |
+
+## Workshop et contenus des joueurs (P24, #430)
+
+L'éditeur de monde permet au joueur de créer des clubs, des joueurs et des livrées (un « pack de monde », fichier JSON), de l'enregistrer, de l'exporter et d'importer le pack de quelqu'un d'autre. C'est le modèle des éditeurs de base de données des jeux de gestion sportive : c'est aussi là que les joueurs ajoutent des vrais noms. Ce qui suit n'est pas un avis d'avocat ; il prépare la question à poser.
+
+### Risques
+
+1. **Vrais noms, pseudos, logos, sigles et couleurs ajoutés par des joueurs** : un pack qui recrée de vrais clubs ou joueurs d'e-sport touche au droit au nom et à l'image des personnes (parfois mineures) et aux marques des clubs et de leurs sponsors. Tant que le pack reste sur l'ordinateur du joueur, c'est son usage privé ; dès qu'il est partagé, il y a diffusion.
+2. **Responsabilité de l'éditeur du jeu** : si le jeu héberge, met en avant, classe ou télécharge lui-même ces packs (Workshop intégré, sélection « packs populaires »), le studio participe à leur diffusion. Il doit pouvoir retirer vite un contenu signalé (régime des hébergeurs ; en Europe, le règlement sur les services numériques impose un mécanisme de signalement et de retrait pour un service d'hébergement).
+3. **Droits d'auteur** : un pack peut copier la base de données d'un autre jeu ou d'un site de statistiques (droit des bases de données), ou des textes de tiers (descriptions). Un pack d'un joueur appartient à son auteur : le partager sur le Workshop suppose une licence donnée par l'auteur (les conditions de Steam la prévoient pour Valve ; il faut une licence pour nous aussi).
+4. **Modération** : noms injurieux, haineux, à caractère sexuel ou visant une personne ; les contrôles du jeu (caractères, longueurs) ne jugent pas le sens.
+5. **Conditions de Steam** : le Workshop est régi par l'accord d'abonné Steam et les conditions du Workshop (contenu de l'auteur, licence à Valve, retrait sur réclamation, mention dans la page du jeu). Intégrer Steamworks est aussi un envoi de données en ligne (règle permanente n° 4) et demande l'accord du joueur.
+6. **Marques d'Epic Games et de Psyonix** : un pack peut contenir leurs noms ; même règle que pour les clubs réels.
+
+### Mesures déjà en place (P24)
+
+- Le jeu **ne livre aucun pack** et aucun vrai nom : le monde d'origine reste entièrement inventé ; il n'y a pas de liste de vrais noms dans le jeu (pas même pour les bloquer, ce qui reviendrait à les livrer).
+- Packs en **fichier local** seulement (dossier `Packs` des sauvegardes) ; rien n'est envoyé en ligne ; aucun pack n'est mis en avant ni téléchargé par le jeu.
+- **Avertissement à l'import** d'un pack reçu : son contenu vient de son auteur, ne pas importer de pack qui reprend des noms, pseudos, logos, sigles ou couleurs de vrais clubs, joueurs, sponsors ou compétitions ; le pack reste sur l'ordinateur.
+- **Règles de contenu techniques** : validation stricte (longueurs, caractères sans balise ni caractère de contrôle, bornes, doublons) ; le champ auteur rappelle de ne pas mettre son vrai nom.
+- **Pas d'image** dans un pack (pas de logo importé) : les écussons sont dessinés par le jeu à partir de deux couleurs et d'un sigle.
+- Bouton « Partager sur le Workshop » **désactivé**, avec la mention « après avis juridique » ; **Steamworks n'est pas intégré**.
+
+### Mesures prévues si le Workshop ouvre
+
+- Règles de contenu publiées (page du jeu et écran de partage) : pas de vrais noms, pseudos, logos, sigles ou couleurs reconnaissables de personnes, clubs, sponsors, compétitions ; pas de contenu injurieux ; l'auteur garantit avoir les droits.
+- Case à cocher avant chaque partage (l'auteur accepte les règles et la licence) ; accord du joueur avant toute connexion en ligne.
+- Bouton « Signaler » sur chaque pack, retrait rapide, adresse de contact pour les titulaires de droits.
+- Aucune mise en avant par le studio de packs de vrais clubs (pas de sélection officielle, pas de tri « vrais clubs »).
+- Mise à jour de `docs/CONFIDENTIALITE.md` et des crédits.
+
+### Décision
+
+**Restant à Tim** : ouvrir ou non le Workshop, après l'avis d'un juriste sur les points 1 à 5 (responsabilité d'hébergeur, licence des auteurs, procédure de retrait, conditions de Steam). Tant que ce n'est pas fait, le partage se fait par fichier, sous la responsabilité de l'auteur.
 
 ## Règles permanentes pour toutes les PR
 

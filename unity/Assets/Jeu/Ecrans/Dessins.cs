@@ -150,7 +150,7 @@ namespace Kickdrive.Ecrans
     /// <summary>Illustrations des tuiles de l'accueil, dessinées pour le jeu.</summary>
     public sealed class ArtTuile : VisualElement
     {
-        public enum Sujet { Carriere, Multi, Charger, Profil, Reglages }
+        public enum Sujet { Carriere, Multi, Charger, Profil, Reglages, Editeur }
         readonly Sujet sujet; readonly Color c1, c2; float t;
 
         public ArtTuile(Sujet s, Color haut, Color bas)
@@ -199,6 +199,16 @@ namespace Kickdrive.Ecrans
                     foreach (var (y, l) in new[] { (40f, 44f), (70f, 30f), (100f, 56f) }) { p.BeginPath(); p.MoveTo(V(120, y)); p.LineTo(V(120 + l, y)); p.Stroke(); }
                     Engrenage(p, V(236, 82), s);
                     break;
+                case Sujet.Editeur:
+                    {
+                        // un écusson à moitié colorié et le crayon qui le dessine
+                        Blason(p, V(150, 22), s * 2.6f / 3.2f);
+                        p.strokeColor = new Color32(0xff, 0xc5, 0x3d, 0xff); p.lineWidth = 10 * s; p.lineCap = LineCap.Round;
+                        p.BeginPath(); p.MoveTo(V(300, 24)); p.LineTo(V(232, 104)); p.Stroke();
+                        p.strokeColor = new Color32(0xf4, 0xf4, 0xf4, 0xff); p.lineWidth = 4 * s;
+                        p.BeginPath(); p.MoveTo(V(232, 104)); p.LineTo(V(224, 114)); p.Stroke();
+                        break;
+                    }
             }
         }
         static void Voiture(Painter2D p, Vector2 o, float s, Color corps, Color trait, float rot, bool miroir)

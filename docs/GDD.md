@@ -522,3 +522,36 @@ Code : `unity/Assets/Jeu/Coeur/Carriere/Formation.cs` (académie, circuit amateu
 - Formation simplifiée de l'ordinateur : chaque intersaison, un club sur deux environ (50 % + 10 % × qualité du staff) lance un jeune formé chez lui (17 à 18 ans) à la place de son plus vieux joueur de 26 ans ou plus.
 - Mesuré (6 mondes, 10 saisons sans gestion) : note moyenne du monde 70,2 → 74,6 (+4,4 ; environ +8 avant P18, mesuré sur 4 de ces mondes), pente des 4 dernières saisons ≈ +0,45 par saison (déjà ≈ +0,5 avant P18 : elle vient de la sélection des agents libres par l'ordinateur, à revoir avec l'économie). `SaisonBornesTests` reste vert.
 - État : **Nouveau** (cœur et tests ; écrans à faire : Académie, classement amateur, rapports, fiche d'un jeune).
+
+## 22. Éditeur de monde (P24, #430, jeu Unity)
+
+Le joueur crée ou modifie des clubs, des joueurs et des livrées dans un **pack de monde**, l'enregistre en fichier local et le choisit au début d'une nouvelle carrière. Le jeu ne livre aucun pack et aucun vrai nom : tout ce qu'un pack contient vient du joueur (`docs/JURIDIQUE.md`, J16).
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/PackMonde.cs` (format, validation, copie du monde d'origine, application) ; écrans : `Ecrans/EditeurMonde.cs`, `Ecrans/PacksLocaux.cs` (fichiers), choix du monde dans `Ecrans/Creation.cs` (étape 1) ; tests : `unity/Tests/Coeur.Tests/PackMondeTests.cs` ; textes : clés `pack.*` et `u.ed.*`. Sauvegarde : clé `pack` (nom, version, empreinte du pack, livrée de chaque club) ; une partie sans cette clé est une carrière dans le monde d'origine.
+
+### Le pack (fichier JSON versionné)
+
+- En-tête : `format` = `kickdrive-monde`, `versionFormat` (1 aujourd'hui ; un pack d'un format plus récent est refusé avec un message), `id` (nom du fichier : minuscules, chiffres, tirets), `nom`, `auteur`, `description`, `version` du pack, `remplacerLibres`.
+- `livrees` : `id`, `nom`, 2 ou 3 `couleurs` (#rrggbb : carrosserie, motif, accent), `motif` (uni, bandes, chevrons, damier, dégradé).
+- `clubs` : `id`, `nom` (3 à 28 caractères : lettres, chiffres, espace simple, - ' ’ . &), `sigle` (2 à 4 majuscules ou chiffres), `region` (EU, NA, SAM, MENA, OCE, APAC, SSA), 2 `couleurs`, `reputation` (5 à 98), `budget` (10 000 à 2 000 000 €), `livree` facultative.
+- `joueurs` : `id`, `pseudo` (2 à 16 lettres, chiffres, - _ . ; sans espace), `nationalite` (une des nationalités du jeu), `age` (15 à 35), `role` (PM, FI, AN, EL, PO), `region` (obligatoire pour un agent libre ; sinon celle du club), `club` facultatif, `potentiel` facultatif (6 à 20, une décimale), `attributs` (entiers de 1 à 20, chacun facultatif).
+- Validation stricte avant tout enregistrement, import ou application : champs inconnus, types, bornes, longueurs, caractères (aucune balise, aucun caractère de contrôle, aucun emoji), doublons (identifiants ; noms de club et pseudos sans tenir compte des majuscules), références (club, livrée), au plus 76 clubs, 800 joueurs, 100 livrées, 2 Mo ; par région au plus son nombre de clubs du monde (16 en EU et NA, 12 en SAM, 8 ailleurs) ; par club au plus 5 joueurs et 1 joueur d'une autre région. Chaque erreur dit l'élément (« Joueur n°3 « Zenix » »), le champ et la règle.
+- Un même pack donne toujours le même fichier (indentation fixe) : l'export puis l'import rendent un fichier identique.
+
+### Application au début d'une carrière
+
+- Création de carrière, étape 1 : « Monde de la carrière » = monde d'origine ou un pack valide du dossier Packs. Le monde est refait avec la même graine puis le pack appliqué, avant le choix du club. Jamais pendant une carrière (refusé par le cœur).
+- Chaque club du pack prend la place d'un club généré de sa région, **rang de réputation contre rang de réputation** (le meilleur club du pack remplace le meilleur club généré) : le nombre de clubs par région et les compétitions ne changent pas. Il prend le nom, le sigle, les couleurs, la réputation, le budget (un club de l'ordinateur retrouve le budget de sa réputation à la saison suivante, comme les autres) et un staff de niveau 7 + réputation / 9.
+- Les joueurs du pack signent dans leur club (salaire demandé, contrat de 1 à 3 saisons) ; un club qui a moins de 3 joueurs du pack garde des joueurs générés du club remplacé pour en avoir 3, les autres quittent le monde. Un joueur sans club devient agent libre de sa région. `remplacerLibres` : les agents libres générés partent.
+- Ce que le pack ne dit pas est tiré par un hasard dérivé (graine du monde + identifiant) : attributs manquants (autour de la moyenne des attributs donnés, selon le rôle), potentiel (moyenne des attributs + 0,5 par année avant le pic), caractère, pic de forme, entente. Le hasard principal ne bouge pas. Un joueur généré qui porte le pseudo d'un joueur du pack en change.
+- Livrée : la couleur de carrosserie habille les voitures du club en match (à la place de la couleur du club) ; le motif est gardé avec la carrière (rendu 3D du motif : avec P25).
+- Sans pack, rien ne change (testé) ; `SaisonBornesTests` tourne sans pack.
+
+### Écrans
+
+- Accueil › **Éditeur de monde** : onglets Clubs et Joueurs (listes avec recherche par nom, sigle, région, club ou nationalité), Fiche (champs de texte, choix aux boutons, réglages − et +, pastilles de couleur, aperçu de l'écusson et de la livrée, attributs par famille, problèmes de l'élément), Packs (en-tête, validation, Enregistrer, Exporter, Pack vide, Partir du monde d'origine, Mes packs, Importer, Ouvrir le dossier).
+- Fichiers : `Packs/` dans le dossier des sauvegardes (`persistentDataPath`) ; `Packs/Import/` pour les fichiers reçus, vérifiés et précédés d'un avertissement sur les contenus (pas de vrais noms ni logos) avant de rejoindre les packs ; `Packs/Exports/<id>-v<version>.json` pour partager. Rien n'est envoyé en ligne.
+- « Partager sur le Workshop » est visible mais désactivé, avec la mention de l'avis juridique (décision de Tim, `docs/JURIDIQUE.md`).
+- Clavier et manette : tout est un bouton ou un champ focusable ; Échap ou B ramène de la fiche à la liste, puis à l'accueil.
+- Captures : `-capture f.png -ecran editeur [-onglet clubs|joueurs|fiche|packs|import] [-joueur] [-livree] [-creation]`.
+- État : **Nouveau** (cœur, tests, écrans ; Workshop fermé en attendant l'avis juridique).

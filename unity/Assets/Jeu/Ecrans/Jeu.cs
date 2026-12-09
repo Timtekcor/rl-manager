@@ -137,6 +137,7 @@ namespace Kickdrive.Ecrans
                 else if (courant is Ceremonie ce) ce.Passer();
                 else if (courant is CeremonieHof ch) ch.Passer();
                 else if (courant is MatchDirect) Afficher(new Competition());
+                else if (courant is EditeurMonde em) em.Retour();
                 else if (courant is Accueil a && a.Menu != null) { a.Menu = null; Afficher(a); }
                 else if (Regie.Actif != null) Afficher(new Accueil());
             }
@@ -177,7 +178,24 @@ namespace Kickdrive.Ecrans
         static long Graine(long x) => 1 + Math.Abs(x % 2147483645);
 
         /// <summary>Un monde neuf (avant la création de carrière), comme newWorld() au chargement du navigateur.</summary>
-        public void NouveauMonde(long graine) { C = new Carriere(graine); C.NewWorld(); }
+        public void NouveauMonde(long graine) { GraineMonde = graine; C = new Carriere(graine); C.NewWorld(); }
+
+        /// <summary>Graine du dernier monde neuf : le choix d'un pack (P24) refait ce monde, puis applique le pack.</summary>
+        public long GraineMonde { get; private set; } = 11;
+
+        /// <summary>
+        /// Création de carrière (P24) : le monde neuf de la même graine, avec le pack choisi (null : monde d'origine). Un pack refusé laisse
+        /// le monde d'origine et rend ses erreurs. Jamais pendant une carrière.
+        /// </summary>
+        public List<ErreurPack> MondeAvecPack(PackMonde pack)
+        {
+            if (CarriereEnCours) return new List<ErreurPack> { new ErreurPack { Cle = "pack.err.encours" } };
+            NouveauMonde(GraineMonde);
+            if (pack == null) return new List<ErreurPack>();
+            var err = C.AppliquerPack(pack);
+            if (err.Count > 0) NouveauMonde(GraineMonde);
+            return err;
+        }
 
         public bool ChargerPartie()
         {
@@ -676,6 +694,21 @@ namespace Kickdrive.Ecrans
                     else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
                     Afficher(new MatchDirect(), false);
                 }
+            }
+            else if (ecran == "editeur")
+            {
+                // P24 : -onglet clubs|joueurs|fiche|packs|import ; le pack édité est la copie du monde d'origine (fiche : son meilleur club,
+                // -joueur : la fiche de son meilleur joueur) ; import : l'avertissement d'import d'un pack ; -creation : l'étape 1 avec le choix du monde
+                var pk = PackMonde.DepuisMonde(C.S, "monde-origine", Langue.Tx("u.ed.origine.nom"));
+                EditeurMonde.Pack = pk;
+                string o = Arg("-onglet") ?? "packs";
+                EditeurMonde.Onglet = o == "import" ? "packs" : o;
+                if (Drapeau("-joueur")) { EditeurMonde.SelType = "joueur"; EditeurMonde.Sel = pk.Joueurs.OrderByDescending(x => x.A.Sum(a => a ?? 0)).First().Id; EditeurMonde.Onglet = "fiche"; }
+                else { EditeurMonde.SelType = "club"; EditeurMonde.Sel = pk.Clubs.OrderByDescending(x => x.Reputation).First().Id; }
+                if (Drapeau("-livree")) { var cl = pk.Clubs.First(x => x.Id == EditeurMonde.Sel); pk.Livrees.Add(new PackLivree { Id = "braise", Nom = "Braise", Couleurs = new List<string> { "#ff5a1f", "#1a0b05", "#ffc53d" }, Motif = "chevrons" }); cl.Livree = "braise"; }
+                if (Drapeau("-creation")) { Afficher(new Creation { Demo = true, PackDemo = pk }); }
+                else Afficher(new EditeurMonde(), false);
+                if (o == "import") EditeurMonde.Avertissement(new PacksLocaux.Fichier { Nom = "ligue-des-forges.json", Pack = pk });
             }
             else if (ecran == "reglages")
             {
