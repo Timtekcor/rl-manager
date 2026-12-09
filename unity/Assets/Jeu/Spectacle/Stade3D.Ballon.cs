@@ -265,6 +265,12 @@ namespace Kickdrive.Spectacle
             float v = d / Mathf.Max(dt, .001f) / echelle;
             vitTrainee = Mathf.Lerp(vitTrainee, v, Mathf.Min(1, dt * 10));
             float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(VIT0, VIT1, vitTrainee));
+            // passe AAA 4 : traînée vue dans son axe et de près (caméra du but, derrière le buteur) : une nappe qui cache le ballon
+            if (cam != null && d > 1e-3f)
+            {
+                var vc = cam.transform.localPosition - balle.localPosition; float dc = vc.magnitude;
+                if (dc < 40 && dc > .01f) k *= 1 - Mathf.SmoothStep(.7f, .92f, Mathf.Abs(Vector3.Dot(vc / dc, dep / d))) * (1 - Mathf.InverseLerp(25, 40, dc));
+            }
             traineeBalle.emitting = k > .02f && L.Avance(now) < 1;
             traineeBalle.widthMultiplier = Mathf.Lerp(.55f, 1.3f, k);
             traineeBalle.time = Mathf.Lerp(.16f, .4f, k);

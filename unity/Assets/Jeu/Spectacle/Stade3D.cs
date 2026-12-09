@@ -932,7 +932,7 @@ namespace Kickdrive.Spectacle
                 MajModele(i, c);
                 // vue voiture : la traînée et les braises de la voiture suivie filaient vers la caméra, juste derrière elle, et
                 // couvraient le bas de l'image d'une grande nappe bleue (la caméra suit toujours une voiture de votre équipe, côté bleu)
-                Boost(i, L.Rapide(c), now, dt, !(Vue == "voiture" && i == CamVoiture));
+                Boost(i, L.Rapide(c), now, dt, !(Vue == "voiture" && i == CamVoiture) && !TraineeDeFace(i));
                 foreach (var w in roues[i]) w.Rotate(axeRoue, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
             }
 

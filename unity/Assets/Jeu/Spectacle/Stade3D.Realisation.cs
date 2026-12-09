@@ -351,13 +351,45 @@ namespace Kickdrive.Spectacle
                         var dir = new Vector3(sgn * FX, 0, 0) - v; dir.y = 0; if (dir.sqrMagnitude < .01f) dir = Vector3.right * sgn; dir.Normalize();
                         pos = v - dir * (11.5f - t * .6f) + Vector3.up * 3.4f;
                         voulu = Vector3.Lerp(v + Vector3.up * 1.5f, bw, .55f);
+                        pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2); pos.y = Mathf.Max(pos.y, 2);
+                        pos = DansLesCoins(pos);
+                        // passe AAA 4 (jury n°3 : « ralenti mal cadré ») : le buteur et le ballon restent tous deux dans l'image
+                        // (axe sur leur bissectrice, focale ouverte juste ce qu'il faut, avec une marge), même sur une frappe de loin
+                        fov = CadrerDeux(pos, v + Vector3.up * 1.2f, bw, out voulu);
+                        break;
                     }
-                    else { pos = bw - new Vector3(sgn * 16, 0, 0) + Vector3.up * 5; voulu = bw; }
+                    pos = bw - new Vector3(sgn * 16, 0, 0) + Vector3.up * 5; voulu = bw;
                     pos.x = Mathf.Clamp(pos.x, -FX + 2, FX - 2); pos.z = Mathf.Clamp(pos.z, -FZ + 2, FZ - 2); pos.y = Mathf.Max(pos.y, 2);
                     pos = DansLesCoins(pos);
                     fov = 50; break;
                 }
             }
+        }
+
+        /// <summary>
+        /// Visée et ouverture verticale (degrés, 40 à 70) qui gardent deux points dans l'image depuis <paramref name="pos"/> :
+        /// l'axe passe par leur bissectrice, chaque point reste à ~80 % du bord (horizontal, compte tenu du format, et vertical).
+        /// </summary>
+        float CadrerDeux(Vector3 pos, Vector3 a, Vector3 b, out Vector3 voulu)
+        {
+            var da = a - pos; var db = b - pos;
+            if (da.sqrMagnitude < .01f || db.sqrMagnitude < .01f) { voulu = b; return 50; }
+            // visée à la distance moyenne des deux : la mise au point (MajObjectif) tombe entre le buteur et le ballon
+            float dist = (da.magnitude + db.magnitude) * .5f;
+            da.Normalize(); db.Normalize();
+            var mil = (da + db); if (mil.sqrMagnitude < 1e-4f) mil = db; mil.Normalize();
+            voulu = pos + mil * dist;
+            var dr = Vector3.Cross(Vector3.up, mil); if (dr.sqrMagnitude < 1e-4f) dr = Vector3.right; dr.Normalize();
+            var ht = Vector3.Cross(mil, dr);
+            float asp = cam != null ? Mathf.Max(.5f, cam.aspect) : 16f / 9f, tv = .36f;
+            for (int i = 0; i < 2; i++)
+            {
+                var d = i == 0 ? da : db;
+                float z = Mathf.Max(.2f, Vector3.Dot(d, mil));
+                float x = Mathf.Abs(Vector3.Dot(d, dr)) / z, y = Mathf.Abs(Vector3.Dot(d, ht)) / z;
+                tv = Mathf.Max(tv, y / .8f, x / asp / .8f);
+            }
+            return Mathf.Clamp(2 * Mathf.Atan(tv) * Mathf.Rad2Deg, 40, 70);
         }
 
         /* ---------- objectif : profondeur de champ et flou de mouvement (Moyen et Haut) ---------- */

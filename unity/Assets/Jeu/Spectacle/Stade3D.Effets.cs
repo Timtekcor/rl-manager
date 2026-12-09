@@ -293,6 +293,23 @@ namespace Kickdrive.Spectacle
 
         /* ---------- chaque image ---------- */
 
+        readonly bool[] traineeFace = new bool[6];
+
+        /// <summary>
+        /// Passe AAA 4 (jury n°3 : « une tache bleue volumétrique masque le ballon » au ralenti) : une traînée vue dans son axe (caméra
+        /// du but face à la voiture qui arrive, caméra derrière le buteur) n'est plus un ruban mais une nappe lumineuse qui couvre
+        /// l'image ; on la coupe quand la caméra est proche (&lt; 45 m) et dans l'axe de la voiture (hystérésis : pas de clignotement).
+        /// </summary>
+        bool TraineeDeFace(int i)
+        {
+            var t = voitures[i];
+            if (cam == null || t == null) return false;
+            var vc = cam.transform.position - t.position; float d = vc.magnitude;
+            if (d > 45 || d < .01f) return traineeFace[i] = false;
+            float k = Mathf.Abs(Vector3.Dot(vc / d, t.forward));
+            return traineeFace[i] = traineeFace[i] ? k > .72f : k > .86f;
+        }
+
         /// <summary>Flamme, traînée et braises d'une voiture qui boost.</summary>
         void Boost(int i, bool vite, float now, float dt, bool trainee = true)
         {
