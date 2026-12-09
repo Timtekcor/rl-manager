@@ -167,6 +167,13 @@
 .b-kpis.ea-kpis.ea-pouls-k { flex-wrap: wrap; align-items: stretch; margin-right: -8px; }
 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 8px 8px 0; padding: 14px 14px; }
 .b-kpis.ea-kpis.ea-pouls-2x2 > .ds-kpi { flex-basis: 40%; }
+/* jury 9 (n° 33) : version dense (720p) : 4 KPI sur une ligne au lieu du 2 × 2 */
+.b-kpis.ea-kpis.ea-pouls-dense { flex-wrap: nowrap; margin-right: -6px; }
+.b-kpis.ea-kpis.ea-pouls-dense > .ds-kpi { margin: 0 6px 8px 0; padding: 10px 10px; }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-l { letter-spacing: 0.5px; }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-v { font-size: var(--t-titre); }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-ctx { flex-wrap: wrap; margin-top: 2px; }
+.ea-pouls-dense .ds-kpi-sp { display: none; }
 .ea-fav-t { margin: 4px 0 6px 8px; }
 .ea-fav > .ds-note { margin-left: 8px; }
 
@@ -290,7 +297,7 @@
 .ea-ms-bas { align-items: center; }
 .ea-ms-cat { border-width: 1px; padding: 1px 6px; }
 /* passe 9 (jury 8, n° 30 à 33) : Bureau · Régie */
-.ea-tache-resume { white-space: normal; max-height: 44px; overflow: hidden; text-overflow: ellipsis; }
+.ea-tache-resume { white-space: normal; }
 .ea-tache-tout { align-self: flex-end; margin-top: 2px; }
 .ea-band-fav { align-items: center; margin-top: 10px; }
 .ea-band-fav > * { margin-left: 8px; }

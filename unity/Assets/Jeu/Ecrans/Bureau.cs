@@ -270,10 +270,26 @@ namespace Kickdrive.Ecrans
                 var cat = L(w, MsgCatNom(x.cat), "b-cat"); cat.style.color = x.couleur;
                 L(w, MsgDeNom(x.de), "tiny").style.marginLeft = 8;
                 L(e, x.titre, "b-tt");
-                if (!string.IsNullOrEmpty(x.texte)) { var tx = L(e, x.texte, "mute", "petit", "ea-tache-resume"); tx.tooltip = x.texte; }
+                // jury 9 (n° 32) : plus d'ellipse (« préparez son dép… ») : le résumé passe à la ligne en entier ; un message long garde
+                // ses premières phrases entières (texte complet en infobulle)
+                if (!string.IsNullOrEmpty(x.texte)) { var tx = L(e, Resume(x.texte), "mute", "petit", "ea-tache-resume"); tx.tooltip = x.texte; }
                 if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
             }
             if (lst.Count > MAX) B(c, T("u.ea.bur.voirtout", ("n", lst.Count)) + " →", () => Regie.Ouvrir("msg"), "lien", "ea-tache-tout");
+        }
+
+        /// <summary>Résumé d'une tâche sans couper un mot : le texte s'il est court, sinon ses phrases entières jusqu'à ~110 signes
+        /// (la première au moins), sinon les mots entiers jusqu'à 100 signes et « … ».</summary>
+        internal static string Resume(string t, int max = 110)
+        {
+            t = (t ?? "").Trim();
+            if (t.Length <= max + 10) return t;
+            int fin = -1;
+            for (int i = 0; i < t.Length - 1; i++)
+                if ((t[i] == '.' || t[i] == '!' || t[i] == '?') && t[i + 1] == ' ') { if (i + 1 <= max || fin < 0) fin = i + 1; if (i + 1 > max) break; }
+            if (fin > 0 && fin <= max + 40) return t.Substring(0, fin);
+            int c = t.LastIndexOf(' ', Math.Min(t.Length - 1, 100));
+            return (c > 40 ? t.Substring(0, c) : t.Substring(0, 100)).TrimEnd(',', ';', ':', ' ') + "…";
         }
 
         struct Tache { public string de, cat, titre, texte; public Color couleur; public Action<VisualElement> boutons; }
@@ -325,7 +341,9 @@ namespace Kickdrive.Ecrans
             var t = Regie.Titre(c, T("bur.pouls"));
             var k = El(c, "ligne", "b-kpis", "ea-kpis", "ea-pouls-k");
             // passe 7 (jury 6 : « SYNERG… » à 720p) : sous 500 px de large, les 4 KPI passent en 2 × 2 plutôt que d'ellipser
-            k.RegisterCallback<GeometryChangedEvent>(ev => k.EnableInClassList("ea-pouls-2x2", ev.newRect.width < 500));
+            // jury 9 (n° 33) : à 720p le 2 × 2 poussait Moral et Fatigue sous la ligne de flottaison : 4 KPI sur une ligne, en version
+            // dense (valeur en taille de titre, marges réduites, contexte qui passe à la ligne) sous 560 px
+            k.RegisterCallback<GeometryChangedEvent>(ev => k.EnableInClassList("ea-pouls-dense", ev.newRect.width < 560));
             var ro = u.Roster.Select(C.Pl).Where(p => p != null).ToList();
             var h = Releve(C, u);
             // passe interface 6 (jury 5 : « Fatigue moyenne 16 : bien ou mal ? ») : chaque chiffre a son contexte : rang du niveau dans
