@@ -151,3 +151,8 @@
 .sw > .sw-i { background-color: var(--mute); }
 .sw.on { background-color: var(--club); border-color: var(--club); }
 .sw.on > .sw-i { background-color: #10131a; }
+
+/* ---------- champ de texte : l'exemple (placeholder) en gris à 50 %, jamais lu comme une valeur saisie (jury 7, n° 115) ---------- */
+.champ > .unity-base-text-field__input.unity-base-text-field__input--placeholder,
+.champ .unity-base-text-field__input--placeholder > TextElement,
+.champ .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.5); -unity-font-style: italic; }

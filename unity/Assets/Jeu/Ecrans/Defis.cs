@@ -188,8 +188,15 @@ namespace Kickdrive.Ecrans
             Sp(haut);
             if (Vue == "fiche") B(haut, "←  " + T("u.df.retour"), Retour, "btn", "g", "s").style.marginRight = 8;
             B(haut, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s");
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Auto, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            sv.AddToClassList("df-defile"); zone.Add(sv);
+            // jury 7 (n° 114) : en-tête standard des écrans : fil d'Ariane (Menu · Défis · scénario) et la question de l'écran
+            var sous = El(zone, "sous", "ea-df-sous");
+            var ar = El(sous, "ligne", "ariane");
+            L(ar, T("u.crea.menu").ToUpperInvariant(), "ariane-r");
+            L(ar, " · " + T("u.ea.df.ariane").ToUpperInvariant(), "ariane-o");
+            if (Vue == "fiche" && Sel != null && Sel.Scenario >= 0 && Sel.Scenario < Carriere.SCENARIOS.Length)
+                L(ar, " · " + DefisUi.Titre(Sel.Scenario).ToUpperInvariant(), "ariane-o");
+            L(sous, T(Vue == "fiche" ? "u.ea.df.q.fiche" : "u.ea.df.q"), "question");
+            var sv = Composants.Defilement(zone, "df-defile"); // défilement signalé (fondu et barre fine), plus de barre native
             if (Vue == "fiche" && Sel != null) Fiche(sv);
             else Liste(sv);
             return racine;
