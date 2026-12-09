@@ -231,11 +231,14 @@ namespace Kickdrive.Ecrans
                 if (e == hote || e == this || e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility == Visibility.Hidden) return;
                 bool texte = e is TextElement t && !string.IsNullOrWhiteSpace(t.text);
                 bool bouton = e is Button || e.ClassListContains("btn");
-                if (!texte && !bouton) return;
+                // jury 9 (transversal 4) : les barres traversaient les carrés de forme récente (Compétition) : un composant Forme
+                // (et tout élément marqué « ds-obstacle » : écusson, pastille de note…) est un obstacle entier, comme un texte
+                bool bloc = e.ClassListContains("ds-forme") || e.ClassListContains("ds-obstacle") || e is Image;
+                if (!texte && !bouton && !bloc) return;
                 var r = this.WorldToLocal(e.worldBound);
                 if (float.IsNaN(r.width) || r.width < 1 || r.height < 1) return;
                 // un libellé étiré (flex-grow) n'occupe que la largeur de son texte, du côté de son alignement
-                if (texte && !bouton && e is TextElement te)
+                if (texte && !bouton && !bloc && e is TextElement te)
                 {
                     var m = te.MeasureTextSize(te.text, 0, MeasureMode.Undefined, 0, MeasureMode.Undefined);
                     if (!float.IsNaN(m.x) && m.x > 1 && m.x + 4 < r.width)

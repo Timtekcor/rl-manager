@@ -4165,6 +4165,7 @@
   "u.ds.forme.d": "Défaite",
   "u.ds.forme.info": "{n} {n|dernière série|dernières séries}, de la plus ancienne à la plus récente (à droite)",
   "u.ds.forme.vide": "Pas encore de série jouée",
+  "u.ds.forme.avenir": "À venir",
   "u.ds.forme.lv": "V",
   "u.ds.forme.ln": "N",
   "u.ds.forme.ld": "D",

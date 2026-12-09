@@ -88,12 +88,17 @@ namespace Kickdrive.Ecrans
         {
             var f = new VisualElement(); f.AddToClassList("ds-forme"); if (petite) f.AddToClassList("ds-forme-p");
             f.pickingMode = PickingMode.Ignore;
+            var racine = f;
             var l = new List<string>();
             if (forme != null) for (int i = Math.Min(n, forme.Count) - 1; i >= 0; i--) l.Add(forme[i]);
             if (l.Count == 0)
             {
+                // jury 9 (n° 68, Accueil et Bureau) : plus de rangée de n carrés vides (« forme cassée ») : un état vide propre, une
+                // plaque à la hauteur des pastilles avec le pictogramme des compétitions et la phrase qui dit quand vient la première série
                 f.AddToClassList("ds-forme-vide");
-                for (int i = 0; i < n; i++) { var c = new VisualElement(); c.AddToClassList("ds-fm"); c.AddToClassList("vide"); c.pickingMode = PickingMode.Ignore; f.Add(c); }
+                var pl = new VisualElement(); pl.AddToClassList("ds-forme-attente"); pl.pickingMode = PickingMode.Ignore; f.Add(pl);
+                var ic = new Icone("comp", 16); ic.pickingMode = PickingMode.Ignore; ic.AddToClassList("ds-forme-ic"); pl.Add(ic);
+                f = pl;
                 var lg = new Label(Typo(vide ?? T("u.ds.forme.vide"))); lg.AddToClassList("t-legende"); lg.AddToClassList("ds-forme-l"); lg.pickingMode = PickingMode.Ignore;
                 f.Add(lg);
             }
@@ -110,8 +115,8 @@ namespace Kickdrive.Ecrans
                     f.Add(c);
                 }
             }
-            parent?.Add(f);
-            return f;
+            parent?.Add(racine);
+            return racine;
         }
 
         /* ---------- delta, KPI ---------- */
@@ -297,6 +302,42 @@ namespace Kickdrive.Ecrans
             foreach (var c in classes) sv.AddToClassList(c);
             parent?.Add(sv);
             return FonduDefilement.Sur(sv);
+        }
+
+        static readonly Dictionary<string, Texture2D> voiles = new Dictionary<string, Texture2D>();
+
+        /// <summary>
+        /// Voile dégradé en IMAGE (jury 9 : un dégradé en couleurs de sommets se mélange en espace linéaire et ne se voit presque pas) :
+        /// texture 64 px générée en code, couleur <paramref name="c"/>, Bilinear, Clamp. <paramref name="sombre"/> = assombrissement
+        /// PERÇU visé (0 à 1) : plein de 0 à <paramref name="debut"/>, puis il s'efface en douceur jusqu'à <paramref name="fin"/>
+        /// (fractions mesurées depuis le bord de départ : la gauche si <paramref name="horizontal"/>, sinon le BAS). Renvoie une Image
+        /// en position absolue sur tout le parent (pickingMode Ignore), à insérer où il faut.
+        /// </summary>
+        public static Image Voile(Color c, bool horizontal, float sombre, float debut, float fin)
+        {
+            Color32 k = c;
+            string cle = $"{k.r},{k.g},{k.b},{horizontal},{sombre:F3},{debut:F3},{fin:F3}";
+            if (!voiles.TryGetValue(cle, out var t) || t == null)
+            {
+                const int N = 64;
+                t = new Texture2D(horizontal ? N : 1, horizontal ? 1 : N, TextureFormat.RGBA32, false, false)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave, name = "Voile" };
+                var px = new Color32[N];
+                for (int i = 0; i < N; i++)
+                {
+                    // horizontal : i = 0 à gauche ; vertical : i = 0 en BAS (convention des textures), donc dans les deux cas depuis le bord
+                    float x = (i + .5f) / N;
+                    float u = Mathf.Clamp01((x - debut) / Mathf.Max(.001f, fin - debut));
+                    float p = sombre * (1 - u * u * (3 - 2 * u));
+                    float a = 1 - Mathf.Pow(1 - Mathf.Clamp01(p), 2.2f);
+                    px[i] = new Color32(k.r, k.g, k.b, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255));
+                }
+                t.SetPixels32(px); t.Apply(false, true);
+                voiles[cle] = t;
+            }
+            var im = new Image { image = t, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore };
+            im.style.position = Position.Absolute; im.style.left = 0; im.style.top = 0; im.style.right = 0; im.style.bottom = 0;
+            return im;
         }
 
         /// <summary>Pose le signal de défilement sur une ScrollView existante (barres natives masquées).</summary>

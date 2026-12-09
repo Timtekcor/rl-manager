@@ -4165,6 +4165,7 @@
   "u.ds.forme.d": "Loss",
   "u.ds.forme.info": "Last {n} {n|series|series}, oldest to most recent (right)",
   "u.ds.forme.vide": "No series played yet",
+  "u.ds.forme.avenir": "Upcoming",
   "u.ds.forme.lv": "W",
   "u.ds.forme.ln": "D",
   "u.ds.forme.ld": "L",

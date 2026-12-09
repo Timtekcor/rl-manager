@@ -94,7 +94,8 @@ namespace Kickdrive.Ecrans
                     var fl = Composants.Forme(null, S.Form, ""); cf.Insert(0, fl); fl.AddToClassList("ea-acc-forme");
                     if (S.Form == null || S.Form.Count == 0)
                     {
-                        fl.Q<Label>(className: "ds-forme-l")?.RemoveFromHierarchy();
+                        // jury 9 : état vide propre (plaque « À venir ») ; la légende dit quand vient la première série
+                        if (fl.Q<Label>(className: "ds-forme-l") is Label av) av.text = T("u.ds.forme.avenir");
                         var nx = Bureau.NextInfo(S);
                         if (nx != null && cf.Q<Label>(className: "t-legende") is Label lg) lg.text = Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1)));
                     }
@@ -139,17 +140,14 @@ namespace Kickdrive.Ecrans
             var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
             ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
             big.Insert(i, ic);
-            var vc = new VisualElement { pickingMode = PickingMode.Ignore };
-            vc.style.position = Position.Absolute; vc.style.left = 0; vc.style.top = 0; vc.style.right = 0; vc.style.bottom = 0;
-            vc.generateVisualContent += mgc =>
-            {
-                var r = mgc.visualElement.contentRect; if (r.width < 2) return;
-                var n = new Color(0.03f, 0.04f, 0.07f, 1);
-                // gauche très sombre sous le titre, qui s'ouvre vers la droite ; bas assombri sous les chiffres
-                Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .7f, r.height), Dessin.A(n, .9f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .97f));
-                Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .45f, r.width, r.height * .55f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .7f), Dessin.A(n, .9f));
-            };
-            big.Insert(i + 1, vc);
+            // jury 9 (n° 68) : « Continuer la carrière » s'écrivait sur la voiture bleue du décor. L'image glisse de 24 % vers la droite
+            // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
+            // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
+            // le titre, il s'ouvre entre 34 % et 80 % de la largeur ; bas assombri sous les chiffres.
+            ic.style.left = Length.Percent(24); ic.style.right = Length.Percent(-24);
+            var n = new Color(0.03f, 0.04f, 0.07f, 1);
+            big.Insert(i + 1, Composants.Voile(n, true, .9f, .34f, .80f));
+            big.Insert(i + 2, Composants.Voile(n, false, .75f, 0f, .5f));
         }
 
         /// <summary>

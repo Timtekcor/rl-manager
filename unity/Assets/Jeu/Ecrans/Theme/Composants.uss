@@ -188,3 +188,8 @@
 .ds-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.30); }
 .ds-forme-p > .ds-fm { width: 22px; height: 22px; margin-right: 3px; }
 .ds-forme-l { margin-left: 8px; padding: 0; color: var(--ink); white-space: nowrap; }
+/* jury 9 (n° 68) : forme sans série = une plaque (pictogramme + phrase), plus de rangée de carrés vides */
+.ds-forme-attente { flex-direction: row; align-items: center; height: 28px; padding: 0 12px 0 10px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.06); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); }
+.ds-forme-attente > .ds-forme-l { margin-left: 8px; }
+.ds-forme-ic { color: var(--mute); flex-shrink: 0; }
+.ds-forme-p .ds-forme-attente { height: 22px; padding: 0 8px; }
