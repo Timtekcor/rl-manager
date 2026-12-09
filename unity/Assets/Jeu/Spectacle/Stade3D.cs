@@ -439,8 +439,28 @@ namespace Kickdrive.Spectacle
             Boite("LED du but", R, new Vector3(xi, GH / 2, -GW + RP * .92f), new Vector3(.07f, GH - .1f, .05f), led);
             Boite("LED du but", R, new Vector3(xi, GH / 2, GW - RP * .92f), new Vector3(.07f, GH - .1f, .05f), led);
             Boite("LED du but", R, new Vector3(xi, GH - RP * .92f, 0), new Vector3(.07f, .05f, GW * 2 - RP * 2), led);
-            // fond sombre, très légèrement lumineux (le filet clair s'y détache) ; sol du but
-            var fond = Mat(new Color32(0x06, 0x08, 0x0d, 0xff), .25f, 0, c * .1f);
+            // passe AAA 5 (jury n°4 : « but posé sur le gazon comme une cage de foot ») : le but est encastré dans le mur de l'arène.
+            // Portique en métal sombre dans le plan du mur (montants de 1,2 m et linteau, en retrait derrière la ligne), filet de LED
+            // à la couleur du camp sur son bord extérieur, et un caisson opaque (côtés et plafond, juste derrière le filet) : le but
+            // se lit comme une niche dans le mur, plus comme une cage posée devant le public. Le fond, lui, s'éclaire (couleur du camp).
+            const float MONTANT = 1.2f, PROF_PORTIQUE = .6f, LINTEAU = 1.1f;
+            var portique = Mat(new Color(.075f, .082f, .1f), .78f, .75f);
+            float xp = x0 + sx * PROF_PORTIQUE / 2, zm = GW + RP + MONTANT / 2, hp = GH + RP + LINTEAU;
+            foreach (float s in new[] { -1f, 1f })
+                Boite("Portique", R, new Vector3(xp, hp / 2, s * zm), new Vector3(PROF_PORTIQUE, hp, MONTANT), portique).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            Boite("Portique", R, new Vector3(xp, GH + RP + LINTEAU / 2, 0), new Vector3(PROF_PORTIQUE, LINTEAU, 2 * (GW + RP + MONTANT)), portique).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            var ledPortique = Mat(c * .4f, .5f, 0, c * 2.8f);
+            float xl = x0 - sx * .02f, zl = GW + RP + MONTANT - .07f;
+            foreach (float s in new[] { -1f, 1f }) Boite("LED du portique", R, new Vector3(xl, hp / 2, s * zl), new Vector3(.05f, hp, .07f), ledPortique);
+            Boite("LED du portique", R, new Vector3(xl, hp - .07f, 0), new Vector3(.05f, .07f, 2 * zl), ledPortique);
+            // trait fin sous le linteau, au-dessus de la barre : la bouche du but est soulignée de lumière
+            Boite("LED du portique", R, new Vector3(xl, GH + RP + .06f, 0), new Vector3(.05f, .04f, 2 * (GW + RP)), ledPortique);
+            var caisson = Mat(new Color(.028f, .032f, .045f), .45f, .3f, c * .05f);
+            float xc = (x0 + x1) / 2 + sx * PROF_PORTIQUE / 2, lc = GD - PROF_PORTIQUE + .25f;
+            foreach (float s in new[] { -1f, 1f }) Boite("Caisson du but", R, new Vector3(xc, (GH + .4f) / 2, s * (GW + .35f)), new Vector3(lc, GH + .4f, .1f), caisson);
+            Boite("Caisson du but", R, new Vector3(xc, GH + .4f, 0), new Vector3(lc, .1f, 2 * GW + .8f), caisson).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            // fond lumineux (passe AAA 5 : plus fort, sous le seuil du bloom) ; le filet clair s'y détache ; sol du but
+            var fond = Mat(new Color32(0x06, 0x08, 0x0d, 0xff), .25f, 0, c * .38f);
             Boite("Fond", R, new Vector3(x1 + sx * .2f, GH / 2, 0), new Vector3(.3f, GH, GW * 2), fond);
             Boite("Sol du but", R, new Vector3((x0 + x1) / 2, .02f, 0), new Vector3(GD, .04f, GW * 2), Mat(new Color32(0x08, 0x0a, 0x10, 0xff), .55f, .2f, c * .05f));
             // lumière intérieure : deux bandes de LED sur le fond (pied et haut), qui éclairent la cage à la couleur du camp
@@ -464,7 +484,8 @@ namespace Kickdrive.Spectacle
             fl.transform.localPosition = new Vector3((x0 + x1) / 2 + sx * .6f, .06f, 0); fl.transform.localScale = new Vector3(GD * .62f, 1, GW * 1.05f);
             // filet : mailles hexagonales fines (texture alpha à mipmaps, vue des deux côtés), voile léger presque blanc
             if (texFilet == null) texFilet = TextureFilet();
-            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .82f), Mathf.Lerp(c.g, 1, .82f), Mathf.Lerp(c.b, 1, .82f), .8f));
+            // passe AAA 5 : voile plus léger (le motif chargeait l'image de près)
+            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .82f), Mathf.Lerp(c.g, 1, .82f), Mathf.Lerp(c.b, 1, .82f), .55f));
             filet.SetTexture("_BaseMap", texFilet);
             Forme("Filet", R, MaillageFilet(x0, x1), filet).GetComponent<MeshRenderer>().receiveShadows = false;
         }
@@ -583,7 +604,7 @@ namespace Kickdrive.Spectacle
 
         static Texture2D texFilet;
         /// <summary>Largeur d'une maille hexagonale du filet (m, d'un plat à l'autre) ; la texture en montre 2 × 2 en largeur.</summary>
-        const float MAILLE = .5f;
+        const float MAILLE = .68f;
         /// <summary>Hauteur de la tuile de texture rapportée à sa largeur (réseau hexagonal : √3, arrondi à la texture 128 × 224).</summary>
         const float HEX_V = 1.75f;
 
@@ -620,7 +641,8 @@ namespace Kickdrive.Spectacle
             var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, mipMapBias = .5f };
             var px = new Color32[W * H];
             // unités : largeur d'une maille (plat à plat) = 1 ; la tuile fait 2 × 2·HEX_V
-            float sx = 2f / W, sy = 2f * HEX_V / H, ep = .055f;
+            // passe AAA 5 : fils plus fins (moins denses de près), mailles plus grandes (MAILLE)
+            float sx = 2f / W, sy = 2f * HEX_V / H, ep = .032f;
             float Hex(float x, float y) { x = Mathf.Abs(x); y = Mathf.Abs(y); return Mathf.Max(x, x * .5f + y * .866f); }
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
@@ -635,7 +657,7 @@ namespace Kickdrive.Spectacle
                         }
                     float e = .5f - dmin;                     // distance au bord de la maille
                     float a = Mathf.Clamp01((ep - e) / sx + .5f);
-                    px[y * W + x] = new Color(1, 1, 1, a * .92f);
+                    px[y * W + x] = new Color(1, 1, 1, a * .85f);
                 }
             t.SetPixels32(px); t.Apply(true);
             return t;
