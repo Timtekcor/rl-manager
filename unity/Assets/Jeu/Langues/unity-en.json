@@ -4155,10 +4155,10 @@
   "u.ea.acc.rang.niv": "Team rating rank",
   "u.ea.acc.forme.prem": "Form · first series in week {s}",
   "u.ea.crea.l.clubs": "Clubs in the region",
-  "u.ea.crea.l.niveau": "Club ratings",
+  "u.ea.crea.l.niveau": "Ratings at season start",
   "u.ea.crea.niveau": "{a} to {b}",
   "u.ea.crea.l.tournoi": "First tournament",
-  "u.ea.crea.favoris": "Regional favourites",
+  "u.ea.crea.favoris": "Favourites · rating at season start",
   "u.ea.crea.tournoi": "{e} · week {s}",
   "u.ea.ms.arep": "Reply needed",
   "u.ea.pf.ps.ph": "Turbo_77",
@@ -4374,5 +4374,6 @@
   "u.ea.mg.offre.sal": "Offered salary",
   "u.ea.mg.tacite": "Without a reply from you, the extension is signed automatically in week {w}. Your current contract runs until then.",
   "u.ea.mg.tacite.1": "Without a reply from you, the extension is signed automatically next week. Your current contract runs until then.",
-  "u.ea.mg.sal.actuel": "Current salary"
+  "u.ea.mg.sal.actuel": "Current salary",
+  "u.ea.crea.niveau.bulle": "Team rating before the transfer window: it changes every week (transfers, form, training); the Office shows the current one."
 }

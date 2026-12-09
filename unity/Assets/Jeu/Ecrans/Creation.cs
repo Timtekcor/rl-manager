@@ -188,7 +188,8 @@ namespace Kickdrive.Ecrans
                     var r = El(fv, "ligne", "ea-lic-fav-l");
                     r.Add(new Ecusson(x.Col[0], x.Col[1], x.Short, 28));
                     var nm = Composants.Ellipse(L(r, x.Name, "t-corps")); nm.style.flexGrow = 1; nm.style.flexShrink = 1; nm.style.marginLeft = 10;
-                    Composants.PastilleNote(r, C.M.TeamOvr(x));
+                    // jury 10 (n° 31) : 81 ici, 86 au Bureau : même source (TeamOvr), mais avant le mercato des IA ; la date est écrite
+                    Composants.PastilleNote(r, C.M.TeamOvr(x)); r.tooltip = T("u.ea.crea.niveau.bulle");
                 }
             }
             Nav(p, 0, 2, T("u.crea.choisir"));

@@ -4155,10 +4155,10 @@
   "u.ea.acc.rang.niv": "Rang de niveau d'équipe",
   "u.ea.acc.forme.prem": "Forme · 1re série en semaine {s}",
   "u.ea.crea.l.clubs": "Clubs de la région",
-  "u.ea.crea.l.niveau": "Niveau des clubs",
+  "u.ea.crea.l.niveau": "Niveau en début de saison",
   "u.ea.crea.niveau": "de {a} à {b}",
   "u.ea.crea.l.tournoi": "Premier tournoi",
-  "u.ea.crea.favoris": "Favoris de la région",
+  "u.ea.crea.favoris": "Favoris · niveau en début de saison",
   "u.ea.crea.tournoi": "{e} · semaine {s}",
   "u.ea.ms.arep": "À répondre",
   "u.ea.pf.ps.ph": "Turbo_77",
@@ -4374,5 +4374,6 @@
   "u.ea.mg.offre.sal": "Salaire proposé",
   "u.ea.mg.tacite": "Sans réponse de votre part, la prolongation est signée d’office en semaine {w}. Votre contrat actuel court jusque-là.",
   "u.ea.mg.tacite.1": "Sans réponse de votre part, la prolongation est signée d’office la semaine prochaine. Votre contrat actuel court jusque-là.",
-  "u.ea.mg.sal.actuel": "Salaire actuel"
+  "u.ea.mg.sal.actuel": "Salaire actuel",
+  "u.ea.crea.niveau.bulle": "Niveau d’équipe avant le mercato : il évolue chaque semaine (transferts, forme, entraînement), le Bureau montre celui du moment."
 }
