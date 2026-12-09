@@ -166,7 +166,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>profVals (js/ecrans/base.js) : les six axes du radar.</summary>
-        static double[] ProfVals(Carriere C, Joueur p)
+        internal static double[] ProfVals(Carriere C, Joueur p)
         {
             bool inconnu = C.Know(p.Id) < 10;
             double G(int a) => inconnu ? 10 : ShownA(C, p, a).v;

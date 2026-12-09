@@ -3857,5 +3857,7 @@
   "u.md.hdm.legende": "HDM : homme du match (note moyenne et MVP de manche). Moy. : note moyenne sur la série.",
   "u.bur.tendance": "Courbes : {n} {n|dernière semaine relevée|dernières semaines relevées}",
   "u.bur.moral.courbe": "Moral des dernières semaines",
-  "u.bur.vous": "VOUS"
+  "u.bur.vous": "VOUS",
+  "u.rec.fourchette": "Niveau estimé",
+  "u.rec.radar.inconnu": "Profil d’attributs : visible à 40 % de connaissance (suivez le joueur ou envoyez un recruteur)."
 }

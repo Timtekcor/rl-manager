@@ -1599,3 +1599,10 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .b-j-courbe { margin: 0 12px 0 0; }
 .b-tendance { margin: 0 0 4px 2px; }
 .b-vous { margin-left: 8px; font-size: 10px; }
+/* Recrutement : fourchette de niveau dessinée et radar d'attributs dans l'aperçu */
+.rx-fz { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background-color: rgba(8, 11, 17, 0.45); }
+.rx-fz > .ligne { align-items: center; margin-bottom: 6px; }
+.rx-fz-g { margin: 4px 0 0 0; }
+.rx-fz-g > .tiny { font-size: 11px; opacity: 0.7; }
+.rx-radar { justify-content: center; margin-top: 8px; }
+.rx-radar-v { margin-top: 10px; white-space: normal; }

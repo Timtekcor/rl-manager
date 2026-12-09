@@ -207,6 +207,14 @@ namespace Kickdrive.Ecrans
             var r = El(hn, "ligne"); RoleTag(r, p.Role); L(r, T("gar.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
             var nv = El(h, "col"); Niveau(nv, C, p, false);
 
+            FourchetteVue(c, C, p);
+            // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
+            if (k >= 40)
+            {
+                var rd = El(c, "ligne", "rx-radar");
+                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
+            }
+            else L(c, T("u.rec.radar.inconnu"), "tiny", "mute", "rx-radar-v");
             var stt = El(c, "ligne", "rx-stats");
             foreach (var (n, v, cls) in new[] { (T("gar.potentiel"), Etoiles(StarsEst(C, p)), "etoiles"), (T("rec.connaissance"), Math.Round(k) + " %", ""), (T("rec.valeur"), k >= 20 ? Carriere.Keur(Carriere.Value(p)) : "?", "") })
             {
@@ -343,15 +351,33 @@ namespace Kickdrive.Ecrans
         /// <summary>obHtml : note exacte pour nos joueurs, fourchette (shownOvr) pour les autres.</summary>
         static void Niveau(VisualElement parent, Carriere C, Joueur p, bool mini)
         {
-            int o = MoteurMatch.Ovr(p); int un = Unc(C, p.Id) * 3;
+            var (lo, hi) = Fourchette(C, p);
             Label l;
-            if (un == 0) l = L(parent, o.ToString(), "ovr", Obc(o));
-            else
-            {
-                int c = (int)Outils.RoundJs(o + p.Nz[0] * un * .5), h = (int)Outils.RoundJs(un / 2.0);
-                l = L(parent, Outils.Clamp(c - h, 20, 99) + "–" + Outils.Clamp(c + h, 20, 99), "ovr", "o4", "rx-fourchette");
-            }
+            if (lo == hi) l = L(parent, lo.ToString(), "ovr", Obc(lo));
+            else l = L(parent, lo + "–" + hi, "ovr", "o4", "rx-fourchette");
             if (mini) l.AddToClassList("mini");
+        }
+
+        /// <summary>Niveau montré (shownOvr) : la note exacte (bas = haut) ou la fourchette que donnent les recruteurs.</summary>
+        static (int lo, int hi) Fourchette(Carriere C, Joueur p)
+        {
+            int o = MoteurMatch.Ovr(p); int un = Unc(C, p.Id) * 3;
+            if (un == 0) return (o, o);
+            int c = (int)Outils.RoundJs(o + p.Nz[0] * un * .5), h = (int)Outils.RoundJs(un / 2.0);
+            return ((int)Outils.Clamp(c - h, 20, 99), (int)Outils.Clamp(c + h, 20, 99));
+        }
+
+        /// <summary>Fourchette de niveau dessinée (piste de 40 à 99, bande estimée) avec ses bornes, sous l'en-tête de l'aperçu.</summary>
+        static void FourchetteVue(VisualElement c, Carriere C, Joueur p)
+        {
+            var (lo, hi) = Fourchette(C, p);
+            var z = El(c, "col", "rx-fz");
+            var t = El(z, "ligne"); L(t, T("u.rec.fourchette").ToUpperInvariant(), "tiny"); Sp(t);
+            L(t, lo == hi ? lo.ToString() : lo + " – " + hi, "petit", "gras");
+            var col = lo == hi ? (lo >= 85 ? Regie.Bon : lo >= 72 ? Dessin.Club : Dessin.Bleu) : Dessin.Bleu;
+            z.Add(new BarreFourchette(lo, hi, col, 16));
+            var g = El(z, "ligne", "rx-fz-g");
+            foreach (var v in new[] { "40", "60", "80", "99" }) { L(g, v, "tiny"); if (v != "99") Sp(g); }
         }
 
         static void RoleTag(VisualElement parent, string r) => L(parent, Regie.Role(r), "tag", "r-" + r);

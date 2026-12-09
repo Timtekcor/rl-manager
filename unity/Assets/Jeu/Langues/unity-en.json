@@ -3857,5 +3857,7 @@
   "u.md.hdm.legende": "POTM: player of the match (average rating and game MVPs). Avg: average rating over the series.",
   "u.bur.tendance": "Lines: last {n} {n|week|weeks} recorded",
   "u.bur.moral.courbe": "Morale over the last weeks",
-  "u.bur.vous": "YOU"
+  "u.bur.vous": "YOU",
+  "u.rec.fourchette": "Estimated level",
+  "u.rec.radar.inconnu": "Attribute profile: shown at 40% knowledge (follow the player or send a scout)."
 }

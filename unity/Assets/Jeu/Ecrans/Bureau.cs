@@ -316,7 +316,7 @@ namespace Kickdrive.Ecrans
                 if (Math.Abs(d) >= 1) L(hv, (d > 0 ? "▲" : "▼") + Math.Abs(Math.Round(d)), "b-kp-d", (d > 0) == (cle != "fatigue") ? "good" : "bad");
             }
             L(e, l, "tiny");
-            if (serie != null) e.Add(new MiniCourbe(serie, min, max, col ?? Dessin.Bleu, 110, 26));
+            if (serie != null) e.Add(new MiniCourbe(serie, min, max, col ?? Dessin.Bleu, -1, 26));
         }
 
         /* ---------- relevé du pouls (P26 passe 2) : une ligne par semaine, gardée dans la sauvegarde (Partie.Autres « pouls »),

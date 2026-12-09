@@ -22,7 +22,9 @@ namespace Kickdrive.Ecrans
             v = new float[valeurs?.Count ?? 0];
             for (int i = 0; i < v.Length; i++) v[i] = (float)valeurs[i];
             this.min = (float)min; this.max = (float)System.Math.Max(min + 1e-3, max); col = c;
-            style.width = largeur; style.height = hauteur; style.flexShrink = 0;
+            // largeur ≤ 0 : toute la largeur du parent (colonne)
+            if (largeur > 0) style.width = largeur; else style.alignSelf = Align.Stretch;
+            style.height = hauteur; style.flexShrink = 0;
             k = FondArene.Reduit ? 1 : 0;
             generateVisualContent += Dessiner;
             if (k < 1)
