@@ -132,7 +132,7 @@ namespace Kickdrive.Ecrans
         void Etape1(VisualElement p)
         {
             var dc = El(p, "deux-col", "ea-crea-dc");
-            var g = El(dc, "col");
+            var g = El(dc, "col", "ea-crea-g"); // jury 7 (n° 103) : formulaire centré dans la hauteur de la licence
             L(g, T("u.crea.qui"), "titre");
             L(g, T("u.crea.qui.d"), "mute");
             L(g, T("u.crea.nom"), "champ-l").style.marginTop = 18;
@@ -199,7 +199,13 @@ namespace Kickdrive.Ecrans
             L(n, pc == null ? T("u.crea.monde.origine.d") : T("u.crea.monde.pack", ("c", pc.Clubs.Count), ("j", pc.Joueurs.Count)), "tiny");
             var plus = B(l, "", () => Choisir(1), "btn", "g", "s", "ea-chev"); plus.Add(new Icone("ea-chev-d", 20));
             moins.tooltip = T("u.ea.crea.monde.prec"); plus.tooltip = T("u.ea.crea.monde.suiv");
-            if (options.Count <= 1) { Composants.Desactiver(moins, T("u.ea.crea.monde.seul")); Composants.Desactiver(plus, T("u.ea.crea.monde.seul")); }
+            // jury 7 (n° 102) : chevron seul (plus de cadenas collé au chevron dans 34 px) ; le cadenas va sur le monde lui-même
+            if (options.Count <= 1)
+            {
+                foreach (var b in new[] { moins, plus }) { b.SetEnabled(false); b.AddToClassList("ds-off"); b.AddToClassList("ea-chev-off"); b.tooltip = T("u.ea.crea.monde.seul"); }
+                var cad = new Icone("cadenas", 16); cad.AddToClassList("ea-crea-cad"); cad.tooltip = T("u.ea.crea.monde.seul"); n.Insert(0, cad);
+                l.tooltip = T("u.ea.crea.monde.seul");
+            }
         }
 
         /// <summary>Texte en gras (texte enrichi d'UI Toolkit) ; les chevrons tapés par le joueur sont neutralisés.</summary>

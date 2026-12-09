@@ -254,3 +254,8 @@
 .ms-liste .ms-l { height: 96px; min-height: 96px; flex-shrink: 0; padding-top: 10px; padding-bottom: 10px; }
 .ea-ms-fil > .col > .ea-ms-h > .t-fort { padding: 0; }
 .ms-liste .ms-l.on { background-color: rgba(255, 138, 31, 0.12); border-color: rgba(255, 138, 31, 0.35); border-left-color: var(--club); }
+/* Création : formulaire centré dans la hauteur, sélecteur de monde à un seul choix (chevrons éteints, cadenas sur le monde) */
+.ea-crea-g { justify-content: center; }
+.btn.ea-chev.ea-chev-off { opacity: 1; color: var(--mute); background-color: rgba(0, 0, 0, 0); border-color: var(--line); }
+.btn.ea-chev.ea-chev-off > .icone { opacity: 0.45; }
+.ea-crea-cad { position: absolute; right: 0; top: 2px; color: var(--mute); }
