@@ -156,3 +156,12 @@
 .champ > .unity-base-text-field__input.unity-base-text-field__input--placeholder,
 .champ .unity-base-text-field__input--placeholder > TextElement,
 .champ .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.5); -unity-font-style: italic; }
+
+/* ---------- onglets de niveau 3 (jury 7, transversal 3) : les vues d'un écran (LotC.Tete : Carrière, Histoire, Commercial,
+   Académie…) prennent le style souligné de Composants.Onglets, à droite du titre ; niveau 2 (sous-menu) = pilule ; un choix
+   dans le contenu = segment. Sélection : toujours l'accent. ---------- */
+.seg.lc-vues { background-color: rgba(0, 0, 0, 0); border-width: 0; border-bottom-width: 1px; border-color: var(--line); border-radius: 0; padding: 0; align-self: flex-end; }
+.seg.lc-vues > .seg-b { border-radius: 0; border-width: 0; border-bottom-width: 3px; border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); min-height: 44px; padding: 0 16px; margin: 0 4px -1px 0;
+    font-size: var(--t-corps); color: var(--mute); }
+.seg.lc-vues > .seg-b:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
+.seg.lc-vues > .seg-b.on, .seg.lc-vues > .seg-b.on:hover { background-color: rgba(0, 0, 0, 0); border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--club); color: var(--ink); }

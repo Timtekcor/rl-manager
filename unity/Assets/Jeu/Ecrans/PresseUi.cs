@@ -262,20 +262,30 @@ namespace Kickdrive.Ecrans
             L(h, T("u.pr.risque." + rq), "tag", rq == 3 ? "etat-bad" : rq == 2 ? "etat-warn" : "etat-good");
             var bulle = El(b, "pr-rep-bulle");
             L(bulle, T("presse.ton." + ton + ".d"), "tiny", "pr-rep-d");
-            var ap = El(b, "ligne", "pr-apercu");
-            if (Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e))
-            {
-                // pastilles de 14 px avec la valeur (« ▲ Fans +3 ») au lieu d'un mot de 10 px
-                void Puce(string texte, double v) { if (v != 0) L(ap, (v > 0 ? "▲ " : "▼ ") + texte + " " + Signe(v), "pr-puce", "ea-pr-puce", v > 0 ? "plus" : "moins"); }
-                Puce(T("u.pr.eff.fans"), e.fans);
-                Puce(T("u.pr.eff.proprio"), e.proprio);
-                Puce(T("u.pr.eff.groupe"), e.eq);
-                if (c.Adv != null && e.motiv > 0) L(ap, T("u.pr.eff.motiv"), "pr-puce", "moins");
-                if (c.Adv != null && e.riv > 0) L(ap, T("u.pr.eff.riv"), "pr-puce", "neutre");
-                if (e.place > 0) L(ap, T("u.pr.eff.promesse." + e.place), "pr-puce", "neutre");
-            }
-            if (ap.childCount == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "neutre");
+            // jury 7 (n° 107 et 108) : une pastille d'effet par ligne, 8 px d'écart, jamais collées ni coupées ; toutes les cartes
+            // réservent autant de lignes que la plus chargée : les blocs de texte ont la même hauteur, sans vide sous le plus court
+            var ap = El(b, "col", "pr-apercu", "ea-pr-apercu");
+            var mes = Effets(c, q, ton);
+            foreach (var (texte, cls) in mes) L(ap, texte, "pr-puce", "ea-pr-puce", cls);
+            if (mes.Count == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "ea-pr-puce", "neutre");
+            int max = Carriere.TONS.Max(x => Math.Max(1, Effets(c, q, x).Count));
+            for (int k = Math.Max(1, mes.Count); k < max; k++) { var vide = L(ap, " ", "pr-puce", "ea-pr-puce", "ea-pr-vide"); vide.style.visibility = Visibility.Hidden; }
             return b;
+        }
+
+        /// <summary>Aperçu des effets d'un ton (texte de la pastille, classe plus / moins / neutre).</summary>
+        static List<(string texte, string cls)> Effets(ConferencePresse c, QuestionPresse q, string ton)
+        {
+            var l = new List<(string, string)>();
+            if (!Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e)) return l;
+            void Puce(string texte, double v) { if (v != 0) l.Add(((v > 0 ? "▲ " : "▼ ") + texte + " " + Signe(v), v > 0 ? "plus" : "moins")); }
+            Puce(T("u.pr.eff.fans"), e.fans);
+            Puce(T("u.pr.eff.proprio"), e.proprio);
+            Puce(T("u.pr.eff.groupe"), e.eq);
+            if (c.Adv != null && e.motiv > 0) l.Add((T("u.pr.eff.motiv"), "moins"));
+            if (c.Adv != null && e.riv > 0) l.Add((T("u.pr.eff.riv"), "neutre"));
+            if (e.place > 0) l.Add((T("u.pr.eff.promesse." + e.place), "neutre"));
+            return l;
         }
 
         /// <summary>Répond à la question i sur ce ton, puis rouvre la fenêtre avec la relance et les effets (aussi pour les captures).</summary>
