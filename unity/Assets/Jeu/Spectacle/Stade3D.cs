@@ -77,7 +77,16 @@ namespace Kickdrive.Spectacle
             camDonnees.antialiasingQuality = n == Qualite.Haut ? AntialiasingQuality.High : AntialiasingQuality.Medium;
             soleil.shadows = n == Qualite.Bas ? LightShadows.Hard : LightShadows.Soft;
             // ombres douces des voitures et du ballon sur tout le terrain (la caméra de diffusion est loin) ; l'URP change avec le niveau
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                urp.shadowDistance = n == Qualite.Bas ? 200 : 260;
+                // passe 2 (jury : « Bas très flou ») : la résolution réduite n'est plus agrandie en bilinéaire par l'interface, mais
+                // par URP avec FSR 1 (reconstruction des contours + netteté RCAS), dans la texture du stade à la taille de l'écran ;
+                // même nombre de pixels ombrés qu'avant, une passe plein écran de plus (bon marché, même sur un GPU intégré)
+                urp.renderScale = Qualite.Echelle;
+                urp.upscalingFilter = Qualite.Echelle < .99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+                urp.fsrOverrideSharpness = true; urp.fsrSharpness = n == Qualite.Bas ? .9f : .8f;
+            }
             bloom.highQualityFiltering.Override(n == Qualite.Haut);
             bloom.downscale.Override(n == Qualite.Haut ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter);
             bloom.maxIterations.Override(n == Qualite.Haut ? 6 : 4);
@@ -183,8 +192,9 @@ namespace Kickdrive.Spectacle
         {
             bool force = demW == 0;
             demW = w; demH = h;
-            // résolution de rendu selon la qualité (l'écran du match agrandit l'image)
-            w = Mathf.Clamp(Mathf.RoundToInt(w * Qualite.Echelle), 64, 3840); h = Mathf.Clamp(Mathf.RoundToInt(h * Qualite.Echelle), 64, 2160);
+            // texture à la taille de l'image affichée : la résolution réduite de Bas et Moyen est faite par URP (renderScale + FSR 1,
+            // AppliquerQualite), plus par un agrandissement bilinéaire de l'interface
+            w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
             if (!force && Rt != null && Rt.width == w && Rt.height == h) return;
             using var _m = Mesure.Section("stade.rendertexture");
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
