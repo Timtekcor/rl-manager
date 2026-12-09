@@ -897,6 +897,8 @@ namespace Kickdrive.Ecrans
                 };
             }
             float attente = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
+            // -diagvitrine : après l'attente, l'état de la vitrine de l'accueil est écrit à côté de la capture (Accueil.Diag), puis capture (-apres s)
+            if (Drapeau("-diagvitrine")) { float dv = Time.realtimeSinceStartup + attente; bool fait = false; captureQuand = () => fait || (Time.realtimeSinceStartup >= dv && (fait = Accueil.Diag.Ecrire(Partage.DossierForce))); }
             StartCoroutine(Capturer(fichier, attente));
         }
 

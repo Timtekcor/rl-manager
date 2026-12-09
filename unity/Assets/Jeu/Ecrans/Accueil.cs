@@ -137,18 +137,24 @@ namespace Kickdrive.Ecrans
             big.Insert(i, img); big.Insert(i + 1, voile);
             // jury 4 : la tuile restait NOIRE. Cause : la vérification de clarté lisait directement la texture du stade, qui a de
             // l'anticrénelage (MSAA en Moyen et Haut) ; AsyncGPUReadback refuse une texture MSAA (req.hasError), et l'erreur était prise
-            // pour « vérifiée » : l'image s'affichait sans contrôle, alors qu'elle était noire. Désormais :
-            // - le dessin du stade (ArtTuile) reste TOUJOURS dessous, visible ; la vitrine se pose par-dessus en fondu (classe « vu ») ;
-            // - l'accueil affiche sa propre copie résolue (sans MSAA) de la vitrine, et c'est cette copie (réduite à 32 × 18) qu'il lit ;
-            // - erreur de lecture, pas de lecture GPU possible, texture absente : la vitrine ne s'affiche pas (le dessin reste) ;
-            // - affichée, elle est revérifiée toutes les 2 s, et repart au bout de deux lectures sombres de suite (un fondu au noir
-            //   entre deux plans de la vitrine ne dure qu'une demi-seconde).
+            // pour « vérifiée ». Jury 5 : encore NOIRE en Haut (noir pur 0,0,0 sur toute la tuile, dessin du stade caché). Une image du
+            // stade abîmée par des NaN ou des infinis (le rendu HDR d'URP les écrit 0 dans la texture 8 bits, et le bloom les étale à
+            // toute l'image) passait le contrôle de clarté le temps d'une bonne lecture, puis restait affichée plusieurs secondes.
+            // Désormais (passe interface 6) :
+            // - le dessin du stade (ArtTuile) reste TOUJOURS dessous ; la vitrine se pose par-dessus en fondu (classe « vu ») ;
+            // - l'accueil affiche sa propre copie résolue (sans MSAA) de la vitrine, et c'est cette copie, réduite à 32 × 18 et lue en
+            //   flottants (RGBAFloat quand la carte le permet), qu'il contrôle : NaN ou infini, noir dominant (plus de 55 % de pixels
+            //   à 0) ou image trop sombre = image refusée ;
+            // - pour s'afficher : deux lectures plausibles de suite ; affichée, elle est relue 4 fois par seconde et repart au premier
+            //   NaN ou infini, ou après 1,2 s de lectures refusées (le fondu au noir entre deux plans de la vitrine dure moins) ;
+            // - erreur de lecture, pas de lecture GPU possible, texture absente : la vitrine ne s'affiche pas (le dessin reste).
             RenderTexture copie = null, mini = null;
-            bool vue = false, enLecture = false; int sombres = 0; float prete = -1, prochaine = 0;
+            bool vue = false, enLecture = false; int bonnes = 0; float prete = -1, prochaine = 0, mauvaiseDepuis = -1;
+            bool flottant = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat);
             void Montrer(bool on)
             {
                 if (vue == on) return;
-                vue = on; sombres = 0;
+                vue = on; bonnes = 0; mauvaiseDepuis = -1;
                 img.EnableInClassList("vu", on); voile.EnableInClassList("vu", on);
             }
             void Liberer()
@@ -157,12 +163,13 @@ namespace Kickdrive.Ecrans
                 if (mini != null) { mini.Release(); Object.Destroy(mini); mini = null; }
                 img.image = null;
             }
-            img.RegisterCallback<DetachFromPanelEvent>(_ => { Montrer(false); Liberer(); prete = -1; });
+            img.RegisterCallback<DetachFromPanelEvent>(_ => { Montrer(false); Liberer(); prete = -1; Diag.Copie = null; });
             img.schedule.Execute(() =>
             {
                 Texture t = null;
                 try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
                 float now = Time.unscaledTime;
+                Diag.Vue = vue;
                 if (t == null || !SystemInfo.supportsAsyncGPUReadback) { prete = -1; Montrer(false); return; }
                 if (prete < 0) { prete = now; prochaine = now + .8f; }
                 try
@@ -175,20 +182,38 @@ namespace Kickdrive.Ecrans
                         img.image = copie;
                     }
                     Graphics.Blit(t, copie); // résout l'anticrénelage : une texture simple, que l'interface et la lecture GPU acceptent
+                    Diag.Source = t; Diag.Copie = copie;
                     if (vue) img.MarkDirtyRepaint();
                     if (!enLecture && now >= prochaine)
                     {
-                        if (mini == null) { mini = new RenderTexture(32, 18, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Vitrine (contrôle)" }; mini.Create(); }
+                        if (mini == null)
+                        {
+                            mini = new RenderTexture(32, 18, 0, flottant ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32,
+                                flottant ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB) { name = "Vitrine (contrôle)" };
+                            mini.Create();
+                        }
                         Graphics.Blit(copie, mini);
                         enLecture = true;
-                        UnityEngine.Rendering.AsyncGPUReadback.Request(mini, 0, TextureFormat.RGBA32, req =>
+                        UnityEngine.Rendering.AsyncGPUReadback.Request(mini, 0, flottant ? TextureFormat.RGBAFloat : TextureFormat.RGBA32, req =>
                         {
                             enLecture = false;
-                            prochaine = Time.unscaledTime + (vue ? 2f : 1f);
+                            float ici = Time.unscaledTime;
+                            prochaine = ici + (vue ? .25f : .3f);
                             if (img.panel == null) return; // accueil quitté entre-temps
-                            bool claire = !req.hasError && Clarte(req.GetData<Color32>()) > .035f;
-                            if (claire) { sombres = 0; Montrer(true); }
-                            else if (!vue || ++sombres >= 2) Montrer(false);
+                            var a = req.hasError ? Analyse.Erreur : flottant ? Analyser(req.GetData<Color>()) : Analyser(req.GetData<Color32>());
+                            Diag.Derniere = a;
+                            if (a.Plausible)
+                            {
+                                mauvaiseDepuis = -1;
+                                if (!vue && ++bonnes >= 2) Montrer(true);
+                            }
+                            else
+                            {
+                                bonnes = 0;
+                                if (mauvaiseDepuis < 0) mauvaiseDepuis = ici;
+                                // NaN, infini ou erreur : tout de suite ; noir ou sombre : seulement s'il dure (fondu entre deux plans)
+                                if (!vue || a.Nan + a.Inf > 0 || req.hasError || ici - mauvaiseDepuis >= 1.2f) Montrer(false);
+                            }
                         });
                     }
                 }
@@ -196,13 +221,176 @@ namespace Kickdrive.Ecrans
             }).Every(16);
         }
 
-        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 3 de la copie réduite (assez pour dire « noire » ou non).</summary>
-        static float Clarte(Unity.Collections.NativeArray<Color32> px)
+        /// <summary>Résultat du contrôle d'une image de la vitrine (copie réduite à 32 × 18).</summary>
+        public struct Analyse
         {
-            if (!px.IsCreated || px.Length == 0) return 0;
+            /// <summary>Pixels NaN ou infinis (un canal suffit), pixels noirs (tous les canaux à moins de 1,5/255), nombre de pixels lus.</summary>
+            public int Nan, Inf, Noirs, N;
+            /// <summary>Clarté moyenne perçue (0 à 1, en sRGB), plus petite et plus grande valeur d'un canal (hors NaN et infinis).</summary>
+            public float Clarte, Min, Max;
+            public bool Lue;
+            public static Analyse Erreur => new Analyse { Lue = false };
+            public float PartNoire => N == 0 ? 1 : (float)Noirs / N;
+            /// <summary>Image montrable : lue, sans NaN ni infini, pas noire aux trois quarts, pas trop sombre.</summary>
+            public bool Plausible => Lue && N > 0 && Nan == 0 && Inf == 0 && PartNoire < .55f && Clarte > .035f;
+            public override string ToString() => !Lue ? "lecture en erreur"
+                : string.Format(System.Globalization.CultureInfo.InvariantCulture, "pixels {0} | NaN {1} | infinis {2} | noirs {3} ({4:0%}) | clarte {5:0.000} | min {6:0.0000} | max {7:0.0000} | plausible {8}",
+                    N, Nan, Inf, Noirs, PartNoire, Clarte, Min, Max, Plausible);
+        }
+
+        /// <summary>Contrôle d'une image lue en flottants linéaires (RGBAFloat) : NaN, infinis, noirs, clarté.</summary>
+        public static Analyse Analyser(Unity.Collections.NativeArray<Color> px)
+        {
+            var a = new Analyse { Lue = true, Min = float.MaxValue, Max = float.MinValue };
+            if (!px.IsCreated || px.Length == 0) return a;
             double s = 0; int n = 0;
-            for (int i = 0; i < px.Length; i += 3) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
-            return n == 0 ? 0 : (float)(s / n / 255.0);
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i]; a.N++;
+                if (float.IsNaN(c.r) || float.IsNaN(c.g) || float.IsNaN(c.b) || float.IsNaN(c.a)) { a.Nan++; continue; }
+                if (float.IsInfinity(c.r) || float.IsInfinity(c.g) || float.IsInfinity(c.b) || float.IsInfinity(c.a)) { a.Inf++; continue; }
+                float lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                a.Min = Mathf.Min(a.Min, lo); a.Max = Mathf.Max(a.Max, hi);
+                if (Mathf.LinearToGammaSpace(Mathf.Max(0, hi)) < 1.5f / 255) a.Noirs++;
+                s += Mathf.LinearToGammaSpace(Mathf.Clamp01(.2126f * c.r + .7152f * c.g + .0722f * c.b)); n++;
+            }
+            a.Clarte = n == 0 ? 0 : (float)(s / n);
+            if (a.Min > a.Max) a.Min = a.Max = 0;
+            return a;
+        }
+
+        /// <summary>Même contrôle sur une lecture 8 bits sRGB (carte sans texture flottante) : ni NaN ni infini possibles.</summary>
+        public static Analyse Analyser(Unity.Collections.NativeArray<Color32> px)
+        {
+            var a = new Analyse { Lue = true, Min = 1, Max = 0 };
+            if (!px.IsCreated || px.Length == 0) return a;
+            double s = 0;
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i]; a.N++;
+                int hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+                a.Min = Mathf.Min(a.Min, lo / 255f); a.Max = Mathf.Max(a.Max, hi / 255f);
+                if (hi <= 1) a.Noirs++;
+                s += (.2126 * c.r + .7152 * c.g + .0722 * c.b) / 255.0;
+            }
+            a.Clarte = (float)(s / a.N);
+            return a;
+        }
+
+        /// <summary>
+        /// Diagnostic de la vitrine (capture avec -diagvitrine, voir Jeu.cs) : dernier état vu par l'accueil, et écriture dans un dossier
+        /// de vitrine-source.png (texture du stade lue en flottants), vitrine-copie.png (la copie affichée) et vitrine-etat.txt.
+        /// </summary>
+        public static class Diag
+        {
+            public static Texture Source; public static RenderTexture Copie; public static bool Vue; public static Analyse Derniere;
+
+            /// <summary>Écrit le diagnostic dans <paramref name="dossier"/> ; vrai quand c'est fait (ou impossible : rien à attendre).</summary>
+            public static bool Ecrire(string dossier)
+            {
+                var txt = new System.Text.StringBuilder();
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                try
+                {
+                    System.IO.Directory.CreateDirectory(dossier);
+                    var st = Kickdrive.Spectacle.Stade3D.I;
+                    txt.AppendLine("qualite " + Kickdrive.Spectacle.Qualite.Cles[Kickdrive.Spectacle.Qualite.Niveau] + " | reglage Unity " + QualitySettings.names[QualitySettings.GetQualityLevel()]);
+                    txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
+                        + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
+                    txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + Derniere);
+                    txt.AppendLine("stade " + (st != null) + " | vitrine active " + (st != null && st.VitrineActive) + " | prete " + (st != null && st.VitrinePrete));
+                    var rt = Source as RenderTexture ?? st?.Rt;
+                    if (rt != null)
+                        txt.AppendLine(string.Format(inv, "texture du stade {0} : {1}x{2} | format {3} | graphicsFormat {4} | sRGB {5} | MSAA {6} | creee {7}",
+                            rt.name, rt.width, rt.height, rt.format, rt.graphicsFormat, rt.sRGB, rt.antiAliasing, rt.IsCreated()));
+                    // caméra qui rend dans la texture du stade et ses réglages URP (lus par réflexion : l'assemblée des écrans ne référence pas URP)
+                    foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    {
+                        if (rt == null || cam.targetTexture != rt) continue;
+                        txt.AppendLine("camera " + cam.name + " | active " + cam.enabled + " | allowHDR " + cam.allowHDR + " | allowMSAA " + cam.allowMSAA + " | fond " + cam.backgroundColor);
+                        foreach (var comp in cam.GetComponents<Component>())
+                            if (comp != null && comp.GetType().Name == "UniversalAdditionalCameraData")
+                                txt.AppendLine("  URP camera : " + Proprietes(comp, "stopNaN", "antialiasing", "renderPostProcessing", "dithering", "allowHDROutput", "renderShadows", "requiresColorOption", "requiresDepthOption"));
+                    }
+                    var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    if (rp != null) txt.AppendLine("URP asset " + rp.name + " : " + Proprietes(rp, "supportsHDR", "hdrColorBufferPrecision", "msaaSampleCount", "renderScale", "upscalingFilter", "colorGradingMode"));
+                    // source : la texture du stade copiée telle quelle dans une texture flottante (lue sur le CPU : NaN et infinis comptés)
+                    if (rt != null && rt.IsCreated())
+                    {
+                        var f = Lire(rt, true, out var a);
+                        txt.AppendLine("source (flottants, pleine taille) : " + a);
+                        Debug.Log("[diagvitrine] source : " + a);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, "vitrine-source.png"), f);
+                    }
+                    if (Copie != null && Copie.IsCreated())
+                    {
+                        var f = Lire(Copie, false, out var a);
+                        txt.AppendLine("copie affichee (8 bits sRGB) : " + a);
+                        Debug.Log("[diagvitrine] copie : " + a);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, "vitrine-copie.png"), f);
+                    }
+                    else txt.AppendLine("copie affichee : aucune (vitrine jamais prete)");
+                    txt.AppendLine("note : la texture du stade est en 8 bits ; un NaN du rendu HDR d'URP y est deja ecrit 0 (noir) : un grand nombre de pixels a 0 exact en est la trace.");
+                }
+                catch (System.Exception e) { txt.AppendLine("erreur : " + e); Debug.LogException(e); }
+                try { System.IO.File.WriteAllText(System.IO.Path.Combine(dossier, "vitrine-etat.txt"), txt.ToString()); } catch (System.Exception e) { Debug.LogException(e); }
+                Debug.Log("[diagvitrine]\n" + txt);
+                return true;
+            }
+
+            static string Proprietes(object o, params string[] noms)
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var n in noms)
+                {
+                    try { var p = o.GetType().GetProperty(n); if (p != null) sb.Append(n).Append(' ').Append(p.GetValue(o)).Append(" | "); }
+                    catch (System.Exception) { }
+                }
+                return sb.ToString();
+            }
+
+            /// <summary>Lit une texture de rendu sur le CPU (en flottants si possible) et rend son PNG ; <paramref name="a"/> : son contrôle.</summary>
+            static byte[] Lire(RenderTexture rt, bool enFlottants, out Analyse a)
+            {
+                bool fl = enFlottants && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat);
+                var tmp = RenderTexture.GetTemporary(rt.width, rt.height, 0, fl ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32,
+                    fl ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
+                var avant = RenderTexture.active;
+                Texture2D tex = null, png = null;
+                try
+                {
+                    Graphics.Blit(rt, tmp);
+                    RenderTexture.active = tmp;
+                    tex = new Texture2D(rt.width, rt.height, fl ? TextureFormat.RGBAFloat : TextureFormat.RGBA32, false, !fl);
+                    tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false); tex.Apply(false);
+                    if (fl)
+                    {
+                        var px = tex.GetPixelData<Color>(0);
+                        a = Analyser(px);
+                        // PNG lisible : NaN en magenta, infinis en cyan (pour les voir d'un coup d'œil), le reste en sRGB 8 bits
+                        png = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+                        var o = new Color32[px.Length];
+                        for (int i = 0; i < px.Length; i++)
+                        {
+                            var c = px[i];
+                            if (float.IsNaN(c.r) || float.IsNaN(c.g) || float.IsNaN(c.b)) o[i] = new Color32(255, 0, 255, 255);
+                            else if (float.IsInfinity(c.r) || float.IsInfinity(c.g) || float.IsInfinity(c.b)) o[i] = new Color32(0, 255, 255, 255);
+                            else o[i] = new Color(Mathf.LinearToGammaSpace(Mathf.Clamp01(c.r)), Mathf.LinearToGammaSpace(Mathf.Clamp01(c.g)), Mathf.LinearToGammaSpace(Mathf.Clamp01(c.b)), 1);
+                        }
+                        png.SetPixels32(o); png.Apply(false);
+                        return png.EncodeToPNG();
+                    }
+                    a = Analyser(tex.GetPixelData<Color32>(0));
+                    return tex.EncodeToPNG();
+                }
+                finally
+                {
+                    RenderTexture.active = avant;
+                    RenderTexture.ReleaseTemporary(tmp);
+                    if (tex != null) Object.Destroy(tex);
+                    if (png != null) Object.Destroy(png);
+                }
+            }
         }
 
         static void Logo(VisualElement parent)
