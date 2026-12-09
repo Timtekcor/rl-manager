@@ -231,3 +231,10 @@
 .ec-sk-ac { align-items: stretch; }
 .ec-sk-ac > .ec-sk-b { width: 100%; min-height: 44px; margin: 0 0 8px 0; }
 .ec-sk-portee { white-space: normal; margin-top: 4px; }
+
+/* ---------- Finances (passe 7) ---------- */
+/* les 4 KPI à la même hauteur que le héros, alignés en haut (plus d'escalier 251/258/264) */
+.ec-fin-tete > .ec-fin-heros { width: 28%; }
+.ec-fin-kpis { align-items: stretch; }
+.ec-fin-kpis > .ds-kpi { justify-content: flex-start; }
+.ec-fin-ops { flex-grow: 1; min-width: 0; }

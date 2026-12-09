@@ -52,6 +52,11 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, Carriere.Keur(Math.Round(rec)), T("u.ec.fin.rec"), note: T(Carriere.AIDE(u.Rep) > 0 ? "u.ec.fin.rec.d.aide" : "u.ec.fin.rec.d", ("s", Carriere.Keur(Math.Round(stream * 4.33)))));
             Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"), rang: dep > 0 ? T("u.ec.fin.partsal", ("p", Math.Round((wages + sw) / dep * 100))) : null,
                 note: dep > 0 ? null : T("u.ec.fin.rien"));
+            // passe 7 : la prévision de fin de saison remonte dans la ligne des KPI (elle était coupée en bas de l'écran)
+            var kf = Composants.Kpi(kp, (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS)), T("u.ec.fin.finsaison"),
+                note: reste > 0 ? T("u.ec.fin.dans", ("n", reste)) : T("u.ec.fin.derniere"));
+            kf.tooltip = T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
+            kf.Q(className: "ds-kpi-v")?.AddToClassList(finS < 0 ? "bad" : "good");
             if (kp.childCount > 0) kp[kp.childCount - 1].AddToClassList("dernier");
 
             // alerte sous les KPI, avec son icône et son action
@@ -75,8 +80,7 @@ namespace Kickdrive.Ecrans
             SaisonCarte(El(l1, "carte", "fn-demi"), S);
 
             var l2 = El(ec, "ligne-haut", "ec-ligne"); l2.style.marginTop = 16;
-            Prevision(El(l2, "carte", "fn-demi"), S, sp, wages, sw, fr, stream);
-            var ops = El(l2, "carte", "fn-demi"); ops.style.marginLeft = 16;
+            var ops = El(l2, "carte", "ec-fin-ops");
             Composants.Section(ops, T("fin.ops"));
             if (S.Fin.Log.Count == 0) Composants.EtatVide(ops, "vide", T("fin.ops.vide.d"));
             foreach (var x in S.Fin.Log.Take(10))
@@ -133,18 +137,6 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        /// <summary>finPrevCarte : solde prévu en fin de saison, au rythme actuel (hors gains et transferts).</summary>
-        static void Prevision(VisualElement c, Partie S, double sp, double wages, double sw, double fr, double stream)
-        {
-            int reste = Math.Max(0, Carriere.CAL.Length - S.Week);
-            double hebdo = Math.Round((sp - wages - sw - fr) / 4.33 + stream), fin = Math.Round((S.Budget ?? 0) + hebdo * reste), sal = Math.Round((wages + sw) / 4.33);
-            Composants.Section(c, T("fin.prev"));
-            var k = El(c, "ligne", "fn-prev");
-            L(k, (fin < 0 ? "−" : "") + Carriere.Keur(Math.Abs(fin)), "t-ecran", "t-num", fin < 0 ? "bad" : "club");
-            L(k, T(reste > 1 ? "fin.dans.n" : "fin.dans.1", ("n", reste)), "petit", "mute").style.marginLeft = 14;
-            var l1 = El(c, "tr-ligne"); var n1 = L(l1, T("fin.parsem"), "petit"); n1.style.flexGrow = 1; L(l1, Signe(hebdo), "gras", hebdo < 0 ? "bad" : "good");
-            var l2 = El(c, "tr-ligne"); var n2 = L(l2, T("fin.dontsal"), "petit"); n2.style.flexGrow = 1; L(l2, "−" + Carriere.Keur(sal), "gras", "bad");
-        }
     }
 
     /// <summary>

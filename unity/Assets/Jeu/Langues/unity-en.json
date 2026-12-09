@@ -4085,7 +4085,7 @@
   "u.ec.fin.deficit": "deficit",
   "u.ec.fin.parsem": "that is {v} per week",
   "u.ec.fin.sem": "{v} this week",
-  "u.ec.fin.debut": "First week: the trend appears next week.",
+  "u.ec.fin.debut": "trend from next week",
   "u.ec.fin.rec": "Income / month",
   "u.ec.fin.rec.d": "sponsors and {s} from streams",
   "u.ec.fin.rec.d.aide": "sponsors, league aid and {s} from streams",
@@ -4129,5 +4129,9 @@
   "u.ec.pq.barre.p": "Series lost {a}–{b}",
   "u.ec.pq.barre.g": "Series won {a}–{b}",
   "u.ec.boost": "Boost",
-  "u.ec.sk.cr0": "a livery costs {p}"
+  "u.ec.sk.cr0": "a livery costs {p}",
+  "u.ec.fin.finsaison": "Season end",
+  "u.ec.fin.dans": "forecast in {n} {n|week|weeks}",
+  "u.ec.fin.derniere": "last week of the season",
+  "u.ec.fin.finsaison.d": "Forecast balance at the end of the season at the current pace ({v} per week), excluding tournament prizes and transfers."
 }

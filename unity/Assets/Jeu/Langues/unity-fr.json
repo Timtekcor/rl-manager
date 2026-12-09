@@ -4085,7 +4085,7 @@
   "u.ec.fin.deficit": "déficit",
   "u.ec.fin.parsem": "soit {v} par semaine",
   "u.ec.fin.sem": "{v} cette semaine",
-  "u.ec.fin.debut": "Première semaine : la tendance arrive la semaine prochaine.",
+  "u.ec.fin.debut": "tendance dès la semaine prochaine",
   "u.ec.fin.rec": "Recettes / mois",
   "u.ec.fin.rec.d": "sponsors et {s} de streams",
   "u.ec.fin.rec.d.aide": "sponsors, aide de la ligue et {s} de streams",
@@ -4129,5 +4129,9 @@
   "u.ec.pq.barre.p": "Série perdue {a} – {b}",
   "u.ec.pq.barre.g": "Série gagnée {a} – {b}",
   "u.ec.boost": "Boost",
-  "u.ec.sk.cr0": "une livrée coûte {p}"
+  "u.ec.sk.cr0": "une livrée coûte {p}",
+  "u.ec.fin.finsaison": "Fin de saison",
+  "u.ec.fin.dans": "prévu dans {n} {n|semaine|semaines}",
+  "u.ec.fin.derniere": "dernière semaine de la saison",
+  "u.ec.fin.finsaison.d": "Solde prévu à la fin de la saison au rythme actuel ({v} par semaine), hors gains de tournoi et transferts."
 }
