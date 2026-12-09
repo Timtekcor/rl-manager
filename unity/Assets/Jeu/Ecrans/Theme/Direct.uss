@@ -173,7 +173,7 @@
 .panneau-etroit .md-tir-on > .md-boosts.r { right: 376px; }
 
 /* ---------- jury 3 : titre d'après-match sur un panneau (plus posé sur les bandes et les écrans géants du stade) ---------- */
-.md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 44px 24px; align-items: center; }
+.md-tpost { position: absolute; left: 0; right: 0; top: 0; padding: 22px 24px 56px 24px; align-items: center; }
 .md-tpost-s { font-size: 14px; letter-spacing: 3px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 4px 0; }
 .md-tpost-t { font-size: 46px; letter-spacing: 5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; white-space: nowrap; }
 .md-tpost.gagne .md-tpost-t { color: #9cc6ff; }

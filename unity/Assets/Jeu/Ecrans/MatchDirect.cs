@@ -1019,14 +1019,19 @@ namespace Kickdrive.Ecrans
             var tp = new VisualElement { pickingMode = PickingMode.Ignore }; tp.AddToClassList("md-tpost");
             tp.AddToClassList(gagne ? "gagne" : "perdu");
             Color acc = gagne ? new Color32(0x3d, 0x8c, 0xff, 0xff) : new Color32(0xff, 0x92, 0x33, 0xff);
+            Label sousL = null;
             tp.generateVisualContent += mgc =>
             {
                 var r = new Rect(0, 0, mgc.visualElement.layout.width, mgc.visualElement.layout.height);
                 if (float.IsNaN(r.width) || r.width < 4 || r.height < 4) return;
                 var n = new Color(0.02f, 0.03f, 0.05f, 1);
-                float hp = r.height * .72f;
-                Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), Dessin.A(n, .94f), Dessin.A(n, .94f), Dessin.A(n, .86f), Dessin.A(n, .86f));
-                Dessin.Degrade(mgc, new Rect(0, hp, r.width, r.height - hp), Dessin.A(n, .86f), Dessin.A(n, .86f), Dessin.A(n, 0), Dessin.A(n, 0));
+                // jury 4 : le liseré barrait le sous-titre (placé à 72 % de la hauteur, sur le texte) et le tableau de score du stade
+                // transparaissait derrière le titre. Le panneau est désormais opaque jusqu'au liseré, posé 12 px SOUS le sous-titre
+                // mesuré, puis s'efface en 40 px
+                float bas = sousL != null && !float.IsNaN(sousL.layout.yMax) && sousL.layout.yMax > 0 ? sousL.layout.yMax : r.height * .72f;
+                float hp = Mathf.Min(bas + 12, r.height - 4);
+                Dessin.Degrade(mgc, new Rect(0, 0, r.width, hp), n, n, Dessin.A(n, .97f), Dessin.A(n, .97f));
+                Dessin.Degrade(mgc, new Rect(0, hp, r.width, r.height - hp), Dessin.A(n, .97f), Dessin.A(n, .97f), Dessin.A(n, 0), Dessin.A(n, 0));
                 // liseré du résultat sous le titre, plein au centre et qui s'efface sur les côtés
                 float y = hp - 3, cx = r.width / 2, lw = Mathf.Min(r.width * .5f, 520);
                 Dessin.Degrade(mgc, new Rect(cx - lw, y, lw, 3), Dessin.A(acc, 0), acc, acc, Dessin.A(acc, 0));
@@ -1047,7 +1052,8 @@ namespace Kickdrive.Ecrans
             }
             L(tp, sur, "md-tpost-s").pickingMode = PickingMode.Ignore;
             L(tp, grand, "md-tpost-t").pickingMode = PickingMode.Ignore;
-            L(tp, sous, "md-tpost-d").pickingMode = PickingMode.Ignore;
+            sousL = L(tp, sous, "md-tpost-d"); sousL.pickingMode = PickingMode.Ignore;
+            tp.RegisterCallback<GeometryChangedEvent>(_ => tp.MarkDirtyRepaint());
             int i = image3D != null ? sceneM.IndexOf(image3D) : -1;
             var vp = sceneM.Q(className: "md-voile-post");
             if (vp != null) i = sceneM.IndexOf(vp);
