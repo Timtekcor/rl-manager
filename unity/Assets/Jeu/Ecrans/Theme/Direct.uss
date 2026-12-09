@@ -49,12 +49,14 @@
 .md-bb.vide .md-bb-n { color: var(--mute); }
 
 /* bandeau du commentaire : bas de l'image, deux lignes au plus, semi-transparent, glissé et en fondu */
-.md-live .tv-duo { left: 50%; right: auto; bottom: 66px; width: 46%; max-width: 760px; min-width: 420px; translate: -50% 14px; opacity: 0; padding: 8px 16px 8px 12px; align-items: center; border-radius: 8px; border-top-width: 0; border-left-width: 3px; background-color: rgba(5, 7, 12, 0.66); transition-property: opacity, translate; transition-duration: 0.28s; transition-timing-function: ease-out-cubic; }
+.md-live .tv-duo { left: 50%; right: auto; bottom: 66px; width: 56%; max-width: 860px; min-width: 520px; translate: -50% 14px; opacity: 0; padding: 8px 16px 8px 12px; align-items: center; border-radius: 8px; border-top-width: 0; border-left-width: 3px; background-color: rgba(5, 7, 12, 0.66); transition-property: opacity, translate; transition-duration: 0.28s; transition-timing-function: ease-out-cubic; }
 .md-live .tv-duo.on { translate: -50% 0; opacity: 1; }
 .tv-duo-h { flex-shrink: 0; margin: 0 14px 0 0; padding-right: 14px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.12); align-items: flex-start; }
 .tv-duo-r { margin-left: 0; margin-top: 1px; font-size: 12px; }
 .tv-duo-n { font-size: 12px; }
-.md-live .tv-duo-t { flex-grow: 1; flex-shrink: 1; font-size: 15px; max-height: 42px; overflow: hidden; text-overflow: ellipsis; opacity: 0.4; transition-property: opacity; transition-duration: 0.2s; }
+/* jury 3 : la réplique passe à la ligne (jusqu'à trois lignes) au lieu d'être coupée « bataille de patie… » ; base 0 : le texte est mesuré
+   à la largeur qui lui reste, donc sa hauteur suit ses lignes */
+.md-live .tv-duo-t { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; font-size: 15px; white-space: normal; opacity: 0.4; transition-property: opacity; transition-duration: 0.2s; }
 .md-live .tv-duo-t.vu { opacity: 1; }
 .anim-reduites .md-live .tv-duo, .anim-reduites .md-live .tv-duo-t { transition-duration: 0s; }
 
@@ -88,17 +90,18 @@
 .md-live .tv-entree { padding-bottom: 64px; }
 
 /* ---------- tableaux des joueurs (après manche, fin de série) : colonne de badges dédiée ---------- */
-.md-stats .md-sl > .ligne { overflow: hidden; }
-.md-sl-nom { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.md-badges { width: 62px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; }
-.md-badges > .tag { padding: 0 5px; margin: 1px 0; min-height: 18px; letter-spacing: 0.5px; }
-.md-badges > .tiny { letter-spacing: 0.5px; }
+/* jury 3 : tableau d'après-match. Badges (HDM, MVP) sous le nom, colonnes de chiffres resserrées, note à droite avec sa marge :
+   le nom prend toute la largeur libre (plus de « Ke… ») et la dernière colonne ne sort plus du panneau (plus de « No », « Mo »). */
+.md-stats .md-sl-n { overflow: hidden; min-width: 96px; }
+.md-sl-nom { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0; }
+.md-badges { flex-direction: row; align-items: center; flex-shrink: 0; margin-top: 2px; }
+.md-badges > .tag { padding: 0 5px; margin: 0 4px 0 0; min-height: 16px; font-size: 11px; letter-spacing: 0.5px; }
+.md-badges > .tiny { letter-spacing: 0.5px; margin: 0 4px 0 0; }
 .tag.md-mvpx { background-color: var(--s4); color: var(--ink); }
-.md-stats .md-num { width: 38px; }
-.md-stats .md-num.md-note { width: 54px; }
-.panneau-etroit .md-stats .md-num { width: 32px; }
-.panneau-etroit .md-stats .md-num.md-note { width: 48px; }
-.panneau-etroit .md-badges { width: 56px; }
+.md-stats .md-num { width: 30px; margin: 0; padding: 0; }
+.md-stats .md-num.md-note { width: 60px; padding-right: 4px; }
+.panneau-etroit .md-stats .md-num { width: 28px; }
+.panneau-etroit .md-stats .md-num.md-note { width: 58px; }
 .rx-act { margin-bottom: 14px; }
 
 /* ---------- Bureau : rangée Premiers pas régulière, tuiles du pouls qui ne débordent plus (720p) ---------- */
@@ -141,7 +144,24 @@
 
 /* ---------- logo du jeu dessiné (LogoJeu) ---------- */
 .logo-jeu-t { color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
-.logo-jeu-t.plein { color: #10131a; }
+.logo-jeu-t.logo-jeu-p { color: #10131a; }
 
 /* ---------- Club (lot C) : chiffres clés en cartes compactes (plus de carte de 370 px pour un nombre) ---------- */
 .lc-kpis > .kpi { flex-grow: 0; flex-basis: auto; min-width: 200px; max-width: 280px; margin-right: 12px; padding: 12px 18px; }
+
+/* ---------- jury 3 : tiroir des consignes ---------- */
+/* fond plein (rien du stade ni des pseudos ne transparaît derrière les consignes) */
+.md-scene > .md-tiroir { background-color: rgb(8, 11, 17); }
+/* rangées de choix : chaque bouton garde sa largeur naturelle et la rangée passe à la ligne quand elle est trop longue
+   (« Style d'attaque » : 3 + 2 au lieu de cinq cases écrasées, « Mixte » dans 30 px) */
+.md-tiroir .md-seg { flex-wrap: wrap; }
+.md-tiroir .md-seg > .seg-b { flex-grow: 1; flex-shrink: 0; flex-basis: auto; min-width: 56px; min-height: 32px; padding: 2px 9px; margin: 1px; white-space: nowrap; font-size: 13px; }
+/* onglets du tiroir : un seul style d'onglet actif (texte clair, trait à la couleur du club) ; du nouveau dans le fil = un point, pas un texte orange */
+.md-ong-b.neuf { color: var(--mute); }
+.md-ong-b.neuf.on { color: var(--ink); }
+.md-ong-p-neuf { position: absolute; top: 12px; right: 14px; width: 7px; height: 7px; border-radius: 4px; background-color: var(--club); display: none; }
+.md-ong-b.neuf > .md-ong-p-neuf { display: flex; }
+.md-ong-b.on > .md-ong-p-neuf { display: none; }
+/* tiroir ouvert : les jauges de droite passent à gauche du tiroir */
+.md-tir-on > .md-boosts.r { right: 416px; }
+.panneau-etroit .md-tir-on > .md-boosts.r { right: 376px; }

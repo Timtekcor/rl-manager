@@ -232,9 +232,9 @@ namespace Kickdrive.Ecrans
             public Plaque(string mot, float h, bool pleine)
             {
                 this.pleine = pleine; pickingMode = PickingMode.Ignore;
-                style.height = h; style.justifyContent = Justify.Center; style.paddingLeft = h * .42f; style.paddingRight = h * .42f;
+                style.height = h; style.flexShrink = 0; style.justifyContent = Justify.Center; style.paddingLeft = h * .42f; style.paddingRight = h * .42f;
                 generateVisualContent += Dessiner;
-                var l = new Label(mot) { pickingMode = PickingMode.Ignore }; l.AddToClassList("logo-jeu-t"); if (pleine) l.AddToClassList("plein");
+                var l = new Label(mot) { pickingMode = PickingMode.Ignore }; l.AddToClassList("logo-jeu-t"); if (pleine) l.AddToClassList("logo-jeu-p");   // (pas « plein » : classe globale en position absolue, le mot sortait de sa plaque)
                 l.style.fontSize = h * (pleine ? .5f : .56f); l.style.letterSpacing = h * (pleine ? .1f : .12f);
                 l.style.paddingLeft = 0; l.style.paddingRight = 0; l.style.marginLeft = 0; l.style.marginRight = 0;
                 Add(l);
