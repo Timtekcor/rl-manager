@@ -83,7 +83,7 @@ namespace Kickdrive.Ecrans
                     // jury 7 (n° 99) : plus de titre tronqué (« … au Mon… ») : le titre court passe sur deux lignes s'il le faut
                     L(tx, System.Text.RegularExpressions.Regex.Replace(nomRec, @"\s*\([^)]*\)\s*$", ""), "t-legende", "t-retour").tooltip = nomRec;
                     var vl = El(tx, "ligne"); vl.style.alignItems = Align.FlexEnd;
-                    L(vl, Composants.Tab(Carriere.ValeurRecord(r)), "t-titre", "ea-frise-v");
+                    L(vl, Composants.Tab(Valeur(r)), "t-titre", "ea-frise-v");
                     Composants.Ellipse(L(vl, r.Nom ?? "—", "t-corps", "t-fort")).style.marginLeft = 8;
                 }
             }
@@ -103,6 +103,9 @@ namespace Kickdrive.Ecrans
             return e;
         }
 
+        /// <summary>Valeur d'un record ; les montants en k€ comme partout ailleurs (jury 8, n° 71 : « 382 500 € »).</summary>
+        static string Valeur(RecordLegende r) => r != null && r.Unite == "eur" ? Carriere.Keur(r.Val) : Carriere.ValeurRecord(r);
+
         static void Record(VisualElement c, Carriere C, RecordLegende r)
         {
             var l = El(c, "ligne", "lc-record");
@@ -114,9 +117,9 @@ namespace Kickdrive.Ecrans
             L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
             // jury 7 (n° 100) : toujours trois lignes (hauteur fixe) : « record établi » quand il n'a jamais été battu
             if (r.PrecNom == null) L(tx, T("u.ea.hi.etabli"), "tiny", "mute");
-            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Eur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
+            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
             var vc = El(l, "col", "lc-record-vc");
-            L(vc, Carriere.ValeurRecord(r), "lc-record-v");
+            L(vc, Valeur(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);
             if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");
             // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
