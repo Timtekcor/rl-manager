@@ -93,6 +93,9 @@ namespace Kickdrive.Ecrans
                 L(x, T("bur.guide." + k + ".d"), "tiny", "b-etape-d");
                 if (ok) L(x, T("bur.fait"), "tiny", "good");
                 else if (k != "match") B(x, T("bur.ouvrir") + "  →", () => Regie.Ouvrir(k), "btn", "s", "b-etape-b");
+                // passe AAA 3 : le premier match n'a pas de bouton (on y arrive par « Continuer ») : une indication de la même hauteur
+                // garde la rangée régulière, même quand les descriptions sont cachées (720p)
+                else L(x, T("bur.guide.match.via"), "tiny", "b-etape-via");
             }
         }
 

@@ -88,7 +88,7 @@ namespace Kickdrive.Ecrans
             var box = El(crea, "verre", "crea-box");
 
             var haut = El(box, "ligne");
-            L(haut, "KICKDRIVE", "acc-logo").style.fontSize = 16; L(haut, "MANAGER", "acc-logo", "acc-logo-b").style.fontSize = 16;
+            haut.Add(new LogoJeu(26));
             Sp(haut);
             B(haut, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s");
 

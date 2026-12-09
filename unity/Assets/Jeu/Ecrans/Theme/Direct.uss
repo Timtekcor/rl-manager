@@ -1,0 +1,147 @@
+/* Passe AAA 3 (jury 2, interface) : direct en plein cadre, tiroir des consignes, surimpressions fines, ralenti épuré,
+   pseudos sur plaques, fin de manche sous voile. Chargé en dernier (Kickdrive.tss) : ces règles l'emportent à égalité. */
+
+/* ---------- direct : la 3D bord à bord ---------- */
+.md.md-live { padding: 0; }
+.md-live > .md-haut { margin: 0; padding: 6px 16px; background-color: #05070c; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.md-live > .md-haut .md-eq { font-size: 18px; }
+.md-live > .md-haut .md-hs { flex-direction: row; padding: 4px 12px; border-radius: 8px; }
+.md-live > .md-haut .md-hs > .tiny { margin-right: 10px; }
+.md-live > .md-haut .md-hsv { font-size: 18px; }
+.md-live .md-corps { flex-grow: 1; align-items: stretch; }
+.md-live .md-g { margin-right: 0; align-self: stretch; }
+.md-live .md-scene { border-radius: 0; border-width: 0; min-height: 0; }
+
+/* barre d'outils : bandeau fin posé sur le bas de l'image */
+.md-scene > .md-ctl.md-ctl-direct { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; min-height: 0; margin: 0; padding: 0 12px; flex-wrap: nowrap; align-items: center; background-color: rgba(5, 7, 12, 0.80); border-top-width: 1px; border-color: rgba(255, 255, 255, 0.07); }
+.md-scene > .md-ctl-direct > .md-g2 { flex-direction: row; align-items: center; margin-left: 12px; padding-left: 12px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.md-scene > .md-ctl-direct > .md-g2 > .tiny { margin: 0 8px 0 0; font-size: 12px; letter-spacing: 2px; }
+.md-scene > .md-ctl-direct > .md-g2 > .seg { padding: 2px; background-color: rgba(15, 20, 29, 0.7); }
+.md-scene > .md-ctl-direct > .md-g2 > .seg > .seg-b { min-height: 30px; padding: 0 10px; min-width: 40px; font-size: 14px; flex-grow: 0; }
+.md-scene > .md-ctl-direct > .dx-tm { min-height: 36px; height: 36px; margin-right: 4px; padding: 0 14px; font-size: 15px; }
+.md-scene > .md-ctl-direct > .md-capture { min-height: 36px; height: 36px; }
+.md-tiroir-b { flex-direction: row; align-items: center; min-height: 36px; height: 36px; margin-left: 8px; padding: 0 6px 0 14px; }
+.md-tiroir-b > .touche { margin: 0 0 0 10px; }
+.md-tiroir-t { font-size: 14px; }
+.md-tiroir-b.on { background-color: var(--s4); border-color: var(--club); }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-g2 { margin-left: 8px; padding-left: 8px; }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-g2 > .seg > .seg-b { padding: 0 7px; min-width: 32px; font-size: 13px; }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-g2 > .tiny { display: none; }
+
+/* tiroir des consignes : glisse depuis le bord droit de l'image, au-dessus de la barre */
+.md-scene > .md-tiroir { position: absolute; top: 0; right: 0; bottom: 52px; width: 400px; margin: 0; padding: 14px 18px; border-radius: 0; border-width: 0; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.10); background-color: rgba(8, 11, 17, 0.93); translate: 100% 0; opacity: 0; transition-property: translate, opacity; transition-duration: 0.22s; transition-timing-function: ease-out-cubic; }
+.md-scene > .md-tiroir.on { translate: 0 0; opacity: 1; }
+.panneau-etroit .md-scene > .md-tiroir { width: 360px; padding: 12px 14px; }
+.anim-reduites .md-scene > .md-tiroir { transition-duration: 0s; }
+
+/* jauges de boost fines dans les coins bas, au-dessus de la barre (pseudo et barre de 4 px, sans panneau) */
+.md-live .md-boosts { bottom: 66px; width: 168px; padding: 0; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.md-live .md-boosts.l { left: 16px; }
+.md-live .md-boosts.r { right: 16px; align-items: flex-end; }
+.md-bb { width: 100%; margin-top: 6px; padding: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.md-bb-n { font-size: 12px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; margin-bottom: 2px; }
+.md-boosts.r .md-bb-n { -unity-text-align: middle-right; }
+.md-bb-b { height: 4px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.65); overflow: hidden; }
+.md-bb-f { height: 100%; width: 0; transition-property: width; transition-duration: 250ms; transition-timing-function: ease-out-cubic; }
+.md-bb.b .md-bb-f { background-color: #3d8cff; }
+.md-bb.o .md-bb-f { background-color: #ff9233; }
+.md-boosts.r .md-bb-b { flex-direction: row-reverse; }
+.md-bb.vide .md-bb-n { color: var(--mute); }
+
+/* bandeau du commentaire : bas de l'image, deux lignes au plus, semi-transparent, glissé et en fondu */
+.md-live .tv-duo { left: 50%; right: auto; bottom: 66px; width: 46%; max-width: 760px; min-width: 420px; translate: -50% 14px; opacity: 0; padding: 8px 16px 8px 12px; align-items: center; border-radius: 8px; border-top-width: 0; border-left-width: 3px; background-color: rgba(5, 7, 12, 0.66); transition-property: opacity, translate; transition-duration: 0.28s; transition-timing-function: ease-out-cubic; }
+.md-live .tv-duo.on { translate: -50% 0; opacity: 1; }
+.tv-duo-h { flex-shrink: 0; margin: 0 14px 0 0; padding-right: 14px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.12); align-items: flex-start; }
+.tv-duo-r { margin-left: 0; margin-top: 1px; font-size: 12px; }
+.tv-duo-n { font-size: 12px; }
+.md-live .tv-duo-t { flex-grow: 1; flex-shrink: 1; font-size: 15px; max-height: 42px; overflow: hidden; text-overflow: ellipsis; opacity: 0.4; transition-property: opacity; transition-duration: 0.2s; }
+.md-live .tv-duo-t.vu { opacity: 1; }
+.anim-reduites .md-live .tv-duo, .anim-reduites .md-live .tv-duo-t { transition-duration: 0s; }
+
+/* pseudos au-dessus des voitures : petite plaque à la couleur du camp, centrée sur la voiture */
+.md-nom { position: absolute; translate: -50% -100%; padding: 1px 7px 2px 7px; border-radius: 4px; font-size: 12px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; white-space: nowrap; border-bottom-width: 2px; }
+.md-nom.b { background-color: rgba(20, 52, 110, 0.82); border-color: #3d8cff; }
+.md-nom.o { background-color: rgba(110, 50, 8, 0.82); border-color: #ff9233; }
+
+/* ---------- ralenti épuré : bandes noires, un seul bandeau, rien d'autre ---------- */
+.md-lb { position: absolute; left: 0; right: 0; height: 10%; background-color: #000000; transition-property: translate; transition-duration: 0.32s; transition-timing-function: ease-out-cubic; }
+.md-lb-haut { top: 0; translate: 0 -101%; }
+.md-lb-bas { bottom: 0; translate: 0 101%; align-items: center; padding: 0 20px; }
+.md-ral-on > .md-lb { translate: 0 0; }
+.anim-reduites .md-lb { transition-duration: 0s; }
+.md-lb-bas > .md-ral { position: relative; top: 0; left: 0; translate: 0 0; padding: 6px 14px; border-radius: 4px; border-width: 0; border-left-width: 3px; border-color: #ff4b6e; background-color: rgba(255, 255, 255, 0.06); }
+.md-ral-t { font-size: 14px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.tv-ral-a.dans { margin-left: 14px; padding: 0 0 0 14px; min-height: 0; border-radius: 0; border-width: 0; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.2); background-color: rgba(0, 0, 0, 0); font-size: 13px; color: var(--mute); }
+.md-lb-bas > .tv-ral { position: relative; top: 0; left: 0; right: 0; }
+.md-lb-bas > .tv-ral > .tv-passer { margin-left: 0; min-height: 36px; }
+/* pendant le ralenti : plus de jauges, commentaire, barre, élan, pastille « en direct », bandeau d'action ni tiroir */
+.md-ral-on > .md-boosts, .md-ral-on > .tv-duo, .md-ral-on > .md-ctl-direct, .md-ral-on > .tv-live, .md-ral-on > .md-ban, .md-ral-on > .md-cast, .md-ral-on > .md-tiroir, .md-ral-on .dx-elan { display: none; }
+/* le clip du ralenti, à gauche de « Passer » dans la bande du bas */
+.md-ral-on > .md-clip { top: auto; bottom: 2.6%; right: 170px; }
+
+/* ---------- fin de manche, fin de série : voile sombre sur le stade, une seule mise en scène du score ---------- */
+.md-voile-post { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(5, 7, 12, 0.66); }
+.md-post .md-bug { display: none; }
+.md-post .md-ban { top: 7%; padding: 10px; background-color: rgba(0, 0, 0, 0); border-width: 0; font-size: 46px; letter-spacing: 6px; }
+.md-post .md-ban.n { font-size: 38px; color: var(--ink); }
+/* entrée des équipes : les cartons restent au-dessus de la barre d'outils */
+.md-live .tv-entree { padding-bottom: 64px; }
+
+/* ---------- tableaux des joueurs (après manche, fin de série) : colonne de badges dédiée ---------- */
+.md-stats .md-sl > .ligne { overflow: hidden; }
+.md-sl-nom { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-badges { width: 62px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; }
+.md-badges > .tag { padding: 0 5px; margin: 1px 0; min-height: 18px; letter-spacing: 0.5px; }
+.md-badges > .tiny { letter-spacing: 0.5px; }
+.tag.md-mvpx { background-color: var(--s4); color: var(--ink); }
+.md-stats .md-num { width: 38px; }
+.md-stats .md-num.md-note { width: 54px; }
+.panneau-etroit .md-stats .md-num { width: 32px; }
+.panneau-etroit .md-stats .md-num.md-note { width: 48px; }
+.panneau-etroit .md-badges { width: 56px; }
+.rx-act { margin-bottom: 14px; }
+
+/* ---------- Bureau : rangée Premiers pas régulière, tuiles du pouls qui ne débordent plus (720p) ---------- */
+.b-etape-via { min-height: 36px; -unity-text-align: middle-left; align-self: flex-start; padding: 0 2px; color: var(--mute); }
+.panneau-court .b-etape-via { min-height: 30px; margin-top: 6px; }
+.b-kp { min-width: 0; overflow: hidden; }
+.b-kp > .tiny { white-space: normal; }
+.panneau-etroit .b-kpis { flex-wrap: wrap; }
+.panneau-etroit .b-kp { min-width: 40%; margin-bottom: 8px; }
+
+/* icônes de touches : un peu plus hautes, la queue du Q ne se coupe plus */
+.touche { height: 26px; padding: 0 7px 3px 7px; }
+.touche-l { font-size: 13px; }
+
+/* ---------- petits textes : 12 px au moins en 1600×900 (jury 2, point 11) ---------- */
+.md-bug .dx-elan-n { font-size: 12px; }
+.b-vous { font-size: 12px; }
+.rx-fz-g > .tiny { font-size: 12px; }
+.cx-jalon-s { font-size: 12px; }
+
+/* ---------- couleurs (jury 2, point 12) ---------- */
+/* une seule couleur de lien : l'accent du club (plus de cyan en troisième accent) */
+.lien { color: var(--club); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.lien:hover, .lien:focus { color: var(--ink); }
+/* « Refuser » : texte rouge clair sur un fond neutre (plus de rouge sur rouge), le rouge ne remplit qu'au survol */
+.btn.rouge { background-color: rgba(255, 255, 255, 0.05); color: #ff8197; border-color: rgba(255, 77, 106, 0.45); }
+.btn.rouge:hover, .btn.rouge:focus { background-color: rgba(255, 77, 106, 0.18); color: var(--ink); border-color: var(--bad); }
+/* échelle fixe des notes de match (Ui.ClasseNote) : or, vert, neutre, rouge */
+.note-m.n-top { color: #ffc53d; }
+.note-m.n-bon { color: #2fd17c; }
+.note-m.n-moy { color: var(--ink); }
+.note-m.n-faible { color: #ff6b84; }
+.daltonien .note-m.n-bon { color: #4fa3ff; }
+.daltonien .note-m.n-faible { color: #e67e22; }
+/* niveaux (Obc) : or l'élite, vert le bon, ardoise le reste ; le bleu est la couleur de votre équipe, pas celle d'une note */
+.ovr.o3 { background-color: #3a4660; color: var(--ink); }
+
+/* ---------- logos générés (Logo) : la forme est dessinée, plus de fond carré ---------- */
+.lc-marque.logo-gen { background-color: rgba(0, 0, 0, 0); border-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/* ---------- logo du jeu dessiné (LogoJeu) ---------- */
+.logo-jeu-t { color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-center; margin: 0; padding: 0; }
+.logo-jeu-t.plein { color: #10131a; }
+
+/* ---------- Club (lot C) : chiffres clés en cartes compactes (plus de carte de 370 px pour un nombre) ---------- */
+.lc-kpis > .kpi { flex-grow: 0; flex-basis: auto; min-width: 200px; max-width: 280px; margin-right: 12px; padding: 12px 18px; }

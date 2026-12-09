@@ -170,7 +170,9 @@ namespace Kickdrive.Ecrans
 
         void Dessiner(MeshGenerationContext mgc)
         {
-            var r = contentRect; if (r.width < 4 || r.height < 4) return;
+            // toute la boîte de l'élément (marges intérieures comprises) : avec contentRect, la touche n'était dessinée que sur
+            // 12 px de large, décalée à gauche, et la lettre débordait (« 0 » et « E » coupés au bout de la barre secondaire)
+            var r = new Rect(0, 0, layout.width, layout.height); if (float.IsNaN(r.width) || r.width < 4 || r.height < 4) return;
             var p = mgc.painter2D;
             if (!enManette)
             {
