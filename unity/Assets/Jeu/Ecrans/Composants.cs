@@ -26,6 +26,9 @@ namespace Kickdrive.Ecrans
     ///   Composants.Desactiver(bouton, "Budget insuffisant (il manque 3 k€)");          // cadenas + infobulle, contraste ≥ 3:1
     ///   L(parent, Composants.Tab("1 250"), "t-num");                                   // chiffres à chasse fixe
     ///   Composants.Ellipse(label);                                                     // une ligne, texte complet en infobulle
+    ///   var sv = Composants.Defilement(parent);                                        // zone qui défile : fondu haut/bas + barre fine (auto sur toute ScrollView)
+    ///   Composants.Segmente(parent, new[] { "Tout", "Mon club" }, actif, i => ...);    // bouton segmenté, sélection à l'accent
+    ///   var r = Composants.Rangee(parent); El(r, "carte"); El(r, "carte", "ds-x2");   // cartes de même hauteur et largeur, alignées en haut
     /// Profondeur (élévation 1 à 3), anneau de focus et infobulles sont posés automatiquement (Ui.El, Anim.Entree) : rien à appeler.
     /// </summary>
     public static class Composants

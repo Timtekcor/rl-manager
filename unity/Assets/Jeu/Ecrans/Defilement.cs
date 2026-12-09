@@ -37,7 +37,9 @@ namespace Kickdrive.Ecrans
         public static ScrollView Sur(ScrollView sv)
         {
             if (sv == null || sv.mode != ScrollViewMode.Vertical) return sv;
-            sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            if (sv.horizontalScrollerVisibility != ScrollerVisibility.Hidden) sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            // la barre fine dessinée ici remplace la barre native (jamais de barre brute à l'écran ; la molette et la manette défilent)
+            if (sv.verticalScrollerVisibility != ScrollerVisibility.Hidden) sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             var vp = sv.contentViewport;
             foreach (var c in vp.hierarchy.Children()) if (c is FonduDefilement) return sv;
             vp.hierarchy.Add(new FonduDefilement(sv));
