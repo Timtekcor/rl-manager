@@ -146,7 +146,9 @@ namespace Kickdrive.Ecrans
         void Fichiers(VisualElement l)
         {
             var c = El(l, "carte", "ea-fichiers");
-            Composants.Section(c, T("u.ea.sv.fichiers"), T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')));
+            // jury 7 (n° 80) : « Ouvrir le dossier » une seule fois à l'écran : ici seulement quand le panneau de droite ne l'a pas
+            if (svSel == "cur") Composants.Section(c, T("u.ea.sv.fichiers"));
+            else Composants.Section(c, T("u.ea.sv.fichiers"), T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')));
             foreach (var (f, nom, ic) in new[] { (Jeu.Fichier, T("u.sv.cur"), "ea-disque"), (Jeu.Fichier + ".secours", T("u.sv.sec"), "ea-secours"), (Jeu.Ancienne, T("u.ea.sv.ancienne"), "ea-dossier") })
             {
                 var r = El(c, "ligne", "ea-fichier");
@@ -161,7 +163,8 @@ namespace Kickdrive.Ecrans
                     var q = L(r, EcransA.IlYA(fi.LastWriteTime), "t-legende", "ea-fichier-q"); q.tooltip = fi.LastWriteTime.ToString("g", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-GB"));
                     L(r, Composants.Tab(EcransA.Taille(fi.Length)), "t-num", "t-legende", "ea-fichier-t");
                 }
-                else L(r, T("u.ea.sv.absent"), "t-legende", "ea-fichier-q").style.unityTextAlign = TextAnchor.MiddleRight;
+                // jury 7 (n° 79) : la partie en cours n'est jamais « pas encore créée » : elle tourne, et s'écrit à chaque semaine
+                else L(r, f == Jeu.Fichier && Jeu.I.CarriereEnCours ? T("u.ea.sv.encours") : T("u.ea.sv.absent"), "t-legende", "ea-fichier-q").style.unityTextAlign = TextAnchor.MiddleRight;
             }
             // chemin complet (infobulle) et copie dans le presse-papiers
             var ch = El(c, "ligne", "ea-chemin");
@@ -177,7 +180,7 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(s, S.Season.ToString(), T("sai.saisoncol"), note: T("u.ea.sv.sem", ("w", Regie.NumSemaine(S))));
             string quand = null;
             try { if (File.Exists(fichier)) quand = T("u.ea.sv.ecrit", ("q", EcransA.IlYA(File.GetLastWriteTime(fichier)))); } catch { }
-            Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: quand ?? T("u.ea.sv.pasecrit"));
+            Composants.Kpi(s, Carriere.Keur(S.Budget ?? 0), T("fin.solde"), note: quand ?? (fichier == Jeu.Fichier ? T("u.ea.sv.encours") : T("u.ea.sv.pasecrit")));
         }
 
         static Button Gros(VisualElement ap, string t, Action a, bool go)
@@ -287,7 +290,9 @@ namespace Kickdrive.Ecrans
             // P23 : images et clips à partager (fichiers locaux seulement)
             var cp = Carte(dC, "partage", T("u.ea.opt.partage"));
             // chemin raccourci (jury 6 : le chemin Windows complet de l'utilisateur s'affichait) ; le chemin complet en infobulle
-            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", PacksLocaux.Court(Partage.Dossier, 2))), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s").tooltip = Partage.Dossier);
+            // jury 7 (n° 83) : le chemin affiché est celui du jeu (jamais le dossier de travail forcé par une capture)
+            var force = Partage.DossierForce; Partage.DossierForce = null; string dossierJeu = Partage.Dossier; Partage.DossierForce = force;
+            Ligne(cp, T("partage.opt.dossier"), T("partage.opt.dossier.d", ("d", PacksLocaux.Court(dossierJeu, 2))), g => B(g, T("partage.ouvrir"), () => Partage.OuvrirDossier(), "btn", "g", "s").tooltip = dossierJeu);
             Ligne(cp, T("partage.opt.capture"), T("partage.opt.capture.d"), g => B(g, T("partage.capture.bouton"), () => { Fermer(); Partage.Capturer(); }, "btn", "g", "s"));
             Ligne(cp, T("partage.opt.png"), T("partage.opt.png.d"), g => Interrupteur(g, Partage.ClipPng, v => { Partage.ClipPng = v; j.Afficher(this, false); }));
         }
@@ -349,7 +354,6 @@ namespace Kickdrive.Ecrans
             if (cc0Txt != null)
             {
                 var tx = Carte(dC, "ea-licence", T("u.cred.textures"));
-                bool premiere = true;
                 foreach (var ligne in cc0Txt.text.Split('\n'))
                 {
                     var l = ligne.Trim();
@@ -357,9 +361,8 @@ namespace Kickdrive.Ecrans
                     var p = l.Split('|');
                     if (p.Length < 4) continue;
                     string d = p[1].Trim() + " · " + T("cred.cc0") + " · " + p[2].Trim();
-                    if (premiere) Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
-                    else Ligne(tx, p[0].Trim(), d, g => { });
-                    premiere = false;
+                    // jury 7 (n° 82) : le bouton Licence sur chaque matière (toutes CC0), plus sur la première seulement
+                    Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
                 }
             }
             var im = Carte(dC, "photo", T("cred.images"));

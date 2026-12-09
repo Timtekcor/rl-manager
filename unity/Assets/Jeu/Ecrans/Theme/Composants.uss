@@ -145,3 +145,9 @@
 
 /* ---------- fenêtres et tiroirs (jury 7, n° 106 et §5) : voile plus dense, l'écran du dessous ne se lit plus ---------- */
 .fen-voile { background-color: rgba(4, 6, 10, 0.84); }
+
+/* ---------- interrupteur (jury 7, n° 84) : éteint = piste --s3 avec contour clair et rond gris (≥ 3:1), allumé = accent ---------- */
+.sw { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.32); }
+.sw > .sw-i { background-color: var(--mute); }
+.sw.on { background-color: var(--club); border-color: var(--club); }
+.sw.on > .sw-i { background-color: #10131a; }

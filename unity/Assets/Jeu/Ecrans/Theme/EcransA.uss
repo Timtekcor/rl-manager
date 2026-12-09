@@ -259,3 +259,6 @@
 .btn.ea-chev.ea-chev-off { opacity: 1; color: var(--mute); background-color: rgba(0, 0, 0, 0); border-color: var(--line); }
 .btn.ea-chev.ea-chev-off > .icone { opacity: 0.45; }
 .ea-crea-cad { position: absolute; right: 0; top: 2px; color: var(--mute); }
+/* Paramètres : onglets et Retour sur la même ligne de base (jury 7, n° 81) */
+.ea-opt-droite > .ds-onglets { margin-bottom: 0; align-self: flex-start; }
+.ea-opt-droite > .ea-opt-retour { align-self: flex-start; margin-top: 4px; margin-bottom: 0; min-height: 36px; height: 36px; }

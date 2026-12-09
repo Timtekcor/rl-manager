@@ -4165,6 +4165,7 @@
   "u.ea.mg.k.saisons": "{n|SAISON TERMINÉE|SAISONS TERMINÉES}",
   "u.ea.mg.courbe.d": "Réputation du manager : {n} sur 100 · échelle resserrée de {a} à {b} · un point par saison",
   "u.ea.ms.de.commercial": "Commercial",
+  "u.ea.sv.encours": "en cours · écrite à chaque semaine",
   "u.eb.ac.promouvoir": "Promouvoir",
   "u.eb.ac.promouvoir.d": "Promouvoir en équipe première : le jeune rejoint votre effectif pro",
   "u.eb.stf.rec.t": "Recruteurs · {n}/3",
