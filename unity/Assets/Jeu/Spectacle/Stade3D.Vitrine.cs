@@ -100,6 +100,13 @@ namespace Kickdrive.Spectacle
             return p;
         }
 
+        /// <summary>Écart de couleur perçu (« redmean », 0 à 3 environ) entre deux couleurs.</summary>
+        static float Ecart(Color a, Color b)
+        {
+            float rm = (a.r + b.r) / 2, dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+            return Mathf.Sqrt((2 + rm) * dr * dr + 4 * dg * dg + (3 - rm) * db * db);
+        }
+
         /// <summary>Carrosserie de la couleur du club, bandes et filets lumineux de sa seconde couleur (les deux voitures sont du côté 0).</summary>
         void LivreeVitrine(Color club, Color club2)
         {
