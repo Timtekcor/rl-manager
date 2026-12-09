@@ -91,6 +91,7 @@ namespace Kickdrive.Coeur.Carriere
             };
             r.Manches.AddRange(Manches);
             C.ProgressEvent();
+            C.PresseVerifier();
             return r;
         }
     }

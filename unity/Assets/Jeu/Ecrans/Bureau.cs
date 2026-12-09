@@ -234,7 +234,7 @@ namespace Kickdrive.Ecrans
             else if (exp.Count > 1) o.Add(new Tache { de = "Directeur sportif", cat = "Contrats", couleur = Dessin.Club, titre = T("base.b.contrats", ("n", exp.Count)), texte = string.Join(", ", exp.Select(p => p.Nom)) + ". " + T("base.b.contrats.d"), boutons = bientot("ctr") });
             // messages qui attendent une réponse d'abord (offre, contrat, vestiaire), puis les non lus
             bool Attente(Message x) => x.Act != null && (x.Act.Type == "offer" || x.Act.Type == "mgrCtr" || x.Act.Type == "vest") && x.Act.Done != true;
-            foreach (var m in S.Inbox.Where(x => !x.Read || Attente(x)).OrderByDescending(x => Attente(x) ? 1 : 0).Take(3))
+            foreach (var m in S.Inbox.Where(x => !x.Read || Attente(x)).OrderByDescending(x => Attente(x) ? 2 : Important(x) && !x.Read ? 1 : 0).Take(3))
             {
                 var w = MsgWho(m); var mm = m;
                 Action<VisualElement> bt;

@@ -256,3 +256,58 @@ L'ordinateur ne convoque personne : ses joueurs ont un caractère (mercato P13, 
 
 - Écrans (`Ecrans/VestiaireUi.cs`) : bloc « Caractère » de la fiche joueur (portrait, mots-clés, facettes en mots ; pour vos joueurs humeur, relation, forme, promesse, souvenirs), fenêtre « Convoquer » (sujets grisés avec leur raison, réponse du joueur en bulle avec son visage, effets en pastilles), réponses aux messages de vestiaire (boîte de réception et Bureau › À traiter), encart « Vestiaire » du Bureau, humeur et promesses au Garage (avertissement si un joueur promis n'est pas titulaire).
 - État : **Nouveau** (cœur, tests et écrans).
+
+## 20. Presse et fil social inventé (P12, #418, jeu Unity)
+
+Code : `unity/Assets/Jeu/Coeur/Carriere/Presse.cs` (état, conférences, rumeurs) et `FilSocial.cs` (la semaine, les séries) ; tests : `unity/Tests/Coeur.Tests/PresseTests.cs` ; textes : clés `presse.*` et `coeur.presse.*` de `Langues/unity-fr.json` et `unity-en.json`. Tout est inventé : le réseau social s'appelle **Flux**, la plateforme de stream **Glint**, les médias sont Kickoff Daily, Le Cercle Turbo, Boost Hebdo, Overtime Report, Plein Boost, Aerial Weekly, Midfield Pulse et Tribune Nitro (fiabilité des rumeurs de 40 à 85), les casters et journalistes ont des noms inventés.
+
+Hasard : un générateur dérivé (graine de la presse, semaine, sujet), jamais le hasard du monde. Sans réponse du joueur, la presse ne change ni les matchs ni l'économie (seul effet sans action : −2 de moral à un ambitieux (ambition ≥ 14) quand un club plus réputé s'intéresse à lui) ; `SaisonBornesTests` reste vert.
+
+### Fil Flux (à consulter, pas dans la boîte)
+
+- Après chaque série du club : un fan (victoire, défaite, exploit), un caster en cas d'exploit, souvent un joueur du club selon son caractère (le meilleur de la série après une victoire ; après une défaite, une star à l'ego ≥ 15 et pro ≤ 11 se plaint 7 fois sur 10, sinon le leader parle 4 fois sur 10), et 1 fois sur 2 un adversaire à l'ego ≥ 15 qui vient chambrer.
+- Chaque semaine : la finale de l'Open régional (caster et fans des deux clubs), le vainqueur de chaque Major et du Mondial, les transferts de l'ordinateur, les rumeurs, le n° 1 mondial (toutes les 4 semaines), les fans selon leur humeur (≥ 66 ou ≤ 34), un joueur qui boude (moral < 35, ego ≥ 13 : fans −1) ou qui s'enthousiasme (moral ≥ 75), les trophées de fin de saison (P14) et les promesses rompues (P11, fans −1).
+- Environ 3 à 5 posts par semaine, j'aime et partages inventés (audience de l'auteur × importance : Open 1, LAN 3, Mondial 5, × réputation du club × humeur des fans). Chaque modèle a 8 à 10 variantes et une variante n'est pas reprise avant que les n − 2 autres soient passées (mesuré : aucun texte identique deux fois de suite sur 2 saisons).
+- Gardés dans la sauvegarde : 150 posts, 40 articles, 40 rumeurs, 6 conférences (environ 30 000 caractères).
+
+### Humeur et attentes des fans (jauges 0 à 100)
+
+- **Humeur** : départ 50 + (réputation − 50) × 0,2 ; revient de 5 % par semaine vers 45 + réputation × 0,2 (entre 40 et 65). Série gagnée +1,5 (LAN +3, exploit +3, finale +2) ; perdue −1,5 (LAN −2,5, défaite contre plus faible −3) ; titre +4 (LAN +10, Mondial +14) ; finale perdue −1 (LAN +1) ; crise −3 ; conférence manquée −2.
+- **Attentes** : départ = réputation, reviennent de 4 % par semaine vers elle ; +1,5 par série gagnée, −1 par perdue ; une place promise en conférence : titre +12, finale +6, « pas à pas » −8.
+- **Promesse à la presse** : à la fin de l'épreuve, place tenue → fans +3 ; sinon fans −(2 + 0,5 × places manquées, 8 au plus), et confiance du propriétaire −2 si le titre était promis et le club sort avant le dernier carré.
+
+### Conférences de presse (fenêtre, une seule en attente à la fois)
+
+- **Avant** : début d'un Major ou du Mondial (club qualifié), demi-finale d'une LAN, toute finale de LAN ou d'Open 3c3, une série contre un rival en Open. **Après** : fin d'une LAN, finale d'un Open, élimination par un rival en Open. 2 à 4 questions d'un journaliste d'un média inventé, un message dans la boîte.
+- Sans réponse avant la série suivante (avant) ou la semaine suivante (après) : **chaise vide**, fans −2 et post moqueur d'un média.
+- Sujets : objectif, adversaire, pression, joueur (le meilleur titulaire ou un jeune ≤ 19 ans ; après coup le plus en forme ou le moins en forme), rivalité, finale, défaite, titre, avenir (joueur qui veut partir ou visé par une rumeur), propriétaire (confiance < 40). Trois tons : **confiant**, **prudent**, **piquant**.
+
+| Sujet | Confiant (moral, fans, proprio, place promise, adversaire, rivalité) | Prudent | Piquant |
+|---|---|---|---|
+| Objectif | +1, +3, +1, titre, +2, 0 | 0, −1, 0, top 8 | +1, +4, −1, finale, +4 |
+| Adversaire | +1, +2, 0, —, +3, +4 | 0, 0, +1, —, −1 | +1, +3, −1, —, +6, +12 |
+| Pression | +1, +1 | +1, 0 (confiance des joueurs +1) | 0, +2, −1, —, +2 |
+| Joueur | visé : 4 + 0,4 × (ego − 10) ; fans +1 | visé : +1,5 si ambition ≥ 14, −2,5 si ego ≥ 15 | visé : −5 − 0,6 × (ego − 10), +3 si pro ≥ 14 ; équipe −1, fans −1, proprio −1 |
+| Rivalité | +1, +3, 0, —, +3, +6 | 0, −1, +1, —, −1, −4 | +1, +5, −2, —, +6, +15 |
+| Finale | +1, +3, +1, titre, +2 | +1, 0, 0, finale | +1, +4, −1, titre, +5, +6 |
+| Défaite | +1, +1 | +2, +1 (confiance des joueurs +2) | −3, −2, −1 (confiance −4) |
+| Titre | +2, +4, +1 | +1, +1, +1 | +1, +5, −1, —, +3, +8 |
+| Avenir | visé : +3 fidèle (loyauté ≥ 14), −2 mercenaire, +1 sinon ; fans +2 | visé : −1,5 si fidèle ; fans −1 | visé : −4 (−2 fidèle, −1 ego ≥ 15) ; équipe −1, fans −2 |
+| Propriétaire | 0, +2, −1 | 0, 0, +2 | +1, +3, −2 |
+
+- Le moral de chaque joueur non visé est modulé par son caractère (P11) : confiant +1 si ego ≥ 13, −1,5 si maîtrise ≤ 7 ; prudent +1 si pro ≥ 14, −1 si ambition ≥ 15 ; piquant +1,5 si ego ≥ 13, −1 si maîtrise ≤ 7, −1 si pro ≥ 14 ; accuser les joueurs après une défaite : −4 de plus si ego ≥ 15, +1,5 si pro ≥ 14 ; tout prendre sur soi : +1 si loyauté ≥ 14 ; encenser un coéquipier : −1,5 aux egos ≥ 15. Le joueur visé gagne aussi 1,2 × son effet en confiance envers le manager.
+- « Adversaire » : moral de chaque titulaire adverse (il est piqué au vif). Les effets s'appliquent dès la réponse ; la conférence finie publie un article sur le ton dominant et la réaction d'un fan.
+
+### Rivalités (club du joueur contre un autre club, 0 à 100)
+
+Série perdue +10 (+12 en finale, +4 en LAN), gagnée +4 si déjà rivaux (score ≥ 25) sinon +1, adversaire qui chambre +3, transfert entre les deux clubs +8 ou +10, réponses en conférence (tableau). −0,8 par semaine. La rivalité **naît à 45** (post de fan et article à la une) et ouvre des questions et des conférences de rivalité.
+
+### Rumeurs (API du mercato P13)
+
+`PublierRumeur(pid, club, type, fiabilité, média)` (types intérêt, offre, départ, prolongation ; fiabilité du média ± 10 sinon), `RumeursSurJoueur(pid)`, `RumeursActives()`, `ResoudreRumeur(id, confirmée)`, `PresseTransfert(pid, de, vers, montant)` (confirme ou dément les rumeurs, post d'un média, rivalité). Une rumeur s'oublie après 6 semaines. La presse en lance pendant les mercatos (semaines 0, 1, 9, 20) et en semaine 14 (contrats) : 7 fois sur 10 sur un joueur du club (celui qui veut partir, sinon celui qui vaut le plus), 6 fois sur 10 sur une des 30 meilleures stars.
+
+### Articles (titre et chapeau, 6 modèles par type)
+
+Série de 4 victoires ou plus, exploit (adversaire de 4 points de note de plus, en LAN ou en finale), retour d'un remplaçant (2 semaines de banc ou plus, puis homme du match ou 3 buts), jeune de 19 ans ou moins qui explose (5 buts + passes ou 2 MVP de manche dans une série), crise (4 défaites sur les 5 dernières séries, au plus une fois en 6 semaines), titre, finale perdue, rivalité née, conférence (selon le ton), trophée P14 d'un joueur du club. **À la une** (aussi dans la boîte) : titres et finales de LAN, exploits et jeunes en LAN, crise, rivalité née, trophées ; environ 3 à 6 messages par saison.
+
+- État : **Nouveau** (cœur et tests ; écrans à brancher : Presse/Flux, fenêtre de conférence, articles au Bureau).
