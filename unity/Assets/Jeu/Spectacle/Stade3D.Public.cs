@@ -475,15 +475,15 @@ namespace Kickdrive.Spectacle
                 Ordre(i, a, b, c, n, false);
             }
 
-            /// <summary>Boîte (centre, taille, rotation) ; <paramref name="tuile"/> &gt; 0 : UV en mètres / tuile (façades).</summary>
-            public void Boite(Vector3 centre, Vector3 taille, Quaternion rot, Color? col = null, float tuile = 0)
+            /// <summary>Boîte (centre, taille, rotation) ; <paramref name="tuile"/> &gt; 0 : UV en mètres / tuile (façades), décalés de <paramref name="decal"/>.</summary>
+            public void Boite(Vector3 centre, Vector3 taille, Quaternion rot, Color? col = null, float tuile = 0, Vector2 decal = default)
             {
                 var h = taille / 2;
                 Vector3 P(float x, float y, float z) => centre + rot * new Vector3(x * h.x, y * h.y, z * h.z);
                 void F(Vector3 n, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float lu, float lv)
                 {
                     float su = tuile > 0 ? lu / tuile : 1, sv = tuile > 0 ? lv / tuile : 1;
-                    Quad(a, b, c, d, rot * n, Vector2.zero, new Vector2(su, 0), new Vector2(su, sv), new Vector2(0, sv), col);
+                    Quad(a, b, c, d, rot * n, decal, decal + new Vector2(su, 0), decal + new Vector2(su, sv), decal + new Vector2(0, sv), col);
                 }
                 F(Vector3.forward, P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), taille.x, taille.y);
                 F(Vector3.back, P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), taille.x, taille.y);
