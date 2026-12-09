@@ -298,7 +298,7 @@ namespace Kickdrive.Ecrans
             Vues(d);
             Sp(ctl);
             var cap = B(ctl, "", Partage.Capturer, "btn", "g", "s", "md-capture");
-            cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t");
+            cap.Add(new Icone("photo", 18)); L(cap, T("partage.capture.bouton"), "md-capture-t"); cap.tooltip = T("partage.capture.bouton"); // en 720p, l'icône seule
             finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)

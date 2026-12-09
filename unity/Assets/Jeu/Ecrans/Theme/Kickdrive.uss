@@ -1568,3 +1568,27 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .onglets > .touche { margin: 0 8px; }
 .mini-courbe, .barres-forme { margin: 0 6px; }
 .barre-fourchette { min-width: 80px; }
+/* accueil : vitrine 3D dans la tuile Carrière (Accueil.Vitrine3D), plein cadre sous le libellé */
+.tuile .tu-vitrine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* badges des petites tuiles en haut à droite : en 720p celui des Défis (NOUVEAU) tombait sur le pictogramme, en haut à gauche */
+.tuile .tu-badge { left: auto; right: 20px; }
+.tuile.big .tu-badge { left: 40px; right: auto; }
+/* panneau étroit (1280×720 et moins) : titres de tuiles plus petits et marges serrées, « Paramètres » tient sur une ligne */
+.panneau-etroit .tuile .tu-lbl { padding: 16px 16px 18px 18px; }
+.panneau-etroit .tuile .tu-t { font-size: 20px; letter-spacing: 0; }
+.panneau-etroit .tuile .tu-s { font-size: 13px; }
+.panneau-etroit .tuile .tu-ic { width: 38px; height: 38px; margin-bottom: 10px; }
+.panneau-etroit .tuile.big .tu-lbl { padding: 24px 32px 28px 32px; }
+.panneau-etroit .tuile.big .tu-t { font-size: 48px; }
+.panneau-court .tuiles { margin-top: 16px; }
+.panneau-court .tuile .tu-ic { margin-bottom: 8px; }
+/* direct en panneau étroit (1280×720) : la barre d'outils tient sur une rangée (Capture passait sous Temps mort) :
+   colonne de droite plus mince, groupes plus serrés, Capture en icône seule (info-bulle) */
+.panneau-etroit .md-cote { width: 360px; padding: 14px; }
+.panneau-etroit .md-g { margin-right: 12px; }
+.panneau-etroit .md-ctl-direct { flex-wrap: nowrap; }
+.panneau-etroit .md-ctl-direct > .md-g2 { margin-left: 10px; padding-left: 10px; }
+.panneau-etroit .md-ctl-direct > .md-g2 > .seg > .seg-b { padding: 0 8px; min-width: 36px; font-size: 13px; }
+.panneau-etroit .md-ctl-direct > .dx-tm { margin-right: 6px; padding: 0 12px; }
+.panneau-etroit .md-capture { padding: 0 10px; min-width: 40px; }
+.panneau-etroit .md-capture-t { display: none; }
