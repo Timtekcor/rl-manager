@@ -631,7 +631,7 @@ namespace Kickdrive.Ecrans
             var c = El(cote, "carte", "pr-riv"); c.style.marginTop = 16;
             Regie.Titre(c, T("presse.riv").ToUpperInvariant());
             var l = C.Rivalites();
-            if (l.Count == 0) { var ev = Composants.EtatVide(c, "versus", T("u.pr.riv.aucune")); ev.AddToClassList("ea-vide-court"); ev.AddToClassList("ea-vide-ligne"); return; } // jury 6 : état vide compact, Rumeurs remonte
+            if (l.Count == 0) { var ev = Composants.EtatVide(c, "duel", T("u.pr.riv.aucune")); ev.AddToClassList("ea-vide-court"); ev.AddToClassList("ea-vide-ligne"); return; } // jury 6 : état vide compact, Rumeurs remonte
             foreach (var (club, r) in l.Take(4))
             {
                 var e = C.Team(club); if (e == null) continue;
