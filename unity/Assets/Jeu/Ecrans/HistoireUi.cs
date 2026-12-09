@@ -84,10 +84,13 @@ namespace Kickdrive.Ecrans
                     L(tx, System.Text.RegularExpressions.Regex.Replace(nomRec, @"\s*\([^)]*\)\s*$", ""), "t-legende", "t-retour").tooltip = nomRec;
                     var vl = El(tx, "ligne"); vl.style.alignItems = Align.FlexEnd;
                     L(vl, Composants.Tab(Valeur(r)), "t-titre", "ea-frise-v");
-                    Composants.Ellipse(L(vl, r.Nom ?? "—", "t-corps", "t-fort")).style.marginLeft = 8;
+                    Composants.Ellipse(L(vl, Nom(r.Nom), "t-corps", "t-fort")).style.marginLeft = 8;
                 }
             }
         }
+
+        /// <summary>Pseudo affiché avec sa capitale (jury 9, n° 53 : « atowzz » seul en minuscule parmi les pseudos).</summary>
+        static string Nom(string n) => string.IsNullOrEmpty(n) ? "—" : char.ToUpperInvariant(n[0]) + n.Substring(1);
 
         /// <summary>Visage du détenteur d'un record (joueur aux couleurs de son club), sinon l'écusson de son club, sinon un pictogramme.</summary>
         static VisualElement Visage(Carriere C, RecordLegende r, float t)
@@ -110,15 +113,17 @@ namespace Kickdrive.Ecrans
         {
             var l = El(c, "ligne", "lc-record");
             l.Add(Visage(C, r, 44)); l[0].style.marginRight = 16;
-            var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
+            // jury 9 (n° 54) : 500 px vides entre le libellé et le chiffre : le texte prend ~55 % de la ligne, le chiffre suit dans sa
+            // colonne (calée à gauche), l'état reste à droite
+            var tx = El(l, "col"); tx.style.flexGrow = 0; tx.style.flexShrink = 1; tx.style.flexBasis = Length.Percent(55);
             L(tx, Carriere.NomRecord(r.Cle), "gras", "lc-wrap");
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
-            L(tx, seul ? T("u.hi.detenteur.seul", ("j", r.Nom ?? "—"), ("s", r.S)) : T("leg.detenteur", ("j", r.Nom ?? "—"), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
+            L(tx, seul ? T("u.hi.detenteur.seul", ("j", Nom(r.Nom)), ("s", r.S)) : T("leg.detenteur", ("j", Nom(r.Nom)), ("c", r.NomClub), ("s", r.S)), "tiny", "lc-wrap");
             // jury 7 (n° 100) : toujours trois lignes (hauteur fixe) : « record établi » quand il n'a jamais été battu
             if (r.PrecNom == null) L(tx, T("u.ea.hi.etabli"), "tiny", "mute");
-            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", r.PrecNom)), "tiny", "mute");
-            var vc = El(l, "col", "lc-record-vc");
+            else L(tx, T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", Nom(r.PrecNom))), "tiny", "mute");
+            var vc = El(l, "col", "lc-record-vc", "ea-rec-vc");
             L(vc, Valeur(r), "lc-record-v");
             string gp = Carriere.MancheRecord(r);
             if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");

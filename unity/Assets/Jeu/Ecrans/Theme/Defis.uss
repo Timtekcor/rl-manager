@@ -1,7 +1,7 @@
 /* Kickdrive Manager · P22 défis et scénarios : écran des défis, fiche, résultat, encart du Bureau.
    Les couleurs des médailles (bronze, argent, or) ne sont pas des couleurs d'état : elles restent identiques en mode daltonien. */
 
-.df { flex-grow: 1; padding: 24px 40px 16px 40px; }
+.df { flex-grow: 1; padding: 24px 46px 16px 46px; } /* jury 9 (transversal 6) : 46 logiques = 40 px réels à 1600×900, comme .ecran */
 .df-haut { margin-bottom: 14px; }
 .df-titre { margin: 0 0 0 18px; }
 .df-defile { flex-grow: 1; }
