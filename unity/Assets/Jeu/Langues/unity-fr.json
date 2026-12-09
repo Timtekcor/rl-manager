@@ -143,6 +143,7 @@
   "u.sv.copie": "Code copié. Gardez-le dans un endroit sûr.",
   "u.sv.new.p": "La partie en cours est mise de côté dans le fichier carriere-ancienne.json du dossier des sauvegardes, puis une nouvelle carrière commence.",
   "u.sv.new.confirmer": "Confirmer : nouvelle carrière",
+  "u.cred.textures": "Matières et éclairages du stade 3D",
   "u.cred.rien.d": "La carrière reste sur cet appareil. Le jeu n’envoie aucune donnée en ligne.",
   "u.stf.r.coach": "Entraîneur principal",
   "u.stf.r.assistant": "Entraîneur assistant",

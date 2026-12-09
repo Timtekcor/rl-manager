@@ -263,9 +263,10 @@ namespace Kickdrive.Ecrans
             if (licence != null)
             {
                 var lc = El(ec, "carte");
-                var t = Regie.Titre(lc, "SIL Open Font License 1.1 · " + (licence == "Barlow" ? "Barlow" : "Chakra Petch"));
+                bool cc0 = licence == "CC0";
+                var t = Regie.Titre(lc, cc0 ? "CC0 1.0 · " + T("u.cred.textures") : "SIL Open Font License 1.1 · " + (licence == "Barlow" ? "Barlow" : "Chakra Petch"));
                 B(t, T("opt.fermer"), () => { licence = null; j.Afficher(this, false); }, "btn", "g", "s");
-                var txt = Resources.Load<TextAsset>("Licences/OFL-" + licence);
+                var txt = Resources.Load<TextAsset>(cc0 ? "Licences/CC0-Textures" : "Licences/OFL-" + licence);
                 var l = L(lc, txt != null ? txt.text : "", "cred-lic"); l.enableRichText = false;
                 return;
             }
@@ -278,6 +279,25 @@ namespace Kickdrive.Ecrans
             {
                 var k = cle;
                 Ligne(f, n, a + " · SIL Open Font License 1.1 · " + src, g => B(g, T("cred.licence"), () => { licence = k; j.Afficher(this, false); }, "btn", "g", "s"));
+            }
+            // passe 4 : matières et HDRI du stade 3D (CC0), une ligne par fichier source de Licences/CC0-Textures.txt
+            var cc0Txt = Resources.Load<TextAsset>("Licences/CC0-Textures");
+            if (cc0Txt != null)
+            {
+                L(ec, T("u.cred.textures"), "b-surtitre", "cred-t");
+                var tx = El(ec, "carte", "opt-c");
+                bool premiere = true;
+                foreach (var ligne in cc0Txt.text.Split('\n'))
+                {
+                    var l = ligne.Trim();
+                    if (l.Length == 0 || l.StartsWith("#")) continue;
+                    var p = l.Split('|');
+                    if (p.Length < 4) continue;
+                    string d = p[1].Trim() + " · " + T("cred.cc0") + " · " + p[2].Trim();
+                    if (premiere) Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
+                    else Ligne(tx, p[0].Trim(), d, g => { });
+                    premiere = false;
+                }
             }
             L(ec, T("cred.images"), "b-surtitre", "cred-t");
             var im = El(ec, "carte", "opt-c");

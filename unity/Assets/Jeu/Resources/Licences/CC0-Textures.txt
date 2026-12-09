@@ -1,0 +1,16 @@
+# Matières et éclairages du stade 3D : fichiers tiers sous licence CC0 1.0 Universel (domaine public)
+# Une ligne par fichier source : nom | auteurs | adresse | licence (lue par l'écran Crédits)
+Grass005 | ambientCG / Lennart Demes | ambientcg.com/view?id=Grass005 | CC0 1.0
+Concrete Floor Worn 001 | Dimitrios Savva, Rico Cilliers | polyhaven.com/a/concrete_floor_worn_001 | CC0 1.0
+Blue Metal Plate | Rob Tuytel | polyhaven.com/a/blue_metal_plate | CC0 1.0
+SheetMetal002 | ambientCG / Lennart Demes | ambientcg.com/view?id=SheetMetal002 | CC0 1.0
+Rubber Tiles | Amal Kumar | polyhaven.com/a/rubber_tiles | CC0 1.0
+Fabric004 | ambientCG / Lennart Demes | ambientcg.com/view?id=Fabric004 | CC0 1.0
+Circus Arena | Oliksiy Yakovlyev | polyhaven.com/a/circus_arena | CC0 1.0
+Rooftop Night | Greg Zaal | polyhaven.com/a/rooftop_night | CC0 1.0
+Studio Kontrast 04 | Grzegorz Wronkowski | polyhaven.com/a/studio_kontrast_04 | CC0 1.0
+
+# CC0 1.0 Universel (Creative Commons Zero) : les auteurs ont renoncé à tous leurs droits sur ces œuvres, dans le monde entier,
+# dans la mesure permise par la loi. Elles peuvent être copiées, modifiées et distribuées, y compris à des fins commerciales,
+# sans demander d'autorisation. Le jeu les crédite par courtoisie. Texte juridique : creativecommons.org/publicdomain/zero/1.0/legalcode
+# Les fichiers ont été redimensionnés, désaturés et recalibrés pour le jeu (outils/textures/preparer.py).

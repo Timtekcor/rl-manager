@@ -70,6 +70,14 @@ Règles :
 - Qualité adaptative : sous 38 images/s, les effets coûteux se coupent d'eux-mêmes.
 - Panneaux de l'arène : noms inventés (« PRO LEAGUE », sponsors inventés), jamais de vraie compétition ni de vraie marque.
 
+### 6 bis. Matières photographiées (passe 4, version Unity)
+
+- **Matières CC0 seulement** (Poly Haven, ambientCG ; crédits dans Réglages › Crédits, `Resources/Licences/CC0-Textures.txt`), rangées sous `unity/Assets/Jeu/Textures/CC0/<source>/` et préparées par `outils/textures/preparer.py` : albédos **désaturés et ramenés à une moyenne de 0,5** (la couleur de chaque pièce reste celle réglée dans le code ; la photo n'apporte que la matière), carte « métal + lissé » d'URP, normales OpenGL. Jamais de texture avec un logo, un texte ou une marque.
+- **Pelouse** : le dessin du terrain (bandes de tonte, lignes) reste fait par le code ; une pelouse photographiée (Grass005) s'y ajoute en **détail** de 1,5 m, plus forte par taches de 8 à 30 m (pas de répétition visible) et **effacée sur les lignes peintes** (elles restent nettes).
+- **Décor** : béton (escaliers, vomitoires, parvis), métal peint (salle du studio, caissons, cadres d'écran, cube vidéo), galvanisé (charpentes en treillis, mâts, garde-corps), tôle perforée (dessous du toit du Grand Dôme), dalles de caoutchouc lustrées (sol du studio), carbone sergé (pièces des voitures). Pas de matière sur les sièges ni sur le public (leur dessin reste lisible de loin).
+- **Reflets** : un HDRI par arène (salle couverte à gradins désaturée pour le Grand Dôme, toit au crépuscule pour le plein air, studio photo pour le studio), au même niveau moyen que les reflets d'avant ; la vitrine de l'accueil reflète le studio photo (présentation de voiture). En Moyen et Haut, la sonde temps réel de l'arène garde la main pendant les matchs.
+- **Qualité Bas** : ni relief ni normales de détail, textures à demi-résolution ; seul l'albédo de détail de la pelouse reste (un échantillon).
+
 ## 7. Son
 
 - **Ambiance** : foule, moteurs, boost, touches de ballon, démos, explosions de but, bips du coup d'envoi.
