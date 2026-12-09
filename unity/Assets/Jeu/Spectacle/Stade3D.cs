@@ -84,6 +84,7 @@ namespace Kickdrive.Spectacle
             Livree(0, clubA, finA); Livree(1, clubB, finB);
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
+            ActiverArene(clubA, clubB);
             Taille(w, h);
             racine.SetActive(true); cam.enabled = true;
             cible = Vector3.zero; camPos = new Vector3(0, 44, -FZ - 64); camVit = Vector3.zero;
@@ -105,6 +106,7 @@ namespace Kickdrive.Spectacle
         public void Desactiver()
         {
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; L = null; }
+            DesactiverArene();
             if (racine != null) racine.SetActive(false);
             if (cam != null) cam.enabled = false;
         }
@@ -245,16 +247,8 @@ namespace Kickdrive.Spectacle
                 var hq = Forme("Halo", R, Disque(3.6f, 24), halo); hq.transform.localPosition = new Vector3(x * FX, .05f, z * FZ);
             }
 
-            // tribunes, public et bandeaux lumineux
-            Tribunes(R);
-            // rampe d'éclairage au-dessus du terrain
-            var barre = Lum(Additif, new Color(1, 1, 1, .9f));
-            for (int i = 0; i < 6; i++)
-            {
-                float x = -FX * .75f + i * FX * .3f;
-                Boite("Projecteurs", R, new Vector3(x, WH + 34, -FZ - 18), new Vector3(9, .6f, .6f), barre);
-                Boite("Projecteurs", R, new Vector3(x, WH + 34, FZ + 18), new Vector3(9, .6f, .6f), barre);
-            }
+            // les trois arènes (tribunes, public animé, bandeaux, écrans, lumières : Stade3D.Arenes.cs et Stade3D.Public.cs)
+            ConstruireArenes(R);
 
             // voitures et ballon
             for (int i = 0; i < 6; i++) Voiture(R, i);
@@ -323,32 +317,6 @@ namespace Kickdrive.Spectacle
             var q = Boite("Lueur", R, new Vector3(x0 + sx * .3f, GH / 2, 0), new Vector3(.05f, GH, GW * 2), lueur);
             var grille = Lum(Transparent, new Color(1, 1, 1, .025f));
             Boite("Filet", R, new Vector3(x1 - sx * .2f, GH / 2, 0), new Vector3(.05f, GH * .96f, GW * 1.96f), grille);
-        }
-
-        void Tribunes(Transform R)
-        {
-            var foule = TextureFoule();
-            var mat = Mat(Color.white, .1f, 0, new Color(.42f, .42f, .46f), foule);
-            mat.SetTexture("_EmissionMap", foule);
-            var sombre = Mat(new Color32(0x0b, 0x0f, 0x18, 0xff), .2f);
-            ledMat = Mat(Color.black, .5f, 0, Color.white, TextureLed());
-            ledMat.SetTexture("_EmissionMap", ledMat.GetTexture("_BaseMap"));
-            // quatre tribunes en pente au-dessus des murs, et leurs bandeaux lumineux
-            foreach (var (cx, cz, lg, rot) in new[] { (0f, -1f, FX * 2.1f, 0f), (0f, 1f, FX * 2.1f, 180f), (-1f, 0f, FZ * 2.2f, 90f), (1f, 0f, FZ * 2.2f, -90f) })
-            {
-                var t = new GameObject("Tribune"); t.layer = COUCHE; t.transform.SetParent(R, false);
-                float d = cx != 0 ? FX + GD + 10 : FZ + 8;
-                t.transform.localPosition = new Vector3(cx * d, 0, cz * d); t.transform.localRotation = Quaternion.Euler(0, rot, 0);
-                // pente : de y = 6 à 3 m du mur jusqu'à y = 46 à 42 m
-                // la tribune côté caméra de diffusion n'a que son socle : la caméra est dedans
-                bool cameraIci = cz < 0;
-                if (!cameraIci) Boite("Gradins", t.transform, new Vector3(0, 26, -22), new Vector3(lg, .3f, 58), mat, new Vector3(-43, 0, 0));
-                Boite("Socle", t.transform, new Vector3(0, 3, 2), new Vector3(lg, 6, 4), sombre);
-                var led = Boite("Bandeau", t.transform, new Vector3(0, 4.6f, -.2f), new Vector3(lg, 2.4f, .2f), ledMat);
-                // UV du bandeau étirées pour que le motif défile sur toute la longueur
-                var mf = led.GetComponent<MeshFilter>(); var m = Instantiate(mf.sharedMesh); var uv = m.uv; for (int k = 0; k < uv.Length; k++) uv[k] = new Vector2(uv[k].x * lg / 24f, uv[k].y); m.uv = uv; mf.sharedMesh = m;
-                if (!cameraIci) Boite("Toit", t.transform, new Vector3(0, 52, -40), new Vector3(lg, 1, 30), sombre);
-            }
         }
 
         void Voiture(Transform R, int i)
@@ -506,49 +474,6 @@ namespace Kickdrive.Spectacle
             return t;
         }
 
-        /// <summary>Public des tribunes : rangées de supporters bleus, orange et neutres sur fond sombre.</summary>
-        Texture2D TextureFoule()
-        {
-            int W = 1024, H = 512;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Public" };
-            var px = new Color32[W * H];
-            for (int i = 0; i < px.Length; i++) { int y = i / W; float k = y / (float)H; px[i] = Color.Lerp(new Color32(0x16, 0x1d, 0x2b, 0xff), new Color32(0x05, 0x07, 0x0c, 0xff), k); }
-            for (int row = 0; row < 26; row++)
-            {
-                float k = row / 25f; int y0 = Mathf.RoundToInt((1 - k) * (H - 20)) + 4; int sz = Mathf.RoundToInt(6 + (1 - k) * 4);
-                for (int x0 = rnd.Next(4); x0 < W - sz; x0 += sz + 2 + rnd.Next(3))
-                {
-                    double r = rnd.NextDouble(); float side = x0 / (float)W;
-                    Color c = r < .32 ? EQ[side < .5f ? 0 : 1] : r < .42 ? EQ[side < .5f ? 1 : 0] : r < .75 ? Color.HSVToRGB(.6f + (float)rnd.NextDouble() * .08f, .15f, .2f + (1 - k) * .25f) : Color.HSVToRGB((float)rnd.NextDouble(), .3f, .3f + (1 - k) * .2f);
-                    c *= .55f + (1 - k) * .45f; c.a = 1;
-                    for (int dy = 0; dy < sz; dy++) for (int dx = 0; dx < sz - 1; dx++) { int yy = y0 + dy, xx = x0 + dx; if (yy < H && xx < W) px[yy * W + xx] = c; }
-                    var tete = Color.HSVToRGB(.07f, .35f, .35f + (float)rnd.NextDouble() * .25f);
-                    for (int dy = 0; dy < sz / 2; dy++) for (int dx = 1; dx < sz - 2; dx++) { int yy = y0 + sz + dy, xx = x0 + dx; if (yy < H && xx < W) px[yy * W + xx] = tete; }
-                }
-            }
-            t.SetPixels32(px); t.Apply(true);
-            return t;
-        }
-
-        /// <summary>Bandeau lumineux : chevrons et dégradés bleu et orange (aucune marque), qui défilent.</summary>
-        Texture2D TextureLed()
-        {
-            int W = 256, H = 32;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, name = "Bandeau" };
-            var px = new Color32[W * H];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float u = x / (float)W; var c = u < .5f ? EQ[0] : EQ[1];
-                    float chev = Mathf.Repeat((x + Mathf.Abs(y - H / 2f)) / 16f, 1);
-                    float k = chev < .5f ? .9f : .25f;
-                    if (y < 3 || y > H - 4) k = .1f;
-                    px[y * W + x] = c * k * 1.2f;
-                }
-            t.SetPixels32(px); t.Apply(false);
-            return t;
-        }
-
         Texture2D TextureBallon()
         {
             int W = 256, H = 128;
@@ -647,6 +572,7 @@ namespace Kickdrive.Spectacle
             ledMat.SetTextureOffset("_BaseMap", new Vector2(now * .18f, 0));
             ledMat.SetTextureOffset("_EmissionMap", new Vector2(now * .18f, 0));
             Lumieres(now, dt);
+            MajArene(now, dt);
 
             // caméra : entrée des équipes et ralenti multi-angles (P16, Stade3D.Realisation.cs), sinon la caméra du match
             if (Realiser(now, dt, bw)) return;
@@ -680,9 +606,9 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = .35f + eclair * 1.1f;
+            reglage.postExposure.value = expoBase + eclair * 1.1f;
         }
 
-        void OnDestroy() { Qualite.Change -= AppliquerQualite; if (Rt != null) Rt.Release(); }
+        void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; if (Rt != null) Rt.Release(); }
     }
 }

@@ -288,6 +288,8 @@ namespace Kickdrive.Ecrans
             long graine = long.TryParse(Arg("-graine"), out var g) ? g : 11;
             int etape = int.TryParse(Arg("-etape"), out var k) ? k : 1;
             if (Arg("-langue") is string l) Langue.Choisir(l);
+            // P25 : -arene studio|pleinair|finale (ou lan|exterieur|mondial) impose l'arène du match 3D
+            Spectacle.Stade3D.AreneForcee = Kickdrive.Coeur.Carriere.Arenes.Normaliser(Arg("-arene"));
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
             if (ecran == "creation")

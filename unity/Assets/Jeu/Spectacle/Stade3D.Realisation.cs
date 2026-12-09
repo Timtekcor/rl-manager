@@ -173,7 +173,7 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
             eclair = Mathf.Max(0, eclair - dt * 1.8f);
-            reglage.postExposure.value = .35f + eclair * 1.1f + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0);
+            reglage.postExposure.value = expoBase + eclair * 1.1f + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0);
             return true;
         }
 

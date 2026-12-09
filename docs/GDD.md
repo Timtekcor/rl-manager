@@ -206,6 +206,10 @@ Proposition (au périmètre) : fusionner Base Camp dans les installations, garde
   - *Ralenti de chaque but* : à ×1 trois angles (derrière le buteur à 0,5×, latéral à 0,4×, caméra du but à 0,3×), à ×2 un seul, aucun à ×4 ; volet au logo du jeu entre les angles (fondu si animations réduites), sautable.
   - *Stats façon télé* entre les manches (buts, tirs, arrêts, possession, boost moyen, démos) ; *homme du match* en fin de série : meilleure note moyenne + 0,4 par MVP de manche, dans l'équipe gagnante sauf exploit (perdant ≥ 1,5 point au-dessus).
   - Effets coûteux (fumée, faisceaux, étincelles) coupés en qualité Bas ; caméras fixes avec les animations réduites.
+- **Arènes et public (P25, #431, jeu Unity)** — présentation seulement, le terrain (dimensions, murs, buts) et la caméra de diffusion ne changent pas :
+  - *Studio* (Opens, 2c2, 1c1) : salle de diffusion néon intimiste, mur LED géant derrière le terrain, petites tribunes ; jets de CO2 au but. *Plein air* (Majors) : arène extérieure au coucher du soleil, ciel, ville et collines dans la brume, mâts d'éclairage, tableau d'affichage ; canons à confettis au but. *Finale* (Mondial) : grand stade couvert à deux anneaux, ruban LED, écran géant, couronne de projecteurs ; pyrotechnie au but. Choix : `Arenes.Pour(type de l'épreuve)` (cœur).
+  - Public animé (billboards, un appel de dessin) : remplissage = public / capacité de la salle en LAN (35 à 100 %), 85 % au studio ; ferveur = ambiance de la salle. Il se lève quand le ballon approche d'un but, exulte au but (supporters de l'équipe qui marque bras levés, vague lumineuse à ses couleurs depuis son but), se lève sur un gros arrêt ou une démo, lance une « ola » quand le match est calme. Densité 1 400 / 4 500 / 9 000 spectateurs (Bas / Moyen / Haut).
+  - Tableau d'affichage et écrans : score aux couleurs des côtés, icône de lecture pendant les ralentis, couleur de l'équipe qui marque au but. Capture : `-ecran direct -arene studio|pleinair|finale`.
 
 ## 15. Écrans et prise en main
 
