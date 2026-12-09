@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kickdrive.Coeur.Commun;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -20,14 +21,17 @@ namespace Kickdrive.Ecrans
         }
     }
 
-    /// <summary>Nombre qui défile de l'ancienne valeur à la nouvelle (countUp du navigateur), 400 ms en décélération.</summary>
+    /// <summary>Nombre qui défile de l'ancienne valeur à la nouvelle (countUp du navigateur), 250 ms en décélération (P26 : Anim.DUREE).</summary>
     public sealed class Compteur : Label
     {
         static readonly Dictionary<string, double> VU = new Dictionary<string, double>();
 
         public Compteur(string cle, double v, Func<double, string> fmt = null)
         {
-            fmt = fmt ?? (x => Math.Round(x).ToString());
+            // texte montré : même formatage que Ui.L (« 47,8 k€ » en français, « 47.8 k€ » en anglais)
+            var brut = fmt ?? (x => Math.Round(x).ToString());
+            fmt = x => Langue.Affiche(brut(x));
+            AddToClassList("compteur");
             text = fmt(v);
             bool connu = VU.TryGetValue(cle, out var de); VU[cle] = v;
             if (!connu || de == v || FondArene.Reduit) return;
@@ -37,10 +41,10 @@ namespace Kickdrive.Ecrans
             schedule.Execute(() =>
             {
                 if (t0 < 0) t0 = Time.unscaledTime;
-                float q = Mathf.Min(1, (Time.unscaledTime - t0) / .4f), e = 1 - Mathf.Pow(1 - q, 3);
+                float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE), e = 1 - Mathf.Pow(1 - q, 3);
                 text = fmt(de + (v - de) * e);
-                if (q >= 1) { RemoveFromClassList("monte"); RemoveFromClassList("baisse"); }
-            }).Every(16).Until(() => t0 >= 0 && Time.unscaledTime - t0 > .45f);
+                if (q >= 1) { RemoveFromClassList("monte"); RemoveFromClassList("baisse"); Anim.Pouls(this); }
+            }).Every(16).Until(() => t0 >= 0 && Time.unscaledTime - t0 > Anim.DUREE + .05f);
         }
     }
 
@@ -49,20 +53,20 @@ namespace Kickdrive.Ecrans
     {
         readonly float val; readonly Color col; float aff;
 
-        public Anneau(double v, Color c, float taille = 104)
+        public Anneau(double v, Color c, float taille = 104, string cle = "anneau")
         {
             val = Mathf.Clamp((float)v, 0, 100); col = c; aff = FondArene.Reduit ? val : 0;
             style.width = taille; style.height = taille; style.flexShrink = 0;
             style.justifyContent = Justify.Center; style.alignItems = Align.Center;
             generateVisualContent += Dessiner;
-            var l = new Compteur("anneau", v); l.AddToClassList("anneau-v"); Add(l);
+            var l = new Compteur(cle, v); l.AddToClassList("anneau-v"); Add(l);
             if (aff < val)
             {
                 float t0 = -1;
                 schedule.Execute(() =>
                 {
                     if (t0 < 0) t0 = Time.unscaledTime;
-                    float q = Mathf.Min(1, (Time.unscaledTime - t0) / .7f);
+                    float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE);
                     aff = val * (1 - Mathf.Pow(1 - q, 3)); MarkDirtyRepaint();
                 }).Every(16).Until(() => aff >= val);
             }
@@ -166,7 +170,14 @@ namespace Kickdrive.Ecrans
             Dessin.Degrade(mgc, new Rect(0, 0, w, h), Color.Lerp(fond, club, .30f), fond, fond, Color.Lerp(fond, club2, .18f));
             var p = mgc.painter2D; p.lineWidth = 1;
             p.strokeColor = new Color(1, 1, 1, .035f);
-            for (float x = -h; x < w; x += 14) { p.BeginPath(); p.MoveTo(new Vector2(x, h)); p.LineTo(new Vector2(x + h, 0)); p.Stroke(); }
+            // rayures coupées au rectangle : sur un panneau haut, elles ne débordent plus en triangle sous le panneau
+            for (float x = -h; x < w; x += 14)
+            {
+                var a = x < 0 ? new Vector2(0, h + x) : new Vector2(x, h);
+                var b = x + h > w ? new Vector2(w, h - (w - x)) : new Vector2(x + h, 0);
+                if (b.x - a.x < 1) continue;
+                p.BeginPath(); p.MoveTo(a); p.LineTo(b); p.Stroke();
+            }
             // filet du bas aux couleurs du club
             Dessin.Degrade(mgc, new Rect(0, h - 3, w, 3), club, Dessin.A(club, .2f), Dessin.A(club, .2f), club);
         }
@@ -247,7 +258,7 @@ namespace Kickdrive.Ecrans
             if (k < 1)
             {
                 float t0 = -1;
-                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / .6f); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
             }
         }
 

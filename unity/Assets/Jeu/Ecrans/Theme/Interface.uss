@@ -1,0 +1,51 @@
+/* P26 (#432) · interface triple A : mouvement, médaillons, question de l'écran, mises en scène.
+   Règles du mouvement (docs/UI-AUDIT.md) : 150 à 250 ms, décéléré à l'entrée, seulement opacity, translate et scale ;
+   mots-clés d'easing seulement ; la classe racine « anim-reduites » coupe toutes les transitions. */
+
+/* ---------- entrée d'écran : de côté au changement d'onglet (sens de l'onglet), du bas sinon ---------- */
+.entree.entree-d { translate: 16px 0; }
+.entree.entree-g { translate: -16px 0; }
+.entree.entree-d.vu, .entree.entree-g.vu { translate: 0 0; }
+
+/* ---------- fenêtres : fondu du voile, la boîte monte à peine (200 ms) ---------- */
+.fen-voile.fen-entree { opacity: 0; transition-property: opacity; transition-duration: 200ms; transition-timing-function: ease-out; }
+.fen-voile.fen-entree.vu { opacity: 1; }
+.fen-voile.fen-entree > .fen-box { translate: 0 8px; scale: 0.98 0.98; transition-property: translate, scale; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+.fen-voile.fen-entree.fen-droite > .fen-box { translate: 28px 0; scale: 1 1; }
+.fen-voile.fen-entree.vu > .fen-box { translate: 0 0; scale: 1 1; }
+
+/* ---------- appui : tout ce qui se clique répond (150 ms) ---------- */
+.onglet { transition-property: background-color, color, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
+.onglet:active { scale: 0.96 0.96; }
+.ms-fb { transition-property: border-color, color, scale; transition-duration: 150ms; transition-timing-function: ease-out; }
+.ms-fb:active { scale: 0.96 0.96; }
+.seg > .seg-b:active { scale: 0.97 0.97; }
+
+/* ---------- compteurs : petit pouls quand la valeur arrive ---------- */
+.compteur { transition-property: scale, color; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+.compteur.pouls { scale: 1.08 1.08; }
+
+/* ---------- un écran = une question ---------- */
+.question { flex-shrink: 1; margin: 0 0 0 16px; padding: 0 0 0 14px; border-left-width: 1px; border-color: var(--line); font-size: 14px; color: var(--ink); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texte-grand .question { font-size: 13px; }
+
+/* ---------- médaillons (Medaillon) : portrait avec l'écusson du club en pastille ---------- */
+.med-duo { flex-shrink: 0; }
+.med-badge { position: absolute; right: -3px; bottom: -3px; }
+
+/* ---------- mises en scène (MiseEnScene) : plein écran, comme la cérémonie des trophées ---------- */
+.fen-voile.mes-voile { background-color: rgba(4, 6, 10, 0.92); }
+.fen-box.mes-box { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0; border-width: 0; padding: 0; background-color: var(--bg); align-items: center; justify-content: center; overflow: hidden; }
+.mes-carte { padding: 40px; }
+.mes-visage { border-radius: 120px; }
+.mes-detail { margin-top: 8px; -unity-text-align: middle-center; }
+.mes-bas { margin-top: 30px; justify-content: center; }
+.mes-licenciement .mes-cat { color: var(--bad); }
+.mes-licenciement .mes-visage { border-color: rgba(255, 77, 106, 0.45); }
+.mes-promotion .mes-cat { color: var(--good); }
+.mes-signature .mes-cat { color: var(--club); }
+.mes-nom { font-size: 56px; }
+.texte-grand .mes-nom { font-size: 48px; }
+
+/* ---------- animations réduites : plus aucune transition ---------- */
+.anim-reduites *, .anim-reduites .seg > .seg-b, .anim-reduites .fen-voile > .fen-box, .anim-reduites .onglet.sous-b { transition-duration: 0s; }

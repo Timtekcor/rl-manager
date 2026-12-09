@@ -77,14 +77,46 @@ namespace Kickdrive.Ecrans
         void Ecrire(string s) => journal?.WriteLine($"[{Time.realtimeSinceStartup - debut,7:0.0}s] {s}");
         void Erreur(string s) { erreurs++; Ecrire("ERREUR " + s); }
 
+        /// <summary>P24 : l'éditeur de monde depuis l'accueil (packs, copie du monde d'origine, listes, fiches), puis retour à l'accueil par Échap.</summary>
+        IEnumerator Editeur()
+        {
+            var t = Boutons().FirstOrDefault(b => b.ClassListContains("tuile") && b.Query<Label>().ToList().Any(l => l.text == T("u.ed.tuile")));
+            if (t == null) { Erreur("pas de tuile Éditeur de monde sur l'accueil"); yield break; }
+            yield return Cliquer(t, "tuile Éditeur de monde", Voie.Manette);
+            if (!(J.Courant is EditeurMonde)) { Erreur("la tuile n'ouvre pas l'éditeur de monde"); yield break; }
+            EditeurMonde.Onglet = "packs"; J.Afficher(new EditeurMonde(), false); yield return Attendre(.4f);
+            yield return Capturer("editeur-packs");
+            yield return Cliquer(Bouton(T("u.ed.origine")), "copier le monde d'origine", Voie.Souris);
+            yield return Cliquer(Bouton(T("u.ed.o.clubs")), "onglet Clubs", Voie.Clavier);
+            yield return Capturer("editeur-clubs");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-l")), "premier club", Voie.Manette);
+            yield return Capturer("editeur-fiche-club");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("ed-pastille") && !b.ClassListContains("on")), "couleur du club", Voie.Manette);
+            yield return Touche(Key.Escape); yield return Attendre(.3f);
+            if (EditeurMonde.Onglet != "clubs") Erreur("Échap ne ramène pas de la fiche à la liste des clubs");
+            yield return Cliquer(Bouton(T("u.ed.o.joueurs")), "onglet Joueurs", Voie.Souris);
+            yield return Capturer("editeur-joueurs");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("gx-l")), "premier joueur", Voie.Clavier);
+            yield return Capturer("editeur-fiche-joueur");
+            var err = EditeurMonde.Pack?.Valider();
+            if (err == null || err.Count > 0) Erreur("le monde d'origine copié en pack n'est pas valide : " + (err != null && err.Count > 0 ? err[0].Texte() : "aucun pack"));
+            EditeurMonde.Pack = null;
+            yield return Touche(Key.Escape); yield return Attendre(.3f);
+            yield return Touche(Key.Escape); yield return Attendre(.5f);
+            if (!(J.Courant is Accueil)) { Erreur("Échap ne ramène pas de l'éditeur de monde à l'accueil"); J.Afficher(new Accueil()); yield return Attendre(.5f); }
+        }
+
         /* ---------- le parcours ---------- */
         IEnumerator Saison()
         {
             yield return Attendre(1.5f);
             yield return Capturer("accueil");
+            yield return Editeur();
             // flèches : le focus doit bouger entre les tuiles
             var tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
             if (tuile != null) { tuile.Focus(); yield return null; yield return Touche(Key.RightArrow); yield return Attendre(.2f); var f = Focus(); Ecrire(f != null && f != tuile ? "flèche droite : le focus passe à une autre tuile" : ""); if (f == null || f == tuile) { if (Application.isFocused) Erreur("flèche droite : le focus ne bouge pas sur l'accueil"); else { replis++; replisSansFocus++; Ecrire("flèche droite sans effet sur l'accueil, fenêtre sans focus (limite de l'outil)"); } } }
+            yield return DefisVisite();
+            tuile = Boutons().FirstOrDefault(b => b.ClassListContains("big"));
             yield return Cliquer(tuile, "tuile Carrière", Voie.Souris);
 
             // création de carrière, 4 étapes
@@ -117,9 +149,10 @@ namespace Kickdrive.Ecrans
 
             // chaque rubrique de la Régie, avec ses sous-onglets
             yield return Rubriques();
+            yield return MisesEnSceneVisite();
 
             // la saison entière
-            bool matchVu = false, sauvegardeTestee = false, vestVu = false; int garde = 0, bilans = 0;
+            bool matchVu = false, sauvegardeTestee = false, vestVu = false, rapportVu = false, confVue = false; int garde = 0, bilans = 0;
             while (J.CarriereEnCours && J.C.S.Season == saison0 && garde++ < 600)
             {
                 if (!sauvegardeTestee && J.C.S.Week >= 10 && J.Courant is Bureau) { sauvegardeTestee = true; yield return SauvegardeChargement(); continue; }
@@ -135,6 +168,7 @@ namespace Kickdrive.Ecrans
                 {
                     bilans++;
                     yield return Capturer(bilans == 1 ? "bilan-serie" : null);
+                    if (bilans == 1) yield return AnalyseVisite();
                     if (bilans % 2 == 0) { yield return Touche(Key.Escape); Ecrire("Échap : continuer après le bilan"); parVoie[Voie.Clavier]++; yield return Attendre(.4f); }
                     else yield return Cliquer(Go(), "Continuer (bilan de série)", Prochaine());
                 }
@@ -152,8 +186,11 @@ namespace Kickdrive.Ecrans
                 {
                     // P11 : le premier message de vestiaire qui attend une réponse est traité par la boîte de réception
                     if (!vestVu && J.C.S.Inbox.FirstOrDefault(VestiaireUi.Attend) is Kickdrive.Coeur.Carriere.Message mv) { vestVu = true; yield return MessageVestiaire(mv); continue; }
+                    // P12 : la première conférence de presse en attente, par le bandeau du Bureau
+                    if (!confVue && J.C.ConferenceEnAttente() != null) { confVue = true; yield return ConferenceVisite(); continue; }
                     if (J.C.UserMatch() != null)
                     {
+                        if (!rapportVu) { rapportVu = true; yield return RapportVisite(); continue; }
                         if (!matchVu || garde % 3 == 0) yield return Cliquer(Bouton(T("u.md.jouer")), "Jouer le match", Prochaine());
                         else yield return Cliquer(Bouton(T("u.bur.simuler")), "Simuler la série", Prochaine());
                     }
@@ -168,9 +205,12 @@ namespace Kickdrive.Ecrans
             else Ecrire($"saison {saison0} terminée : on est en saison {J.C.S.Season}, semaine {J.C.S.Week + 1}");
 
             if (!vestVu) Ecrire("aucun message de vestiaire à réponse pendant la saison (rien à tester)");
+            if (!confVue) Ecrire("aucune conférence de presse pendant la saison (rien à tester)");
             // P14 : la cérémonie des trophées s'ouvre au passage à la nouvelle saison
             if (J.Courant is Ceremonie) yield return CeremonieVisite();
             else if (Ceremonie.AMontrer(J.C) != null) Erreur("la cérémonie des trophées ne s'est pas ouverte au début de la nouvelle saison");
+            // P21 : la cérémonie du Hall of Fame suit, s'il y a des intronisés
+            if (J.Courant is CeremonieHof) yield return CeremonieHofVisite();
             // bilan de fin de saison : messages du propriétaire, bilan dans Compétition
             if (!(J.Courant is Bureau)) yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
             yield return PremiersPasFin();
@@ -181,23 +221,155 @@ namespace Kickdrive.Ecrans
             yield return Cliquer(Onglet("comp"), "onglet Compétition", Voie.Clavier);
             yield return Capturer("fin-saison-competition");
             yield return CircuitFinSaison();
+            yield return PresseFinSaison();
             yield return Finir();
+        }
+
+        /// <summary>P22 : tuile Défis de l'accueil, liste des scénarios, fiche d'un scénario (manette), code faux refusé, puis Échap jusqu'à l'accueil.</summary>
+        IEnumerator DefisVisite()
+        {
+            var td = Boutons().FirstOrDefault(b => b.ClassListContains("tuile") && b.Q<Label>(className: "tu-t")?.text == T("u.df.tuile"));
+            if (td == null) { Erreur("pas de tuile Défis sur l'accueil"); yield break; }
+            yield return Cliquer(td, "tuile Défis", Voie.Clavier);
+            if (!(J.Courant is DefisEcran)) { Erreur("la tuile Défis n'ouvre pas l'écran des défis"); yield break; }
+            yield return Capturer("defis-liste");
+            if (Racine.Query(className: "df-carte").ToList().Count != Kickdrive.Coeur.Carriere.Carriere.SCENARIOS.Length) Erreur("défis : il faut 8 cartes de scénario");
+            var champ = Racine.Query<TextField>().First();
+            if (champ != null)
+            {
+                yield return Saisir(champ, "KD-2222-2222");
+                yield return Cliquer(Bouton(T("u.df.code.btn")), "ouvrir un code faux", Voie.Souris);
+                if (DefisEcran.Vue != "liste") Erreur("un code faux ouvre une fiche");
+            }
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("df-carte")), "fiche du 1er scénario", Voie.Manette);
+            if (DefisEcran.Vue != "fiche") Erreur("la carte de scénario n'ouvre pas sa fiche");
+            yield return Capturer("defis-fiche");
+            yield return Touche(Key.Escape); yield return Attendre(.4f); parVoie[Voie.Clavier]++;
+            if (!(J.Courant is DefisEcran) || DefisEcran.Vue != "liste") Erreur("Échap ne ramène pas de la fiche à la liste des défis");
+            yield return Touche(Key.Escape); yield return Attendre(.4f); parVoie[Voie.Clavier]++;
+            if (!(J.Courant is Accueil)) Erreur("Échap ne ramène pas des défis à l'accueil");
+            else Ecrire("défis : liste, code faux refusé, fiche, retour à l'accueil");
+        }
+
+        /// <summary>Lot C : fiche d'un jeune de l'académie (puis Échap), agence de sponsors et fenêtre de négociation (un pas « + » à la manette, puis Échap).</summary>
+        IEnumerator LotCVisite()
+        {
+            yield return LotCVisiteCorps();
+            if (Fenetre.Ouverte) { yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++; }
+            // retour au Bureau : les raccourcis Q/E qui suivent partent de Bureau › Régie
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        IEnumerator LotCVisiteCorps()
+        {
+            AcademieEcran.Vue = "effectif";
+            yield return Cliquer(Onglet("acad"), "onglet " + T("onglet.acad"), Voie.Souris);
+            if (!(J.Courant is AcademieEcran)) { Erreur("l'onglet Académie ne s'ouvre pas"); yield break; }
+            var fiche = Bouton(T("u.ac.fiche"));
+            if (fiche == null) { AcademieEcran.Vue = "detection"; yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text.StartsWith(T("u.ac.v.detection"))), "Académie · détection", Voie.Clavier); fiche = Bouton(T("u.ac.voir")); }
+            if (fiche != null)
+            {
+                yield return Cliquer(fiche, "fiche d'un jeune ou d'un prospect", Voie.Manette);
+                if (!Fenetre.Ouverte) Erreur("la fiche de l'académie ne s'ouvre pas");
+                yield return Capturer("academie-fiche");
+                yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+                if (Fenetre.Ouverte) Erreur("Échap ne ferme pas la fiche de l'académie");
+            }
+            else Ecrire("académie : ni jeune ni prospect à ouvrir (rien à tester)");
+            CommercialEcran.Vue = "sponsors";
+            yield return Cliquer(Onglet("com"), "onglet " + T("onglet.com"), Voie.Souris);
+            if (!(J.Courant is CommercialEcran)) { Erreur("l'onglet Commercial ne s'ouvre pas"); yield break; }
+            var ch = Boutons().FirstOrDefault(b => b.ClassListContains("lc-chercher") && b.enabledSelf);
+            if (ch != null) yield return Cliquer(ch, "chercher des sponsors", Voie.Clavier);
+            var neg = Bouton(T("u.com.negocier"));
+            if (neg == null) { Ecrire("commercial : aucune offre de sponsor à négocier"); yield break; }
+            yield return Cliquer(neg, "négocier un sponsor", Voie.Souris);
+            if (!Fenetre.Ouverte) { Erreur("la fenêtre de négociation du sponsor ne s'ouvre pas"); yield break; }
+            yield return Capturer("commercial-nego");
+            var plus = Boutons().FirstOrDefault(b => b.ClassListContains("lc-pas") && b.text == "+" && DansFenetre(b));
+            yield return Cliquer(plus, "négociation · fixe +", Voie.Manette);
+            if (!Fenetre.Ouverte) Erreur("le pas « + » a fermé la négociation");
+            yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+            if (Fenetre.Ouverte) Erreur("Échap ne ferme pas la négociation du sponsor");
+        }
+
+        /// <summary>P21 : la cérémonie du Hall of Fame (après celle des trophées) : un intronisé de plus, puis B.</summary>
+        IEnumerator CeremonieHofVisite()
+        {
+            var ce = (CeremonieHof)J.Courant; int n = ce.Nombre;
+            yield return Attendre(.8f);
+            yield return Capturer("ceremonie-hof");
+            if (n > 1) { yield return Cliquer(Go(), "Hall of Fame · suivant", Voie.Clavier); if (!(J.Courant is CeremonieHof c2) || c2.Etape != 1) Erreur("« Suivant » ne passe pas à l'intronisé suivant"); }
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
+            if (J.Courant is CeremonieHof) Erreur("B ne passe pas la cérémonie du Hall of Fame");
+            else if (J.C.CeremonieHallOfFame() != null) Erreur("cérémonie du Hall of Fame passée mais pas marquée comme vue");
+            else Ecrire($"cérémonie du Hall of Fame : {n} étape(s), B l'a passée → {Ecran}");
+        }
+
+        /// <summary>P26 : chaque mise en scène (signature, titre, promotion, licenciement, record) par-dessus le Bureau : capture, puis A continue
+        /// (une seule fenêtre ouverte à la fois, la suivante arrive), et B ferme la dernière.</summary>
+        IEnumerator MisesEnSceneVisite()
+        {
+            if (!(J.Courant is Bureau)) { J.Afficher(new Bureau()); yield return Attendre(.4f); }
+            foreach (var g in MiseEnScene.GENRES) MiseEnScene.Montrer(MiseEnScene.Exemple(J.C, g));
+            for (int k = 0; k < MiseEnScene.GENRES.Length; k++)
+            {
+                var m = MiseEnScene.Courant;
+                if (m == null || !Fenetre.Ouverte) { Erreur($"mise en scène {k + 1} : la fenêtre ne s'est pas ouverte"); yield break; }
+                yield return Attendre(.5f);
+                yield return Capturer("moment-" + m.Genre);
+                if (k < MiseEnScene.GENRES.Length - 1)
+                {
+                    yield return Cliquer(Go(), "mise en scène · suivant", k % 2 == 0 ? Voie.Manette : Voie.Clavier);
+                    if (MiseEnScene.Courant == m) Erreur("« Suivant » ne passe pas à la mise en scène suivante");
+                }
+            }
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.4f); parVoie[Voie.Manette]++;
+            if (Fenetre.Ouverte) Erreur("B ne ferme pas la mise en scène");
+            else Ecrire($"mises en scène : {MiseEnScene.GENRES.Length} genres vus, B a fermé la dernière → {Ecran}");
+        }
+
+        /// <summary>P17 : l'onglet Analyse du bilan de série (série entière puis une manche), puis retour au résumé.</summary>
+        IEnumerator AnalyseVisite()
+        {
+            yield return Cliquer(Bouton(T("u.an.onglet.analyse")), "onglet Analyse du bilan", Voie.Manette);
+            if (Racine.Query(className: "an-carte").ToList().Count == 0) Erreur("analyse : aucune carte de chaleur dessinée");
+            yield return Capturer("bilan-analyse");
+            var m1 = Bouton(T("u.pq.manche", ("n", 1)));
+            yield return Cliquer(m1, "analyse de la manche 1", Voie.Clavier);
+            yield return Capturer("bilan-analyse-manche");
+            yield return Cliquer(Bouton(T("u.an.onglet.resume")), "onglet Pourquoi du bilan", Voie.Souris);
+        }
+
+        /// <summary>P17 : le rapport sur l'adversaire depuis le Bureau, la recommandation appliquée, puis retour (Échap).</summary>
+        IEnumerator RapportVisite()
+        {
+            yield return Cliquer(Bouton(T("u.ra.bouton")), "Rapport sur l'adversaire", Voie.Souris);
+            if (!(J.Courant is RapportAdversaire)) { Erreur("le rapport sur l'adversaire ne s'est pas ouvert"); yield break; }
+            yield return Capturer("rapport-adversaire");
+            var ap = Bouton(T("u.ra.appliquer"));
+            if (ap != null) yield return Cliquer(ap, "Appliquer la recommandation", Voie.Manette);
+            yield return Touche(Key.Escape); parVoie[Voie.Clavier]++; yield return Attendre(.4f);
+            if (!(J.Courant is Bureau)) Erreur("Échap ne ramène pas du rapport au Bureau");
         }
 
         IEnumerator Rubriques()
         {
-            var noms = new[] { ("squad", "garage"), ("tac", "tactique"), ("train", "entrainement"), ("staff", "staff"), ("rec", "recrutement"), ("comp", "competition"), ("fin", "finances"), ("msg", "messages"), ("home", "bureau-retour") };
+            var noms = new[] { ("squad", "garage"), ("tac", "tactique"), ("train", "entrainement"), ("staff", "staff"), ("rec", "recrutement"), ("comp", "competition"), ("fin", "finances"), ("msg", "messages"), ("flux", "flux"),
+                ("acad", "academie"), ("carr", "carriere"), ("com", "commercial"), ("hist", "histoire"), ("home", "bureau-retour") };
             foreach (var (cle, nom) in noms)
             {
                 yield return Cliquer(Onglet(cle), "onglet " + T("onglet." + cle), Prochaine());
                 if (Regie.Actif != cle) Erreur($"l'onglet {cle} n'est pas ouvert (Régie : {Regie.Actif})");
                 yield return Capturer(nom);
-                if (cle == "squad" || cle == "rec" || cle == "comp") yield return SousOnglets(nom);
+                if (cle == "squad" || cle == "rec" || cle == "comp" || cle == "flux" || cle == "acad" || cle == "carr" || cle == "com" || cle == "hist") yield return SousOnglets(nom);
             }
             yield return Club();
             yield return Fiches();
+            yield return MercatoVisite();
             yield return ProfilVisite();
             yield return GarageVues();
+            yield return LotCVisite();
             // raccourcis de la Régie depuis Bureau › Régie : E puis Q (sous-onglets), 2 puis 1 (rubriques, clavier), RB puis LB (rubriques, manette)
             yield return Touche(Key.E); yield return Attendre(.4f);
             if (Regie.Actif != "msg") Erreur($"E n'ouvre pas le sous-onglet suivant (Régie : {Regie.Actif})"); else Ecrire("E : sous-onglet suivant (Messages)");
@@ -209,8 +381,11 @@ namespace Kickdrive.Ecrans
             if (Regie.Actif != "home") Erreur($"1 ne ramène pas à la rubrique Bureau (Régie : {Regie.Actif})");
             yield return BoutonManette(GamepadButton.RightShoulder); yield return Attendre(.4f);
             if (Regie.RubDe(Regie.Actif) != 1) Erreur($"RB n'ouvre pas la rubrique suivante (Régie : {Regie.Actif})"); else Ecrire("RB : rubrique suivante (Équipe)");
+            // RT : le sous-onglet qui suit le dernier vu d'Équipe (en boucle : après Académie, on revient au Garage)
+            var ssEq = Regie.RUBS[1].ss; int iRt = Array.IndexOf(ssEq, Regie.Actif);
+            string attenduRt = iRt >= 0 ? ssEq[(iRt + 1) % ssEq.Length] : null;
             yield return BoutonManette(GamepadButton.RightTrigger); yield return Attendre(.4f);
-            if (Regie.RubDe(Regie.Actif) != 1 || Regie.Actif == "squad") Erreur($"RT n'ouvre pas le sous-onglet suivant d'Équipe (Régie : {Regie.Actif})"); else Ecrire("RT : sous-onglet suivant (" + Regie.Actif + ")");
+            if (attenduRt == null || Regie.Actif != attenduRt) Erreur($"RT n'ouvre pas le sous-onglet suivant d'Équipe (Régie : {Regie.Actif}, attendu : {attenduRt})"); else Ecrire("RT : sous-onglet suivant (" + Regie.Actif + ")");
             yield return BoutonManette(GamepadButton.LeftShoulder); yield return Attendre(.4f);
             if (Regie.Actif != "home") Erreur($"LB ne ramène pas à la rubrique Bureau (Régie : {Regie.Actif})");
             parVoie[Voie.Clavier] += 4; parVoie[Voie.Manette] += 3;
@@ -477,10 +652,30 @@ namespace Kickdrive.Ecrans
                 yield return Attendre(.6f);
                 yield return Capturer("ceremonie-" + (k + 2));
             }
+            yield return CarteSaisonVisite();
             yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
             if (J.Courant is Ceremonie) Erreur("B ne passe pas la cérémonie");
             else if (Ceremonie.AMontrer(J.C) != null) Erreur("cérémonie passée mais pas marquée comme vue");
             else Ecrire($"cérémonie : {n} trophées, B l'a passée → {Ecran}");
+        }
+
+        /// <summary>P23 : depuis la cérémonie, la carte de fin de saison : aperçu, enregistrement du PNG (dossier de l'autopilote), B revient.</summary>
+        IEnumerator CarteSaisonVisite()
+        {
+            var bc = Boutons().FirstOrDefault(x => x.text == T("partage.carte.bouton"));
+            if (bc == null) { Erreur("cérémonie : pas de bouton « " + T("partage.carte.bouton") + " »"); yield break; }
+            yield return Cliquer(bc, "Cérémonie · " + T("partage.carte.bouton"), Voie.Clavier);
+            if (!(J.Courant is CarteSaisonUi)) { Erreur("la carte de fin de saison ne s'ouvre pas"); yield break; }
+            yield return Attendre(.6f);
+            yield return Capturer("carte-saison");
+            string avant = Partage.DernierFichier;
+            yield return Cliquer(Go(), "Carte · " + T("partage.carte.enregistrer", ("f", "")), Voie.Manette);
+            for (int g = 0; g < 100 && (CarteSaisonUi.EnRendu || Partage.EnCours > 0 || Partage.DernierFichier == avant); g++) yield return Attendre(.1f);
+            if (Partage.DernierFichier == avant || !System.IO.File.Exists(Partage.DernierFichier)) Erreur("la carte de fin de saison n'a pas été enregistrée");
+            else Ecrire("carte de fin de saison enregistrée : " + System.IO.Path.GetFileName(Partage.DernierFichier));
+            Partage.Fermer();
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.6f); parVoie[Voie.Manette]++;
+            if (!(J.Courant is Ceremonie)) Erreur("B ne ramène pas de la carte à la cérémonie");
         }
 
         /// <summary>P14 en fin de saison : Palmarès (revoir la cérémonie jusqu'au champion, retour au Palmarès), Top 10, Calendrier.</summary>
@@ -503,6 +698,110 @@ namespace Kickdrive.Ecrans
             yield return Capturer("fin-saison-top10");
             yield return Cliquer(Seg(T("sai.cv.calendrier")), "Compétition · " + T("sai.cv.calendrier"), Voie.Manette);
             yield return Capturer("fin-saison-calendrier");
+        }
+
+        /// <summary>
+        /// P13 : « Faire une offre » au Recrutement ouvre la négociation en plusieurs tours ; une offre sous la demande ajoute un tour
+        /// (contre-offre), « Abandonner » la ferme ; « Prolonger » aux Contrats ouvre la négociation avec l'agent (Échap la ferme) ;
+        /// le Journal ouvre une affiche officielle s'il y en a une.
+        /// </summary>
+        IEnumerator MercatoVisite()
+        {
+            var C = J.C; var u = C.U();
+            yield return Cliquer(Onglet("rec"), "onglet " + T("onglet.rec"), Voie.Souris);
+            if (!(J.Courant is Recrutement)) { Erreur("le Recrutement ne s'ouvre pas"); yield break; }
+            var cible = C.S.Players.Valeurs().Where(p => p.Team != null && p.Team != C.S.User && p.Region == u.Region && Kickdrive.Coeur.Carriere.Carriere.Value(p) * 1.5 < (C.S.Budget ?? 0))
+                .OrderByDescending(p => Kickdrive.Coeur.Moteur.MoteurMatch.Ovr(p)).FirstOrDefault() ?? C.S.Players.Valeurs().FirstOrDefault(p => p.Team == null && p.Age >= 18);
+            if (cible == null) { Ecrire("mercato : aucun joueur à négocier"); yield break; }
+            Recrutement.Vue = "recherche"; Recrutement.Sel = cible.Id; J.Afficher(new Recrutement(), false); yield return Attendre(.4f);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("go") && !DansFenetre(b) && b.parent?.parent?.ClassListContains("rx-ap") == true), "Recrutement · " + T("rec.offre") + " (" + cible.Nom + ")", Voie.Manette);
+            yield return Attendre(.4f);
+            var n = MercatoUi.Nego;
+            if (n == null) Ecrire($"mercato : négociation refusée d'entrée pour {cible.Nom} (bulle d'info)");
+            else
+            {
+                yield return Capturer("nego-" + n.Etape);
+                int tours = n.Tours.Count;
+                yield return Cliquer(Boutons().LastOrDefault(b => DansFenetre(b) && b.ClassListContains("go") && b.enabledInHierarchy), "Négociation · proposer", Voie.Clavier);
+                yield return Attendre(.4f);
+                if (MercatoUi.Nego == null || MercatoUi.Nego.Tours.Count <= tours) Erreur("une offre de négociation n'a pas ajouté de tour au dialogue");
+                else Ecrire($"négociation : {MercatoUi.Nego.Tours.Count - tours} tour(s) de plus, étape {MercatoUi.Nego.Etape}, patience {MercatoUi.Nego.Patience}/{MercatoUi.Nego.PatienceMax}");
+                yield return Capturer("nego-tour");
+                yield return Cliquer(Boutons().FirstOrDefault(b => DansFenetre(b) && b.text == T("u.mc.abandon")), "Négociation · " + T("u.mc.abandon"), Voie.Souris);
+                if (Fenetre.Ouverte || C.NegoDe(cible.Id) != null) Erreur("« Abandonner » ne ferme pas la négociation"); else Ecrire("négociation abandonnée");
+            }
+            // prolongation depuis les Contrats
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("onglet.ctr")), "Recrutement · " + T("onglet.ctr"), Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => !DansFenetre(b) && b.text == T("u.mc.prolonger")), "Contrats · " + T("u.mc.prolonger"), Voie.Clavier);
+            yield return Attendre(.4f);
+            if (MercatoUi.Nego == null) Ecrire("prolongation refusée d'entrée (bulle d'info)");
+            else
+            {
+                if (!MercatoUi.Nego.Prolong || MercatoUi.Nego.Etape != "joueur") Erreur("la prolongation ne s'ouvre pas à l'étape de l'agent");
+                yield return Capturer("nego-prolongation");
+                yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++;
+                if (Fenetre.Ouverte) Erreur("Échap ne ferme pas la négociation");
+            }
+            yield return Affiches("affiche");
+            yield return Cliquer(Onglet("home"), "onglet Bureau", Voie.Souris);
+        }
+
+        /// <summary>Recrutement › Journal : ouvre la première affiche officielle (s'il y en a), la capture, B la ferme.</summary>
+        IEnumerator Affiches(string nom)
+        {
+            if (!(J.Courant is Recrutement)) yield return Cliquer(Onglet("rec"), "onglet " + T("onglet.rec"), Voie.Souris);
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("u.mc.v.journal")), "Recrutement · " + T("u.mc.v.journal"), Voie.Manette);
+            var aff = Boutons().FirstOrDefault(b => b.ClassListContains("mc-aff-b"));
+            if (aff == null) { Ecrire("journal du mercato : aucune affiche officielle à ouvrir"); yield break; }
+            yield return Cliquer(aff, "Journal · " + T("u.mc.aff.voir"), Voie.Souris);
+            if (!Fenetre.Ouverte || Racine.Q(className: "mc-affiche") == null) { Erreur("l'affiche officielle ne s'ouvre pas depuis le journal"); yield break; }
+            yield return Attendre(.6f);
+            yield return Capturer(nom);
+            yield return BoutonManette(GamepadButton.East); yield return Attendre(.3f); parVoie[Voie.Manette]++;
+            if (Fenetre.Ouverte) Erreur("B ne ferme pas l'affiche");
+        }
+
+        /// <summary>P12 : conférence de presse depuis le bandeau du Bureau, une réponse par voie (manette, clavier, souris), effets, fin.</summary>
+        IEnumerator ConferenceVisite()
+        {
+            var cf = J.C.ConferenceEnAttente();
+            yield return Capturer("bureau-conference");
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("pr-conf-b")), "Bureau · " + T("u.pr.conf.entrer"), Voie.Manette);
+            if (!Fenetre.Ouverte || Racine.Q(className: "pr-reps") == null) { Erreur("la conférence de presse ne s'ouvre pas"); yield break; }
+            yield return Capturer("conference");
+            var voies = new[] { Voie.Manette, Voie.Clavier, Voie.Souris };
+            for (int k = 0; k < 6 && cf.Etat == "attente"; k++)
+            {
+                var reps = Boutons().Where(b => DansFenetre(b) && b.ClassListContains("pr-rep")).ToList();
+                if (reps.Count != 3) { Erreur($"conférence : {reps.Count} réponses proposées au lieu de 3"); break; }
+                yield return Cliquer(reps[k % 3], "Conférence · " + T("presse.ton." + Kickdrive.Coeur.Carriere.Carriere.TONS[k % 3]), voies[k % 3]);
+                yield return Attendre(.6f);
+                if (Racine.Q(className: "pr-effets") == null) Erreur("conférence : pas de relance ni d'effets après la réponse");
+                if (k == 0) yield return Capturer("conference-reponse");
+                if (cf.Etat == "attente") yield return Cliquer(Boutons().LastOrDefault(b => DansFenetre(b) && b.ClassListContains("go")), "Conférence · " + T("u.pr.conf.suivante"), Prochaine());
+            }
+            if (cf.Etat != "faite") Erreur("la conférence n'est pas finie après toutes les réponses");
+            else Ecrire($"conférence : {cf.Q.Count} questions, tons {string.Join(", ", cf.Q.Select(q => q.Choix))}, fans {J.C.S.Presse.Fans:0}");
+            yield return Capturer("conference-fin");
+            yield return Cliquer(Boutons().LastOrDefault(b => DansFenetre(b) && b.ClassListContains("go")), "Conférence · " + T("u.pr.conf.quitter"), Voie.Clavier);
+            if (Fenetre.Ouverte) Erreur("« Quitter la salle » ne ferme pas la conférence");
+        }
+
+        /// <summary>Fin de saison : le fil Flux (filtre Mon club), un article, et une affiche officielle du journal du mercato.</summary>
+        IEnumerator PresseFinSaison()
+        {
+            yield return Cliquer(Onglet("flux"), "onglet " + T("onglet.flux"), Voie.Souris);
+            if (!(J.Courant is Flux)) { Erreur("le fil Flux ne s'ouvre pas"); yield break; }
+            int posts = J.C.Fil().Count;
+            if (posts == 0) Erreur("Flux vide après une saison"); else Ecrire($"Flux : {posts} posts, {J.C.Articles().Count} articles, humeur des fans {J.C.S.Presse?.Fans:0}");
+            yield return Capturer("fin-saison-flux");
+            var art = Boutons().FirstOrDefault(b => b.ClassListContains("pr-art-l"));
+            if (art != null)
+            {
+                yield return Cliquer(art, "Flux · article", Voie.Clavier);
+                if (!Fenetre.Ouverte) Erreur("l'article ne s'ouvre pas"); else { yield return Capturer("article"); yield return Touche(Key.Escape); yield return Attendre(.3f); parVoie[Voie.Clavier]++; }
+            }
+            yield return Affiches("affiche-fin-saison");
         }
 
         static bool DansFenetre(VisualElement e) { for (var p = e; p != null; p = p.parent) if (p.ClassListContains("fen-voile")) return true; return false; }
@@ -534,6 +833,17 @@ namespace Kickdrive.Ecrans
             yield return Attendre(.6f);
             yield return Capturer("match-avant");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶")), "Regarder la manche", Voie.Souris);
+            // entrée des équipes (P16) : capture, puis « Passer » à la manette (le bouton a le focus)
+            yield return Attendre(2f);
+            if (!DiffusionTV.EntreeEnCours) Erreur("pas d'entrée des équipes avant la première manche");
+            else
+            {
+                yield return Capturer("match-entree");
+                yield return Attendre(3.2f);
+                yield return Capturer("match-entree-equipe");
+                yield return Cliquer(Racine.Query<Button>(className: "tv-passer-e").ToList().FirstOrDefault(b => b.enabledInHierarchy), "passer l'entrée des équipes", Voie.Manette);
+                if (DiffusionTV.EntreeEnCours) Erreur("l'entrée des équipes ne se passe pas");
+            }
             yield return Attendre(3f);
             yield return Capturer("match-direct-3d");
             // vue de haut puis retour en 3D, caméra derrière un joueur, vitesse ×4
@@ -544,13 +854,23 @@ namespace Kickdrive.Ecrans
             var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true).ToList();
             var camJoueur = cams.LastOrDefault();
             if (camJoueur != null && camJoueur.text != "3D") { yield return Cliquer(camJoueur, "caméra " + camJoueur.text, Voie.Souris); yield return Attendre(2f); yield return Capturer("match-camera-joueur"); }
-            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == "×4"), "vitesse ×4", Voie.Souris);
+            yield return Ralenti();
+            yield return DirectInteractif();
+            var x4d = Boutons().FirstOrDefault(b => b.text == "×4");
+            if (x4d != null) yield return Cliquer(x4d, "vitesse ×4", Voie.Souris);
             float fin = Time.realtimeSinceStartup + 20 * 60; int manches = 1;
             while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect)
             {
                 var suite = Bouton(T("u.md.suite"));
                 var encore = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶"));
-                if (suite != null) { yield return Capturer("match-fin-serie"); yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break; }
+                if (suite != null)
+                {
+                    if (Racine.Q(className: "tv-hdm") == null) Erreur("pas d'homme du match en fin de série");
+                    yield return Capturer("match-homme-du-match");
+                    yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break;
+                }
+                var mcl = Boutons().LastOrDefault(b => b.ClassListContains("dx-ch"));
+                if (mcl != null) { yield return Cliquer(mcl, "moment clé : " + mcl.Q<Label>()?.text, Prochaine()); continue; }
                 if (encore != null)
                 {
                     if (manches == 1) yield return Capturer("match-apres-manche");
@@ -563,6 +883,72 @@ namespace Kickdrive.Ecrans
             }
             if (J.Courant is MatchDirect) Erreur("le match en direct n'est pas fini après 20 minutes");
             else Ecrire($"match regardé en 3D jusqu'au bout : {manches} manche(s)");
+        }
+
+        /// <summary>
+        /// Ralenti d'un but sous 3 angles (P16) : à ×1, on attend un but (au plus 2 minutes), on capture les deux premiers angles,
+        /// puis on saute le ralenti au clavier (Entrée sur « Passer », qui a le focus).
+        /// </summary>
+        IEnumerator Ralenti()
+        {
+            var x1 = Boutons().FirstOrDefault(b => b.text == "×1");
+            if (x1 != null && !x1.ClassListContains("on")) yield return Cliquer(x1, "vitesse ×1", Voie.Souris);
+            float fin = Time.realtimeSinceStartup + 120;
+            while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect && DiffusionTV.AngleRalenti < 0 && MatchDirect.Etape == "live") yield return Attendre(.25f);
+            if (DiffusionTV.AngleRalenti < 0) { Ecrire("pas de but en 2 minutes à ×1 : ralenti non vu"); yield break; }
+            yield return Attendre(1.5f);
+            yield return Capturer("match-ralenti-angle1");
+            fin = Time.realtimeSinceStartup + 10;
+            while (Time.realtimeSinceStartup < fin && DiffusionTV.AngleRalenti == 0) yield return Attendre(.2f);
+            if (DiffusionTV.AngleRalenti < 1) { Erreur("le ralenti n'a pas changé d'angle"); yield break; }
+            yield return Attendre(1.2f);
+            yield return Capturer("match-ralenti-angle2");
+            var passer = Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy && !b.ClassListContains("tv-passer-e") && b.resolvedStyle.display != DisplayStyle.None && b.parent?.resolvedStyle.display != DisplayStyle.None);
+            yield return Cliquer(passer, "passer le ralenti", Voie.Clavier);
+            yield return Attendre(.8f);
+            if (DiffusionTV.AngleRalenti >= 0) Erreur("le ralenti ne se passe pas");
+            else Ecrire("ralenti vu sous plusieurs angles, puis passé");
+        }
+
+        /// <summary>P15 : temps mort (clavier puis manette), consigne individuelle, vitesse « moments clés » et un moment clé.</summary>
+        IEnumerator DirectInteractif()
+        {
+            var d = MatchDirect.D;
+            if (d == null || d.G == null) { Erreur("direct interactif : pas de manche en cours"); yield break; }
+            int n0 = d.Decisions.Count;
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("dx-tm")), "Temps mort", Voie.Clavier);
+            yield return Attendre(.5f);
+            var choix = Boutons().Where(b => b.ClassListContains("dx-ch")).ToList();
+            if (!Fenetre.Ouverte || choix.Count != 3) { Erreur($"temps mort : la fenêtre n'a pas ses 3 choix ({choix.Count})"); yield break; }
+            yield return Capturer("match-temps-mort");
+            if (!(Focus() is Button fb && fb.ClassListContains("dx-ch"))) Erreur("temps mort : le focus n'est pas sur un choix (manette)");
+            yield return Cliquer(choix[1], "temps mort · " + choix[1].Q<Label>()?.text, Voie.Manette);
+            if (Fenetre.Ouverte || d.Decisions.Count == n0 || d.Decisions.Last().Type != "tm") Erreur("temps mort : la décision n'a pas été prise");
+            var tm = Boutons().FirstOrDefault(b => b.ClassListContains("dx-tm"));
+            if (tm != null && tm.enabledInHierarchy) Erreur("temps mort : le bouton reste actif après usage (un par manche)");
+            // consigne individuelle : premier joueur en défense
+            var def = Boutons().FirstOrDefault(b => b.ClassListContains("seg-b") && b.text == T("u.dx.cons.def"));
+            yield return Cliquer(def, "consigne : rester en défense", Voie.Souris);
+            yield return Capturer("match-consignes");
+            // moments clés seulement : on attend un moment clé (au plus 40 s), sinon on en déclenche un pour vérifier la fenêtre
+            yield return Cliquer(Boutons().FirstOrDefault(b => b.text == T("u.dx.v.mc")), "vitesse moments clés", Voie.Souris);
+            // 12 s au plus : à cette vitesse la manche peut finir avant un moment naturel (« moment clé non vérifié »)
+            float fin = Time.realtimeSinceStartup + 12;
+            while (Time.realtimeSinceStartup < fin && !Fenetre.Ouverte && J.Courant is MatchDirect && MatchDirect.Etape == "live") yield return Attendre(.25f);
+            if (!Fenetre.Ouverte && MatchDirect.Etape == "live" && d.Bord != null)
+            {
+                Ecrire("pas de moment clé naturel en 12 s : moment clé déclenché pour le test");
+                d.Bord.ForcerMoment();
+                // la fenêtre s'ouvre à la fin de l'action en cours
+                float f2 = Time.realtimeSinceStartup + 6;
+                while (Time.realtimeSinceStartup < f2 && !Fenetre.Ouverte && MatchDirect.Etape == "live") yield return Attendre(.2f);
+            }
+            if (!Fenetre.Ouverte) { Ecrire("moment clé non vérifié (manche finie avant)"); yield break; }
+            var mc = Boutons().Where(b => b.ClassListContains("dx-ch")).ToList();
+            if (mc.Count < 2 || mc.Count > 3) Erreur($"moment clé : {mc.Count} choix au lieu de 2 ou 3");
+            yield return Capturer("match-moment-cle");
+            if (mc.Count > 0) yield return Cliquer(mc[0], "moment clé · " + mc[0].Q<Label>()?.text, Voie.Clavier);
+            if (!d.Decisions.Any(x => x.Type == "mc")) Erreur("moment clé : la décision n'a pas été prise");
         }
 
         IEnumerator SauvegardeChargement()

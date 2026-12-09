@@ -48,16 +48,83 @@ namespace Kickdrive.Coeur.Commun
                 if (s[i] == '{')
                 {
                     int j = i + 1; while (j < s.Length && (char.IsLetterOrDigit(s[j]) || s[j] == '_')) j++;
+                    // pluriel : {n|semaine|semaines} rend la première forme pour 1 (et 0 en français), la seconde sinon
+                    int fin = j < s.Length && s[j] == '|' && j > i + 1 ? s.IndexOf('}', j) : -1;
+                    if (fin > 0)
+                    {
+                        string nom = s.Substring(i + 1, j - i - 1); var formes = s.Substring(j + 1, fin - j - 1).Split('|'); bool fait = false;
+                        foreach (var (k, v) in valeurs)
+                            if (k == nom && v != null && Nombre(v, out double x))
+                            {
+                                bool un = code == "fr" ? System.Math.Abs(x) < 2 : x == 1;
+                                sb.Append(formes[un || formes.Length < 2 ? 0 : 1]); fait = true; break;
+                            }
+                        if (fait) { i = fin; continue; }
+                    }
                     if (j < s.Length && s[j] == '}' && j > i + 1)
                     {
                         string nom = s.Substring(i + 1, j - i - 1); bool fait = false;
-                        foreach (var (k, v) in valeurs) if (k == nom && v != null) { sb.Append(v is double dv ? Kickdrive.Coeur.Commun.JsonNombre.EnTexte(dv) : v.ToString()); fait = true; break; }
+                        foreach (var (k, v) in valeurs)
+                            if (k == nom && v != null)
+                            {
+                                string val = v is double dv ? Kickdrive.Coeur.Commun.JsonNombre.EnTexte(dv) : v.ToString();
+                                if (code == "fr") Elider(sb, val);
+                                sb.Append(val); fait = true; break;
+                            }
                         if (fait) { i = j; continue; }
                     }
                 }
                 sb.Append(s[i]);
             }
             return sb.ToString();
+        }
+
+        /* ---------- élision française ---------- */
+        /// <summary>Mots qui s'élident devant une voyelle : « de Ember » → « d’Ember », « le Oxyey » → « l’Oxyey », « que Ember » → « qu’Ember ».</summary>
+        static readonly string[] ELIDES = { "de", "le", "que", "De", "Le", "Que" };
+
+        /// <summary>Vrai si le mot commence par une voyelle (h et y exclus : « de Hexito », « de Yanis » ne s'élident pas).</summary>
+        public static bool Voyelle(string mot) => !string.IsNullOrEmpty(mot) && "AEIOUaeiouÀÂÄÆÉÈÊËÎÏÔÖŒÙÛÜàâäæéèêëîïôöœùûü".IndexOf(mot[0]) >= 0;
+
+        /// <summary>« de » + nom, élidé devant une voyelle (en français) : De("Ember") → « d’Ember », De("Cyclone") → « de Cyclone ».</summary>
+        public static string De(string nom) => Mot("de", nom);
+        /// <summary>« le » + nom, élidé devant une voyelle (en français) : Le("Ember") → « l’Ember ».</summary>
+        public static string Le(string nom) => Mot("le", nom);
+
+        /// <summary>Le mot suivi du nom, élidé (« d’ », « l’ », « qu’ ») si le nom commence par une voyelle et que la langue est le français.</summary>
+        public static string Mot(string mot, string nom) => Code == "fr" && Voyelle(nom) && System.Array.IndexOf(ELIDES, mot) >= 0
+            ? mot.Substring(0, mot.Length - 1) + "’" + nom : mot + " " + nom;
+
+        /// <summary>Dans un modèle français, « de {c} » devient « d’Ember » quand la valeur commence par une voyelle (le texte avant est déjà écrit).</summary>
+        static void Elider(StringBuilder sb, string val)
+        {
+            int n = sb.Length;
+            if (n < 3 || sb[n - 1] != ' ' || !Voyelle(val)) return;
+            foreach (var m in ELIDES)
+            {
+                int d = n - 1 - m.Length;
+                if (d < 0) continue;
+                bool ok = true;
+                for (int i = 0; i < m.Length && ok; i++) ok = sb[d + i] == m[i];
+                // le mot entier seulement : début du texte ou après une espace, une apostrophe, un guillemet ou une parenthèse
+                if (!ok || d > 0 && !(char.IsWhiteSpace(sb[d - 1]) || "«(\"’'".IndexOf(sb[d - 1]) >= 0)) continue;
+                sb.Length = n - 2; sb.Append('’');
+                return;
+            }
+        }
+
+        static bool Nombre(object v, out double x)
+        {
+            switch (v)
+            {
+                case int a: x = a; return true;
+                case long a: x = a; return true;
+                case double a: x = a; return true;
+                case float a: x = a; return true;
+                case decimal a: x = (double)a; return true;
+                case string t: return double.TryParse(t.Replace(',', '.').Replace("\u00A0", "").Replace(" ", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out x);
+                default: x = 0; return false;
+            }
         }
 
         /* ---------- textes écrits par le cœur (P2, #413) ----------
@@ -70,7 +137,7 @@ namespace Kickdrive.Coeur.Commun
         sealed class Modele { public string Cle; public Regex Rx; public string[] Noms; public int Lettres; }
         static List<Modele> modeles;
         static Dictionary<string, string> exacts;
-        static readonly Regex PLACE = new Regex(@"\{(\w+)\}"), PHRASES = new Regex(@"(?<=[.!?])\s+");
+        static readonly Regex PLACE = new Regex(@"\{(\w+)(?:\|([^{}]*))?\}"), PHRASES = new Regex(@"(?<=[.!?])\s+");
 
         static void Compiler()
         {
@@ -84,8 +151,14 @@ namespace Kickdrive.Coeur.Commun
                 var rx = new StringBuilder("^"); var noms = new List<string>(); int lettres = 0, i = 0;
                 foreach (System.Text.RegularExpressions.Match m in PLACE.Matches(f))
                 {
-                    string lit = f.Substring(i, m.Index - i); rx.Append(Regex.Escape(lit)); lettres += lit.Length;
+                    string lit = f.Substring(i, m.Index - i); rx.Append(ElisionRx(lit)); lettres += lit.Length;
                     string n = m.Groups[1].Value;
+                    // pluriel {n|saison|saisons} : l'une ou l'autre forme (la valeur n est reconnue ailleurs dans le modèle)
+                    if (m.Groups[2].Success)
+                    {
+                        rx.Append("(?:" + string.Join("|", m.Groups[2].Value.Split('|').Select(Regex.Escape).OrderByDescending(x => x.Length)) + ")");
+                        i = m.Index + m.Length; continue;
+                    }
                     // une valeur ne traverse ni « · » ni une fin de phrase
                     if (noms.Contains(n)) rx.Append(@"\k<" + n + ">"); else { rx.Append("(?<" + n + @">(?:(?!\. )[^·])*?)"); noms.Add(n); }
                     i = m.Index + m.Length;
@@ -97,8 +170,62 @@ namespace Kickdrive.Coeur.Commun
             modeles = modeles.OrderByDescending(m => m.Cle.StartsWith(PREFIXE + "suf.", System.StringComparison.Ordinal)).ThenByDescending(m => m.Lettres).ToList();
         }
 
+        /// <summary>Morceau de modèle avant une valeur : « de » final reconnu aussi élidé (« d’Ember »), de même « le » et « que ».</summary>
+        static string ElisionRx(string lit)
+        {
+            foreach (var m in ELIDES)
+            {
+                if (!lit.EndsWith(m + " ", System.StringComparison.Ordinal)) continue;
+                int d = lit.Length - m.Length - 1;
+                if (d > 0 && !(char.IsWhiteSpace(lit[d - 1]) || "«(\"’'".IndexOf(lit[d - 1]) >= 0)) continue;
+                return Regex.Escape(lit.Substring(0, d)) + "(?:" + m + " |" + m.Substring(0, m.Length - 1) + "’)";
+            }
+            return Regex.Escape(lit);
+        }
+
         /// <summary>Texte écrit en français par le cœur (message, objectif, ligne de finances, action du match), dans la langue choisie.</summary>
         public static string Coeur(string texte) => Code == "fr" || string.IsNullOrEmpty(texte) ? texte : Coeur(texte, 0, out _);
+
+        /// <summary>
+        /// Texte montré à l'écran : formats de jeu en « 2v2 » (Formats) et, en anglais, montants à l'anglaise : virgule décimale entre
+        /// deux chiffres remplacée par un point (« 2,6 k€ » → « 2.6 k€ »), puis séparateur des milliers d'un montant en euros en virgule
+        /// (« 1 250 000 € » → « 1,250,000 € ») : les montants écrits en français par le cœur se lisent à l'anglaise.
+        /// </summary>
+        public static string Affiche(string t)
+        {
+            t = Formats(t);
+            if (Code != "en" || string.IsNullOrEmpty(t)) return t;
+            if (t.IndexOf(',') >= 0)
+            {
+                char[] r = null;
+                for (int i = 1; i + 1 < t.Length; i++)
+                    if (t[i] == ',' && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1])) (r ??= t.ToCharArray())[i] = '.';
+                if (r != null) t = new string(r);
+            }
+            if (t.IndexOf('€') >= 0) t = MILLIERS_EUR.Replace(t, m => m.Value.Replace(' ', ',').Replace('\u00A0', ',').Replace('\u202F', ','));
+            return t;
+        }
+
+        static readonly Regex MILLIERS_EUR = new Regex(@"(?<![\d.,])\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?=[ \u00A0\u202F]?[kM]?€)", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Affichage seulement : les formats de jeu « 3c3 », « 2c2 », « 1c1 » s'affichent « 3v3 », « 2v2 », « 1v1 » (FR et EN). Les clés,
+        /// identifiants, noms d'épreuve écrits par le cœur et la sauvegarde gardent « 2c2 » ; seuls les textes montrés passent ici.
+        /// </summary>
+        public static string Formats(string t)
+        {
+            if (string.IsNullOrEmpty(t) || t.IndexOf('c') < 0) return t;
+            char[] r = null;
+            for (int i = 0; i + 2 < t.Length; i++)
+            {
+                char a = t[i];
+                if (a < '1' || a > '3' || t[i + 1] != 'c' || t[i + 2] != a) continue;
+                if (i > 0 && char.IsLetterOrDigit(t[i - 1])) continue;
+                if (i + 3 < t.Length && char.IsLetterOrDigit(t[i + 3])) continue;
+                (r ??= t.ToCharArray())[i + 1] = 'v';
+            }
+            return r == null ? t : new string(r);
+        }
 
         /// <summary>Comme Coeur(texte), et dit si tout le texte a été reconnu (tests).</summary>
         public static string Coeur(string texte, out bool reconnu)

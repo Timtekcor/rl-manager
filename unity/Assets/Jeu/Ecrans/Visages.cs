@@ -58,7 +58,7 @@ namespace Kickdrive.Ecrans
         public static Texture2D Image(int n)
         {
             if (n <= 0) return null;
-            if (!cache.TryGetValue(n, out var t)) cache[n] = t = Resources.Load<Texture2D>("Visages/" + n.ToString("000"));
+            if (!cache.TryGetValue(n, out var t)) { using (Kickdrive.Spectacle.Mesure.Section("visage.chargement")) cache[n] = t = Resources.Load<Texture2D>("Visages/" + n.ToString("000")); }
             return t;
         }
     }

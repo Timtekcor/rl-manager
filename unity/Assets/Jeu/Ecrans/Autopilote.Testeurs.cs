@@ -191,7 +191,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Manette et clavier : chaque rubrique par RB ou 1-5, ses sous-onglets par RT ou E, Start pour les réglages, B/Échap pour revenir, sans souris.</summary>
         IEnumerator RubriquesSansSouris()
         {
-            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" })
+            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg", "flux" })
             {
                 yield return AllerOnglet(cle);
                 yield return Capturer(cle);
@@ -270,11 +270,11 @@ namespace Kickdrive.Ecrans
                 // ×1 quelques secondes : le joueur lit-il le score et le temps ?
                 yield return Attendre(6f);
                 yield return Capturer("match-x1");
-                var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×")).ToList();
+                var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×") && b.text != T("u.dx.v.mc")).ToList();
                 Mesure($"caméras proposées : {string.Join(", ", cams.Select(c => c.text))}");
                 for (int i = 0; i < cams.Count; i++)
                 {
-                    var c = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×")).ElementAtOrDefault(i);
+                    var c = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true && b.text != "3D" && b.text != T("u.md.haut") && !b.text.StartsWith("×") && b.text != T("u.dx.v.mc")).ElementAtOrDefault(i);
                     if (c == null) break;
                     string t = c.text;
                     yield return Agir(c, "caméra " + t); yield return Attendre(2f);
@@ -288,6 +288,9 @@ namespace Kickdrive.Ecrans
                 var suite = Bouton(T("u.md.suite"));
                 var encore = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶"));
                 if (suite != null) { yield return Capturer("match-fin-serie-" + n); yield return Agir(suite, "Suite (fin de série)"); break; }
+                // P15 : un moment clé met le direct en pause ; le testeur laisse jouer (dernier choix)
+                var mc = Boutons().LastOrDefault(b => b.ClassListContains("dx-ch"));
+                if (mc != null) { yield return Capturer("moment-cle-" + n); yield return Agir(mc, "moment clé : " + mc.Q<Label>()?.text); continue; }
                 if (encore != null)
                 {
                     if (manches == 1) { yield return Capturer("match-apres-manche-" + n); if (Racine.Query(className: "pq-r").ToList().Count == 0) Constat(Genre.Confus, "après une manche regardée, aucune raison de la victoire ou de la défaite", "pq-manche"); }
@@ -306,7 +309,7 @@ namespace Kickdrive.Ecrans
         /// <summary>L'habitué des jeux de gestion : chaque rubrique, chaque bouton, et ce qui ne réagit pas.</summary>
         IEnumerator ExplorerTout()
         {
-            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg" })
+            foreach (var cle in new[] { "squad", "tac", "train", "staff", "rec", "comp", "fin", "msg", "flux" })
             {
                 yield return AllerOnglet(cle);
                 yield return Capturer("explore-" + cle);

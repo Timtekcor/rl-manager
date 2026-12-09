@@ -52,8 +52,9 @@ namespace Kickdrive.Ecrans
         /// <summary>La cérémonie si elle est due, sinon l'écran suivant.</summary>
         public static Ecran Ou(Func<Ecran> suite)
         {
+            // P21 : la cérémonie du Hall of Fame suit celle des trophées
             var t = AMontrer(Jeu.I.C);
-            return t != null ? new Ceremonie(t, suite) : suite();
+            return t != null ? new Ceremonie(t, () => CeremonieHof.Ou(suite)) : CeremonieHof.Ou(suite);
         }
 
         static void Marquer(Carriere C, int saison)
@@ -96,12 +97,19 @@ namespace Kickdrive.Ecrans
                 else if (k == "top10") Groupe(carte, C, t.Top10, false);
                 else Champion(carte, C);
                 Animer(carte);
+                if (k == "champion" || k == "mvp") Kickdrive.Spectacle.Sons.Ui("recompense"); // P26 : sons des mises en scène
             }
 
             var bas = El(racine, "ligne", "cer-bas");
             var pips = El(bas, "ligne", "cer-pips");
             for (int n = 0; n < etapes.Count; n++) { var p = El(pips, "cer-pip"); if (n < i) p.AddToClassList("fait"); if (n == i) p.AddToClassList("on"); }
             Sp(bas);
+            // P23 : la carte de fin de saison à partager (on revient au même trophée)
+            if (C.CarteDeSaison(t.Saison) != null)
+            {
+                int ici = i;
+                B(bas, T("partage.carte.bouton"), () => Jeu.I.Afficher(new CarteSaisonUi(t.Saison, () => new Ceremonie(t, ensuite, ici))), "btn", "g").style.marginRight = 12;
+            }
             bool fin = i >= etapes.Count - 1;
             var go = B(bas, (fin ? T("u.cer.fin") : T("u.cer.suivant", ("t", Titre(etapes[i + 1])))) + "  →", Suivant, "go", "cer-go");
             go.schedule.Execute(() => go.Focus()).StartingIn(60);
@@ -111,7 +119,7 @@ namespace Kickdrive.Ecrans
         static string Titre(string k) => k == "mvp" ? T("circuit.tr.mvp") : k == "rev" ? T("circuit.tr.rev") : k == "man" ? T("circuit.tr.man") : k == "type" ? T("circuit.tr.type") : k == "top10" ? T("circuit.tr.top10") : T("circuit.tr.champion");
 
         /// <summary>Révélation : la carte arrive, puis le nom, puis les détails (200 à 250 ms, cascades de 40 à 120 ms) ; rien si les animations sont réduites.</summary>
-        static void Animer(VisualElement carte)
+        internal static void Animer(VisualElement carte)
         {
             int n = 0;
             foreach (var e in carte.Children().ToList())

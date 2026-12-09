@@ -13,6 +13,10 @@ namespace Kickdrive.Spectacle
         public static Sons I;
         public static bool Actif = true, Interface = true;
         public static float Volume = 1;
+        /// <summary>P26 : volume des sons d'interface (catégorie « Interface » des Réglages), multiplié par le volume général.</summary>
+        public static float VolumeUi = .75f;
+        /// <summary>Dernier son de survol (secondes, temps réel) : un survol rapide d'une liste ne fait pas une rafale.</summary>
+        static float dernierSurvol = -1;
         /// <summary>Plus fort échantillon produit depuis le lancement (vérification des captures).</summary>
         public static float Crete;
 
@@ -60,6 +64,7 @@ namespace Kickdrive.Spectacle
             Actif = PlayerPrefs.GetInt("son", 1) == 1;
             Interface = PlayerPrefs.GetInt("son-ui", 1) == 1;
             Volume = PlayerPrefs.GetFloat("volume", 1);
+            VolumeUi = PlayerPrefs.GetFloat("volume-ui", .75f);
             sr = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             // bruit rose approché (même recette que la version navigateur), 3 secondes en boucle
             int n = (int)sr * 3; bruit = new float[n]; float b0 = 0, b1 = 0, b2 = 0;
@@ -84,6 +89,9 @@ namespace Kickdrive.Spectacle
             Actif = actif; Volume = Mathf.Clamp01(volume); Interface = ui;
             PlayerPrefs.SetInt("son", actif ? 1 : 0); PlayerPrefs.SetFloat("volume", Volume); PlayerPrefs.SetInt("son-ui", ui ? 1 : 0);
         }
+
+        /// <summary>P26 : volume des sons d'interface, gardé pour la prochaine partie (la coupure reste l'option « Sons d'interface »).</summary>
+        public static void ReglerUi(float volume) { VolumeUi = Mathf.Clamp01(volume); PlayerPrefs.SetFloat("volume-ui", VolumeUi); }
 
         /// <summary>frame() : ambiance continue pendant une manche (foule selon le danger, moteurs selon la vitesse, souffle du boost).</summary>
         public void Ambiance(bool direct, float boost, float vitesse, float danger)
@@ -113,14 +121,40 @@ namespace Kickdrive.Spectacle
         public void Vent() => Souffle(1200, .4f, .5f, .15f, true);
         public void But() { Boum(1); Boum(.6f, .12f); Clameur(.42f, 5); }
 
-        /// <summary>Sons d'interface : très courts et discrets.</summary>
+        /// <summary>
+        /// Sons d'interface (P26), synthétisés ici, très courts et discrets : survol, clic, valider, onglet, retour, notif, erreur (refus),
+        /// et les sons des mises en scène : recompense (signature, titre, record), montee (promotion), sombre (licenciement).
+        /// Coupés avec le son, avec l'option « Sons d'interface » ou un volume d'interface à 0.
+        /// </summary>
         public static void Ui(string k)
         {
-            if (I == null || !Actif || !Interface) return;
-            if (k == "valider") { I.Note(880, 1320, .07f, .035f, 1); I.Note(1320, 1760, .06f, .025f, 1, .055f); }
-            else if (k == "onglet") I.Note(1250, 1500, .045f, .022f);
-            else if (k == "refus") I.Note(320, 240, .09f, .03f, 1);
-            else I.Note(1900, 1300, .03f, .02f, 1);
+            if (I == null || !Actif || !Interface || VolumeUi <= 0) return;
+            float v = VolumeUi;
+            switch (k)
+            {
+                case "survol":
+                    {
+                        float t = Time.unscaledTime; if (t - dernierSurvol < .07f) return; dernierSurvol = t;
+                        I.Note(2600, 2300, .018f, .007f * v); break;
+                    }
+                case "valider": I.Note(880, 1320, .07f, .035f * v, 1); I.Note(1320, 1760, .06f, .025f * v, 1, .055f); break;
+                case "onglet": I.Note(1250, 1500, .045f, .022f * v); break;
+                case "retour": I.Note(1300, 820, .06f, .022f * v, 1); break;
+                case "notif": I.Note(1047, 1047, .12f, .02f * v); I.Note(1568, 1568, .2f, .018f * v, 0, .08f); break;
+                case "refus":
+                case "erreur": I.Note(320, 260, .07f, .03f * v, 1); I.Note(300, 220, .1f, .03f * v, 1, .09f); break;
+                case "recompense":
+                    {
+                        // arpège majeur montant (do, mi, sol, do) et un souffle aigu qui scintille
+                        float[] f = { 523.25f, 659.25f, 783.99f, 1046.5f };
+                        for (int i = 0; i < f.Length; i++) I.Note(f[i], f[i], .22f, .03f * v, 1, i * .075f);
+                        I.Souffle(6500, .8f, .5f, .012f * v, true, .3f);
+                        break;
+                    }
+                case "montee": I.Note(440, 1320, .32f, .022f * v, 1); I.Note(1318.5f, 1318.5f, .3f, .022f * v, 0, .28f); I.Note(1760, 1760, .35f, .018f * v, 0, .36f); break;
+                case "sombre": I.Note(392, 392, .2f, .028f * v); I.Note(311.13f, 311.13f, .22f, .028f * v, 0, .16f); I.Note(261.63f, 240, .45f, .03f * v, 0, .32f); break;
+                default: I.Note(1900, 1300, .03f, .02f * v, 1); break;
+            }
         }
 
         void OnAudioFilterRead(float[] data, int canaux)

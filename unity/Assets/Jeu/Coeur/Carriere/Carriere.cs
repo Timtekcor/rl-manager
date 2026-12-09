@@ -47,8 +47,10 @@ namespace Kickdrive.Coeur.Carriere
                 BonusVehicule = VehBonus,
                 JoueurHumain = t => S != null && S.User != null && t.Id == S.User ? new Direction { Coach = SkillOf("coach"), Picks = S.Picks ?? new Dictionary<int, List<string>>() } : null,
                 ApresSerie = ApresSerie,
+                ApresManche = (g, ctx) => LegendesManche(g, ctx), // P21/P22 : stats de la scène internationale pour les records
             };
             EcouteursMercato.Add(new PresseMercato(this)); // P12 ↔ P13 : la presse publie rumeurs et transferts du mercato
+            EcouteursMercato.Add(new LegendesMercato(this)); // P21 : records de transfert
         }
 
         /* ---------- données (js/carriere/donnees.js) ---------- */
@@ -153,6 +155,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Form.Count > 10) S.Form.RemoveRange(10, S.Form.Count - 10);
             int bonus = 22 + SkillOf("analyst");
             foreach (var id in o.Roster) S.Know[id] = Clamp(S.Know.Ou(id, 0) + bonus, 0, 100);
+            ManagerSerie(o, (ta.Id == u) == aWon); // P19
         }
 
         /* ---------- textes ---------- */

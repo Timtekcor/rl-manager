@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
@@ -20,16 +19,16 @@ namespace Kickdrive.Ecrans
         public static int FAge = 30;
         public static bool FLibres, FConnus;
 
-        /// <summary>Négociation ouverte (negModal) : joueur, prolongation, dernier message.</summary>
+        /// <summary>Négociation à ouvrir dès que l'écran est construit (fenêtre de MercatoUi, P13) : joueur (« * » : le joueur choisi), prolongation.</summary>
+        static string negId; static bool negRenew;
         /// <summary>Ouvre la négociation avec le premier joueur de la liste (captures d'écran).</summary>
-        public static void NegocierPremier() { negId = "*"; negMsg = null; }
-        /// <summary>Ouvre la négociation (ou la prolongation) d'un joueur, depuis la fiche complète.</summary>
+        public static void NegocierPremier() { negId = "*"; negRenew = false; }
+        /// <summary>Ouvre la négociation (ou la prolongation) d'un joueur, depuis la fiche complète : la fenêtre s'ouvre sur le Recrutement.</summary>
         public static void Negocier(string id, bool renew)
         {
-            negId = id; negRenew = renew; negMsg = null; Jeu.I.C.S.Neg = 0;
-            if (renew) Vue = "contrats"; else { if (Vue == "contrats" || Vue == "reseau") Vue = "recherche"; Sel = id; }
+            negId = id; negRenew = renew;
+            if (renew) Vue = "contrats"; else { if (Vue != "recherche" && Vue != "suivis") Vue = "recherche"; Sel = id; }
         }
-        static string negId; static bool negRenew; static (string c, string t)? negMsg;
 
         VisualElement zoneTable, zoneApercu;
         Label sousTitre;
@@ -47,8 +46,12 @@ namespace Kickdrive.Ecrans
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T(Vue == "contrats" ? "onglet.ctr" : "onglet.rec"), "titre");
             sousTitre = L(pt, "", "mute", "petit");
-            var seg = El(ph, "seg"); seg.style.width = 560;
-            foreach (var (k, n) in new[] { ("recherche", T("rec.v.recherche")), ("suivis", T("rec.v.suivis", ("n", S.Watch.Count))), ("reseau", T("rec.v.reseau")), ("contrats", T("onglet.ctr")) })
+            // P13 : état de la fenêtre de transferts (compte à rebours jusqu'à la clôture)
+            MercatoUi.Decompte(pt, C).style.alignSelf = Align.FlexStart;
+            var seg = El(ph, "seg", "mc-vues");
+            int nr = C.RumeursMercato().Count;
+            foreach (var (k, n) in new[] { ("recherche", T("rec.v.recherche")), ("suivis", T("rec.v.suivis", ("n", S.Watch.Count))), ("reseau", T("rec.v.reseau")), ("contrats", T("onglet.ctr")),
+                ("rumeurs", T("u.mc.v.rumeurs") + (nr > 0 ? " (" + nr + ")" : "")), ("journal", T("u.mc.v.journal")) })
             {
                 var b = B(seg, n, () => { Vue = k; negId = null; j.Afficher(new Recrutement(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
@@ -56,6 +59,8 @@ namespace Kickdrive.Ecrans
 
             if (Vue == "reseau") { sousTitre.text = T("rec.vosrec"); Reseau(ec, C, u); }
             else if (Vue == "contrats") Contrats(ec, C, u);
+            else if (Vue == "rumeurs") { sousTitre.text = T("u.mc.rum.d"); MercatoUi.Rumeurs(ec, C, () => j.Afficher(new Recrutement(), false)); }
+            else if (Vue == "journal") { sousTitre.text = T("u.mc.j.d"); MercatoUi.Journal(ec, C, () => j.Afficher(new Recrutement(), false)); }
             else
             {
                 var rx = El(ec, "ligne-haut");
@@ -71,10 +76,16 @@ namespace Kickdrive.Ecrans
                     int i = l.IndexOf(Sel);
                     var n = l[Math.Max(0, Math.Min(l.Count - 1, (i < 0 ? 0 : i) + d))];
                     if (n == Sel) return false;
-                    Sel = n; negId = null; Remplir(); return true;
+                    Sel = n; Remplir(); return true;
                 });
             }
-            racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
+            racine.schedule.Execute(() => { if (!Fenetre.Ouverte) racine.Focus(); }).StartingIn(30);
+            // négociation demandée (fiche complète, captures) : la fenêtre s'ouvre sur l'écran
+            if (negId != null)
+            {
+                string id = negId == "*" ? Sel : negId; bool renew = negRenew; negId = null;
+                if (id != null) racine.schedule.Execute(() => MercatoUi.Ouvrir(id, renew)).StartingIn(40);
+            }
             Regie.Cascade(racine);
             return racine;
         }
@@ -112,9 +123,7 @@ namespace Kickdrive.Ecrans
             if (ps.Count == 0) L(sv, Vue == "suivis" ? T("rec.aucunsuivi.d") : T("rec.aucunfiltre"), "petit", "mute").style.paddingTop = 12;
 
             zoneApercu.Clear();
-            if (negId == "*") { negId = Sel; negRenew = false; }
-            if (negId != null && C.Pl(negId) != null) Negociation(zoneApercu, C, C.Pl(negId), negRenew, () => Remplir());
-            else Apercu(zoneApercu, C, Sel != null ? C.Pl(Sel) : null);
+            Apercu(zoneApercu, C, Sel != null ? C.Pl(Sel) : null);
         }
 
         static Label Col(VisualElement l, string t, float w, bool flex = false)
@@ -126,7 +135,7 @@ namespace Kickdrive.Ecrans
         void Ligne(VisualElement sv, Carriere C, Joueur p)
         {
             var S = C.S; var t = p.Team != null ? C.Team(p.Team) : null;
-            var b = B(sv, "", () => { Sel = p.Id; negId = null; Remplir(); }, "rx-l", "gx-l");
+            var b = B(sv, "", () => { Sel = p.Id; Remplir(); }, "rx-l", "gx-l");
             if (p.Id == Sel) b.AddToClassList("on");
             var n = El(b, "ligne"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.overflow = Overflow.Hidden;
             n.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 32, p.Id));
@@ -186,7 +195,8 @@ namespace Kickdrive.Ecrans
             var t = p.Team != null ? C.Team(p.Team) : null; double k = C.Know(p.Id); bool suivi = S.Watch.Contains(p.Id);
             c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1"));
             var h = El(c, "ligne", "rx-h");
-            var bu = new Buste(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, Teinte(p)); h.Add(bu);
+            // le visage du joueur, comme dans la liste (la silhouette « ZE » ne disait pas qui c'était)
+            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, p.Id));
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.flexShrink = 1; hn.style.marginLeft = 12;
             var cl = El(hn, "ligne");
             if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6; }
@@ -206,8 +216,30 @@ namespace Kickdrive.Ecrans
             c.Add(new Barre(k, Dessin.Bleu));
             L(c, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "tiny", "mute").style.marginTop = 4;
 
-            var act = El(c, "ligne"); act.style.marginTop = 16;
-            B(act, p.Team != null ? T("rec.offre") : T("rec.contrat"), () => { negId = p.Id; negRenew = false; negMsg = null; C.S.Neg = 0; Remplir(); }, "go", "s");
+            // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet
+            var ag = C.AgentDe(p.Id);
+            var mz = El(c, "col", "mc-ap");
+            var al = El(mz, "ligne");
+            Cle(al, T("u.mc.agent").ToUpperInvariant());
+            if (ag != null)
+            {
+                L(al, ag.Nom, "petit", "gras");
+                var st = L(al, T("p13.style." + ag.Style), "tag", "mc-style", "s-" + ag.Style); st.style.marginLeft = 8; st.tooltip = T("p13.style." + ag.Style + ".d");
+            }
+            else L(al, T("p13.agent.aucun"), "petit");
+            if (p.Team != null)
+            {
+                var lc = El(mz, "ligne"); lc.style.marginTop = 4;
+                Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
+                var cv = C.ClauseDe(p);
+                L(lc, k < 20 ? "?" : cv != null ? Carriere.Eur(cv.Value) : T("fen.neg.aucune"), "petit");
+            }
+            foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
+
+            // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
+            var act = El(c, "ligne"); act.style.marginTop = 8; act.style.flexWrap = Wrap.Wrap;
+            bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
+            B(act, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "s");
             B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
             {
                 if (S.Watch.Contains(p.Id)) S.Watch.Remove(p.Id);
@@ -216,72 +248,13 @@ namespace Kickdrive.Ecrans
                 Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
             }, "btn", "g").style.marginLeft = 8;
             B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
+            foreach (var b in act.Children()) { b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap; b.style.marginTop = 8; }
         }
 
-        /* ---------- négociation (negModal / doOffer) ---------- */
-        static void Negociation(VisualElement d, Carriere C, Joueur p, bool renew, Action redessiner)
+        /// <summary>Libellé d'une ligne clé / valeur : au moins 110 px, jamais coupé (« CLAUSE LIBÉRATOIRE » en faisait 122).</summary>
+        static void Cle(VisualElement l, string t)
         {
-            var S = C.S; var u = C.U(); var t = p.Team != null ? C.Team(p.Team) : null;
-            double a = Outils.RoundJs(Carriere.Ask(p) * (1 + S.Neg * .1) / 50) * 50;
-            double fee = renew || p.Team == null ? 0 : Carriere.Value(p);
-            var c = El(d, "carte", "rx-ap", "rx-neg");
-            c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1"));
-            var h = El(c, "ligne", "rx-h");
-            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 64, p.Id));
-            var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.marginLeft = 12;
-            L(hn, renew ? T("fen.neg.prol") : T("fen.neg"), "tiny");
-            L(hn, p.Nom, "titre-2");
-            B(h, T("fen.fermer"), () => { negId = null; redessiner(); }, "btn", "g", "s");
-
-            string intro = T(renew ? "fen.neg.demJ" : "fen.neg.demA", ("s", "<b>" + Carriere.Eur(a) + "</b>"));
-            if (fee > 0) intro += " " + T("fen.neg.clause", ("e", t.Name), ("c", "<b>" + Carriere.Eur(fee) + "</b>"));
-            intro += " " + T("fen.neg.budget", ("b", Carriere.Eur(S.Budget ?? 0)));
-            L(c, intro, "mute", "petit").style.marginTop = 10;
-            if (!renew && Carriere.IsImport(p, u)) L(c, SansClasses(T("fen.neg.import", ("r", Carriere.Reg(p.Region)?.Nom ?? p.Region))), "petit", "rx-txt").style.marginTop = 8;
-            if (negMsg is (string mc, string mt)) { var m = L(c, mt, "petit", "rx-msg", mc); m.style.marginTop = 10; }
-
-            var g = El(c, "rx-form");
-            var sal = new IntegerField(T("fen.neg.salaire")) { value = (int)a }; sal.AddToClassList("rx-champ"); g.Add(sal);
-            var dur = Champ(g, T("fen.neg.duree"), new[] { 1, 2, 3 }.Select(n => T(n > 1 ? "fen.neg.saisons" : "fen.neg.saison", ("n", n))).ToList(), 0);
-            var st = Champ(g, T("fen.neg.statut"), new List<string> { T("fen.neg.tit"), T("fen.neg.remp") }, 0);
-            var inds = Carriere.CLAUSE_IND; var parts = Carriere.CLAUSE_PART;
-            var ind = Champ(g, T("fen.neg.ind"), inds.Select(n => n > 0 ? T("fen.neg.mois", ("n", n)) : T("fen.neg.aucune")).ToList(), Math.Max(0, Array.IndexOf(inds, renew ? Carriere.CtInd(p) : 3)));
-            ind.tooltip = T("fen.neg.ind.aide");
-            var part = Champ(g, T("fen.neg.part"), parts.Select(n => n > 0 ? n + " %" : T("fen.neg.aucune")).ToList(), Math.Max(0, Array.IndexOf(parts, renew ? Carriere.CtPart(p) : 0)));
-            part.tooltip = T("fen.neg.part.aide");
-            var env = B(c, T("fen.neg.envoyer"), () => Offre(C, p, renew, sal.value, dur.index + 1, st.index == 0, inds[ind.index], parts[part.index], redessiner), "go");
-            env.style.marginTop = 14;
-        }
-
-        static DropdownField Champ(VisualElement g, string label, List<string> choix, int i)
-        {
-            var dd = new DropdownField(label, choix, i); dd.AddToClassList("tr-focus"); dd.AddToClassList("rx-champ"); g.Add(dd); return dd;
-        }
-
-        static void Offre(Carriere C, Joueur p, bool renew, double sal, int dur, bool tit, int ind, int part, Action redessiner)
-        {
-            var S = C.S; var u = C.U(); var j = Jeu.I;
-            double a = Carriere.Ask(p) * (1 + S.Neg * .1);
-            double fee = renew || p.Team == null ? 0 : Carriere.Value(p);
-            void Msg(string c, string t) { negMsg = (c, t); redessiner(); }
-            if (!renew && u.Roster.Count >= 5) { Msg("bad", T("fen.neg.complet")); return; }
-            if (fee > (S.Budget ?? 0)) { Msg("bad", T("fen.neg.budgetko")); return; }
-            double repF = (u.Rep - (MoteurMatch.Ovr(p) - 25 + (p.Amb - 10) * 1.5)) / 25;
-            double sc = (sal / a - 1) * 5 + repF + (tit ? .35 : -.45) + (renew ? p.Loy * .04 : 0) + (dur == 1 && p.Age > 24 ? -.15 : 0) + Carriere.ClauseAttrait(ind, part);
-            if (sc >= 0)
-            {
-                if (fee > 0) C.PayerTransfert(p, fee);
-                if (renew) p.Ct = new ContratJoueur { Sal = sal, End = p.Ct.End + dur };
-                else { C.Sign(p, u, sal, S.Season + dur - 1); S.Know[p.Id] = 100; S.Watch.Remove(p.Id); }
-                p.Ct.Ind = ind; p.Ct.Part = part;
-                p.Mor = Outils.Clamp(p.Mor + 6, 5, 100); S.Neg = 0; negId = null; negMsg = null;
-                j.Sauver();
-                j.Toast(renew ? T("fen.prol", ("j", p.Nom), ("s", p.Ct.End)) : T("fen.rejoint", ("j", p.Nom), ("e", u.Name)));
-                if (!renew) Sel = null;
-                j.Afficher(new Recrutement(), false);
-            }
-            else if (sc > -.7) { S.Neg++; Msg("warn", T("fen.neg.contre")); }
-            else { S.Neg = 0; Msg("bad", T("fen.neg.refus") + " " + T(u.Rep < MoteurMatch.Ovr(p) - 25 ? "fen.neg.refus.rep" : "fen.neg.refus.loin")); }
+            var k = L(l, t, "tiny"); k.style.minWidth = 110; k.style.flexShrink = 0; k.style.whiteSpace = WhiteSpace.NoWrap; k.style.marginRight = 10;
         }
 
         /* ---------- réseau ---------- */
@@ -333,11 +306,6 @@ namespace Kickdrive.Ecrans
             {
                 var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny");
             }
-            if (negId != null && C.Pl(negId) != null)
-            {
-                var z = El(ec, "col"); z.style.marginBottom = 16; z.style.width = 520;
-                Negociation(z, C, C.Pl(negId), negRenew, () => j.Afficher(new Recrutement(), false));
-            }
             var c = El(ec, "carte");
             var en = El(c, "tr-ligne");
             Col(en, T("trn.c.joueur"), 0, true); Col(en, T("gar.role"), 130); Col(en, T("trn.c.age"), 60); Col(en, T("gar.niveau"), 80);
@@ -356,32 +324,15 @@ namespace Kickdrive.Ecrans
                 var sc = El(l, "ligne"); sc.style.width = 210;
                 var (et, cl) = p.Ct.End <= S.Season ? (T("gar.termine"), "etat-bad") : p.Ct.End == S.Season + 1 ? (T("ctr.prochaine"), "etat-warn") : (T("ctr.sous"), "etat-good");
                 L(sc, et, "tag", cl);
+                if (C.VeutPartir(p.Id)) L(sc, T("p11.veut_partir"), "tag", "etat-bad").style.marginLeft = 6;
                 var ac = El(l, "ligne", "rx-ac"); ac.style.width = 380; ac.style.justifyContent = Justify.FlexEnd;
                 var id = p.Id;
-                if (p.Ct.End <= S.Season + 1)
-                    B(ac, T("ctr.prolonger2", ("s", Carriere.Keur(RenewSal(C, p)))), () => Renew1(C, id), "btn", "s").style.marginRight = 6;
-                B(ac, T("ctr.negocier"), () => { negId = id; negRenew = true; negMsg = null; S.Neg = 0; j.Afficher(new Recrutement(), false); }, "btn", "g", "s");
+                var ag = C.AgentDe(id);
+                if (ag != null) { var st = L(ac, T("p13.style." + ag.Style), "tag", "mc-style", "s-" + ag.Style); st.tooltip = ag.Nom + " · " + T("p13.style." + ag.Style + ".d"); st.style.marginRight = 8; }
+                // P13 : la prolongation passe par la négociation en plusieurs tours avec l'agent
+                bool enCours = C.NegoDe(id) is Negociation ng && ng.Prolong;
+                B(ac, enCours ? T("u.mc.reprise") : T("u.mc.prolonger"), () => MercatoUi.Ouvrir(id, true), "btn", "s");
             }
-        }
-
-        /// <summary>renewSal : le salaire le plus bas que le joueur accepte pour 2 saisons, titulaire promis.</summary>
-        static double RenewSal(Carriere C, Joueur p)
-        {
-            var u = C.U(); double a = Carriere.Ask(p);
-            double repF = (u.Rep - (MoteurMatch.Ovr(p) - 25 + (p.Amb - 10) * 1.5)) / 25;
-            double m = Math.Max(0, -(repF + .35 + p.Loy * .04)) / 5;
-            return Math.Max(300, Math.Ceiling(a * (1 + m + .001) / 50) * 50);
-        }
-
-        static void Renew1(Carriere C, string id)
-        {
-            var S = C.S; var p = C.Pl(id); if (p == null || p.Team != S.User || p.Ct == null) return;
-            double sal = RenewSal(C, p);
-            p.Ct = new ContratJoueur { Sal = sal, End = p.Ct.End + 2, Ind = Carriere.CtInd(p), Part = Carriere.CtPart(p) };
-            p.Mor = Outils.Clamp(p.Mor + 6, 5, 100);
-            Jeu.I.Sauver();
-            Jeu.I.Toast(T("fen.prol.sal", ("j", p.Nom), ("s", p.Ct.End), ("c", Carriere.Keur(sal))));
-            Jeu.I.Afficher(new Recrutement(), false);
         }
 
         /* ---------- aides ---------- */
@@ -418,10 +369,5 @@ namespace Kickdrive.Ecrans
             int f = (int)Math.Floor(s.Value); bool demi = s.Value - f > 0;
             return new string('★', f) + (demi ? "½" : "") + new string('☆', 5 - f - (demi ? 1 : 0));
         }
-
-        static int Teinte(Joueur p) { int h = 0; foreach (var ch in p.Id ?? "") h = h * 31 + ch; return Math.Abs(h) % 5; }
-
-        static readonly Regex RX_CLASSE = new Regex("<b class=\"[^\"]*\">");
-        static string SansClasses(string s) => RX_CLASSE.Replace(s, "<b>");
     }
 }

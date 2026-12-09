@@ -31,8 +31,8 @@ namespace Kickdrive.Ecrans
         /// <summary>RUBS de js/ecrans/base.js (#149) : 5 rubriques (clé, icône, sous-onglets). « Sauvegarde » (opt) reste le bouton Paramètres de l'en-tête.</summary>
         public static readonly (string k, string ic, string[] ss)[] RUBS =
         {
-            ("bureau", "home", new[] { "home", "msg" }), ("equipe", "squad", new[] { "squad", "tac", "train", "staff" }),
-            ("mercato", "rec", new[] { "rec", "ctr" }), ("saison", "comp", new[] { "comp", "world" }), ("club", "fin", new[] { "fin", "inst", "shop", "dealer" }),
+            ("bureau", "home", new[] { "home", "msg", "flux", "carr" }), ("equipe", "squad", new[] { "squad", "tac", "train", "staff", "acad" }),
+            ("mercato", "rec", new[] { "rec", "ctr" }), ("saison", "comp", new[] { "comp", "world", "hist" }), ("club", "fin", new[] { "fin", "inst", "com", "shop", "dealer" }),
         };
 
         /// <summary>rubDe : la rubrique d'un sous-onglet.</summary>
@@ -48,7 +48,9 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Écran d'un onglet, ou null s'il n'est pas encore porté.</summary>
         static Ecran Ecran(string cle) => cle == "home" ? new Bureau() : cle == "squad" ? new Garage() : cle == "tac" ? new Tactique() : cle == "train" ? new Entrainement() : cle == "staff" ? new Encadrement()
-            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : (Ecran)null;
+            : cle == "rec" || cle == "ctr" ? new Recrutement() : cle == "comp" || cle == "world" ? new Competition() : cle == "fin" ? new Finances() : cle == "inst" ? new Installations() : cle == "shop" ? new Boutique() : cle == "dealer" ? new Concession() : cle == "msg" ? new Messages() : cle == "flux" ? new Flux()
+            // lot C : académie (P18), carrière du manager (P19), club commercial (P20), histoire (P21)
+            : cle == "acad" ? new AcademieEcran() : cle == "carr" ? new CarriereEcran() : cle == "com" ? new CommercialEcran() : cle == "hist" ? new HistoireEcran() : (Ecran)null;
 
         /// <summary>Ouvre un onglet (allerA du navigateur) ; un onglet pas encore porté le dit dans une bulle.</summary>
         public static void Ouvrir(string cle)
@@ -164,6 +166,8 @@ namespace Kickdrive.Ecrans
             var sous = El(racine, "sous");
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("rub." + RUBS[ra].k).ToUpperInvariant(), "ariane-r"); L(ar, " · " + T("onglet." + actif).ToUpperInvariant(), "ariane-o");
+            // P26 : un écran = une question (docs/UI-AUDIT.md) : la question à laquelle l'écran répond, à côté du fil d'Ariane
+            if (Langue.Existe("u.q." + actif)) L(sous, T("u.q." + actif), "question");
             Sp(sous);
             var ss = RUBS[ra].ss;
             if (ss.Length < 2) return;
@@ -187,7 +191,9 @@ namespace Kickdrive.Ecrans
             int k = 0;
             foreach (var carte in racine.Query(className: "carte").ToList())
             {
-                carte.AddToClassList("cascade"); int d = 60 + 45 * k++;
+                // P26 : 40 ms puis 35 ms par carte, au plus 8 pas (une longue liste n'attend pas : 320 ms au plus)
+                if (carte.ClassListContains("cascade")) continue;
+                carte.AddToClassList("cascade"); int d = Anim.CASCADE_0 + Anim.CASCADE_PAS * Math.Min(k++, Anim.CASCADE_MAX);
                 carte.schedule.Execute(() => carte.AddToClassList("vu")).StartingIn(d);
             }
         }

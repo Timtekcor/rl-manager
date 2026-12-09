@@ -40,7 +40,29 @@ namespace Kickdrive.Spectacle
             if (u >= 0 && QualitySettings.GetQualityLevel() != u) QualitySettings.SetQualityLevel(u, true);
             Niveau = n;
             if (garder) { PlayerPrefs.SetInt("qualite", n); PlayerPrefs.Save(); }
+            // changer de niveau Unity remet sa synchro verticale : on réapplique celle du joueur
+            AppliquerSynchro();
             Change?.Invoke();
+        }
+
+        /// <summary>Synchro verticale (Réglages › Affichage), activée par défaut ; gardée dans PlayerPrefs (« vsync »).</summary>
+        public static bool Synchro => PlayerPrefs.GetInt("vsync", 1) == 1;
+        /// <summary>Mesure de performance (-mesure) : ni synchro ni plafond, quoi que dise le réglage.</summary>
+        public static bool SansPlafond;
+
+        public static void ChoisirSynchro(bool on) { PlayerPrefs.SetInt("vsync", on ? 1 : 0); PlayerPrefs.Save(); AppliquerSynchro(); }
+
+        /// <summary>
+        /// Synchro verticale (une image par rafraîchissement de l'écran) ; en repli, si le pilote l'ignore, un plafond à la fréquence
+        /// de l'écran (Unity ignore targetFrameRate quand la synchro marche). Sans synchro : pas de plafond.
+        /// </summary>
+        public static void AppliquerSynchro()
+        {
+            if (SansPlafond) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; return; }
+            bool on = Synchro;
+            QualitySettings.vSyncCount = on ? 1 : 0;
+            int hz = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+            Application.targetFrameRate = on ? (hz >= 30 ? hz : 60) : -1;
         }
 
         /// <summary>Part de la résolution de l'écran où le stade est rendu (l'image est agrandie ensuite).</summary>

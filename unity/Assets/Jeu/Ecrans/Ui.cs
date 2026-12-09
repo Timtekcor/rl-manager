@@ -7,7 +7,8 @@ namespace Kickdrive.Ecrans
     /// <summary>Petits constructeurs d'éléments, pour écrire les écrans comme les gabarits du navigateur.</summary>
     public static class Ui
     {
-        public static string T(string cle, params (string, object)[] v) => Langue.Tx(cle, v);
+        /// <summary>Texte affiché (formats de jeu en « 2v2 », point décimal en anglais : voir Langue.Affiche).</summary>
+        public static string T(string cle, params (string, object)[] v) => Langue.Affiche(Langue.Tx(cle, v));
 
         public static VisualElement El(params string[] classes)
         {
@@ -18,9 +19,21 @@ namespace Kickdrive.Ecrans
 
         public static VisualElement El(VisualElement parent, params string[] classes) { var e = El(classes); parent.Add(e); return e; }
 
+        /// <summary>
+        /// Typographie française à l'affichage : espace insécable avant ? ! : ; et » et après «, pour que la ponctuation ne parte pas
+        /// seule à la ligne. Seulement pour l'écran (les textes du cœur et la sauvegarde gardent leurs espaces ordinaires).
+        /// </summary>
+        public static string Typo(string s)
+        {
+            s = Langue.Affiche(s);
+            if (string.IsNullOrEmpty(s) || Langue.Code != "fr" || s.IndexOf(' ') < 0) return s;
+            return InsecAvant.Replace(s, "\u00A0$1").Replace("« ", "«\u00A0");
+        }
+        static readonly System.Text.RegularExpressions.Regex InsecAvant = new System.Text.RegularExpressions.Regex(@"(?<=\S) ([?!:;»])");
+
         public static Label L(string texte, params string[] classes)
         {
-            var l = new Label(texte);
+            var l = new Label(Typo(texte));
             foreach (var c in classes) l.AddToClassList(c);
             return l;
         }
@@ -31,12 +44,16 @@ namespace Kickdrive.Ecrans
         {
             // petit son d'interface (SND.ui du navigateur) : valider pour un bouton principal, onglet pour un segment, clic sinon
             string son = Array.IndexOf(classes, "go") >= 0 ? "valider" : Array.IndexOf(classes, "seg-b") >= 0 || Array.IndexOf(classes, "rub") >= 0 ? "onglet" : "clic";
-            var b = new Button(() => { Kickdrive.Spectacle.Sons.Ui(son); action?.Invoke(); }) { text = texte };
+            var b = new Button(() => { Kickdrive.Spectacle.Sons.Ui(son); action?.Invoke(); }) { text = Langue.Affiche(texte) };
             b.RemoveFromClassList("unity-button");
             b.RemoveFromClassList("unity-text-element");
             foreach (var c in classes) b.AddToClassList(c);
+            b.RegisterCallback(Survol); // P26 : petit son au survol (limité par Sons : pas de rafale sur une liste)
             return b;
         }
+
+        /// <summary>Son de survol d'un bouton actif (délégué unique : aucune allocation par bouton).</summary>
+        static readonly EventCallback<PointerEnterEvent> Survol = e => { if (e.currentTarget is VisualElement v && v.enabledInHierarchy) Kickdrive.Spectacle.Sons.Ui("survol"); };
 
         public static Button B(VisualElement parent, string texte, Action action, params string[] classes) { var b = B(texte, action, classes); parent.Add(b); return b; }
 

@@ -110,8 +110,8 @@ namespace Kickdrive.Coeur.Carriere
             if (boude != null && h.Rnd() < .5) { Post("joueur.boude", h, DeJoueur(boude), "neg", 1, V(("c", u.Name)), S.User); Fans(-1); }
             else if (hype != null && h.Rnd() < .3) Post("joueur.hype", h, DeJoueur(hype), "pos", 1, V(("c", u.Name)), S.User);
 
-            // crise : 4 défaites sur les 5 dernières séries
-            if (S.Form != null && S.Form.Take(5).Count(x => x == "D") >= 4 && w - P.DerCrise >= 6)
+            // crise : 4 défaites sur les 5 dernières séries (au moins 5 séries jouées : l'article dit « sur 5 »)
+            if (S.Form != null && S.Form.Count >= 5 && S.Form.Take(5).Count(x => x == "D") >= 4 && w - P.DerCrise >= 6)
             {
                 P.DerCrise = w; Fans(-3);
                 Article("crise", h, true, S.User, ("c", u.Name), ("n", NombreJs(S.Form.Take(5).Count(x => x == "D"))), ("man", S.Man));

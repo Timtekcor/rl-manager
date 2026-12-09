@@ -50,6 +50,7 @@ Règles :
 - Cascades de 30 à 50 ms, 500 ms au total au maximum. On n'anime que `transform` et `opacity`.
 - `prefers-reduced-motion` coupe les animations à la racine.
 - Chaque clic a un retour visuel et sonore (#295) ; pas de double-clic accidentel.
+- **Version Unity (P26, #432)** : 150 à 250 ms (entrée d'écran 220, cartes 220 en cascade de 35 ms plafonnée à 320, fenêtres 200, compteurs et jauges 250, appui 150), mots-clés d'easing USS seulement (`ease-out`, `ease-out-cubic`), tout dans `Theme/Interface.uss` et `Anim` (`Ecrans/Interface.cs`) ; « Animations réduites » coupe toutes les transitions. Sons d'interface synthétisés (`Spectacle/Sons.cs`), volume à part dans Réglages › Interface. Audit des écrans : `docs/UI-AUDIT.md`.
 
 ## 6. Le match en 3D
 

@@ -113,11 +113,20 @@ namespace Kickdrive.Coeur.Carriere
             : l.StartsWith("Indemnité", StringComparison.Ordinal) || l.StartsWith("Départ", StringComparison.Ordinal) ? "Indemnités"
             : l.StartsWith("Amélioration", StringComparison.Ordinal) ? "Améliorations"
             : l.StartsWith("Boutique", StringComparison.Ordinal) || l.StartsWith("Concession", StringComparison.Ordinal) ? "Boutique et concession"
-            : NiveauN.IsMatch(l) ? "Installations (travaux)" : l;
+            : NiveauN.IsMatch(l) ? "Installations (travaux)" : FinCatClub(l) ?? l;
+
+        /// <summary>Catégories des lignes du club qui grandit (P20) ; null si la ligne n'en est pas.</summary>
+        static string FinCatClub(string l) =>
+            l.StartsWith("Prime sponsor", StringComparison.Ordinal) || l.StartsWith("Agence de partenariats", StringComparison.Ordinal) ? "Sponsors"
+            : l.StartsWith("Créateur", StringComparison.Ordinal) ? "Créateurs de contenu"
+            : l.StartsWith("Streams des joueurs", StringComparison.Ordinal) ? "Streams des joueurs"
+            : l.StartsWith("Collection du club", StringComparison.Ordinal) ? "Produits dérivés"
+            : l.StartsWith("Journée des fans", StringComparison.Ordinal) ? "Journée des fans"
+            : l.StartsWith("Entretien de la maison", StringComparison.Ordinal) ? "Entretien des installations" : null;
 
         /* ---------- argent du club (#268) ---------- */
         public const double SKEUR = 50000;
-        public static double MGAIN(bool won, int gw) => (won ? 1200 : 500) + gw * 200; // 9 déc. : payé aussi en simulant (#445), donc divisé par 3 pour garder le budget dans les bornes
+        public static double MGAIN(bool won, int gw) => (won ? 900 : 400) + gw * 150; // 9 déc. : payé aussi en simulant (#445), donc divisé par 3 ; puis ×0,75 avec les revenus des lots A–D (sponsors P20, mercato P13) pour rester dans les bornes
 
         public bool Payer(double c, string label) { if (S.Budget < c) return false; S.Budget -= c; FinLog(label, -c); return true; }
         public void Debiter(double c, string label) { S.Budget -= c; FinLog(label, -c); }

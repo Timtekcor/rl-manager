@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kickdrive.Coeur.Carriere;
@@ -20,6 +21,8 @@ namespace Kickdrive.Ecrans
         public int Etape = 1;
         /// <summary>Capture des PR : nom de manager déjà saisi.</summary>
         public bool Demo;
+        /// <summary>Capture des PR (P24) : un pack proposé au choix du monde sans passer par le dossier Packs.</summary>
+        public PackMonde PackDemo;
         string man = "", reg = "EU", tid, nom = "";
         bool signe;
         Nego neg;
@@ -77,6 +80,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             if (Demo && string.IsNullOrEmpty(man)) man = "Tim";
+            if (PackDemo != null && C.S.Pack == null && !Jeu.I.CarriereEnCours) Jeu.I.MondeAvecPack(PackDemo);
             var racine = El("plein");
             var fond = new FondArene(); racine.Add(fond);
             var geant = L(racine, T("u.crea.titre"), "acc-geant"); geant.pickingMode = PickingMode.Ignore;
@@ -137,14 +141,45 @@ namespace Kickdrive.Ecrans
                 if (reg == r) b.AddToClassList("on");
             }
 
+            Monde(g);
+
             var lic = El(dc, "licence");
             var lh = El(lic, "ligne"); lh.Add(new Ecusson("#2f80ff", "#151c28", "", 56)); Sp(lh); L(lh, T("u.crea.licence"), "tiny");
             var ln = L(lic, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
             champ.RegisterValueChangedCallback(e => { man = e.newValue; ln.text = string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man; });
             Ligne(lic, T("u.crea.l.region"), T("u.reg." + reg));
             Ligne(lic, T("u.crea.l.exp"), T("u.crea.debutant"));
+            Ligne(lic, T("u.crea.l.monde"), C.S.Pack != null ? C.S.Pack.Nom : T("u.crea.monde.origine"));
             var rr = Ligne(lic, T("u.crea.l.rep"), ""); rr.Remove(rr[1]); var et = new Etoiles(1, 5, 16); rr.Add(et);
             Nav(p, 0, 2, T("u.crea.choisir"));
+        }
+
+        /// <summary>
+        /// Choix du monde (P24) : le monde d'origine ou un pack valide du dossier Packs. Le monde est refait avec la même graine puis le pack
+        /// appliqué, avant le choix du club ; un pack refusé laisse le monde d'origine et dit pourquoi.
+        /// </summary>
+        void Monde(VisualElement g)
+        {
+            var options = new List<PackMonde> { null };
+            if (PackDemo != null) options.Add(PackDemo);
+            options.AddRange(PacksLocaux.Packs().Where(f => f.Valide).Select(f => f.Pack));
+            int i = C.S.Pack == null ? 0 : Math.Max(0, options.FindIndex(x => x != null && x.Id == C.S.Pack.Id && x.Empreinte() == C.S.Pack.Empreinte));
+            void Choisir(int d)
+            {
+                var pk = options[((i + d) % options.Count + options.Count) % options.Count];
+                var err = Jeu.I.MondeAvecPack(pk);
+                if (err.Count > 0) Jeu.I.Toast(err[0].Texte());
+                tid = null; Rafraichir();
+            }
+            L(g, T("u.crea.monde"), "champ-l").style.marginTop = 18;
+            var l = El(g, "ligne", "crea-monde");
+            var moins = B(l, "◀", () => Choisir(-1), "btn", "g", "s");
+            var n = El(l, "col"); n.style.flexGrow = 1; n.style.marginLeft = 10; n.style.marginRight = 10;
+            var pc = options[i];
+            L(n, pc == null ? T("u.crea.monde.origine") : pc.Nom, "gras");
+            L(n, pc == null ? T("u.crea.monde.origine.d") : T("u.crea.monde.pack", ("c", pc.Clubs.Count), ("j", pc.Joueurs.Count)), "tiny");
+            var plus = B(l, "▶", () => Choisir(1), "btn", "g", "s");
+            moins.SetEnabled(options.Count > 1); plus.SetEnabled(options.Count > 1);
         }
 
         /// <summary>Texte en gras (texte enrichi d'UI Toolkit) ; les chevrons tapés par le joueur sont neutralisés.</summary>

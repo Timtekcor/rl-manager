@@ -500,7 +500,7 @@ namespace Kickdrive.Coeur.Carriere
             {
                 int k = 0; foreach (var ch in equipe ?? "") k = k * 31 + ch;
                 var h = new Hasard(GraineDerivee(e.Graine, k & 0xFFFFF, e.Managers.Count, 21));
-                e.Managers[equipe] = n = h.Pick(FIRST) + " " + h.Pick(LAST);
+                e.Managers[equipe] = n = NomUnique(h.Pick(FIRST) + " " + h.Pick(LAST), "circuit|" + equipe);
             }
             return n;
         }

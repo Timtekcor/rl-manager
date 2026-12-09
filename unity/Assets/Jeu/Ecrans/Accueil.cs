@@ -26,18 +26,25 @@ namespace Kickdrive.Ecrans
 
             var tuiles = El(acc, "tuiles");
             var u = j.CarriereEnCours ? j.C.U() : null;
-            var big = Tuile(tuiles, "big", ArtTuile.Sujet.Carriere, new Color32(0x3a, 0x1d, 0x0c, 0xff), new Color32(0x10, 0x0c, 0x0a, 0xff),
+            // P22 : la colonne de gauche porte la carrière et, dessous, les défis (défi de la semaine mis en avant)
+            var gauche = El(tuiles, "tuiles-col"); gauche.style.flexGrow = 1.25f;
+            var big = Tuile(gauche, "big", ArtTuile.Sujet.Carriere, new Color32(0x3a, 0x1d, 0x0c, 0xff), new Color32(0x10, 0x0c, 0x0a, 0xff),
                 u != null ? T("acc.car.cont") : T("acc.car"),
                 u != null ? T("acc.car.reprendre", ("club", u.Name), ("s", j.C.S.Season), ("w", j.C.S.Week + 1)) : T("acc.car.neuf"),
                 () => { if (Jeu.I.CarriereEnCours) j.Afficher(new Bureau()); else j.Afficher(new Creation()); },
                 u != null ? T("acc.encours") : null);
-            big.style.flexGrow = 1.25f;
+            big.style.flexGrow = 2.2f;
+            var hebdo = Carriere.DefiDeLaSemaine(System.DateTime.UtcNow);
+            Tuile(gauche, "", ArtTuile.Sujet.Defis, new Color32(0x14, 0x1c, 0x3c, 0xff), new Color32(0x0a, 0x0c, 0x16, 0xff), T("u.df.tuile"),
+                T("u.df.tuile.d", ("s", T("coeur.df." + Carriere.SCENARIOS[hebdo.Code.Scenario].Id))), () => { DefisEcran.Vue = "liste"; j.Afficher(new DefisEcran()); }, T("u.df.nouveau"));
             var col = El(tuiles, "tuiles-col");
             var l1 = El(col, "ligne"); l1.style.flexGrow = 1; l1.style.alignItems = Align.Stretch;
             var l2 = El(col, "ligne"); l2.style.flexGrow = 1; l2.style.alignItems = Align.Stretch;
             Tuile(l1, "", ArtTuile.Sujet.Multi, new Color32(0x16, 0x1d, 0x3a, 0xff), new Color32(0x0b, 0x0d, 0x18, 0xff), T("acc.multi"), T("acc.multi.d"), () => j.Toast(T("u.acc.bientot")), T("acc.apercu"));
             Tuile(l1, "", ArtTuile.Sujet.Charger, new Color32(0x0c, 0x2a, 0x2d, 0xff), new Color32(0x07, 0x10, 0x12, 0xff), T("acc.charger"), T("acc.load.d"), () => { Menu = "load"; j.Afficher(this); });
             Tuile(l2, "", ArtTuile.Sujet.Profil, new Color32(0x12, 0x22, 0x44, 0xff), new Color32(0x08, 0x0c, 0x16, 0xff), T("acc.profil"), T("acc.prof.d"), Profil.Ouvrir);
+            // P24 : éditeur de monde (packs de clubs, joueurs et livrées)
+            Tuile(l2, "", ArtTuile.Sujet.Editeur, new Color32(0x2e, 0x16, 0x36, 0xff), new Color32(0x10, 0x09, 0x14, 0xff), T("u.ed.tuile"), T("u.ed.tuile.d"), EditeurMonde.Ouvrir);
             Tuile(l2, "", ArtTuile.Sujet.Reglages, new Color32(0x1c, 0x2a, 0x12, 0xff), new Color32(0x0a, 0x0e, 0x08, 0xff), T("acc.parametres"), T("acc.opt.d"), () => j.Afficher(new Reglages(() => new Accueil())));
 
             var bas = El(acc, "acc-bas");

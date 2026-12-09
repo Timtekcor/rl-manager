@@ -62,6 +62,8 @@ namespace Kickdrive.Coeur.Carriere
             int sk = (int)Clamp(RoundJs(lvl ?? H.Ri(5, 17)), 3, 20);
             var s = new Staff { Id = id };
             s.Name = H.Pick(FIRST) + " " + H.Pick(LAST); s.Role = role; s.Skill = sk;
+            // en carrière, un nom déjà porté est corrigé (registre commun, sans nouveau tirage de H) ; le monde de départ reste celui du navigateur
+            if (S.User != null) s.Name = NomUnique(s.Name, "staff|" + id);
             s.Judge = role == "scout" ? (int)Clamp(sk + H.Ri(-2, 2), 3, 20) : sk;
             s.Sal = RoundJs((350 + sk * sk * 11) / 50.0) * 50; s.Team = null; s.Reg = null; s.Age = H.Ri(24, 52);
             S.Staff[id] = s;

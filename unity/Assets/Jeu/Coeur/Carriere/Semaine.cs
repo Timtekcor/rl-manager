@@ -42,7 +42,7 @@ namespace Kickdrive.Coeur.Carriere
                         double rate = 0; foreach (var d in plan) rate += ACT[d].Groupe(g);
                         double sf = g == "m" ? .7 + assist / 20.0 * .6 : g == "j" ? .7 + (coach + analyst) / 40.0 * .6 : .8 + psy / 20.0 * .4;
                         double ff = foc == Attr.Cles[k] ? 2.2 : foc == g ? 1.5 : 1;
-                        p.A[k] = Clamp(p.A[k] + .02 * rate * ageF * gapF * proF * sf * ff * (1 + InstNiv("ent") * .08 + CampProg() / 100) * (.6 + H.Rnd() * .8), 1, 20);
+                        p.A[k] = Clamp(p.A[k] + .02 * rate * ageF * gapF * proF * sf * ff * (1 + InstNiv("ent") * .08 + CampProg() / 100 + (g == "m" ? MaisonMeca() : 0)) * (.6 + H.Rnd() * .8), 1, 20);
                     }
                     double fs = 0; foreach (var d in plan) fs += ACT[d].F;
                     double f = fs * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - psy / 20.0 * .3); if (info.Ev != null) f += 6;
@@ -82,9 +82,9 @@ namespace Kickdrive.Coeur.Carriere
             double wages = RoundJs(sal / 4.33);
             double ssal = 0; foreach (var x in StaffList()) ssal += x.Sal;
             double sw = RoundJs(ssal / 4.33);
-            double spons = SPONS(u.Rep);
+            double spons = SponsorsSemaine(); // P20 : maillot de la ligue = SPONS(réputation), plus les contrats négociés
             double pops = 0; foreach (var id in u.Roster) pops += Pl(id).Pop * 7;
-            double stream = RoundJs(Cnt("stream") * pops * (1 + InstNiv("str") * .15)), merch = InstNiv("str") * 250, entr = InstEntretien();
+            double stream = RoundJs(Cnt("stream") * pops * (1 + InstNiv("str") * .15) * MaisonStream()), merch = InstNiv("str") * 250, entr = InstEntretien();
             double fr = FRAIS(u.Rep), aide = AIDE(u.Rep);
             S.Budget += spons + aide + stream + merch - wages - sw - fr - entr;
             if (aide != 0) FinLog("Aide de la ligue", aide);
@@ -93,6 +93,7 @@ namespace Kickdrive.Coeur.Carriere
             FinLog("Sponsors", spons); FinLog("Frais du club", -fr);
             if (stream != 0) FinLog("Streams des joueurs", stream);
             FinLog("Salaires joueurs", -wages); FinLog("Salaires staff", -sw);
+            ClubSemaine(Cnt("stream")); // P20
             S.Fin.Hist.Add(new LigneHisto { S = S.Season, W = S.Week, B = RoundJs(S.Budget.Value) });
             if (S.Fin.Hist.Count > 63) S.Fin.Hist.RemoveAt(0);
             if (S.Budget < 0)
@@ -122,6 +123,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Week % 2 == 0 && H.Rnd() < .35) RandomEvent();
             VestiaireSemaine();
             MercatoSemaine();
+            FormationSemaine();
         }
 
         static double Chem(Joueur p, string autre) => p.Chem.TryGetValue(autre, out var v) ? v : 15;
@@ -206,6 +208,7 @@ namespace Kickdrive.Coeur.Carriere
         void NewSeason()
         {
             CircuitFinSaison();
+            LegendesFinSaison(); // P21 : carnets, records, archive de la saison
             var u = U(); var sb = S.Sb; var o = S.Board.Obj;
             bool ok = ObjAtteint(o, sb); var bilan = ObjBilan(o, sb);
             var B = BilanSaisonDebut(ok, bilan);
@@ -215,6 +218,7 @@ namespace Kickdrive.Coeur.Carriere
                 : bilan.proche ? $"« {o.Text} » n’est pas atteint, mais vous n’êtes pas passé loin. Confiance {bilan.d}." : $"« {o.Text} » n’est pas atteint, et de loin. Confiance {bilan.d}.");
             if (S.Board.Conf < 15 && !S.Fired) { S.Fired = true; NewsAdd("Vous êtes licencié", "Le propriétaire a perdu confiance. Vous pouvez recommencer une carrière ou continuer en mode libre."); }
             ContratFinSaison(ok);
+            ManagerFinSaison(ok, bilan); // P19
             foreach (var reg in REG)
             {
                 var ts = TriJs.Trier(S.Teams.Valeurs().Where(t => t.Region == reg.Cle).ToList(), (a, b) => { double d = b.Pts.Ss - a.Pts.Ss; return d != 0 ? d : M.TeamOvr(b) - M.TeamOvr(a); });
@@ -240,6 +244,7 @@ namespace Kickdrive.Coeur.Carriere
                 bool ret = (p.Age >= 28 && H.Rnd() < .22 * (p.Age - 27)) || (Ovr(p) < 40 && p.Age > 22 && H.Rnd() < .35);
                 if (ret)
                 {
+                    LegendeRetraite(p); // P21
                     if (p.Team == S.User) NewsAdd($"{p.Nom} prend sa retraite", $"À {p.Age} ans, {p.Nom} arrête la compétition pour se consacrer au stream.");
                     Release(p); S.Players.Retirer(p.Id); S.Know.Retirer(p.Id); continue;
                 }
@@ -253,6 +258,8 @@ namespace Kickdrive.Coeur.Carriere
             }
             S.Watch = S.Watch.Where(id => S.Players.Contient(id)).ToList();
             VestiaireNettoyer();
+            LegendesNouvelleSaison(); // P21 : Hall of Fame, maillots retirés, anciens devenus staff
+            FormationFinSaison();
             foreach (var reg in REG) { int n = (int)RoundJs(reg.Teams * .9); for (int i = 0; i < n; i++) { var p = GenPlayer(reg.Cle, H.Rnd() * .75 + .1, H.Ri(15, 17)); p.Pop = PopOf(p); } }
             foreach (var t in S.Teams.Valeurs()) if (t.Id != S.User) FillAI(t);
             {
@@ -262,6 +269,7 @@ namespace Kickdrive.Coeur.Carriere
                 });
                 foreach (var p in fa.Skip(230)) { S.Players.Retirer(p.Id); S.Know.Retirer(p.Id); }
             }
+            ClubNouvelleSaison(); // P20
             EnsureRoster(); M.FixStarters(u); S.Sb = new SaisonBilan(); S.Board.Obj = ObjFor(u); S.Board.C0 = S.Board.Conf;
             NewsAdd($"Saison {S.Season} : nouvel objectif", $"Le propriétaire attend : « {S.Board.Obj.Text} ». Le mercato d’intersaison est ouvert pendant deux semaines.");
         }
@@ -283,6 +291,7 @@ namespace Kickdrive.Coeur.Carriere
             var u = U();
             while (u.Roster.Count < 3)
             {
+                if (PromouvoirPourTrio()) continue; // P18 : un vrai jeune de l'académie
                 var p = GenPlayer(u.Region, .3 + H.Rnd() * .25 + InstNiv("aca") * .04, H.Ri(16, 18)); p.Pop = PopOf(p);
                 Sign(p, u, Math.Max(600, Ask(p)), S.Season + 1); S.Know[p.Id] = 100;
                 NewsAdd($"L’académie promeut {p.Nom}", $"Il manquait des joueurs pour aligner un trio : {p.Nom} ({p.Age} ans) monte de l’académie avec un petit contrat.");
@@ -300,6 +309,9 @@ namespace Kickdrive.Coeur.Carriere
             else if (!S.Fired) { if (S.Week == MI_SAISON) BilanProprio(); ContratAuto(); }
             var info = Wk(S.Week); if (info.Ev != null) StartEvent(info);
             PresseSemaine();
+            LegendesSemaine(); // P21 : records en direct
+            ManagerSemaine(); // P19
+            ScenarioSemaine(); // P22
             Sauver();
             return true;
         }
@@ -326,7 +338,7 @@ namespace Kickdrive.Coeur.Carriere
             S.Budget = t.Budget;
             S.Board = new Conseil { Conf = Clamp(opts.Conf ?? 60, 15, 70), Obj = ObjFor(t) }; S.Board.C0 = S.Board.Conf;
             S.Contrat = opts.Contrat ?? new ContratManager { Dur = t.Rep < 30 ? 1 : 2, Sal = SalMgr(t.Rep), S = S.Season };
-            S.Sb = new SaisonBilan(); CircuitCreer();
+            S.Sb = new SaisonBilan(); CircuitCreer(); Academie();
             NewsAdd($"Bienvenue chez {t.Name}", $"{(S.Contrat != null ? $"Contrat signé : {S.Contrat.Dur} saison{(S.Contrat.Dur > 1 ? "s" : "")}, {Virgule(S.Contrat.Sal)} k€ par mois. " : "")}Le propriétaire vous confie l’équipe. Objectif de la saison : « {S.Board.Obj.Text} ». Le budget est de {Eur(S.Budget.Value)}. Le premier Open commence dans deux semaines : profitez de l’intersaison pour recruter et régler l’entraînement.");
             NewsAdd("Conseil de votre entraîneur", "Un trio gagne grâce à sa synergie. Les scrims la font monter, chaque changement de joueur la fait baisser. Vérifiez aussi la fatigue : un joueur épuisé perd en constance.");
             var guide = new JsonObjet(); guide["done"] = new JsonObjet(); S.Autres["guide"] = guide;

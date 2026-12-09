@@ -66,6 +66,7 @@ namespace Kickdrive.Ecrans
                 {
                     var o = C.Team(m.A == S.User ? m.B : m.A);
                     L(t, T("sai.jouercontre", ("e", o.Name)), "tiny").style.marginRight = 12;
+                    B(t, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Competition(), "comp")), "btn", "g", "s").style.marginRight = 8;
                     B(t, T("u.bur.simuler"), () => j.AvancerPuis(() => new Competition()), "btn", "g", "s").style.marginRight = 8;
                     B(t, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "s");
                 }
@@ -363,7 +364,7 @@ namespace Kickdrive.Ecrans
             var b = El(g, "carte"); b.style.flexGrow = 2; b.style.flexBasis = 0; b.style.marginRight = 16;
             Regie.Titre(b, T("sai.bilan"));
             var en = El(b, "tr-ligne");
-            Col(en, T("sai.format"), 80); Col(en, T("sai.tournois"), 80); Col(en, T("sai.titres"), 70); Col(en, T("sai.meilleurres"), 170);
+            Col(en, T("sai.format"), 80); Col(en, T("sai.tournois"), 110); Col(en, T("sai.titres"), 70); Col(en, T("sai.meilleurres"), 170);
             Col(en, T("sai.series"), 80); Col(en, T("sai.manches"), 80); Col(en, T("sai.meilleurjoueur"), 0, true);
             foreach (int n in new[] { 3, 2, 1 })
             {
@@ -374,7 +375,7 @@ namespace Kickdrive.Ecrans
                 int tit = h.Count(x => x.Place == 1);
                 var l = El(b, "tr-ligne");
                 L(l, nom, "gras").style.width = 80;
-                L(l, h.Count.ToString(), "petit").style.width = 80;
+                L(l, h.Count.ToString(), "petit").style.width = 110;
                 var lt = L(l, tit.ToString(), "petit"); lt.style.width = 70; if (tit > 0) lt.AddToClassList("good");
                 L(l, h.Count > 0 ? Langue.Coeur(Carriere.PlTxt(h.Min(x => x.Place))) : "–", "petit").style.width = 170;
                 L(l, bf != null ? $"{bf.W}–{bf.L}" : "–", "petit").style.width = 80;
