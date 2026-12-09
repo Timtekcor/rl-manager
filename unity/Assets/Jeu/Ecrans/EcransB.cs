@@ -255,7 +255,17 @@ namespace Kickdrive.Ecrans
         public static int Rang(IEnumerable<double> tous, double v) => 1 + tous.Count(x => x > v);
 
         /// <summary>« 2e/4 » (anglais : « 2nd/4 »).</summary>
-        public static string RangTexte(int r, int n) => T("u.eb.rang", ("r", r), ("n", n));
+        public static string RangTexte(int r, int n, bool exAequo = false) => T(exAequo ? "u.eb.rang.eg" : "u.eb.rang", ("r", r), ("n", n));
+
+        /// <summary>Jury 10 : « 1er/4 » pour une note à égalité avec un autre jeune : vrai quand la valeur est partagée.</summary>
+        public static bool ExAequo(IEnumerable<double> tous, double v) => tous.Count(x => Math.Abs(x - v) < 1e-9) > 1;
+
+        /// <summary>Rang écrit, égalités comprises (« 1er ex æquo/4 »).</summary>
+        public static string RangDe(IEnumerable<double> tous, double v)
+        {
+            var l = tous.ToList();
+            return RangTexte(Rang(l, v), l.Count, ExAequo(l, v));
+        }
 
         /* ---------- boutons (passe 7 : un bouton ne passe jamais à la ligne) ---------- */
 

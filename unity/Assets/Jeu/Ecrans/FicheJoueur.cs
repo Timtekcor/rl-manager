@@ -29,7 +29,14 @@ namespace Kickdrive.Ecrans
         };
 
         /// <summary>Rang dans l'effectif en clair (« 1er de l'effectif »), le total en infobulle du parent.</summary>
-        internal static string RangEff(int r, int n) => T("u.eb.fi.rangeff", ("r", r), ("n", n));
+        internal static string RangEff(int r, int n, bool exAequo = false) => T(exAequo ? "u.eb.fi.rangeff.eg" : "u.eb.fi.rangeff", ("r", r), ("n", n));
+
+        /// <summary>Rang dans l'effectif, égalités écrites (jury 10 : « ex æquo »).</summary>
+        internal static string RangEff(System.Collections.Generic.IEnumerable<double> tous, double v)
+        {
+            var l = tous.ToList();
+            return RangEff(Eb.Rang(l, v), l.Count, Eb.ExAequo(l, v));
+        }
 
         public static void Ouvrir(string id)
         {
@@ -75,7 +82,7 @@ namespace Kickdrive.Ecrans
             {
                 var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
                 // jury 8 : « 1er/3 » sans dire de quoi : « 1er de l'effectif »
-                if (ro.Count > 1) L(nv, RangEff(Eb.Rang(ro.Select(x => (double)MoteurMatch.Ovr(x, u.RoleDe(x.Id))), MoteurMatch.Ovr(p, u.RoleDe(id))), ro.Count), "t-legende").tooltip = T("u.eb.fi.rangeq");
+                if (ro.Count > 1) L(nv, RangEff(ro.Select(x => (double)MoteurMatch.Ovr(x, u.RoleDe(x.Id))), MoteurMatch.Ovr(p, u.RoleDe(id))), "t-legende").tooltip = T("u.eb.fi.rangeq");
             }
             var fermer = B(h, "✕  " + T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer", "eb-fi-fermer");
 
@@ -95,7 +102,7 @@ namespace Kickdrive.Ecrans
             if (p.Ct != null)
             {
                 string rs = null;
-                if (t != null) { var sal = t.Roster.Select(C.Pl).Where(x => x?.Ct != null).Select(x => x.Ct.Sal).ToList(); if (sal.Count > 1) rs = T("u.eb.fi.salrang", ("r", Eb.RangTexte(Eb.Rang(sal, p.Ct.Sal), sal.Count))); }
+                if (t != null) { var sal = t.Roster.Select(C.Pl).Where(x => x?.Ct != null).Select(x => x.Ct.Sal).ToList(); if (sal.Count > 1) rs = T("u.eb.fi.salrang", ("r", Eb.RangDe(sal, p.Ct.Sal))); }
                 var (sv1, su) = Eb.Unite(Carriere.Keur(p.Ct.Sal));
                 // jury 7 : un seul contexte d'une ligne par carte ; le rang du salaire passe en infobulle
                 Composants.Kpi(kp, sv1, T("u.eb.fi.salaire"), unite: su, note: T("u.eb.fi.fin2", ("s", p.Ct.End))).tooltip = Carriere.Eur(p.Ct.Sal) + (rs != null ? " · " + rs : "");
@@ -109,7 +116,7 @@ namespace Kickdrive.Ecrans
                 var sf = Eb.Serie(C, id, "f");
                 Composants.Kpi(kp, Math.Round(100 - p.Fat).ToString(), T("fen.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? (df >= 0 ? "+" : "−") + Math.Abs(Math.Round(df)) : null,
                     serie: sf.Count >= 2 ? sf : null,
-                    note: sf.Count < 2 && u.Roster.Count > 1 ? RangEff(Eb.Rang(u.Roster.Select(C.Pl).Where(x => x != null).Select(x => 100 - x.Fat), 100 - p.Fat), u.Roster.Count) : null);
+                    note: sf.Count < 2 && u.Roster.Count > 1 ? RangEff(u.Roster.Select(C.Pl).Where(x => x != null).Select(x => 100 - x.Fat), 100 - p.Fat) : null);
             }
             else Composants.Kpi(kp, Math.Round(k).ToString(), T("fen.connaissance"), unite: "%", note: T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"));
 

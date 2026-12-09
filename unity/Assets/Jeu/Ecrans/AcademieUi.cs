@@ -54,8 +54,10 @@ namespace Kickdrive.Ecrans
             var kp = El(ec, "ligne", "eb-kpis", "eb-ac-kpis");
             int libres = Math.Max(0, Carriere.ACAD_MAX - jeunes.Count);
             Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
-            Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteNote(C));
-            Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.note")).AddToClassList("eb-ac-mot");
+            // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
+            // (la phrase complète en infobulle)
+            Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteCourte(C)).tooltip = QualiteNote(C);
+            Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
             if (rang > 0) Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)));
             else Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
@@ -77,7 +79,8 @@ namespace Kickdrive.Ecrans
             {
                 if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
                 var en = El(g, "ligne", "lc-en");
-                L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1;
+                // jury 10 : en-têtes en casse normale, le style des autres tableaux du jeu (eb-th-l)
+                L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
                 Col(en, T("u.ac.c.note"), 70); Col(en, T("u.ac.c.prog"), 96); Col(en, T("gar.potentiel"), 110); Col(en, T("u.ac.c.forme"), 120);
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
@@ -123,9 +126,15 @@ namespace Kickdrive.Ecrans
             return a != null ? T("u.eb.ac.qualite.d", ("j", a.Name), ("n", a.Skill), ("i", C.InstNiv("aca"))) : T("u.eb.ac.qualite.vac", ("i", C.InstNiv("aca")));
         }
 
+        static string QualiteCourte(Carriere C)
+        {
+            var a = C.StaffOf("assistant");
+            return a != null ? T("u.eb.ac.qualite.court", ("n", a.Skill), ("i", C.InstNiv("aca"))) : T("u.eb.ac.qualite.court.vac", ("i", C.InstNiv("aca")));
+        }
+
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
         /// <summary>En-tête de colonne : largeur fixe, une marge à droite (deux en-têtes ne se collent jamais : « CONNAISSANCEPOTENTIEL »).</summary>
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t.ToUpperInvariant(), "tiny", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
+        static void Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -147,7 +156,14 @@ namespace Kickdrive.Ecrans
             var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
             var fo = El(b, "ligne"); fo.style.width = 120;
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(fo, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1);
-            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : "—", "petit", "mute");
+            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) : "—", "petit", "mute"); // jury 10 : « 4,0 » et non « 4 »
+        }
+
+        /// <summary>Note à une décimale constante (« 4,0 », « 4,1 ») : les notes d'une même colonne se lisent ensemble.</summary>
+        internal static string Dec1(double v)
+        {
+            var t = Math.Round(v, 1).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            return Langue.Code == "fr" ? t.Replace('.', ',') : t;
         }
 
         void LigneCandidat(VisualElement parent, Carriere C, Equipe u, JeuneAcademie c)
@@ -247,7 +263,7 @@ namespace Kickdrive.Ecrans
             var cl = LotC.Carte(bas, T("u.ac.classement"), T("u.ac.classement.d"), "lc-g");
             LotC.Seg(cl, new[] { ("*", T("u.ac.monde")) }.Concat(Carriere.REG.Select(r => (r.Cle, r.Cle))), RegClassement ?? "*", k => { RegClassement = k == "*" ? null : k; Rafraichir(); }, "lc-reg");
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
-            Col(en, "#", 36); L(en, T("stf.nom").ToUpperInvariant(), "tiny").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
+            Col(en, "#", 36); L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
             if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
             int n = 0;
@@ -349,7 +365,7 @@ namespace Kickdrive.Ecrans
             var kp = El(corps, "ligne", "eb-kpis", "eb-fi-kpis", "eb-ac-fkpis");
             int o = MoteurMatch.Ovr(y.J);
             var tous = C.JeunesAcademie().Select(x => (double)MoteurMatch.Ovr(x.J)).ToList();
-            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangTexte(Eb.Rang(tous, o), tous.Count), note: candidat ? T("u.ac.cand.t") : null);
+            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null);
             if (y.OvrArrivee > 0) { int dp = o - y.OvrArrivee; Composants.Kpi(kp, (dp >= 0 ? "+" : "−") + Math.Abs(dp), T("u.ac.c.prog"), note: T("u.ac.arrivee", ("n", y.OvrArrivee))); }
             else Composants.Kpi(kp, "—", T("u.ac.c.prog"), note: T("u.eb.ac.prog.nouveau"));
             Composants.Kpi(kp, Math.Round(y.Know).ToString(), T("u.eb.ac.cerne"), unite: "%", note: T("u.eb.ac.cerne.n")).tooltip = T("u.ac.k.connu"); // jury 7 : « CERNÉ » seul, sur une ligne
@@ -357,7 +373,7 @@ namespace Kickdrive.Ecrans
             var info = El(corps, "carte", "lc-fiche-info");
             LotC.Kv(info, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Kv(info, T("u.ac.c.forme"), T("p18.tend." + y.Tendance));
-            LotC.Kv(info, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) + " · " + T("u.ac.notemoy", ("n", LotC.Dec(y.NoteMoy))) : T("u.ac.saisonam.0"));
+            LotC.Kv(info, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) + " · " + T("u.ac.notemoy", ("n", AcademieEcran.Dec1(y.NoteMoy))) : T("u.ac.saisonam.0"));
             if (y.Pret != null) LotC.Kv(info, T("u.ac.pret"), y.Pret);
             L(info, T("u.eb.ac.connu.d"), "tiny", "mute").style.marginTop = 6;
             Attributs(corps, y.J, 100);

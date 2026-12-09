@@ -553,3 +553,12 @@
 /* Staff : colonne Apport (ce que fait le poste) entre Rôle et Note ; effacée en compact, le nom garde sa place */
 .eb-compact .eb-sx-apport { display: none; }
 .eb-sx-apport > Label { color: var(--mute); }
+
+/* Académie : KPI en UNE rangée de cartes basses (≈ 96 px), aussi tiroir ouvert : la liste des jeunes remonte au-dessus du pli */
+.eb-ac .eb-ac-kpis, .eb-ac.eb-ac-tiroir .eb-ac-kpis { flex-wrap: nowrap; margin-bottom: 12px; }
+.eb-ac .eb-ac-kpis > .ds-kpi, .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 0; flex-grow: 1; min-width: 0; margin-bottom: 0; margin-right: 12px; padding: 10px 14px; }
+.eb-ac .eb-ac-kpis .t-ecran, .ds-kpi.eb-ac-mot .ds-kpi-v { font-size: var(--t-titre); padding: 0; }
+.eb-ac .eb-ac-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 1px; }
+.eb-ac .eb-ac-kpis .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+/* en-têtes du tableau des jeunes : casse normale, comme les autres tableaux */
+.lc-en > .eb-th-l { padding-left: 0; }

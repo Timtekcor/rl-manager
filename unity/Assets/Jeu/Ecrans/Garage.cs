@@ -196,10 +196,10 @@ namespace Kickdrive.Ecrans
                 note: sm.Count < 2 ? T(Personnalites.HumeurCle(sel.Mor)) : null);
             var sf = Eb.Serie(C, sel.Id, "f");
             Composants.Kpi(kp, Math.Round(100 - sel.Fat).ToString(), T("bur.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? Ecrit(df) : null,
-                note: ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => 100 - x.Fat), 100 - sel.Fat), ro.Count) : null);
+                note: ro.Count > 1 ? FicheJoueur.RangEff(ro.Select(x => 100 - x.Fat), 100 - sel.Fat) : null);
             // jury 8 : pas de rang (« 1er/3 ») tant qu'aucune manche n'est jouée ; le rang dit « de l'effectif »
             bool joue = ro.Any(x => x.Ss.Gp > 0);
-            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => (double)x.Ss.G), sel.Ss.G), ro.Count) : null,
+            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(ro.Select(x => (double)x.Ss.G), sel.Ss.G) : null,
                 note: T("u.eb.gar.saison2", ("p", sel.Ss.As), ("m", sel.Ss.Gp))); // jury 7 : deux lignes propres, sans point médian pendant
 
             // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)

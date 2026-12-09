@@ -315,9 +315,8 @@ namespace Kickdrive.Ecrans
                 ln0.style.whiteSpace = WhiteSpace.Normal;
             }
             var meme = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == sel.Role).ToList();
-            int rang = 1 + meme.Count(x => NotePoste(x) > NotePoste(sel));
             var ln = El(z, "ligne", "eb-sx-rang-l");
-            L(ln, T("u.eb.stf.rangmarche", ("r", Eb.RangTexte(rang, meme.Count)), ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            L(ln, T("u.eb.stf.rangmarche", ("r", Eb.RangDe(meme.Select(x => (double)NotePoste(x)), NotePoste(sel))), ("p", RoleNom(sel.Role).ToLowerInvariant())), "t-legende").style.whiteSpace = WhiteSpace.Normal;
         }
 
         static string ColNote() => Filtre == "scout" ? T("stf.jugement") : Filtre == "tous" ? T("u.eb.stf.note") : T("stf.competence");

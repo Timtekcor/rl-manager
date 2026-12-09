@@ -4389,5 +4389,10 @@
   "u.eb.trn.gain.ranked": "Mechanics, game sense",
   "u.eb.trn.gain.repos": "Recovery",
   "u.eb.trn.gain.stream": "Club income",
-  "u.eb.stf.apport": "Brings"
+  "u.eb.stf.apport": "Brings",
+  "u.eb.rang.eg": "joint {r} of {n}",
+  "u.eb.fi.rangeff.eg": "joint {r} of {n} in the squad",
+  "u.eb.ac.prog.court": "See the Programme card",
+  "u.eb.ac.qualite.court": "Assistant {n}/20 · level {i}",
+  "u.eb.ac.qualite.court.vac": "No assistant · level {i}"
 }
