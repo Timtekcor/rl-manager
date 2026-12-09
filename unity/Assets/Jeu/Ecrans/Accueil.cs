@@ -95,9 +95,11 @@ namespace Kickdrive.Ecrans
                     if (S.Form == null || S.Form.Count == 0)
                     {
                         // jury 9 : état vide propre (plaque « À venir ») ; la légende dit quand vient la première série
-                        if (fl.Q<Label>(className: "ds-forme-l") is Label av) av.text = T("u.ds.forme.avenir");
+                        // jury 10 (n° 56) : la phrase écrasait la plaque (« Forme · 1re série… » au-dessus de « Forme récente ») : la plaque
+                        // dit quand vient la première série, la légende reste « Forme récente », comme au Bureau
                         var nx = Bureau.NextInfo(S);
-                        if (nx != null && cf.Q<Label>(className: "t-legende") is Label lg) lg.text = Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1)));
+                        if (fl.Q<Label>(className: "ds-forme-l") is Label av)
+                            av.text = nx != null ? Typo(T("u.ea.acc.forme.prem", ("s", nx.Value.w + 1))) : T("u.ds.forme.avenir");
                     }
                 }
                 catch (System.Exception e) { Debug.LogException(e); }
@@ -144,9 +146,11 @@ namespace Kickdrive.Ecrans
             // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
             // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
             // le titre, il s'ouvre entre 34 % et 80 % de la largeur ; bas assombri sous les chiffres.
-            ic.style.left = Length.Percent(24); ic.style.right = Length.Percent(-24);
+            // jury 10 (n° 55) : l'étiquette « Lynek » (cuite dans l'image) touchait encore le « e » final : 34 % au lieu de 24 %, et le
+            // voile s'ouvre plus loin (40 % à 84 %)
+            ic.style.left = Length.Percent(34); ic.style.right = Length.Percent(-34);
             var n = new Color(0.03f, 0.04f, 0.07f, 1);
-            big.Insert(i + 1, Composants.Voile(n, true, .9f, .34f, .80f));
+            big.Insert(i + 1, Composants.Voile(n, true, .9f, .40f, .84f));
             big.Insert(i + 2, Composants.Voile(n, false, .75f, 0f, .5f));
         }
 

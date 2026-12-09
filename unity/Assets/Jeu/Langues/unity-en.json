@@ -4153,7 +4153,7 @@
   "u.ea.bur.rangn": "#{r}",
   "u.ea.acc.mgr.club": "{c} · season {s}",
   "u.ea.acc.rang.niv": "Team rating rank",
-  "u.ea.acc.forme.prem": "Form · first series in week {s}",
+  "u.ea.acc.forme.prem": "First series in week {s}",
   "u.ea.crea.l.clubs": "Clubs in the region",
   "u.ea.crea.l.niveau": "Ratings at season start",
   "u.ea.crea.niveau": "{a} to {b}",
