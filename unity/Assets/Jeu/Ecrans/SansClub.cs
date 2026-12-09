@@ -39,7 +39,8 @@ namespace Kickdrive.Ecrans
             var kp = El(box, "kpis");
             foreach (var (v, n) in new[] { (saisons.ToString(), T(saisons > 1 ? "u.ch.saisons" : "u.ch.saison")), (S.Troph.Count.ToString(), T(S.Troph.Count > 1 ? "u.ch.trophees" : "u.ch.trophee")), (old?.Name ?? "—", T("u.ch.dernier")) })
             {
-                var k = El(kp, "kpi"); L(k, v, "kpi-v"); L(k, n, "tiny");
+                // passe 7 : le nom du dernier club (long) tient sur une ligne, en entier dans l'infobulle
+                var k = El(kp, "kpi"); Composants.Ellipse(L(k, v, "kpi-v")); L(k, n, "tiny");
             }
             if (S.Troph.Count > 0) L(box, string.Join(" · ", S.Troph), "petit", "mute");
 
@@ -58,7 +59,8 @@ namespace Kickdrive.Ecrans
                     L(hn, (Carriere.Reg(t.Region)?.Nom ?? t.Region) + " · " + T("u.ch.rep", ("r", Math.Round(t.Rep))) + " · " + T("u.ch.budget", ("b", Carriere.Keur(t.Budget))), "tiny", "rx-txt");
                     L(o, T("u.ch.objectif", ("o", Langue.Coeur(C.ObjFor(t).Text))), "petit", "rx-txt").style.marginTop = 10;
                     var tid = id;
-                    B(o, T("u.ch.signer", ("c", t.Name)), () => { C.PrendrePoste(tid); j.Sauver(); j.Afficher(new Bureau()); }, "go", "s").style.marginTop = 12;
+                    // un bouton ne passe jamais à la ligne : « Signer » (le club est en titre de la carte), la phrase complète en infobulle
+                    var sg = B(o, T("u.ea.ch.signer"), () => { C.PrendrePoste(tid); j.Sauver(); j.Afficher(new Bureau()); }, "go", "s"); sg.style.marginTop = 12; sg.style.alignSelf = Align.FlexStart; sg.tooltip = T("u.ch.signer", ("c", t.Name));
                 }
             }
 

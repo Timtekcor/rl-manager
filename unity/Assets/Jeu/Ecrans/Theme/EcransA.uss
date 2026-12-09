@@ -214,3 +214,6 @@
 .ds-vide.ea-vide-ligne { flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 4px; }
 .ds-vide.ea-vide-ligne > .ds-vide-i { margin: 0 12px 0 0; flex-shrink: 0; }
 .ds-vide.ea-vide-ligne > .ds-vide-t { -unity-text-align: middle-left; flex-shrink: 1; min-width: 0; margin: 0; }
+
+/* ---------- Sans club (passe 7) : rien ne sort des cartes d'offre ---------- */
+.ch-offre { overflow: hidden; }
