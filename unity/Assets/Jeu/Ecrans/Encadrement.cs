@@ -40,7 +40,7 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "staff");
             // jury 7 : plus jamais de barre de défilement horizontale native (elle s'affichait sous le marché)
             var ec = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); ec.AddToClassList("eb-sx-ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); ec.AddToClassList("eb-sx-ecran"); racine.Add(ec);
             var libres = S.Staff.Valeurs().Where(s => s.Team == null).ToList();
 
             // en-tête : titre et bascule Votre staff / Marché (même patron que Cartes / Liste du Garage)

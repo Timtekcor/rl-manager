@@ -317,3 +317,11 @@
 .eb-trn-st-e > .ligne { margin-bottom: 4px; }
 .eb-trn-st-v { font-size: var(--t-legende); color: var(--ink); margin-left: 8px; white-space: nowrap; }
 .eb-trn .tr-focus .unity-base-popup-field__arrow { -unity-background-image-tint-color: rgba(255, 255, 255, 0.6); }
+
+/* Négociation : voile dense sur l'écran du dessous */
+.fen-voile.eb-voile-dense { background-color: rgba(4, 6, 10, 0.86); }
+
+/* Défilement signalé (jury 7, transversal) : la marge basse de la page passe DANS la zone qui défile. Le fondu commun
+   (FonduDefilement, posé au bas de la ScrollView) recouvrait surtout la marge vide : il recouvre maintenant le contenu coupé. */
+.ecran.eb-defile, .aere .ecran.eb-defile, .panneau-court .aere .ecran.eb-defile { padding-bottom: 0; }
+.eb-defile > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 28px; }

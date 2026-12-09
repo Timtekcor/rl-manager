@@ -40,7 +40,7 @@ namespace Kickdrive.Ecrans
             racine.focusable = true;
             Regie.Entete(racine, C, u, "rec");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;

@@ -33,7 +33,7 @@ namespace Kickdrive.Ecrans
             var racine = El("col", "bureau", "eb-trn");
             Regie.Entete(racine, C, u, "train");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col");

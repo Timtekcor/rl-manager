@@ -29,7 +29,7 @@ namespace Kickdrive.Ecrans
             var racine = El("col", "bureau", "aere", "eb-ac"); // 5e vérification : écran dense, aéré (Theme/Interface.uss) ; eb-ac : finitions passe 8 (EcransB.uss)
             Regie.Entete(racine, C, u, "acad");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             int nr = C.Rapports().Count(r => !r.Lu);
             LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),

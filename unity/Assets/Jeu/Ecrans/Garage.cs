@@ -37,7 +37,7 @@ namespace Kickdrive.Ecrans
             Regie.Entete(racine, C, u, "squad");
             Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             var ps = u.Roster.Select(C.Pl).OrderByDescending(p => u.Starters.Contains(p.Id) ? 1 : 0).ThenByDescending(p => MoteurMatch.Ovr(p)).ToList();
             var st = u.Starters.Select(C.Pl).ToList();
