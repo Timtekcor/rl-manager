@@ -952,6 +952,8 @@ namespace Kickdrive.Spectacle
                 float dbx = c.x - L.Balle.x, dby = c.y - L.Balle.y;
                 bool saute = !L.CacheBalle && L.Z > .07f && dbx * dbx + dby * dby < .012f;
                 hauteur[i] = Mathf.Lerp(hauteur[i], saute ? (BR + L.Z * 46) * .8f : 0, dt * (saute ? 4 : 6));
+                // passe 12 (jury 11, n° 46) : devant un but, le saut s'arrête sous la barre transversale (la voiture ne la traverse plus)
+                hauteur[i] = Mathf.Min(hauteur[i], Lecture.HauteurMax(c.x, c.y));
                 // position du moteur, puis assiette (roulis, tangage, suspension : Stade3D.Camera.cs, présentation seulement)
                 Poser(i, t, Monde(c.x, c.y, hauteur[i]), new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a)), saute, dt);
                 MajModele(i, c);
