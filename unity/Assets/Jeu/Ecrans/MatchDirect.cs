@@ -42,6 +42,8 @@ namespace Kickdrive.Ecrans
         VisualElement boostG, boostD, feed, ctl, cote, castB;
         Button finir;
         float banFin, castFin;
+        /// <summary>Habillage TV (P16) : entrée des équipes, duo de casters, ralenti multi-angles, stats télé, homme du match.</summary>
+        DiffusionTV tv;
 
         /// <summary>La série du joueur dans le tournoi en cours, reprise si elle est déjà commencée.</summary>
         public static SerieDirecte Serie(Carriere C)
@@ -110,6 +112,7 @@ namespace Kickdrive.Ecrans
             };
             lec.But += (_, __) => Sons.I?.But();
             lec.Demo += (_, __) => Sons.I?.Boum(.7f);
+            tv = new DiffusionTV(scene, lec, d, etape);
             ctl = El(gauche, "ligne", "md-ctl");
             var cs = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; cs.AddToClassList("carte"); cs.AddToClassList("md-cote"); corps.Add(cs);
             cote = cs;
@@ -306,6 +309,7 @@ namespace Kickdrive.Ecrans
                 finir.text = r > 0 ? T("u.md.finirN", ("n", r)) : T("u.md.finir");
             }
             if (etape != "live" || d.G == null) return;
+            if (tv != null && tv.Bloque(now)) return;
             if (ev != null && now - t0 < dur) return;
             if (lec.RalentiPrevu(now)) return;
             var e = d.Pas();
@@ -314,6 +318,7 @@ namespace Kickdrive.Ecrans
             dur = (float)e.Dur / (3f * vitesse) * (e.Kind == "goal" ? 2.4f : 1f);
             if (e.Kind == "kick") dur = Mathf.Max(dur, 1.2f / vitesse);
             repl[e] = com.Lignes(d.G, e);
+            tv?.SurEvenement(e, repl[e]);
             lec.Evenement(e, dur * 1000, now);
             Ligne(e);
             Hud(e);
@@ -372,7 +377,7 @@ namespace Kickdrive.Ecrans
                 banFin = Time.unscaledTime + (e.Kind == "goal" ? 2.4f : 1.3f) / Math.Max(1, vitesse * .7f);
             }
             string cap = repl.TryGetValue(e, out var rp) && rp.Count > 0 ? rp[0].Txt : Langue.Coeur(e.Txt);
-            if (!string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
+            if (tv == null && !string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
             {
                 castL.text = cap; castB.style.display = DisplayStyle.Flex;
                 castFin = Time.unscaledTime + (e.Kind == "goal" ? 5f : 2.6f) / vitesse;
@@ -394,7 +399,7 @@ namespace Kickdrive.Ecrans
             foreach (var x in rp)
             {
                 var t = L(col, x.Txt, "petit", "rx-txt");
-                if (x.Consultant) { t.AddToClassList("md-an"); t.text = T("u.md.consultant").ToUpperInvariant() + " · " + x.Txt; }
+                if (x.Consultant) { t.AddToClassList("md-an"); t.text = DiffusionTV.Nom(true).ToUpperInvariant() + " · " + x.Txt; }
             }
             feed.Insert(0, l);
             while (feed.childCount > 60) feed.RemoveAt(feed.childCount - 1);

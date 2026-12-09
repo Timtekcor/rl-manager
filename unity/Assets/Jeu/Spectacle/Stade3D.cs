@@ -10,7 +10,7 @@ namespace Kickdrive.Spectacle
     /// terrain octogonal, murs vitrés, buts lumineux, pastilles de boost, tribunes et public, bandeaux lumineux, rampe d'éclairage,
     /// voitures et ballon dessinés pour le jeu (aucun modèle d'un jeu existant). Il lit la même Lecture que la vue 2D et se rend
     /// dans une texture que l'écran du match affiche. Tout est sur la couche 8, que la caméra des menus ne voit pas.</summary>
-    public sealed class Stade3D : MonoBehaviour
+    public sealed partial class Stade3D : MonoBehaviour
     {
         /// <summary>Matériaux de base (URP Lit avec émission, Particules transparentes et additives), donnés par le script de construction
         /// pour que leurs shaders soient dans le jeu.</summary>
@@ -646,8 +646,10 @@ namespace Kickdrive.Spectacle
             // bandeaux lumineux qui défilent, lueur des buts qui respire
             ledMat.SetTextureOffset("_BaseMap", new Vector2(now * .18f, 0));
             ledMat.SetTextureOffset("_EmissionMap", new Vector2(now * .18f, 0));
+            Lumieres(now, dt);
 
-            // caméra
+            // caméra : entrée des équipes et ralenti multi-angles (P16, Stade3D.Realisation.cs), sinon la caméra du match
+            if (Realiser(now, dt, bw)) return;
             Vector3 voulu, pos;
             int suivie = CamVoiture >= 0 && CamVoiture < 6 && L.V[CamVoiture].vis && !L.V[CamVoiture].absent ? CamVoiture : -1;
             if (Vue == "voiture" && suivie >= 0)
@@ -667,6 +669,7 @@ namespace Kickdrive.Spectacle
                 pos = new Vector3(voulu.x * .85f, 44, -FZ - 64);
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 36, dt * 3);
             }
+            if (couper) { camPos = pos; cible = voulu; camVit = Vector3.zero; couper = false; }
             cible = Vector3.Lerp(cible, voulu, 1 - Mathf.Exp(-dt * 3.2f));
             camPos = Vector3.SmoothDamp(camPos, pos, ref camVit, .35f, Mathf.Infinity, dt);
             // tremblement « trauma » : décalage = trauma² × amplitude, bruit de Perlin continu (pas de saut d'une image à l'autre)

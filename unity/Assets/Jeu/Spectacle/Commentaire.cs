@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Commun;
 using Kickdrive.Coeur.Moteur;
 
@@ -20,11 +21,10 @@ namespace Kickdrive.Spectacle
         /// <summary>Remet l'état à zéro pour une nouvelle manche.</summary>
         public void Nouvelle() { sh[0] = sh[1] = 0; quiet = 0; min1 = s30 = false; gp.Clear(); }
 
-        string Pk(string cle, params (string, object)[] v)
-        {
-            var t = Langue.Tx(cle, v).Split('|');
-            return t[R.Next(t.Length)];
-        }
+        /// <summary>Tirage des variantes sans répétition rapprochée (P16) ; le duo de casters peut donner le sien pour partager la mémoire.</summary>
+        public Tirage Tir = new Tirage(Environment.TickCount);
+
+        string Pk(string cle, params (string, object)[] v) => Tir.Pk(cle, v);
 
         static string N(EnJeu x) => x?.P?.Nom ?? "";
 

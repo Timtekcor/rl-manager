@@ -143,6 +143,12 @@ Proposition (au périmètre) : fusionner Base Camp dans les installations, garde
 - Son : foule, moteurs, boosts, touches, explosions de but ; **commentaire** écrit et voix pré-enregistrées (modèle libre Kokoro) ; musique de menu (5 styles, CC0).
 - Résumé des moments forts, statistiques du match, notes des joueurs.
 - État : **Solide**, performance sur petit PC non mesurée.
+- **Diffusion de niveau pro (P16, #422, jeu Unity)** — présentation seulement, ne change aucun résultat ni aucune stat :
+  - *Entrée des équipes* avant la première manche d'une série regardée : en LAN la ville et la salle du Circuit (public, faisceaux, fumée, jets d'étincelles), en ligne le studio de la plateforme inventée Glint ; cartons des titulaires (visage, rôle, note) puis face-à-face (niveau moyen, format, rivalité P12). Environ 15 s, sautable (A / Entrée).
+  - *Duo de casters* de Glint (commentateur d'action + analyste, pseudos inventés, un duo par épreuve) en bandeau sous-titré : l'analyste explique l'élan (buts de suite, but contre le cours du jeu), le joueur en feu (2 buts dans la manche ou 3 dans la série), le gardien « mur » (3 arrêts), la rivalité et les tendances (tirs, possession) ; variantes FR/EN tirées sans répétition rapprochée.
+  - *Ralenti de chaque but* : à ×1 trois angles (derrière le buteur à 0,5×, latéral à 0,4×, caméra du but à 0,3×), à ×2 un seul, aucun à ×4 ; volet au logo du jeu entre les angles (fondu si animations réduites), sautable.
+  - *Stats façon télé* entre les manches (buts, tirs, arrêts, possession, boost moyen, démos) ; *homme du match* en fin de série : meilleure note moyenne + 0,4 par MVP de manche, dans l'équipe gagnante sauf exploit (perdant ≥ 1,5 point au-dessus).
+  - Effets coûteux (fumée, faisceaux, étincelles) coupés en qualité Bas ; caméras fixes avec les animations réduites.
 
 ## 15. Écrans et prise en main
 

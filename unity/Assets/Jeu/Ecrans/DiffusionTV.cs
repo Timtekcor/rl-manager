@@ -1,0 +1,363 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Kickdrive.Coeur.Carriere;
+using Kickdrive.Coeur.Commun;
+using Kickdrive.Coeur.Moteur;
+using Kickdrive.Spectacle;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Kickdrive.Ecrans.Ui;
+
+namespace Kickdrive.Ecrans
+{
+    /// <summary>
+    /// P16 · Diffusion de niveau pro (#422) : l'habillage TV posé sur la scène du match (MatchDirect ne fait que le brancher).
+    /// - Entrée des équipes avant la première manche : en LAN la ville, la salle et le public (show lumière du Stade3D),
+    ///   en ligne le studio Glint ; puis les cartons des joueurs de chaque équipe (visage, rôle, note) et le face-à-face. Sautable.
+    /// - Duo de casters (commentateur d'action et analyste, DuoCasters du cœur) en bandeau sous-titré, avec leurs noms.
+    /// - Ralenti de chaque but sous 3 angles (Lecture + Stade3D.Realisation) : angle à l'écran, volet au logo du jeu, sautable (A / Entrée).
+    /// - Stats façon télé entre les manches, homme du match en fin de série ; écussons des équipes autour du score.
+    /// Avec les animations réduites : pas de mouvement de caméra, volets en fondu, cartons sans cascade.
+    /// </summary>
+    public sealed class DiffusionTV
+    {
+        /* ---------- état gardé d'un écran du match à l'autre (l'écran se reconstruit à chaque changement de vue) ---------- */
+        static SerieDirecte serie;
+        static DuoCasters duo;
+        static Manche mancheDuo;
+        static SerieDirecte entreeSerie;
+        static float entreeDebut = -1;
+        static bool entreeFinie;
+        /// <summary>Captures (Jeu.cs) : pas d'entrée des équipes sans -entree ; ralenti forcé (-ralenti) à partir de l'angle CaptureAngle.</summary>
+        public static bool CaptureSansEntree, CaptureRalenti;
+        public static int CaptureAngle;
+        /// <summary>Pour l'autopilote : l'entrée des équipes est à l'écran ; angle du ralenti en cours (−1 sans ralenti).</summary>
+        public static bool EntreeEnCours { get; private set; }
+        public static int AngleRalenti { get; private set; } = -1;
+
+        /// <summary>Durée des plans de l'entrée : ville ou studio, équipe bleue, équipe orange, face-à-face.</summary>
+        static readonly float[] PLANS = { 3.2f, 4.4f, 4.4f, 3.6f };
+
+        readonly VisualElement scene;
+        readonly Lecture lec;
+        readonly SerieDirecte d;
+        readonly Carriere C;
+        VisualElement entree, entreeCorps, duoB, volet, ralB;
+        Label duoNom, duoRole, duoTxt, angleL;
+        Button passerRal;
+        int planVu = -1;
+        float debutLive, duoFin;
+        readonly Queue<(bool analyste, string txt)> file = new Queue<(bool, string)>();
+
+        public DiffusionTV(VisualElement scene, Lecture lec, SerieDirecte d, string etape)
+        {
+            this.scene = scene; this.lec = lec; this.d = d; C = Jeu.I.C;
+            Stade3D.AnimReduites = FondArene.Reduit;
+            AngleRalenti = -1; EntreeEnCours = false; debutLive = Time.unscaledTime;
+            if (serie != d)
+            {
+                var S = C.S; serie = d; mancheDuo = null;
+                duo = new DuoCasters(S.Seed ?? 11, S.Season, S.Week) { NomA = d.U.Short, NomB = d.O.Short, Bo = d.Bo, Lan = S.Event?.Lan == true, Rival = C.EstRival(d.O.Id) };
+            }
+            Habillage(etape);
+            if (etape == "live" && d.G != null)
+            {
+                Direct();
+                bool premiere = d.Games.Count == 0 && d.Feed.Count == 0;
+                if (premiere && !CaptureSansEntree && (entreeSerie != d || !entreeFinie)) Entree();
+                else Stade3D.I?.Entree(-1, false);
+            }
+            else
+            {
+                Stade3D.I?.Entree(-1, false);
+                if (etape == "post" && d.Last != null) { if (d.Finie) CartonHomme(); else Stats(); }
+            }
+        }
+
+        /// <summary>Nom du commentateur d'action ou de l'analyste à l'antenne (fil du direct).</summary>
+        public static string Nom(bool analyste) => duo == null ? T(analyste ? "u.md.consultant" : "u.tv.commentaire") : analyste ? duo.Analyste : duo.Action;
+
+        /* ---------- habillage : écussons autour du score, pastille « en direct » ---------- */
+        void Habillage(string etape)
+        {
+            var bug = scene.Q(className: "md-bug");
+            if (bug != null)
+            {
+                var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 36); ea.AddToClassList("tv-ecu");
+                var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 36); eb.AddToClassList("tv-ecu");
+                bug.Insert(0, ea); bug.Add(eb);
+            }
+            if (etape != "live") return;
+            var live = El(scene, "ligne", "tv-live"); live.pickingMode = PickingMode.Ignore;
+            El(live, "tv-live-p");
+            L(live, T("u.tv.direct").ToUpperInvariant() + " · " + Lieu().ligne, "tv-live-t");
+        }
+
+        /// <summary>Ville et salle (LAN, lieu du Circuit P14) ou studio (en ligne) : (titre, sous-titre, ligne courte).</summary>
+        (string titre, string sous, string ligne) Lieu()
+        {
+            var l = C.LieuEnCours();
+            if (l != null && l.Lan && l.Ville != null)
+            {
+                string v = Langue.Existe(l.VilleCle) ? T(l.VilleCle) : l.VilleNom ?? l.Ville;
+                int h = 0; foreach (char ch in l.Ville) h += ch;
+                string salle = T("u.tv.salle." + h % 4, ("v", v));
+                string pub = T("u.tv.public", ("n", l.Public.ToString("N0", CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-US"))));
+                return (v, salle + " · " + pub, salle);
+            }
+            return (T("u.tv.studio"), T("u.tv.studio.d", ("e", Regie.Epreuve(C.S.Event?.Name ?? ""))), T("u.tv.studio"));
+        }
+
+        /* ---------- en direct : bandeau du duo, ralenti, volet ---------- */
+        void Direct()
+        {
+            duoB = El(scene, "col", "tv-duo"); duoB.pickingMode = PickingMode.Ignore; duoB.style.display = DisplayStyle.None;
+            var tete = El(duoB, "ligne", "tv-duo-h");
+            duoNom = L(tete, "", "tv-duo-n"); duoRole = L(tete, "", "tv-duo-r");
+            duoTxt = L(duoB, "", "tv-duo-t");
+
+            ralB = El(scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
+            angleL = L(ralB, "", "tv-ral-a");
+            passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "g", "s", "tv-passer");
+            L(passerRal, T("u.tv.passer"), "tv-passer-t"); L(passerRal, "A", "cer-kbd");
+
+            volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
+            if (FondArene.Reduit) volet.AddToClassList("r");
+            L(volet, "KICKDRIVE", "acc-logo", "tv-volet-l"); L(volet, "MANAGER", "acc-logo", "acc-logo-b", "tv-volet-l");
+
+            lec.Volet += Voler;
+            lec.AngleChange += a =>
+            {
+                AngleRalenti = a;
+                if (a < 0) { ralB.style.display = DisplayStyle.None; passerRal.Blur(); return; }
+                angleL.text = T("u.tv.angle", ("n", a + 1), ("t", 3)).ToUpperInvariant() + " · " + T("u.tv.angle." + a);
+                if (ralB.style.display != DisplayStyle.Flex) { ralB.style.display = DisplayStyle.Flex; passerRal.schedule.Execute(() => passerRal.Focus()).StartingIn(30); }
+            };
+        }
+
+        /// <summary>Volet au logo : il couvre l'image pendant la coupe (fondu avec les animations réduites).</summary>
+        void Voler()
+        {
+            if (volet == null) return;
+            volet.RemoveFromClassList("on"); volet.RemoveFromClassList("out");
+            volet.schedule.Execute(() => volet.AddToClassList("on")).StartingIn(16);
+            volet.schedule.Execute(() => volet.AddToClassList("out")).StartingIn(16 + (long)(Lecture.VOLET * 1000) + 40);
+            volet.schedule.Execute(() => { volet.RemoveFromClassList("on"); volet.RemoveFromClassList("out"); }).StartingIn(16 + (long)(Lecture.VOLET * 2000) + 120);
+            Sons.I?.Vent();
+        }
+
+        /// <summary>Les répliques du duo pour un événement, ajoutées à celles du commentaire (fil du direct), et le bandeau sous-titré.</summary>
+        public void SurEvenement(Evenement e, List<Commentaire.Replique> rp)
+        {
+            if (duo == null || d.G == null || e == null) return;
+            if (mancheDuo != d.G) { mancheDuo = d.G; duo.NouvelleManche(d.Games.Count + 1, d.Wa, d.Wb); }
+            var add = duo.Reagir(d.G, e, d.Feed, d.Manches);
+            bool fort = e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot;
+            if (fort && rp.Count > 0) Dire(rp[0].Consultant, rp[0].Txt);
+            foreach (var r in add) { rp.Add(new Commentaire.Replique { Consultant = r.Analyste, Txt = r.Txt }); Dire(r.Analyste, r.Txt); }
+        }
+
+        void Dire(bool analyste, string txt)
+        {
+            if (string.IsNullOrEmpty(txt)) return;
+            file.Enqueue((analyste, txt));
+            while (file.Count > 4) file.Dequeue();
+        }
+
+        void Bandeau(float now)
+        {
+            if (duoB == null) return;
+            if (now < duoFin) return;
+            if (file.Count == 0) { if (duoB.style.display != DisplayStyle.None) duoB.style.display = DisplayStyle.None; return; }
+            var (an, txt) = file.Dequeue();
+            duoNom.text = Nom(an).ToUpperInvariant();
+            duoRole.text = T(an ? "u.tv.analyse" : "u.tv.commentaire");
+            duoTxt.text = txt;
+            duoB.EnableInClassList("an", an);
+            duoB.style.display = DisplayStyle.Flex;
+            duoFin = now + Mathf.Max(2.2f, txt.Length * .05f) / Mathf.Max(1, lec.Vitesse * .8f);
+        }
+
+        /// <summary>
+        /// À chaque image du match (Boucle de MatchDirect) : entrée, bandeau, ralenti des captures. Vrai tant que l'entrée
+        /// des équipes est à l'écran : le match attend avant le premier engagement.
+        /// </summary>
+        public bool Bloque(float now)
+        {
+            Bandeau(now);
+            if (CaptureRalenti && lec.PeutRalentir && now - debutLive > 3.5f)
+            {
+                CaptureRalenti = false;
+                int k = -1; float best = 9;
+                for (int i = 0; i < 6; i++) { var c = lec.V[i]; if (!c.vis || c.absent) continue; float dd = (c.x - lec.Balle.x) * (c.x - lec.Balle.x) + (c.y - lec.Balle.y) * (c.y - lec.Balle.y); if (dd < best) { best = dd; k = i; } }
+                lec.Buteur = k; lec.ButCote = k >= 3 ? 1 : 0;
+                lec.LancerRalenti(now, .3f, 3 - CaptureAngle, CaptureAngle);
+            }
+            if (entree == null) return false;
+            float e = now - entreeDebut; int plan = 0;
+            while (plan < PLANS.Length && e >= PLANS[plan]) { e -= PLANS[plan]; plan++; }
+            if (plan >= PLANS.Length) { FinEntree(); return false; }
+            if (plan != planVu) Plan(plan);
+            Stade3D.I?.Entree(plan, duo.Lan);   // le stade peut n'être prêt qu'après la première image
+            return true;
+        }
+
+        /* ---------- entrée des équipes ---------- */
+        void Entree()
+        {
+            if (entreeSerie != d) { entreeSerie = d; entreeDebut = Time.unscaledTime; entreeFinie = false; }
+            EntreeEnCours = true;
+            entree = El(scene, "col", "tv-entree");
+            if (!duo.Lan) entree.AddToClassList("studio");
+            var haut = El(entree, "ligne", "tv-e-haut");
+            L(haut, T("u.tv.entree").ToUpperInvariant(), "tv-e-sur");
+            Sp(haut);
+            var passer = B(haut, "", FinEntree, "btn", "g", "s", "tv-passer");
+            L(passer, T("u.tv.passer"), "tv-passer-t"); L(passer, "A", "cer-kbd");
+            passer.schedule.Execute(() => passer.Focus()).StartingIn(60);
+            entreeCorps = El(entree, "col", "tv-e-corps");
+        }
+
+        void Plan(int plan)
+        {
+            planVu = plan;
+            Stade3D.I?.Entree(plan, duo.Lan);
+            entreeCorps.Clear();
+            var c = El(entreeCorps, "col", "tv-carte");
+            if (plan == 0)
+            {
+                var (titre, sous, _) = Lieu();
+                c.AddToClassList("lieu");
+                L(c, titre.ToUpperInvariant(), "tv-e-titre");
+                L(c, sous, "tv-e-sous");
+                L(c, Regie.Epreuve(C.S.Event?.Name ?? "") + " · " + T("u.tv.bo", ("n", d.Bo)), "tv-e-ep");
+                Sons.I?.Clameur(duo.Lan ? .35f : .12f, 3);
+            }
+            else if (plan == 1 || plan == 2) { CartonEquipe(c, plan == 1 ? d.U : d.O, plan == 1 ? 0 : 1); if (duo.Lan) { Sons.I?.Boum(.6f); Sons.I?.Clameur(.4f, 3); } }
+            else FaceAFace(c);
+            Reveler(c);
+        }
+
+        void CartonEquipe(VisualElement c, Equipe t, int cote)
+        {
+            c.AddToClassList(cote == 0 ? "b" : "o");
+            var tete = El(c, "ligne", "tv-e-eq");
+            tete.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 56));
+            var n = El(tete, "col"); n.style.marginLeft = 14;
+            L(n, t.Name.ToUpperInvariant(), "tv-e-titre", "eq");
+            var cartes = El(c, "ligne", "tv-e-joueurs");
+            foreach (var id in t.Starters)
+            {
+                var p = C.Pl(id); if (p == null) continue;
+                var k = El(cartes, "col", "tv-joueur");
+                k.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 84, p.Id));
+                L(k, p.Nom, "tv-j-nom");
+                L(k, Regie.Role(t.RoleDe(p.Id) ?? p.Role), "tiny");
+                Note(k, MoteurMatch.Ovr(p)).AddToClassList("tv-j-note");
+            }
+        }
+
+        static int Niveau(Carriere C, Equipe t)
+        {
+            var ps = t.Starters.Select(id => C.Pl(id)).Where(p => p != null).ToList();
+            return ps.Count == 0 ? 0 : (int)Math.Round(ps.Average(p => (double)MoteurMatch.Ovr(p)));
+        }
+
+        void FaceAFace(VisualElement c)
+        {
+            c.AddToClassList("faa");
+            L(c, T("u.tv.faceaface").ToUpperInvariant(), "tv-e-sur");
+            var l = El(c, "ligne", "tv-faa");
+            void Cote(Equipe t)
+            {
+                var k = El(l, "col", "tv-faa-c");
+                k.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 88));
+                L(k, t.Name, "tv-j-nom");
+                L(k, T("u.tv.niveau").ToUpperInvariant(), "tiny");
+                Note(k, Niveau(C, t));
+            }
+            Cote(d.U);
+            var m = El(l, "col", "tv-faa-m");
+            L(m, "VS", "tv-vs");
+            L(m, T("u.tv.bo", ("n", d.Bo)), "tiny");
+            if (duo.Rival) L(m, T("u.tv.rival").ToUpperInvariant(), "tag", "tv-rival");
+            Cote(d.O);
+        }
+
+        /// <summary>Cascade d'apparition des éléments d'un carton (rien avec les animations réduites).</summary>
+        static void Reveler(VisualElement c)
+        {
+            int n = 0;
+            foreach (var e in c.Query<VisualElement>(className: "tv-joueur").ToList().Prepend(c))
+            {
+                e.AddToClassList("tv-rev");
+                if (FondArene.Reduit) { e.AddToClassList("vu"); continue; }
+                long t = 40 + 50 * n++;
+                e.schedule.Execute(() => e.AddToClassList("vu")).StartingIn(t);
+            }
+        }
+
+        void FinEntree()
+        {
+            entreeFinie = true; EntreeEnCours = false;
+            Stade3D.I?.Entree(-1, false);
+            if (entree != null) { entree.RemoveFromHierarchy(); entree = null; }
+        }
+
+        /* ---------- entre les manches et en fin de série ---------- */
+        /// <summary>Barres face à face d'une liste de stats télé.</summary>
+        static void Barres(VisualElement p, List<StatTele> stats)
+        {
+            foreach (var s in stats)
+            {
+                var r = El(p, "col", "tv-st");
+                var l = El(r, "ligne", "tv-st-l");
+                string f(double v) => s.Pourcent ? v + " %" : v.ToString(CultureInfo.InvariantCulture);
+                L(l, f(s.A), "tv-st-v", "b"); Sp(l); L(l, T("u.tv.st." + s.Cle).ToUpperInvariant(), "tiny"); Sp(l); L(l, f(s.B), "tv-st-v", "o");
+                var barre = El(r, "ligne", "tv-st-b");
+                double tot = s.A + s.B;
+                var a = El(barre, "tv-st-ba"); var b = El(barre, "tv-st-bb");
+                a.style.flexGrow = (float)(tot > 0 ? s.A / tot : .5); b.style.flexGrow = (float)(tot > 0 ? s.B / tot : .5);
+            }
+        }
+
+        void Stats()
+        {
+            var p = El(scene, "col", "tv-stats");
+            var h = El(p, "ligne", "tv-stats-h");
+            h.Add(new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 28));
+            Sp(h); L(h, T("u.tv.stats", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
+            h.Add(new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 28));
+            Barres(p, Diffusion.Stats(new[] { d.Manches.Last() }));
+            Reveler(p);
+        }
+
+        void CartonHomme()
+        {
+            int gagnant = d.Wa > d.Wb ? 0 : 1;
+            var h = Diffusion.Elire(d.Manches.Select(m => m.G).ToList(), gagnant);
+            if (h == null) { Stats(); return; }
+            var t = h.Cote == 0 ? d.U : d.O;
+            var c = El(scene, "ligne", "tv-hdm", h.Cote == 0 ? "b" : "o");
+            c.Add(new Portrait(h.P.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 112, h.P.Id));
+            var col = El(c, "col", "tv-hdm-c");
+            L(col, T("u.tv.hdm").ToUpperInvariant(), "tv-e-sur");
+            L(col, h.P.Nom, "tv-hdm-n");
+            var eq = El(col, "ligne", "tv-hdm-eq");
+            eq.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 22));
+            L(eq, t.Name + " · " + T("u.tv.hdm.manches", ("n", h.Manches)), "petit").style.marginLeft = 8;
+            var ch = El(col, "ligne", "tv-hdm-ch");
+            foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
+            { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
+            var nt = El(col, "ligne", "tv-hdm-nt");
+            L(nt, T("u.tv.hdm.note"), "tiny"); L(nt, h.Note.ToString("0.0", CultureInfo.InvariantCulture), "tv-st-v", h.Note >= 7.5 ? "good" : "n").style.marginLeft = 8;
+            if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
+            var st = El(scene, "col", "tv-stats", "serie");
+            L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
+            Barres(st, Diffusion.Stats(d.Manches).Where(s => s.Cle != "buts").ToList());
+            Reveler(c); Reveler(st);
+        }
+    }
+}

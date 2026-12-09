@@ -43,9 +43,26 @@ namespace Kickdrive.Spectacle
         const int NB = 512;
         readonly Image[] rec = new Image[NB];
         int recDebut, recN;
-        float rpA = -1, rpDe, rpLen, rpV;
-        /// <summary>Vrai pendant le ralenti d'un but (rejoué depuis les 3 dernières secondes, à 0,55 de la vitesse).</summary>
+        float rpA = -1, rpLen;
+        /// <summary>
+        /// Ralenti multi-angles (P16) : chaque plan rejoue une fenêtre qui finit au but (src secondes, à la vitesse v) sous un angle :
+        /// 0 derrière le buteur (2,6 s à 0,5), 1 caméra latérale (1,8 s à 0,4), 2 caméra du but (1,2 s à 0,3). Trois plans à ×1, un à ×2.
+        /// </summary>
+        static readonly (float src, float v)[] PLANS = { (2.6f, .5f), (1.8f, .4f), (1.2f, .3f) };
+        float rpBut, rpV = .5f; int rpPremier, rpN, voletIdx;
+        /// <summary>Durée d'un volet (transition au logo) avant chaque coupe du ralenti : l'image change sous le volet.</summary>
+        public const float VOLET = .24f;
+        /// <summary>Vrai pendant le ralenti d'un but.</summary>
         public bool Ralenti { get; private set; }
+        /// <summary>Angle du ralenti en cours (0 derrière le buteur, 1 latéral, 2 but), −1 hors ralenti ; nombre de plans du ralenti.</summary>
+        public int RalentiAngle { get; private set; } = -1;
+        public int RalentiPlans => rpN;
+        /// <summary>Changement d'angle du ralenti (nouvel angle, −1 à la fin).</summary>
+        public event Action<int> AngleChange;
+        /// <summary>Un volet commence : la coupe (début, changement d'angle, fin du ralenti) a lieu VOLET secondes plus tard.</summary>
+        public event Action Volet;
+        /// <summary>Index de la voiture qui a marqué le dernier but (−1 inconnue), pour la caméra derrière le buteur.</summary>
+        public int Buteur = -1;
         /// <summary>Le ralenti suit les buts (coupé à la vitesse ×4, comme dans le navigateur).</summary>
         public bool AvecRalenti = true;
         /// <summary>Début et fin du ralenti, pour un fondu à l'écran.</summary>
@@ -84,7 +101,7 @@ namespace Kickdrive.Spectacle
                 c.a = Mathf.Atan2(-c.y, -c.x);
             }
             Balle = b0 = b1 = Vector2.zero; Z = 0; bh = 0; ButA = -1; CacheBalle = false; reset = false; premier = true; Kind = "";
-            recN = 0; rpA = -1; if (Ralenti) { Ralenti = false; RalentiChange?.Invoke(false); }
+            recN = 0; rpA = -1; Buteur = -1; if (Ralenti) { Ralenti = false; RalentiAngle = -1; RalentiChange?.Invoke(false); AngleChange?.Invoke(-1); }
         }
 
         /// <summary>rdEvent : nouvelles cibles des voitures et nouveau trajet du ballon, pour un pas qui dure ms millisecondes.</summary>
@@ -109,16 +126,36 @@ namespace Kickdrive.Spectacle
             b0 = Balle; b1 = new Vector2((float)ev.Ball.X, (float)ev.Ball.Y); bt0 = now;
             bdur = ms / 1000f * (ev.Kind == "goal" ? .42f : .72f);
             bh = ev.Kind == "goal" ? (ev.Aer ? .22f : .07f) : ev.Kind == "save" ? .16f : ev.Kind == "prog" ? (ev.Aer ? .3f : .1f) : .05f;
-            if (ev.Kind == "goal") { ButA = now + bdur; ButCote = ev.Goal; reset = true; }
+            if (ev.Kind == "goal")
+            {
+                ButA = now + bdur; ButCote = ev.Goal; reset = true; Buteur = -1;
+                string bn = ev.Act?.P?.Nom;
+                if (ev.Pos != null && bn != null) for (int i = 0; i < 6; i++) if (ev.Pos[i] != null && ev.Pos[i].Name == bn) Buteur = i;
+            }
         }
 
         /// <summary>Avance d'un instant : conduite des voitures, trajet du ballon, but quand le ballon arrive au fond.</summary>
         public void Tick(float dt, float now)
         {
+            if (rpA >= 0)
+            {
+                // volet avant chaque coupe : début, changement de plan, fin
+                float b = rpA; for (int k = 0; k < voletIdx && k < rpN; k++) b += PLANS[rpPremier + k].src / PLANS[rpPremier + k].v;
+                if (voletIdx <= rpN && now >= b - VOLET) { voletIdx++; Volet?.Invoke(); }
+            }
             if (rpA >= 0 && now >= rpA)
             {
-                if (now < rpA + rpLen) { if (!Ralenti) { Ralenti = true; CacheBalle = false; RalentiChange?.Invoke(true); } Rejouer(rpDe + (now - rpA) * rpV); return; }
-                rpA = -1; Ralenti = false; CacheBalle = true; RalentiChange?.Invoke(false);
+                if (now < rpA + rpLen)
+                {
+                    if (!Ralenti) { Ralenti = true; CacheBalle = false; RalentiChange?.Invoke(true); }
+                    float e = now - rpA; int k = 0;
+                    while (k < rpN - 1 && e >= PLANS[rpPremier + k].src / PLANS[rpPremier + k].v) { e -= PLANS[rpPremier + k].src / PLANS[rpPremier + k].v; k++; }
+                    var p = PLANS[rpPremier + k];
+                    if (RalentiAngle != rpPremier + k) { RalentiAngle = rpPremier + k; AngleChange?.Invoke(RalentiAngle); }
+                    rpV = p.v; Rejouer(rpBut - p.src + e * p.v);
+                    return;
+                }
+                rpA = -1; Ralenti = false; RalentiAngle = -1; CacheBalle = true; RalentiChange?.Invoke(false); AngleChange?.Invoke(-1);
             }
             Avancer(dt, now);
             Enregistrer(now);
@@ -174,9 +211,33 @@ namespace Kickdrive.Spectacle
                 ButA = -1; CacheBalle = true;
                 Enregistrer(now);
                 But?.Invoke(ButCote, new Vector2(ButCote == 0 ? 1.02f : -1.02f, Balle.y));
-                if (AvecRalenti && Vitesse < 4 && recN > 20) { rpA = now + 1.3f; rpDe = now - 3.1f; rpV = .55f; rpLen = 3.1f / rpV; }
+                if (AvecRalenti && Vitesse < 4 && recN > 20) LancerRalenti(now, 1.3f, Vitesse < 2 ? 3 : 1);
             }
         }
+
+        /// <summary>
+        /// Prépare le ralenti des dernières secondes enregistrées (le but est à <paramref name="now"/>), qui commence
+        /// <paramref name="delai"/> secondes plus tard, avec <paramref name="plans"/> angles à partir de <paramref name="premier"/>.
+        /// Aussi pour les captures (-ralenti), sans but.
+        /// </summary>
+        public void LancerRalenti(float now, float delai, int plans, int premier = 0)
+        {
+            if (recN < 2) return;
+            rpPremier = Mathf.Clamp(premier, 0, PLANS.Length - 1); rpN = Mathf.Clamp(plans, 1, PLANS.Length - rpPremier);
+            rpBut = now; rpA = now + delai; voletIdx = 0; rpLen = 0;
+            for (int k = 0; k < rpN; k++) rpLen += PLANS[rpPremier + k].src / PLANS[rpPremier + k].v;
+        }
+
+        /// <summary>Le joueur saute le ralenti (A / Entrée) : il finit à l'image suivante, après un dernier volet.</summary>
+        public void SauterRalenti(float now)
+        {
+            if (rpA < 0) return;
+            if (now < rpA) { rpA = -1; return; }
+            rpLen = Mathf.Min(rpLen, now - rpA + VOLET); voletIdx = rpN + 1; Volet?.Invoke();
+        }
+
+        /// <summary>Le ballon et les voitures sont enregistrés depuis assez longtemps pour un ralenti (captures).</summary>
+        public bool PeutRalentir => recN > 20 && rpA < 0;
 
         /// <summary>Vrai quand la voiture roule vite (flamme du boost).</summary>
         public bool Rapide(Voiture c) => c.s > 1.6f * Vitesse * .5f;

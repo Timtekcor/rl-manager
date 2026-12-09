@@ -417,18 +417,24 @@ namespace Kickdrive.Ecrans
                 }
                 Afficher(r != null ? new BilanSerie(r, () => new Bureau()) : (Ecran)new Bureau());
             }
-            else if (ecran == "match")
+            else if (ecran == "match" || ecran == "direct")
             {
                 // -onglet pre|live|post : avant le match, en direct (après -attente secondes), ou après la première manche
+                // -ecran direct (P16) : en direct ; -entree : entrée des équipes ; -ralenti [-angle 0|1|2] : ralenti forcé ;
+                // -hommedumatch : fin de série avec l'homme du match
                 var cr = new Creation { Demo = true }; cr.Commencer();
                 for (int i = 0; i < etape; i++) Avancer();
                 for (int n = 0; n < 60 && C.UserMatch() == null; n++) if (!C.Advance()) break;
                 // -livree L01 : livrée de la Boutique équipée (S.shop.eq)
                 if (Arg("-livree") is string lv) { var sh = new Kickdrive.Coeur.Commun.JsonObjet(); sh["cr"] = Kickdrive.Coeur.Commun.JsonNoeud.De(0); sh["own"] = new Kickdrive.Coeur.Commun.JsonTableau(); sh["eq"] = Kickdrive.Coeur.Commun.JsonNoeud.De(lv); C.S.Autres["shop"] = sh; }
-                var o = Arg("-onglet") ?? "pre";
+                var o = Arg("-onglet") ?? (ecran == "direct" ? "live" : "pre");
+                DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti");
+                DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
+                if (Drapeau("-hommedumatch")) o = "fin";
                 var dd = MatchDirect.Serie(C);
                 MatchDirect.Choisir(Arg("-vue") != "2d", Arg("-camera") ?? "tv", Arg("-camera") == "voiture" ? 0 : -1);
                 if (o == "post" && dd != null) { dd.Commencer(); dd.FinirManche(); MatchDirect.Etape = "post"; }
+                if (o == "fin" && dd != null) { dd.SimulerFin(); MatchDirect.Etape = "post"; }
                 Afficher(new MatchDirect());
                 if (o == "live") MatchDirect.Regarder();
             }

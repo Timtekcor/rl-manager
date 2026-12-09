@@ -534,6 +534,17 @@ namespace Kickdrive.Ecrans
             yield return Attendre(.6f);
             yield return Capturer("match-avant");
             yield return Cliquer(Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶")), "Regarder la manche", Voie.Souris);
+            // entrée des équipes (P16) : capture, puis « Passer » à la manette (le bouton a le focus)
+            yield return Attendre(2f);
+            if (!DiffusionTV.EntreeEnCours) Erreur("pas d'entrée des équipes avant la première manche");
+            else
+            {
+                yield return Capturer("match-entree");
+                yield return Attendre(3.2f);
+                yield return Capturer("match-entree-equipe");
+                yield return Cliquer(Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy), "passer l'entrée des équipes", Voie.Manette);
+                if (DiffusionTV.EntreeEnCours) Erreur("l'entrée des équipes ne se passe pas");
+            }
             yield return Attendre(3f);
             yield return Capturer("match-direct-3d");
             // vue de haut puis retour en 3D, caméra derrière un joueur, vitesse ×4
@@ -544,13 +555,19 @@ namespace Kickdrive.Ecrans
             var cams = Boutons().Where(b => b.ClassListContains("seg-b") && b.parent?.parent?.ClassListContains("md-g2") == true).ToList();
             var camJoueur = cams.LastOrDefault();
             if (camJoueur != null && camJoueur.text != "3D") { yield return Cliquer(camJoueur, "caméra " + camJoueur.text, Voie.Souris); yield return Attendre(2f); yield return Capturer("match-camera-joueur"); }
+            yield return Ralenti();
             yield return Cliquer(Boutons().FirstOrDefault(b => b.text == "×4"), "vitesse ×4", Voie.Souris);
             float fin = Time.realtimeSinceStartup + 20 * 60; int manches = 1;
             while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect)
             {
                 var suite = Bouton(T("u.md.suite"));
                 var encore = Boutons().FirstOrDefault(b => b.ClassListContains("go") && b.text.StartsWith("▶"));
-                if (suite != null) { yield return Capturer("match-fin-serie"); yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break; }
+                if (suite != null)
+                {
+                    if (Racine.Q(className: "tv-hdm") == null) Erreur("pas d'homme du match en fin de série");
+                    yield return Capturer("match-homme-du-match");
+                    yield return Cliquer(suite, "Suite (fin de série)", Prochaine()); break;
+                }
                 if (encore != null)
                 {
                     if (manches == 1) yield return Capturer("match-apres-manche");
@@ -563,6 +580,31 @@ namespace Kickdrive.Ecrans
             }
             if (J.Courant is MatchDirect) Erreur("le match en direct n'est pas fini après 20 minutes");
             else Ecrire($"match regardé en 3D jusqu'au bout : {manches} manche(s)");
+        }
+
+        /// <summary>
+        /// Ralenti d'un but sous 3 angles (P16) : à ×1, on attend un but (au plus 2 minutes), on capture les deux premiers angles,
+        /// puis on saute le ralenti au clavier (Entrée sur « Passer », qui a le focus).
+        /// </summary>
+        IEnumerator Ralenti()
+        {
+            var x1 = Boutons().FirstOrDefault(b => b.text == "×1");
+            if (x1 != null && !x1.ClassListContains("on")) yield return Cliquer(x1, "vitesse ×1", Voie.Souris);
+            float fin = Time.realtimeSinceStartup + 120;
+            while (Time.realtimeSinceStartup < fin && J.Courant is MatchDirect && DiffusionTV.AngleRalenti < 0 && MatchDirect.Etape == "live") yield return Attendre(.25f);
+            if (DiffusionTV.AngleRalenti < 0) { Ecrire("pas de but en 2 minutes à ×1 : ralenti non vu"); yield break; }
+            yield return Attendre(1.5f);
+            yield return Capturer("match-ralenti-angle1");
+            fin = Time.realtimeSinceStartup + 10;
+            while (Time.realtimeSinceStartup < fin && DiffusionTV.AngleRalenti == 0) yield return Attendre(.2f);
+            if (DiffusionTV.AngleRalenti < 1) { Erreur("le ralenti n'a pas changé d'angle"); yield break; }
+            yield return Attendre(1.2f);
+            yield return Capturer("match-ralenti-angle2");
+            var passer = Racine.Query<Button>(className: "tv-passer").ToList().FirstOrDefault(b => b.enabledInHierarchy);
+            yield return Cliquer(passer, "passer le ralenti", Voie.Clavier);
+            yield return Attendre(.8f);
+            if (DiffusionTV.AngleRalenti >= 0) Erreur("le ralenti ne se passe pas");
+            else Ecrire("ralenti vu sous plusieurs angles, puis passé");
         }
 
         IEnumerator SauvegardeChargement()
