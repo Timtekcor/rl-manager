@@ -50,6 +50,9 @@ namespace Kickdrive.Spectacle
         public bool LivreeClub { get; private set; }
         readonly float[] hauteur = new float[6];
         ParticleSystem eclats;
+        ReflectionProbe sonde;
+        /// <summary>Images à attendre avant de rendre la sonde de reflets (0 : rien à faire) : les voitures doivent être placées.</summary>
+        int sondeA;
         Material ledMat, butLueur0, butLueur1;
         ColorAdjustments reglage;
         Bloom bloom;
@@ -78,6 +81,8 @@ namespace Kickdrive.Spectacle
             bloom.highQualityFiltering.Override(n == Qualite.Haut);
             bloom.downscale.Override(n == Qualite.Haut ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter);
             bloom.maxIterations.Override(n == Qualite.Haut ? 6 : 4);
+            // sonde de reflets de l'arène : plus fine en Haut (reflets nets sur les carrosseries)
+            if (sonde != null) { sonde.resolution = n == Qualite.Haut ? 256 : n == Qualite.Moyen ? 128 : 64; sondeA = Mathf.Max(sondeA, 1); }
             int w = demW, h = demH; demW = 0; Taille(w, h);
         }
 
@@ -96,6 +101,7 @@ namespace Kickdrive.Spectacle
             ActiverArene(clubA, clubB);
             Taille(w, h);
             racine.SetActive(true); cam.enabled = true;
+            if (sonde != null) { sonde.backgroundColor = cam.backgroundColor; sondeA = 3; }
             cible = Vector3.zero; camPos = new Vector3(0, 44, -FZ - 64); camVit = Vector3.zero;
         }
 
@@ -262,16 +268,28 @@ namespace Kickdrive.Spectacle
             var vgo = new GameObject("Effets"); vgo.layer = COUCHE; vgo.transform.SetParent(R, false);
             var vol = vgo.AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 10;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(1.05f); bloom.scatter.Override(.72f);
+            bloom = prof.Add<Bloom>(true); bloom.intensity.Override(1.15f); bloom.threshold.Override(1.1f); bloom.scatter.Override(.62f);
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
-            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.3f); vg.smoothness.Override(.45f);
+            // vignette légère et ronde (cadre « caméra de diffusion », pas un tunnel)
+            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.24f); vg.smoothness.Override(.38f); vg.rounded.Override(false);
             reglage = prof.Add<ColorAdjustments>(true); reglage.postExposure.Override(.35f); reglage.contrast.Override(12f); reglage.saturation.Override(-4f);
             vol.sharedProfile = prof;
+
+            // sonde de reflets en temps réel (rendue une fois par match, quand les voitures sont à l'engagement) : carrosseries,
+            // sol brillant et poteaux reflètent l'arène réelle (projecteurs, écrans, rubans LED, public) au lieu d'un ciel peint
+            var sgo = new GameObject("Sonde de reflets"); sgo.layer = COUCHE; sgo.transform.SetParent(R, false); sgo.transform.localPosition = new Vector3(0, 12, -6);
+            sonde = sgo.AddComponent<ReflectionProbe>();
+            sonde.mode = ReflectionProbeMode.Realtime; sonde.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            sonde.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing; sonde.hdr = true; sonde.resolution = 128;
+            sonde.size = new Vector3(1500, 800, 1500); sonde.boxProjection = false; sonde.importance = 1; sonde.intensity = 1;
+            sonde.cullingMask = 1 << COUCHE; sonde.clearFlags = ReflectionProbeClearFlags.SolidColor; sonde.backgroundColor = Color.black;
+            sonde.nearClipPlane = .5f; sonde.farClipPlane = 1500; sonde.shadowDistance = 0;
 
             // sol autour et terrain
             Boite("Parvis", R, new Vector3(0, -.06f, 0), new Vector3(420, .1f, 420), Mat(new Color32(0x0a, 0x0d, 0x14, 0xff), .15f));
             var oct = Octogone(FX, FZ);
-            Forme("Terrain", R, Polygone(oct, 0, true), Mat(Color.white, .32f, 0, null, TextureGazon()));
+            // gazon synthétique : peu brillant (un léger lustre sous les projecteurs), toute la matière est dans la texture
+            Forme("Terrain", R, Polygone(oct, 0, true), Mat(Color.white, .24f, 0, null, TextureGazon()));
             var abords = Octogone(FX + 4, FZ + 4);
             Forme("Abords", R, Polygone(abords, -.02f, false), Mat(new Color32(0x10, 0x16, 0x20, 0xff), .4f));
 
@@ -299,15 +317,21 @@ namespace Kickdrive.Spectacle
             // buts
             for (int i = 0; i < 2; i++) But(R, i);
 
-            // pastilles de boost
-            var pastille = Mat(new Color32(0x33, 0x2a, 0x10, 0xff), .5f, 0, new Color(3.2f, 2.1f, .4f));
-            var halo = Lum(Additif, new Color(1, .7f, .2f, .35f));
+            // pastilles de boost (lot A) : socle de métal sombre, plateau gravé à anneau et cœur lumineux (texture d'émission),
+            // halo doux au sol ; l'ancien cylindre à émission pleine devenait un disque blanc saturé une fois passé au bloom
+            var texPast = TexturePastille();
+            var socle = Mat(new Color(.07f, .07f, .08f), .55f, .75f);
+            var plateau = Mat(new Color(.5f, .42f, .26f), .7f, .4f, new Color(2.1f, 1.3f, .32f), texPast);
+            plateau.SetTexture("_EmissionMap", texPast);
+            var halo = Lum(Additif, new Color(1, .68f, .22f, .2f));
+            var disquePast = DisqueUV(1.18f, 32);
             foreach (var (x, z) in new[] { (-.75f, -.82f), (-.75f, .82f), (.75f, -.82f), (.75f, .82f), (0f, -.9f), (0f, .9f), (-.95f, 0f), (.95f, 0f) })
             {
                 var pg = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pg.GetComponent<Collider>());
-                pg.layer = COUCHE; pg.transform.SetParent(R, false); pg.transform.localPosition = new Vector3(x * FX, .1f, z * FZ); pg.transform.localScale = new Vector3(2.4f, .1f, 2.4f);
-                pg.GetComponent<MeshRenderer>().sharedMaterial = pastille;
-                var hq = Forme("Halo", R, Disque(3.6f, 24), halo); hq.transform.localPosition = new Vector3(x * FX, .05f, z * FZ);
+                pg.name = "Pastille"; pg.layer = COUCHE; pg.transform.SetParent(R, false); pg.transform.localPosition = new Vector3(x * FX, .06f, z * FZ); pg.transform.localScale = new Vector3(2.7f, .06f, 2.7f);
+                var pr0 = pg.GetComponent<MeshRenderer>(); pr0.sharedMaterial = socle; pr0.shadowCastingMode = ShadowCastingMode.Off;
+                var dq = Forme("Plateau", R, disquePast, plateau); dq.transform.localPosition = new Vector3(x * FX, .125f, z * FZ);
+                var hq = Forme("Halo", R, Disque(3.4f, 32), halo); hq.transform.localPosition = new Vector3(x * FX, .04f, z * FZ);
             }
 
             // les trois arènes (tribunes, public animé, bandeaux, écrans, lumières : Stade3D.Arenes.cs et Stade3D.Public.cs)
@@ -391,7 +415,8 @@ namespace Kickdrive.Spectacle
             var q = Boite("Lueur", R, new Vector3(x0 + sx * .3f, GH / 2, 0), new Vector3(.05f, GH, GW * 2), lueur);
             // filet : mailles en losange (texture alpha à mipmaps, matériau sans élimination des faces : vu des deux côtés)
             if (texFilet == null) texFilet = TextureFilet();
-            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .72f), Mathf.Lerp(c.g, 1, .72f), Mathf.Lerp(c.b, 1, .72f), .9f));
+            // voile léger (lot A) : cordes presque blanches, moins opaques ; la cage se lit par son cadre lumineux, le filet ne fait plus écran
+            var filet = Lum(Transparent, new Color(Mathf.Lerp(c.r, 1, .8f), Mathf.Lerp(c.g, 1, .8f), Mathf.Lerp(c.b, 1, .8f), .72f));
             filet.SetTexture("_BaseMap", texFilet);
             Forme("Filet", R, MaillageFilet(x0, x1), filet).GetComponent<MeshRenderer>().receiveShadows = false;
         }
@@ -473,11 +498,15 @@ namespace Kickdrive.Spectacle
             return m;
         }
 
-        /// <summary>Maille du filet (64 × 64, répétée) : cordes en losange au bord adouci, transparent entre les cordes.</summary>
+        /// <summary>
+        /// Maille du filet (128 × 128, répétée) : cordes en losange au bord adouci, transparent entre les cordes. Lot A (moiré) :
+        /// deux fois plus de pixels par maille, anisotropie faible et mipmaps un peu plus tôt (biais +0,6) : au loin les mailles
+        /// se fondent en voile régulier au lieu de battre avec la grille des pixels.
+        /// </summary>
         static Texture2D TextureFilet()
         {
-            const int W = 64;
-            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            const int W = 128;
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Filet", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2, mipMapBias = .6f };
             var px = new Color32[W * W];
             for (int y = 0; y < W; y++)
                 for (int x = 0; x < W; x++)
@@ -485,8 +514,8 @@ namespace Kickdrive.Spectacle
                     float fx = x + .5f, fy = y + .5f;
                     // distance (px) aux deux familles de diagonales x + y = k·W et x − y = k·W
                     float d1 = Mathf.Abs(Mathf.Repeat(fx + fy + W / 2f, W) - W / 2f) * .7071f, d2 = Mathf.Abs(Mathf.Repeat(fx - fy + W / 2f, W) - W / 2f) * .7071f;
-                    float a = Mathf.Clamp01(3.4f - Mathf.Min(d1, d2));
-                    float k = Mathf.Max(d1, d2) < 4 ? 1 : .9f;   // nœuds un peu plus clairs
+                    float a = Mathf.Clamp01(4.6f - Mathf.Min(d1, d2)) * .95f;
+                    float k = Mathf.Max(d1, d2) < 7 ? 1 : .88f;   // nœuds un peu plus clairs
                     px[y * W + x] = new Color(k, k, k, a);
                 }
             t.SetPixels32(px); t.Apply(true);
@@ -520,45 +549,155 @@ namespace Kickdrive.Spectacle
             return m;
         }
 
-        /// <summary>Gazon à bandes, lignes blanches, moitiés légèrement teintées : 1024 × 820, même dessin que la vue de haut.</summary>
-        Texture2D TextureGazon()
+        /// <summary>Disque plat (normale vers le haut) à UV carrées : la texture couvre le disque (pastilles de boost).</summary>
+        static Mesh DisqueUV(float r, int n)
         {
-            int W = 1024, H = 820;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 8, name = "Gazon" };
-            var px = new Color32[W * H];
-            Color g0 = new Color32(0x16, 0x5d, 0x37, 0xff), g1 = new Color32(0x1a, 0x6c, 0x40, 0xff);
-            for (int y = 0; y < H; y++)
+            var pts = new Vector2[n];
+            for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2 / n; pts[i] = new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); }
+            var m = Polygone(pts, 0, false);
+            var uv = new Vector2[n + 1]; uv[0] = new Vector2(.5f, .5f);
+            for (int i = 0; i < n; i++) uv[i + 1] = new Vector2(pts[i].x / (2 * r) + .5f, pts[i].y / (2 * r) + .5f);
+            m.uv = uv;
+            return m;
+        }
+
+        /// <summary>
+        /// Plateau d'une pastille de boost (128 × 128, émission) : anneau extérieur lumineux, six rainures rayonnantes à peine
+        /// allumées, cœur hexagonal vif ; le reste sombre (le métal du plateau). Bords adoucis d'un pixel, mipmaps.
+        /// </summary>
+        static Texture2D TexturePastille()
+        {
+            const int W = 128;
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "Pastille", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var px = new Color32[W * W];
+            for (int y = 0; y < W; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    float fx = x / (float)W * 2 - 1;
-                    int band = Mathf.FloorToInt((fx + 1) * 7);
-                    var c = band % 2 == 0 ? g0 : g1;
-                    c = Color.Lerp(c, fx < 0 ? EQ[0] : EQ[1], .045f);
-                    float n = (float)rnd.NextDouble() * .035f - .017f;
-                    px[y * W + x] = new Color(c.r + n, c.g + n, c.b + n, 1);
+                    float dx = (x + .5f) / W * 2 - 1, dy = (y + .5f) / W * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy), px1 = 2f / W;
+                    float Bande(float r0, float r1) => Mathf.Clamp01((r - r0) / px1 + .5f) * Mathf.Clamp01((r1 - r) / px1 + .5f);
+                    // anneau extérieur, filet intérieur plus fin
+                    float v = Bande(.8f, .93f) * 1f + Bande(.66f, .7f) * .45f;
+                    // cœur hexagonal (distance « hexagone » : max des trois projections)
+                    float ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
+                    float hex = Mathf.Max(ay * .866f + ax * .5f, ax);
+                    v = Mathf.Max(v, Mathf.Clamp01((.3f - hex) / px1 + .5f) * .95f);
+                    // six rainures rayonnantes entre le cœur et l'anneau
+                    float ang = Mathf.Atan2(dy, dx), sect = Mathf.Abs(Mathf.Repeat(ang / (Mathf.PI / 3) + .5f, 1) - .5f) * (Mathf.PI / 3) * r;
+                    if (r > .36f && r < .64f) v = Mathf.Max(v, Mathf.Clamp01((.022f - sect) / px1 + .5f) * .35f);
+                    // halo intérieur très doux autour du cœur : le plateau semble éclairé par dessous
+                    v = Mathf.Max(v, Mathf.Exp(-r * r * 9) * .25f);
+                    float k = Mathf.Lerp(.06f, 1, v);
+                    px[y * W + x] = new Color(k, k, k, 1);
                 }
-            void Point(float fx, float fy, float r, Color c)
+            t.SetPixels32(px); t.Apply(true);
+            return t;
+        }
+
+        /// <summary>
+        /// Gazon synthétique de stade (lot A), 2048 × 1640, même dessin que la vue de haut : 16 bandes de tonte en long et un damier
+        /// léger en travers, fibres (bruit fin, que les mipmaps fondent au loin), variations lentes de teinte, usure devant les
+        /// buts et au rond central, flaques de lumière des projecteurs « cuites » (centre plus clair, coins plus sombres : la
+        /// hiérarchie de lumière tient même en qualité Bas, sans lumière en plus), lignes blanches nettes tracées à la distance
+        /// exacte du trait (bord adouci d'un pixel : pas d'escalier). Filtrage trilinéaire et anisotrope 16× : les lignes
+        /// restent fines et nettes en vue rasante.
+        /// </summary>
+        Texture2D TextureGazon()
+        {
+            const int W = 2048, H = 1640, G = 8;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 16, filterMode = FilterMode.Trilinear, name = "Gazon" };
+            var px = new Color32[W * H];
+            Color g0 = new Color32(0x1a, 0x58, 0x30, 0xff), g1 = new Color32(0x22, 0x6a, 0x3a, 0xff), use = new Color(.34f, .42f, .22f);
+            // termes séparables (x, y), calculés une fois par colonne et par ligne
+            var fxA = new float[W]; var poolX = new float[W]; var useX = new float[W]; var bandeX = new float[W];
+            for (int x = 0; x < W; x++)
             {
-                int cx = Mathf.RoundToInt((fx + 1) / 2 * (W - 1)), cy = Mathf.RoundToInt((fy + 1) / 2 * (H - 1)); int ri = Mathf.CeilToInt(r);
-                for (int dy = -ri; dy <= ri; dy++) for (int dx = -ri; dx <= ri; dx++)
+                float fx = (x + .5f) / W * 2 - 1; fxA[x] = fx;
+                poolX[x] = Mathf.Exp(-fx * fx * .75f);
+                useX[x] = Mathf.Exp(-(Mathf.Abs(fx) - .9f) * (Mathf.Abs(fx) - .9f) / .004f) + Mathf.Exp(-fx * fx / .01f) * .6f;
+                bandeX[x] = Mathf.FloorToInt((fx + 1) * 8) % 2;
+            }
+            var poolY = new float[H]; var useY = new float[H]; var travY = new float[H];
+            for (int y = 0; y < H; y++)
+            {
+                float fy = (y + .5f) / H * 2 - 1;
+                poolY[y] = Mathf.Exp(-fy * fy * 1.1f);
+                useY[y] = Mathf.Exp(-fy * fy / .06f);
+                travY[y] = Mathf.FloorToInt((fy + 1) * 5) % 2 == 0 ? -1 : 1;
+            }
+            // variations lentes (bruit de Perlin sur une grille grossière, interpolée)
+            int gw = W / G + 2, gh = H / G + 2; var lent = new float[gw * gh];
+            for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) lent[j * gw + i] = Mathf.PerlinNoise(i * .055f + 11.3f, j * .055f + 4.1f) - .5f + (Mathf.PerlinNoise(i * .21f + 3, j * .21f + 9) - .5f) * .5f;
+            uint graine = 2463534242u;
+            for (int y = 0; y < H; y++)
+            {
+                int j = y / G; float ty = (y % G) / (float)G;
+                for (int x = 0; x < W; x++)
+                {
+                    int i = x / G; float tx = (x % G) / (float)G;
+                    float l = Mathf.Lerp(Mathf.Lerp(lent[j * gw + i], lent[j * gw + i + 1], tx), Mathf.Lerp(lent[(j + 1) * gw + i], lent[(j + 1) * gw + i + 1], tx), ty);
+                    graine ^= graine << 13; graine ^= graine >> 17; graine ^= graine << 5;
+                    float fibre = ((graine & 0xFFFF) / 65535f - .5f);
+                    float fx = fxA[x];
+                    var c = bandeX[x] == 0 ? g0 : g1;
+                    c *= 1 + travY[y] * .028f;
+                    c = Color.Lerp(c, fx < 0 ? EQ[0] : EQ[1], .03f);
+                    float u = Mathf.Clamp01(useX[x] * useY[y]) * (.55f + l);
+                    c = Color.Lerp(c, use, Mathf.Clamp01(u) * .22f);
+                    float pool = .84f + .22f * poolX[x] * poolY[y];
+                    float k = pool * (1 + l * .09f) * (1 + fibre * .11f);
+                    px[y * W + x] = new Color(c.r * k, c.g * k, c.b * k, 1);
+                }
+            }
+            Vector2 Px(Vector2 f) => new Vector2((f.x + 1) / 2 * W, (f.y + 1) / 2 * H);
+            void Peindre(int xx, int yy, float a, Color c)
+            {
+                if (a <= 0) return;
+                var o = (Color)px[yy * W + xx]; px[yy * W + xx] = Color.Lerp(o, new Color(c.r, c.g, c.b, 1), a * c.a);
+            }
+            // trait (a → b, coordonnées terrain −1..1), demi-largeur e en pixels, couverture exacte au pixel
+            void Trait(Vector2 fa, Vector2 fb, float e, Color c)
+            {
+                Vector2 A = Px(fa), B = Px(fb), AB = B - A; float l2 = Mathf.Max(1e-4f, AB.sqrMagnitude);
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(A.x, B.x) - e - 2)), x1 = Mathf.Min(W - 1, Mathf.CeilToInt(Mathf.Max(A.x, B.x) + e + 2));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(A.y, B.y) - e - 2)), y1 = Mathf.Min(H - 1, Mathf.CeilToInt(Mathf.Max(A.y, B.y) + e + 2));
+                for (int yy = y0; yy <= y1; yy++)
+                    for (int xx = x0; xx <= x1; xx++)
                     {
-                        int xx = cx + dx, yy = cy + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-                        float d = Mathf.Sqrt(dx * dx + dy * dy); if (d > r) continue;
-                        float a = Mathf.Clamp01(r - d) * c.a; var o = (Color)px[yy * W + xx]; px[yy * W + xx] = Color.Lerp(o, c, a);
+                        var p = new Vector2(xx + .5f, yy + .5f); float k = Mathf.Clamp01(Vector2.Dot(p - A, AB) / l2);
+                        Peindre(xx, yy, Mathf.Clamp01(e + .5f - Vector2.Distance(p, A + AB * k)), c);
                     }
             }
-            void Trait(Vector2 a, Vector2 b, float e, Color c) { int n = Mathf.CeilToInt(Vector2.Distance(a, b) * 700); for (int i = 0; i <= n; i++) { var p = Vector2.Lerp(a, b, i / (float)n); Point(p.x, p.y, e, c); } }
-            var blanc = new Color(1, 1, 1, .85f); var doux = new Color(1, 1, 1, .5f);
+            void Cercle(Vector2 fc, float rx, float ry, float e, Color c)
+            {
+                Vector2 C = Px(fc); float rpx = rx / 2 * W, rpy = ry / 2 * H;
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(C.x - rpx - e - 2)), x1 = Mathf.Min(W - 1, Mathf.CeilToInt(C.x + rpx + e + 2));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(C.y - rpy - e - 2)), y1 = Mathf.Min(H - 1, Mathf.CeilToInt(C.y + rpy + e + 2));
+                for (int yy = y0; yy <= y1; yy++)
+                    for (int xx = x0; xx <= x1; xx++)
+                    {
+                        float dx = xx + .5f - C.x, dy = (yy + .5f - C.y) * rpx / Mathf.Max(1, rpy), d = Mathf.Sqrt(dx * dx + dy * dy);
+                        Peindre(xx, yy, Mathf.Clamp01(e + .5f - Mathf.Abs(d - rpx)), c);
+                    }
+            }
+            void Point(Vector2 fc, float r, Color c)
+            {
+                Vector2 C = Px(fc);
+                for (int yy = Mathf.Max(0, (int)(C.y - r - 2)); yy <= Mathf.Min(H - 1, (int)(C.y + r + 2)); yy++)
+                    for (int xx = Mathf.Max(0, (int)(C.x - r - 2)); xx <= Mathf.Min(W - 1, (int)(C.x + r + 2)); xx++)
+                        Peindre(xx, yy, Mathf.Clamp01(r + .5f - Vector2.Distance(new Vector2(xx + .5f, yy + .5f), C)), c);
+            }
+            // 20 px par mètre : bord du terrain 0,4 m, autres lignes 0,3 m (lisibles depuis la caméra de diffusion)
+            var blanc = new Color(.93f, .95f, .93f, .92f); var doux = new Color(.9f, .93f, .9f, .62f);
             var oct = Octogone(1, 1);
-            for (int i = 0; i < 8; i++) Trait(oct[i] * .985f, oct[(i + 1) % 8] * .985f, 2.2f, blanc);
-            Trait(new Vector2(0, -1), new Vector2(0, 1), 1.8f, doux);
-            for (int i = 0; i < 160; i++) { float a = i * Mathf.PI * 2 / 160; Point(Mathf.Cos(a) * .2f * FZ / FX, Mathf.Sin(a) * .2f, 1.8f, doux); }
-            Point(0, 0, 4, blanc);
+            for (int i = 0; i < 8; i++) Trait(oct[i] * .985f, oct[(i + 1) % 8] * .985f, 4f, blanc);
+            Trait(new Vector2(0, -1), new Vector2(0, 1), 3f, doux);
+            Cercle(Vector2.zero, .2f * FZ / FX, .2f, 3f, doux);
+            Point(Vector2.zero, 7, blanc);
             for (int s = -1; s <= 1; s += 2)
             {
-                Trait(new Vector2(s, -.42f), new Vector2(s * .8f, -.42f), 1.6f, doux);
-                Trait(new Vector2(s * .8f, -.42f), new Vector2(s * .8f, .42f), 1.6f, doux);
-                Trait(new Vector2(s * .8f, .42f), new Vector2(s, .42f), 1.6f, doux);
+                Trait(new Vector2(s, -.42f), new Vector2(s * .8f, -.42f), 3f, doux);
+                Trait(new Vector2(s * .8f, -.42f), new Vector2(s * .8f, .42f), 3f, doux);
+                Trait(new Vector2(s * .8f, .42f), new Vector2(s, .42f), 3f, doux);
             }
             t.SetPixels32(px); t.Apply(true);
             return t;
@@ -660,6 +799,8 @@ namespace Kickdrive.Spectacle
             }
 
             EffetsVoitures(now, dt);
+            // sonde de reflets : rendue une fois, quelques images après l'activation (voitures et public en place)
+            if (sondeA > 0 && --sondeA == 0 && sonde != null && sonde.isActiveAndEnabled) sonde.RenderProbe();
             // bandeaux lumineux qui défilent, lueur des buts qui respire
             ledMat.SetTextureOffset("_BaseMap", new Vector2(now * .18f, 0));
             ledMat.SetTextureOffset("_EmissionMap", new Vector2(now * .18f, 0));
