@@ -629,3 +629,21 @@
 .eb-compact .eb-sx-cand { margin-top: 8px; padding: 10px 16px 8px 16px; }
 .eb-compact .eb-sx-cand > .eb-th { min-height: 28px; }
 .eb-compact .eb-sx-cand > .eb-tr { min-height: 34px; }
+/* Tactique : deux jetons du même rôle à 30 % et 70 % ; une étiquette « AN · aile gauche » ; celles du jeton du haut au-dessus
+   du portrait (plus d'empilement entre les deux, plus rien de coupé par le bord) ; noms sur fond plein (ligne du rond central) */
+.eb-tac .tx-tok-n { background-color: rgba(8, 11, 17, 0.94); }
+.eb-tac-aile2 { margin-top: 2px; white-space: nowrap; }
+.tx-tok.eb-tok-haut { flex-direction: column-reverse; margin-top: -78px; }
+.tx-tok.eb-tok-haut > .tx-tok-n { margin: 2px 0 6px 0; }
+.tx-tok.eb-tok-haut > .eb-tac-aile2 { margin: 0; }
+/* titre et sous-titre sur une ligne, plan de jeu plus serré : l'aide de « Style d'attaque » au-dessus du pli à 1600×900 */
+.eb-tac-tete { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
+.eb-tac-tete > .petit { margin: 0 0 8px 16px; }
+.eb-tac .tx-plan { margin-bottom: 4px; }
+.eb-tac .tx-plan > .seg { margin-top: 4px; }
+.eb-tac .tx-plan > .seg > .seg-b { min-height: 32px; }
+.eb-tac .seg.eb-seg-32 > .seg-b { min-height: 32px; margin: 2px 4px; }
+/* 1280×720 : les aides des options passent en infobulle (survol et focus des boutons) : les cinq styles d'attaque tiennent */
+.eb-compact .eb-tac-tete > .petit { margin-bottom: 2px; }
+.eb-compact .eb-tac .eb-tac-aide { display: none; }
+.eb-compact .eb-tac .tx-plan > .gras { margin-top: 0; }
