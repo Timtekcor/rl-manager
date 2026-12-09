@@ -132,7 +132,7 @@ namespace Kickdrive.Spectacle
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, 1 - Mathf.Exp(-dt * taux));
             }
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
-            eclair = Mathf.Max(0, eclair - dt * 1.8f);
+            eclair = Mathf.Max(0, eclair - dt * 3f);
             reglage.postExposure.value = expoBase + eclair * 1.1f + ExpoNoir;
             // plan du buteur : plan rapproché, profondeur de champ sur la voiture (Moyen, Haut), comme le ralenti
             MajObjectif(dt, voiture ? 2 : planButeur ? 3 : 1, Vector3.Distance(camPos, cible));

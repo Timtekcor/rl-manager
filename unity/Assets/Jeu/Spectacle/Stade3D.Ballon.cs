@@ -46,7 +46,76 @@ namespace Kickdrive.Spectacle
                 m.EnableKeyword("_NORMALMAP");
             }
             r.sharedMaterial = m;
+            // passe AAA 4 : liseré lumineux autour de la silhouette (MajHaloBalle)
+            haloBalleM = Lum(Additif, new Color(1, .95f, .85f, 1)); haloBalleM.SetTexture("_BaseMap", TextureHalo());
+            if (quad == null) quad = Quad();
+            var hg = Forme("Liseré du ballon", R, quad, haloBalleM); hg.GetComponent<MeshRenderer>().receiveShadows = false;
+            haloBalle = hg.transform; hg.SetActive(false);
             return g;
+        }
+
+        Transform haloBalle;
+        Material haloBalleM;
+        static Texture2D texHalo;
+        /// <summary>Couleur du liseré (suit la dernière équipe qui a touché le ballon) ; −1 : personne encore (blanc chaud).</summary>
+        Color haloCouleur = new Color(1, .93f, .8f);
+        int haloEquipe = -1;
+        /// <summary>Demi-taille du quad du liseré, en rayons du ballon : l'anneau lumineux tombe juste au bord de la silhouette.</summary>
+        const float HALO_K = 1.5f;
+
+        /// <summary>
+        /// Passe AAA 4 (jury n°3 : « ballon bleu marine sur fond bleu, peu lisible ») : liseré lumineux autour du ballon, un anneau
+        /// doux toujours tourné vers la caméra, à la couleur de la dernière équipe qui l'a touché (bleu ou orange), blanc chaud au
+        /// coup d'envoi. Le ballon se détache sur la pelouse, les tribunes et le ciel, dans toutes les arènes et qualités (un quad).
+        /// Appelé après la caméra (le quad lui fait face). Présentation seulement.
+        /// </summary>
+        void MajHaloBalle(float dt)
+        {
+            if (haloBalle == null) return;
+            bool on = balle != null && balle.gameObject.activeSelf;
+            if (haloBalle.gameObject.activeSelf != on) haloBalle.gameObject.SetActive(on);
+            if (!on || cam == null) return;
+            var b = balle.localPosition;
+            // dernière touche (approchée) : une voiture tout près du ballon bas
+            float best = 3.8f * 3.8f; int eq = -1;
+            for (int i = 0; i < 6; i++)
+            {
+                var v = voitures[i]; if (v == null || !v.gameObject.activeSelf) continue;
+                var d = v.localPosition - b; d.y = Mathf.Max(0, Mathf.Abs(d.y) - 2);
+                if (d.sqrMagnitude < best) { best = d.sqrMagnitude; eq = i < 3 ? 0 : 1; }
+            }
+            if (eq >= 0) haloEquipe = eq;
+            if (L != null && L.Kind == "kick" && L.Avance(Time.unscaledTime) < .05f) haloEquipe = -1;
+            var voulu = haloEquipe < 0 ? new Color(1, .93f, .8f) : Color.Lerp(EQ[haloEquipe], Color.white, .25f);
+            haloCouleur = Color.Lerp(haloCouleur, voulu, 1 - Mathf.Exp(-dt * 8));
+            var versCam = cam.transform.localPosition - b;
+            float dist = versCam.magnitude;
+            if (dist > .01f) haloBalle.localRotation = Quaternion.LookRotation(versCam / dist);
+            haloBalle.localPosition = b;
+            // un peu plus marqué de loin (vue de diffusion), discret en gros plan
+            float force = Mathf.Lerp(.55f, 1.25f, Mathf.InverseLerp(12, 90, dist));
+            haloBalle.localScale = Vector3.one * (BR * HALO_K * 2);
+            haloBalleM.SetColor(ID_COULEUR, new Color(haloCouleur.r * force, haloCouleur.g * force, haloCouleur.b * force, 1));
+        }
+
+        /// <summary>Anneau doux (64 × 64) : pic juste au bord de la silhouette du ballon (rayon 1 / HALO_K), qui s'éteint vers l'extérieur.</summary>
+        static Texture2D TextureHalo()
+        {
+            if (texHalo != null) return texHalo;
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Liseré du ballon", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var px = new Color32[N * N];
+            float r0 = 1 / HALO_K;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + .5f) / N * 2 - 1, dy = (y + .5f) / N * 2 - 1, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float u = (r - r0) / (r > r0 ? .13f : .05f);
+                    float a = Mathf.Exp(-u * u) * Mathf.Clamp01((1 - r) * 8);
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            t.SetPixels32(px); t.Apply(true);
+            return texHalo = t;
         }
 
         /// <summary>Point du cube (face, u, v dans [−1, 1]) gonflé en sphère de rayon 0,5 (répartition régulière des sommets).</summary>
@@ -139,7 +208,7 @@ namespace Kickdrive.Spectacle
                     // couleur : perle froid (pas blanc pur, pas de beige sous un soleil chaud) et graphite moyen ; l'hexagone prend
                     // l'autre ton (bord adouci sur un texel et demi) ; couture fine presque noire ; grain léger
                     float bruit = (Hache(x, y) - .5f) * .025f;
-                    var perle = new Color(.86f, .88f, .92f); var graphite = new Color(.31f, .33f, .37f);
+                    var perle = new Color(.92f, .93f, .95f); var graphite = new Color(.42f, .44f, .48f);
                     float dedans = Mathf.SmoothStep(.006f, -.006f, hex);
                     Color c = Color.Lerp(clair ? perle : graphite, clair ? graphite : perle, dedans);
                     if (Mathf.Abs(hex) < .012f) c *= .8f;
@@ -150,7 +219,7 @@ namespace Kickdrive.Spectacle
                     // liseré : filet lumineux fin, parallèle à la couture, adouci aux bords
                     float l = Mathf.Clamp01(1 - Mathf.Abs(d - LISERE) / LARG_LISERE);
                     // fond : 20 % en sRGB (≈ 3 % en linéaire) de lueur sur les panneaux (pas dans la couture), le ballon ne s'éteint pas dans l'ombre d'une voiture
-                    float fond = .16f * perleIci * Mathf.SmoothStep(GORGE, GORGE * 2, d);
+                    float fond = (.3f * perleIci + .1f * (1 - perleIci)) * Mathf.SmoothStep(GORGE, GORGE * 2, d);
                     byte bl = (byte)(Mathf.Max(l * l * (3 - 2 * l), fond) * 255);
                     lum[y * W + x] = new Color32(bl, bl, bl, 255);
                 }

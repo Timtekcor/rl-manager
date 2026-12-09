@@ -192,10 +192,12 @@ namespace Kickdrive.Spectacle
             var bm = boostPs.main; bm.gravityModifier = -.05f;
             var km = contacts.main; km.gravityModifier = 1.4f;
 
-            bouleM = Lum(Additif, Color.white);
-            var bg = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bg.GetComponent<Collider>());
-            bg.name = "Boule du but"; bg.layer = COUCHE; bg.transform.SetParent(R, false);
-            var br = bg.GetComponent<MeshRenderer>(); br.sharedMaterial = bouleM; br.shadowCastingMode = ShadowCastingMode.Off;
+            // passe AAA 4 (jury n°3 : « demi-sphère blanche surexposée ») : la boule n'est plus une sphère pleine à bord net, mais un
+            // éclair doux tourné vers la caméra (tache gaussienne), très bref, qui vire à la couleur du camp
+            if (quad == null) quad = Quad();
+            bouleM = Doux(Lum(Additif, Color.white));
+            var bg = Forme("Boule du but", R, quad, bouleM);
+            bg.GetComponent<MeshRenderer>().receiveShadows = false;
             boule = bg.transform; bg.SetActive(false);
             ondeM = Lum(Additif, Color.white);
             onde = Forme("Onde", R, anneau, ondeM).transform; onde.gameObject.SetActive(false);
@@ -226,7 +228,7 @@ namespace Kickdrive.Spectacle
             // onde de choc en bulle : anneau tourné vers la caméra qui s'étend (se lit comme une sphère sous tous les angles)
             if (quad == null) quad = Quad();
             ondeBulleM = Lum(Additif, Color.white);
-            ondeBulle = Forme("Onde en bulle", R, Anneau(64, .8f), ondeBulleM).transform; ondeBulle.gameObject.SetActive(false);
+            ondeBulle = Forme("Onde en bulle", R, Anneau(64, .9f), ondeBulleM).transform; ondeBulle.gameObject.SetActive(false);
             ondeDemoM = Lum(Additif, Color.white);
             ondeDemo = Forme("Onde de démolition", R, anneau, ondeDemoM).transform; ondeDemo.gameObject.SetActive(false);
             var ld = new GameObject("Éclair de démolition"); ld.layer = COUCHE; ld.transform.SetParent(R, false);
@@ -401,7 +403,7 @@ namespace Kickdrive.Spectacle
             int cote = L.ButCote >= 0 ? L.ButCote : b.x > 0 ? 0 : 1;
             var w = new Vector3(Mathf.Sign(b.x) * (FX + 2), 3, b.z);
             Eclater(w, Particules(220), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.4f);
-            Secouer(.45f); eclair = Mathf.Max(eclair, AnimReduites ? .2f : .45f);
+            Secouer(.45f); eclair = Mathf.Max(eclair, AnimReduites ? .15f : .3f);
             EffetBut(cote, w, true);
         }
 
@@ -611,8 +613,14 @@ namespace Kickdrive.Spectacle
             // caméra dans la cage : ni boule ni onde verticale devant l'objectif (l'image entière virait à la couleur du camp)
             bool dansBut = cam != null && Mathf.Abs(cam.transform.localPosition.x) > FX - .5f;
             if (boule.gameObject.activeSelf == dansBut) { boule.gameObject.SetActive(!dansBut); ondeBut.gameObject.SetActive(!dansBut); }
-            float b = Mathf.Clamp01(t / .55f);
-            boule.localScale = Vector3.one * Mathf.Lerp(2, 10, 1 - (1 - b) * (1 - b));
+            // éclair : deux ou trois images à pleine force, puis il s'éteint en 0,35 s en virant à la couleur du camp
+            float b = Mathf.Clamp01(t / .35f);
+            boule.localScale = Vector3.one * Mathf.Lerp(7, 22, 1 - (1 - b) * (1 - b));
+            if (cam != null)
+            {
+                var vc = cam.transform.localPosition - butCentre;
+                if (vc.sqrMagnitude > .01f) boule.localRotation = Quaternion.LookRotation(vc.normalized);
+            }
             // onde de choc : anneau fin et vif qui part vite ; éclair au sol bref (0,3 s)
             float of = Mathf.Clamp01(t / .7f);
             float rf = Mathf.Lerp(2, 36, 1 - (1 - of) * (1 - of) * (1 - of));
@@ -621,7 +629,9 @@ namespace Kickdrive.Spectacle
             float fs = Mathf.Clamp01(t / .3f);
             flashSol.localScale = new Vector3(6 + fs * 10, 1, 6 + fs * 10);
             flashSolM.SetColor(ID_COULEUR, new Color(butCouleur.r, butCouleur.g, butCouleur.b, .55f) * (1 - fs) * doux);
-            bouleM.SetColor(ID_COULEUR, Color.Lerp(Color.white, butCouleur, b) * (1 - b) * 1.6f * doux);
+            float crete = t < .05f ? 1.6f : 1.6f * Mathf.Exp(-(t - .05f) * 9);
+            var cb0 = Color.Lerp(new Color(1, .96f, .9f), butCouleur, Mathf.Clamp01(t / .2f)) * crete * (1 - b) * doux; cb0.a = 1;
+            bouleM.SetColor(ID_COULEUR, cb0);
             // bulle de choc : anneau face caméra qui part de la boule et s'étend à ~13 m en 0,5 s, blanc puis couleur du camp
             float ob = Mathf.Clamp01(t / .5f);
             if (ondeBulle.gameObject.activeSelf)
@@ -635,7 +645,7 @@ namespace Kickdrive.Spectacle
                     // trop près de l'objectif (caméra dans la cage) : on l'éteint plutôt que de remplir l'image
                     if (versCam.sqrMagnitude < rb * rb * 1.2f) ob = 1;
                 }
-                ondeBulleM.SetColor(ID_COULEUR, Color.Lerp(new Color(2.2f, 2.2f, 2.2f), butCouleur * 2.4f, ob) * (1 - ob) * doux);
+                ondeBulleM.SetColor(ID_COULEUR, Color.Lerp(new Color(1.6f, 1.6f, 1.6f), butCouleur * 2.2f, Mathf.Clamp01(ob * 2)) * (1 - ob) * doux);
             }
             float o = Mathf.Clamp01(t / 1.4f);
             float r = Mathf.Lerp(3, 48, 1 - (1 - o) * (1 - o));

@@ -214,7 +214,7 @@ namespace Kickdrive.Spectacle
             cam.transform.localPosition = camPos + (entree ? Vector3.zero : Tremblement(.6f));
             cam.transform.LookAt(transform.TransformPoint(cible));
             secousse = Mathf.Max(0, secousse - dt * 1.4f);
-            eclair = Mathf.Max(0, eclair - dt * 1.8f);
+            eclair = Mathf.Max(0, eclair - dt * 3f);
             reglage.postExposure.value = expoBase + eclair * (camBut ? .7f : 1.1f) + (entree && entreeLan && !AnimReduites ? .12f * Mathf.Sin(now * 2.2f) : 0) + ExpoNoir;
             // profondeur de champ sur le sujet (Moyen, Haut), flou de mouvement léger
             MajObjectif(dt, entree ? 4 : 3, Vector3.Distance(camPos, voulu));

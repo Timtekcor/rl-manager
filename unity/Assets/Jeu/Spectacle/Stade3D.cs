@@ -265,6 +265,10 @@ namespace Kickdrive.Spectacle
             soleil = lgo.AddComponent<Light>(); soleil.type = LightType.Directional; soleil.intensity = 1.25f; soleil.color = new Color(.92f, .95f, 1f);
             soleil.cullingMask = 1 << COUCHE; soleil.shadows = LightShadows.Soft; soleil.shadowStrength = .72f; soleil.shadowNormalBias = .6f;
             lgo.transform.rotation = Quaternion.Euler(62, -28, 0);
+            // passe AAA 4 (jury : « ombres détachées ») : biais propres à la rampe (ceux de l'URP, 0,1 / 0,5, décollaient l'ombre des
+            // roues sur les grandes cascades de la vue de diffusion) ; l'ombre de contact (Stade3D.Contact.cs) fait le reste
+            var sld = soleil.GetUniversalAdditionalLightData();
+            if (sld != null) { sld.usePipelineSettings = false; soleil.shadowBias = .06f; soleil.shadowNormalBias = .35f; }
             var l2 = new GameObject("Contre-jour"); l2.layer = COUCHE; l2.transform.SetParent(R, false);
             var cj = l2.AddComponent<Light>(); cj.type = LightType.Directional; cj.intensity = .45f; cj.color = new Color(.55f, .65f, 1f); cj.cullingMask = 1 << COUCHE; cj.shadows = LightShadows.None;
             l2.transform.rotation = Quaternion.Euler(35, 150, 0);
@@ -380,6 +384,7 @@ namespace Kickdrive.Spectacle
             var pr = pgo.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = Doux(Lum(Additif, Color.white)); pr.shadowCastingMode = ShadowCastingMode.Off;
             pr.renderMode = ParticleSystemRenderMode.Stretch; pr.velocityScale = .03f; pr.lengthScale = 1.4f;
             CreerEffetsVoitures(R);
+            CreerOmbresContact(R);
 
             SetCouche(racine);
             racine.SetActive(false);
@@ -872,7 +877,7 @@ namespace Kickdrive.Spectacle
             var w = new Vector3((cote == 0 ? 1 : -1) * (FX + 2), 3, -p.y * FZ);
             Eclater(w, Particules(320), new[] { EQ[cote] * 1.6f, Color.Lerp(EQ[cote], Color.white, .5f) * 1.4f, Color.white * 1.5f, new Color(1.5f, 1.3f, .5f) }, 1.6f);
             // flash bref et neutre (passe 2 : jamais toute l'image d'une couleur)
-            Secouer(.7f); eclair = AnimReduites ? .3f : .7f;
+            Secouer(.7f); eclair = AnimReduites ? .2f : .45f;   // passe AAA 4 : flash d'exposition plus court et moins blanc (l'éclair est dans la boule et la lumière)
             EffetBut(cote, w);
         }
 
@@ -931,6 +936,7 @@ namespace Kickdrive.Spectacle
                 foreach (var w in roues[i]) w.Rotate(axeRoue, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
             }
 
+            MajOmbresContact();
             EffetsVoitures(now, dt);
             // sonde de reflets : rendue une fois, quelques images après l'activation (voitures et public en place)
             if (sondeA > 0 && --sondeA == 0 && sonde != null && sonde.isActiveAndEnabled) sonde.RenderProbe();
@@ -944,6 +950,7 @@ namespace Kickdrive.Spectacle
             if (!Realiser(now, dt, bw)) CameraDuMatch(dt, bw);
             // après toutes les caméras (match, entrée, ralenti) : l'écran géant ne passe jamais sous le bandeau du score TV
             MasquerEcrans();
+            MajHaloBalle(dt);
             // ombres adaptées au cadrage, lumières des LED, sonde du sol (Stade3D.Lumiere.cs)
             MajLumiere(now);
         }
