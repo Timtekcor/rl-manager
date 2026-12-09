@@ -47,7 +47,7 @@ namespace Kickdrive.Ecrans
 
     /// <summary>
     /// Carton de but façon diffusion e-sport (jury 5, D11 : « plat posé au centre » remplacé). Placé dans le tiers haut de l'image,
-    /// sous le score TV : le centre de l'image reste libre. Quatre temps :
+    /// juste sous le score TV, compact (passe 7 : il descendait jusqu'au centre) ; le bandeau du commentaire est masqué pendant le carton. Quatre temps :
     ///   1. éclair de la couleur du camp sur toute l'image (120 ms, opacité 0,25 au plus) et pouls du score (MatchDirect) ;
     ///   2. plaque à coins coupés qui glisse de la gauche (260 ms, ease-out-cubic), écusson du club et sigle ;
     ///   3. « BUT » révélé lettre par lettre (45 ms par lettre, chaque lettre de 1,4 à 1 en ease-out-back) ;
@@ -113,7 +113,7 @@ namespace Kickdrive.Ecrans
                 var (c0, c1, _) = Medaillon.Couleurs(club);
                 var e = new Ecusson(c0, c1, sigleClub ?? "", petit ? 32 : 48); e.pickingMode = PickingMode.Ignore; ecu.Add(e);
                 ecu.style.display = DisplayStyle.Flex;
-                filet.style.backgroundColor = Composants.CouleurClub(club);
+                filet.style.backgroundColor = camp >= 0 ? EcC.Camp(camp) : lis; // passe 7 : filet à la couleur du camp, l'écusson reste tel quel
             }
             else { ecu.style.display = DisplayStyle.None; filet.style.backgroundColor = lis; }
             sigle.text = sigleClub ?? ""; sigle.style.display = string.IsNullOrEmpty(sigleClub) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -133,6 +133,8 @@ namespace Kickdrive.Ecrans
             foreach (var l in ls) l.RemoveFromClassList("vu");
             racine.style.display = DisplayStyle.Flex;
             racine.BringToFront();
+            // passe 7 : un seul bandeau à la fois : le commentaire s'efface tant que le carton est là (Theme/EcransC.uss, .ec-but-on)
+            scene.AddToClassList("ec-but-on");
             fin = Time.unscaledTime + duree;
             if (reduit)
             {
@@ -167,6 +169,7 @@ namespace Kickdrive.Ecrans
         {
             Annuler(); fin = -1;
             eclair.RemoveFromClassList("on");
+            scene.RemoveFromClassList("ec-but-on");
             if (!Visible) return;
             if (!anime) { racine.style.display = DisplayStyle.None; return; }
             racine.AddToClassList("out");

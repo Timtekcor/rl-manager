@@ -250,3 +250,41 @@
 .com-case-n { white-space: normal; }
 /* propositions : boutons sur une ligne, jamais coupés ni écrasés */
 .lc-actions > .btn, .lc-actions > .go { flex-shrink: 0; white-space: nowrap; }
+
+/* ---------- Habillage du match (passe 7) ---------- */
+/* face-à-face : écusson, nom et niveau à la même hauteur des deux côtés */
+.ec-faa-ecu { height: 84px; justify-content: center; align-items: center; }
+.tv-faa-c { justify-content: flex-start; }
+.tv-faa-n { height: 34px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tv-faa-nv { height: 52px; align-items: center; justify-content: center; }
+.tv-faa-nv > .ec-nonobs { height: 44px; }
+/* fin de manche : écusson à côté du sigle (couleur du camp) */
+.ec-cmp-h { align-items: center; }
+.ec-cmp-ecu { margin: 0 8px; }
+/* carton de but compact, tenu dans le tiers haut (sous le score TV, ~11 % à ~26 % de la hauteur) ; le centre reste libre */
+.ec-but { top: 11%; }
+.ec-but-pl { min-height: 80px; padding: 4px 32px 4px 16px; }
+.ec-but-l { font-size: var(--t-affiche-xl); }
+.ec-but-ecu { margin-right: 10px; }
+.ec-but-sigle { font-size: var(--t-corps); margin-right: 16px; padding-right: 12px; }
+.ec-but-bande { margin-top: 2px; min-width: 380px; max-width: 640px; }
+.ec-but-txt { padding: 6px 16px 8px 12px; }
+.ec-but-nom { font-size: var(--t-titre); }
+.ec-but.petit { top: 11%; }
+.panneau-etroit .ec-but-l { font-size: var(--t-affiche); }
+/* un seul bandeau : pas de commentaire pendant le carton */
+.ec-but-on > .tv-duo { display: none; }
+/* bandeau du caster : 600 px au plus (≈ 37 % de la largeur), pseudo du caster en 14 px capitales */
+.md-live .tv-duo { width: 40%; max-width: 600px; min-width: 440px; }
+.tv-duo-n { letter-spacing: 1.5px; }
+/* tiroir ouvert : le bandeau s'arrête à 56 px des jauges de boost de droite */
+.md-live .md-scene.md-tir-on > .tv-duo { left: 200px; right: 640px; width: auto; min-width: 0; max-width: 700px; }
+.panneau-etroit .md-live .md-scene.md-tir-on > .tv-duo { right: 600px; }
+/* jauges de boost : en-tête BOOST en 14 px réels, chiffre à chasse fixe dans une case de 32 px */
+.ec-boost-t { font-size: var(--t-legende); letter-spacing: 1.5px; }
+.md-bb-v { min-width: 36px; width: 36px; -unity-text-align: middle-center; }
+/* ralenti : score sur une plaque opaque en 22 px, RALENTI et angle lisibles */
+.ec-ral-sc { left: 50%; right: auto; top: 50%; bottom: auto; translate: -50% -50%; padding: 4px 18px; border-radius: 2px; font-size: var(--t-titre); background-color: #0b0f17; border-bottom-width: 2px; border-color: rgba(255, 255, 255, 0.24); }
+.tv-ral-a.dans { color: var(--ink); }
+.md-ral-t { font-size: var(--t-legende); color: #ffffff; }
+.ec-ral-ecu { margin-right: 10px; flex-shrink: 0; }

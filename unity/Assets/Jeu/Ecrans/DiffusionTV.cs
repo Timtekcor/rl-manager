@@ -323,7 +323,7 @@ namespace Kickdrive.Ecrans
             {
                 var p = C.Pl(id); if (p == null) continue;
                 var k = El(cartes, "col", "tv-joueur");
-                k.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 84, p.Id));
+                k.Add(new Portrait(p.Nom, EcC.CampHex(cote), t.Col.Length > 1 ? t.Col[1] : null, 84, p.Id)); // passe 7 : anneau du camp
                 L(k, p.Nom, "tv-j-nom");
                 L(k, Regie.Role(t.RoleDe(p.Id) ?? p.Role), "tiny");
                 Note(k, MoteurMatch.Ovr(p)).AddToClassList("tv-j-note");
@@ -342,7 +342,8 @@ namespace Kickdrive.Ecrans
             void Cote(Equipe t, int cote)
             {
                 var k = El(l, "col", "tv-faa-c", cote == 0 ? "b" : "o");
-                k.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 72));
+                // passe 7 : écusson dans une case de hauteur fixe : les deux noms sont sur la même ligne quelle que soit la forme du blason
+                var ke = El(k, "ec-faa-ecu"); ke.Add(new Ecusson(t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, t.Short, 72));
                 L(k, t.Name, "tv-j-nom", "tv-faa-n");
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
@@ -357,7 +358,7 @@ namespace Kickdrive.Ecrans
                 {
                     var p = C.Pl(id); if (p == null) continue;
                     var j = El(trio, "col", "tv-faa-j");
-                    j.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 64, p.Id));
+                    j.Add(new Portrait(p.Nom, EcC.CampHex(cote), t.Col.Length > 1 ? t.Col[1] : null, 64, p.Id));
                     L(j, p.Nom, "tiny", "tv-faa-jn");
                 }
             }
@@ -407,6 +408,9 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>Les 3 stats clés d'une plaque télé (tirs, arrêts, possession).</summary>
+        static List<StatTele> Cles(List<StatTele> l) => l.Where(s => s.Cle == "tirs" || s.Cle == "arrets" || s.Cle == "possession").ToList();
+
         void Stats()
         {
             var p = El(scene, "col", "tv-stats");
@@ -414,7 +418,8 @@ namespace Kickdrive.Ecrans
             h.Add(new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 28));
             Sp(h); L(h, T("u.tv.stats", ("n", d.Games.Count)).ToUpperInvariant(), "tv-e-sur"); Sp(h);
             h.Add(new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 28));
-            Barres(p, Diffusion.Stats(new[] { d.Manches.Last() }));
+            // passe 7 : la plaque centrale garde 3 stats clés (le détail est dans la colonne de droite : plus de stats en double)
+            Barres(p, Cles(Diffusion.Stats(new[] { d.Manches.Last() })));
             Reveler(p);
         }
 
@@ -426,7 +431,7 @@ namespace Kickdrive.Ecrans
             var t = h.Cote == 0 ? d.U : d.O;
             var c = El(scene, "ligne", "tv-hdm", h.Cote == 0 ? "b" : "o");
             // jury 5 : portrait de 168 px (attendu 160–200), nom en afficheur, note dans un cartouche or ; entrée scale .9→1 (EcransC.uss)
-            var pf = El(c, "ec-hdm-pf"); pf.Add(new Portrait(h.P.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 168, h.P.Id));
+            var pf = El(c, "ec-hdm-pf"); pf.Add(new Portrait(h.P.Nom, EcC.CampHex(h.Cote), t.Col.Length > 1 ? t.Col[1] : null, 168, h.P.Id)); // anneau : couleur du camp
             var col = El(c, "col", "tv-hdm-c");
             L(col, (T("u.tv.hdm") + " · " + T("u.md.serie")).ToUpperInvariant(), "tv-e-sur"); // cumuls de la série, comme le panneau « Série »
             L(col, h.P.Nom, "tv-hdm-n");
@@ -442,7 +447,7 @@ namespace Kickdrive.Ecrans
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
             var st = El(scene, "col", "tv-stats", "serie");
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
-            Barres(st, Diffusion.Stats(d.Manches).Where(s => s.Cle != "buts").ToList());
+            Barres(st, Cles(Diffusion.Stats(d.Manches)));
             c.AddToClassList("ec-hdm");
             if (FondArene.Reduit) c.AddToClassList("vu"); else c.schedule.Execute(() => c.AddToClassList("vu")).StartingIn(30);
             Reveler(st);

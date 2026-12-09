@@ -207,6 +207,8 @@ namespace Kickdrive.Ecrans
             var ral = El(lbH, "ligne", "md-ral", "ec-ral"); El(ral, "md-ral-p"); L(ral, T("u.md.ralenti").ToUpperInvariant(), "md-ral-t"); ral.style.display = DisplayStyle.None;
             ral.pickingMode = PickingMode.Ignore;
             var ralSc = L(lbH, "", "ec-ral-sc"); ralSc.pickingMode = PickingMode.Ignore; ralSc.enableRichText = true;
+            // passe 7 : écusson du club du buteur devant le rappel du but
+            var ralEcu = El(lbB, "ec-ral-ecu"); ralEcu.pickingMode = PickingMode.Ignore;
             var ralRap = L(lbB, "", "ec-ral-rap"); ralRap.pickingMode = PickingMode.Ignore; ralRap.enableRichText = true;
             Sp(lbB);
             var cadre = El(scene, "ec-ral-cadre"); cadre.pickingMode = PickingMode.Ignore;
@@ -224,9 +226,14 @@ namespace Kickdrive.Ecrans
                 if (on)
                 {
                     // score réduit (celui d'après le but) et rappel du but rejoué
-                    ralSc.text = $"{u.Short}  <b>{scA?.text} – {scB?.text}</b>  {o.Short}";
+                    // passe 7 : sigles à la couleur du camp (comme la plaque de score)
+                    ralSc.text = $"<color=#{ColorUtility.ToHtmlStringRGB(EcC.BleuT)}>{u.Short}</color>  <b>{scA?.text} – {scB?.text}</b>  <color=#{ColorUtility.ToHtmlStringRGB(EcC.OrangeT)}>{o.Short}</color>";
                     var b = dernierBut;
                     ralRap.text = b?.Act?.P != null ? $"<b>{b.Act.P.Nom.ToUpperInvariant()}</b>   {Typo(LigneBut(b, d))}" : "";
+                    ralEcu.Clear();
+                    var eqB = b == null ? null : b.Goal == 0 ? u : o;
+                    if (eqB?.Col != null && eqB.Col.Length > 0 && b?.Act?.P != null) { var ee = new Ecusson(eqB.Col[0], eqB.Col.Length > 1 ? eqB.Col[1] : null, eqB.Short, 28); ee.pickingMode = PickingMode.Ignore; ralEcu.Add(ee); ralEcu.style.display = DisplayStyle.Flex; }
+                    else ralEcu.style.display = DisplayStyle.None;
                     carton?.Cacher();
                 }
                 scene.EnableInClassList("md-ral-on", on);
@@ -1163,8 +1170,8 @@ namespace Kickdrive.Ecrans
             else
             {
                 sur = T("u.md.finmanche", ("n", d.Games.Count));
-                // jury 5 : chaque sigle à la couleur de son club, le score à la couleur du résultat (classe gagne / perdu)
-                grand = $"<color=#{ColorUtility.ToHtmlStringRGB(Composants.CouleurClub(d.U.Id))}>{d.U.Short}</color>   {g.Sc[0]} – {g.Sc[1]}   <color=#{ColorUtility.ToHtmlStringRGB(Composants.CouleurClub(d.O.Id))}>{d.O.Short}</color>";
+                // passe 7 : chaque sigle à la couleur de son CAMP (bleu à gauche, orange à droite, comme le HUD), le score à la couleur du résultat
+                grand = $"<color=#{ColorUtility.ToHtmlStringRGB(EcC.BleuT)}>{d.U.Short}</color>   {g.Sc[0]} – {g.Sc[1]}   <color=#{ColorUtility.ToHtmlStringRGB(EcC.OrangeT)}>{d.O.Short}</color>";
                 sous = T("u.md.post.serie", ("a", d.Wa), ("b", d.Wb), ("n", d.Bo));
             }
             L(tp, sur, "md-tpost-s").pickingMode = PickingMode.Ignore;
@@ -1261,7 +1268,7 @@ namespace Kickdrive.Ecrans
             L(t, T("u.md.cumul", ("n", manches.Count)), "tiny", "mute");
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
-            foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
+            foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
             L(en, T("u.md.moy"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
             {
@@ -1306,24 +1313,30 @@ namespace Kickdrive.Ecrans
         {
             var bloc = El(cote, "col", "ec-cmp"); bloc.style.marginTop = 8;
             var h = El(bloc, "ligne", "ec-cmp-h");
-            var a = L(h, d.U.Short, "ec-cmp-sig"); a.style.color = Composants.CouleurClub(d.U.Id);
+            // passe 7 : écusson du club tel quel, sigle et barres à la couleur du camp
+            var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 24); ea.AddToClassList("ec-cmp-ecu"); h.Add(ea);
+            var a = L(h, d.U.Short, "ec-cmp-sig"); a.style.color = EcC.BleuT;
             Sp(h);
-            var b = L(h, d.O.Short, "ec-cmp-sig"); b.style.color = Composants.CouleurClub(d.O.Id);
+            var b = L(h, d.O.Short, "ec-cmp-sig"); b.style.color = EcC.OrangeT;
+            var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 24); eb.AddToClassList("ec-cmp-ecu"); h.Add(eb);
             foreach (var s in stats)
             {
                 if (s.Cle == "buts") continue; // le score est dans le titre
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 Composants.BarreComparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Cle != "demos_subies",
-                    Composants.CouleurClub(d.U.Id), Composants.CouleurClub(d.O.Id));
+                    EcC.Bleu, EcC.Orange);
             }
         }
+
+        /// <summary>En-tête d'une colonne du tableau des joueurs en toutes lettres (B, P, A, T, D).</summary>
+        static string EnTete(string k) => T("u.tv.c." + (k == "b" ? "g" : k == "p" ? "as" : k == "a" ? "sv" : k == "t" ? "sh" : "dm"));
 
         static void Stats(VisualElement c, Manche g, SerieDirecte d)
         {
             var t = El(c, "col", "md-stats"); t.style.marginTop = 16;
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
-            foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num");
+            foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
             L(en, T("u.md.note"), "tiny", "md-num", "md-note");
             for (int i = 0; i < 2; i++)
             {

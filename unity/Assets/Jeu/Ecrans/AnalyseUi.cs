@@ -155,8 +155,9 @@ namespace Kickdrive.Ecrans
             var ch = El(ec, "carte", "an-chiffres");
             Composants.Section(ch, T("u.an.chiffres"));
             var ent = El(ch, "ligne", "an-cmp-t");
-            ca = Composants.CouleurClub(u.Id); cb = Composants.CouleurClub(o.Id);
-            var su = L(ent, u.Short ?? u.Name, "ec-cmp-sig"); su.style.color = ca; Sp(ent); var so = L(ent, o.Short ?? o.Name, "ec-cmp-sig"); so.style.color = cb;
+            // passe 7 : couleur de CAMP (bleu à gauche, orange à droite, comme sur le terrain et dans le HUD), jamais celle du club
+            ca = EcC.Bleu; cb = EcC.Orange;
+            var su = L(ent, u.Short ?? u.Name, "ec-cmp-sig"); su.style.color = EcC.BleuT; Sp(ent); var so = L(ent, o.Short ?? o.Name, "ec-cmp-sig"); so.style.color = EcC.OrangeT;
             var q0 = a.Eq[0]; var q1 = a.Eq[1];
             string Pc(double v) => Math.Round(v * 100) + " %";
             Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true);
@@ -177,7 +178,7 @@ namespace Kickdrive.Ecrans
                 var cj = El(ec, "carte", "an-joueurs");
                 Composants.Section(cj, cote == 0 ? T("u.an.vosjoueurs") : T("u.an.leursjoueurs", ("e", t.Name)));
                 var gr = El(cj, "ligne-haut", "an-jgrille");
-                foreach (var x in a.De(cote).Where(x => x.Temps > 0).OrderByDescending(x => x.Temps)) Joueur(gr, x, a.Np, t);
+                foreach (var x in a.De(cote).Where(x => x.Temps > 0).OrderByDescending(x => x.Temps)) Joueur(gr, x, a.Np, t, cote);
             }
         }
 
@@ -206,11 +207,11 @@ namespace Kickdrive.Ecrans
             Composants.BarreComparaison(c, nom, a, b, ta, tb, plusEstMieux, ca, cb).AddToClassList("ec-an-cmp");
         }
 
-        static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t)
+        static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t, int cote)
         {
             var c = El(p, "col", "an-j");
             var h = El(c, "ligne");
-            h.Add(new Portrait(x.Nom, t.Col[0], t.Col[1], 34, x.Pid));
+            h.Add(new Portrait(x.Nom, EcC.CampHex(cote), t.Col[1], 34, x.Pid)); // anneau à la couleur du camp
             var n = El(h, "col"); n.style.marginLeft = 8;
             L(n, x.Nom, "gras"); L(n, Regie.Role(x.Role), "tiny");
             c.Add(new CarteChaleurVue(x.Carte, 240, 192));
