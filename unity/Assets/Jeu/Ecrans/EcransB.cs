@@ -255,7 +255,17 @@ namespace Kickdrive.Ecrans
         public static int Rang(IEnumerable<double> tous, double v) => 1 + tous.Count(x => x > v);
 
         /// <summary>« 2e/4 » (anglais : « 2nd/4 »).</summary>
-        public static string RangTexte(int r, int n) => T("u.eb.rang", ("r", r), ("n", n));
+        public static string RangTexte(int r, int n, bool exAequo = false) => T(exAequo ? "u.eb.rang.eg" : "u.eb.rang", ("r", r), ("n", n));
+
+        /// <summary>Jury 10 : « 1er/4 » pour une note à égalité avec un autre jeune : vrai quand la valeur est partagée.</summary>
+        public static bool ExAequo(IEnumerable<double> tous, double v) => tous.Count(x => Math.Abs(x - v) < 1e-9) > 1;
+
+        /// <summary>Rang écrit, égalités comprises (« 1er ex æquo/4 »).</summary>
+        public static string RangDe(IEnumerable<double> tous, double v)
+        {
+            var l = tous.ToList();
+            return RangTexte(Rang(l, v), l.Count, ExAequo(l, v));
+        }
 
         /* ---------- boutons (passe 7 : un bouton ne passe jamais à la ligne) ---------- */
 
@@ -309,8 +319,27 @@ namespace Kickdrive.Ecrans
             v.AddToClassList("fen-droite"); v.AddToClassList("eb-tiroir");
             box.AddToClassList("eb-tiroir-box");
             v.RegisterCallback<GeometryChangedEvent>(_ => SousNav(v));
+            // jury 10 (transversal 3) : ombre portée de 24 px à 40 % sur le bord gauche du tiroir (UI Toolkit n'a pas de box-shadow :
+            // un dégradé dessiné, frère de la boîte, recalé sur elle à chaque changement de géométrie)
+            var ombre = new VisualElement { pickingMode = PickingMode.Ignore };
+            ombre.AddToClassList("eb-tiroir-ombre");
+            ombre.style.position = Position.Absolute; ombre.style.width = OMBRE;
+            ombre.generateVisualContent += m =>
+            {
+                var r = ombre.contentRect; if (r.width <= 0 || r.height <= 0) return;
+                Dessin.Degrade(m, r, Color.clear, new Color(0, 0, 0, .40f), new Color(0, 0, 0, .40f), Color.clear);
+            };
+            v.Insert(0, ombre);
+            box.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                var l = box.layout; if (float.IsNaN(l.x) || l.height <= 0) return;
+                ombre.style.left = l.x - OMBRE; ombre.style.top = l.y; ombre.style.height = l.height;
+                ombre.MarkDirtyRepaint();
+            });
             box.schedule.Execute(() => FonduDefilement.Poser(box)).StartingIn(0);
         }
+
+        const float OMBRE = 24;
 
         static void SousNav(VisualElement v)
         {
@@ -363,7 +392,7 @@ namespace Kickdrive.Ecrans
         /// ententes = moyenne des 3 paires × 0,75 ; rôles = +12 / +4 / −10 ; communication = moyenne × 1,1 ; −7 sans ancre ni polyvalent.
         /// Jury 9 : « 55 » à côté de paires à 41, 58 et 51 ; la carte dit maintenant d'où vient chaque point. Affichage seulement.
         /// </summary>
-        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus; public double Moyenne; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
+        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, ComMoy; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
 
         public static SynDetail Synergie(Carriere C, Equipe u)
         {
@@ -378,18 +407,67 @@ namespace Kickdrive.Ecrans
             }
             d.Moyenne = somme / 3;
             d.RolesJoues = ids.Take(3).Select((id, i) => u.RoleDe(id) ?? js[i].Role).ToList();
-            int nd = d.RolesJoues.Distinct().Count();
+            int nd = d.RolesJoues.Distinct().Count(); d.NbRoles = nd;
             d.Total = C.M.TrioSyn(u);
             d.Ententes = (int)Outils.RoundJs(d.Moyenne * .75);
             d.Roles = nd == 3 ? 12 : nd == 2 ? 4 : -10;
             d.Malus = !d.RolesJoues.Contains("AN") && !d.RolesJoues.Contains("PO") ? -7 : 0;
-            int com = (int)Outils.RoundJs(js.Average(p => p.A[Attr.Com]) * 1.1), reste = d.Total - d.Ententes - d.Roles - d.Malus;
+            d.ComMoy = js.Average(p => p.A[Attr.Com]);
+            int com = (int)Outils.RoundJs(d.ComMoy * 1.1), reste = d.Total - d.Ententes - d.Roles - d.Malus;
             // l'arrondi se reporte sur la communication (les parts font toujours le total affiché) ; au-delà, le total est plafonné (0 à 100)
             if (Math.Abs(reste - com) <= 1) d.Com = reste; else { d.Com = com; d.Plafond = true; }
             return d;
         }
 
         static string Signe(int v) => v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0";
+
+        /// <summary>
+        /// Passe 11 (jury 10) : UNE présentation de la synergie, la même au Garage et à la Tactique. Le total est celui du moteur
+        /// (MoteurMatch.TrioSyn) ; sa décomposition ligne à ligne écrit la pondération (« moyenne des paires 50 × 0,75 → 38 »),
+        /// et les paires sont libellées comme des ententes sur 100 (plus de « Moyenne 50 » qui semblait contredire « ententes 38 »).
+        /// <paramref name="large"/> : paires et calcul côte à côte (Garage) ; sinon l'un sous l'autre (Tactique).
+        /// </summary>
+        public static VisualElement SynergieTrio(VisualElement parent, Carriere C, Equipe u, bool large)
+        {
+            var d = Synergie(C, u);
+            if (d.Paires == null || d.Paires.Count == 0) return null;
+            var z = El(parent, large ? "ligne-haut" : "col", "eb-syn-trio");
+            if (large) z.AddToClassList("eb-syn-large");
+            // ententes par paire (sur 100)
+            var pz = El(z, "col", "eb-syn-pz");
+            L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var parNom = new Dictionary<string, Joueur>();
+            foreach (var id in u.Starters) { var jp = C.Pl(id); if (jp != null && !parNom.ContainsKey(jp.Nom)) parNom[jp.Nom] = jp; }
+            foreach (var (a, b, ch) in d.Paires)
+            {
+                var pl = El(pz, "ligne", "eb-syn-p");
+                var pp = El(pl, "ligne", "eb-syn-pp");
+                foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
+                Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
+                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
+                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
+            }
+            // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
+            var dz = El(z, "col", "eb-syn-dz");
+            L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.Moyenne, 1))), d.Ententes.ToString());
+            SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
+            SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
+            if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
+            var tl = SynLigne(dz, T("u.eb.syn.l.total"), d.Plafond ? T("u.eb.syn.plafond") : null, d.Total + " / 100");
+            tl.AddToClassList("eb-syn-tot");
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.Moyenne, 1)));
+            return z;
+        }
+
+        static VisualElement SynLigne(VisualElement parent, string nom, string detail, string valeur)
+        {
+            var l = El(parent, "ligne", "eb-syn-l");
+            L(l, nom, "t-legende", "t-fort", "eb-syn-ln");
+            var dl = L(l, detail ?? "", "t-legende", "eb-syn-ld"); dl.style.whiteSpace = WhiteSpace.Normal;
+            L(l, Composants.Tab(valeur), "t-num", "eb-syn-lv");
+            return l;
+        }
 
         /// <summary>« 55 = ententes 38 + rôles +4 + communication 13 », la formule complète en infobulle.</summary>
         public static Label SynergieFormule(VisualElement parent, SynDetail d)
@@ -415,6 +493,45 @@ namespace Kickdrive.Ecrans
             var l = L(z, T(g.Count() >= 3 ? "u.eb.gar.syn.trois" : "u.eb.gar.syn.deux", ("r", Regie.Role(g.Key))), "t-legende", "eb-alerte-t");
             l.style.whiteSpace = WhiteSpace.Normal; l.style.flexShrink = 1;
             return z;
+        }
+
+        /// <summary>
+        /// Ordre de l'effectif sur tous les écrans d'équipe (jury 10 : Lumux, Keven, Lynek à la Tactique, Keven, Lynek, Lumux au
+        /// Garage) : titulaires d'abord, puis note dans le rôle joué décroissante, puis nom.
+        /// </summary>
+        public static List<string> Ordre(Carriere C, Equipe u) =>
+            u.Roster.Where(id => C.Pl(id) != null)
+                .OrderByDescending(id => u.Starters.Contains(id) ? 1 : 0)
+                .ThenByDescending(id => MoteurMatch.Ovr(C.Pl(id), u.RoleDe(id)))
+                .ThenBy(id => C.Pl(id).Nom, StringComparer.Ordinal).ToList();
+
+        /* ---------- passe 11 (jury 10) : mise en page compacte (1280×720) ---------- */
+
+        /// <summary>Dernier état mesuré : l'écran suivant se construit d'emblée à la bonne taille (pas de saut à l'ouverture).</summary>
+        public static bool EstCompact;
+        /// <summary>Hauteur logique du panneau sous laquelle les écrans d'équipe passent en compact (1280×720 donne environ 840).</summary>
+        public const float SEUIL_COMPACT = 880;
+
+        /// <summary>
+        /// Classe locale « eb-compact » sur la racine d'un écran quand la hauteur réelle du panneau est sous <see cref="SEUIL_COMPACT"/>
+        /// (mesurée à chaque GeometryChangedEvent) ; <paramref name="change"/> reçoit le nouvel état pour ce que le style ne peut pas
+        /// faire (taille d'un radar ou d'un portrait dessinés). En attendant la classe racine commune de l'expert A.
+        /// </summary>
+        public static void Compact(VisualElement racine, Action<bool> change = null)
+        {
+            if (racine == null) return;
+            racine.EnableInClassList("eb-compact", EstCompact);
+            racine.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float h = racine.panel?.visualTree?.layout.height ?? 0;
+                if (float.IsNaN(h) || h <= 0) h = e.newRect.height;
+                if (float.IsNaN(h) || h <= 0) return;
+                bool c = h < SEUIL_COMPACT;
+                EstCompact = c;
+                if (c == racine.ClassListContains("eb-compact")) return;
+                racine.EnableInClassList("eb-compact", c);
+                change?.Invoke(c);
+            });
         }
 
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
@@ -539,21 +656,43 @@ namespace Kickdrive.Ecrans
     public sealed class RadarEb : VisualElement
     {
         const float ECART = 12, LIB_H = 22;
-        readonly double[] v; readonly Color col; readonly float taille, marge; float k;
+        readonly double[] v; readonly Color col; float taille, marge; float k;
+        readonly List<Label> libs = new List<Label>();
 
         public RadarEb(double[] valeurs, string[] axes, Color c, float taille = 260, float margeLaterale = 120)
         {
-            v = valeurs; col = c; this.taille = taille; marge = margeLaterale; k = FondArene.Reduit ? 1 : 0;
+            v = valeurs; col = c; k = FondArene.Reduit ? 1 : 0;
             AddToClassList("eb-radar");
-            style.width = taille + 2 * marge; style.height = taille; style.flexShrink = 0;
+            style.flexShrink = 0;
             generateVisualContent += Dessiner;
-            int n = axes.Length; float R = Rayon, cx = marge + taille / 2, cy = taille / 2;
+            foreach (var ax in axes)
+            {
+                var l = new Label(ax); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
+                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
+                libs.Add(l); Add(l);
+            }
+            Taille(taille, margeLaterale);
+            if (k < 1)
+            {
+                float t0 = -1;
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+            }
+        }
+
+        /// <summary>
+        /// Change la taille du radar (passe 11 : mise en page compacte à 1280×720) : carré de <paramref name="t"/> px, marges
+        /// latérales de <paramref name="m"/> px pour les libellés, replacés autour du cercle.
+        /// </summary>
+        public void Taille(float t, float m)
+        {
+            taille = t; marge = m;
+            style.width = taille + 2 * marge; style.height = taille;
+            int n = libs.Count; float R = Rayon, cx = marge + taille / 2, cy = taille / 2;
             for (int i = 0; i < n; i++)
             {
+                var l = libs[i];
                 float a = -Mathf.PI / 2 + i * 2 * Mathf.PI / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
                 float px = cx + cs * (R + ECART), py = cy + sn * (R + ECART);
-                var l = new Label(axes[i]); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
-                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
                 if (Mathf.Abs(cs) < .2f)
                 {
                     // sommet du haut ou du bas : centré, au-dessus ou au-dessous
@@ -562,13 +701,8 @@ namespace Kickdrive.Ecrans
                 }
                 else if (cs > 0) { l.style.left = px; l.style.width = taille + 2 * marge - px - 4; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleLeft; }
                 else { float w = px - 4; l.style.left = 4; l.style.width = w; l.style.top = py - LIB_H / 2; l.style.unityTextAlign = TextAnchor.MiddleRight; }
-                Add(l);
             }
-            if (k < 1)
-            {
-                float t0 = -1;
-                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
-            }
+            MarkDirtyRepaint();
         }
 
         /// <summary>Rayon du cercle extérieur : la place des libellés du haut et du bas est réservée dans le carré.</summary>

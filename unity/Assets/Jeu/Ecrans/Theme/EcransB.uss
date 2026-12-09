@@ -477,3 +477,109 @@
 .eb-mc-pied-l > .btn { flex-grow: 1; flex-basis: 0; white-space: nowrap; margin: 0 4px; }
 .mc-actions-l.eb-mc-pied-a { align-items: center; }
 .mc-dial { flex-grow: 0; flex-shrink: 1; flex-basis: auto; max-height: 300px; min-height: 96px; }
+
+/* =====================================================================================================================
+   Passe 11 · finition (jury 10).
+   ===================================================================================================================== */
+
+/* Synergie (Garage et Tactique) : une seule présentation, ententes par paire puis calcul du total du moteur ligne à ligne */
+.eb-syn-trio { align-items: stretch; }
+.eb-syn-large > .eb-syn-pz { flex-grow: 3; flex-basis: 0; min-width: 0; margin-right: 32px; }
+.eb-syn-large > .eb-syn-dz { flex-grow: 2; flex-basis: 0; min-width: 0; margin-top: 0; }
+.eb-syn-dz { margin-top: 14px; }
+.eb-syn-l { align-items: center; min-height: 30px; padding: 3px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.eb-syn-ln { width: 112px; flex-shrink: 0; color: var(--ink); }
+.eb-syn-ld { flex-grow: 1; flex-shrink: 1; min-width: 0; color: var(--mute); }
+.eb-syn-lv { width: 76px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--ink); white-space: nowrap; }
+.eb-syn-l.eb-syn-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: var(--line); margin-top: 2px; }
+.eb-syn-tot > .eb-syn-lv { color: var(--club); }
+/* Tactique : aile écrite sous le rôle quand deux titulaires jouent le même rôle */
+.eb-tac-aile { color: var(--ink); background-color: rgba(8, 11, 17, 0.88); border-radius: 4px; padding: 0 6px; margin-top: 2px; white-space: nowrap; }
+
+/* Garage · cartes à 1600×900 : radar de 220 px, portrait de 140, lignes d'attributs de 25 px : le radar (« Défense ») et les
+   18 attributs tiennent au-dessus du pli */
+.eb-gar-tete { margin-bottom: 12px; align-items: flex-end; }
+.eb-gc-heros { padding: 20px 24px 16px 24px; }
+.eb-gc-portrait { width: 144px; height: 144px; }
+.eb-gc-radar { margin: 4px 0 0 0; padding: 12px 0 8px 0; }
+.gx-db > .kv.attr { height: 25px; min-height: 0; padding: 0 6px; margin: 0; }
+.gx-db > .ds-section { margin: 8px 0 2px 0; min-height: 24px; }
+.eb-attr-regle { padding: 6px 10px; }
+
+/* Garage · cartes en compact (1280×720, classe locale eb-compact posée par Eb.Compact) : colonnes latérales plus étroites,
+   héros plus bas, les 4 KPI sur UNE ligne, radar de 168 px, attributs en lignes de 22 px : tout tient sans défiler */
+.eb-compact .eb-gar-tete { margin-bottom: 8px; }
+.eb-compact .eb-gar-tete .titre { font-size: var(--t-titre); margin: 0; }
+.eb-compact .eb-gar-tete .petit { display: none; }
+.eb-compact .gx-liste { width: 320px; margin-right: 12px; }
+.eb-compact .gx-c { margin-right: 12px; }
+.eb-compact .gx-d { width: 380px; }
+.eb-compact .eb-gl { min-height: 50px; padding: 6px 10px; }
+.eb-compact .eb-vide-c > .ds-vide-i { display: none; }
+.eb-compact .eb-vide-c { padding: 6px 8px; }
+.eb-compact .eb-gc-heros { padding: 12px 16px; }
+.eb-compact .eb-gc-portrait { width: 104px; height: 104px; border-radius: 8px; }
+.eb-compact .eb-gc-id { margin-left: 14px; }
+.eb-compact .eb-gc-nom { font-size: var(--t-titre); padding: 0; }
+.eb-compact .eb-gc-car { margin-top: 4px; }
+.eb-compact .eb-gc .eb-kpis { padding: 10px 16px 0 16px; flex-wrap: nowrap; }
+.eb-compact .eb-gc .eb-kpis > .ds-kpi { flex-basis: 0; flex-grow: 1; min-width: 0; margin-bottom: 0; margin-right: 8px; padding: 8px 10px; }
+.eb-compact .eb-gc .eb-kpis .t-ecran { font-size: var(--t-titre); }
+.eb-compact .eb-gc .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 1px; }
+.eb-compact .eb-gc .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+.eb-compact .eb-gc .ds-kpi-note { white-space: normal; }
+.eb-compact .eb-gc-radar { padding: 6px 0 2px 0; margin: 0; }
+.eb-compact .eb-gc-act { padding: 8px 16px 10px 16px; margin-top: 4px; }
+.eb-compact .gx-db { margin-top: 6px; }
+.eb-compact .gx-db > .kv.attr { height: 22px; }
+.eb-compact .gx-db > .ds-section { margin: 4px 0 0 0; min-height: 22px; }
+.eb-compact .eb-attr-regle { display: none; }
+/* Garage · liste : Amélioration souple (la place restante se partage avec Joueur), contenu collé à gauche */
+.eb-gl-upg { flex-direction: row; align-items: center; justify-content: flex-start; }
+/* Fiche joueur : mots-clés du caractère sous le titre ; tiroir : ombre portée (Eb.Tiroir) */
+.eb-fi-tags { margin: 4px 0 6px 0; }
+.eb-tiroir-ombre { position: absolute; width: 24px; }
+
+/* Entraînement : légende des apports sur la ligne du sous-titre, fatigue sur la ligne du jour (cartes plus basses : l'impact
+   du staff remonte au-dessus du pli), sous-titre de gain, barres de fatigue jour par jour de 48 px */
+.eb-trn-sl { align-items: center; flex-wrap: wrap; }
+.eb-trn-sl > .eb-trn-leg { margin: 0 0 0 24px; }
+.eb-jour { padding: 12px 12px 14px 12px; }
+.eb-jour-h { align-items: center; }
+.eb-jour-f { white-space: nowrap; }
+.eb-jour-g { margin-top: 4px; white-space: normal; }
+.eb-trn-gj-h, .eb-trn-gj-b { width: 20px; height: 48px; }
+
+/* Staff : colonne Apport (ce que fait le poste) entre Rôle et Note ; effacée en compact, le nom garde sa place */
+.eb-compact .eb-sx-apport { display: none; }
+.eb-sx-apport > Label { color: var(--mute); }
+
+/* Académie : KPI en UNE rangée de cartes basses (≈ 96 px), aussi tiroir ouvert : la liste des jeunes remonte au-dessus du pli */
+.eb-ac .eb-ac-kpis, .eb-ac.eb-ac-tiroir .eb-ac-kpis { flex-wrap: nowrap; margin-bottom: 12px; }
+.eb-ac .eb-ac-kpis > .ds-kpi, .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { flex-basis: 0; flex-grow: 1; min-width: 0; margin-bottom: 0; margin-right: 12px; padding: 10px 14px; }
+.eb-ac .eb-ac-kpis .t-ecran, .ds-kpi.eb-ac-mot .ds-kpi-v { font-size: var(--t-titre); padding: 0; }
+.eb-ac .eb-ac-kpis .ds-kpi-u { font-size: var(--t-legende); margin-bottom: 1px; }
+.eb-ac .eb-ac-kpis .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+/* en-têtes du tableau des jeunes : casse normale, comme les autres tableaux */
+.lc-en > .eb-th-l { padding-left: 0; }
+
+/* Recrutement : colonne Joueur fixe, équipe en dernière colonne souple ; cartes verrouillées plus basses */
+.eb-rx-nomc { overflow: hidden; align-items: center; padding: 0 4px; }
+.rx-ap .eb-kpi-verrou .ds-kpi-note { white-space: nowrap; }
+.rx-ap .eb-kpi-verrou .eb-verrou { margin: 2px 0 0 0; }
+
+/* Négociation : fil du club avec 12 px d'air en haut et un ascenseur à 8 px de la bulle ; repères plus serrés (le fil garde
+   la hauteur d'un message entier) */
+.mc-dial { min-height: 124px; }
+.mc-dial > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-top: 12px; padding-right: 8px; }
+.mc-dial .unity-scroller--vertical { margin-left: 8px; }
+.eb-mc-rep { padding: 10px 14px; margin-top: 10px; }
+.eb-mc-rep-l { min-height: 26px; }
+.eb-mc-rep > .mc-apres { margin-top: 8px; }
+
+/* Tactique : plan de jeu plus serré (« Tirs de loin » et les démos remontent au-dessus du pli) */
+.eb-tac .tx-plan { margin-bottom: 8px; }
+.eb-tac .tx-plan > .seg > .seg-b { min-height: 34px; }
+.eb-tac .seg.eb-seg-32 > .seg-b { min-height: 34px; margin: 3px 4px; }
+.eb-tac .eb-tac-aide { margin-top: 4px; }
+.eb-compact .eb-tac .titre, .eb-compact.eb-tac .titre { font-size: var(--t-titre); margin: 0; }

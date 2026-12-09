@@ -38,7 +38,10 @@ namespace Kickdrive.Ecrans
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col");
             L(pt, T("onglet.train"), "titre");
-            L(pt, T("trn.d"), "mute", "petit");
+            // jury 10 : l'« Impact du staff » passait sous le pli : la légende des apports rejoint la ligne du sous-titre
+            var sl = El(pt, "ligne", "eb-trn-sl");
+            L(sl, T("trn.d"), "mute", "petit");
+            Legende(sl);
             Sp(ph);
             // jury 5 (D8) : « Équilibré » en orange plein ressemblait au bouton principal : un segment, l'option active en relief
             var pre = El(ph, "seg", "eb-trn-pre"); pre.style.alignSelf = Align.Center;
@@ -73,11 +76,8 @@ namespace Kickdrive.Ecrans
 
         static void Planning(VisualElement ec, Partie S)
         {
-            // jury 5 : 21 mini-barres M/J/X sans unité : une seule barre empilée par jour, et la légende une fois
-            var leg = El(ec, "ligne", "eb-trn-leg");
-            L(leg, T("u.eb.trn.apports"), "t-surtitre");
+            // jury 5 : 21 mini-barres M/J/X sans unité : une seule barre empilée par jour, et la légende une fois (Legende)
             string[] noms = { T("u.grp.m"), T("u.grp.j"), T("u.grp.x") };
-            for (int i = 0; i < 3; i++) { var pc = El(leg, "eb-leg-c"); pc.style.backgroundColor = APC[i]; L(leg, noms[i], "t-legende").style.marginRight = 16; }
             double max = Carriere.ACT.Values.Max(a => a.M + a.J + a.X); if (max <= 0) max = 1;
             var jours = El(ec, "tr-jours");
             for (int i = 0; i < S.Plan.Count; i++)
@@ -85,20 +85,34 @@ namespace Kickdrive.Ecrans
                 int ii = i; var a = S.Plan[i]; var act = Carriere.ACT[a]; var col = ACTC[a];
                 var c = El(jours, "carte", "tr-jour", "eb-jour");
                 c.style.borderTopColor = col;
-                L(c, T("u.jour." + i).ToUpperInvariant(), "t-surtitre").style.color = col;
-                var h = El(c, "ligne"); h.style.marginTop = 6;
+                // jury 10 : la fatigue du jour monte sur la ligne du jour (carte plus basse, le staff remonte au-dessus du pli)
+                var hj = El(c, "ligne", "eb-jour-h");
+                L(hj, T("u.jour." + i).ToUpperInvariant(), "t-surtitre").style.color = col;
+                Sp(hj);
+                var f = L(hj, (act.F > 0 ? "▲ +" : act.F < 0 ? "▼ −" : "= ") + Math.Abs(act.F), "t-legende", "t-num", "eb-jour-f");
+                f.style.color = act.F > 0 ? Regie.Moyen : Regie.Bon;
+                f.tooltip = (act.F > 0 ? "+" : act.F < 0 ? "−" : "") + Math.Abs(act.F) + " " + T("msg.cat.fatigue").ToLowerInvariant();
+                var h = El(c, "ligne"); h.style.marginTop = 4;
                 B(h, "‹", () => Changer(S, ii, -1), "tr-fl").tooltip = T("u.eb.trn.prec");
                 // jury 6 : « VOD rev… » : un nom court quand le nom complet ne tient pas (le nom complet en infobulle)
                 var n = L(h, Langue.Existe("u.eb.trn.court." + a) ? T("u.eb.trn.court." + a) : T("u.act." + a), "tr-act"); n.style.flexGrow = 1; Composants.Ellipse(n);
                 n.tooltip = Langue.Existe("u.eb.trn.court." + a) ? null : T("u.act." + a);
                 B(h, "›", () => Changer(S, ii, 1), "tr-fl").tooltip = T("u.eb.trn.suiv");
-                L(c, T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "t-legende");
+                // jury 10 : « Méca » puis « Méca ++ » (redit) : ce que la journée apporte, en mots
+                L(c, Langue.Existe("u.eb.trn.gain." + a) ? T("u.eb.trn.gain." + a) : T(a == "repos" ? "trn.e.repos" : a == "stream" ? "trn.e.stream" : act.M >= act.J ? "trn.e.meca" : "trn.e.jeu"), "t-legende", "eb-jour-g");
                 var em = Eb.Empilee(c, new[] { (act.M, APC[0], noms[0]), (act.J, APC[1], noms[1]), (act.X, APC[2], noms[2]) }, max); em.style.marginTop = 10;
                 // jury 7 : Stream et Repos n'apportent aucun attribut : pas de barre grise vide (la place reste, les cartes restent alignées)
                 if (act.M + act.J + act.X <= 0) em.style.visibility = Visibility.Hidden;
-                var f = L(c, (act.F > 0 ? "▲ +" : act.F < 0 ? "▼ −" : "= ") + Math.Abs(act.F) + " " + T("msg.cat.fatigue").ToLowerInvariant(), "t-legende");
-                f.style.color = act.F > 0 ? Regie.Moyen : Regie.Bon; f.style.marginTop = 6;
             }
+        }
+
+        /// <summary>Légende des apports (mécanique, jeu, mental), une fois pour les 7 cartes du planning.</summary>
+        static void Legende(VisualElement parent)
+        {
+            var leg = El(parent, "ligne", "eb-trn-leg");
+            L(leg, T("u.eb.trn.apports"), "t-surtitre");
+            string[] noms = { T("u.grp.m"), T("u.grp.j"), T("u.grp.x") };
+            for (int i = 0; i < 3; i++) { var pc = El(leg, "eb-leg-c"); pc.style.backgroundColor = APC[i]; L(leg, noms[i], "t-legende").style.marginRight = 16; }
         }
 
         static void Changer(Partie S, int i, int d)
@@ -119,7 +133,7 @@ namespace Kickdrive.Ecrans
             {
                 var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
             }
-            foreach (var id in u.Roster)
+            foreach (var id in Eb.Ordre(C, u)) // jury 10 : même ordre que le Garage et la Tactique
             {
                 var p = C.Pl(id);
                 // jury 6 : lignes de 80 px ramenées à 48 : nom et âge sur une ligne, fraîcheur en chiffre à côté de sa barre

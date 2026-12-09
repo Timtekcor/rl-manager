@@ -498,7 +498,19 @@ namespace Kickdrive.Ecrans
                 der = l;
             }
             toursVus = nego.Tours.Count;
-            if (der != null) { var dd = der; sv.schedule.Execute(() => sv.ScrollTo(dd)).StartingIn(40); }
+            // jury 10 : l'en-tête de la bulle (écusson, « Pixel ») était rogné par le haut de la zone : on cale le HAUT du dernier
+            // message en haut de la zone (12 px d'air), jamais son bas, quand la zone est plus basse que lui
+            if (der != null)
+            {
+                var dd = der;
+                sv.schedule.Execute(() =>
+                {
+                    float vue = sv.contentViewport.layout.height, y = dd.layout.y, h = dd.layout.height;
+                    if (float.IsNaN(vue) || float.IsNaN(y) || vue <= 0) { sv.ScrollTo(dd); return; }
+                    float bas = Mathf.Max(0, y + h - vue);
+                    sv.scrollOffset = new Vector2(0, Mathf.Min(bas, Mathf.Max(0, y - 12)));
+                }).StartingIn(40);
+            }
         }
 
         static string Ton(string cle) => cle.Contains("insulte") || cle.Contains("rompu") ? "neg" : cle.Contains("accord") || cle == "p13.club.clause" ? "pos" : "neu";

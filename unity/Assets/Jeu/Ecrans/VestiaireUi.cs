@@ -147,9 +147,10 @@ namespace Kickdrive.Ecrans
             var gauche = El(g, "col", "fi-moitie");
             var a = El(gauche, "ligne"); a.style.flexWrap = Wrap.Wrap;
             L(a, T("p11.arch." + k.Archetype), "vs-arch");
-            L(gauche, "« " + T("p11.arch." + k.Archetype + ".d") + " »", "vs-citation");
-            var tg = El(gauche, "ligne", "vs-tags");
+            // jury 10 : les mots-clés (« Fidèle », « Modeste ») passaient sous le pli après la citation : ils suivent le titre
+            var tg = El(gauche, "ligne", "vs-tags", "eb-fi-tags");
             foreach (var t in k.Tags) { var e = L(tg, T("p11.tag." + t), "tag"); e.tooltip = T("p11.tag." + t + ".d"); }
+            L(gauche, "« " + T("p11.arch." + k.Archetype + ".d") + " »", "vs-citation");
             foreach (var (nom, niveau) in Personnalites.Facettes(k))
             {
                 var l = El(gauche, "ligne", "vs-fac");

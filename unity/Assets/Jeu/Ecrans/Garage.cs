@@ -32,20 +32,23 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "eb-gar");
             racine.focusable = true;
+            // jury 10 : à 1280×720 la moitié du contenu passait sous le pli : mise en page compacte mesurée sur la hauteur réelle
+            Eb.Compact(racine, c => { radar?.Taille(c ? RADAR_C : RADAR, c ? RADAR_MC : RADAR_M); if (portrait != null) { portrait.style.width = c ? PORTRAIT_C : PORTRAIT; portrait.style.height = c ? PORTRAIT_C : PORTRAIT; } });
             Regie.Entete(racine, C, u, "squad");
             Eb.Noter(C); // passe 6 : relevé de la semaine (tendances de forme, de moral et de valeur)
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ps = u.Roster.Select(C.Pl).OrderByDescending(p => u.Starters.Contains(p.Id) ? 1 : 0).ThenByDescending(p => MoteurMatch.Ovr(p)).ToList();
-            var st = u.Starters.Select(C.Pl).ToList();
+            // jury 10 : un seul ordre sur tous les écrans d'équipe (titulaires, puis note dans le rôle joué)
+            var ps = Eb.Ordre(C, u).Select(C.Pl).ToList();
+            var st = ps.Where(p => u.Starters.Contains(p.Id)).ToList();
             var banc = ps.Where(p => !u.Starters.Contains(p.Id)).ToList();
             if (!ps.Any(p => p.Id == Sel)) Sel = (st.FirstOrDefault() ?? ps.FirstOrDefault())?.Id;
             var sel = Sel != null ? C.Pl(Sel) : null;
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var ph = El(ec, "ligne", "eb-gar-tete");
             var pt = El(ph, "col"); pt.style.flexGrow = 1;
             L(pt, T("gar.titre"), "titre");
             L(pt, Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"), "mute", "petit");
@@ -159,7 +162,8 @@ namespace Kickdrive.Ecrans
             heros.Add(new FondBandeau(c0, c1, .62f));
             var cadre = El(heros, "eb-gc-portrait");
             cadre.style.borderBottomColor = Composants.CouleurClub(u.Id);
-            cadre.Add(new Portrait(sel.Nom, c0, c1, 152, sel.Id, true));
+            bool cp = Eb.EstCompact;
+            portrait = new Portrait(sel.Nom, c0, c1, cp ? PORTRAIT_C : PORTRAIT, sel.Id, true); cadre.Add(portrait);
             var id = El(heros, "col", "eb-gc-id");
             L(id, ((tit ? T("tac.titulaire") : T("gar.remplacant")) + " · " + u.Name).ToUpperInvariant(), "t-surtitre", "eb-gc-sur");
             Composants.Ellipse(L(id, sel.Nom, "t-ecran", "eb-gc-nom"));
@@ -172,8 +176,8 @@ namespace Kickdrive.Ecrans
             // jury 7 : humeur et relation forment un seul bloc insécable : à 720p il passe entier à la ligne (plus de « · Neutre » seul)
             var hr = El(ca, "ligne", "eb-gc-hum");
             hr.Add(new Humeur(sel.Mor, 20));
-            L(hr, T(Personnalites.HumeurCle(sel.Mor)), "t-legende").style.marginLeft = 6;
-            L(hr, "· " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
+            // jury 10 : « Correct  · Neutre » (deux marges + une espace) : un seul libellé, un seul séparateur
+            L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
             hr.tooltip = T("p11.humeur") + " · " + T("p11.relation");
             VestiaireUi.Badges(id, C, sel).style.marginTop = 4;
             var nz = El(heros, "col", "eb-gc-note");
@@ -192,17 +196,19 @@ namespace Kickdrive.Ecrans
                 note: sm.Count < 2 ? T(Personnalites.HumeurCle(sel.Mor)) : null);
             var sf = Eb.Serie(C, sel.Id, "f");
             Composants.Kpi(kp, Math.Round(100 - sel.Fat).ToString(), T("bur.fraicheur"), unite: "%", delta: Eb.Ecart(sf), deltaTexte: Eb.Ecart(sf) is double df ? Ecrit(df) : null,
-                note: ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => 100 - x.Fat), 100 - sel.Fat), ro.Count) : null);
+                note: ro.Count > 1 ? FicheJoueur.RangEff(ro.Select(x => 100 - x.Fat), 100 - sel.Fat) : null);
             // jury 8 : pas de rang (« 1er/3 ») tant qu'aucune manche n'est jouée ; le rang dit « de l'effectif »
             bool joue = ro.Any(x => x.Ss.Gp > 0);
-            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(Eb.Rang(ro.Select(x => (double)x.Ss.G), sel.Ss.G), ro.Count) : null,
+            Composants.Kpi(kp, sel.Ss.G.ToString(), T("gar.buts"), rang: joue && ro.Count > 1 ? FicheJoueur.RangEff(ro.Select(x => (double)x.Ss.G), sel.Ss.G) : null,
                 note: T("u.eb.gar.saison2", ("p", sel.Ss.As), ("m", sel.Ss.Gp))); // jury 7 : deux lignes propres, sans point médian pendant
 
             // profil : radar plus compact, libellés dans la carte (jury 5 : « Rotation », « Dribble » coupés en bas)
             var pr = El(c, "gx-profil", "eb-gc-radar");
             var A = sel.A;
             // jury 7 : radar dans un carré de 260 px, libellés à 12 px du cercle et alignés vers l'extérieur (plus de chevauchement)
-            pr.Add(new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), 260, 130));
+            // jury 10 : « Défense » passait sous le pli à 900 px : radar de 220 px (168 en compact), toujours entier
+            radar = new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), cp ? RADAR_C : RADAR, cp ? RADAR_MC : RADAR_M);
+            pr.Add(radar);
             pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
 
             // actions : la fiche, la convocation, le palier d'amélioration (progression et prix)
@@ -236,6 +242,10 @@ namespace Kickdrive.Ecrans
                 }
             }
         }
+
+        /// <summary>Radar et portrait du centre, redimensionnés en mise en page compacte (Eb.Compact).</summary>
+        RadarEb radar; Portrait portrait;
+        const float RADAR = 220, RADAR_M = 120, RADAR_C = 168, RADAR_MC = 112, PORTRAIT = 140, PORTRAIT_C = 100;
 
         static string Ecrit(double d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.Abs(Math.Round(d)) + " " + T("u.eb.sem");
 
@@ -317,6 +327,7 @@ namespace Kickdrive.Ecrans
                 case "fat": return p.Fat;
                 case "buts": return p.Ss.G;
                 case "sal": return p.Ct?.Sal ?? 0;
+                case "val": return Carriere.Value(p);
                 case "fin": return p.Ct?.End ?? 0;
                 case "upg": return p.Upg ?? 0;
                 default: return MoteurMatch.Ovr(p, u.RoleDe(p.Id));
@@ -339,7 +350,9 @@ namespace Kickdrive.Ecrans
             {
                 new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
                 new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 70, "buts", true),
-                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 210, "upg"),
+                // jury 10 : 330 px vides entre le joueur et son rôle : colonne Valeur (même chiffre que l'onglet Contrat), et la place
+                // restante partagée entre Joueur et Amélioration (deux colonnes souples) au lieu d'un trou au milieu de la ligne
+                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
@@ -367,9 +380,10 @@ namespace Kickdrive.Ecrans
                 L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
                 L(Eb.Cellule(b, 70, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
                 Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
+                Eb.Montant(Eb.Cellule(b, 96, true), Carriere.Value(p));
                 var fin = Eb.Cellule(b, 64, true);
                 var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
-                var up = Eb.Cellule(b, 210); up.AddToClassList("eb-col-sep");
+                var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
@@ -446,6 +460,7 @@ namespace Kickdrive.Ecrans
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
             L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            lg.tooltip = T("u.eb.gar.cles.d", ("r", Regie.Role(r))); // jury 10 : règle sur une ou deux lignes, la nuance en infobulle
             foreach (var g in new[] { "m", "j", "x" })
             {
                 // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
@@ -507,24 +522,9 @@ namespace Kickdrive.Ecrans
             var v = new Compteur("gsyn", syn); v.AddToClassList("b-kp-v"); t.Add(v);
             L(t, "/ 100", "mute").style.marginLeft = 6;
             var bar = new Barre(syn, Dessin.Club); bar.AddToClassList("epaisse"); c.Add(bar);
-            var l = El(c, "ligne"); l.style.marginTop = 10; l.style.flexWrap = Wrap.Wrap;
-            // jury 8 : une barre par paire (la carte était à moitié vide) et un conseil exact : la synergie compte les rôles différents
-            // du trio (MoteurMatch.TrioSyn : trois rôles +12, deux +4, un seul −10), on dit donc quels rôles sont en double
-            // jury 9 : la colonne était centrée (align-items de .ligne) : les paires faisaient la largeur de leur texte, sans barre,
-            // au milieu de 360 px de vide. Colonne étirée, portraits de la paire, et la décomposition du total sous les paires.
-            l.style.flexDirection = FlexDirection.Column; l.style.alignItems = Align.Stretch;
-            var d = Eb.Synergie(C, u);
-            var parId = st.GroupBy(p => p.Nom).ToDictionary(g => g.Key, g => g.First());
-            foreach (var (a, b, ch) in d.Paires)
-            {
-                var pl = El(l, "ligne", "eb-syn-p");
-                var pp = El(pl, "ligne", "eb-syn-pp");
-                foreach (var nm in new[] { a, b }) if (parId.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
-                Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
-                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
-                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
-            }
-            var fz = Eb.SynergieFormule(c, d); if (fz != null) fz.style.marginTop = 10;
+            // jury 10 : une seule présentation (la même qu'à la Tactique) : ententes par paire sur 100, et le calcul du total
+            // du moteur ligne à ligne (« moyenne des paires 50 × 0,75 → 38 »), plus de « 55 » sans lien visible avec 41, 58 et 51
+            var tz = Eb.SynergieTrio(c, C, u, true); if (tz != null) tz.style.marginTop = 12;
             var roles = st.Select(p => u.RoleDe(p.Id) ?? p.Role).ToList();
             var dbl = roles.GroupBy(x => x).Where(g => g.Count() > 1).ToList();
             var cs = El(c, "ligne", "eb-syn-cons");
