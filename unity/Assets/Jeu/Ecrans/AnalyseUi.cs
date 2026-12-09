@@ -109,7 +109,8 @@ namespace Kickdrive.Ecrans
     public static class AnalyseVue
     {
         /// <summary>Nombre à une décimale, virgule en français.</summary>
-        static string Dec(double v) { var s = v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); return Kickdrive.Coeur.Commun.Langue.Code == "fr" ? s.Replace('.', ',') : s; }
+        /// <summary>Nombre à une décimale, virgule en français (note 9,1), point en anglais : la même écriture partout.</summary>
+        internal static string Dec(double v) { var s = v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); return Kickdrive.Coeur.Commun.Langue.Code == "fr" ? s.Replace('.', ',') : s; }
 
         public static void Construire(VisualElement ec, SerieJouee r, int sel, Action<int> choisir)
         {

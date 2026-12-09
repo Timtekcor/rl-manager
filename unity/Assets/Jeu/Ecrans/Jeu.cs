@@ -154,6 +154,8 @@ namespace Kickdrive.Ecrans
             // une passe d'URP plein écran (occlusion ambiante, copies de profondeur et de couleur), coûteuse sur un GPU modeste
             foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
                 if ((c.cullingMask & (1 << Spectacle.Stade3D.COUCHE)) == 0 && c.targetTexture == null) c.enabled = false;
+            // stade construit et rendu une fois hors écran au lancement : shaders compilés ici, pas à la première image de l'entrée des équipes
+            Spectacle.Stade3D.I?.Prechauffer();
             racine = GetComponent<UIDocument>().rootVisualElement;
             racine.Clear(); racine.style.flexGrow = 1;
             scene = new VisualElement(); scene.style.flexGrow = 1; racine.Add(scene);

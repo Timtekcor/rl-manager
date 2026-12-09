@@ -48,7 +48,7 @@ namespace Kickdrive.Ecrans
         readonly Carriere C;
         VisualElement entree, entreeCorps, duoB, volet, ralB;
         Label duoNom, duoRole, duoTxt, angleL;
-        Button passerRal;
+        Button passerRal, passerE;
         int planVu = -1;
         float debutLive, duoFin;
         readonly Queue<(bool analyste, string txt)> file = new Queue<(bool, string)>();
@@ -207,6 +207,8 @@ namespace Kickdrive.Ecrans
             while (plan < PLANS.Length && e >= PLANS[plan]) { e -= PLANS[plan]; plan++; }
             if (plan >= PLANS.Length) { FinEntree(); return false; }
             if (plan != planVu) Plan(plan);
+            // A / Entrée passent l'entrée : le focus y revient s'il s'est perdu (clic sur le stade, écran reconstruit)
+            if (passerE != null && passerE.panel != null && passerE.focusController?.focusedElement == null) passerE.Focus();
             Stade3D.I?.Entree(plan, duo.Lan);   // le stade peut n'être prêt qu'après la première image
             return true;
         }
@@ -223,7 +225,8 @@ namespace Kickdrive.Ecrans
             var haut = El(entree, "ligne", "tv-e-haut");
             L(haut, T("u.tv.entree").ToUpperInvariant(), "tv-e-sur");
             Sp(haut);
-            var passer = B(haut, "", FinEntree, "btn", "g", "s", "tv-passer");
+            // classe à part : le « Passer » du ralenti (caché, mais présent) porte aussi tv-passer
+            var passer = passerE = B(haut, "", FinEntree, "btn", "g", "s", "tv-passer", "tv-passer-e");
             L(passer, T("u.tv.passer"), "tv-passer-t"); L(passer, "A", "cer-kbd");
             passer.schedule.Execute(() => passer.Focus()).StartingIn(60);
             entreeCorps = El(entree, "col", "tv-e-corps");
@@ -268,11 +271,9 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        static int Niveau(Carriere C, Equipe t)
-        {
-            var ps = t.Starters.Select(id => C.Pl(id)).Where(p => p != null).ToList();
-            return ps.Count == 0 ? 0 : (int)Math.Round(ps.Average(p => (double)MoteurMatch.Ovr(p)));
-        }
+        /// <summary>Niveau d'équipe, même définition qu'au bilan de la série et au Bureau : le vrai pour votre équipe (rôles compris),
+        /// l'estimation de vos recruteurs pour l'adversaire (null s'il est trop mal connu : « ? »).</summary>
+        static int? Niveau(Carriere C, Equipe t) => t.Id == C.S.User ? C.M.TeamOvr(t) : Bureau.EstTeam(C, t);
 
         void FaceAFace(VisualElement c)
         {
@@ -286,7 +287,8 @@ namespace Kickdrive.Ecrans
                 L(k, t.Name, "tv-j-nom", "tv-faa-n");
                 var nv = El(k, "ligne", "tv-faa-nv");
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
-                Note(nv, Niveau(C, t));
+                var nvx = Niveau(C, t);
+                if (nvx is int nvi) Note(nv, nvi); else L(nv, "?", "ovr");
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)
@@ -323,7 +325,7 @@ namespace Kickdrive.Ecrans
             entreeFinie = true; EntreeEnCours = false; PlanEntree = -1;
             scene.RemoveFromClassList("tv-entree-on");
             Stade3D.I?.Entree(-1, false);
-            if (entree != null) { entree.RemoveFromHierarchy(); entree = null; }
+            if (entree != null) { passerE?.Blur(); entree.RemoveFromHierarchy(); entree = null; passerE = null; }
         }
 
         /* ---------- entre les manches et en fin de série ---------- */
@@ -372,7 +374,7 @@ namespace Kickdrive.Ecrans
             foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
             { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
             var nt = El(col, "ligne", "tv-hdm-nt");
-            L(nt, T("u.tv.hdm.note"), "tiny"); L(nt, h.Note.ToString("0.0", CultureInfo.InvariantCulture), "tv-st-v", h.Note >= 7.5 ? "good" : "n").style.marginLeft = 8;
+            L(nt, T("u.tv.hdm.note"), "tiny"); L(nt, AnalyseVue.Dec(h.Note), "tv-st-v", h.Note >= 7.5 ? "good" : "n").style.marginLeft = 8;
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
             var st = El(scene, "col", "tv-stats", "serie");
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
