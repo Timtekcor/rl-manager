@@ -17,93 +17,154 @@ namespace Kickdrive.Ecrans
         public static string Tri = "skill"; public static bool TriDesc = true;
 
         /// <summary>Compétence gagnée (ou perdue) en embauchant ce membre du staff à la place du titulaire du poste (4 si vacant).</summary>
-        static int Gain(Carriere C, Staff s) => s.Role == "scout" ? 0 : s.Skill - (C.StaffOf(s.Role)?.Skill ?? 4);
+        /// Pour un recruteur (jury 7 : plus de tiret) : son jugement par rapport à votre meilleur recruteur (4 si vous n'en avez pas).
+        static int Gain(Carriere C, Staff s)
+        {
+            if (s.Role != "scout") return s.Skill - (C.StaffOf(s.Role)?.Skill ?? 4);
+            var u = C.U(); int best = 4;
+            foreach (var id in u.Staff.Scouts) { var x = C.S.Staff.Ou(id); if (x != null && x.Judge > best) best = x.Judge; }
+            return s.Judge - best;
+        }
         static readonly string[] POSTES = { "coach", "assistant", "analyst", "psy" };
         static readonly string[] ROLES = { "coach", "assistant", "analyst", "psy", "scout" };
         static string RoleNom(string r) => T("u.stf.r." + r);
         static readonly Color Gris = new Color32(0x3b, 0x46, 0x59, 0xff);
+
+        /// <summary>Vue de l'écran (jury 7) : « equipe » (vos postes) ou « marche » (marché du staff avec le panneau de détail entier).</summary>
+        public static string Vue = "equipe";
 
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var racine = El("col", "bureau");
             Regie.Entete(racine, C, u, "staff");
-            var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
-            L(ec, T("onglet.staff"), "titre");
-            L(ec, T("stf.d"), "mute", "petit");
+            // jury 7 : plus jamais de barre de défilement horizontale native (elle s'affichait sous le marché)
+            var ec = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); ec.AddToClassList("eb-sx-ecran"); racine.Add(ec);
+            var libres = S.Staff.Valeurs().Where(s => s.Team == null).ToList();
 
-            // jury 6 : rangées sur une grille de 4 colonnes égales (gouttière 16 px), cartes de même hauteur
-            var postes = El(ec, "ligne-haut", "sx-postes", "eb-sx-rang");
-            foreach (var r in POSTES) Poste(postes, C, u, C.StaffOf(r), r);
-            var rec = El(ec, "ligne-haut", "sx-postes", "eb-sx-rang");
-            foreach (var id in u.Staff.Scouts.ToList()) Poste(rec, C, u, S.Staff.Ou(id), "scout");
-            if (u.Staff.Scouts.Count < 3) Poste(rec, C, u, null, "scout");
-            BilanStaff(rec, C, u, Math.Max(1, 4 - rec.childCount));
+            // en-tête : titre et bascule Votre staff / Marché (même patron que Cartes / Liste du Garage)
+            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
+            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
+            L(pt, T("onglet.staff"), "titre");
+            L(pt, Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".", "mute", "petit");
+            var sw = El(ph, "seg", "eb-sx-vue");
+            foreach (var (k, n) in new[] { ("equipe", T("u.eb.stf.v.equipe")), ("marche", T("u.eb.stf.v.marche", ("n", libres.Count))) })
+            {
+                var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Encadrement(), false); }, "seg-b");
+                if (Vue == k) b.AddToClassList("on");
+            }
 
-            L(ec, T("stf.marche").ToUpperInvariant(), "b-surtitre").style.marginTop = 20;
-            var bf = El(ec, "ligne", "ms-f"); bf.style.marginTop = 10;
+            if (Vue != "marche")
+            {
+                // jury 7 : une seule grille de 4 colonnes ; chaque carte est posée dans une cellule sans marge intérieure,
+                // pour que « 2 colonnes » mesure exactement 2 cartes et une gouttière (les rangées s'alignent au pixel)
+                var postes = El(ec, "ligne", "eb-sx-grille");
+                foreach (var r in POSTES) Poste(Cellule(postes, 1), C, u, C.StaffOf(r), r);
+                var rec = El(ec, "ligne", "eb-sx-grille");
+                foreach (var id in u.Staff.Scouts.ToList()) Poste(Cellule(rec, 1), C, u, S.Staff.Ou(id), "scout");
+                if (u.Staff.Scouts.Count < 3) Poste(Cellule(rec, 1), C, u, null, "scout");
+                BilanStaff(Cellule(rec, Math.Max(1, 4 - rec.childCount)), C, u);
+                Candidats(ec, C, u, libres);
+                Regie.Cascade(racine);
+                return racine;
+            }
+
+            var bf = El(ec, "ligne", "ms-f");
             foreach (var k in new[] { "tous" }.Concat(ROLES))
             {
-                int n = S.Staff.Valeurs().Count(s => s.Team == null && (k == "tous" || s.Role == k));
+                int n = libres.Count(s => k == "tous" || s.Role == k);
                 var kk = k;
                 var b = B(bf, "", () => { Filtre = kk; Sel = null; j.Afficher(new Encadrement(), false); }, "ms-fb");
                 if (Filtre == k) b.AddToClassList("on");
                 L(b, k == "tous" ? T("msg.f.tous") : RoleNom(k)); L(b, n.ToString(), "ms-n");
             }
-            var market = S.Staff.Valeurs().Where(s => s.Team == null && (Filtre == "tous" || s.Role == Filtre)).ToList();
+            var market = libres.Where(s => Filtre == "tous" || s.Role == Filtre).ToList();
             Func<Staff, double> cle = Tri == "sal" ? (Func<Staff, double>)(s => s.Sal) : Tri == "age" ? (s => s.Age) : Tri == "jug" ? (s => s.Judge) : Tri == "gain" ? (s => Gain(C, s)) : (s => s.Skill);
             market = (TriDesc ? market.OrderByDescending(cle) : market.OrderBy(cle)).ThenBy(s => s.Role, StringComparer.Ordinal).ThenByDescending(s => s.Skill).ToList();
             if (!market.Any(s => s.Id == Sel)) Sel = market.FirstOrDefault()?.Id;
 
-            var rx = El(ec, "ligne-haut");
-            var t = El(rx, "carte", "rx-g", "eb-tab");
-            // jury 5 : la colonne « Jugement » était vide sur toutes les lignes : elle n'existe plus que là où elle a un sens (recruteurs)
-            bool jug = Filtre == "scout" || (Filtre == "tous" && market.Any(s => s.Role == "scout"));
+            var rx = El(ec, "ligne-haut", "eb-sx-marche");
+            var t = El(rx, "carte", "rx-g", "eb-tab", "eb-sx-tab");
+            // jury 7 : la colonne Jugement n'apparaît que pour les recruteurs (elle était pleine de tirets) ; l'écart d'un recruteur se
+            // mesure à votre meilleur recruteur, il n'y a donc plus de tiret dans la colonne Écart
+            bool jug = Filtre == "scout";
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("stf.competence"), 130, "skill", true) };
             if (jug) cols.Add(new Eb.Colonne(T("stf.jugement"), 110, "jug", true));
-            cols.Add(new Eb.Colonne(T("u.eb.stf.gain"), 120, "gain", true)); cols.Add(new Eb.Colonne(T("gar.salaire"), 110, "sal", true)); cols.Add(new Eb.Colonne(T("trn.c.age"), 70, "age", true));
+            cols.Add(new Eb.Colonne(T("u.eb.stf.gain"), 100, "gain", true)); cols.Add(new Eb.Colonne(T("gar.salaire"), 100, "sal", true)); cols.Add(new Eb.Colonne(T("trn.c.age"), 64, "age", true));
             Eb.EnTete(t, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "sal" && k != "age"; } j.Afficher(new Encadrement(), false); });
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.style.maxHeight = 460; t.Add(sv);
-            foreach (var s in market)
-            {
-                var id = s.Id;
-                var l = B(sv, "", () => { Sel = id; j.Afficher(new Encadrement(), false); }, "eb-tr");
-                if (id == Sel) Composants.Choisir(l, true);
-                var n = El(l, "ligne", "eb-td-nom");
-                n.Add(new Portrait(s.Name, Medaillon.N0, Medaillon.N1, Medaillon.S, s.Id)); Composants.Ellipse(L(n, s.Name, "gras")).style.marginLeft = 10;
-                L(Eb.Cellule(l, 190), RoleNom(s.Role), "t-legende", "t-fort");
-                var sk = Eb.Cellule(l, 130, true);
-                var c = L(sk, Composants.Tab(s.Skill.ToString()), "t-num", "eb-sk"); c.style.color = Vc(s.Skill); L(sk, "/20", "t-legende").style.marginLeft = 2;
-                if (jug)
-                {
-                    var jc = Eb.Cellule(l, 110, true);
-                    if (s.Role == "scout") { L(jc, Composants.Tab(s.Judge.ToString()), "t-num").style.color = Vc(s.Judge); L(jc, "/20", "t-legende").style.marginLeft = 2; }
-                    else L(jc, "—", "t-legende").tooltip = T("u.eb.stf.jug.na");
-                }
-                var gc = Eb.Cellule(l, 120, true);
-                if (s.Role == "scout") L(gc, "—", "t-legende").tooltip = T("u.eb.stf.gain.rec");
-                else { double gn = Gain(C, s); Composants.Delta(gc, gn, (gn > 0 ? "+" : gn < 0 ? "−" : "") + Math.Abs(gn), true).tooltip = T("u.eb.stf.gain.d"); }
-                Eb.Montant(Eb.Cellule(l, 110, true), s.Sal);
-                L(Eb.Cellule(l, 70, true), Composants.Tab(s.Age.ToString()), "t-num");
-            }
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            sv.AddToClassList("eb-sx-sv"); t.Add(sv);
+            foreach (var s in market) LigneMarche(sv, C, s, jug, () => { Sel = s.Id; j.Afficher(new Encadrement(), false); }, s.Id == Sel);
             if (market.Count == 0) Composants.EtatVide(sv, "staff", T("stf.personne"), T("msg.f.tous"), () => { Filtre = "tous"; j.Afficher(new Encadrement(), false); });
             Apercu(El(rx, "col", "rx-d"), C, u, Sel != null ? S.Staff.Ou(Sel) : null);
             Regie.Cascade(racine);
             return racine;
         }
 
-        /// <summary>Emplacement libre de la rangée des recruteurs : ce que fait le service et ce qu'il coûte (plus de trou, jury 6).
-        /// Occupe <paramref name="k"/> colonnes de la grille (largeur = k colonnes + k − 1 gouttières).</summary>
-        static void BilanStaff(VisualElement p, Carriere C, Equipe u, int k)
+        /// <summary>Cellule de la grille du staff : <paramref name="k"/> colonnes (largeur = k colonnes + k − 1 gouttières de 16 px).</summary>
+        static VisualElement Cellule(VisualElement rang, int k)
+        {
+            var c = El(rang, "col", "eb-sx-cel");
+            c.style.flexGrow = k; c.style.flexBasis = (k - 1) * 16;
+            return c;
+        }
+
+        /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
+        static void LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi)
+        {
+            var l = B(parent, "", clic, "eb-tr");
+            if (choisi) Composants.Choisir(l, true);
+            var n = El(l, "ligne", "eb-td-nom");
+            n.Add(new Portrait(s.Name, Medaillon.N0, Medaillon.N1, Medaillon.S, s.Id)); Composants.Ellipse(L(n, s.Name, "gras")).style.marginLeft = 10;
+            L(Eb.Cellule(l, 190), RoleNom(s.Role), "t-legende", "t-fort");
+            var sk = Eb.Cellule(l, 130, true);
+            var c = L(sk, Composants.Tab(s.Skill.ToString()), "t-num", "eb-sk"); c.style.color = Vc(s.Skill); L(sk, "/20", "t-legende").style.marginLeft = 2;
+            if (jug)
+            {
+                var jc = Eb.Cellule(l, 110, true);
+                L(jc, Composants.Tab(s.Judge.ToString()), "t-num", "eb-sk").style.color = Vc(s.Judge); L(jc, "/20", "t-legende").style.marginLeft = 2;
+            }
+            var gc = Eb.Cellule(l, 100, true);
+            double gn = Gain(C, s);
+            Composants.Delta(gc, gn, (gn > 0 ? "+" : gn < 0 ? "−" : "±") + Math.Abs(gn), true).tooltip = s.Role == "scout" ? T("u.eb.stf.gain.rec2") : T("u.eb.stf.gain.d");
+            Eb.Montant(Eb.Cellule(l, 100, true), s.Sal);
+            L(Eb.Cellule(l, 64, true), Composants.Tab(s.Age.ToString()), "t-num");
+        }
+
+        /// <summary>
+        /// Vue Votre staff, sous les postes (jury 7 : pas de vide sous la grille) : les meilleures recrues possibles, celles qui
+        /// font le plus monter un poste ; un clic ouvre le marché sur ce candidat.
+        /// </summary>
+        static void Candidats(VisualElement ec, Carriere C, Equipe u, List<Staff> libres)
+        {
+            var j = Jeu.I;
+            var c = El(ec, "carte", "eb-tab", "eb-sx-cand");
+            Composants.Section(c, T("u.eb.stf.cand"), T("u.eb.stf.v.marche", ("n", libres.Count)), () => { Vue = "marche"; Filtre = "tous"; j.Afficher(new Encadrement(), false); });
+            var top = libres.Where(s => Gain(C, s) > 0 && (s.Role != "scout" || u.Staff.Scouts.Count < 3))
+                .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
+            if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), 0), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("stf.competence"), 130, null, true),
+                new Eb.Colonne(T("u.eb.stf.gain"), 100, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true) };
+            Eb.EnTete(c, cols, null, false, null);
+            foreach (var s in top)
+            {
+                var id = s.Id; var r = s.Role;
+                LigneMarche(c, C, s, false, () => { Vue = "marche"; Filtre = r; Sel = id; j.Afficher(new Encadrement(), false); }, false);
+            }
+        }
+
+        /// <summary>Bilan du service de recrutement, posé dans la place libre de la rangée des recruteurs (jury 7 : « 1 recruteur sur 3 possibles »).</summary>
+        static void BilanStaff(VisualElement p, Carriere C, Equipe u)
         {
             var c = El(p, "carte", "sx-poste", "eb-sx-bilan");
-            c.style.flexGrow = k; c.style.flexBasis = (k - 1) * 16;
             int n = u.Staff.Scouts.Count;
-            L(c, T("u.eb.stf.rec.t", ("n", n)).ToUpperInvariant(), "t-surtitre");
+            L(c, T("u.eb.stf.rec.t2", ("n", n)).ToUpperInvariant(), "t-surtitre");
             L(c, T("u.eb.stf.rec.d"), "t-legende", "eb-sx-bilan-d");
             double masse = 0;
             foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
             foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            Sp(c);
             var m = El(c, "ligne", "eb-sx-masse");
             L(m, T("u.eb.stf.masse"), "t-legende");
             Eb.Montant(m, masse, "eb-sx-masse-v");
@@ -113,7 +174,7 @@ namespace Kickdrive.Ecrans
         static void Poste(VisualElement p, Carriere C, Equipe u, Staff s, string r)
         {
             var j = Jeu.I;
-            var c = El(p, "carte", "sx-poste");
+            var c = El(p, "carte", "sx-poste", "eb-sx-carte");
             if (s == null) c.AddToClassList("vac");
             var h = El(c, "ligne");
             if (s != null)
@@ -142,7 +203,7 @@ namespace Kickdrive.Ecrans
                 var best = C.S.Staff.Valeurs().Where(x => x.Team == null && x.Role == r).OrderByDescending(x => r == "scout" ? x.Judge : x.Skill).FirstOrDefault();
                 var k = El(bas, "col"); k.style.flexGrow = 1; k.style.flexShrink = 1;
                 if (best != null) L(k, T("u.eb.stf.meilleur", ("n", r == "scout" ? best.Judge : best.Skill), ("s", Carriere.Keur(best.Sal))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-                var rr = r; Eb.Fixe(B(bas, T("stf.embaucher"), () => { Filtre = rr; Sel = null; j.Afficher(new Encadrement(), false); }, "btn", "s")).style.marginLeft = 8;
+                var rr = r; Eb.Fixe(B(bas, T("stf.embaucher"), () => { Vue = "marche"; Filtre = rr; Sel = null; j.Afficher(new Encadrement(), false); }, "btn", "s")).style.marginLeft = 8;
             }
         }
 

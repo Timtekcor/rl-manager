@@ -227,3 +227,102 @@
 .eb-sx-kpis .ds-kpi-l { overflow: hidden; text-overflow: ellipsis; }
 .mc-etapes { flex-shrink: 0; }
 .eb-sx-kpis .ds-kpi-ctx > * { flex-shrink: 1; min-width: 0; }
+
+/* =====================================================================================================================
+   Passe 8 · finition (jury 7).
+   ===================================================================================================================== */
+
+/* Staff : bascule Votre staff / Marché ; grille de 4 colonnes en cellules sans marge intérieure (rangées alignées au pixel) */
+.seg.eb-sx-vue { width: 360px; flex-shrink: 0; }
+.eb-sx-grille { flex-direction: row; align-items: stretch; margin-right: -16px; margin-top: 16px; }
+.eb-sx-cel { flex-shrink: 1; min-width: 0; margin-right: 16px; padding: 0; align-items: stretch; }
+.eb-sx-cel > .sx-poste { width: auto; flex-grow: 1; margin-right: 0; min-width: 0; padding: 16px; }
+.eb-sx-carte > .eb-sx-bas { align-items: flex-end; margin-top: 12px; }
+.eb-sx-bilan { flex-direction: column; }
+.eb-sx-cand { margin-top: 16px; padding: 16px 20px 12px 20px; }
+.eb-sx-cand > .ds-section { margin-bottom: 4px; }
+.eb-sx-marche { margin-top: 4px; }
+.eb-sx-sv { max-height: 540px; }
+
+/* Tiroirs (fiche joueur, jeune de l'académie) : sous la barre de navigation, voile plus sombre, liseré gauche net */
+.fen-voile.eb-tiroir { background-color: rgba(4, 6, 10, 0.80); flex-direction: column; }
+.fen-voile.eb-tiroir > .fen-box.eb-tiroir-box { height: auto; max-height: none; flex-grow: 1; border-left-width: 1px; border-left-color: rgba(255, 255, 255, 0.16);
+    border-top-width: 1px; border-top-color: var(--line); }
+.eb-fi-etoiles { color: var(--warn); letter-spacing: 1px; margin-top: 4px; }
+.eb-fi-kpis .ds-kpi-note, .eb-fi-kpis .ds-kpi-rang { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Académie : rangée de KPI sur toute la largeur, cartes à liseré droit (plus de « parenthèse » orange), mot en texte normal */
+.eb-ac .lc-kpis { margin-right: -12px; }
+.eb-ac .lc-kpis > .kpi { flex-grow: 1; flex-basis: 0; min-width: 0; max-width: none; }
+.eb-ac .kpi, .eb-ac-fiche .kpi { border-left-width: 0; border-radius: 8px; border-top-width: 1px; border-top-color: var(--lis-haut); background-color: var(--s2); }
+.eb-ac .kpi.eb-ac-mot > .kpi-v { font-size: var(--t-titre); padding: 8px 0 6px 0; }
+.eb-ac-fiche .fi-kpis > .kpi > .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eb-ac-fiche .fi-l-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+
+/* Recrutement : connaissance en 5 crans + pourcentage, badge de niveau sur fond plein, actions, panneau défilant */
+.eb-crans5 { flex-shrink: 0; align-items: center; }
+.eb-cran5 { width: 10px; height: 8px; margin-right: 2px; border-radius: 2px; }
+.eb-cran5.on { background-color: var(--blue); }
+.eb-cran5.off { background-color: rgba(255, 255, 255, 0.12); }
+.eb-rx-kp { margin-left: 8px; color: var(--ink); white-space: nowrap; }
+.eb-rx-kp.eb-rx-k0 { color: var(--mute); }
+.rx-fourchette.eb-rx-badge { background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.14); border-radius: 4px; white-space: nowrap; }
+.eb-rx-goz { margin-top: 12px; align-items: stretch; }
+.go.eb-rx-go { white-space: nowrap; }
+.eb-rx-act { margin-top: 8px; flex-wrap: nowrap; }
+.eb-rx .rx-t { height: 500px; }
+.eb-rx-apsv { max-height: 688px; }
+.eb-rx-apsv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container > .rx-ap { flex-shrink: 0; }
+
+/* Garage : âge à côté du nom (plus de « … » après le badge), humeur et relation insécables, radar à libellés extérieurs,
+   attributs plus serrés (la liste tient), vue Liste remplie (synergie et staff) et règle de couleur des pastilles */
+.eb-gl-age2 { margin-left: 8px; white-space: nowrap; flex-shrink: 0; color: var(--mute); }
+.eb-gl-meta > .eb-gl-role { flex-shrink: 0; }
+.eb-gc-hum { flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: nowrap; margin-left: 10px; }
+.eb-gc-hum > Label { white-space: nowrap; }
+.eb-radar-l { font-size: var(--t-legende); color: var(--mute); padding: 0; margin: 0; }
+.eb-gc-radar { padding: 20px 0 16px 0; }
+.gx-db > .kv.attr { margin: 0; padding: 2px 6px; }
+.gx-db > .ds-section { margin-bottom: 2px; }
+.eb-gl-bas2 { margin-top: 16px; align-items: stretch; }
+.eb-note-regle { margin-top: 4px; color: var(--mute); }
+.eb-gl-places { padding: 16px 20px; }
+.eb-gl-sil { margin: 6px 0 8px 0; align-items: center; }
+.eb-gl-kpis > .ds-kpi { padding: 14px 18px; }
+
+/* Tactique : rôle choisi à la couleur d'accent (comme toute sélection), libellé du rôle survolé, légende des sigles,
+   styles d'attaque en grille 3 + 2 centrée, carte 2c2 / 1c1 sous le terrain en lignes compactes */
+.tx-role.eb-role.on { background-color: rgba(255, 138, 31, 0.16); border-color: var(--club); color: var(--ink); border-bottom-width: 1px; border-bottom-color: var(--club); }
+.tx-role.eb-role.on:hover { background-color: rgba(255, 138, 31, 0.22); }
+.tx-role.eb-role.on > .tx-nat { color: var(--ink); }
+.eb-tac-role { margin-top: 2px; }
+.eb-tac-role.eb-survol { color: var(--bleu-t); }
+.eb-tac-leg { flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top-width: 1px; border-color: var(--line); }
+.eb-tac-leg-e { align-items: center; margin: 0 12px 4px 0; }
+.eb-tac-leg-s { font-size: var(--t-legende); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin-right: 4px; }
+.seg.eb-seg-32 { justify-content: center; }
+.seg.eb-seg-32 > .seg-b { flex-basis: 32%; width: 32%; flex-grow: 0; flex-shrink: 0; padding: 0 4px; margin: 2px 0; font-size: var(--t-legende); }
+.eb-tac .tx-terrain { height: 340px; }
+.eb-tac-fl { align-items: center; margin-top: 6px; min-height: 44px; }
+.eb-tac-fn { width: 48px; flex-shrink: 0; }
+.eb-tac-fj { flex-grow: 1; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
+.eb-tac-fm { flex-shrink: 0; align-items: center; margin-left: 8px; }
+.eb-tac-fmt .btn.choisi { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); color: var(--ink); }
+
+/* Entraînement : le staff en rangée sous le tableau, la charge sur toute la hauteur, flèche des listes lisible */
+.eb-trn-bas { align-items: stretch; }
+.eb-trn .tr-d > .carte { flex-grow: 1; }
+.eb-trn-pied { align-items: center; margin-top: 10px; padding: 8px 8px 0 8px; border-top-width: 1px; border-color: var(--line); flex-wrap: wrap; }
+.eb-trn-st { margin-top: 6px; margin-right: -16px; }
+.eb-trn-st-e { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.eb-trn-st-e > .ligne { margin-bottom: 4px; }
+.eb-trn-st-v { font-size: var(--t-legende); color: var(--ink); margin-left: 8px; white-space: nowrap; }
+.eb-trn .tr-focus .unity-base-popup-field__arrow { -unity-background-image-tint-color: rgba(255, 255, 255, 0.6); }
+
+/* Négociation : voile dense sur l'écran du dessous */
+.fen-voile.eb-voile-dense { background-color: rgba(4, 6, 10, 0.86); }
+
+/* Défilement signalé (jury 7, transversal) : la marge basse de la page passe DANS la zone qui défile. Le fondu commun
+   (FonduDefilement, posé au bas de la ScrollView) recouvrait surtout la marge vide : il recouvre maintenant le contenu coupé. */
+.ecran.eb-defile, .aere .ecran.eb-defile, .panneau-court .aere .ecran.eb-defile { padding-bottom: 0; }
+.eb-defile > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 28px; }

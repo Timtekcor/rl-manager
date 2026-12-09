@@ -326,6 +326,7 @@ namespace Kickdrive.Ecrans
             var C = Cr; var p = C.Pl(pid);
             if (p == null || nego == null) { Fenetre.Fermer(); return; }
             var box = Fenetre.Ouvrir(Fenetre_, "fen-mc-nego");
+            box.parent?.AddToClassList("eb-voile-dense"); // jury 7 : voile trop faible sur l'écran du dessous
             NavManette.Segments(box);
             var u = C.U(); var t = p.Team != null ? C.Team(p.Team) : null;
             string etape = nego.Etape;
@@ -430,7 +431,12 @@ namespace Kickdrive.Ecrans
                 Ligne(T("u.eb.mc.derniere"), off.Value);
                 if (dem > 0) { double e = (off.Value - dem) / dem * 100; var l = El(c, "ligne", "eb-mc-rep-l"); Sp(l); Composants.Delta(l, e, (e > 0 ? "+" : e < 0 ? "−" : "") + Math.Abs(Math.Round(e)) + " % " + T("u.eb.mc.vsdem"), true); }
             }
-            else L(c, T("u.eb.mc.aucune"), "t-legende").style.marginTop = 4;
+            else
+            {
+                // jury 7 : « Votre dernière offre : — », valeur à droite comme les autres lignes (plus de phrase sans valeur)
+                var l = El(c, "ligne", "eb-mc-rep-l"); L(l, T("u.eb.mc.derniere"), "t-legende"); Sp(l);
+                L(l, "—", "t-fort", "t-num").tooltip = T("u.eb.mc.aucune");
+            }
             Ligne(T("trn.budgetclub"), C.S.Budget ?? 0, (C.S.Budget ?? 0) < (club ? dem : 0) ? "bad" : null);
         }
 

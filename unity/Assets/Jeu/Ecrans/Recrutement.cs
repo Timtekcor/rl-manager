@@ -36,11 +36,11 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "eb-rx");
             racine.focusable = true;
             Regie.Entete(racine, C, u, "rec");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
             var ps = Vue == "suivis" ? Liste(C) : tous.Take(60).ToList();
             if (Sel == null || C.Pl(Sel) == null || C.Pl(Sel).Team == S.User) Sel = ps.FirstOrDefault()?.Id;
             // jury 6 : l'intro passait sur deux lignes : l'explication des fourchettes passe en infobulle
-            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("rec.fleches") : T("rec.nsuivis", ("n", S.Watch.Count));
+            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("u.eb.rec.fleches") : T("rec.nsuivis", ("n", S.Watch.Count));
             sousTitre.tooltip = Vue == "recherche" ? T("rec.fourchettes") : null;
 
             zoneTable.Clear();
@@ -137,7 +137,11 @@ namespace Kickdrive.Ecrans
             }
 
             zoneApercu.Clear();
-            Apercu(zoneApercu, C, Sel != null ? C.Pl(Sel) : null);
+            // jury 7 : le panneau était coupé en bas (« Connaissance des recruteurs ») : il défile, avec un fondu qui le signale
+            var asv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            asv.AddToClassList("eb-rx-apsv"); zoneApercu.Add(asv);
+            Apercu(asv, C, Sel != null ? C.Pl(Sel) : null);
+            FonduDefilement.Poser(zoneApercu);
         }
 
         static Label Col(VisualElement l, string t, float w, bool flex = false)
@@ -166,9 +170,10 @@ namespace Kickdrive.Ecrans
             // niveau : la valeur (ou la fourchette) en 15/700 et une barre de fourchette de 48 px
             var oc = Eb.Cellule(b, 130);
             var (lo, hi) = Fourchette(C, p);
-            L(oc, Composants.Tab(lo == hi ? lo.ToString() : lo + "–" + hi), "t-num", "eb-rx-niv", lo == hi ? Obc(lo) : "x").style.width = 64;
+            // jury 7 : une fourchette dont le haut est rogné à 99 ne dit rien (« 91–99 … 81–99 ») : on écrit ce qu'on sait, « ≥ 91 »
+            L(oc, Composants.Tab(TexteNiveau(lo, hi)), "t-num", "eb-rx-niv", lo == hi ? Obc(lo) : "x").style.width = 64;
             var bf = new BarreFourchette(lo, hi, lo == hi ? Dessin.Club : Dessin.Bleu, 8); bf.style.width = 48; oc.Add(bf);
-            oc.tooltip = lo == hi ? T("u.eb.rec.niv.exact") : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
+            oc.tooltip = BulleNiveau(lo, hi);
             double kn = C.Know(p.Id);
             if (pot)
             {
@@ -176,9 +181,10 @@ namespace Kickdrive.Ecrans
                 var et = L(Eb.Cellule(b, 100), st == null ? "—" : Etoiles(st), "rx-et"); if (st == null) { et.AddToClassList("rx-inconnu"); et.tooltip = T("u.eb.rec.pot.inc"); }
             }
             var kc = Eb.Cellule(b, 130);
-            // jury 6 : « À observer » répété sur toutes les lignes : l'icône seule, le mot en infobulle
-            if (kn < 1) { var ic = new Icone("oeil-barre", 16); ic.AddToClassList("eb-rx-oeil"); kc.Add(ic); kc.tooltip = T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d"); }
-            else { var jb = new Barre(kn, Dessin.Bleu); jb.AddToClassList("eb-rx-k"); kc.Add(jb); L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num").style.marginLeft = 8; }
+            // jury 7 : jauge lisible de 5 crans de 8 px et le pourcentage, même à 0 % (plus de traits de 50 px ni d'œil de 12 px)
+            Eb.Crans5(kc, kn);
+            var kl = L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num", "eb-rx-kp"); if (kn < 1) kl.AddToClassList("eb-rx-k0");
+            kc.tooltip = kn < 1 ? T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d") : T(kn < 30 ? "rec.k.mal" : kn < 70 ? "rec.k.assez" : "rec.k.bien");
             if (val)
             {
                 var vc = Eb.Cellule(b, 90, true);
@@ -238,18 +244,20 @@ namespace Kickdrive.Ecrans
             var nv = El(h, "col"); Niveau(nv, C, p, false);
             // passe AAA 3 : les actions sous l'identité du joueur, avant le détail (en bas du panneau, « Fiche complète » sortait de l'écran) ;
             // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
-            var act = El(c, "ligne", "rx-act"); act.style.marginTop = 0; act.style.flexWrap = Wrap.Wrap;
+            // jury 7 : l'action principale sur toute la largeur, les deux autres côte à côte dessous (plus de bouton seul sur sa ligne)
             bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
-            B(act, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "s");
+            var gz = El(c, "col", "eb-rx-goz"); // l'autopilote cherche le bouton principal dans un conteneur de .rx-ap
+            B(gz, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "eb-rx-go");
+            var act = El(c, "ligne", "rx-act", "eb-rx-act");
             B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
             {
                 if (S.Watch.Contains(p.Id)) S.Watch.Remove(p.Id);
                 else if (S.Watch.Count >= 8) { Jeu.I.Toast(T("rec.max8")); return; }
                 else S.Watch.Add(p.Id);
                 Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
-            }, "btn", "g").style.marginLeft = 8;
+            }, "btn", "g");
             B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
-            foreach (var b in act.Children()) { b.style.flexShrink = 0; b.style.whiteSpace = WhiteSpace.NoWrap; b.style.marginTop = 8; }
+            foreach (var b in act.Children()) { b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.whiteSpace = WhiteSpace.NoWrap; }
 
             FourchetteVue(c, C, p);
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
@@ -387,7 +395,7 @@ namespace Kickdrive.Ecrans
             var (lo, hi) = Fourchette(C, p);
             Label l;
             if (lo == hi) l = L(parent, lo.ToString(), "ovr", Obc(lo));
-            else l = L(parent, lo + "–" + hi, "ovr", "o4", "rx-fourchette");
+            else { l = L(parent, TexteNiveau(lo, hi), "ovr", "o4", "rx-fourchette", "eb-rx-badge"); l.tooltip = BulleNiveau(lo, hi); }
             if (mini) l.AddToClassList("mini");
         }
 
@@ -406,12 +414,20 @@ namespace Kickdrive.Ecrans
             var (lo, hi) = Fourchette(C, p);
             var z = El(c, "col", "rx-fz");
             var t = El(z, "ligne"); L(t, T("u.rec.fourchette").ToUpperInvariant(), "tiny"); Sp(t);
-            L(t, lo == hi ? lo.ToString() : lo + " – " + hi, "petit", "gras");
+            L(t, TexteNiveau(lo, hi), "petit", "gras").tooltip = BulleNiveau(lo, hi);
             var col = lo == hi ? (lo >= 85 ? Regie.Bon : lo >= 72 ? Dessin.Club : Dessin.Bleu) : Dessin.Bleu;
             z.Add(new BarreFourchette(lo, hi, col, 16));
             var g = El(z, "ligne", "rx-fz-g");
             foreach (var v in new[] { "40", "60", "80", "99" }) { L(g, v, "tiny"); if (v != "99") Sp(g); }
         }
+
+        /// <summary>
+        /// Niveau tel qu'on le connaît (jury 7) : exact, fourchette « 74–86 », ou « ≥ 91 » quand le haut de la fourchette est rogné
+        /// à 99 (les recruteurs ne savent pas encore fixer de plafond : écrire 99 faisait croire à un crack).
+        /// </summary>
+        internal static string TexteNiveau(int lo, int hi) => lo == hi ? lo.ToString() : hi >= 99 ? "≥ " + lo : lo <= 20 ? "≤ " + hi : lo + "–" + hi;
+
+        internal static string BulleNiveau(int lo, int hi) => lo == hi ? T("u.eb.rec.niv.exact") : hi >= 99 ? T("u.eb.rec.niv.min", ("a", lo)) : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
 
         static void RoleTag(VisualElement parent, string r) => L(parent, Regie.Role(r), "tag", "r-" + r);
 

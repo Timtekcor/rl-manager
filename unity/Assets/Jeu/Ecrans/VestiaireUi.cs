@@ -157,7 +157,7 @@ namespace Kickdrive.Ecrans
             Ligne(droite, T("p11.humeur"), T(Personnalites.HumeurCle(p.Mor)), new Humeur(p.Mor, 22));
             var rl = Ligne(droite, T("p11.relation"), T(Personnalites.RelationCle(r.Conf)), null);
             Crans(rl, Niv(Personnalites.RelationCle(r.Conf)), "vs-crans-rel").SendToBack();
-            Ligne(droite, T("u.p11.forme"), T(Personnalites.FormeCle(C.FormeRecente(p.Id))), null);
+            Ligne(droite, T("u.p11.forme"), Eb.FormeTexte(C, p), null); // jury 7 : « pas encore de match » avant le premier match
             Badges(droite, C, p).style.marginTop = 6;
             if (C.PromesseDe(p.Id) is Promesse pr)
             {

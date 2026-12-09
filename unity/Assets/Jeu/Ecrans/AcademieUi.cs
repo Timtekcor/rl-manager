@@ -26,10 +26,10 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U(); var e = C.Academie();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "eb-ac"); // 5e vérification : écran dense, aéré (Theme/Interface.uss) ; eb-ac : finitions passe 8 (EcransB.uss)
             Regie.Entete(racine, C, u, "acad");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            ec.AddToClassList("ecran"); racine.Add(ec);
+            ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             int nr = C.Rapports().Count(r => !r.Lu);
             LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
@@ -52,7 +52,7 @@ namespace Kickdrive.Ecrans
             var kp = LotC.Kpis(ec);
             LotC.Kpi(kp, jeunes.Count + "/" + Carriere.ACAD_MAX, T("u.ac.k.jeunes"));
             LotC.Kpi(kp, Math.Round(C.QualiteFormation() * 100) + " %", T("u.ac.k.qualite"), T("u.ac.k.qualite.d", ("n", C.FormateurNiveau()), ("i", C.InstNiv("aca"))));
-            LotC.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"));
+            LotC.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme")).AddToClassList("eb-ac-mot"); // jury 7 : un mot n'a pas la taille d'un chiffre héros
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
             LotC.Kpi(kp, rang > 0 ? rang + "/" + cl.Count : "—", T("u.ac.k.circuit"));
 
@@ -334,7 +334,7 @@ namespace Kickdrive.Ecrans
             int o = MoteurMatch.Ovr(y.J);
             LotC.Kpi(kp, o.ToString(), T("u.ac.c.note"));
             LotC.Kpi(kp, y.OvrArrivee > 0 ? (o - y.OvrArrivee >= 0 ? "+" : "") + (o - y.OvrArrivee) : "—", T("u.ac.c.prog"));
-            LotC.Kpi(kp, Math.Round(y.Know) + " %", T("u.ac.k.connu"));
+            LotC.Kpi(kp, Math.Round(y.Know) + " %", T("u.eb.ac.cerne")).tooltip = T("u.ac.k.connu"); // jury 7 : « CERNÉ » seul, sur une ligne
             LotC.Kpi(kp, Math.Round(y.J.Mor).ToString(), T("fen.moral"));
             var info = El(corps, "carte", "lc-fiche-info");
             LotC.Kv(info, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
@@ -427,7 +427,7 @@ namespace Kickdrive.Ecrans
         static VisualElement Fiche(Action refaire, Joueur p, string c0, string c1, string club, EstimationPotentiel est, double know, out VisualElement corps)
         {
             var box = Fenetre.Ouvrir(refaire, "fen-fiche");
-            box.parent.AddToClassList("fen-droite");
+            Eb.Tiroir(box); // jury 7 : sous la barre de navigation, voile sombre sur le tableau, fondu en bas
             box.AddToClassList("eb-ac-fiche"); Profondeur.Poser(box, 3); // jury 6 : tiroir sur les deux cinquièmes droits, la colonne NOTE de la liste reste visible
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("fi-sv"); box.Add(sv);
@@ -441,7 +441,7 @@ namespace Kickdrive.Ecrans
             L(ri, Regie.Role(p.Role), "tag", "r-" + p.Role);
             L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
             var pt = El(hn, "ligne"); pt.style.marginTop = 6; pt.Add(new EtoilesFourchette(est, 18)); L(pt, LotC.Etoiles(est), "petit").style.marginLeft = 8;
-            B(h, T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer");
+            B(h, "✕  " + T("fen.fermer"), Fenetre.Fermer, "btn", "g", "s", "fi-fermer", "eb-fi-fermer"); // jury 7 : le même bouton que la fiche joueur
             corps = El(sv, "fi-corps", "lc-fiche-corps");
             // caractère (P11) en mots
             if (know >= 25) VestiaireUi.Archetype(corps, Personnalites.De(p));
@@ -461,7 +461,7 @@ namespace Kickdrive.Ecrans
                 {
                     if (Attr.Groupes[a] != gr) continue;
                     var l = El(c, "ligne", "fi-l");
-                    L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n");
+                    Eb.NomAttr(l, a, "fi-l-n"); // jury 7 : « Méca. avancées » tient sur une ligne
                     if (know < 10) { L(l, "—", "fi-l-v", "mute").tooltip = T("u.eb.fi.attr.inc"); continue; }
                     int v = (int)Math.Round(p.A[a]);
                     int lo = (int)Math.Max(1, Math.Round(p.A[a] - un)), hi = (int)Math.Min(20, Math.Round(p.A[a] + un));
