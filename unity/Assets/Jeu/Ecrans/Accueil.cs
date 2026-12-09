@@ -109,16 +109,51 @@ namespace Kickdrive.Ecrans
             // sous le libellé et le badge : juste au-dessus du dessin
             int i = art != null ? big.IndexOf(art) + 1 : 0;
             big.Insert(i, img); big.Insert(i + 1, voile);
+            // jury 3 : la tuile restait noire (image de la vitrine prête mais encore sombre, ou rendue noire). L'image ne remplace le
+            // dessin du stade qu'une fois vérifiée : une lecture de la texture (asynchrone, une seule fois si tout va bien) dit si
+            // elle est assez claire ; sinon on garde le dessin et on revérifie toutes les 3 s.
+            bool verifiee = false, enLecture = false; float prete = -1, prochaine = 0;
             img.schedule.Execute(() =>
             {
                 Texture t = null;
                 try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
-                bool on = t != null;
+                float now = Time.unscaledTime;
+                if (t == null) prete = -1;
+                else if (prete < 0) prete = now;
+                if (t != null && !verifiee && !enLecture && now - prete > 1.2f && now >= prochaine)
+                {
+                    if (!SystemInfo.supportsAsyncGPUReadback) verifiee = true;
+                    else
+                    {
+                        enLecture = true;
+                        try
+                        {
+                            UnityEngine.Rendering.AsyncGPUReadback.Request(t, 0, TextureFormat.RGBA32, req =>
+                            {
+                                enLecture = false;
+                                if (req.hasError) { verifiee = true; return; }
+                                if (Clarte(req.GetData<Color32>()) > .045f) verifiee = true;
+                                else prochaine = Time.unscaledTime + 3f;
+                            });
+                        }
+                        catch (System.Exception) { enLecture = false; verifiee = true; }
+                    }
+                }
+                bool on = t != null && verifiee;
                 if (img.image != t) img.image = t;
                 var d = on ? DisplayStyle.Flex : DisplayStyle.None;
                 if (img.style.display != d) { img.style.display = d; voile.style.display = d; if (art != null) art.style.display = on ? DisplayStyle.None : DisplayStyle.Flex; }
                 if (on) img.MarkDirtyRepaint(); // image rendue en direct : redessinée à chaque passage
             }).Every(33);
+        }
+
+        /// <summary>Clarté moyenne (0 à 1) d'une image lue sur le GPU, sur un pixel sur 37 (assez pour dire « noire » ou non).</summary>
+        static float Clarte(Unity.Collections.NativeArray<Color32> px)
+        {
+            if (!px.IsCreated || px.Length == 0) return 0;
+            double s = 0; int n = 0;
+            for (int i = 0; i < px.Length; i += 37) { var c = px[i]; s += .2126 * c.r + .7152 * c.g + .0722 * c.b; n++; }
+            return n == 0 ? 0 : (float)(s / n / 255.0);
         }
 
         static void Logo(VisualElement parent)
