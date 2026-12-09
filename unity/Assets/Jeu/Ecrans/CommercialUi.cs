@@ -45,12 +45,20 @@ namespace Kickdrive.Ecrans
         void Sponsors(VisualElement ec, Carriere C)
         {
             var actifs = C.SponsorsActifs(); var offres = C.OffresSponsors(); var e = C.Club();
-            var kp = LotC.Kpis(ec);
-            LotC.Kpi(kp, Carriere.Keur(C.SponsorsParSemaine()), T("u.com.k.parsem"));
-            // jury 3 : un seul compteur d'emplacements, le même que la carte « Emplacements » (maillot et partenaires)
-            LotC.Kpi(kp, Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX) + "/" + (1 + Carriere.PARTENAIRES_MAX), T("u.com.k.empl"));
-            LotC.Kpi(kp, Math.Round(C.Attrait() * 100) + " %", T("u.com.k.attrait"), T("u.com.k.attrait.d"));
-            LotC.Kpi(kp, Math.Round(C.HumeurFans()).ToString(), T("u.com.k.humeur"));
+            // passe interface 6 (jury 5, D4) : chaque KPI a son contexte (par mois, places libres, tendance des fans, palier d'humeur)
+            var kp = El(ec, "ligne", "ec-com-kpis");
+            double ps = C.SponsorsParSemaine();
+            Composants.Kpi(kp, Carriere.Keur(ps), T("u.com.k.parsem"), note: T("u.ec.com.mois", ("v", Carriere.Keur(Math.Round(ps * 4.33))), ("n", actifs.Count)));
+            int pris = Math.Min(actifs.Count, 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
+            Composants.Kpi(kp, pris.ToString(), T("u.com.k.empl"), unite: "/ " + places,
+                note: pris < places ? T(offres.Count > 0 ? "u.ec.com.libres.o" : "u.ec.com.libres", ("n", places - pris)) : T("u.ec.com.complet"));
+            var hf = C.Club().Hist ?? new List<double>();
+            Composants.Kpi(kp, Math.Round(C.Attrait() * 100).ToString(), T("u.com.k.attrait"), unite: "%",
+                serie: hf.Count >= 2 ? hf.Skip(Math.Max(0, hf.Count - 8)).ToList() : null, note: T("u.com.k.attrait.d"));
+            double hu = C.HumeurFans();
+            var kh = Composants.Kpi(kp, Math.Round(hu).ToString(), T("u.com.k.humeur"), unite: "/ 100",
+                note: T(hu >= 60 ? "u.ec.com.hum.bon" : hu >= 40 ? "u.ec.com.hum.moy" : "u.ec.com.hum.bas"));
+            kh.AddToClassList("dernier");
 
             var rx = El(ec, "ligne-haut", "lc-duo");
             var gc = El(rx, "col", "lc-g");
@@ -70,7 +78,7 @@ namespace Kickdrive.Ecrans
             L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
             var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
             b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
-            if (reste > 0) { b.SetEnabled(false); L(ag, T("p20.sp.recherche.attente", ("n", reste)), "tiny", "lc-wrap").style.marginTop = 6; }
+            if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
         }
 
         /// <summary>
@@ -84,7 +92,17 @@ namespace Kickdrive.Ecrans
             var maillot = actifs.Where(x => x.Place == "maillot").OrderBy(x => x.Ligue ? 1 : 0).FirstOrDefault(); // le contrat de la ligue tient la place tant qu'aucune marque ne la prend
             Case(g, C, maillot, T("p20.place.maillot"), offres, true);
             var parts = actifs.Where(x => x.Place == "partenaire").ToList();
-            for (int i = 0; i < Carriere.PARTENAIRES_MAX; i++) Case(g, C, i < parts.Count ? parts[i] : null, T("p20.place.partenaire"), offres, false);
+            foreach (var pa in parts.Take(Carriere.PARTENAIRES_MAX)) Case(g, C, pa, T("p20.place.partenaire"), offres, false);
+            // jury 5 : les emplacements libres identiques prenaient une rangée entière : une seule case compacte qui les compte
+            int libres = Carriere.PARTENAIRES_MAX - Math.Min(parts.Count, Carriere.PARTENAIRES_MAX);
+            if (libres > 0)
+            {
+                var e = El(g, "col", "com-case", "libre", "ec-com-libres");
+                L(e, T("p20.place.partenaire").ToUpperInvariant(), "tiny", "com-case-p");
+                var rl = El(e, "ligne", "ec-com-slots"); for (int i = 0; i < libres; i++) El(rl, "ec-com-slot");
+                L(e, T("u.ec.com.nlibres", ("n", libres)), "gras", "com-case-n");
+                L(e, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "tiny", "lc-wrap");
+            }
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
         }
 
@@ -150,7 +168,7 @@ namespace Kickdrive.Ecrans
             int reste = c.DerActiv + Carriere.ACTIVATION_ECART - C.SemAbs;
             var a = B(act, T("u.com.activer"), () => LotC.Res(C.ActiverSponsor(id), Rafraichir), "btn", "s");
             a.tooltip = T("u.com.activer.d");
-            if (reste > 0) { a.SetEnabled(false); a.tooltip = T("p20.sp.activ.attente", ("n", reste)); }
+            if (reste > 0) Composants.Desactiver(a, T("p20.sp.activ.attente", ("n", reste)));
             a.style.marginRight = 8;
             LotC.Confirmer(act, T("u.com.rompre", ("f", Carriere.Keur(c.Fixe * 6))), () => LotC.Res(C.RompreSponsor(id), Rafraichir));
         }
@@ -174,7 +192,7 @@ namespace Kickdrive.Ecrans
             if (o.Titre > 0) L(k, T("u.com.titre.p", ("f", Carriere.Keur(o.Titre))), "petit").style.marginRight = 12;
             int reste = o.Expire - C.SemAbs;
             var pa = El(l, "ligne", "lc-sp-l");
-            L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Pips(pa, o.Patience, o.PatMax, Regie.Moyen);
+            L(pa, T("u.com.patience"), "tiny").style.marginRight = 8; LotC.Jauge(pa, o.Patience, o.PatMax);
             Sp(pa);
             if (reste >= 0) L(pa, T("u.mg.expire", ("n", LotC.Semaines(Math.Max(1, reste)))), "tiny");
             var act = El(l, "ligne", "lc-actions");

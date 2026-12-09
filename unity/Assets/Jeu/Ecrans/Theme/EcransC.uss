@@ -1,0 +1,216 @@
+/* Passe interface 6, expert C (préfixe ec-) : habillage du match (carton de but, ralenti, fin de manche, homme du match, entrée
+   des équipes, tiroir) et écrans Saison/Club (Compétition, Finances, Installations, Boutique, Commercial, Bilan, Analyse).
+   Chargé en dernier (Kickdrive.tss) : ces règles l'emportent à égalité. Tailles : variables --t-* seulement. */
+
+/* ================= MATCH : carton de but (HabillageMatch.cs, CartonBut) ================= */
+/* éclair plein écran de la couleur du camp : 0,25 au plus, 120 ms (playbook §5) */
+.ec-eclair { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.18s; transition-timing-function: ease-out; }
+.ec-eclair.on { opacity: 0.25; transition-duration: 0s; }
+/* le carton : tiers haut de l'image, sous le score TV ; le centre de l'image reste libre */
+.ec-but { position: absolute; left: 0; right: 0; top: 17%; align-items: center; opacity: 0; translate: -48px 0; transition-property: opacity, translate; transition-duration: 0.26s; transition-timing-function: ease-out-cubic; }
+.ec-but.vu { opacity: 1; translate: 0 0; }
+.ec-but.out { opacity: 0; translate: 32px 0; transition-duration: 0.18s; transition-timing-function: ease-in-cubic; }
+.ec-plaque { flex-direction: row; align-items: center; }
+.ec-but-pl { padding: 8px 40px 8px 20px; min-height: 104px; }
+.ec-but-ecu { margin-right: 14px; }
+.ec-but-sigle { font-size: var(--t-titre); letter-spacing: 3px; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 22px 0 0; padding: 4px 14px 4px 0; border-right-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+.ec-but-lettres { flex-direction: row; align-items: center; }
+.ec-but-l { font-size: var(--t-affiche-max); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 2px; padding: 0; letter-spacing: 0; opacity: 0; scale: 1.4 1.4; transition-property: opacity, scale; transition-duration: 0.22s; transition-timing-function: ease-out-back; }
+.ec-but-l.vu { opacity: 1; scale: 1 1; }
+/* bandeau du buteur sous la plaque : filet d'accent (couleur du club) qui se déroule, puis le texte */
+.ec-but-bande { flex-direction: row; align-items: stretch; margin-top: 4px; min-width: 420px; max-width: 40%; background-color: #05070c; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+.ec-but-bande.vu { opacity: 1; }
+.ec-but-filet { width: 5px; transform-origin: top; scale: 1 0; transition-property: scale; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-filet { scale: 1 1; }
+.ec-but-txt { padding: 8px 18px 10px 14px; flex-shrink: 1; opacity: 0; translate: 0 8px; transition-property: opacity, translate; transition-duration: 0.25s; transition-delay: 0.12s; transition-timing-function: ease-out-cubic; }
+.ec-but-bande.vu > .ec-but-txt { opacity: 1; translate: 0 0; }
+.ec-but-nom { font-size: var(--t-ecran); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; white-space: nowrap; }
+.ec-but-det { font-size: var(--t-legende); letter-spacing: 1px; color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+/* démolition : la même plaque, petite et neutre */
+.ec-but.petit { top: 19%; }
+.ec-but.petit .ec-but-pl { min-height: 56px; padding: 4px 26px 4px 14px; }
+.ec-but.petit .ec-but-l { font-size: var(--t-ecran); letter-spacing: 3px; }
+.ec-but.petit .ec-but-sigle { font-size: var(--t-corps); margin-right: 14px; }
+.ec-but.petit .ec-but-nom { font-size: var(--t-titre); }
+.ec-but.petit .ec-but-bande { min-width: 260px; }
+.anim-reduites .ec-but, .anim-reduites .ec-but-l, .anim-reduites .ec-but-bande, .anim-reduites .ec-but-filet, .anim-reduites .ec-but-txt, .anim-reduites .ec-eclair { transition-duration: 0s; transition-delay: 0s; }
+.md-ral-on > .ec-but { display: none; }
+.panneau-etroit .ec-but-l { font-size: var(--t-affiche-xl); }
+/* pouls du score qui change (350 ms ease-out-back au retour) */
+.md-bs { transition-property: scale, color; transition-duration: 0.35s; transition-timing-function: ease-out-back; }
+.md-bs.ec-pouls { scale: 1.18 1.18; color: var(--warn); transition-duration: 0s; }
+
+/* ================= MATCH : ralenti ================= */
+/* bande du haut : RALENTI en haut à gauche, score réduit au centre */
+.md-lb-haut { flex-direction: row; align-items: center; padding: 0 20px; }
+.md-lb-haut > .md-ral.ec-ral { position: relative; top: 0; left: 0; translate: 0 0; padding: 6px 14px; border-radius: 2px; border-width: 0; border-left-width: 3px; border-color: #ff4b6e; background-color: rgba(255, 255, 255, 0.06); }
+.ec-ral-sc { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-text-align: middle-center; font-size: var(--t-corps); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+/* bande du bas : rappel du but rejoué */
+.ec-ral-rap { font-size: var(--t-legende); color: #c3cbda; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 1px; margin: 0; padding: 0 0 0 12px; border-left-width: 3px; border-color: var(--warn); flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* coins du cadre (4 px) sur l'image, entre les deux bandes */
+.ec-ral-cadre { position: absolute; left: 14px; right: 14px; top: 72px; bottom: 72px; display: none; }
+.md-ral-on > .ec-ral-cadre { display: flex; }
+.ec-coin { position: absolute; width: 28px; height: 28px; border-color: rgba(255, 255, 255, 0.85); }
+.ec-coin.hg { left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; }
+.ec-coin.hd { right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; }
+.ec-coin.bg { left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; }
+.ec-coin.bd { right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; }
+/* bouton du clip : neutre, pictogramme et libellé, même hauteur que « Passer » */
+.md-clip.ec-clip { flex-direction: row; align-items: center; min-height: 36px; height: 36px; padding: 0 14px; background-color: var(--s4); border-width: 1px; border-color: rgba(255, 255, 255, 0.16); color: var(--ink); }
+.ec-clip > .icone { margin-right: 8px; color: #ff8197; }
+.ec-clip-t { font-size: var(--t-legende); margin: 0; padding: 0; white-space: nowrap; }
+.md-ral-on > .md-clip.ec-clip { bottom: 12px; right: 180px; }
+
+/* ================= MATCH : direct ================= */
+/* pastilles de série sous le score : 3 points de 10 px (au lieu de traits de 14×5) */
+.md-pt { width: 10px; height: 10px; border-radius: 5px; margin: 0 3px; background-color: rgba(255, 255, 255, 0.16); }
+/* pseudos et jauges : plaques plus opaques (lisibles sur le terrain clair) */
+.md-nom.b { background-color: rgba(16, 42, 92, 0.94); }
+.md-nom.o { background-color: rgba(92, 42, 6, 0.94); }
+.md-bb-v { background-color: rgba(5, 7, 12, 0.9); }
+.md-bb-n { padding: 0 6px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+
+/* aide du tiroir : décrit l'option choisie ; l'aperçu d'une option survolée est distinct (italique, liseré) */
+.ec-aide { color: var(--mute); padding-left: 0; border-left-width: 0; }
+.ec-aide.ec-apercu { color: var(--ink); -unity-font-style: italic; padding-left: 8px; border-left-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+
+/* ================= MATCH : fin de manche, fin de série ================= */
+.ec-post-suite { color: var(--mute); }
+.ec-cmp { padding: 12px 12px 8px 12px; border-radius: 8px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-cmp-h { margin-bottom: 8px; }
+.ec-cmp-sig { font-size: var(--t-corps); letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; }
+.ec-cmp .ds-cmp-l { width: 120px; }
+.ec-cmp .ds-cmp-v { width: 52px; }
+/* tableau des joueurs : cellules en corps (15 px réels) */
+.md-stats .md-sl > .md-num { font-size: var(--t-corps); width: 34px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-stats .md-sl > .md-num.md-note { width: 60px; }
+.md-stats .md-sl-nom { font-size: var(--t-corps); }
+
+/* homme du match : portrait 168, nom en afficheur, note en cartouche or ; entrée scale .9→1 en 300 ms */
+.tv-hdm.ec-hdm { opacity: 0; scale: 0.9 0.9; transition-property: opacity, scale; transition-duration: 0.3s; transition-timing-function: ease-out-cubic; padding: 18px 22px; }
+.tv-hdm.ec-hdm.vu { opacity: 1; scale: 1 1; }
+.anim-reduites .tv-hdm.ec-hdm { transition-duration: 0s; }
+.ec-hdm-pf { flex-shrink: 0; }
+.ec-hdm .tv-hdm-n { font-size: var(--t-affiche); margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-hdm .tv-hdm-x { min-width: 72px; padding: 6px 8px; }
+.ec-hdm .tv-hdm-x > .tiny { font-size: var(--t-etiq); letter-spacing: 1.5px; }
+.ec-hdm-cart { align-items: center; padding: 4px 12px; border-radius: 2px; background-color: var(--warn); }
+.ec-hdm-cart-l { font-size: var(--t-etiq); letter-spacing: 1.5px; color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 10px 0 0; }
+.ec-hdm-cart-v { font-size: var(--t-titre); color: #10131a; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; }
+.ec-hdm .tv-hdm-nt > .md-mvp { margin-left: 12px; }
+.panneau-etroit .ec-hdm .tv-hdm-n { font-size: var(--t-ecran); }
+
+/* entrée des équipes : plaque « ENTRÉE DES ÉQUIPES » comme « EN DIRECT », médaillons et niveaux plus grands */
+.tv-live.ec-e-plaque { position: relative; top: 0; left: 0; }
+.tv-faa-c { width: 340px; }
+.tv-faa-j { width: 104px; }
+.tv-faa-jn { max-width: 100px; font-size: var(--t-legende); }
+.tv-faa-nv { margin-top: 8px; }
+.ec-nonobs { align-items: center; padding: 4px 10px; border-radius: 2px; background-color: var(--s4); }
+.ec-nonobs > .icone { color: var(--mute); margin-right: 6px; }
+.ec-nonobs-t { font-size: var(--t-legende); color: var(--ink); margin: 0; }
+
+/* ================= CLUB · FINANCES ================= */
+.ec-fin-tete { margin: 16px 0 12px 0; align-items: stretch; }
+.ec-fin-heros { width: 34%; flex-shrink: 0; margin-right: 16px; padding: 18px 22px; border-left-width: 3px; border-left-color: var(--club); }
+.ec-fin-heros > .t-affiche { margin: 2px 0 4px 0; padding: 0; }
+.ec-fin-heros-ctx { align-items: center; flex-wrap: wrap; }
+.ec-fin-kpis { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-fin-kpis > .ds-kpi { margin-right: 16px; }
+.ec-fin-kpis > .ds-kpi.dernier { margin-right: 0; }
+/* alerte : icône, phrase, action ; liseré à la couleur de l'état */
+.ec-alerte { align-items: center; margin: 0 0 16px 0; padding: 10px 14px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-left-width: 3px; }
+.ec-alerte.warn { border-left-color: var(--warn); }
+.ec-alerte.bad { border-left-color: var(--bad); }
+.ec-alerte.good { border-left-color: var(--good); }
+.ec-alerte > .icone { margin-right: 12px; color: var(--mute); }
+.ec-alerte.warn > .icone { color: var(--warn); }
+.ec-alerte.bad > .icone { color: var(--bad); }
+.ec-alerte-t { flex-grow: 1; flex-shrink: 1; margin: 0 12px 0 0; }
+.ec-ligne { align-items: stretch; }
+.ec-courbe-lg { align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.ec-courbe-lg > .t-legende { margin: 0 18px 0 8px; }
+.ec-lg-plein { width: 18px; height: 3px; border-radius: 2px; background-color: var(--club); }
+.ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: #a9b4c8; border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
+
+/* ================= SAISON · COMPÉTITION ================= */
+/* frise : l'étape actuelle et les Majors se distinguent (jalon et nom plus grands, couleur) */
+.cx-jalon.on > .cx-jalon-n { font-size: var(--t-corps); color: var(--club); }
+.cx-jalon.on > .cx-jalon-s { color: var(--ink); }
+.cx-jalon.gros > .cx-point { border-color: var(--warn); }
+.cx-jalon.gros > .cx-jalon-n { color: var(--warn); }
+.cx-jalon.gros.passe > .cx-jalon-n { color: var(--mute); }
+.cx-piste { height: 112px; }
+/* forme vide : cinq pastilles à remplir */
+.ec-forme-vide { width: 12px; height: 12px; border-radius: 6px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
+.cx-mcl > .t-num { font-size: var(--t-corps); }
+.cx-riv-nv > .ec-nonobs { margin-top: 2px; }
+
+/* ================= CLUB · INSTALLATIONS ================= */
+.ec-in-kpis { margin: 4px 0 16px 0; }
+.ec-in-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-in-tete { align-items: center; margin-bottom: 10px; }
+.ec-in-ic { width: 48px; height: 48px; flex-shrink: 0; margin-right: 14px; border-radius: 8px; align-items: center; justify-content: center; background-color: var(--s3); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-in-ic > .icone { color: var(--ink); }
+.ec-in-jauge { align-items: center; margin-top: 4px; }
+.ec-in-seg { width: 28px; height: 8px; margin-right: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); }
+.ec-in-seg.on { background-color: var(--club); }
+.ec-in-seg.suiv { background-color: rgba(255, 138, 31, 0.22); border-width: 1px; border-color: rgba(255, 138, 31, 0.6); }
+.ec-in-reco { flex-shrink: 0; margin-left: 12px; }
+/* les effets : corps, l'effet du prochain niveau en vert avec sa forme */
+.in-e > .tiny { font-size: var(--t-legende); }
+.in-e > .gras { font-size: var(--t-corps); }
+
+/* ================= CLUB · BOUTIQUE ================= */
+.ec-sk-kpis { margin: 16px 0 12px 0; }
+.ec-sk-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-sk-ach { align-items: center; margin-bottom: 4px; }
+.ec-sk-grille { flex-direction: row; flex-wrap: wrap; margin-bottom: 12px; }
+.ec-sk-tuile { width: 188px; margin: 0 12px 12px 0; padding: 8px 8px 10px 8px; border-radius: 4px; background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-sk-vi { height: 90px; border-radius: 4px; align-items: center; justify-content: center; overflow: hidden; }
+.ec-sk-nl { align-items: center; margin-top: 8px; }
+.ec-sk-n { margin: 0 0 0 6px; flex-shrink: 1; }
+.ec-sk-et { margin-top: 4px; min-height: 22px; align-items: center; }
+.ec-sk-px { color: var(--ink); }
+.ec-sk-px-non { color: var(--mute); }
+.sk-t { height: 600px; }
+.sk-ac > .sk-b { min-height: 36px; }
+
+/* ================= CLUB · COMMERCIAL ================= */
+.ec-com-kpis { margin: 12px 0 16px 0; }
+.ec-com-kpis > .ds-kpi.dernier { margin-right: 0; }
+.ec-com-libres { flex-grow: 0; min-width: 200px; }
+.ec-com-slots { flex-direction: row; justify-content: center; margin: 8px 0 6px 0; }
+.ec-com-slot { width: 22px; height: 22px; margin: 0 3px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 255, 255, 0.28); background-color: rgba(255, 255, 255, 0.03); }
+/* jauge continue (patience, confiance) : LotC.Jauge */
+.ec-jauge { align-items: center; }
+.ec-jauge-p { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ec-jauge-r { height: 6px; border-radius: 2px; }
+.ec-jauge-v { margin: 0 0 0 8px; }
+
+/* ================= BILAN DE SÉRIE ================= */
+.ec-pq-ong { align-self: center; margin-top: 16px; }
+.ec-pq-cause { margin: 12px 0 0 0; padding: 18px 22px; align-items: center; border-left-width: 3px; border-left-color: var(--bad); }
+.ec-pq-cause.g { border-left-color: var(--good); }
+.ec-pq-cause-i { width: 48px; height: 48px; flex-shrink: 0; }
+.ec-pq-cause-t { font-size: var(--t-titre); white-space: normal; margin-top: 2px; }
+.ec-pq-cause-n { align-items: flex-end; flex-shrink: 0; margin-left: 24px; }
+.ec-pq-cause-n > .t-ecran { padding: 0; margin: 0; }
+/* barre d'actions collée en bas de l'écran (hors défilement) */
+.pq-bas.ec-pq-barre { flex-shrink: 0; margin: 0; padding: 10px 40px; align-items: center; background-color: var(--s1); border-top-width: 1px; border-color: var(--line); border-top-color: var(--lis-haut); }
+.ec-pq-barre-t { margin: 0; }
+
+/* ================= ANALYSE (bilan, onglet Analyse) ================= */
+/* filtre en pastilles (troisième niveau de navigation) : Série, Manche 1 1–6… */
+.ec-filtres { flex-wrap: wrap; margin: 4px 0 16px 0; }
+.ec-filtre { flex-direction: row; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 999px; background-color: var(--s2); border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); }
+.ec-filtre:hover { background-color: var(--s3); color: var(--ink); }
+.ec-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
+.ec-filtre-t { margin: 0; font-size: var(--t-legende); }
+.ec-filtre-n { margin: 0 0 0 8px; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-filtre-n.g { color: var(--victoire); }
+.ec-filtre-n.p { color: var(--defaite); }
+.ec-an-cmp .ds-cmp-l { width: 200px; }
+.ec-boost-t { font-size: var(--t-etiq); letter-spacing: 2px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0 0 2px 0; padding: 0 6px; align-self: flex-start; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+.md-boosts.r > .ec-boost-t { align-self: flex-end; }
+.md-seg-ic > .seg-b.seg-ic { min-height: 52px; }

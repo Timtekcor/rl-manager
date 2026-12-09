@@ -279,7 +279,8 @@ namespace Kickdrive.Ecrans
             entree = El(scene, "col", "tv-entree");
             if (!duo.Lan) entree.AddToClassList("studio");
             var haut = El(entree, "ligne", "tv-e-haut");
-            L(haut, T("u.tv.entree").ToUpperInvariant(), "tv-e-sur");
+            // jury 5 : même plaque que « EN DIRECT » (pastille, fond opaque) au lieu d'un texte orange de 11 px
+            var pl = El(haut, "ligne", "tv-live", "ec-e-plaque"); El(pl, "tv-live-p"); L(pl, T("u.tv.entree").ToUpperInvariant(), "tv-live-t");
             Sp(haut);
             // classe à part : le « Passer » du ralenti (caché, mais présent) porte aussi tv-passer
             var passer = passerE = B(haut, "", FinEntree, "btn", "s", "tv-passer", "tv-passer-e");   // fond opaque : lisible sur les bandes rayées de la finale
@@ -347,14 +348,16 @@ namespace Kickdrive.Ecrans
                 L(nv, T("u.tv.niveau").ToUpperInvariant(), "tiny").style.marginRight = 8;
                 var nvx = Niveau(C, t);
                 // jury 4 : le « ? » de l'adversaire mal connu s'écrivait en noir sans fond (invisible) : pastille neutre et « non observé »
-                if (nvx is int nvi) Note(nv, nvi); else { L(nv, "?", "ovr", "o4"); L(nv, T("u.tv.nonobs"), "tiny").style.marginLeft = 8; }
+                // jury 5 : niveau en grand ; l'adversaire mal connu prend un badge « œil barré » au lieu d'un texte gris
+                if (nvx is int nvi) Composants.PastilleNote(nv, nvi, true);
+                else { var bd = El(nv, "ligne", "ec-nonobs"); bd.Add(new Icone("oeil-barre", 20)); L(bd, T("u.tv.nonobs"), "ec-nonobs-t"); bd.tooltip = T("u.ec.nonobs.d"); }
                 // les deux trios côte à côte : visage et pseudo de chaque titulaire
                 var trio = El(k, "ligne", "tv-faa-trio");
                 foreach (var id in t.Starters)
                 {
                     var p = C.Pl(id); if (p == null) continue;
                     var j = El(trio, "col", "tv-faa-j");
-                    j.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 52, p.Id));
+                    j.Add(new Portrait(p.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 64, p.Id));
                     L(j, p.Nom, "tiny", "tv-faa-jn");
                 }
             }
@@ -422,7 +425,8 @@ namespace Kickdrive.Ecrans
             if (h == null) { Stats(); return; }
             var t = h.Cote == 0 ? d.U : d.O;
             var c = El(scene, "ligne", "tv-hdm", h.Cote == 0 ? "b" : "o");
-            c.Add(new Portrait(h.P.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 112, h.P.Id));
+            // jury 5 : portrait de 168 px (attendu 160–200), nom en afficheur, note dans un cartouche or ; entrée scale .9→1 (EcransC.uss)
+            var pf = El(c, "ec-hdm-pf"); pf.Add(new Portrait(h.P.Nom, t.Col[0], t.Col.Length > 1 ? t.Col[1] : null, 168, h.P.Id));
             var col = El(c, "col", "tv-hdm-c");
             L(col, (T("u.tv.hdm") + " · " + T("u.md.serie")).ToUpperInvariant(), "tv-e-sur"); // cumuls de la série, comme le panneau « Série »
             L(col, h.P.Nom, "tv-hdm-n");
@@ -433,12 +437,15 @@ namespace Kickdrive.Ecrans
             foreach (var (v, k) in new[] { (h.G, "g"), (h.As, "as"), (h.Sv, "sv"), (h.Sh, "sh"), (h.Dm, "dm") })
             { var x = El(ch, "col", "tv-hdm-x"); L(x, v.ToString(), "tv-st-v"); L(x, T("u.tv.c." + k).ToUpperInvariant(), "tiny"); }
             var nt = El(col, "ligne", "tv-hdm-nt");
-            L(nt, T("u.tv.hdm.note"), "tiny"); NoteMatch(L(nt, AnalyseVue.Dec(h.Note), "tv-st-v"), h.Note).style.marginLeft = 8;
+            var cart = El(nt, "ligne", "ec-hdm-cart");
+            L(cart, T("u.tv.hdm.note").ToUpperInvariant(), "ec-hdm-cart-l"); L(cart, Composants.Tab(AnalyseVue.Dec(h.Note)), "ec-hdm-cart-v");
             if (h.Mvp > 0) L(nt, T("u.tv.hdm.mvp", ("n", h.Mvp)), "tag", "md-mvp").style.marginLeft = 12;
             var st = El(scene, "col", "tv-stats", "serie");
             L(st, T("u.tv.stats.serie").ToUpperInvariant(), "tv-e-sur");
             Barres(st, Diffusion.Stats(d.Manches).Where(s => s.Cle != "buts").ToList());
-            Reveler(c); Reveler(st);
+            c.AddToClassList("ec-hdm");
+            if (FondArene.Reduit) c.AddToClassList("vu"); else c.schedule.Execute(() => c.AddToClassList("vu")).StartingIn(30);
+            Reveler(st);
         }
     }
 

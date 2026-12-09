@@ -119,18 +119,21 @@ namespace Kickdrive.Ecrans
             var a = sel < 0 ? Analyse.DeSerie(r) : Analyse.DeManche(r.Manches[sel].G, r.Manches[sel].Evs);
 
             // choix : la série entière ou une manche
-            var seg = El(ec, "seg", "an-seg");
-            var bs = B(seg, T("u.an.serie"), () => choisir(-1), "seg-b"); if (sel < 0) bs.AddToClassList("on");
+            // passe interface 6 : troisième niveau de navigation = filtre en pastilles (plus un troisième style d'onglets)
+            var seg = El(ec, "ligne", "ec-filtres");
+            var bs = B(seg, T("u.an.serie"), () => choisir(-1), "ec-filtre"); if (sel < 0) bs.AddToClassList("on");
             for (int i = 0; i < r.Manches.Count; i++)
             {
                 int ii = i; var g = r.Manches[i].G;
-                var b = B(seg, T("u.pq.manche", ("n", i + 1)) + $"  {g.Sc[0]}–{g.Sc[1]}", () => choisir(ii), "seg-b");
+                var b = B(seg, "", () => choisir(ii), "ec-filtre");
+                L(b, T("u.pq.manche", ("n", i + 1)), "ec-filtre-t").pickingMode = PickingMode.Ignore;
+                var sc = L(b, Composants.Tab($"{g.Sc[0]}–{g.Sc[1]}"), "ec-filtre-n", g.Sc[0] > g.Sc[1] ? "g" : "p"); sc.pickingMode = PickingMode.Ignore;
                 if (sel == i) b.AddToClassList("on");
             }
 
             // la réponse d'abord : 3 enseignements
             var le = El(ec, "carte", "an-lecons");
-            Regie.Titre(le, T("u.an.lecons").ToUpperInvariant());
+            Composants.Section(le, T("u.an.lecons"));
             int n = 0;
             foreach (var l in a.Lecons)
             {
@@ -150,9 +153,10 @@ namespace Kickdrive.Ecrans
 
             // les chiffres face à face
             var ch = El(ec, "carte", "an-chiffres");
-            Regie.Titre(ch, T("u.an.chiffres").ToUpperInvariant());
+            Composants.Section(ch, T("u.an.chiffres"));
             var ent = El(ch, "ligne", "an-cmp-t");
-            L(ent, u.Short ?? u.Name, "gras"); Sp(ent); L(ent, o.Short ?? o.Name, "gras");
+            ca = Composants.CouleurClub(u.Id); cb = Composants.CouleurClub(o.Id);
+            var su = L(ent, u.Short ?? u.Name, "ec-cmp-sig"); su.style.color = ca; Sp(ent); var so = L(ent, o.Short ?? o.Name, "ec-cmp-sig"); so.style.color = cb;
             var q0 = a.Eq[0]; var q1 = a.Eq[1];
             string Pc(double v) => Math.Round(v * 100) + " %";
             Ligne(ch, T("u.an.c.poss"), q0.PartPossession, q1.PartPossession, Pc(q0.PartPossession), Pc(q1.PartPossession), true);
@@ -171,7 +175,7 @@ namespace Kickdrive.Ecrans
             {
                 var t = cote == 0 ? u : o;
                 var cj = El(ec, "carte", "an-joueurs");
-                Regie.Titre(cj, (cote == 0 ? T("u.an.vosjoueurs") : T("u.an.leursjoueurs", ("e", t.Name))).ToUpperInvariant());
+                Composants.Section(cj, cote == 0 ? T("u.an.vosjoueurs") : T("u.an.leursjoueurs", ("e", t.Name)));
                 var gr = El(cj, "ligne-haut", "an-jgrille");
                 foreach (var x in a.De(cote).Where(x => x.Temps > 0).OrderByDescending(x => x.Temps)) Joueur(gr, x, a.Np, t);
             }
@@ -191,18 +195,15 @@ namespace Kickdrive.Ecrans
             }
         }
 
-        /// <summary>Une ligne de comparaison : valeur, barre à deux côtés, valeur ; la plus forte en couleur pleine (« bon » si plusEstMieux).</summary>
+        static Color ca, cb;
+
+        /// <summary>
+        /// Une ligne de comparaison (passe interface 6) : barres en miroir qui partent du centre (Composants.BarreComparaison), aux
+        /// couleurs des deux clubs, la valeur gagnante en gras.
+        /// </summary>
         static void Ligne(VisualElement c, string nom, double a, double b, string ta, string tb, bool plusEstMieux)
         {
-            var l = El(c, "col", "an-cmp");
-            var h = El(l, "ligne");
-            var la = L(h, ta, "chiffre"); Sp(h); L(h, nom, "petit", "mute"); Sp(h); var lb = L(h, tb, "chiffre");
-            double s = a + b; float pa = s > 0 ? (float)(a / s) : .5f;
-            bool aMieux = plusEstMieux ? a > b : a < b, bMieux = plusEstMieux ? b > a : b < a;
-            if (aMieux) la.AddToClassList("good"); if (bMieux) lb.AddToClassList("bad");
-            var bar = El(l, "ligne", "an-cmp-b");
-            var ba = El(bar, "an-cmp-a"); ba.style.width = Length.Percent(pa * 100);
-            var bb = El(bar, "an-cmp-o"); bb.style.width = Length.Percent((1 - pa) * 100);
+            Composants.BarreComparaison(c, nom, a, b, ta, tb, plusEstMieux, ca, cb).AddToClassList("ec-an-cmp");
         }
 
         static void Joueur(VisualElement p, AnalyseJoueur x, int np, Equipe t)
