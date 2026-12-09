@@ -132,6 +132,9 @@ namespace Kickdrive.Ecrans
         {
             var r = e.newRect; if (r.width <= 0 || r.height <= 0) return;
             racine.EnableInClassList("panneau-court", r.height < 900);
+            // passe 11 (jury 10, transversal 2) : mise en page « compact » des fenêtres basses (1280×720 ≈ 1490×840 logiques) ;
+            // règles communes dans Theme/Composants.uss (.compact …), Composants.Compact pour le C#
+            racine.EnableInClassList("compact", r.height < 900);
             racine.EnableInClassList("panneau-etroit", r.width < 1600);
         }
 

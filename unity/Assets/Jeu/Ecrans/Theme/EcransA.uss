@@ -346,3 +346,28 @@
 .fen-pr-conf .pr-rep-bulle { margin-top: 8px; }
 .fen-pr-conf .pr-apercu.ea-pr-apercu { margin-top: 8px; }
 .fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { margin: 0 0 4px 0; padding: 1px 10px; }
+
+/* ---------- passe 11 (jury 10, n° 2 et 33) : Bureau · Régie en mise en page compacte (1280×720, Composants.uss .compact) ----------
+   héros sur une rangée (épreuve et décompte à gauche, forme et boutons à droite, écusson masqué), guide sur une ligne, grille
+   plus haute : les 3 titulaires du Pouls et le classement jusqu'à votre ligne tiennent au-dessus du pli. */
+.compact .b-bandeau.ea-band-semaine { flex-direction: row; align-items: center; min-height: 0; padding: 12px 20px; }
+.compact .b-bandeau.ea-band-semaine > .ligne-haut { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
+.compact .b-bandeau.ea-band-semaine > .ligne-haut > .col { flex-shrink: 1; min-width: 0; }
+.compact .b-bandeau.ea-band-semaine .b-geant { font-size: var(--t-ecran); margin: 0; }
+.compact .b-bandeau.ea-band-semaine .b-decompte { font-size: var(--t-corps); }
+.compact .b-bandeau.ea-band-semaine .ea-band-fav { margin-top: 4px; }
+.compact .ea-band-phrase { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-legende); }
+.compact .b-bandeau.ea-band-semaine > .ea-band-bas { margin: 0 0 0 24px; flex-shrink: 0; }
+.compact .ea-band-ecu { display: none; }
+.compact .ea-band-bas > .col { margin-left: 0; }
+.compact .b-bandeau .b-go { font-size: var(--t-corps); padding: 8px 20px; }
+.compact .b-guide.ea-guide { min-height: 0; padding: 6px 16px; margin-top: 10px; }
+.compact .bureau .b-grille { margin-top: 10px; }
+.compact .bureau .b-tendance { display: none; }
+.compact .bureau .b-joueur { padding: 4px 8px; margin-top: 6px; }
+.compact .bureau .b-tache { padding: 8px 12px; margin-bottom: 8px; }
+.compact .bureau .b-rang { padding: 4px 8px; }
+.compact .bureau .ea-fav-t { margin: 2px 0 2px 8px; }
+.compact .bureau .ea-saut { margin: 2px 0; }
+.compact .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
+.compact .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }

@@ -28,7 +28,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "ds-dense"); // passe 11 : densité .compact à 720p (Composants.uss, EcransA.uss) // 5e vérification : écran dense, aéré (Theme/Interface.uss)
 
             Regie.Entete(racine, C, u, "home");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
@@ -132,6 +132,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var S = C.S;
             var h = El(ec, "carte", "b-bandeau");
+            if (C.UserMatch() == null && S.Event == null) h.AddToClassList("ea-band-semaine"); // passe 11 : héros sur une rangée en compact
             h.Add(new FondBandeau(u.Col[0], u.Col[1], .6f));   // jury 3 : barres au milieu, plus sous « Coup d'envoi J-7 »
             var m = C.UserMatch();
             if (m != null)
@@ -179,7 +180,7 @@ namespace Kickdrive.Ecrans
                 // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
                 L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", Regie.NumSemaine(S)))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
-                L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute");
+                var ph = L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute", "ea-band-phrase"); ph.tooltip = ph.text;
                 Sp(haut);
                 if (n != null)
                 {
@@ -200,7 +201,7 @@ namespace Kickdrive.Ecrans
                     }
                 }
                 var bas = El(h, "ligne", "ea-band-bas"); // jury 7 (n° 25) : resserré à 720p (Theme/EcransA.uss)
-                bas.Add(Profil.EcussonDe(C, u, 64));
+                var ecu = Profil.EcussonDe(C, u, 64); ecu.AddToClassList("ea-band-ecu"); bas.Add(ecu);
                 var f = El(bas, "col"); f.style.marginLeft = 16;
                 L(f, T("bur.forme"), "tiny"); f.Add(Forme(S));
                 Sp(bas);
@@ -274,10 +275,26 @@ namespace Kickdrive.Ecrans
                 L(e, x.titre, "b-tt");
                 // jury 9 (n° 32) : plus d'ellipse (« préparez son dép… ») : le résumé passe à la ligne en entier ; un message long garde
                 // ses premières phrases entières (texte complet en infobulle)
-                if (!string.IsNullOrEmpty(x.texte)) { var tx = L(e, Resume(x.texte), "mute", "petit", "ea-tache-resume"); tx.tooltip = x.texte; }
+                // jury 10 (n° 32) : la proposition Lyrion était coupée au milieu de sa phrase : carte compacte (titre + action) ; la
+                // première phrase seulement si elle est courte (« Salaire actuel 1,2 k€/mois. »), le texte complet en infobulle et au message
+                if (!string.IsNullOrEmpty(x.texte))
+                {
+                    e.tooltip = x.texte;
+                    var court = PhraseCourte(x.texte);
+                    if (court != null) L(e, court, "mute", "petit", "ea-tache-resume");
+                }
                 if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
             }
             if (lst.Count > MAX) B(c, T("u.ea.bur.voirtout", ("n", lst.Count)) + " →", () => Regie.Ouvrir("msg"), "lien", "ea-tache-tout");
+        }
+
+        /// <summary>Première phrase d'un texte si elle tient en 80 signes (sinon null : le texte reste en infobulle).</summary>
+        static string PhraseCourte(string t)
+        {
+            t = (t ?? "").Trim();
+            for (int i = 0; i < t.Length; i++)
+                if ((t[i] == '.' || t[i] == '!' || t[i] == '?') && (i + 1 == t.Length || t[i + 1] == ' ')) return i + 1 <= 80 ? t.Substring(0, i + 1) : null;
+            return t.Length <= 80 ? t : null;
         }
 
         /// <summary>Résumé d'une tâche sans couper un mot : le texte s'il est court, sinon ses phrases entières jusqu'à ~110 signes
@@ -299,7 +316,8 @@ namespace Kickdrive.Ecrans
         List<Tache> Briefing(Carriere C, Equipe u)
         {
             var S = C.S; var j = Jeu.I; var o = new List<Tache>();
-            Action<VisualElement> bientot(string onglet) => bs => B(bs, T("bur.ouvrir") + " " + T("onglet." + onglet), () => Regie.Ouvrir(onglet), "btn", "s");
+            // jury 10 (n° 34) : « Ouvrir Contrats » : libellé rédigé par onglet (« Ouvrir les contrats »)
+            Action<VisualElement> bientot(string onglet) => bs => B(bs, Langue.Existe("u.ea.bur.aller." + onglet) ? T("u.ea.bur.aller." + onglet) : T("bur.ouvrir") + " " + T("onglet." + onglet), () => Regie.Ouvrir(onglet), "btn", "s");
             if (u.Starters.Count < 3) o.Add(new Tache { de = "Coach", cat = "Urgent", couleur = Mauvais, titre = T("base.b.titulaire"), texte = T("base.b.titulaire.d"), boutons = bientot("tac") });
             foreach (var id in u.Starters)
             {
@@ -329,7 +347,7 @@ namespace Kickdrive.Ecrans
                 else if (PresseUi.Attend(C, m)) bt = bs => B(bs, T("u.pr.conf.entrer"), () => PresseUi.Conference(mm.Act.Pid), "btn", "s");
                 else if (PresseUi.EstPresse(m) && m.Act.From == "article" && C.ArticleDe(m.Act.Pid) != null) bt = bs => B(bs, T("u.pr.art.lire"), () => { mm.Read = true; j.Sauver(); PresseUi.Article(mm.Act.Pid); }, "btn", "s");
                 else if (MessagesLotC.Attend(C, m)) bt = bs => MessagesLotC.Briefing(bs, mm);
-                else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("bur.ouvrir") + " " + T("onglet.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
+                else if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) bt = bs => B(bs, T("u.ea.bur.aller.msg"), () => { Messages.Sel = mm.Id; Regie.Ouvrir("msg"); }, "btn", "s");
                 else bt = bs => B(bs, T("base.b.lu"), () => { mm.Read = true; j.Sauver(); j.Afficher(this, false); }, "btn", "g", "s");
                 o.Add(new Tache { de = w.de, cat = w.cat, couleur = w.couleur, titre = Langue.Coeur(m.Title), texte = Langue.Coeur(m.Body), boutons = bt });
             }

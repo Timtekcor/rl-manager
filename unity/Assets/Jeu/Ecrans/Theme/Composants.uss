@@ -193,3 +193,24 @@
 .ds-forme-attente > .ds-forme-l { margin-left: 8px; }
 .ds-forme-ic { color: var(--mute); flex-shrink: 0; }
 .ds-forme-p .ds-forme-attente { height: 22px; padding: 0 8px; }
+
+/* ---------- mise en page compacte (passe 11, jury 10 transversal 2) ----------
+   La racine porte .compact quand le panneau fait moins de 900 px logiques de haut (1280×720 ≈ 1490×840 ; Jeu.TaillePanneau ;
+   Composants.Compact en C#). 1600×900 (≈ 1860×1046 logiques) n'est jamais compact.
+   Pour tous les écrans : en-tête et sous-navigation plus bas, marges d'écran de 24 px réels (28 logiques), titre d'écran (.titre)
+   en taille de titre.
+   Densité, sur les écrans qui la demandent (classe « ds-dense » sur la racine de l'écran : Bureau, Garage…) : cartes, KPI, titres de
+   cartes et rangées plus serrés, afficheurs (.t-affiche) ramenés à --t-ecran. Un écran ajoute ses propres règles
+   « .compact .son-ecran … » dans son fichier USS (Bureau : EcransA.uss). */
+.compact .entete { padding-top: 6px; padding-bottom: 6px; }
+.compact .sous { padding: 4px 0; }
+.compact .ecran, .compact .aere .ecran { padding-left: 28px; padding-right: 28px; padding-top: 12px; }
+.compact .titre { font-size: var(--t-titre); margin-bottom: 2px; }
+.compact .ds-dense .carte { padding: 12px 16px; }
+.compact .ds-dense .ch { margin-bottom: 8px; }
+.compact .ds-dense .ds-section { margin-bottom: 8px; }
+.compact .ds-dense .ds-kpi { padding: 10px 14px; }
+.compact .ds-dense .ds-kpi-l { margin-bottom: 0; }
+.compact .ds-dense .ds-kpi-ctx { margin-top: 2px; min-height: 18px; }
+.compact .ds-dense .ds-rangee { margin-bottom: 12px; }
+.compact .ds-dense .t-affiche { font-size: var(--t-ecran); }

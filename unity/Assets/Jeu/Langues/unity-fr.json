@@ -4364,5 +4364,9 @@
   "u.ec.hdm.act.plus": "+ {n} {n|autre action|autres actions}",
   "u.ec.md.q.manche": "Que faut-il ajuster pour la manche suivante ?",
   "u.ec.md.q.serie": "Que retenir de cette série ?",
-  "u.ec.cx.rivaux.d": "Les clubs qui vous entourent au classement : leur niveau, puis l’estimation de vos recruteurs (suivez leurs joueurs pour l’affiner)."
+  "u.ec.cx.rivaux.d": "Les clubs qui vous entourent au classement : leur niveau, puis l’estimation de vos recruteurs (suivez leurs joueurs pour l’affiner).",
+  "u.ea.bur.aller.ctr": "Ouvrir les contrats",
+  "u.ea.bur.aller.tac": "Ouvrir la tactique",
+  "u.ea.bur.aller.train": "Ouvrir l’entraînement",
+  "u.ea.bur.aller.msg": "Ouvrir le message"
 }

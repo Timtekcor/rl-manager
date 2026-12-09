@@ -34,6 +34,14 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class Composants
     {
+        /// <summary>
+        /// Mise en page compacte (passe 11, jury 10) : vrai quand le panneau fait moins de 900 px LOGIQUES de haut (1280×720 et
+        /// fenêtres basses ; 1600×900 n'est pas compact). La racine porte alors la classe <c>compact</c> (Jeu.TaillePanneau) :
+        /// préférer les règles USS <c>.compact .ma-classe</c>, qui suivent un redimensionnement ; ce booléen sert aux choix de
+        /// construction (nombre de lignes montrées…), relus à la prochaine construction de l'écran.
+        /// </summary>
+        public static bool Compact => Jeu.I?.Calque?.ClassListContains("compact") == true;
+
         /* ---------- chiffres ---------- */
 
         static readonly Regex CHIFFRES = new Regex(@"<[^>]*>|\d+");
