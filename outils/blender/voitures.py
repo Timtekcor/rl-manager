@@ -113,7 +113,7 @@ def section(hl, z0, z1, rb, rt, ks, d, ai=0.0):
     (bas, coinb, flanc, coinh, dessus) et sa place dans l'étiquette, pour peindre la livrée par bandes.
     ai : bosse d'aile (m), levée du haut de la section vers l'extérieur seulement (ailes galbées au-dessus des roues,
     le capot reste creux au milieu)."""
-    nb, ns, nt, top = (3, 5, 5, (.78, .56, .3)) if d == 0 else (1, 2, 2, (.4,))
+    nb, ns, nt, top = (3, 5, 5, (.78, .56, .3)) if d == 0 else (1, 2, 3, (.62, .3))
     h = z1 - z0
     rb = min(rb, hl * .9, h * .45)
     xs = hl * ks
@@ -374,8 +374,12 @@ def roue(nom, x, y, R, w, style, d, crampons=False):
                 (.065, R), (.075, R - .018), (.1, R - .018), (.11, R),
                 (h - .06, R), (h - .02, R - .025), (h + .004, R - .07), (h + .014, Rr + .6 * fl), (h + .02, Rr + .5 * fl),
                 (h + .02, Rr + .4 * fl), (h + .012, Rr + .32 * fl), (h + .016, Rr + .14 * fl), (h, Rr + .03), (h - .03, Rr - .02)]
+        if crampons:
+            # pneu à crampons : pas de rainures (les crampons font la bande de roulement), plus de côtés pour un rond net
+            prof = prof[:6] + prof[14:]
+            n = 32
         mp = ["Pneu"] * (len(prof) - 1)
-        mp[18] = "Accent"
+        mp[len(prof) - 6] = "Accent"
     else:
         prof = [(-h, Rr), (-h, R - .08), (-h + .06, R), (h - .06, R), (h, R - .08), (h, Rr)]
         mp = ["Pneu"] * (len(prof) - 1)
@@ -515,8 +519,19 @@ def prof_de(sp):
             hl_w = courbe(tw, sp["hl"])
             z1_w = courbe(tw, sp["z1"])
             hanche = max(0.0, sp["voie"] + sp["w"] / 2 + .02 - hl_w)
-            bosse = max(.06, 2 * sp["R"] + .2 - z1_w)
-            roues.append((tw, (sp["R"] + .32) / (y1 - y0), hanche, bosse))
+            sig = (sp["R"] + .42) / (y1 - y0)
+            # bosse : assez haute partout au-dessus du passage de roue (cercle de rayon R + 0,08 centré à R + 0,02, voir
+            # construire), avec 10 cm de marge, en tenant compte de la chute du capot devant et derrière la roue
+            bosse, rc = .06, sp["R"] + .08
+            for k in range(-8, 9):
+                dy = rc * k / 8.5
+                t = tw + dy / (y1 - y0)
+                if not 0 <= t <= 1:
+                    continue
+                g = math.exp(-((t - tw) / sig) ** 2 * 1.6)
+                haut = sp["R"] + .02 + math.sqrt(max(0, rc * rc - dy * dy)) + .1
+                bosse = max(bosse, (haut - courbe(t, sp["z1"])) / max(g, .35) / .92)
+            roues.append((tw, sig, hanche, bosse))
 
     def prof(t):
         hl = courbe(t, sp["hl"])
@@ -552,7 +567,7 @@ SPECS["comete"] = dict(
              rb=.1, rt=.26, ks=.8, pav="Club", montants=((.62, .67),)),
     R=.52, w=.4, voie=.92, yav=1.4, yar=-1.42, jante="etoile5",
     livree=[(lambda l, p, t, n: l == "flanc" and p > .5 and .25 < t < .95, "Club"),
-            (lambda l, p, t, n: l == "coinh" and t > .62, "Accent")],
+            (lambda l, p, t, n: l == "coinh" and p < .3 and t > .55, "Accent")],
 )
 
 # 3. GRILLON : buggy, coque étroite et haute, roues à nu, arceau, gros aileron perché
@@ -734,7 +749,7 @@ def details(nom, sp, d):
             boite("Ailette", (x, -2.3, .36), (.03, .42, .26), "Carbone", (0, 0, 0), .008, d)
         for s in (-1, 1):
             boite("Prise", (s * .99, -.2, .62), (.14, .7, .26), "Carbone", (0, 0, s * 6), .05, d)
-            boite("Lame", (s * .66, 2.12, .45), (.62, .06, .05), "Phares", (-20, 0, s * 26), .015, d)
+            phare("Phare", s * .6, 2.2, .44, .46, .07, .1, "Phares", (-20, 0, s * 26), d)
             boite("Retro", (s * .72, .65, .93), (.2, .08, .08), "Carbone", (0, 0, 0), .025, d)
         phare("Feux", 0, -2.345, .8, 1.9, .05, .06, "Feux", (0, 0, 0), d)
         boite("Filet", (0, 2.3, .3), (1.2, .1, .03), "Lueur", biseau=0)
@@ -757,7 +772,7 @@ def construire(nom, d):
     """Une voiture à un niveau de détail : coque, cabine, détails, roues ; renvoie (carrosserie, roues)."""
     sp = SPECS[nom]
     avant = set(scene().objects)
-    n = 34 if d == 0 else 14
+    n = 34 if d == 0 else 18
     y0, y1 = sp["y"]
     coque = lofter("Coque", y0, y1, n, prof_de(sp), peinture(sp["livree"]), d)
     COQUE[0] = None
@@ -768,8 +783,10 @@ def construire(nom, d):
             for yy in (sp["yav"], sp["yar"]):
                 if not sp.get("puits", True):
                     continue
-                c = cylindre("Puits", (s * (sp["voie"] - sp["w"] / 2 - .07), yy, sp["R"] + .02), (s * 2, yy, sp["R"] + .02),
-                             sp["R"] + .08, "Noir", 32 if d == 0 else 14)
+                # LOD1 : passage un peu plus bas (sa coque plus grossière suit moins bien la bosse d'aile)
+                zc = sp["R"] + (.02 if d == 0 else -.03)
+                c = cylindre("Puits", (s * (sp["voie"] - sp["w"] / 2 - .07), yy, zc), (s * 2, yy, zc),
+                             sp["R"] + .08, "Noir", 32 if d == 0 else 16)
                 coupe.append(c)
         if nom == "bison":
             coupe.append(boite("Benne", (0, -1.46, 1.55), (1.8, 1.55, 1.2), "Carbone", biseau=0))
@@ -1007,7 +1024,9 @@ def alignement():
         piv.rotation_euler.z = math.radians(-90)
         piv.location.x = (k - 2.5) * 5.4
     balle.location.x = 3.5 * 5.4
-    rendre(cam, (1.6, 46, 2.0), os.path.join(RENDUS, "alignement_profil.png"), 38, (1.6, 0, 1.0))
+    bpy.data.objects["Plafond"].data.energy = 3000
+    bpy.data.objects["Plafond"].data.size = 20
+    rendre(cam, (1.6, 40, 2.4), os.path.join(RENDUS, "alignement_profil.png"), 42, (1.6, 0, 1.1))
 
 
 for nom in [n for n in (CHOIX or list(SPECS)) if n in SPECS]:
