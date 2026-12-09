@@ -174,6 +174,8 @@ namespace Kickdrive.Spectacle
         /// <summary>Caméra de l'entrée ou du ralenti, à la place de celle du match ; faux s'il n'y en a pas.</summary>
         bool Realiser(float now, float dt, Vector3 bw)
         {
+            // vitrine de l'accueil (Stade3D.Vitrine.cs) : sa caméra ; un match qui a pris le stade y met fin
+            if (vitrine) { if (L == lecVitrine) { CamVitrine(now, dt); return true; } FinVitrine(); }
             Vector3 pos, voulu; float fov; bool entree = PlanEntree >= 0;
             if (entree) CamEntree(AnimReduites ? 0 : now - planDebut, out pos, out voulu, out fov);
             else if (L.Ralenti && L.RalentiAngle >= 0)
