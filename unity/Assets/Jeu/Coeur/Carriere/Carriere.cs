@@ -153,6 +153,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Form.Count > 10) S.Form.RemoveRange(10, S.Form.Count - 10);
             int bonus = 22 + SkillOf("analyst");
             foreach (var id in o.Roster) S.Know[id] = Clamp(S.Know.Ou(id, 0) + bonus, 0, 100);
+            ManagerSerie(o, (ta.Id == u) == aWon); // P19
         }
 
         /* ---------- textes ---------- */

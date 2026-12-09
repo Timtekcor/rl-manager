@@ -215,6 +215,7 @@ namespace Kickdrive.Coeur.Carriere
                 : bilan.proche ? $"« {o.Text} » n’est pas atteint, mais vous n’êtes pas passé loin. Confiance {bilan.d}." : $"« {o.Text} » n’est pas atteint, et de loin. Confiance {bilan.d}.");
             if (S.Board.Conf < 15 && !S.Fired) { S.Fired = true; NewsAdd("Vous êtes licencié", "Le propriétaire a perdu confiance. Vous pouvez recommencer une carrière ou continuer en mode libre."); }
             ContratFinSaison(ok);
+            ManagerFinSaison(ok, bilan); // P19
             foreach (var reg in REG)
             {
                 var ts = TriJs.Trier(S.Teams.Valeurs().Where(t => t.Region == reg.Cle).ToList(), (a, b) => { double d = b.Pts.Ss - a.Pts.Ss; return d != 0 ? d : M.TeamOvr(b) - M.TeamOvr(a); });
@@ -300,6 +301,7 @@ namespace Kickdrive.Coeur.Carriere
             else if (!S.Fired) { if (S.Week == MI_SAISON) BilanProprio(); ContratAuto(); }
             var info = Wk(S.Week); if (info.Ev != null) StartEvent(info);
             PresseSemaine();
+            ManagerSemaine(); // P19
             Sauver();
             return true;
         }

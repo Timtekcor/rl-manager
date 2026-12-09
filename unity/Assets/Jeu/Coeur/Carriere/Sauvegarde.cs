@@ -76,6 +76,7 @@ namespace Kickdrive.Coeur.Carriere
             if (S.Vest != null) o["vest"] = VestJson(S.Vest);
             if (S.Merc != null) o["merc"] = EtatMercato.EnJson(S.Merc);
             if (S.Presse != null) o["presse"] = EtatPresse.EnJson(S.Presse);
+            if (S.Mgr != null) o["mgr"] = EtatManager.EnJson(S.Mgr);
             foreach (var k in S.Autres.Cles) o[k] = S.Autres[k];
             return Ranger(o, (IEnumerable<string>)S.OrdreCles ?? ORDRE);
         }
@@ -160,6 +161,7 @@ namespace Kickdrive.Coeur.Carriere
                 var a = new JsonObjet(); a["type"] = T(m.Act.Type);
                 if (m.Act.Type == "offer") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["fee"] = N(m.Act.Fee); }
                 else if (m.Act.Type == "presse") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); }
+                else if (m.Act.Type == "mgrOffre" || m.Act.Type == "mgrNat") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); }
                 else if (m.Act.Type == "vest") { a["pid"] = T(m.Act.Pid); a["from"] = T(m.Act.From); a["sal"] = N(m.Act.Sal); }
                 else { a["dur"] = N(m.Act.Dur); a["sal"] = N(m.Act.Sal); }
                 if (m.Act.Done.HasValue) a["done"] = B(m.Act.Done.Value);
@@ -281,6 +283,7 @@ namespace Kickdrive.Coeur.Carriere
         {
             "v", "season", "year", "week", "teams", "players", "staff", "know", "watch", "inbox", "fin", "board", "event", "hist", "troph", "nid", "names", "user", "man",
             "plan", "focus", "sb", "neg", "fired", "fictif", "seed", "budget", "contrat", "finS", "form", "bilan", "lastEvent", "chomage", "finContrat", "inst", "camp", "picks", "circuit", "vest", "merc", "presse",
+            "mgr",
         };
 
         /// <summary>Lit une sauvegarde (texte JSON). Null si ce n'est pas une partie valide (saveOk) ou si elle vient d'une version plus récente.</summary>
@@ -396,6 +399,7 @@ namespace Kickdrive.Coeur.Carriere
             if (Obj(o, "vest") is JsonObjet ve) S.Vest = LireVest(ve);
             if (Obj(o, "merc") is JsonObjet me) S.Merc = EtatMercato.DepuisJson(me);
             if (Obj(o, "presse") is JsonObjet pr) S.Presse = EtatPresse.DepuisJson(pr);
+            if (Obj(o, "mgr") is JsonObjet mg) S.Mgr = EtatManager.DepuisJson(mg);
             Carriere.RumeursPresseVersMercato(S);
             foreach (var k in o.Cles) if (!CONNUS.Contains(k)) S.Autres[k] = o.Get(k);
             S.OrdreCles = o.Cles.ToList();

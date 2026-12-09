@@ -165,7 +165,7 @@ Jeu Unity : **Circuit Kickdrive** (P14, #420, `unity/Assets/Jeu/Coeur/Carriere/C
 
 - **Propriétaire** : objectif de saison selon le rang réel du club dans sa région (0 à 6, ≈2 fois sur 3 atteint en jouant à son niveau), bilan de mi-saison, confiance.
 - **Contrat du manager** : durée, offre de renouvellement, licenciement si les objectifs ne sont pas tenus, reprise dans un autre club, fin de carrière.
-- **Réputation** du club : évolue avec le classement, fixe sponsors et attrait.
+- **Réputation** du club : évolue avec le classement, fixe sponsors et attrait. La réputation **du manager** est à part (§ 21).
 - **Bilan de fin de saison** : résultats, finances par catégorie, objectifs.
 - État : **Solide**.
 
@@ -370,3 +370,35 @@ Les rumeurs sont celles du mercato (§ 8), seule source : la presse ne garde plu
 Série de 4 victoires ou plus, exploit (adversaire de 4 points de note de plus, en LAN ou en finale), retour d'un remplaçant (2 semaines de banc ou plus, puis homme du match ou 3 buts), jeune de 19 ans ou moins qui explose (5 buts + passes ou 2 MVP de manche dans une série), crise (4 défaites sur les 5 dernières séries, au plus une fois en 6 semaines), titre, finale perdue, rivalité née, conférence (selon le ton), trophée P14 d'un joueur du club. **À la une** (aussi dans la boîte) : titres et finales de LAN, exploits et jeunes en LAN, crise, rivalité née, trophées ; environ 3 à 6 messages par saison.
 
 - État : **Nouveau** (cœur et tests ; écrans à brancher : Presse/Flux, fenêtre de conférence, articles au Bureau).
+
+## 21. Carrière du manager (P19, #425, jeu Unity)
+
+Fichiers : `unity/Assets/Jeu/Coeur/Carriere/CarriereManager.cs` et `Nations.cs` ; sauvegarde sous la clé `mgr` (absente tant que la carrière n'en a pas eu besoin). Hasard dérivé de la graine de la partie : le hasard principal et l'équilibrage (`SaisonBornesTests`) ne bougent pas.
+
+### Réputation du manager (0 à 100, distincte de celle du club)
+
+- En mots : inconnu (< 15), prometteur (< 30), reconnu (< 45), réputé (< 60), renommé (< 75), star mondiale (< 90), légende.
+- Départ : 8 + 0,12 × réputation du club. Une vieille sauvegarde la reconstruit depuis son historique : + 2,5 par saison jouée (20 au plus), titres de `S.Hist`, finales de LAN, trophées de meilleur manager du circuit.
+- Gains : titre en Open +2, en 2c2/1c1 +1,5, Major +6, Mondial +10 ; finale de LAN +1,5 ; exploit (série gagnée contre des titulaires de 4 points de note de plus) +1 ; meilleur manager de la saison (P14) +6 ; MVP de la saison dans le club +1,5 ; objectif du propriétaire atteint +3 (+5 s'il est dépassé) ; conférence de presse faite (P12) +0,4 ; arrivée dans un club plus réputé (+5) +1 ; nommé sélectionneur +2 ; Coupe des nations gagnée +6, finale +3, demi-finale +1.
+- Pertes : objectif manqué de peu −1,5, manqué −4 ; conférence manquée −1 ; saison sans titre au-dessus de 50 −1,5 ; licenciement −8 ; contrat non renouvelé −3 ; démission −5 (−2 à l'intersaison ou en fin de contrat) ; sortie en quarts de la Coupe des nations −2.
+- Les gains rapetissent près du sommet (× (1,15 − réputation / 100), entre 0,25 et 1,1) et les pertes grandissent avec elle (× (0,6 + réputation / 200)) : une légende se mérite et se perd vite. Chaque changement est gardé avec sa raison (journal, 40 lignes).
+
+### Offres d'autres clubs, démission, changement de club
+
+- Fenêtres : semaines 5, 12 et 18 ; 2 approches par saison au plus, une à la fois. Réputation 25 au moins ; chance = (réputation − 20) / 55, 75 % au plus. Le club vient des 5 plus réputés parmi ceux qui ne dépassent pas la réputation du manager de plus de 15 et ne sont pas nettement plus petits que son club (− 8).
+- Étapes (2 semaines pour répondre à chacune, sinon le club passe à autre chose) : **approche discrète** (accepter l'entretien ; en pleine saison, 30 % de fuite : propriétaire −4, confiance de chaque joueur −3, post Flux) → **entretien** (3 questions : objectif, effectif, budget ; 3 réponses chacune, notées 0 à 3 selon le profil du propriétaire : ambitieux si le club a 70 de réputation, bâtisseur dès 40, prudent sinon) → succès si score + (réputation du manager − réputation du club) / 10 + hasard × 2 ≥ 5 → **offre** : 2 saisons (3 si score ≥ 7), salaire de base du club × (1 + (réputation − 40) / 200 + 2 % par point de score), confiance de départ 48 + 2 × score (45 à 70) ; promettre un titre relève l'objectif d'un cran, promettre la stabilité le baisse d'un cran.
+- Accepter : changement de club immédiat, impossible pendant un tournoi. Même monde, nouvel effectif, budget du nouveau club, objectif et confiance de l'offre, nouveau contrat ; le staff suit le manager ; les installations restent dans l'ancien club (retrouvées si le manager y revient) ; négociations en cours, relations et promesses du vestiaire quitté, rivalités et humeur des fans repartent de zéro ; le nouveau vestiaire part avec une confiance de (réputation − 40) / 5 de plus. Ces règles valent aussi pour un poste pris au chômage.
+- **Démission** à tout moment hors tournoi : réputation (voir plus haut), moral −5 de l'effectif quitté (−2 à l'intersaison), puis chômage : 1 à 3 clubs proposent un poste selon la réputation (plus les offres de contrat en cours).
+- **Licenciement relié** : un licenciement ou un contrat non renouvelé coûte de la réputation et un manager reçoit 1 offre de plus dès 35 de réputation (2 dès 60).
+
+### Sélection nationale et Coupe des nations
+
+- Chaque pays (nationalités des régions) a une sélection ; force = moyenne des 3 meilleurs joueurs du pays.
+- **Coupe des nations** tous les 2 ans (saisons paires), à l'intersaison : 8 meilleures nations, quarts et demies au meilleur des 3, finale au meilleur des 5, en LAN ; jouée au passage à la semaine 1 (ou plus tôt depuis l'écran). Copies des joueurs et moteur à part : stats de saison, fatigue et hasard du club intacts ; moral des joueurs du club appelés : +6 (titre), +3 (finale), −2 (quarts).
+- Sélectionneur (en plus du club) : proposé en semaine 18 de la saison d'avant à un manager de 45 de réputation au moins (80 pour la meilleure nation, 5 de moins par rang jusqu'à la 8e ; 80 % de chance) ; il choisit 3 joueurs du pays (sinon les 3 meilleurs) ; mandat renouvelé s'il atteint les demi-finales.
+
+### Palmarès personnel et managers de l'ordinateur
+
+- Palmarès : clubs entraînés (saisons, séries gagnées et perdues, titres, objectifs, raison du départ), titres, distinctions (meilleur manager, sélectionneur, Coupe des nations), courbe de réputation, records (meilleure série de victoires, plus gros exploit, % de séries gagnées, réputation la plus haute). Servira à P21 (légendes) et P23 (partage).
+- Managers de l'ordinateur : chacun a un club, une réputation et des titres. En fin de saison, celui qui finit 3 places sous son rang attendu dans la région (réputation de début de saison) est remercié 45 % du temps (75 % à 5 places, 6 % s'il est juste sous son rang) ; un manager qui a fini 2 places au-dessus peut être recruté par le club plus grand (60 %), sinon le poste va au meilleur manager sans club ou à un nouveau nom inventé. Le meilleur manager de la saison reste en place. Deux posts Flux par saison au plus ; tout est dans la liste des mouvements.
+- État : **Nouveau** (cœur et tests ; écrans à brancher : Carrière/Palmarès, fenêtres d'offre et d'entretien, Sélection nationale).

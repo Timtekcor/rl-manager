@@ -273,6 +273,7 @@ namespace Kickdrive.Coeur.Carriere
             ["signature.media"] = 8, ["rumeur.interet"] = 8, ["rumeur.offre"] = 8, ["rumeur.depart"] = 8, ["rumeur.prolongation"] = 8, ["rivalite.fan"] = 8,
             ["conf.confiant"] = 8, ["conf.prudent"] = 8, ["conf.piquant"] = 8, ["conf.absent"] = 8, ["humeur.haut"] = 8, ["humeur.bas"] = 8,
             ["joueur.hype"] = 8, ["joueur.boude"] = 8, ["top10.caster"] = 8, ["jeune.fan"] = 8, ["adversaire.joueur"] = 8, ["article.media"] = 8,
+            ["mgr.fuite.media"] = 8, ["mgr.depart.fan"] = 8, ["mgr.arrivee.media"] = 8, ["mgr.demission.media"] = 8, ["mgr.nations.caster"] = 8, ["mgr.ia.vire.media"] = 8, ["mgr.ia.recrute.media"] = 8, // P19
         };
         public static readonly Dictionary<string, int> VARIANTES_ART = new Dictionary<string, int>
         {
