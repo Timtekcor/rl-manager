@@ -1592,3 +1592,10 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .panneau-etroit .md-ctl-direct > .dx-tm { margin-right: 6px; padding: 0 12px; }
 .panneau-etroit .md-capture { padding: 0 10px; min-width: 40px; }
 .panneau-etroit .md-capture-t { display: none; }
+/* Bureau, pouls de l'équipe : mini-courbes des dernières semaines, flèche de tendance, VOUS au classement */
+.b-kp-h { align-items: center; }
+.b-kp-d { font-size: 12px; margin-left: 6px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.b-kp > .mini-courbe { margin: 6px 0 0 0; }
+.b-j-courbe { margin: 0 12px 0 0; }
+.b-tendance { margin: 0 0 4px 2px; }
+.b-vous { margin-left: 8px; font-size: 10px; }

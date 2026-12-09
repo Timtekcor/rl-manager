@@ -279,11 +279,13 @@ namespace Kickdrive.Ecrans
             var c = El(col, "carte");
             var t = Regie.Titre(c, T("bur.pouls"));
             var k = El(c, "b-kpis");
-            var ro = u.Roster.Select(C.Pl).ToList();
-            Kp(k, "niveau", C.M.TeamOvr(u), T("bur.k.niveau"));
-            Kp(k, "syn", C.M.TrioSyn(u), T("bur.k.synergie"));
-            Kp(k, "moral", ro.Count > 0 ? ro.Average(p => p.Mor) : 0, T("bur.k.moral"));
-            Kp(k, "fatigue", ro.Count > 0 ? ro.Average(p => p.Fat) : 0, T("bur.k.fatigue"));
+            var ro = u.Roster.Select(C.Pl).Where(p => p != null).ToList();
+            var h = Releve(C, u);
+            Kp(k, "niveau", C.M.TeamOvr(u), T("bur.k.niveau"), Serie(h, "n"), Dessin.Club, 40, 99);
+            Kp(k, "syn", C.M.TrioSyn(u), T("bur.k.synergie"), Serie(h, "s"), Dessin.Bleu, 0, 100);
+            Kp(k, "moral", ro.Count > 0 ? ro.Average(p => p.Mor) : 0, T("bur.k.moral"), Serie(h, "m"), Dessin.Bleu, 0, 100);
+            Kp(k, "fatigue", ro.Count > 0 ? ro.Average(p => p.Fat) : 0, T("bur.k.fatigue"), Serie(h, "f"), Regie.Moyen, 0, 100);
+            L(c, T("u.bur.tendance", ("n", Math.Max(1, Serie(h, "m").Count))), "tiny", "mute", "b-tendance");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
@@ -296,16 +298,75 @@ namespace Kickdrive.Ecrans
                 var jb = El(e, "col"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
+                // P26 passe 2 : le moral du joueur sur les dernières semaines (relevé du Bureau)
+                var mc = new MiniCourbe(Serie(h, "j." + id), 0, 100, Dessin.Bleu, 72, 30); mc.AddToClassList("b-j-courbe"); mc.tooltip = T("u.bur.moral.courbe"); e.Add(mc);
                 Note(e, MoteurMatch.Ovr(p, u.RoleDe(id)));
             }
         }
 
-        static void Kp(VisualElement k, string cle, double v, string l)
+        static void Kp(VisualElement k, string cle, double v, string l, List<double> serie = null, Color? col = null, double min = 0, double max = 100)
         {
             var e = El(k, "b-kp");
-            var c = new Compteur("k" + cle, v); c.AddToClassList("b-kp-v"); e.Add(c);
+            var hv = El(e, "ligne", "b-kp-h");
+            var c = new Compteur("k" + cle, v); c.AddToClassList("b-kp-v"); hv.Add(c);
+            if (serie != null && serie.Count >= 2)
+            {
+                // flèche de tendance depuis la semaine d'avant
+                double d = serie[serie.Count - 1] - serie[serie.Count - 2];
+                if (Math.Abs(d) >= 1) L(hv, (d > 0 ? "▲" : "▼") + Math.Abs(Math.Round(d)), "b-kp-d", (d > 0) == (cle != "fatigue") ? "good" : "bad");
+            }
             L(e, l, "tiny");
+            if (serie != null) e.Add(new MiniCourbe(serie, min, max, col ?? Dessin.Bleu, 110, 26));
         }
+
+        /* ---------- relevé du pouls (P26 passe 2) : une ligne par semaine, gardée dans la sauvegarde (Partie.Autres « pouls »),
+           6 semaines au plus. Affichage seulement : le cœur ne le lit jamais. ---------- */
+        const int RELEVES = 6;
+
+        static JsonObjet Releve(Carriere C, Equipe u)
+        {
+            var S = C.S;
+            var o = S.Autres.Get("pouls") as JsonObjet;
+            if (o == null) { o = new JsonObjet(); S.Autres["pouls"] = o; }
+            int cle = S.Season * 100 + S.Week;
+            var ro = u.Roster.Select(C.Pl).Where(p => p != null).ToList();
+            var vals = new Dictionary<string, double>
+            {
+                ["n"] = C.M.TeamOvr(u), ["s"] = C.M.TrioSyn(u),
+                ["m"] = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, ["f"] = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0,
+            };
+            foreach (var p in ro) vals["j." + p.Id] = Math.Round(p.Mor);
+            var semaines = Liste(o, "w");
+            bool meme = semaines.Count > 0 && (int)semaines[semaines.Count - 1] == cle;
+            // les clés connues gardent leur historique ; une clé nouvelle (joueur arrivé) commence ici
+            foreach (var kv in vals)
+            {
+                var l = Liste(o, kv.Key);
+                if (meme && l.Count > 0) l[l.Count - 1] = kv.Value; else l.Add(kv.Value);
+                Ecrire(o, kv.Key, l);
+            }
+            if (!meme) semaines.Add(cle);
+            Ecrire(o, "w", semaines);
+            // joueurs partis : leur courbe est retirée
+            foreach (var kc in o.Cles.ToList()) if (kc.StartsWith("j.") && !vals.ContainsKey(kc)) o.Retirer(kc);
+            return o;
+        }
+
+        static List<double> Liste(JsonObjet o, string k)
+        {
+            var l = new List<double>();
+            if (o.Get(k) is JsonTableau t) foreach (var n in t.Elements) if (n is JsonNombre x) l.Add(x.V);
+            return l;
+        }
+
+        static void Ecrire(JsonObjet o, string k, List<double> l)
+        {
+            var t = new JsonTableau();
+            foreach (var v in l.Skip(Math.Max(0, l.Count - RELEVES))) t.Add(JsonNoeud.De(v));
+            o[k] = t;
+        }
+
+        static List<double> Serie(JsonObjet h, string k) => h == null ? new List<double>() : Liste(h, k);
 
         static void Jauge(VisualElement p, string l, string cle, double v, Color? c)
         {
@@ -335,6 +396,8 @@ namespace Kickdrive.Ecrans
             L(l, (i + 1).ToString(), "b-rn");
             l.Add(new Ecusson(t.Col[0], t.Col[1], "", 22));
             L(l, t.Name, "b-rnom");
+            // le club du joueur marqué « VOUS » : un club au nom voisin (Ember Team, Ember Collective) ne se confond plus avec le vôtre
+            if (t.Id == u.Id) L(l, T("u.bur.vous"), "tag", "on", "b-vous");
             int d = rkPrev.TryGetValue(t.Id, out var av) ? av - (i + 1) : 0;
             L(l, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "", "b-mv", d > 0 ? "good" : "bad");
             L(l, Coeur.Carriere.Carriere.NombreJs(t.Pts.Ss), "b-pts");
