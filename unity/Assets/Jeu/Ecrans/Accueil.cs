@@ -133,6 +133,27 @@ namespace Kickdrive.Ecrans
             return racine;
         }
 
+        /// <summary>Image clé de la tuile Carrière (Resources/Accueil/carriere.jpg) avec un voile sombre franc côté titre.</summary>
+        static void ImageCle(Button big, Texture2D cle)
+        {
+            var art = big.Q<ArtTuile>();
+            int i = art != null ? big.IndexOf(art) + 1 : 0;
+            var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+            ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
+            big.Insert(i, ic);
+            var vc = new VisualElement { pickingMode = PickingMode.Ignore };
+            vc.style.position = Position.Absolute; vc.style.left = 0; vc.style.top = 0; vc.style.right = 0; vc.style.bottom = 0;
+            vc.generateVisualContent += mgc =>
+            {
+                var r = mgc.visualElement.contentRect; if (r.width < 2) return;
+                var n = new Color(0.03f, 0.04f, 0.07f, 1);
+                // gauche très sombre sous le titre, qui s'ouvre vers la droite ; bas assombri sous les chiffres
+                Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .7f, r.height), Dessin.A(n, .9f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .97f));
+                Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .45f, r.width, r.height * .55f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .7f), Dessin.A(n, .9f));
+            };
+            big.Insert(i + 1, vc);
+        }
+
         /// <summary>
         /// Vitrine 3D (le vrai stade du match rendu en direct par Kickdrive.Spectacle.Vitrine) dans la tuile Carrière : l'image remplace
         /// le dessin du stade dès qu'elle est prête (Vitrine.Image non nulle), avec un voile sombre côté texte pour garder le titre lisible ;
@@ -141,6 +162,10 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
+            // passe interface 7 : l'image clé (capture du jeu) remplace la vitrine 3D en direct quand elle existe. La vitrine restait
+            // noire en Haut sur certaines cartes (texture du stade à 0) et, en Bas, le titre de la tuile s'écrivait sur les voitures :
+            // une image fixe composée pour le titre est plus sûre et plus lisible, et l'accueil ne fait plus tourner le stade.
+            if (Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
             Color c1 = u != null ? Dessin.Couleur(u.Col[0], Dessin.Club) : Dessin.Club;
             Color c2 = u != null && u.Col.Length > 1 ? Dessin.Couleur(u.Col[1], Dessin.Bleu) : Dessin.Bleu;
             try { Kickdrive.Spectacle.Vitrine.Demarrer(c1, c2); } catch (System.Exception e) { Debug.LogException(e); }
