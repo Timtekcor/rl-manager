@@ -4394,5 +4394,7 @@
   "u.eb.fi.rangeff.eg": "{r}{r|er|e} ex æquo de l’effectif ({n})",
   "u.eb.ac.prog.court": "Voir la carte Programme",
   "u.eb.ac.qualite.court": "Assistant {n}/20 · niveau {i}",
-  "u.eb.ac.qualite.court.vac": "Assistant vacant · niveau {i}"
+  "u.eb.ac.qualite.court.vac": "Assistant vacant · niveau {i}",
+  "u.eb.rec.pot.court": "Dès 30 % connu",
+  "u.eb.rec.val.court": "Dès 20 % connu"
 }

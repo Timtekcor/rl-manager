@@ -562,3 +562,8 @@
 .eb-ac .eb-ac-kpis .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
 /* en-têtes du tableau des jeunes : casse normale, comme les autres tableaux */
 .lc-en > .eb-th-l { padding-left: 0; }
+
+/* Recrutement : colonne Joueur fixe, équipe en dernière colonne souple ; cartes verrouillées plus basses */
+.eb-rx-nomc { overflow: hidden; align-items: center; padding: 0 4px; }
+.rx-ap .eb-kpi-verrou .ds-kpi-note { white-space: nowrap; }
+.rx-ap .eb-kpi-verrou .eb-verrou { margin: 2px 0 0 0; }

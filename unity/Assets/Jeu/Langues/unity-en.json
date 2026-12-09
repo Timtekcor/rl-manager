@@ -4394,5 +4394,7 @@
   "u.eb.fi.rangeff.eg": "joint {r} of {n} in the squad",
   "u.eb.ac.prog.court": "See the Programme card",
   "u.eb.ac.qualite.court": "Assistant {n}/20 · level {i}",
-  "u.eb.ac.qualite.court.vac": "No assistant · level {i}"
+  "u.eb.ac.qualite.court.vac": "No assistant · level {i}",
+  "u.eb.rec.pot.court": "From 30% known",
+  "u.eb.rec.val.court": "From 20% known"
 }

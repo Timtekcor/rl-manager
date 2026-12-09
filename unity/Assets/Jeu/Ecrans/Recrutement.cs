@@ -136,14 +136,18 @@ namespace Kickdrive.Ecrans
                 Eb.Fixe(B(bz, T("rec.v.reseau") + " →", () => { Vue = "reseau"; Jeu.I.Afficher(new Recrutement(), false); }, "lien", "eb-rx-obs-l"));
             }
             // jury 9 : « Âge Rôle » collés après 400 px de vide : l'équipe prend une part de la place libre, le rôle s'écarte de l'âge
-            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("trn.c.joueur"), 0), new Eb.Colonne(T("trn.c.age"), 56, Vue == "recherche" ? "age" : null, true),
-                new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("sai.equipe"), 0), new Eb.Colonne(T("gar.niveau"), 110, Vue == "recherche" ? "ovr" : null, true) };
+            // jury 10 : 360 px vides entre Équipe et Niveau : le joueur en largeur fixe, les chiffres juste après lui, et l'équipe en
+            // dernière colonne souple (la place restante finit la ligne au lieu de la couper en deux)
+            var cols = new List<Eb.Colonne> { new Eb.Colonne(T("trn.c.joueur"), NOM_L), new Eb.Colonne(T("trn.c.age"), 56, Vue == "recherche" ? "age" : null, true),
+                new Eb.Colonne(T("gar.role"), 160), new Eb.Colonne(T("gar.niveau"), 100, Vue == "recherche" ? "ovr" : null, true) };
             if (pot) cols.Add(new Eb.Colonne(T("rec.pot"), 110));
-            if (connu) cols.Add(new Eb.Colonne(T("rec.connaissance"), 150, Vue == "recherche" ? "know" : null));
+            if (connu) cols.Add(new Eb.Colonne(T("rec.connaissance"), 140, Vue == "recherche" ? "know" : null));
             if (val) cols.Add(new Eb.Colonne(T("rec.valeur"), 90, Vue == "recherche" ? "val" : null, true));
+            cols.Add(new Eb.Colonne(T("sai.equipe"), 0));
             var en = Eb.EnTete(zoneTable, cols, FTri, FTri == "ovr" || FTri == "know", k => { FTri = k; Jeu.I.Afficher(new Recrutement(), false); }, "eb-rx-th");
             if (en.childCount > 2) en[2].AddToClassList("eb-col-sep");
-            if (pot && en.childCount > 5) en[5].AddToClassList("eb-col-sep");
+            if (pot && en.childCount > 4) en[4].AddToClassList("eb-col-sep");
+            if (en.childCount > 0) { en[0].AddToClassList("eb-rx-nomc"); en[en.childCount - 1].AddToClassList("eb-col-sep"); }
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("rx-t"); zoneTable.Add(sv);
             foreach (var p in ps) Ligne(sv, C, p, pot, val, connu);
             if (ps.Count == 0)
@@ -160,6 +164,9 @@ namespace Kickdrive.Ecrans
             FonduDefilement.Poser(zoneApercu);
         }
 
+        /// <summary>Largeur de la colonne Joueur (portrait, pseudo, nationalité, badge « Suivi »).</summary>
+        const float NOM_L = 230;
+
         static Label Col(VisualElement l, string t, float w, bool flex = false)
         {
             var c = L(l, t, "tiny"); if (flex) c.style.flexGrow = 1; else { c.style.width = w; c.style.flexShrink = 0; }
@@ -171,7 +178,7 @@ namespace Kickdrive.Ecrans
             var S = C.S; var t = p.Team != null ? C.Team(p.Team) : null;
             var b = B(sv, "", () => { Sel = p.Id; Remplir(); }, "eb-tr", "eb-rx-tr");
             if (p.Id == Sel) Composants.Choisir(b, true);
-            var n = El(b, "ligne", "eb-td-nom");
+            var n = Eb.Cellule(b, NOM_L); n.AddToClassList("eb-rx-nomc");
             var (c0, c1, _) = Medaillon.Couleurs(p.Team);
             n.Add(new Portrait(p.Nom, c0, c1, Medaillon.S, p.Id));
             var nn = El(n, "ligne"); nn.style.marginLeft = 10; nn.style.flexShrink = 1; nn.style.minWidth = 0; nn.style.alignItems = Align.Center;
@@ -179,12 +186,9 @@ namespace Kickdrive.Ecrans
             L(nn, p.Nat, "t-legende", "eb-rx-nat").style.marginLeft = 6;
             if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(nn, T("rec.suivi"), "tag").style.marginLeft = 6;
             L(Eb.Cellule(b, 56, true), Composants.Tab(p.Age.ToString()), "t-num");
-            var rc = Eb.Cellule(b, 170); rc.AddToClassList("eb-col-sep"); RoleTag(rc, p.Role);
-            var tc = El(b, "eb-td", "eb-td-souple");
-            if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")).style.marginLeft = 6; }
-            else L(tc, T("rec.libre"), "t-legende", "good");
+            var rc = Eb.Cellule(b, 160); rc.AddToClassList("eb-col-sep"); RoleTag(rc, p.Role);
             // niveau : la valeur (ou la fourchette) en 15/700 et une barre de fourchette de 48 px
-            var oc = Eb.Cellule(b, 110, true);
+            var oc = Eb.Cellule(b, 100, true);
             var (lo, hi) = Fourchette(C, p);
             // jury 7 : une fourchette dont le haut est rogné à 99 ne dit rien (« 91–99 … 81–99 ») : on écrit ce qu'on sait, « ≥ 91 »
             // jury 8 : la barre de fourchette de 48 px collée à la jauge de connaissance faisait une seule ligne de traits illisible :
@@ -198,7 +202,7 @@ namespace Kickdrive.Ecrans
                 var ec5 = Eb.Cellule(b, 110); ec5.AddToClassList("eb-col-sep");
                 var et = L(ec5, st == null ? "—" : Etoiles(st), "rx-et"); if (st == null) { et.AddToClassList("rx-inconnu"); et.tooltip = T("u.eb.rec.pot.inc"); }
             }
-            var kc = connu ? Eb.Cellule(b, 150) : null;
+            var kc = connu ? Eb.Cellule(b, 140) : null;
             if (kc != null && kn < 1) L(kc, T("u.eb.rec.aobs"), "t-legende", "eb-rx-k0");
             else if (kc != null)
             {
@@ -212,6 +216,9 @@ namespace Kickdrive.Ecrans
                 var vc = Eb.Cellule(b, 90, true);
                 if (kn >= 20) Eb.Montant(vc, Carriere.Value(p)); else L(vc, "—", "t-legende").tooltip = T("u.eb.rec.val.inc");
             }
+            var tc = El(b, "eb-td", "eb-td-souple", "eb-col-sep");
+            if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); var tn = Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")); tn.style.marginLeft = 6; tn.tooltip = t.Name; }
+            else L(tc, T("rec.libre"), "t-legende", "good");
         }
 
         void Filtres(VisualElement c)
@@ -285,11 +292,12 @@ namespace Kickdrive.Ecrans
             // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
             var stt = El(c, "ligne", "eb-kpis", "eb-sx-kpis");
             var stE = StarsEst(C, p);
-            var kpot = Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.inc"));
+            var kpot = Composants.Kpi(stt, stE != null ? stE.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') : "—", T("gar.potentiel"), unite: stE != null ? "/5" : null, note: stE != null ? Etoiles(stE) : T("u.eb.rec.pot.court"));
             kpot.AddToClassList("eb-kpi-pot");
-            if (stE == null) Eb.Verrou(kpot);
+            // jury 10 : l'aide du panneau était coupée en bas : contexte court dans les cartes verrouillées, la phrase en infobulle
+            if (stE == null) { Eb.Verrou(kpot); kpot.tooltip = T("u.eb.rec.pot.inc"); }
             if (k >= 20) { var (vv, vu) = Eb.Unite(Carriere.Keur(Carriere.Value(p))); Composants.Kpi(stt, vv, T("rec.valeur"), unite: vu, note: p.Ct != null ? T("u.eb.fi.fin", ("s", p.Ct.End)) : T("rec.libre")).tooltip = Carriere.Eur(Carriere.Value(p)); }
-            else Eb.Verrou(Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.inc")));
+            else Eb.Verrou(Composants.Kpi(stt, "—", T("rec.valeur"), note: T("u.eb.rec.val.court"))).tooltip = T("u.eb.rec.val.inc");
             FourchetteVue(c, C, p);
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
             if (k >= 40)
