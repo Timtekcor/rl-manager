@@ -813,3 +813,8 @@
 .ec-sk-au-e:hover { border-color: var(--club); }
 .ec-sk-au-e.own { border-color: var(--line); }
 .ec-sk-au-e.eq { border-color: var(--good); }
+
+/* ---------- passe 16 (jury 15, n° 10) : Commercial, l'agence sous les emplacements (texte à gauche, bouton à droite) ---------- */
+.ec-com-ag-l { align-items: center; }
+.ec-com-ag-d { flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: normal; margin-right: 16px; }
+.ec-com-ag-l > .lc-chercher { margin: 0; }
