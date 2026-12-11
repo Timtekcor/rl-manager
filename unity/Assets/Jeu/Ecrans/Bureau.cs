@@ -410,13 +410,17 @@ namespace Kickdrive.Ecrans
             // passe 19 (jury 18, n° 4 : à 720p seul le 1er titulaire tenait, les deux autres partaient sous le fondu après une bande
             // vide) : les titulaires dans un conteneur qui, en mise en page compacte (.compact), passe en rangée de trois cartes
             // (nom et niveau en haut, moral et fraîcheur dessous) : ≈ 100 px au lieu de ≈ 180 px, les trois tiennent sans défiler
-            var tj = El(c, "ea-pouls-j");
+            // passe 20 (jury 19, n° 2 : la rangée insécable partait entière sous le pli, ~110 px vides sous les tuiles) : en compact,
+            // une ligne par titulaire (portrait 26 px, nom, moral, fraîcheur, niveau), chacune « ds-pli » : seules celles qui ne
+            // tiennent pas passent sous le pli
+            var tj = El(c, "ea-pouls-j"); bool ligne = Composants.Compact;
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
                 var e = El(tj, "b-joueur", "ds-pli");
+                if (ligne) e.AddToClassList("ea-j-ligne");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
-                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], ligne ? 26 : 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col", "ea-j-nom");
                 L(n, p.Nom, "gras");
                 L(n, Regie.Role(r), "tiny", "ea-j-role");

@@ -670,16 +670,21 @@
 .ea-pouls-j { flex-direction: column; }
 .ea-j-nom { margin-left: 12px; width: 150px; flex-shrink: 0; }
 .ea-jb { flex-grow: 1; margin-left: 8px; margin-right: 12px; }
-.compact .bureau .ea-pouls-j { flex-direction: row; align-items: stretch; margin-right: -8px; }
-.compact .bureau .ea-pouls-j > .b-joueur { flex-grow: 1; flex-basis: 0; min-width: 0; flex-wrap: wrap; align-items: center; margin: 6px 8px 0 0; padding: 8px 10px 6px 10px; }
-.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom { width: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; }
-.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom > .gras { white-space: normal; }
-.compact .bureau .ea-pouls-j > .b-joueur > .b-j-courbe { display: none; }
-.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-niv { margin-left: 4px; }
-.compact .bureau .ea-pouls-j > .b-joueur > .ea-jb { flex-basis: 100%; flex-grow: 1; margin: 6px 0 0 0; }
-.compact .bureau .ea-pouls-j .ea-jb .kv-l { width: auto; min-width: 0; flex-grow: 0; flex-shrink: 1; margin-right: 6px; }
-.compact .bureau .ea-pouls-j .ea-jb .kv-n { width: 30px; }
-.compact .bureau .ea-pouls-j .ea-jb .jauge { min-width: 16px; }
+/* passe 20 (jury 19, n° 2 : la rangée de trois cartes, insécable, partait entière sous le pli et laissait ~110 px vides sous les
+   tuiles) : en compact (720p), une LIGNE par titulaire (Bureau.Pouls, .ea-j-ligne) : portrait 26 px, nom, moral, fraîcheur et niveau
+   sur une ligne de ≈ 32 px ; chaque ligne est un bloc « ds-pli » : le pli propre ne repousse que celle qui ne tient pas, plus de trou */
+.compact .bureau .ea-pouls-j { flex-direction: column; margin-top: 2px; }
+.compact .bureau .ea-pouls-j > .b-joueur.ea-j-ligne { flex-direction: row; flex-wrap: nowrap; align-items: center; min-height: 0; margin: 4px 0 0 0; padding: 3px 8px; }
+.compact .bureau .ea-j-ligne > .ea-j-nom { width: auto; flex-grow: 1; flex-shrink: 0; min-width: 0; margin-left: 8px; }
+.compact .bureau .ea-j-ligne > .ea-j-nom > .gras { white-space: nowrap; }
+.compact .bureau .ea-j-ligne > .b-j-courbe { display: none; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb { flex-direction: row; flex-grow: 0; flex-shrink: 1; flex-basis: auto; align-items: center; min-width: 0; margin: 0 0 0 8px; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb > .kv { flex-grow: 0; flex-basis: auto; flex-shrink: 0; min-height: 0; margin: 0 0 0 14px; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-l { width: auto; flex-shrink: 0; margin-right: 6px; padding: 0; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-n { width: 30px; flex-shrink: 0; padding: 0; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .jauge { display: none; }
+.compact .bureau .ea-j-ligne > .ea-j-niv { margin-left: 14px; flex-shrink: 0; }
+.compact .bureau .ea-j-ligne .ds-note { height: 26px; min-width: 40px; }
 /* Bureau (n° 4 : « À traiter » un seul sujet à 720p) : en compact, la phrase de résumé d'une tâche se retire (texte complet en
    infobulle de la tâche et dans le message) : deux sujets entiers au-dessus du pli, à la hauteur du Pouls */
 .compact .bureau .b-tache > .ea-tache-resume { display: none; }
