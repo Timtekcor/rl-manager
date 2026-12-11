@@ -745,3 +745,19 @@
 .bureau.ea-bur-serre .ea-band-phrase { display: none; }
 .bureau.ea-bur-serre .b-bandeau { padding-top: 8px; padding-bottom: 8px; }
 .ea-pouls-j.ea-pouls-j-haut { margin-bottom: 6px; }
+
+/* ---------- passe 25 (jury 24) ---------- */
+/* Bureau 720p (n° 4 : Lynek coupé à mi-hauteur) : les deux formes du Pouls sont construites (Composants.Compact peut être faux
+   pendant la construction) ; l'USS choisit. Hors compact : tuiles et portrait 36 px ; en compact : bande d'une ligne, portrait
+   22 px, une ligne de 24 px par titulaire (rôle et libellé « Niveau » retirés, jauges retirées) : ≈ 80 px pour les trois */
+.bureau .ea-pouls-bande { display: none; }
+.compact .bureau .ea-pouls-bande { display: flex; }
+.compact .bureau .ea-pouls-k { display: none; }
+.ea-j-pt-p { display: none; }
+.compact .bureau .ea-j-ligne > .ea-j-pt-g { display: none; }
+.compact .bureau .ea-j-ligne > .ea-j-pt-p { display: flex; }
+.compact .bureau .ea-pouls-j > .b-joueur.ea-j-ligne { padding: 0 8px; margin: 2px 0 0 0; min-height: 24px; height: 26px; }
+.compact .bureau .ea-j-ligne .ea-j-role, .compact .bureau .ea-j-ligne .ea-j-niv-l { display: none; }
+.compact .bureau .ea-j-ligne .ds-note { height: 24px; min-width: 38px; }
+.compact .bureau .ea-pouls-bande { min-height: 34px; padding: 2px 0; }
+.compact .bureau .ea-pouls-bande > .ea-pb { min-height: 28px; }
