@@ -4490,5 +4490,9 @@
   "u.ea.mg.palier.reste": "{n} {n|point|points} to go",
   "u.ea.mg.palier.max": "Top tier reached: Legend",
   "u.ea.ms.ctx.signes": "Brand deals signed",
-  "u.ea.ms.ctx.places": "Partner slots filled"
+  "u.ea.ms.ctx.places": "Partner slots filled",
+  "u.ea.pf.aucune": "no series played yet",
+  "u.ea.pf.serie0": "wins in a row, still to come",
+  "u.ea.pf.majors": "{m} Major · {w} World Cup",
+  "u.ea.pf.clubs": "{n} {n|club|clubs} · season {s} under way"
 }

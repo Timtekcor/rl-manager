@@ -4490,5 +4490,9 @@
   "u.ea.mg.palier.reste": "encore {n} {n|point|points}",
   "u.ea.mg.palier.max": "Palier le plus haut atteint : Légende",
   "u.ea.ms.ctx.signes": "Contrats de marque signés",
-  "u.ea.ms.ctx.places": "Places de partenaire occupées"
+  "u.ea.ms.ctx.places": "Places de partenaire occupées",
+  "u.ea.pf.aucune": "aucune série jouée pour l’instant",
+  "u.ea.pf.serie0": "victoires de suite, à lancer",
+  "u.ea.pf.majors": "{m} Major · {w} Mondial",
+  "u.ea.pf.clubs": "{n} {n|club|clubs} · saison {s} en cours"
 }
