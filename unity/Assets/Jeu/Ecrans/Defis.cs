@@ -221,7 +221,9 @@ namespace Kickdrive.Ecrans
             if (rs != null) { DefisUi.Pastille(st, rs.Medaille); L(st, DefisUi.NomMedaille(rs.Medaille), "petit").style.marginLeft = 6; }
             L(sem, DefisUi.Titre(def), "titre");
             L(sem, T("u.df.modif", ("m", DefisUi.Modif(hb.Code.Mod))), "petit", "df-modif");
-            L(sem, T("u.df.semaine.d"), "mute", "petit");
+            // passe 27 (jury 26 : moins de texte d'aide visible) : « même défi pour tous, sans connexion » passe en infobulle de la carte ;
+            // le titre et le code restent le point focal
+            sem.tooltip = T("u.df.semaine.d");
             var sb = El(sem, "ligne"); sb.style.marginTop = 10;
             L(sb, hb.Code.Texte, "df-code");
             Sp(sb);
@@ -252,7 +254,9 @@ namespace Kickdrive.Ecrans
             var d2 = El(duo, "df-d");
             var cc = El(d2, "carte");
             Regie.Titre(cc, T("u.df.code.t"));
-            L(cc, T("u.df.code.d"), "mute", "petit");
+            // passe 27 : l'explication du code tient sur une ligne courte ; la phrase complète en infobulle de la carte
+            L(cc, T("u.ea.df.code.d.c"), "mute", "petit", "t-retour").tooltip = T("u.df.code.d");
+            cc.tooltip = T("u.df.code.d");
             var champ = new TextField { value = saisie, maxLength = 14 }; champ.AddToClassList("champ"); champ.style.marginTop = 10;
             Composants.Exemple(champ, "KD-XXXX-XXXX"); cc.Add(champ);
             champ.RegisterValueChangedCallback(e => saisie = e.newValue ?? "");
