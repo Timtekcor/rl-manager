@@ -4485,5 +4485,8 @@
   "u.a13.pr.fans.delta": "Change since last week's reading (out of 100)",
   "u.a13.hi.ancien": "Previous record",
   "u.a13.hi.premier": "First record set",
-  "u.ea.bur.conf.stable": "= steady"
+  "u.ea.bur.conf.stable": "= steady",
+  "u.ea.mg.palier": "Next tier: {p} at {s}",
+  "u.ea.mg.palier.reste": "{n} {n|point|points} to go",
+  "u.ea.mg.palier.max": "Top tier reached: Legend"
 }

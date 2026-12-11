@@ -199,6 +199,19 @@ namespace Kickdrive.Ecrans
                 Leviers(gx, T("u.ea.mg.lev.plus"), "good", "titre.open", "titre.major", "titre.worlds", "objectif", "exploit", "conference");
                 Leviers(gx, T("u.ea.mg.lev.moins"), "bad", "objectif.rate", "oubli", "conference.manquee", "licencie", "demission");
             }
+            // passe 15 (jury 13, n° 7 : « ~140 px vides » sous le journal) : le prochain palier de réputation, en vraies données (même
+            // valeur que l'anneau, mêmes noms de paliers que la courbe), avec sa jauge
+            double rp = C.ReputationManager(); int ip = Array.FindIndex(Carriere.PALIERS_REP, x => rp < x);
+            var pb = El(jr, "col", "ea-mg-palier");
+            if (ip >= 0)
+            {
+                int seuil = Carriere.PALIERS_REP[ip], bas0 = ip == 0 ? 0 : Carriere.PALIERS_REP[ip - 1];
+                L(pb, T("u.ea.mg.palier", ("p", T("mgr.rep." + (ip + 2))), ("s", seuil)), "t-legende", "mute");
+                var lp = El(pb, "ligne", "ea-mg-palier-l");
+                lp.Add(new Barre(Math.Max(0, Math.Min(100, (rp - bas0) / Math.Max(1, seuil - bas0) * 100)), Dessin.Club));
+                L(lp, T("u.ea.mg.palier.reste", ("n", (int)Math.Ceiling(seuil - rp))), "t-legende", "ea-mg-palier-n");
+            }
+            else L(pb, T("u.ea.mg.palier.max"), "t-legende", "mute");
         }
 
         static void Leviers(VisualElement p, string titre, string classe, params string[] raisons)
@@ -517,13 +530,15 @@ namespace Kickdrive.Ecrans
         readonly List<(Label l, int i)> valeurs = new List<(Label, int)>();
         readonly List<(Label l, int i)> axes = new List<(Label, int)>();
         readonly List<(Label l, double y)> graduations = new List<(Label, double)>();
-        readonly List<(Label l, double y)> paliers = new List<(Label, double)>();
+        readonly List<(Label l, double a, double z)> paliers = new List<(Label, double, double)>();
 
         public CourbeReputation(IList<double> valeurs0, IList<string> etiquettes, double bas, double haut, string palierActuel)
         {
             v = valeurs0 ?? new List<double>(); etq = etiquettes ?? new List<string>(); yb = bas; yh = Math.Max(bas + 1, haut); palier = palierActuel;
             AddToClassList("ea-mg-courbe");
-            style.height = H; style.flexShrink = 0; style.alignSelf = Align.Stretch; style.overflow = Overflow.Hidden;
+            // passe 15 (jury 13, n° 7 : « ~170 px vides sous le graphique ») : la courbe prend toute la hauteur libre de sa carte
+            // (étirée à la hauteur du contrat), 196 px au moins ; le dessin suit la hauteur réelle (Zone)
+            style.minHeight = H; style.flexGrow = 1; style.flexShrink = 0; style.alignSelf = Align.Stretch; style.overflow = Overflow.Hidden;
             pickingMode = PickingMode.Ignore;
             for (double y = Math.Ceiling(yb / 5) * 5; y <= yh + 1e-6; y += 5)
                 graduations.Add((Lab(Math.Round(y).ToString(), "ea-mg-c-grad"), y));
@@ -536,7 +551,7 @@ namespace Kickdrive.Ecrans
                 if (z - a < (yh - yb) * .12) continue;
                 var l = Lab(T("mgr.rep." + (i + 1)), "ea-mg-c-pal");
                 if ("mgr.rep." + (i + 1) == palier) l.AddToClassList("on");
-                paliers.Add((l, a)); // jury 10 (n° 9) : nom posé à gauche, au pied de sa bande
+                paliers.Add((l, a, z)); // jury 10 (n° 9) : nom posé à gauche, dans sa bande
             }
             for (int i = 0; i < v.Count; i++)
             {
@@ -565,7 +580,38 @@ namespace Kickdrive.Ecrans
             if (float.IsNaN(layout.width) || layout.width < G + 40) return;
             foreach (var (l, y) in graduations) { l.style.left = 0; l.style.width = G - 10; l.style.top = Y(y) - 10; l.style.unityTextAlign = TextAnchor.MiddleRight; }
             // jury 10 (n° 9) : le nom du palier était loin de sa bande, à droite : à gauche, juste au-dessus du bas de sa bande
-            foreach (var (l, y) in paliers) { l.style.left = G + 8; l.style.top = Y(y) - 24; }
+            // passe 15 (jury 13, n° 7 : « Inconnu » collé au ras de l'axe) : le nom se pose en HAUT de sa bande (sous son filet), à
+            // gauche, sinon à droite, sinon en bas avec 10 px d'air, à la première place qui ne touche ni un point ni sa valeur
+            var zr = Zone;
+            foreach (var (l, a, z) in paliers)
+            {
+                float lw = float.IsNaN(l.layout.width) || l.layout.width < 1 ? 9f * l.text.Length : l.layout.width, lh = 22;
+                float ya = Y(a), yz = Y(z);
+                var cands = new[]
+                {
+                    new Vector2(zr.x + 8, yz + 4), new Vector2(zr.xMax - lw - 8, yz + 4),
+                    new Vector2(zr.x + 8, ya - lh - 10), new Vector2(zr.xMax - lw - 8, ya - lh - 10), new Vector2(zr.center.x - lw / 2, yz + 4)
+                };
+                var pos = cands[0]; bool trouve = false;
+                foreach (var c in cands)
+                {
+                    if (c.y < yz - 1 || c.y + lh > ya + 1) continue;
+                    var rc = new Rect(c.x - 4, c.y, lw + 8, lh);
+                    bool gene = false;
+                    for (int i = 0; i < v.Count && !gene; i++)
+                    {
+                        float xi = X(i), yi = Y(v[i]);
+                        gene = rc.Overlaps(new Rect(xi - 30, yi - 36, 60, 22)) || rc.Overlaps(new Rect(xi - 10, yi - 10, 20, 20));
+                        // la ligne elle-même (12 échantillons par segment)
+                        if (!gene && i > 0)
+                            for (int k = 0; k <= 12 && !gene; k++)
+                                gene = rc.Contains(Vector2.Lerp(new Vector2(X(i - 1), Y(v[i - 1])), new Vector2(xi, yi), k / 12f));
+                    }
+                    if (!gene) { pos = c; trouve = true; break; }
+                }
+                if (!trouve) pos = cands[0];
+                l.style.left = pos.x; l.style.top = pos.y;
+            }
             // jury 10 (n° 8) : la valeur touchait son point et la ligne : 8 px d'air au-dessus du point
             foreach (var (l, i) in valeurs) { l.style.left = X(i) - 30; l.style.width = 60; l.style.top = Y(v[i]) - 36; l.style.unityTextAlign = TextAnchor.MiddleCenter; }
             // jury 10 (n° 8) : l'axe va de son pied (0) à son sommet, toutes graduations écrites ; la 1re étiquette d'axe part du point

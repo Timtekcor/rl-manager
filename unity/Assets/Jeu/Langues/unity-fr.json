@@ -4485,5 +4485,8 @@
   "u.a13.pr.fans.delta": "Écart avec le relevé de la semaine précédente (sur 100)",
   "u.a13.hi.ancien": "Ancien record",
   "u.a13.hi.premier": "Premier record établi",
-  "u.ea.bur.conf.stable": "= stable"
+  "u.ea.bur.conf.stable": "= stable",
+  "u.ea.mg.palier": "Prochain palier : {p} à {s}",
+  "u.ea.mg.palier.reste": "encore {n} {n|point|points}",
+  "u.ea.mg.palier.max": "Palier le plus haut atteint : Légende"
 }

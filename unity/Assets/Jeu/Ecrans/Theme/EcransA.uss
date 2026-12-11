@@ -503,3 +503,8 @@
 .compact .bureau .b-joueur .ea-jb .jauge, .bureau .ds-auto-2 .b-joueur .ea-jb .jauge { flex-grow: 1; min-width: 24px; }
 .compact .bureau .ea-j-role { display: none; }
 .compact .bureau .ea-j-niv-l, .bureau .ds-auto-2 .ea-j-niv-l { display: none; }
+/* Carrière : prochain palier sous le journal (vraies données au lieu de ~140 px vides) */
+.ea-mg-palier { margin-top: 14px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.ea-mg-palier-l { align-items: center; margin-top: 4px; }
+.ea-mg-palier-l > .jauge { flex-grow: 1; margin-right: 12px; }
+.ea-mg-palier-n { flex-shrink: 0; padding: 0; }
