@@ -36,7 +36,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau", "eb-rx");
+            var racine = El("col", "bureau", "eb-rx"); Eb.Compact(racine); // jury 12 : panneau et colonne Région selon la taille
             racine.focusable = true;
             Regie.Entete(racine, C, u, "rec");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -128,6 +128,9 @@ namespace Kickdrive.Ecrans
             // jury 9 : colonne Connaissance à 0 % sur toutes les lignes : tant que personne n'est observé, la colonne disparaît
             // et une ligne dit pourquoi et comment observer ; sinon, « non observé » en toutes lettres sur les lignes à zéro
             bool connu = ps.Any(p => C.Know(p.Id) >= 1);
+            // jury 12 : « À observer » sur toutes les lignes visibles : la colonne n'apparaît que si l'un des joueurs du haut de la
+            // liste est observé (ou si la liste est triée ou filtrée par connaissance)
+            bool colConnu = connu && (FTri == "know" || FConnus || ps.Take(12).Any(p => C.Know(p.Id) >= 1));
             if (!connu && ps.Count > 0)
             {
                 var bz = El(zoneTable, "ligne", "eb-rx-obs");
@@ -141,17 +144,18 @@ namespace Kickdrive.Ecrans
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("trn.c.joueur"), NOM_L), new Eb.Colonne(T("trn.c.age"), 56, Vue == "recherche" ? "age" : null, true),
                 new Eb.Colonne(T("gar.role"), 160), new Eb.Colonne(T("gar.niveau"), 100, Vue == "recherche" ? "ovr" : null, true) };
             if (pot) cols.Add(new Eb.Colonne(T("rec.pot"), 110));
-            if (connu) cols.Add(new Eb.Colonne(T("rec.connaissance"), 140, Vue == "recherche" ? "know" : null));
+            if (colConnu) cols.Add(new Eb.Colonne(T("rec.connaissance"), 140, Vue == "recherche" ? "know" : null));
             if (val) cols.Add(new Eb.Colonne(T("rec.valeur"), 90, Vue == "recherche" ? "val" : null, true));
             // jury 11 : 340 px vides à droite de l'équipe : la région du joueur (où il faut un recruteur pour l'observer) avant l'équipe
-            cols.Add(new Eb.Colonne(T("u.eb.rec.region"), 92));
+            // jury 12 : codes « NA / MENA / OCE » sans légende : le nom de la région en entier
+            cols.Add(new Eb.Colonne(T("u.eb.rec.region"), REG_L));
             cols.Add(new Eb.Colonne(T("sai.equipe"), 0));
             var en = Eb.EnTete(zoneTable, cols, FTri, FTri == "ovr" || FTri == "know", k => { FTri = k; Jeu.I.Afficher(new Recrutement(), false); }, "eb-rx-th");
             if (en.childCount > 2) en[2].AddToClassList("eb-col-sep");
             if (pot && en.childCount > 4) en[4].AddToClassList("eb-col-sep");
             if (en.childCount > 0) { en[0].AddToClassList("eb-rx-nomc"); en[en.childCount - 1].AddToClassList("eb-col-sep"); en[en.childCount - 2].AddToClassList("eb-col-sep"); }
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("rx-t"); zoneTable.Add(sv);
-            foreach (var p in ps) Ligne(sv, C, p, pot, val, connu);
+            foreach (var p in ps) Ligne(sv, C, p, pot, val, colConnu);
             if (ps.Count == 0)
             {
                 if (Vue == "suivis") Composants.EtatVide(sv, "oeil-barre", T("rec.aucunsuivi.d"), T("rec.v.recherche"), () => { Vue = "recherche"; Jeu.I.Afficher(new Recrutement(), false); });
@@ -168,6 +172,8 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Largeur de la colonne Joueur (portrait, pseudo, nationalité, badge « Suivi »).</summary>
         const float NOM_L = 230;
+        /// <summary>Colonne Région : le nom entier à 1600×900, le code (nom en infobulle) en compact.</summary>
+        static float REG_L => Eb.EstCompact ? 92 : 190;
 
         static Label Col(VisualElement l, string t, float w, bool flex = false)
         {
@@ -185,7 +191,7 @@ namespace Kickdrive.Ecrans
             n.Add(new Portrait(p.Nom, c0, c1, Medaillon.S, p.Id));
             var nn = El(n, "ligne"); nn.style.marginLeft = 10; nn.style.flexShrink = 1; nn.style.minWidth = 0; nn.style.alignItems = Align.Center;
             Composants.Ellipse(L(nn, p.Nom, "gras"));
-            L(nn, p.Nat, "t-legende", "eb-rx-nat").style.marginLeft = 6;
+            var na = L(nn, p.Nat, "t-legende", "eb-rx-nat"); na.style.marginLeft = 6; na.tooltip = LotC.Pays(p.Nat); // jury 12 : code pays expliqué
             if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(nn, T("rec.suivi"), "tag").style.marginLeft = 6;
             L(Eb.Cellule(b, 56, true), Composants.Tab(p.Age.ToString()), "t-num");
             var rc = Eb.Cellule(b, 160); rc.AddToClassList("eb-col-sep"); RoleTag(rc, p.Role);
@@ -218,8 +224,9 @@ namespace Kickdrive.Ecrans
                 var vc = Eb.Cellule(b, 90, true);
                 if (kn >= 20) Eb.Montant(vc, Carriere.Value(p)); else L(vc, "—", "t-legende").tooltip = T("u.eb.rec.val.inc");
             }
-            var rg = Eb.Cellule(b, 92); rg.AddToClassList("eb-col-sep");
-            L(rg, p.Region ?? "—", "tag", "eb-rx-reg").tooltip = LotC.Region(p.Region);
+            var rg = Eb.Cellule(b, REG_L); rg.AddToClassList("eb-col-sep");
+            var rgl = Eb.EstCompact ? L(rg, p.Region ?? "—", "tag", "eb-rx-reg") : Composants.Ellipse(L(rg, LotC.Region(p.Region), "t-legende", "eb-rx-regn"));
+            rgl.tooltip = LotC.Region(p.Region);
             var tc = El(b, "eb-td", "eb-td-souple", "eb-col-sep");
             if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); var tn = Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")); tn.style.marginLeft = 6; tn.tooltip = t.Name; }
             else L(tc, T("rec.libre"), "t-legende", "good");
@@ -230,6 +237,8 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I;
             var f = El(c, "ligne", "rx-f");
             var q = new TextField { value = FQ }; q.AddToClassList("rx-q"); q.textEdition.placeholder = T("rec.pseudo"); q.textEdition.hidePlaceholderOnFocus = true;
+            // jury 12 : l'exemple se lisait comme une valeur saisie : gris, avec la loupe devant
+            var lp = new Icone("rec", 16); lp.AddToClassList("eb-rx-loupe"); lp.pickingMode = PickingMode.Ignore; q.Add(lp);
             q.RegisterValueChangedCallback(e => { FQ = e.newValue; Remplir(); });
             f.Add(q);
             Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, 200);
@@ -461,9 +470,9 @@ namespace Kickdrive.Ecrans
         /// Niveau tel qu'on le connaît (jury 7) : exact, fourchette « 74–86 », ou « ≥ 91 » quand le haut de la fourchette est rogné
         /// à 99 (les recruteurs ne savent pas encore fixer de plafond : écrire 99 faisait croire à un crack).
         /// </summary>
-        internal static string TexteNiveau(int lo, int hi) => lo == hi ? lo.ToString() : hi >= 99 ? "≥ " + lo : lo <= 20 ? "≤ " + hi : lo + "–" + hi;
+        internal static string TexteNiveau(int lo, int hi) => lo == hi ? lo.ToString() : lo + "–" + hi; // jury 12 : un seul format, la fourchette de la jauge
 
-        internal static string BulleNiveau(int lo, int hi) => lo == hi ? T("u.eb.rec.niv.exact") : hi >= 99 ? T("u.eb.rec.niv.min", ("a", lo)) : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
+        internal static string BulleNiveau(int lo, int hi) => lo == hi ? T("u.eb.rec.niv.exact") : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
 
         static void RoleTag(VisualElement parent, string r) => L(parent, Regie.Role(r), "tag", "r-" + r);
 

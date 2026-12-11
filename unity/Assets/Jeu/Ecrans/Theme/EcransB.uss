@@ -116,6 +116,8 @@
 .eb-jour > .ligne > .tr-act { flex-shrink: 1; min-width: 0; margin: 0 4px; }
 .tr-fl { width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; }
 .eb-jauge-g { margin-bottom: 4px; }
+/* jury 12 : « Légère / Élevée » gris sur gris : texte clair */
+.eb-jauge-g > Label { color: var(--ink); }
 .eb-trn-budget { padding: 0; margin-top: 16px; }
 .eb-trn-budget > .ds-kpi { margin-right: 0; }
 
@@ -657,3 +659,42 @@
 /* Négociation : la fenêtre prend la hauteur disponible sous la navigation (l'encadré Repères n'est plus coupé en bas) */
 .fen-box.fen-mc-nego { max-height: 97%; }
 .eb-mc-rep { margin-bottom: 4px; }
+/* Passe 13 (jury 12) — Académie : le tiroir assombrit la liste comme la Fiche du Garage (voile à 60 %) ; colonne Note moy.
+   alignée à droite ; tuile Circuit amateur qui ouvre son onglet */
+.fen-voile.eb-tiroir.eb-voile-leger { background-color: rgba(8, 11, 17, 0.60); }
+.eb-ac-nm { -unity-text-align: middle-right; padding-right: 16px; }
+.ds-kpi.eb-ac-lien:hover { border-color: var(--org); }
+/* Recrutement (jury 12) : panneau joueur plus large (le tableau n'a plus 260 px vides), région en toutes lettres,
+   exemple du champ de recherche en gris avec la loupe devant */
+.eb-rx .rx-d { width: 520px; }
+.eb-rx-regn { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+.rx-q { width: 240px; }
+.rx-q .unity-base-text-field__input { padding-left: 34px; }
+.rx-q .unity-base-text-field__input.unity-base-text-field__input--placeholder,
+.rx-q .unity-base-text-field__input--placeholder > TextElement,
+.rx-q .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.55); -unity-font-style: normal; }
+.eb-rx-loupe { position: absolute; left: 10px; top: 9px; opacity: 0.7; }
+.eb-compact.eb-rx .rx-d { width: 420px; }
+/* Garage (jury 12) : les trois cartes tiennent dans la hauteur visible (Garage.AjusterPli) et défilent dedans ;
+   attributs : libellé, barre et chiffre sur la même ligne médiane (la barre gardait 8 px de marge haute et basse dans une ligne
+   de 24 px), un pixel entre deux lignes CLÉ */
+.gx-liste, .gx-d { overflow: hidden; }
+.eb-gx-sv { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.gx-db > .kv.attr { height: 24px; margin: 0 0 1px 0; align-items: center; }
+.gx-db > .kv.attr > .attr-n { margin: 0; padding: 0; -unity-text-align: middle-left; height: 24px; }
+.gx-db > .kv.attr > .barre { margin: 0 10px 0 0; align-self: center; }
+.gx-db > .kv.attr > .kv-n { margin: 0; padding: 0; height: 24px; -unity-text-align: middle-right; }
+.gx-db > .kv.attr > .eb-attr-slot { height: 24px; }
+.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 22px; }
+/* Colonnes tenues au pli (Eb.TenirAuPli / Eb.ColonneDefilante) : Tactique ; la rangée a la hauteur visible, ses colonnes
+   la remplissent et défilent dedans (fondu commun en bas) */
+.eb-tac-rangee { align-items: stretch; }
+.eb-col-defil { align-self: stretch; min-height: 0; }
+.eb-col-defil > .unity-scroll-view__content-viewport { flex-grow: 1; }
+/* Staff (jury 12) : rang au poste et masse après embauche dans la place libre du tableau ; masqués en compact (1280×720) */
+.eb-sx-rk > Label { white-space: nowrap; }
+.eb-compact .eb-sx-plus { display: none; }
+/* Négociation (jury 12) : 60 px vides entre « Le club demande » et Proposer : le contenu de la colonne droite remplit sa zone
+   (min-height en % ne prenait pas), la dernière carte s'étire jusqu'au pied ; un peu d'air sous l'encadré Repères */
+.mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-grow: 1; }
+.fen-box.fen-mc-nego { padding-bottom: 28px; }
