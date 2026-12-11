@@ -330,6 +330,8 @@ namespace Kickdrive.Ecrans
         static bool? tiroir;
         /// <summary>Captures : tiroir des consignes ouvert (vrai) ou fermé (faux) quel que soit le réglage mémorisé ; null : le réglage.</summary>
         public static bool? TiroirForce;
+        /// <summary>Capture -sansnoms / -imagecle (passe 15) : aucun pseudo au-dessus des voitures (image propre pour l'image clé de l'accueil).</summary>
+        public static bool SansNoms;
         /// <summary>
         /// Le tiroir des consignes est ouvert (en direct). Fermé par défaut ; le dernier choix du joueur (bouton, Tab, LS) est gardé
         /// sur l'ordinateur (PlayerPrefs « direct-tiroir ») ; l'ouverture automatique du temps mort ne change pas ce réglage.
@@ -768,7 +770,7 @@ namespace Kickdrive.Ecrans
                 // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
                 // collée à sa voiture
                 // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
-                var st3 = Stade3D.I; bool coupe = lec.Ralenti || DiffusionTV.EntreeEnCours || etape == "post" || (banniere != null && banniere.style.display == DisplayStyle.Flex) || (carton != null && carton.Visible);
+                var st3 = Stade3D.I; bool coupe = SansNoms || lec.Ralenti || DiffusionTV.EntreeEnCours || etape == "post" || (banniere != null && banniere.style.display == DisplayStyle.Flex) || (carton != null && carton.Visible);
                 int nCaches = coupe ? 0 : Caches();
                 var ib = image3D.worldBound;
                 int n = 0;

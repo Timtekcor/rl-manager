@@ -160,12 +160,16 @@ namespace Kickdrive.Ecrans
         /// tant qu'elle ne l'est pas (ou si elle disparaît), le dessin reste. Démarrée aux couleurs du club en cours, arrêtée en quittant l'accueil.
         /// La tuile plutôt que le plein écran : l'image forte de l'accueil est déjà là, et le reste des tuiles garde un fond calme et lisible.
         /// </summary>
+        /// <summary>Capture -vitrine : la vitrine 3D en direct remplace l'image clé fixe (et l'image clé n'est pas posée dessous).</summary>
+        public static bool SansImageCle;
+
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
             // passe interface 7 : l'image clé (capture du jeu) remplace la vitrine 3D en direct quand elle existe. La vitrine restait
             // noire en Haut sur certaines cartes (texture du stade à 0) et, en Bas, le titre de la tuile s'écrivait sur les voitures :
             // une image fixe composée pour le titre est plus sûre et plus lisible, et l'accueil ne fait plus tourner le stade.
-            if (Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
+            // passe 15 : -vitrine (capture) force la vitrine en direct, sans l'image clé (diagnostic -diagvitrine : vitrine-source.png)
+            if (!SansImageCle && Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
             Color c1 = u != null ? Dessin.Couleur(u.Col[0], Dessin.Club) : Dessin.Club;
             Color c2 = u != null && u.Col.Length > 1 ? Dessin.Couleur(u.Col[1], Dessin.Bleu) : Dessin.Bleu;
             try { Kickdrive.Spectacle.Vitrine.Demarrer(c1, c2); } catch (System.Exception e) { Debug.LogException(e); }
@@ -186,7 +190,7 @@ namespace Kickdrive.Ecrans
             int i = art != null ? big.IndexOf(art) + 1 : 0;
             // image clé de la Carrière (capture du jeu, Resources/Accueil/carriere.jpg) : toujours posée au-dessus du dessin, sous la
             // vitrine 3D ; la tuile n'est plus jamais noire, même si la vitrine ne rend rien (qualité Haut sur certaines cartes)
-            var cle = Resources.Load<Texture2D>("Accueil/carriere");
+            var cle = SansImageCle ? null : Resources.Load<Texture2D>("Accueil/carriere");
             if (cle != null)
             {
                 var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
@@ -416,6 +420,25 @@ namespace Kickdrive.Ecrans
                     catch (System.Exception) { }
                 }
                 return sb.ToString();
+            }
+
+            /// <summary>
+            /// Passe 15 (jury 13, n° 16) : écrit l'image 3D seule (texture de rendu du stade, 8 bits sRGB) dans <paramref name="chemin"/>.
+            /// Les pseudos au-dessus des voitures sont des étiquettes de l'INTERFACE du direct (MatchDirect), jamais dessinées dans cette
+            /// texture : l'image est donc toujours sans noms. Sert à refaire l'image clé Resources/Accueil/carriere.jpg (capture -imagecle).
+            /// </summary>
+            public static bool EcrireImage(RenderTexture rt, string chemin)
+            {
+                if (rt == null || !rt.IsCreated() || string.IsNullOrEmpty(chemin)) return false;
+                try
+                {
+                    var d = System.IO.Path.GetDirectoryName(chemin);
+                    if (!string.IsNullOrEmpty(d)) System.IO.Directory.CreateDirectory(d);
+                    System.IO.File.WriteAllBytes(chemin, Lire(rt, false, out var a));
+                    Debug.Log("[imagecle] " + chemin + " : " + a);
+                    return true;
+                }
+                catch (System.Exception e) { Debug.LogException(e); return false; }
             }
 
             /// <summary>Lit une texture de rendu sur le CPU (en flottants si possible) et rend son PNG ; <paramref name="a"/> : son contrôle.</summary>
