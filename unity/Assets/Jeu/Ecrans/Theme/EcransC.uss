@@ -716,3 +716,35 @@
 .ds-auto-2 .pq-manche .ec-pq-court { display: flex; }
 .ds-auto-1 .pq-grille > .pq-manche > .pq-r { margin-top: 6px; padding-top: 6px; }
 .ds-auto-1 .pq-grille > .pq-manche > .ec-pq-rappel { margin-top: 6px; padding: 4px 10px; }
+
+/* ---------- passe 15 (jury 13, n° 1 à 3) : Commercial, emplacements et attrait côte à côte ---------- */
+.ec-com-duo { align-items: stretch; margin-bottom: 16px; }
+.ec-com-duo > .carte { flex-grow: 1; flex-basis: 0; min-width: 0; margin-bottom: 0; }
+.aere .lc-duo > .lc-g > .ec-com-duo > .carte { margin-bottom: 0; }
+.ec-com-duo > .carte.ec-com-att { margin-right: 0; }
+.ec-com-duo > .carte { margin-right: 16px; }
+.ec-com-duo .com-empl > .com-case { min-height: 0; padding: 10px 8px; }
+.ec-att-tete { align-items: center; margin: 2px 0 4px 0; }
+.ec-att-v { flex-shrink: 0; margin-right: 14px; padding: 0; }
+.ec-att-phrase { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-att-echelle { margin: 6px 6px 4px 6px; }
+.ec-att-piste { height: 10px; border-radius: 2px; background-color: var(--s4); margin-top: 6px; }
+.ec-att-piste-plein { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.ec-att-piste-zero { position: absolute; top: -5px; width: 2px; height: 20px; margin-left: -1px; background-color: rgba(255, 255, 255, 0.7); }
+.ec-att-repere { position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 999px; border-width: 4px; background-color: var(--s1); }
+.ec-att-grad { height: 24px; margin-top: 6px; }
+.ec-att-g { position: absolute; top: 0; white-space: nowrap; }
+.ec-att-gz { translate: -50% 0; color: var(--ink); }
+.ec-att-g1 { translate: -100% 0; }
+.ec-att-facteurs { margin-top: 6px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.ec-att-f { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.06); }
+.ec-att-f-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-right: 12px; }
+.ec-att-f-tx > Label { padding: 0; }
+.ec-att-f-d { white-space: normal; }
+.ec-att-f-barre { width: 96px; height: 8px; flex-shrink: 0; border-radius: 2px; background-color: var(--s4); margin-right: 12px; }
+.ec-att-f-zero { position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; margin-left: -1px; background-color: rgba(255, 255, 255, 0.55); }
+.ec-att-f-plein { position: absolute; top: 0; bottom: 0; }
+.ec-att-f-v { width: 76px; flex-shrink: 0; }
+.ec-att-borne { margin-top: 6px; white-space: normal; }
+.ds-auto-1 .ec-att-f { padding: 3px 0; }
+.ds-auto-2 .ec-att-f-d { display: none; }

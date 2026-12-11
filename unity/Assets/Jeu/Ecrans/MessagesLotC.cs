@@ -174,8 +174,11 @@ namespace Kickdrive.Ecrans
             {
                 var actifs = C.SponsorsActifs();
                 LotC.Kv(c, T("u.lc.ctx.sponsors"), T("u.lc.ctx.sponsors.v", ("n", actifs.Count(x => !x.Ligue)), ("p", actifs.Count(x => x.Place == "partenaire")), ("m", Carriere.PARTENAIRES_MAX)));
-                LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(C.SponsorsParSemaine()) + " " + T("u.com.parsem"));
-                LotC.Kv(c, T("u.lc.ctx.attrait"), Math.Round(C.Attrait() * 100) + " %");
+                // passe 15 (expert C, jury 13, n° 2) : les mêmes mots et chiffres qu'au Commercial : sans marque, les sponsors de la semaine
+                // sont le contrat maillot de la ligue ; l'attrait en écart signé (« −3 % ») et non « 97 % »
+                bool baseSeule = actifs.Any(x => x.Ligue) && !actifs.Any(x => !x.Ligue);
+                LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(C.SponsorsParSemaine()) + " " + T("u.com.parsem") + (baseSeule ? " · " + T("u.ec.com.ctx.base") : ""));
+                LotC.Kv(c, T("u.lc.ctx.attrait"), CommercialEcran.AttraitTexte(C.Attrait()));
             }
         }
 
