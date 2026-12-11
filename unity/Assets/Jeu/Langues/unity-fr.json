@@ -1287,7 +1287,7 @@
   "u.opt.taille.1": "Grande",
   "u.opt.taille.2": "Très grande",
   "u.opt.daltonien": "Couleurs pour daltoniens",
-  "u.opt.daltonien.d": "Bleu et orange à la place du vert et du rouge pour les bons et les mauvais chiffres.",
+  "u.opt.daltonien.d": "Bleu ciel et jaune à la place du vert et du rouge pour les bons et les mauvais chiffres (distincts du bleu et de l'orange des équipes).",
   "u.opt.secousse": "Sans secousses de caméra",
   "u.opt.secousse.d": "La caméra du match ne tremble plus sur les buts, les démos et les chocs.",
   "u.p11.vestiaire": "Vestiaire",

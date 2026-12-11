@@ -20,7 +20,7 @@
        --good, --warn, --club ≥ 5,5:1 ; --bad ≥ 4,7:1 jusqu'à --s3 (pas de texte --bad sur --s4) ; --blue ≥ 4,6:1 jusqu'à --s2
        seulement : en texte sur --s3/--s4, prendre --bleu-t. Texte sur un fond --bad/--good/--club : toujours #10131a (≥ 5,7:1). */
     --bleu-t: #6aa5ff;
-    /* RÈGLE UNIQUE DU RÉSULTAT : victoire = --victoire (vert ; bleu ciel en mode daltonien), défaite = --defaite (rouge ; orange
+    /* RÈGLE UNIQUE DU RÉSULTAT : victoire = --victoire (vert ; bleu ciel en mode daltonien), défaite = --defaite (rouge ; jaune
        en mode daltonien), toujours avec la forme (▲▼, V/D, mot). Jamais l'orange de l'accent (--club) ni la couleur d'un club. */
     --victoire: #2fd17c;
     --defaite: #ff4d6a;
@@ -432,12 +432,14 @@
 .tag.etat-good { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
 .tag.etat-warn { background-color: rgba(255, 197, 61, 0.16); color: var(--warn); }
 .tag.etat-bad { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
-/* accessibilité (#413) : couleurs pour daltoniens, bleu ciel et orange (palette Okabe-Ito) au lieu de vert et rouge */
-.daltonien { --good: #56b4e9; --bad: #e67e22; --victoire: #56b4e9; --defaite: #e67e22; }
+/* accessibilité (#413) : couleurs pour daltoniens, bleu ciel et jaune (palette Okabe-Ito) au lieu de vert et rouge */
+/* passe 13 (jury 12, n° 66) : l'orange des mauvais chiffres se confondait avec l'équipe orange : jaune (axe bleu-jaune, lisible pour
+   les deutéranopes et protanopes) ; l'alerte (--warn, ambre proche du jaune) passe au pourpre Okabe-Ito */
+.daltonien { --good: #56b4e9; --bad: #f0e442; --victoire: #56b4e9; --defaite: #f0e442; --warn: #cc79a7; }
 
 .daltonien .tag.etat-good { background-color: rgba(86, 180, 233, 0.16); }
-.daltonien .tag.etat-bad { background-color: rgba(230, 126, 34, 0.16); }
-.daltonien .rx-msg.bad { background-color: rgba(230, 126, 34, 0.14); }
+.daltonien .tag.etat-bad { background-color: rgba(240, 228, 66, 0.16); }
+.daltonien .rx-msg.bad { background-color: rgba(240, 228, 66, 0.14); }
 /* texte grand ou très grand : l'en-tête se resserre pour que rien ne se coupe (touches 1-5 et mot « Profil » cachés, boutons sur une ligne) */
 .texte-grand .rub-kbd { display: none; }
 .texte-grand .onglet.rub { padding: 8px 8px; }
@@ -1079,7 +1081,7 @@
 .vs-eff.plus { background-color: rgba(47, 209, 124, 0.16); color: var(--good); }
 .vs-eff.moins { background-color: rgba(255, 77, 106, 0.16); color: var(--bad); }
 .daltonien .vs-eff.plus, .daltonien .ton-pos .vs-bulle, .daltonien .ton-pos .tag.vs-ton { background-color: rgba(86, 180, 233, 0.16); }
-.daltonien .vs-eff.moins, .daltonien .ton-neg .vs-bulle, .daltonien .ton-neg .tag.vs-ton { background-color: rgba(230, 126, 34, 0.16); }
+.daltonien .vs-eff.moins, .daltonien .ton-neg .vs-bulle, .daltonien .ton-neg .tag.vs-ton { background-color: rgba(240, 228, 66, 0.16); }
 .vs-anim { opacity: 0; translate: 0 8px; transition-property: opacity, translate, scale; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
 .vs-anim.vu { opacity: 1; translate: 0 0; }
 .vs-eff.vs-anim { scale: 0.7 0.7; transition-timing-function: ease-out-back; }
@@ -1397,7 +1399,7 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .pr-conf-ac { margin-top: 16px; }
 .pr-res { padding: 8px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
 .daltonien .pr-puce.plus, .daltonien .pr-eff.plus, .daltonien .pr-post.ton-pos .tag.pr-ton { background-color: rgba(86, 180, 233, 0.16); }
-.daltonien .pr-puce.moins, .daltonien .pr-eff.moins, .daltonien .pr-post.ton-neg .tag.pr-ton, .daltonien .pr-vous.t-piquant .pr-bulle-v { background-color: rgba(230, 126, 34, 0.16); }
+.daltonien .pr-puce.moins, .daltonien .pr-eff.moins, .daltonien .pr-post.ton-neg .tag.pr-ton, .daltonien .pr-vous.t-piquant .pr-bulle-v { background-color: rgba(240, 228, 66, 0.16); }
 .daltonien .pr-rep.t-piquant, .daltonien .pr-post.ton-neg { border-left-color: var(--bad); border-top-color: var(--bad); }
 .texte-grand .pr-reps { flex-wrap: wrap; }
 .texte-grand .pr-rep { min-width: 300px; }
@@ -1531,7 +1533,7 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .mc-issue.ko .mc-issue-i { background-color: rgba(255, 77, 106, 0.18); color: var(--bad); }
 .mc-issue-t { -unity-text-align: middle-center; margin-top: 12px; }
 .mc-issue .mc-actions { align-self: stretch; }
-.daltonien .mc-bulle.neg { background-color: rgba(230, 126, 34, 0.12); }
+.daltonien .mc-bulle.neg { background-color: rgba(240, 228, 66, 0.12); }
 .daltonien .mc-bulle.pos, .daltonien .mc-issue.ok .mc-issue-i { background-color: rgba(86, 180, 233, 0.14); }
 .texte-grand .mc-droite { width: 480px; }
 .texte-grand .mc-rang { flex-wrap: wrap; }

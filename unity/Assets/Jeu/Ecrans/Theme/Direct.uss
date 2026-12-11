@@ -143,7 +143,7 @@
 .note-m.n-moy { color: var(--ink); }
 .note-m.n-faible { color: #ff6b84; }
 .daltonien .note-m.n-bon { color: #4fa3ff; }
-.daltonien .note-m.n-faible { color: #e67e22; }
+.daltonien .note-m.n-faible { color: #f0e442; }
 /* niveaux (Obc) : or l'élite, vert le bon, ardoise le reste ; le bleu est la couleur de votre équipe, pas celle d'une note */
 .ovr.o3 { background-color: #3a4660; color: var(--ink); }
 

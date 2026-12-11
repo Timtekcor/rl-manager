@@ -35,8 +35,8 @@ namespace Kickdrive.Ecrans
         public static readonly float[] ECHELLES = { 1f, 1.15f, 1.3f };
         public static int Taille;
         public static Color Bon => Daltonien ? (Color)new Color32(0x56, 0xb4, 0xe9, 0xff) : new Color32(0x2f, 0xd1, 0x7c, 0xff);
-        public static Color Moyen => new Color32(0xff, 0xc5, 0x3d, 0xff);
-        public static Color Mauvais => Daltonien ? (Color)new Color32(0xe6, 0x7e, 0x22, 0xff) : new Color32(0xff, 0x4d, 0x6a, 0xff);
+        public static Color Moyen => Daltonien ? (Color)new Color32(0xcc, 0x79, 0xa7, 0xff) : new Color32(0xff, 0xc5, 0x3d, 0xff); // passe 13 : pourpre en daltonien (le jaune y est le mauvais)
+        public static Color Mauvais => Daltonien ? (Color)new Color32(0xf0, 0xe4, 0x42, 0xff) : new Color32(0xff, 0x4d, 0x6a, 0xff);
         /// <summary>RUBS de js/ecrans/base.js (#149) : 5 rubriques (clé, icône, sous-onglets). « Sauvegarde » (opt) reste le bouton Paramètres de l'en-tête.</summary>
         public static readonly (string k, string ic, string[] ss)[] RUBS =
         {

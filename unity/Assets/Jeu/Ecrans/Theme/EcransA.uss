@@ -453,3 +453,9 @@
 .ea-crea-suite { margin-top: 14px; padding: 10px 16px; }
 .crea-box .crea-nav { margin-top: 12px; margin-bottom: 0; }
 .crea-box.verre { padding-top: 18px; padding-bottom: 18px; }
+/* passe 13 (jury 12, n° 67) : Paramètres : Son et Vie privée sous le pli : avec la densité automatique, lignes plus basses, puis
+   description sur une ligne (texte complet en infobulle de la description) */
+.unity-scroll-view.ecran.ds-auto-1 .opt-l { padding: 10px 0; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-carte { margin-bottom: 12px; }
+.unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 7px 0; }
+.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
