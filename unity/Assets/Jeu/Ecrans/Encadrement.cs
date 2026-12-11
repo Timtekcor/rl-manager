@@ -133,6 +133,7 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
+        const float LACT = 150; // jury 18 (n° 5) : colonne Embaucher en compact
         const float LNOM = 300, LAPPORT = 240, LRANG = 184, LMASSE = 116; // jury 15 (n° 4) : « 50 » collé à « 1er ex æquo sur 6 » : rang plus large, masse plus étroite (même total)
 
         /// <summary>Masse salariale mensuelle du staff (postes et recruteurs) : la même que la carte « 1 recruteur sur 3 ».</summary>
@@ -185,6 +186,9 @@ namespace Kickdrive.Ecrans
             double masse = MasseStaff(C, u);
             if (ent.childCount > 8) { ent[7].AddToClassList("eb-sx-plus"); ent[8].AddToClassList("eb-sx-plus"); }
             if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
+            // jury 18 (n° 5) : à 720p (Apport, Rang et Masse effacés) le tableau s'arrêtait à Âge, ~300 px vides avant Embaucher :
+            // en compact le Nom devient la colonne souple et l'action garde une largeur fixe (en-tête et lignes ensemble)
+            var noms = new List<VisualElement> { ent[0] }; var acts = new List<VisualElement> { ent[ent.childCount - 1] };
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
@@ -198,7 +202,25 @@ namespace Kickdrive.Ecrans
                 var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-act");
                 var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
                 if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
+                noms.Add(l[0]); acts.Add(ac);
             }
+            bool? etat = null;
+            void Largeurs()
+            {
+                bool cp = Eb.EstCompact; if (etat == cp) return; etat = cp;
+                foreach (var e in noms)
+                {
+                    e.style.flexGrow = cp ? 1 : 0; e.style.flexShrink = cp ? 1 : 0; e.style.minWidth = 0;
+                    e.style.flexBasis = cp ? new StyleLength(0) : new StyleLength(LNOM); e.style.width = cp ? new StyleLength(StyleKeyword.Auto) : new StyleLength(LNOM);
+                }
+                foreach (var e in acts)
+                {
+                    e.style.flexGrow = cp ? 0 : 1; e.style.flexShrink = cp ? 0 : 1;
+                    e.style.flexBasis = cp ? new StyleLength(LACT) : new StyleLength(0); e.style.width = cp ? new StyleLength(LACT) : new StyleLength(StyleKeyword.Auto);
+                }
+            }
+            Largeurs();
+            c.RegisterCallback<GeometryChangedEvent>(_ => Largeurs());
             // passe 14 : la légende des colonnes Écart et « Nouveau poste » ferme le tableau (elle n'était qu'en infobulle)
             var lg = L(c, T("u.eb.stf.cand.leg"), "t-legende", "eb-sx-cand-leg"); lg.style.whiteSpace = WhiteSpace.Normal;
         }
