@@ -106,8 +106,9 @@ namespace Kickdrive.Ecrans
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             // passe 23 (jury 22, n° 5) : en 1280×720 la carte Agence n'était qu'un liseré sous le pli : elle n'est pas posée ; son
             // action monte dans l'en-tête de la carte des propositions (forme courte, la description en infobulle), au-dessus du pli
-            bool compact = Composants.Compact;
-            if (!compact)
+            // passe 24 (jury 23, n° 5) : encore un liseré en 720p : Composants.Compact peut être faux à la construction (la classe
+            // « compact » n'est posée qu'au premier calcul de géométrie). Les deux formes sont posées ; la feuille EcransC.uss
+            // n'affiche que la bonne (.compact : carte Agence en display none, action courte dans l'en-tête des propositions)
             {
                 var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
                 L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
@@ -119,7 +120,6 @@ namespace Kickdrive.Ecrans
 
             var d = El(rx, "col", "lc-d", "ec-com-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
-            if (compact)
             {
                 var tq = oc.Q(className: "ch");
                 if (tq != null)

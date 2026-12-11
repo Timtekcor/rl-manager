@@ -82,9 +82,13 @@ namespace Kickdrive.Ecrans
                 delta: reste > 0 && Math.Abs(dFin) >= 0.5 ? dFin : (double?)null,
                 // passe 23 (jury 22, n° 6) : en 1280×720 « −10,8 k€ d'ici la fin (sem. 21 » était coupé à droite : forme courte (la
                 // semaine de fin reste dans l'infobulle et sur l'axe de la courbe)
-                deltaTexte: T(Composants.Compact ? "u.ec.fin.dans.c" : "u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
+                // passe 24 (jury 23, n° 2) : toujours coupé en 720p : la classe « compact » n'est posée qu'au premier calcul de
+                // géométrie, l'écran pouvait être construit avant (forme longue). Forme courte partout (« −10,8 k€ d'ici sem. 21 »),
+                // retour à la ligne permis (ec-fin-kf), la forme longue dans l'infobulle
+                deltaTexte: T("u.ec.fin.dans.c", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
                 note: reste > 0 ? (Math.Abs(dFin) >= 0.5 ? null : T("u.ec.fin.dans", ("n", reste))) : T("u.ec.fin.derniere"));
-            kf.tooltip = (Composants.Compact && reste > 0 ? T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)) + "\n" : "") + T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
+            kf.AddToClassList("ec-fin-kf");
+            kf.tooltip = (reste > 0 ? T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)) + "\n" : "") + T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
             if (finS < 0 || dFin <= -0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("bad");
             else if (dFin >= 0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("good");
             if (kp.childCount > 0) kp[kp.childCount - 1].AddToClassList("dernier");

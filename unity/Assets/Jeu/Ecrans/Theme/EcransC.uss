@@ -1133,3 +1133,28 @@
 .compact .ec-fin-ops > .tr-ligne { padding-top: 5px; padding-bottom: 5px; }
 .compact .ec-courbe-lg.ec-courbe-lg-haut { margin: 0 0 2px 0; }
 .compact .ec-com-rx > .lc-d.ec-com-d { width: 400px; }
+
+/* passe 24 (jury 23, n° 2) : Finances, delta de fin de saison : retour à la ligne permis plutôt que coupé à droite */
+.ec-fin-kf .ds-kpi-ctx > .ds-delta { white-space: normal; flex-shrink: 1; }
+
+/* passe 24 (jury 23, n° 5) : Commercial, les deux formes de l'agence sont construites ; la feuille choisit (indépendant du moment
+   où la classe « compact » est posée) : carte sous les emplacements hors compact, action courte dans l'en-tête en compact */
+.ch > .ec-com-ag-t { display: none; }
+.compact .ch > .ec-com-ag-t { display: flex; }
+.compact .ec-com-duo-a > .carte.ec-com-ag, .compact .aere .ec-com-duo-a > .carte.ec-com-ag { display: none; }
+
+/* passe 24 (jury 23, n° 7) : Installations, bouton de construction : marge intérieure ≥ 16 px, forme courte en compact */
+.ec-in-bt > .ec-in-bt-c { display: none; }
+.compact .ec-in-bt > .ec-in-bt-l { display: none; }
+.compact .ec-in-bt > .ec-in-bt-c { display: flex; }
+.compact .ec-in-bt, .compact .ec-in-bt.go { padding: 0 16px; }
+
+/* passe 24 (jury 23, n° 1) : Compétition, ligne de rival en blocs flex sans recouvrement possible : le bloc nom/contexte rétrécit
+   (min-width 0, coupe ce qui dépasse), le contexte et la comparaison passent à la ligne, la colonne du chiffre ne rétrécit pas */
+.cx-riv > .ec-cx-riv-n { min-width: 0; overflow: hidden; }
+.ec-cx-riv-n > .ec-cx-riv-nom { white-space: normal; flex-shrink: 1; }
+.ec-cx-riv-n > .ec-cx-riv-ctx { white-space: normal; flex-shrink: 1; margin-top: 2px; }
+.cx-riv > .ec-cx-riv-nv { flex-shrink: 0; width: 110px; margin-left: 12px; }
+.ec-cx-riv-nv > .ec-cx-riv-cmp { white-space: normal; -unity-text-align: upper-center; margin-top: 2px; max-width: 110px; }
+.compact .cx-riv > .ec-cx-riv-nv { width: 92px; min-width: 92px; margin-left: 8px; }
+.compact .ec-cx-riv-nv > .ec-cx-riv-cmp { max-width: 92px; }

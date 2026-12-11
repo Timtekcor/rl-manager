@@ -4624,7 +4624,8 @@
   "u.ec.cx.court.major2": "Summer Major",
   "u.ec.cx.court.mondial": "Worlds",
   "u.ec.cx.sem.c": "Wk {n}",
-  "u.ec.fin.dans.c": "{v} by season end",
+  "u.ec.fin.dans.c": "{v} by wk {f}",
+  "u.ec.in.bt.court": "Level {n} · {c}",
   "u.ec.com.ag.court": "Agency · {f}",
   "u.ec.com.of.sem": "{v} / wk"
 }
