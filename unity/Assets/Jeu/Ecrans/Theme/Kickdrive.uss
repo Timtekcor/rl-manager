@@ -61,7 +61,10 @@
 /* Classes de l'échelle (systeme-design.md). Une famille par rôle : Chakra Petch pour titres et chiffres, Barlow pour le corps.
    Interligne : USS n'a pas line-height ; l'air vertical se règle par le padding (2 px corps, 4 px titres), jamais par une hauteur fixe. */
 .t-etiq { font-size: var(--t-etiq); letter-spacing: 1.5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--mute); }
-.t-surtitre { font-size: var(--t-legende); letter-spacing: 2px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--mute); padding: 2px 0; }
+/* passe 20 (jury 19, n° 7 : « libellés perçus à 12–13 px ») : les surtitres en CAPITALES communs (Composants.Section, libellés de KPI,
+   titres de cartes Regie.Titre, surtitre du Bureau) passent de --t-legende + 1,5 à 2,5 px d'interlettrage à --t-corps + 1 px : des
+   capitales à 14,6 px réels et très espacées se lisaient plus petites que le corps ; même largeur de ligne à peu près */
+.t-surtitre { font-size: var(--t-corps); letter-spacing: 1px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; color: var(--mute); padding: 2px 0; }
 .t-legende { font-size: var(--t-legende); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; color: var(--mute); padding: 1px 0; }
 .t-corps { font-size: var(--t-corps); -unity-font-definition: url("../../Polices/Barlow-500.ttf"); -unity-font-style: normal; padding: 2px 0; white-space: normal; }
 .t-fort { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; color: var(--ink); }
@@ -373,10 +376,10 @@
 .cascade { opacity: 0; translate: 0 12px; transition-property: opacity, translate; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
 .cascade.vu { opacity: 1; translate: 0 0; }
 .ch { flex-direction: row; align-items: center; margin-bottom: 12px; }
-.ch-t { font-size: var(--t-legende); letter-spacing: 1.5px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.ch-t { font-size: var(--t-corps); letter-spacing: 1px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
 .b-bandeau { overflow: hidden; padding: 24px 32px 28px 32px; min-height: 248px; border-color: rgba(255, 255, 255, 0.10); border-top-color: rgba(255, 255, 255, 0.18); }
-.b-surtitre { font-size: var(--t-legende); letter-spacing: 2.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.b-surtitre { font-size: var(--t-corps); letter-spacing: 1.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .b-geant { font-size: var(--t-affiche); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); margin: 2px 0 4px 0; color: var(--ink); }
 .b-decompte { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); letter-spacing: 1px; }
 .b-decompte.chaud { color: var(--club); }

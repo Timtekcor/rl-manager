@@ -205,7 +205,7 @@ namespace Kickdrive.Ecrans
             var pr = L(b, Composants.Tab((dp > 0 ? "+" : "") + dp), "t-num", "eb-ac-pc", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96; pr.style.flexShrink = 0; ADroite(pr);
             var et = El(b, "ligne"); et.style.width = 110; et.style.flexShrink = 0; et.style.paddingLeft = 16; et.style.alignItems = Align.Center; // sous son en-tête (décalé de 16)
             // jury 18 (n° 1) : l'ajout des étoiles était resté pris dans le commentaire ci-dessus : cellules vides sur toutes les lignes
-            et.Add(new EtoilesEb(C.PotentielEstime(id), 15)); // infobulle : « 0,5 à 2,5 étoiles »
+            et.Add(new EtoilesEb(C.PotentielEstime(id), 16)); // infobulle : « 0,5 à 2,5 étoiles »
             // jury 10 : « 4,0 » et non « 4 » ; jury 12 : chiffre aligné à droite, en chasse fixe
             var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110; fo.style.flexShrink = 0; ADroite(fo);
             if (y.Mj > 0) fo.tooltip = T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) + " · " + T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes));
@@ -227,7 +227,7 @@ namespace Kickdrive.Ecrans
             L(tx, p.Nom, "gras");
             L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "tiny");
             int o = MoteurMatch.Ovr(p); L(l, o.ToString(), "ovr", Obc(o)).style.marginRight = 12;
-            var et = El(l, "col"); et.style.width = 140; var e = C.PotentielEstime(id); et.Add(new EtoilesEb(e, 15)); L(et, LotC.Etoiles(e), "tiny");
+            var et = El(l, "col"); et.style.width = 140; var e = C.PotentielEstime(id); et.Add(new EtoilesEb(e, 16)); L(et, LotC.Etoiles(e), "tiny");
             B(l, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s").style.marginRight = 8;
             B(l, T("u.ac.integrer"), () => LotC.Res(C.IntegrerCandidat(id), "u.ac.integre", Rafraichir), "go", "s").style.marginRight = 8;
             LotC.Confirmer(l, T("u.ac.refuser"), () => LotC.Res(C.RefuserCandidat(id), "u.ac.refuse", Rafraichir));
@@ -330,7 +330,7 @@ namespace Kickdrive.Ecrans
                 L(l, x.Cote.ToString(), "petit").style.width = 54;
                 var kn = El(l, "ligne"); kn.style.width = 118; kn.Add(new Barre(x.Know, Dessin.Bleu)); kn.style.paddingRight = 18;
                 var pt = El(l, "ligne"); pt.style.width = 104;
-                if (x.Know >= 10) pt.Add(new EtoilesEb(C.PotentielEstime(x.Id), 14)); else L(pt, "—", "mute").tooltip = T("u.eb.rec.pot.inc");
+                if (x.Know >= 10) pt.Add(new EtoilesEb(C.PotentielEstime(x.Id), 16)); else L(pt, "—", "mute").tooltip = T("u.eb.rec.pot.inc");
                 var ac = El(l, "ligne"); ac.style.width = 76; ac.style.justifyContent = Justify.FlexEnd;
                 B(ac, T("u.ac.voir"), () => AcademieUi.FicheProspect(xx.Id), "btn", "g", "s");
                 if (suivi) L(nm, T("u.ac.suivi"), "tag", "on").style.alignSelf = Align.FlexStart;

@@ -285,8 +285,9 @@ namespace Kickdrive.Ecrans
         /// <summary>
         /// Passe 18 (jury 17, n° 6) : la rangée classement / rivaux finit au pli. La place disponible est la hauteur visible de la page
         /// (moins la bande du fondu, 56 px) sous la rangée ; dans chaque carte, les lignes facultatives (« ec-cx-opt ») qui la feraient
-        /// dépasser sont retirées, de la dernière vers la première (avec la ligne de qualification qui les suit). On ne fait que
-        /// retirer (jamais remettre) : pas d'oscillation. Page défilée ou trop basse (720p serré) : rien ne change.
+        /// dépasser sont retirées, de la dernière vers la première (avec la ligne de qualification qui les suit) ; elles reviennent une à
+        /// une si la place grandit (densité). Page défilée ou trop basse (720p serré) : rien ne change. Passe 20 : la carte des rivaux
+        /// peut toujours tenir (un seul rival obligatoire) et ses lignes se partagent le reste jusqu'au bas de sa voisine (EcransC.uss).
         /// </summary>
         static void RemplirAuPli(ScrollView ec, VisualElement rangee)
         {
@@ -296,7 +297,25 @@ namespace Kickdrive.Ecrans
             // (ds-auto-1/2) resserre le haut de la page : la rangée remontait ensuite, sans rien rendre (vide sous les cartes). Quand la
             // place disponible grandit, les lignes retirées reviennent et le calcul se refait (la place ne dépend pas de ces lignes :
             // pas d'oscillation)
-            var retirees = new List<VisualElement>(); float dispoPrec = float.NaN;
+            // lignes retirées, dans l'ordre du retrait, avec leur hauteur (marges et ligne de qualification comprises)
+            var retirees = new List<(VisualElement e, VisualElement q, float h)>(); float dispoPrec = float.NaN;
+            // passe 20 (jury 19, n° 3) : hauteur NATURELLE (sans l'étirement de la rangée) : une ligne qui s'étire (flex-grow) compte
+            // pour son contenu, pas pour la place qu'elle remplit ; la carte = somme de ses enfants visibles
+            float Nat(VisualElement k)
+            {
+                if (!k.ClassListContains("cx-riv") && !k.ClassListContains("ec-cx-duel")) return k.layout.height;
+                float h = 0;
+                foreach (var z in k.Children()) if (z.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(z.layout.height)) h = Mathf.Max(h, z.layout.height + z.resolvedStyle.marginTop + z.resolvedStyle.marginBottom);
+                return h + k.resolvedStyle.paddingTop + k.resolvedStyle.paddingBottom + k.resolvedStyle.borderTopWidth + k.resolvedStyle.borderBottomWidth;
+            }
+            float Naturelle(VisualElement carte)
+            {
+                float h = carte.resolvedStyle.paddingTop + carte.resolvedStyle.paddingBottom + carte.resolvedStyle.borderTopWidth + carte.resolvedStyle.borderBottomWidth;
+                foreach (var k in carte.Children())
+                    if (k.resolvedStyle.display != DisplayStyle.None && k.resolvedStyle.position != Position.Absolute && !float.IsNaN(k.layout.height))
+                        h += Nat(k) + k.resolvedStyle.marginTop + k.resolvedStyle.marginBottom;
+                return h;
+            }
             void Ajuster()
             {
                 if (ec.panel == null || ec.scrollOffset.y > 1) return;
@@ -305,36 +324,42 @@ namespace Kickdrive.Ecrans
                 float dispo = vh - BANDE - Y(rangee);
                 if (!float.IsNaN(dispoPrec) && dispo > dispoPrec + 4 && retirees.Count > 0)
                 {
-                    foreach (var r in retirees) r.style.display = StyleKeyword.Null;
-                    retirees.Clear(); dispoPrec = dispo;
-                    return; // la mise en page suivante rappelle Ajuster avec toutes les lignes
+                    // passe 20 : on rend les lignes une à une (la dernière retirée d'abord) tant qu'elles tiennent, d'après leur hauteur
+                    // retenue : plus d'image où la carte dépasse le pli (le pli propre de Densite y repoussait une ligne sous le fondu)
+                    dispoPrec = dispo;
+                    var place = new Dictionary<VisualElement, float>();
+                    foreach (var carte in rangee.Children()) place[carte] = dispo - Naturelle(carte);
+                    for (int i = retirees.Count - 1; i >= 0; i--)
+                    {
+                        var (e, q, h) = retirees[i]; var carte = e.parent;
+                        if (carte == null || !place.TryGetValue(carte, out var p) || p < 0) continue;
+                        if (h > p + 1) { place[carte] = -1; continue; } // la suite de cette carte reste retirée (ordre gardé)
+                        place[carte] = p - h;
+                        e.style.display = StyleKeyword.Null; if (q != null) q.style.display = StyleKeyword.Null;
+                        retirees.RemoveAt(i);
+                    }
+                    return;
                 }
                 dispoPrec = dispo;
                 if (dispo < MIN) return;
                 foreach (var carte in rangee.Children())
                 {
-                    // hauteur naturelle de la carte (la rangée étirée lui donne celle de sa voisine)
-                    VisualElement der = null;
-                    foreach (var k in carte.Children()) if (k.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(k.layout.height)) der = k;
-                    if (der == null) continue;
-                    float nat = der.layout.yMax + der.resolvedStyle.marginBottom + carte.resolvedStyle.paddingBottom + carte.resolvedStyle.borderBottomWidth;
-                    float trop = nat - dispo;
+                    float trop = Naturelle(carte) - dispo;
                     if (trop <= 1) continue;
-                    // les lignes facultatives d'abord (de la dernière à la première), le bloc d'écarts (« ec-cx-opt2 ») en dernier ;
-                    // un bloc qui s'étire compte pour sa hauteur naturelle (son contenu), pas pour la place qu'il remplit
-                    var opts = carte.Children().Where(k => k.ClassListContains("ec-cx-opt2") && k.resolvedStyle.display != DisplayStyle.None).ToList();
-                    opts.AddRange(carte.Children().Where(k => k.ClassListContains("ec-cx-opt") && k.resolvedStyle.display != DisplayStyle.None));
-                    float etire = 0;
-                    foreach (var k in carte.Children())
-                        if (k.ClassListContains("ec-cx-opt2") && k.resolvedStyle.display != DisplayStyle.None) { float hn = 0; foreach (var z in k.Children()) hn = Mathf.Max(hn, z.layout.height); etire += Mathf.Max(0, k.layout.height - hn - k.resolvedStyle.paddingTop - k.resolvedStyle.paddingBottom); }
-                    trop -= etire;
+                    // ordre de retrait : les lignes facultatives (« ec-cx-opt », de la dernière à la première), puis le bloc d'écarts
+                    // (« ec-cx-opt2 »), puis le 2e rival (« ec-cx-opt3 ») : il reste toujours le titre et la première ligne
+                    var opts = new List<VisualElement>();
+                    foreach (var cl in new[] { "ec-cx-opt3", "ec-cx-opt2", "ec-cx-opt" })
+                        opts.AddRange(carte.Children().Where(k => k.ClassListContains(cl) && k.resolvedStyle.display != DisplayStyle.None));
                     for (int i = opts.Count - 1; i >= 0 && trop > 1; i--)
                     {
                         var o = opts[i];
-                        trop -= o.layout.height + o.resolvedStyle.marginTop + o.resolvedStyle.marginBottom;
-                        o.style.display = DisplayStyle.None; retirees.Add(o);
-                        int ix = carte.IndexOf(o);
-                        if (ix >= 0 && ix + 1 < carte.childCount && carte[ix + 1].ClassListContains("cx-qline")) { carte[ix + 1].style.display = DisplayStyle.None; retirees.Add(carte[ix + 1]); }
+                        float h = Nat(o) + o.resolvedStyle.marginTop + o.resolvedStyle.marginBottom;
+                        int ix = carte.IndexOf(o); VisualElement q = null;
+                        if (ix >= 0 && ix + 1 < carte.childCount && carte[ix + 1].ClassListContains("cx-qline") && carte[ix + 1].resolvedStyle.display != DisplayStyle.None)
+                        { q = carte[ix + 1]; h += q.layout.height + q.resolvedStyle.marginTop + q.resolvedStyle.marginBottom; q.style.display = DisplayStyle.None; }
+                        trop -= h;
+                        o.style.display = DisplayStyle.None; retirees.Add((o, q, h));
                     }
                 }
             }
@@ -377,7 +402,11 @@ namespace Kickdrive.Ecrans
                 var tm = C.Team(x.Equipe); if (tm == null) continue;
                 // passe 15 (jury 13, n° 13) : rivaux coupés par le fondu : écusson de 36, ligne plus basse, « ds-pli » (pli propre)
                 var l = El(c, "ligne", "cx-riv", "ds-pli");
-                if (nr++ >= 4) l.AddToClassList("ec-cx-opt");
+                // passe 20 (jury 19, n° 3) : seul le premier rival est obligatoire (le 2e en dernier recours) : la carte peut toujours
+                // tenir au-dessus du pli ; avant, quatre lignes obligatoires de ~63 px la faisaient dépasser et le pli propre repoussait
+                // la dernière sous le fondu, laissant ~90 px vides
+                if (nr == 1) l.AddToClassList("ec-cx-opt3"); else if (nr >= 2) l.AddToClassList("ec-cx-opt");
+                nr++;
                 l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 36));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
@@ -393,13 +422,13 @@ namespace Kickdrive.Ecrans
                 EcC.LigneEstimation(n, C, tm);
             }
             Duel(c, C, u, ls, split, sansPts);
-            L(c, T(sansPts ? "u.ec.cx.rivaux.d0" : "u.ec.cx.rivaux.d"), "tiny", "mute", "ec-cx-riv-d").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
+            L(c, T(sansPts ? "u.ec.cx.rivaux.d0" : "u.ec.cx.rivaux.d"), "tiny", "mute", "ec-cx-riv-d", "ec-cx-opt").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
         }
 
         /// <summary>
         /// Passe 19 (jury 18, n° 6) : ~90 px vides sous les rivaux. Cause : la rangée prend la hauteur de la carte la plus haute ; les
         /// lignes de rivaux (~60 px) sont retirées une à une, donc la carte finit jusqu'à une ligne plus bas que sa voisine (lignes de
-        /// ~30 px). Ce bloc, qui s'étire (flex-grow), occupe ce reste avec ce qui compte face aux rivaux : l'écart à la ligne de
+        /// ~30 px). Ce bloc occupe une partie de ce reste (passe 20 : il ne s'étire plus, ce sont les lignes de rivaux qui se partagent le reste) avec ce qui compte face aux rivaux : l'écart à la ligne de
         /// qualification et au premier (avec des points), ou votre rang et l'écart au favori au niveau d'équipe (sans point).
         /// Dernier retiré si la place manque (« ec-cx-opt2 », après toutes les lignes facultatives).
         /// </summary>
