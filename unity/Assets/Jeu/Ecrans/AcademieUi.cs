@@ -54,7 +54,7 @@ namespace Kickdrive.Ecrans
             else if (Vue == "formes") Formes(ec, C, u);
             else if (Vue == "circuit") Circuit(ec, C, u);
             else Effectif(ec, C, u);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             LotC.FocusEcran(this, racine);
             return racine;
         }

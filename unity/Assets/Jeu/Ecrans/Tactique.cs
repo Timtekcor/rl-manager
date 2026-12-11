@@ -53,7 +53,7 @@ namespace Kickdrive.Ecrans
             Terrain(m, C, u);
             Formats(m, C, u);
             Plan(El(tx, "col", "tx-d"), u);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
@@ -123,7 +123,10 @@ namespace Kickdrive.Ecrans
         static void Formats(VisualElement col, Carriere C, Equipe u)
         {
             var S = C.S;
-            var c = El(col, "carte", "eb-tac-fmt"); c.style.marginTop = 16;
+            // passe 22 (jury 21, n° 6 : « Équipes 2v2 et 1v1 » vide au-dessus du pli à 1600×900) : ses lignes étaient repoussées une à
+            // une sous le pli et le titre restait seul dans un cadre vide : la carte est un bloc insécable (ds-pli), entière au-dessus
+            // du pli ou entière dessous (ds-pli-large : jusqu'à 230 px de vide toléré sous le terrain, la suite se lit à défiler)
+            var c = El(col, "carte", "eb-tac-fmt", "ds-pli", "ds-pli-large"); c.style.marginTop = 12;
             Regie.Titre(c, T("gar.f.titre"));
             c.tooltip = T("gar.f.d");
             foreach (int n in new[] { 2, 1 })
@@ -131,7 +134,7 @@ namespace Kickdrive.Ecrans
                 List<string> pk = S.Picks != null && S.Picks.TryGetValue(n, out var x) && x != null && x.Count == n ? x : null;
                 var cur = pk ?? Defaut(C, u, n);
                 // une ligne par format : sigle, joueurs, puis le mode (Auto ou votre choix)
-                var h = El(c, "ligne", "eb-tac-fl", "ds-pli");
+                var h = El(c, "ligne", "eb-tac-fl");
                 L(h, $"{n}c{n}", "gx-v", "petit-v", "eb-tac-fn");
                 var bs = El(h, "ligne", "eb-tac-fj");
                 var fin = El(h, "ligne", "eb-tac-fm");
@@ -141,7 +144,7 @@ namespace Kickdrive.Ecrans
                 {
                     var pid = id; int nn = n;
                     var b = Eb.Fixe(B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g"));
-                    b.style.marginRight = 6; b.style.marginBottom = 4; b.style.marginTop = 4;
+                    b.style.marginRight = 6; b.style.marginBottom = 2; b.style.marginTop = 2;
                     if (cur.Contains(id)) b.AddToClassList("choisi");
                 }
             }

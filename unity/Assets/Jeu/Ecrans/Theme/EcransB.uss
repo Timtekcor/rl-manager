@@ -1065,3 +1065,19 @@
 .eb-rx-goz.eb-rx-goc { flex-direction: row; align-items: center; flex-wrap: nowrap; }
 .eb-rx-goc > .go.eb-rx-go { flex-shrink: 1; min-width: 0; }
 .btn.eb-rx-fi { padding: 0 10px; align-items: center; justify-content: center; }
+/* Garage (n° 9) : à 1600×900 la carte des attributs rend de la hauteur (onglets, rembourrages, en-têtes de groupe) : les 18 lignes et
+   la section Mentale tiennent ; le radar tient au-dessus du fondu (Eb.TenirAuPli : fondu plafonné sous la rangée) */
+.eb-gar .gx-d { padding-top: 10px; padding-bottom: 10px; }
+.eb-gar .gx-d > .ds-onglets { margin-bottom: 8px; }
+.eb-gar .gx-db > .ds-section.eb-attr-g { margin: 6px 0 2px 0; }
+.eb-gar .gx-db > .ds-section.eb-attr-g1 { margin: 2px 0 2px 0; }
+.eb-gar .eb-attr-regle { padding: 3px 10px; margin-bottom: 2px; }
+.eb-compact.eb-gar .gx-db.eb-attr-db > .ds-section.eb-attr-g1, .eb-compact.eb-gar .gx-db.eb-attr-db > .ds-section.eb-attr-g { margin: 2px 0 0 0; }
+/* héros compact : le contexte peut passer sur deux lignes (2 × 20 px, sous les 56 px) plutôt que pousser les bascules hors du bandeau */
+.eb-compact .eb-heros-ch, .compact .bureau .eb-heros-ch { flex-shrink: 1; min-width: 0; }
+.eb-compact .eb-heros-v, .compact .bureau .eb-heros-v { flex-shrink: 0; }
+.eb-compact .eb-heros-bas, .compact .bureau .eb-heros-bas { flex-shrink: 1; min-width: 0; }
+.eb-compact .eb-heros-ctx, .compact .bureau .eb-heros-ctx { flex-shrink: 1; min-width: 0; justify-content: flex-start; }
+.eb-compact .eb-heros-cx, .compact .bureau .eb-heros-cx { white-space: normal; max-width: 300px; flex-shrink: 1; }
+.eb-compact .eb-heros-id > .titre, .compact .bureau .eb-heros-id > .titre { white-space: nowrap; flex-shrink: 0; }
+.compact .eb-ac .eb-heros-et > .eb-heros-cx { white-space: nowrap; max-width: none; flex-shrink: 0; }

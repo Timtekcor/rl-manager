@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
                 string id = negId == "*" ? Sel : negId; bool renew = negRenew; negId = null;
                 if (id != null) racine.schedule.Execute(() => MercatoUi.Ouvrir(id, renew)).StartingIn(40);
             }
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 

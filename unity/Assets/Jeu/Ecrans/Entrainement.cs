@@ -73,7 +73,7 @@ namespace Kickdrive.Ecrans
             Staff(g, C);
             var d = El(bas, "col", "tr-d");
             Charge(d, C, u);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
