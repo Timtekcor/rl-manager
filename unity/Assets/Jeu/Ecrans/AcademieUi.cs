@@ -35,7 +35,7 @@ namespace Kickdrive.Ecrans
             // passe 21 (jury 20) : héros en tête : la qualité de formation (qui quitte la rangée de KPI : une seule place), son
             // contexte, le meilleur jeune et sa fourchette d'étoiles en visuel, les vues à droite
             double q = Math.Round(C.QualiteFormation() * 100);
-            var hr = Eb.Heros(ec, u, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"), "ac-qualite", q, null, "%", T("u.ac.k.qualite"));
+            var hr = Eb.Heros(ec, u, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"), "ac-qualite", q, null, "%", T("u.ac.k.qualite"), T("onglet.acad"));
             Eb.Contexte(hr, QualiteCourte(C)).tooltip = QualiteNote(C);
             var meilleur = C.JeunesAcademie().Select(x => (x, est: C.PotentielEstime(x.J.Id))).Where(x => x.est != null)
                 .OrderByDescending(x => x.est.EtoilesMin + x.est.EtoilesMax).FirstOrDefault();

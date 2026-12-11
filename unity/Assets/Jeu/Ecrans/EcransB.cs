@@ -821,14 +821,20 @@ namespace Kickdrive.Ecrans
         /// (forme, jauge, étoiles…) et les bascules de vue à droite. Il remplace la ligne de titre : à 1280×720 (eb-compact ou
         /// compact commun) la phrase passe en infobulle du titre et le chiffre à --t-ecran : même hauteur que l'ancienne ligne.
         /// </summary>
-        public static HerosEb Heros(VisualElement parent, Equipe u, string titre, string phrase, string cle, double v, Func<double, string> fmt, string unite, string libelle)
+        /// <remarks>Passe 23 (jury 22, n° 1 et 2) : en compact, titre, chiffre, contexte, visuel et bascules sont des blocs en rangée
+        /// qui ne se recouvrent jamais (aucune marge négative ni hauteur plafonnée) ; <paramref name="titreCourt"/> remplace le titre
+        /// (« Académie » sans le nom du club) ; le contexte qui ne tient pas passe en infobulle du chiffre, les bascules qui ne tiennent
+        /// pas passent sur la ligne de sous-navigation, sinon sur une seconde rangée du héros (HerosEb.Ajuster, à chaque mesure).</remarks>
+        public static HerosEb Heros(VisualElement parent, Equipe u, string titre, string phrase, string cle, double v, Func<double, string> fmt, string unite, string libelle, string titreCourt = null)
         {
             var h = El(parent, "carte", "eb-heros");
             h.Add(new FondBandeau(u?.Col?.Length > 0 ? u.Col[0] : "#3b4659", u?.Col?.Length > 1 ? u.Col[1] : "#8e9bb1", .5f));
             var id = El(h, "col", "eb-heros-id");
             var lt = L(id, titre, "titre", "eb-heros-t");
+            Label tc = null;
+            if (!string.IsNullOrEmpty(titreCourt) && titreCourt != titre) { lt.AddToClassList("eb-heros-tl"); tc = L(id, titreCourt, "titre", "eb-heros-t", "eb-heros-tc"); tc.tooltip = titre; }
             Label lp = null;
-            if (phrase != null) { lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; if (phrase != "") lt.tooltip = phrase; }
+            if (phrase != null) { lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; if (phrase != "") { lt.tooltip = phrase; if (tc != null) tc.tooltip = titre + " · " + phrase; } }
             var ch = El(h, "col", "eb-heros-ch");
             var lv = El(ch, "ligne", "eb-heros-v");
             var n = Chiffre(lv, "eb-heros." + cle, v, fmt, "t-affiche", "t-num", "eb-heros-n");
@@ -839,7 +845,9 @@ namespace Kickdrive.Ecrans
             var ctx = El(bas, "ligne", "eb-heros-ctx");
             var vis = El(h, "col", "eb-heros-vis");
             var act = El(h, "ligne", "eb-heros-act");
-            return new HerosEb { Racine = h, Id = id, Phrase = lp, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act };
+            var hr = new HerosEb { Racine = h, Id = id, Phrase = lp, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act, Bloc = ch };
+            foreach (var e in new[] { h, ctx, act, vis }) e.RegisterCallback<GeometryChangedEvent>(_ => hr.Ajuster());
+            return hr;
         }
 
         /// <summary>Note d'une équipe : moyenne des notes de ses titulaires dans leur rôle (0 sans titulaire). Affichage seulement.</summary>
@@ -859,10 +867,23 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Contexte d'un héros : une légende, colorée en bon / mauvais si besoin (« 3e/12 du championnat »).</summary>
-        public static Label Contexte(HerosEb h, string texte, string classe = null)
+        public static Label Contexte(HerosEb h, string texte, string classe = null) => Contexte(h, texte, null, classe);
+
+        /// <summary>
+        /// Contexte avec sa forme courte (passe 23, jury 22 n° 8 : « Vacant : Analyste, Préparateur » sur deux lignes à 720p) :
+        /// la forme longue à 1600×900, la courte en compact (USS), la longue en infobulle de la courte. Rend la forme longue.
+        /// </summary>
+        public static Label Contexte(HerosEb h, string texte, string court, string classe)
         {
             var l = L(h.Contexte, texte, "t-legende", "eb-heros-cx");
             if (classe != null) l.AddToClassList(classe);
+            if (!string.IsNullOrEmpty(court) && court != texte)
+            {
+                l.AddToClassList("eb-heros-cx-l");
+                var c = L(h.Contexte, court, "t-legende", "eb-heros-cx", "eb-heros-cx-c");
+                if (classe != null) c.AddToClassList(classe);
+                c.tooltip = texte;
+            }
             return l;
         }
 
@@ -884,11 +905,104 @@ namespace Kickdrive.Ecrans
     public sealed class HerosEb
     {
         public VisualElement Racine, Id, Contexte, Visuel, Actions; public Compteur Chiffre; public Label Phrase;
+        /// <summary>Bloc du chiffre (chiffre, unité, libellé, contexte) : porte l'infobulle du contexte quand il ne tient pas.</summary>
+        public VisualElement Bloc;
+        bool fini, ctxBulle, actSous, act2l; string bulleAvant; VisualElement icBulle;
 
         /// <summary>À appeler une fois l'héros rempli : les emplacements restés vides ne prennent pas de place (USS n'a pas :empty).</summary>
         public void Fin()
         {
             foreach (var e in new[] { Contexte, Visuel, Actions }) e.style.display = e.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            fini = true;
+            Ajuster();
+        }
+
+        static bool EnCompact(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.hierarchy.parent)
+                if (p.ClassListContains("eb-compact") || p.ClassListContains("compact")) return true;
+            return false;
+        }
+
+        static float Larg(VisualElement e) => e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.width) ? 0
+            : e.layout.width + e.resolvedStyle.marginLeft + e.resolvedStyle.marginRight;
+
+        /// <summary>Ligne de sous-navigation de l'écran (Regie.Entete : fil d'Ariane, question, sous-onglets), s'il y en a une.</summary>
+        VisualElement Sous()
+        {
+            for (var p = Racine.hierarchy.parent; p != null; p = p.hierarchy.parent)
+                foreach (var c in p.Children()) if (c.ClassListContains("sous")) return c;
+            return null;
+        }
+
+        /// <summary>
+        /// Passe 23 (jury 22, n° 1 et 2) : en compact, mesure après chaque GeometryChangedEvent. 1) Le contexte qui ne tient pas
+        /// sur sa ligne passe en infobulle du chiffre (jamais coupé ni recouvert). 2) Les bascules de vue qui sortent du bandeau
+        /// passent sur la ligne de sous-navigation si elle a la place, sinon sur une seconde rangée du héros. À 1600×900 tout
+        /// reprend sa place. Les décisions ne vont que dans un sens tant que l'écran reste compact (pas d'oscillation).
+        /// </summary>
+        public void Ajuster()
+        {
+            if (!fini || Racine?.panel == null) return;
+            if (!EnCompact(Racine)) { Retablir(); return; }
+            float w = Racine.layout.width;
+            if (float.IsNaN(w) || w <= 0) return;
+
+            if (!ctxBulle && Contexte.childCount > 0 && Contexte.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(Contexte.layout.width))
+            {
+                float besoin = 0;
+                foreach (var c in Contexte.Children()) besoin += Larg(c);
+                if (besoin > Contexte.layout.width + 1)
+                {
+                    ctxBulle = true;
+                    var mots = Contexte.Query<Label>().ToList().Where(l => l.resolvedStyle.display != DisplayStyle.None && !string.IsNullOrEmpty(l.text))
+                        .Select(l => string.IsNullOrEmpty(l.tooltip) || l.tooltip == l.text ? l.text : l.text + " (" + l.tooltip + ")");
+                    bulleAvant = Bloc.tooltip;
+                    Bloc.tooltip = string.Join(" · ", mots);
+                    Contexte.style.display = DisplayStyle.None;
+                    Racine.AddToClassList("eb-heros-bulle");
+                    // repère discret : le contexte existe, au survol du chiffre
+                    var rv = Bloc.Q(className: "eb-heros-v");
+                    if (rv != null) { icBulle = new Icone("info", 16); icBulle.AddToClassList("eb-heros-i"); icBulle.tooltip = Bloc.tooltip; rv.Add(icBulle); }
+                    return; // nouvelle mesure au prochain GeometryChangedEvent
+                }
+            }
+
+            if (!actSous && !act2l && Actions.childCount > 0 && Actions.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(Actions.layout.width))
+            {
+                float bord = w - Racine.resolvedStyle.paddingRight - Racine.resolvedStyle.borderRightWidth;
+                if (Actions.layout.xMax + Actions.resolvedStyle.marginRight > bord + 1)
+                {
+                    var sous = Sous();
+                    float libre = -1;
+                    if (sous != null && !float.IsNaN(sous.layout.width))
+                    {
+                        libre = sous.layout.width - sous.resolvedStyle.paddingLeft - sous.resolvedStyle.paddingRight;
+                        foreach (var c in sous.Children()) if (!c.ClassListContains("question") && !c.ClassListContains("sp")) libre -= Larg(c);
+                    }
+                    if (libre >= Actions.layout.width + 24)
+                    {
+                        actSous = true;
+                        Actions.AddToClassList("eb-heros-act-sous");
+                        var so = sous.Q(className: "sous-o");
+                        if (so != null && so.parent == sous) sous.Insert(sous.IndexOf(so), Actions); else sous.Add(Actions);
+                    }
+                    else { act2l = true; Racine.AddToClassList("eb-heros-2l"); }
+                }
+            }
+        }
+
+        void Retablir()
+        {
+            if (ctxBulle)
+            {
+                ctxBulle = false; Bloc.tooltip = bulleAvant;
+                Contexte.style.display = Contexte.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                Racine.RemoveFromClassList("eb-heros-bulle");
+                icBulle?.RemoveFromHierarchy(); icBulle = null;
+            }
+            if (actSous) { actSous = false; Actions.RemoveFromClassList("eb-heros-act-sous"); Racine.Add(Actions); }
+            if (act2l) { act2l = false; Racine.RemoveFromClassList("eb-heros-2l"); }
         }
     }
 
