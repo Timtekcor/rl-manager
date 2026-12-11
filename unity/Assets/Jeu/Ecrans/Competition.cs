@@ -30,8 +30,10 @@ namespace Kickdrive.Ecrans
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 8;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre");
-            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "t-legende");
+            // passe 21 (mise en page 1280×720 dédiée) : la ligne de contexte passe en infobulle du titre en fenêtre basse
+            string ctxCx = Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region);
+            L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre").tooltip = ctxCx;
+            L(pt, ctxCx, "t-legende", "ec-aide-720");
             // passe interface 6 (jury 5, D7) : un seul composant d'onglets, et plus de doublon « Monde » (c'est déjà un sous-onglet
             // de la barre Saison : la vue monde n'a donc pas d'onglets ici)
             if (Vue != "monde")
@@ -395,7 +397,7 @@ namespace Kickdrive.Ecrans
                 for (int k = deb; k < Math.Min(ls.Count, deb + 7); k++) if (k != i) rv.Add(ls[k]);
             }
             else rv.AddRange(ls.Take(6));
-            if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            if (rv.Count == 0) { Composants.EtatVide(c, "versus", T("u.ec.cx.riv.vide")); return; } // passe 21 : état vide illustré
             int nr = 0;
             foreach (var x in rv)
             {
@@ -784,7 +786,7 @@ namespace Kickdrive.Ecrans
                 var n = L(l, "S" + x.S + " · " + Regie.Epreuve(x.Name), "petit"); n.style.flexGrow = 1;
                 var p = L(l, Langue.Coeur(Carriere.PlTxt(x.Place)), "gras"); if (x.Place == 1) p.AddToClassList("good");
             }
-            if (S.Hist.Count == 0) L(r, T("sai.aucunres"), "petit", "mute");
+            if (S.Hist.Count == 0) Composants.EtatVide(r, "comp", T("u.ec.cx.res.vide")); // passe 21 : état vide illustré
         }
 
         /* ---------- monde ---------- */
