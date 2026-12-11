@@ -282,10 +282,9 @@
 .ea-opt-droite > .ds-onglets { margin-bottom: 0; align-self: flex-start; }
 .ea-opt-droite > .ea-opt-retour { align-self: flex-start; margin-top: 4px; margin-bottom: 0; min-height: 36px; height: 36px; }
 /* Défis : en-tête standard (fil d'Ariane et question sous la barre du logo) */
-.sous.ea-df-sous { margin: 0 0 12px 0; padding: 0 0 10px 0; }
+.plein > .sous.ea-df-sous { flex-shrink: 0; } /* passe 14 : même ligne d'en-tête que les Paramètres (marges et filet de .sous) */
 .ea-df-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
 .ea-df-h1 { margin: 0 0 12px 0; }
-.ea-df-sous > .question { margin-left: 16px; }
 .df-titre { margin: 0 0 0 24px; }
 .lc-record { min-height: 72px; } /* jury 11 (n° 42) : deux lignes de texte, 6 records au-dessus du pli */
 /* jury 9 (n° 54) : la valeur du record suit le libellé (colonne à ~55 %), plus 500 px de vide entre les deux */
