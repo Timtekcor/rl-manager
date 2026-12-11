@@ -3964,8 +3964,8 @@
   "u.ea.bur.releve1": "1st reading",
   "u.ea.bur.moral.bas": "fragile morale",
   "u.ea.bur.fat.haute": "high fatigue: rest them",
-  "u.ea.bur.fat.moy": "keep an eye on it",
-  "u.ea.bur.fat.ok": "fresh",
+  "u.ea.bur.fat.moy": "out of 100 · keep an eye on it",
+  "u.ea.bur.fat.ok": "out of 100 · team is fresh",
   "u.ea.ms.fil": "+ {n} more world {n|story|stories}",
   "u.ea.ms.fil.d": "This week's transfers and news, grouped",
   "u.ea.ms.tous": "See all messages",
@@ -4461,5 +4461,10 @@
   "u.ec.pq.f.eng": "Goals straight after kickoff",
   "u.ec.pq.f.fin": "Saves",
   "u.ec.pq.f.pos": "Possession",
-  "u.ec.md.cols": "G goals · A assists · Sv saves · Sh shots · D demos"
+  "u.ec.md.cols": "G goals · A assists · Sv saves · Sh shots · D demos",
+  "u.a13.rep.bulle": "Club reputation, out of 100: {r} in {g}.",
+  "u.a13.rep.delta": "{d} since the start of the season.",
+  "u.a13.rep.stable": "Unchanged since the start of the season.",
+  "u.a13.mg.annot1": "{r} {d}",
+  "u.a13.mg.annotn": "{n} events, {d} in total"
 }

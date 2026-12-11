@@ -172,7 +172,18 @@ namespace Kickdrive.Ecrans
             if ((S.Budget ?? 0) < 0) bv.AddToClassList("bad");
             var rep = El(ent, "puce-kpi");
             L(rep, T("u.bur.rep"), "tiny");
-            var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rep.Add(rv);
+            // passe 13 (jury 12, n° 19) : « Réput. club 20 » sans contexte : sur 100, avec la tendance depuis le début de la saison
+            // (réputation de départ du circuit, Rep0) et le rang dans la région en infobulle
+            var rl = El(rep, "ligne", "ds-rep-v");
+            var rv = new Compteur("rep", u.Rep); rv.AddToClassList("puce-v"); rl.Add(rv);
+            L(rl, "/100", "t-unite", "ds-rep-u");
+            double rep0 = S.Circuit?.Rep0 != null && S.Circuit.Rep0.Contient(u.Id) ? S.Circuit.Rep0[u.Id] : u.Rep;
+            int dRep = (int)Math.Round(u.Rep) - (int)Math.Round(rep0);
+            if (dRep != 0) Composants.Delta(rl, dRep, (dRep > 0 ? "+" : "−") + Math.Abs(dRep)).AddToClassList("ds-rep-d");
+            var dansReg = S.Teams.Valeurs().Where(x => x.Region == u.Region).ToList();
+            int rangRep = 1 + dansReg.Count(x => x.Id != u.Id && x.Rep > u.Rep);
+            rep.tooltip = T("u.a13.rep.bulle", ("r", Bureau.Place(rangRep, dansReg.Count)), ("g", T("u.reg." + u.Region)))
+                + (dRep != 0 ? " " + T("u.a13.rep.delta", ("d", (dRep > 0 ? "+" : "−") + Math.Abs(dRep))) : " " + T("u.a13.rep.stable"));
             var ec = j.Courant;
             Profil.Charger();
             var pf = B(ent, "", Profil.Ouvrir, "btn", "g", "s", "pf-entete"); pf.style.marginLeft = 16;

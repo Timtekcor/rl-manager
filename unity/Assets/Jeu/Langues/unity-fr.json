@@ -3964,8 +3964,8 @@
   "u.ea.bur.releve1": "1er relevé",
   "u.ea.bur.moral.bas": "moral fragile",
   "u.ea.bur.fat.haute": "fatigue élevée : reposez-les",
-  "u.ea.bur.fat.moy": "à surveiller",
-  "u.ea.bur.fat.ok": "frais",
+  "u.ea.bur.fat.moy": "sur 100 · à surveiller",
+  "u.ea.bur.fat.ok": "sur 100 · équipe fraîche",
   "u.ea.ms.fil": "+ {n} {n|autre actu|autres actus} du monde",
   "u.ea.ms.fil.d": "Transferts et nouvelles de la semaine, regroupés",
   "u.ea.ms.tous": "Voir tous les messages",
@@ -4461,5 +4461,10 @@
   "u.ec.pq.f.eng": "Buts juste après l’engagement",
   "u.ec.pq.f.fin": "Arrêts",
   "u.ec.pq.f.pos": "Possession",
-  "u.ec.md.cols": "B buts · P passes décisives · A arrêts · T tirs · D démos"
+  "u.ec.md.cols": "B buts · P passes décisives · A arrêts · T tirs · D démos",
+  "u.a13.rep.bulle": "Réputation du club, sur 100 : {r} en {g}.",
+  "u.a13.rep.delta": "{d} depuis le début de la saison.",
+  "u.a13.rep.stable": "Stable depuis le début de la saison.",
+  "u.a13.mg.annot1": "{r} {d}",
+  "u.a13.mg.annotn": "{n} évènements, {d} au total"
 }

@@ -243,3 +243,7 @@
 .unity-scroll-view.ecran.ds-auto-2 .ds-rangee { margin-bottom: 10px; }
 .unity-scroll-view.ecran.ds-auto-2 .t-affiche { font-size: var(--t-ecran); }
 .unity-scroll-view.ecran.ds-auto-2 .titre { font-size: var(--t-titre); }
+/* passe 13 (jury 12, n° 19) : réputation du club dans l'en-tête : « 20 /100 ▲ +1 » */
+.ds-rep-v { flex-direction: row; align-items: flex-end; }
+.ds-rep-u { margin-left: 2px; padding-bottom: 3px; }
+.ds-rep-d { margin-left: 6px; padding-bottom: 3px; font-size: var(--t-legende); }
