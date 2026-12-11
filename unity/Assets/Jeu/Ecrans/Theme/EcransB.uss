@@ -116,6 +116,8 @@
 .eb-jour > .ligne > .tr-act { flex-shrink: 1; min-width: 0; margin: 0 4px; }
 .tr-fl { width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; }
 .eb-jauge-g { margin-bottom: 4px; }
+/* jury 12 : « Légère / Élevée » gris sur gris : texte clair */
+.eb-jauge-g > Label { color: var(--ink); }
 .eb-trn-budget { padding: 0; margin-top: 16px; }
 .eb-trn-budget > .ds-kpi { margin-right: 0; }
 
