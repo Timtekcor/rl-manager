@@ -38,17 +38,17 @@ namespace Kickdrive.Ecrans
             L(ph, T("onglet.tac"), "titre");
             L(ph, T("tac.d"), "mute", "petit");
 
-            // jury 12 : le bas des trois colonnes passait sous le pli (aide des rôles, Communication, Démos) : la rangée prend la
-            // hauteur visible et chaque colonne défile dedans, avec le fondu commun
+            // jury 13 : « trois colonnes qui défilent chacune » (2 chevrons à 1600×900, 3 à 720p) : UN seul défilement, celui de la
+            // page. Les colonnes sont compactées pour tenir à 1600×900 (synergie à côté des ententes, plan de jeu en lignes
+            // « libellé + choix ») ; à 720p la page défile et le pli propre commun (Densite) repousse sous le pli le bloc coupé
+            // (ligne de l'effectif, option du plan, ligne de format : classe ds-pli)
             var tx = El(ec, "ligne-haut", "eb-tac-rangee");
-            var g = Eb.ColonneDefilante(tx, "col", "tx-g");
-            Effectif(g, C, u);
+            Effectif(El(tx, "col", "tx-g"), C, u);
             // jury 7 : la carte 2c2 / 1c1 était coupée sous l'effectif : elle passe sous le terrain, en lignes compactes
-            var m = Eb.ColonneDefilante(tx, "col", "tx-m");
+            var m = El(tx, "col", "tx-m");
             Terrain(m, C, u);
             Formats(m, C, u);
-            Plan(Eb.ColonneDefilante(tx, "col", "tx-d"), u);
-            Eb.TenirAuPli(ec, tx);
+            Plan(El(tx, "col", "tx-d"), u);
             Regie.Cascade(racine);
             return racine;
         }
@@ -65,7 +65,7 @@ namespace Kickdrive.Ecrans
             {
                 var p = C.Pl(id); bool on = u.Starters.Contains(id); var r = u.RoleDe(id) ?? p.Role;
                 // jury 5 (D8) : plus de fond orange plein sur les titulaires (on aurait dit trois sélections) : carte neutre et badge
-                var l = El(c, "tx-ligne", "eb-txl"); if (on) l.AddToClassList("on");
+                var l = El(c, "tx-ligne", "eb-txl", "ds-pli"); if (on) l.AddToClassList("on");
                 var h = El(l, "ligne");
                 h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
                 Composants.Ellipse(L(h, p.Nom, "gras")).style.marginLeft = 10;
@@ -127,7 +127,7 @@ namespace Kickdrive.Ecrans
                 List<string> pk = S.Picks != null && S.Picks.TryGetValue(n, out var x) && x != null && x.Count == n ? x : null;
                 var cur = pk ?? Defaut(C, u, n);
                 // une ligne par format : sigle, joueurs, puis le mode (Auto ou votre choix)
-                var h = El(c, "ligne", "eb-tac-fl");
+                var h = El(c, "ligne", "eb-tac-fl", "ds-pli");
                 L(h, $"{n}c{n}", "gx-v", "petit-v", "eb-tac-fn");
                 var bs = El(h, "ligne", "eb-tac-fj");
                 var fin = El(h, "ligne", "eb-tac-fm");
@@ -199,7 +199,9 @@ namespace Kickdrive.Ecrans
                 // décomposition du total, qui vient de MoteurMatch.TrioSyn (la même source que le Garage et le Bureau)
                 // jury 10 : « Moyenne 50 » puis « ententes 38 » à 100 px d'écart : la même présentation qu'au Garage, le total du
                 // moteur (MoteurMatch.TrioSyn) décomposé ligne à ligne avec sa pondération, les paires libellées comme des ententes
-                var tz = Eb.SynergieTrio(c, C, u, false); if (tz != null) tz.style.marginTop = 12;
+                // jury 13 : synergie coupée sous le pli : à 1600×900 ententes et calcul côte à côte (comme au Garage), l'un sous
+                // l'autre seulement en compact (colonne trop étroite)
+                var tz = Eb.SynergieTrio(c, C, u, !Eb.EstCompact); if (tz != null) tz.style.marginTop = 12;
             }
         }
 
@@ -210,10 +212,12 @@ namespace Kickdrive.Ecrans
             Regie.Titre(c, T("tac.plan"));
             foreach (var (k, vals) in TACK)
             {
-                var bloc = El(c, "tx-plan");
-                L(bloc, T("tac.n." + k), "gras");
+                var bloc = El(c, "tx-plan", "ds-pli");
+                // jury 13 : style d'attaque coupé sous le pli : le libellé à gauche de ses choix (une ligne de moins par option)
+                var lt = El(bloc, "ligne", "eb-tac-pl");
+                L(lt, T("tac.n." + k), "gras", "eb-tac-pn");
                 // jury 5 : « Mixt/e » coupé : les cinq styles d'attaque passent sur deux lignes de pastilles entières
-                var seg = El(bloc, "seg"); seg.style.marginTop = 6;
+                var seg = El(lt, "seg", "eb-tac-ps");
                 if (vals.Length > 3) seg.AddToClassList("eb-seg-32"); // jury 8 : 5 styles en pastilles séparées sur 2 colonnes, avec gouttières (la grille 3 + 2 était collée)
                 string cur = Valeur(u.Tac, k);
                 // jury 5 : l'aide décrivait une autre option que celle choisie : elle décrit l'option choisie, et l'option survolée

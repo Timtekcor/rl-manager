@@ -51,6 +51,8 @@ namespace Kickdrive.Ecrans
             Eb.Tiroir(box); // jury 7 : sous la barre de navigation, voile plus sombre, fondu en bas
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("fi-sv"); box.Add(sv);
+            // jury 13 : un bloc coupé par le bas du tiroir passe entier sous le pli (pli propre commun)
+            Densite.Sur(sv, "fiche");
 
             // en-tête (mhead)
             if (mine) Eb.Noter(C); // passe 6 : relevé de la semaine (tendances)
@@ -60,7 +62,7 @@ namespace Kickdrive.Ecrans
             // visage (pface) : bouton .fedit vers faceModal, libellé « Visage » au survol ou au focus
             var vi = new Button(() => FenetreVisage.Ouvrir(id)) { text = "", tooltip = T("fen.visage.mod") };
             vi.AddToClassList("fi-visage"); vi.AddToClassList("fedit"); h.Add(vi);
-            vi.Add(new Portrait(p.Nom, c0, c1, 104, id, true));
+            vi.Add(new Portrait(p.Nom, c0, c1, 92, id, true)); // jury 13 : en-tête plus bas (cadre de 96 px)
             var fl = El(vi, "fedit-b"); var fp = El(fl, "fedit-l"); fp.Add(new Icone("opt", 14)); L(fp, T("fen.visage"));
             var hn = El(h, "col", "fi-id");
             var cl = El(hn, "ligne");
@@ -73,7 +75,8 @@ namespace Kickdrive.Ecrans
             var ln = L(ri, T("fen.ans", ("n", p.Age)) + " · " + p.Nat, "petit"); ln.style.marginLeft = 8; ln.tooltip = LotC.Region(p.Region);
             // jury 7 : les étoiles sur leur propre ligne (plus de point médian collé), comme dans le Recrutement
             var est = Garage.StarsEst(C, p);
-            var le = L(hn, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles", "eb-fi-etoiles"); le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");
+            // jury 13 : bloc Caractère coupé par le pli : les étoiles rejoignent la ligne du rôle (une ligne de moins dans l'en-tête)
+            var le = L(ri, est != null ? Garage.Etoiles(est) : "—", "petit", "etoiles", "eb-fi-etoiles"); le.style.marginLeft = 10; le.tooltip = est != null ? T("gar.potentiel") : T("u.eb.rec.pot.inc");
             var nv = El(h, "col", "fi-niv");
             Niveau(nv, C, p, mine ? u.RoleDe(id) : null, mine);
             L(nv, T("fen.niveau"), "t-legende").style.marginTop = 4;

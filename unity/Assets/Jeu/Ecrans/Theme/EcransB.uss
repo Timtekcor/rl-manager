@@ -647,8 +647,8 @@
 .eb-tac .seg.eb-seg-32 > .seg-b { min-height: 32px; margin: 2px 4px; }
 /* 1280×720 : les aides des options passent en infobulle (survol et focus des boutons) : les cinq styles d'attaque tiennent */
 .eb-compact .eb-tac-tete > .petit { margin-bottom: 2px; }
-.eb-compact .eb-tac .eb-tac-aide { display: none; }
-.eb-compact .eb-tac .tx-plan > .gras { margin-top: 0; }
+.eb-compact .eb-tac .eb-tac-aide, .eb-compact.eb-tac .eb-tac-aide { display: none; }
+.eb-compact.eb-tac .eb-tac-pn { margin-top: 0; }
 /* Entraînement : piste « aucun apport » hachurée de gris sur SAM et DIM (le bas de carte n'est plus vide), règle de projection */
 .eb-empile.eb-empile-vide { background-color: rgba(169, 180, 200, 0.16); border-width: 1px; border-color: rgba(169, 180, 200, 0.28); }
 .eb-trn-proj { margin: 8px 12px 0 12px; color: var(--mute); }
@@ -696,3 +696,101 @@
 .mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-grow: 1; }
 .fen-box.fen-mc-nego { padding-bottom: 28px; }
 .eb-sx-cand-leg { margin-top: 10px; color: var(--mute); }
+
+/* ===================== passe 15 (jury 13) ===================== */
+/* Garage · synergie : ententes au dixième (« 41,3 ») */
+.eb-syn-v { width: 48px; }
+/* Garage · cartes : radar de repli en barres (deux colonnes de trois axes) quand la place manque (720p) */
+.eb-gc-barres { align-self: stretch; padding: 4px 24px 0 24px; }
+.eb-gc-bcol { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.eb-gc-bl { align-items: center; height: 24px; }
+.eb-gc-bn { width: 112px; flex-shrink: 0; color: var(--mute); }
+.eb-gc-bb { flex-grow: 1; flex-shrink: 1; min-width: 24px; margin: 0 8px; }
+.eb-gc-bv { width: 24px; flex-shrink: 0; }
+.eb-compact .eb-gc-barres { padding: 2px 16px 0 16px; }
+.eb-compact .eb-gc-bn { width: 96px; }
+/* Garage · cartes : lignes d'attributs serrées par Garage.TenirAttributs (sous 21 px : libellé et chiffre en 16) */
+.gx-db > .kv.attr.eb-attr-serre > .attr-n, .gx-db > .kv.attr.eb-attr-serre > .kv-n { font-size: var(--t-legende); }
+/* Garage · cartes à 720p : la tendance de forme s'efface de la liste (le badge de rôle garde sa place entière, plus de ligne
+   qui déborde jusqu'au bord gauche de la carte) ; état vide du banc en une ligne */
+.eb-gl { justify-content: flex-start; }
+.eb-compact .eb-gl-tend { display: none; }
+.eb-vide-l { display: none; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background-color: var(--s1); }
+.eb-compact .eb-vide-c { display: none; }
+.eb-compact .eb-vide-l { display: flex; }
+/* Garage · carte Staff : poste et apport sur deux lignes, nom et note à droite, masse et lien en pied (plus de vide dessous) */
+.eb-gst { justify-content: flex-start; }
+.gx-sl.eb-gst-l { align-items: center; min-height: 52px; padding: 6px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.eb-gst-g { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.eb-gst-r { color: var(--ink); }
+.eb-gst-imp { color: var(--mute); margin-top: 2px; }
+.eb-gst-nom { flex-shrink: 1; min-width: 0; margin-left: 12px; -unity-text-align: middle-right; }
+.eb-gst-vac { color: var(--mute); margin-left: 12px; -unity-font-style: italic; }
+.eb-gst-pied { align-items: center; margin-top: 12px; }
+.lien.eb-gst-lien { margin-left: 12px; }
+/* Fiche joueur (jury 13 : bloc Caractère coupé) : en-tête, chiffres clés et stats plus bas (≈ 130 px rendus) ; le pli propre
+   commun (Densite.Sur dans FicheJoueur) repousse sous le pli une carte encore coupée */
+.eb-fi-tete { padding: 14px 168px 14px 20px; }
+.fen-fiche .fi-visage { width: 96px; height: 96px; }
+.eb-fi-etoiles { margin-top: 0; }
+.fen-fiche .fi-corps { padding: 14px 20px 20px 20px; }
+.eb-fi-kpis { margin-bottom: 12px; }
+.eb-fi-kpis > .ds-kpi { padding: 8px 12px; }
+.eb-fi-kpis .ds-kpi-ctx { margin-top: 2px; }
+.fen-fiche .fi-st { margin-bottom: 12px; padding: 12px 16px; }
+.fen-fiche .fi-st3 { margin: 0; min-height: 28px; }
+.fen-fiche .fi-car { margin-bottom: 12px; padding: 12px 16px; }
+.fen-fiche .vs-citation { margin: 2px 0 6px 0; }
+.fen-fiche .vs-fac, .fen-fiche .vs-kv { padding: 2px 0; }
+/* Tactique (jury 13) : un seul défilement (la page) ; colonnes compactées pour tenir à 1600×900 */
+.eb-tac .tx-terrain { height: 250px; }
+.eb-tac .tx-ligne.eb-txl { padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
+.eb-tac .tx-ligne.eb-txl > .tx-roles { margin-top: 4px; }
+.eb-tac .eb-tac-role { margin-top: 2px; }
+.eb-tac-pl { align-items: center; }
+.eb-tac-pn { width: 112px; flex-shrink: 0; white-space: normal; margin: 0; }
+.seg.eb-tac-ps { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-top: 0; }
+.eb-tac .tx-plan { margin-bottom: 8px; }
+.eb-tac .tx-plan > .eb-tac-aide { margin-top: 4px; }
+.eb-tac .eb-syn-large > .eb-syn-pz { margin-right: 20px; }
+.eb-tac .eb-syn-large .eb-syn-n { width: 150px; }
+.eb-tac .eb-syn-large .eb-syn-ln { width: 96px; }
+.eb-tac .eb-syn-large .eb-syn-lv { width: 64px; }
+.eb-tac .eb-syn-p { min-height: 32px; margin-top: 2px; }
+.eb-tac .eb-syn-l { min-height: 28px; padding: 2px 0; }
+.eb-tac .eb-tac-ps > .seg-b { min-height: 32px; }
+.eb-tac .tx-d { width: 470px; }
+.eb-tac .eb-tac-pn { width: 96px; margin-right: 8px; }
+.eb-tac .eb-tac-ps > .seg-b { font-size: var(--t-legende); padding: 0 4px; }
+.eb-compact.eb-tac .tx-d { width: 420px; }
+.eb-compact.eb-tac .eb-tac-pl { flex-direction: column; align-items: stretch; }
+.eb-compact.eb-tac .eb-tac-pn { width: auto; margin: 0 0 4px 0; }
+/* Entraînement (jury 13) : le calcul de fin de semaine en équation posée : chiffres alignés sur une ligne, libellés dessous */
+.eb-trn-eq { align-items: flex-start; flex-wrap: wrap; margin: 8px 8px 0 8px; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); }
+.eb-trn-eq-t { width: 200px; flex-shrink: 0; margin-right: 12px; }
+.eb-trn-eq-t > .t-surtitre { margin: 0; }
+.eb-trn-eq-z { align-items: flex-end; flex-shrink: 0; }
+.eb-trn-eq-v { font-size: var(--t-corps); color: var(--ink); -unity-text-align: middle-right; }
+.eb-trn-eq-l { color: var(--mute); white-space: nowrap; -unity-text-align: middle-right; }
+.eb-trn-eq-t > .eb-trn-eq-l { white-space: normal; -unity-text-align: middle-left; }
+.eb-trn-eq-o { font-size: var(--t-corps); color: var(--mute); margin: 0 10px; padding-top: 1px; }
+.eb-trn-eq-fort { padding-left: 10px; border-left-width: 1px; border-color: var(--line); }
+.eb-trn-eq-fort > .eb-trn-eq-l { color: var(--ink); }
+/* Recrutement (jury 13) : rangée à la hauteur visible, liste et panneau la remplissent (plus de hauteur fixe coupée par le fondu
+   de la page) ; la ligne ou le bloc coupé au bas de chaque zone passe sous son pli (Densite) */
+.eb-rx-rangee { align-items: stretch; }
+.eb-rx-rangee > .rx-g { flex-direction: column; }
+.eb-rx-zt { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-rx .eb-rx-zt > .rx-t { height: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-rx-rangee > .rx-d { align-self: stretch; }
+.eb-rx-rangee > .rx-d > .eb-rx-apsv { max-height: none; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+/* Académie (jury 13) : « Vos jeunes » s'étire à la hauteur de la colonne de droite et finit sur les places de l'académie ;
+   note et progrès alignés à droite sous leur en-tête ; tuile Note du tiroir assez large pour son rang sur une ligne */
+.eb-ac .lc-duo.lc-etire > .lc-g { margin-bottom: 22px; }
+.eb-ac-places { align-items: center; margin-top: 12px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+.eb-ac-pl-t { color: var(--mute); }
+.eb-ac-nc { justify-content: flex-end; align-items: center; padding-right: 8px; }
+.eb-ac-pc { -unity-text-align: middle-right; padding-right: 8px; }
+.lc-col.eb-ac-hd { -unity-text-align: middle-right; }
+.eb-ac-fkpis > .ds-kpi.eb-ac-knote { flex-grow: 1.6; }
+.eb-ac-knote .ds-kpi-rang { white-space: nowrap; }
