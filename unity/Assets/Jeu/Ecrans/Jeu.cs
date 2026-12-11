@@ -543,6 +543,8 @@ namespace Kickdrive.Ecrans
                     var ml = C.S.Inbox.FirstOrDefault(x => x.Act?.Type == mt);
                     if (ml != null) { Messages.Sel = ml.Id; Messages.Filtre = "tous"; }
                 }
+                // passe 28 (critère États) : -etat vide : boîte vidée (liste et lecteur montrent leur état vide)
+                if (Arg("-etat") == "vide") { C.S.Inbox.Clear(); Messages.Sel = null; Messages.Filtre = "tous"; }
                 Afficher(new Messages());
             }
             else if (ecran == "convocation")
@@ -594,6 +596,8 @@ namespace Kickdrive.Ecrans
                 int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 12;
                 for (int i = 0; i < ns; i++) Avancer();
                 Flux.Filtre = Arg("-onglet") ?? "tout";
+                // passe 28 (critère États) : -etat vide : fil, articles et rumeurs vidés (état vide du fil et des rumeurs)
+                if (Arg("-etat") == "vide") { var pr = C.Presse(); pr.Fil.Clear(); pr.Articles.Clear(); pr.Rumeurs.Clear(); }
                 Afficher(new Flux());
                 if (Drapeau("-article") && C.Articles().FirstOrDefault() is ArticlePresse ar) PresseUi.Article(ar.Id);
             }
@@ -920,11 +924,13 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 // -onglet sauvegarde|affichage|credits|interface (interface : l'onglet Affichage, défilé jusqu'à la catégorie Interface)
                 if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
+                // passe 28 (critère États) : -onglet sauvegarde -etat vide : colonne « Copie de secours » sans copie (son état vide)
+                if (Arg("-etat") == "vide") { Reglages.Onglet = "sauvegarde"; Reglages.SecoursVideCapture = true; }
                 Afficher(new Reglages(() => new Bureau()));
             }
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
-                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus");
+                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.SansVitrine = Drapeau("-sansvitrine");
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
                 // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
                 // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
@@ -932,7 +938,15 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
-            else { Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus"); Afficher(new Accueil()); }
+            else
+            {
+                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.SansVitrine = Drapeau("-sansvitrine");
+                // passe 28 (critère États) : -menu charger|options ouvre un sous-menu ; avec -menu charger, -etat vide|chargement|erreur
+                // force l'état du chargement (aucune sauvegarde, lecture en cours, sauvegarde illisible)
+                string mn = Arg("-menu");
+                Accueil.EtatCapture = mn == "charger" ? Arg("-etat") : null;
+                Afficher(new Accueil { Menu = mn == "charger" ? "load" : mn == "options" ? "opt" : null });
+            }
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
             if (Drapeau("-photo"))
             {

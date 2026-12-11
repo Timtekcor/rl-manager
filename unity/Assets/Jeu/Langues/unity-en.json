@@ -12,6 +12,8 @@
   "u.acc.aucune": "No saved game on this computer.",
   "u.acc.invalide": "Invalid save: this code does not come from Kickdrive Manager.",
   "u.acc.chargee": "Game loaded.",
+  "u.acc.illisible": "Unreadable save: the file is damaged. Paste a save code below.",
+  "u.acc.chargement": "Loading…",
   "u.crea.titre": "CAREER",
   "u.crea.et1": "The manager",
   "u.crea.et2": "The club",
