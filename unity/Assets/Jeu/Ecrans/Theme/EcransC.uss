@@ -413,8 +413,6 @@
 /* finances : axe des semaines sous la courbe */
 .ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
 /* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
-.ec-com-offres { max-height: 380px; flex-shrink: 0; }
-.ec-com-offres .lc-offre-sp { margin-right: 8px; }
 .lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
 .lc-offre-sp .lc-sp-l { margin-top: 6px; }
 .lc-offre-sp .lc-actions { margin-top: 8px; }
@@ -718,12 +716,6 @@
 .ds-auto-1 .pq-grille > .pq-manche > .ec-pq-rappel { margin-top: 6px; padding: 4px 10px; }
 
 /* ---------- passe 15 (jury 13, n° 1 à 3) : Commercial, emplacements et attrait côte à côte ---------- */
-.ec-com-duo { align-items: stretch; margin-bottom: 16px; }
-.ec-com-duo > .carte { flex-grow: 1; flex-basis: 0; min-width: 0; margin-bottom: 0; }
-.aere .lc-duo > .lc-g > .ec-com-duo > .carte { margin-bottom: 0; }
-.ec-com-duo > .carte.ec-com-att { margin-right: 0; }
-.ec-com-duo > .carte { margin-right: 16px; }
-.ec-com-duo .com-empl > .com-case { min-height: 0; padding: 10px 8px; }
 .ec-att-tete { align-items: center; margin: 2px 0 4px 0; }
 .ec-att-v { flex-shrink: 0; margin-right: 14px; padding: 0; }
 .ec-att-phrase { flex-shrink: 1; min-width: 0; white-space: normal; }
@@ -748,7 +740,6 @@
 .ec-att-borne { margin-top: 6px; white-space: normal; }
 .ds-auto-1 .ec-att-f { padding: 3px 0; }
 .ds-auto-2 .ec-att-f-d { display: none; }
-.ds-auto-1 .ec-com-offres { max-height: 330px; }
 
 /* ---------- passe 15 (jury 13, n° 13) : Compétition, jalons du parcours lisibles (ils s'écrasaient en ovales de 6–8 px : la piste
    de 90 px était plus basse que son contenu et le point rétrécissait), rivaux et classement plus bas ---------- */
@@ -815,22 +806,6 @@
 .ec-sk-au-e.eq { border-color: var(--good); }
 
 /* ---------- passe 16 (jury 15, n° 10) : Commercial, l'agence sous les emplacements (texte à gauche, bouton à droite) ---------- */
-.ec-com-ag-l { align-items: center; }
-.ec-com-ag-d { flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: normal; margin-right: 16px; }
-.ec-com-ag-l > .lc-chercher { margin: 0; }
-/* passe 17 (jury 16, n° 5) : Commercial, colonnes équilibrées : Propositions sur la hauteur de la rangée (absolue), liste qui défile
-   dedans ; la rangée descend au pli (CommercialEcran.Equilibrer), la colonne de gauche s'étire */
-.ec-com-rx { align-items: stretch; }
-.aere .ec-com-rx > .lc-g { margin-right: 422px; }
-.ec-com-rx > .lc-d.ec-com-d { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; }
-.aere .ec-com-rx > .lc-d.ec-com-d > .carte { flex-grow: 1; flex-shrink: 1; min-height: 0; margin-bottom: 0; }
-.ec-com-rx > .ec-com-d .ec-com-offres { flex-grow: 1; flex-shrink: 1; min-height: 0; max-height: none; }
-.ds-auto-1 .ec-com-rx > .ec-com-d .ec-com-offres { max-height: none; }
-.ec-com-rx > .lc-g > .ec-com-duo { flex-grow: 1; }
-.ec-com-rx .ec-com-duo .com-empl { flex-grow: 1; }
-.ec-com-rx .ec-com-duo .com-empl > .com-case { justify-content: center; }
-.ec-com-rx .ec-com-duo .ec-att-facteurs { flex-grow: 1; justify-content: space-around; }
-.aere .ec-com-rx > .lc-g > .carte.ec-com-ag { margin-bottom: 0; }
 /* passe 17 (jury 16, n° 5) : Compétition, légende des rivaux sur deux lignes au besoin */
 .ec-cx-riv-d { white-space: normal; }
 /* passe 17 (jury 16, n° 10) : fin de manche, tout le résultat au-dessus du pli à 1600×900 : barres comparées compactes (20 px par
@@ -842,3 +817,36 @@
 .md-cote .md-stats.ec-md-compact .md-sl { padding: 2px 0; }
 .md-cote .md-stats.ec-md-compact .ec-eq-titre { margin-top: 4px; }
 .md-cote .md-pq.ec-pq-haut { margin: 4px 0 4px 0; }
+/* ---------- passe 18 (jury 17, n° 4) : Commercial, cartes à leur hauteur naturelle, propositions sans défilement interne ---------- */
+.ec-com-rx { align-items: flex-start; }
+.ec-com-rx > .lc-d.ec-com-d { width: 440px; }
+.panneau-etroit .ec-com-rx > .lc-d.ec-com-d { width: 380px; }
+.aere .ec-com-rx > .lc-d.ec-com-d > .carte { margin-bottom: 0; }
+.ec-com-duo { align-items: flex-start; }
+.ec-com-duo-a, .ec-com-duo-b { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-com-duo-a { margin-right: 16px; }
+.ec-com-duo-a > .carte, .aere .ec-com-duo-a > .carte { margin-bottom: 16px; }
+.ec-com-duo-a > .carte.ec-com-ag, .aere .ec-com-duo-a > .carte.ec-com-ag, .ec-com-duo-b > .carte, .aere .ec-com-duo-b > .carte { margin-bottom: 0; }
+.ec-com-duo .com-empl { align-items: flex-start; }
+.ec-com-duo .com-empl > .com-case { min-height: 0; padding: 10px 8px; flex-grow: 1; }
+.ec-com-ag-d { white-space: normal; margin: 0 0 10px 0; }
+.ec-com-ag > .lc-chercher { align-self: flex-start; margin: 0; }
+/* propositions : la première dépliée, les autres sur une ligne (nom, montant, Signer, ▾) */
+.ec-com-offres { flex-shrink: 0; }
+.ec-com-of { padding: 10px 12px; margin-bottom: 8px; }
+.ec-com-of-h { align-items: center; }
+.ec-com-of-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 10px; }
+.ec-com-of-nl { align-items: center; }
+.ec-com-of-n { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-com-of-ex { margin-left: 8px; flex-shrink: 0; }
+.ec-com-of-m { margin-left: 10px; min-width: 0; }
+.ec-com-of-kt { white-space: normal; flex-shrink: 1; min-width: 0; }
+.ec-com-of-hact { display: none; flex-shrink: 0; margin-left: 10px; align-items: center; }
+.ec-com-of-hact > .go { margin: 0 6px 0 0; }
+.ec-com-of-dep { margin: 0; min-width: 32px; padding: 0 8px; }
+.lc-offre-sp.ec-com-of.ec-com-replie { padding-top: 8px; padding-bottom: 8px; }
+.ec-com-of.ec-com-replie .ec-com-of-hact { display: flex; }
+.ec-com-of.ec-com-replie .ec-com-of-ex, .ec-com-of.ec-com-replie .ec-com-of-ps { display: none; }
+.ec-com-of.ec-com-replie .ec-com-of-m { justify-content: center; }
+.ec-com-offres > .ec-com-of.dernier { margin-bottom: 0; }
+.ds-auto-1 .ec-com-of { margin-bottom: 6px; }
