@@ -598,13 +598,15 @@ namespace Kickdrive.Ecrans
                 // jury 17 (n° 2) : en deux colonnes la barre passait SOUS le nom comme un soulignement qui barrait les jambages
                 // (« Frappe », « Méca. avancées ») : le nom et le chiffre occupent le haut de la rangée (h − 8), la barre court sur toute
                 // la cellule 3 px plus bas, nettement séparée ; rangées de 26 à 32 px
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 26 : 17, deux ? 32 : 24);
+                // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
+                // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 29 : 23, deux ? 34 : 24);
                 if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
                 h = nh; deuxAvant = deux;
                 foreach (var l in lignes)
                 {
-                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 21);
-                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 8 : h;
+                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 24);
+                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 6 : h;
                 }
             }
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());

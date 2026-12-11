@@ -567,8 +567,21 @@ namespace Kickdrive.Ecrans
             }
             else L(cc, T("u.mc.pasclause"), "tiny", "mute", "pr-txt");
 
-            // l'offre se cale en bas de la carte, juste au-dessus des boutons : la place libre sépare la demande de l'offre
-            var esp = El(c, "eb-mc-esp"); esp.style.flexGrow = 1; esp.style.minHeight = 14;
+            // l'offre se cale en bas de la carte, juste au-dessus des boutons ; jury 18 (n° 6) : la place libre (~80 px vides entre
+            // l'encart bleu et « Votre offre ») porte l'échelle de l'offre : jusqu'où elle va face à la valeur estimée et à la demande
+            var esp = El(c, "col", "eb-mc-esp"); esp.style.flexGrow = 1; esp.style.minHeight = 14; esp.style.justifyContent = Justify.Center;
+            double val0 = Carriere.Value(p), haut = Math.Max(1, Math.Max(nego.FeeDemande, val0) * 1.15);
+            var ech = El(esp, "eb-mc-ech"); ech.tooltip = T("u.eb.mc.ech.d");
+            var piste = El(ech, "eb-mc-ech-p"); var rempli = El(piste, "eb-mc-ech-r");
+            void Repere(double x, string nom, bool dessus)
+            {
+                float pc = (float)(Math.Min(1, x / haut) * 100);
+                var t = El(piste, "eb-mc-ech-t"); t.style.left = Length.Percent(pc);
+                var n = L(ech, nom, "t-legende", dessus ? "eb-mc-ech-h" : "eb-mc-ech-b"); n.style.left = Length.Percent(pc);
+                n.style.translate = new Translate(Length.Percent(-50), 0);
+            }
+            if (nego.FeeDemande > 0) Repere(nego.FeeDemande, T("u.eb.mc.ech.dem"), true);
+            if (val0 > 0) Repere(val0, T("u.eb.mc.ech.val"), false);
             L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 0;
             Label mot = null, ecart = null; Button go = null;
             double pas = Math.Max(500, Arr(nego.FeeDemande * .03, 500));
@@ -576,6 +589,8 @@ namespace Kickdrive.Ecrans
             {
                 double q = nego.FeeDemande > 0 ? fee / nego.FeeDemande : 1;
                 int niv = q >= 1 ? 3 : q >= Carriere.CLUB_INSULTE ? 2 : 1;
+                rempli.style.width = Length.Percent((float)(Math.Min(1, fee / haut) * 100));
+                rempli.style.backgroundColor = niv == 3 ? Regie.Bon : niv == 2 ? Regie.Moyen : Regie.Mauvais;
                 mot.text = T("u.mc.clubrep." + niv); mot.EnableInClassList("good", niv == 3); mot.EnableInClassList("warn", niv == 2); mot.EnableInClassList("bad", niv == 1);
                 // écart à la demande, en direct
                 double e = nego.FeeDemande > 0 ? (fee - nego.FeeDemande) / nego.FeeDemande * 100 : 0;

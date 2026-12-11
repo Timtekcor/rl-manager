@@ -682,7 +682,7 @@
 .gx-db > .kv.attr > .barre { margin: 0 10px 0 0; align-self: center; }
 .gx-db > .kv.attr > .kv-n { margin: 0; padding: 0; height: 24px; -unity-text-align: middle-right; }
 .gx-db > .kv.attr > .eb-attr-slot { height: 24px; }
-.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 22px; }
+.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 23px; } /* jury 18 (n° 3) : texte 17 + 6 px, jambages entiers */
 /* Colonnes tenues au pli (Eb.TenirAuPli / Eb.ColonneDefilante) : Tactique ; la rangée a la hauteur visible, ses colonnes
    la remplissent et défilent dedans (fondu commun en bas) */
 .eb-tac-rangee { align-items: stretch; }
@@ -918,3 +918,23 @@
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { left: 8px; right: 8px; bottom: 2px; height: 3px; }
 /* Recrutement (jury 17, n° 7) : agent et clause remontent avant le radar ; bloc plus serré pour finir au-dessus du fondu */
 .eb-rx .rx-ap > .mc-ap { margin-top: 6px; padding-top: 6px; }
+
+/* Négociation (jury 18, n° 6) : échelle de l'offre dans la place libre entre l'encart de clause et « Votre offre d'indemnité » :
+   « Demande » au-dessus de son repère, « Valeur estimée » en dessous, la barre remplie = votre offre (couleur de la prévision) */
+.eb-mc-esp { padding: 6px 0; }
+.eb-mc-ech { height: 54px; flex-shrink: 0; margin: 0 40px; }
+.eb-mc-ech-p { position: absolute; left: 0; right: 0; top: 23px; height: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.08); }
+.eb-mc-ech-r { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.eb-mc-ech-t { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; background-color: var(--ink); }
+.eb-mc-ech-h, .eb-mc-ech-b { position: absolute; color: var(--mute); white-space: nowrap; padding: 0; margin: 0; }
+.eb-mc-ech-h { top: 0; }
+.eb-mc-ech-b { top: 33px; }
+.eb-compact .eb-mc-ech { display: none; }
+
+/* Recrutement (jury 18, n° 7) : « Clause libératoire » finissait sous le fondu : ~24 px rendus par la fiche (cartes de chiffres
+   plus serrées, actions et fourchette rapprochées) ; la ligne Clause tient au-dessus du fondu avec sa marge */
+.eb-rx .rx-ap > .eb-sx-kpis { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding-top: 8px; padding-bottom: 8px; }
+.eb-rx .rx-ap > .eb-rx-goz { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
+.eb-rx .rx-ap > .rx-fz { margin-top: 8px; }
