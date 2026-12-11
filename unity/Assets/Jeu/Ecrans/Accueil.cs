@@ -13,6 +13,10 @@ namespace Kickdrive.Ecrans
     {
         /// <summary>Sous-menu ouvert : null (tuiles), « load » ou « opt ».</summary>
         public string Menu;
+        /// <summary>Passe 28 : clé du texte de la dernière erreur de chargement (illisible, invalide), affichée en ligne sous le code.</summary>
+        string erreur;
+        /// <summary>Capture -etat vide|chargement|erreur (avec -menu charger) : état du sous-menu Charger forcé, boutons inertes.</summary>
+        public static string EtatCapture;
 
         public override VisualElement Construire()
         {
@@ -622,23 +626,47 @@ namespace Kickdrive.Ecrans
             {
                 L(box, T("acc.charger"), "titre");
                 L(box, T("acc.charger.d"), "mute", "petit");
-                var ok = System.IO.File.Exists(Jeu.Fichier);
-                var r = B(box, T("u.acc.reprendre"), () =>
+                // passe 28 (jury 27 : critère États) : les trois états du chargement sont visibles et capturables (-menu charger -etat …) :
+                // vide (aucune sauvegarde : état vide en ligne), chargement (bouton occupé une image, le temps de lire le fichier),
+                // erreur (sauvegarde illisible ou code invalide : ligne d'erreur qui reste, en plus de l'annonce)
+                EcransA.Icones();
+                string etat = EtatCapture;
+                var ok = etat == "chargement" || etat == "erreur" || (etat != "vide" && System.IO.File.Exists(Jeu.Fichier));
+                if (etat == "erreur" && erreur == null) erreur = "u.acc.illisible";
+                bool occupe = etat == "chargement";
+                Button r = null;
+                r = B(box, occupe ? T("u.acc.chargement") : T("u.acc.reprendre"), () =>
                 {
-                    if (j.ChargerPartie()) { j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau()); } else j.Toast(T("u.acc.aucune"));
+                    if (occupe || EtatCapture != null) return;
+                    occupe = true; r.text = T("u.acc.chargement"); r.SetEnabled(false); r.AddToClassList("ea-acc-occupe");
+                    // une image pour que « Chargement… » s'affiche avant la lecture du fichier (synchrone)
+                    r.schedule.Execute(() =>
+                    {
+                        if (j.ChargerPartie()) { erreur = null; j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau()); return; }
+                        erreur = System.IO.File.Exists(Jeu.Fichier) ? "u.acc.illisible" : null;
+                        j.Toast(T(erreur ?? "u.acc.aucune")); j.Afficher(this, false);
+                    }).StartingIn(30);
                 }, "go");
-                r.style.marginTop = 14; r.SetEnabled(ok);
-                if (!ok) L(box, T("u.acc.aucune"), "mute", "petit").style.marginTop = 6;
+                r.style.marginTop = 14; r.SetEnabled(ok && !occupe);
+                if (occupe) r.AddToClassList("ea-acc-occupe");
+                if (!ok) Composants.EtatVideLigne(box, "ea-disque", T("u.acc.aucune")).style.marginTop = 8;
+                if (erreur != null)
+                {
+                    var er = El(box, "ligne", "ea-acc-err");
+                    var ic = new Icone("info", 20) { pickingMode = PickingMode.Ignore }; ic.AddToClassList("ea-acc-err-i"); er.Add(ic);
+                    L(er, T(erreur), "t-corps", "ea-acc-err-t");
+                }
                 var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 16; code.style.height = 96;
                 Composants.Exemple(code, T("acc.code.ph")); box.Add(code);
                 B(box, T("acc.code.btn"), () =>
                 {
+                    if (EtatCapture != null) return;
                     var S = Sauvegarde.Lire(code.value ?? "");
-                    if (S == null) { j.Toast(T("u.acc.invalide")); return; }
-                    j.Installer(S); j.Sauver(); j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau());
+                    if (S == null) { erreur = "u.acc.invalide"; j.Toast(T(erreur)); j.Afficher(this, false); return; }
+                    erreur = null; j.Installer(S); j.Sauver(); j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau());
                 }, "btn").style.marginTop = 10;
             }
-            B(box, T("acc.retour"), () => { Menu = null; j.Afficher(this); }, "btn", "g").style.marginTop = 16;
+            B(box, T("acc.retour"), () => { Menu = null; erreur = null; j.Afficher(this); }, "btn", "g").style.marginTop = 16;
         }
     }
 }

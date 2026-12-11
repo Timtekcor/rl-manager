@@ -812,3 +812,9 @@
 .crea .ea-crea-suite-l > Label { white-space: normal; }
 .crea .ea-crea-why { flex-shrink: 0; margin-top: 8px; }
 .crea .ea-crea-g > .champ-l { flex-shrink: 0; }
+
+/* passe 28 (critère États) : sous-menu Charger de l'accueil, ligne d'erreur qui reste (illisible, code invalide) et bouton occupé */
+.acc .ea-acc-err { align-items: center; margin-top: 12px; padding: 8px 12px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 92, 92, 0.45); background-color: rgba(255, 92, 92, 0.08); }
+.acc .ea-acc-err-i { color: var(--bad); margin-right: 8px; flex-shrink: 0; }
+.acc .ea-acc-err-t { color: var(--ink); white-space: normal; flex-shrink: 1; flex-grow: 1; min-width: 0; margin: 0; }
+.acc .ea-acc-occupe { opacity: 0.75; }
