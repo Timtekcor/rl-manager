@@ -387,7 +387,7 @@ namespace Kickdrive.Ecrans
         {
             if (sv == null || sv.mode != ScrollViewMode.Vertical || sv.ClassListContains("ds-auto") || sv.ClassListContains("ds-auto-non")) return;
             sv.AddToClassList("ds-auto");
-            int niveau = 0; bool fait = false, prevu = false;
+            int niveau = 0; bool fait = false, prevu = false, reprise = false; float finReprises = 0;
             // blocs repoussés et leur marge d'origine : rendue PROGRESSIVEMENT quand le joueur défile vers le bas (passe 14 : au premier
             // coup de molette le bloc remontait d'un coup). Chaque pixel défilé reprend un pixel de marge ajoutée : le bloc remonte deux
             // fois plus vite que la page, sans saut, et retrouve sa place quand la marge est consommée. La marge ne fait que diminuer
@@ -449,6 +449,7 @@ namespace Kickdrive.Ecrans
                     var u = Unite(e);
                     foreach (var x in u)
                     {
+                        if (x.Q(className: "ds-sous-pli") != null) return false; // déjà repoussé dedans (reprise) : pas deux marges
                         float vide = vue - Y(x, cc);
                         if (vide <= 0 || vide - BANDE > VIDE_MAX || x.layout.height >= vue * .8f) return false;
                     }
@@ -458,7 +459,7 @@ namespace Kickdrive.Ecrans
                 bool APli(VisualElement k) { bool r = false; k.Query(className: "ds-pli").ForEach(l => { if (!r && l != k && Visible(l) && Coupe(l)) r = true; }); return r; }
                 bool Chercher(VisualElement k)
                 {
-                    if (k is ScrollView || !Visible(k) || !Coupe(k)) return false;
+                    if (k is ScrollView || k.ClassListContains("ds-sous-pli") || !Visible(k) || !Coupe(k)) return false;
                     if (Atome(k)) return Pousser(k);
                     bool carte = k.ClassListContains("carte");
                     if (carte && !APli(k) && Pousser(k)) return true;
@@ -476,6 +477,7 @@ namespace Kickdrive.Ecrans
                     e.style.marginTop = b0 + vide + 8;
                     e.AddToClassList("ds-sous-pli");
                 }
+                if (!fait) finReprises = Time.realtimeSinceStartup + 1.5f;
                 fait = true;
                 // la page se termine maintenant sur une ligne entière : le fondu commence juste sous elle (marge de 8 px)
                 sv.schedule.Execute(() => Plafonner(sv)).StartingIn(60);
@@ -487,8 +489,24 @@ namespace Kickdrive.Ecrans
                 Prevoir();
             });
             if (sv.panel != null) { if (retenus.TryGetValue(Cle(cle, sv), out var n0)) { niveau = n0; Niveau(sv, n0); } Prevoir(); }
-            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); });
-            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); });
+            // passe 15 : la mise en page bouge encore juste après (images, polices, encarts posés plus tard) : pendant 1,5 s, tant que
+            // le joueur n'a pas défilé, le pli propre se refait sur ce qui est nouvellement coupé (les blocs déjà repoussés restent)
+            void Reprendre()
+            {
+                if (!fait || reprise) return;
+                if (Time.realtimeSinceStartup > finReprises || sv.scrollOffset.y > 1) return;
+                reprise = true;
+                sv.schedule.Execute(() =>
+                {
+                    reprise = false;
+                    if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                    float vue = sv.contentViewport.layout.height, contenu = sv.contentContainer.layout.height;
+                    if (float.IsNaN(vue) || float.IsNaN(contenu) || vue < 200 || contenu <= vue + MARGE) return;
+                    PliPropre(vue);
+                }).StartingIn(80);
+            }
+            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); else Reprendre(); });
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); else Reprendre(); });
         }
     }
 }

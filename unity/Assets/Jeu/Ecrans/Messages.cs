@@ -85,6 +85,7 @@ namespace Kickdrive.Ecrans
             var L1 = Liste(S);
             var boite = El(ec, "ligne-haut", "ms-boite");
             var liste = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; liste.AddToClassList("ms-liste"); liste.AddToClassList("carte"); boite.Add(liste);
+            Densite.Sur(liste, "ms-liste"); // passe 15 (jury 13) : la liste s'arrête sur un message entier, le fondu commence sous lui
             var m0 = S.Inbox.FirstOrDefault(x => x.Id == Sel && L1.Contains(x));
             Button actif = null;
             // passe interface 6 (jury 5) : les actus du monde d'une même semaine (« Officiel : … rejoint … ») sont regroupées en un fil :
