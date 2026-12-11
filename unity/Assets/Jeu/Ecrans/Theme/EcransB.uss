@@ -1172,3 +1172,30 @@
 .eb-gl > .eb-gl-id { margin-right: 12px; }
 .eb-gl > .eb-gl-id > .ligne > .vs-humeur { margin-right: 2px; }
 .eb-compact .eb-gl > .eb-gl-id { margin-right: 8px; }
+/* Académie 1600 (jury 25 : « propre mais dense, peu de hiérarchie ») : la note du jeune choisi est le point focal de sa fiche
+   (grande pastille à droite du nom, l'arrivée en retrait dessous) ; gouttières sur l'échelle 8/16/24 (24 entre les blocs,
+   16 entre les tuiles) ; l'aide (candidats, prêt, missions) en infobulle. 720p (.compact) : valeurs de la passe 25 gardées */
+.eb-ac .eb-ac-ap-nz { align-items: flex-end; flex-shrink: 0; margin-left: 16px; }
+.eb-ac .eb-ac-ap-nz > .ovr.eb-ac-ap-ovr { font-size: var(--t-ecran); min-width: 72px; height: 56px; padding: 0 12px; border-radius: 10px; }
+.eb-ac .eb-ac-ap-nz > .eb-ac-ap-arr { margin-top: 4px; color: var(--mute); white-space: nowrap; }
+.eb-ac .lc-apercu > .lc-pot { margin-top: 16px; margin-bottom: 8px; }
+.eb-ac .lc-apercu > .lc-actions { margin-top: 16px; }
+.eb-ac .lc-apercu > .lc-actions.eb-ac-act2 { margin-top: 8px; }
+.eb-ac .eb-ac-kpis, .eb-ac.eb-ac-tiroir .eb-ac-kpis { margin-bottom: 24px; }
+.eb-ac .eb-ac-kpis > .ds-kpi, .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { margin-right: 16px; }
+.eb-ac .lc-duo { margin-bottom: 24px; }
+.eb-ac .lc-duo > .lc-g { margin-right: 24px; }
+.eb-ac .lc-duo.lc-etire > .lc-g { margin-bottom: 24px; }
+.eb-ac .lc-duo > .lc-d > .carte { margin-bottom: 24px; }
+.eb-ac .lc-carte.eb-ac-cand { margin-bottom: 24px; }
+.compact .eb-ac .eb-ac-ap-nz > .ovr.eb-ac-ap-ovr { font-size: var(--t-titre); min-width: 56px; height: 44px; padding: 0 10px; }
+.compact .eb-ac .lc-apercu > .lc-pot { margin-top: 8px; margin-bottom: 4px; }
+.compact .eb-ac .lc-apercu > .lc-actions { margin-top: 8px; }
+.compact .eb-ac .lc-apercu > .lc-actions.eb-ac-act2 { margin-top: 6px; }
+.compact .eb-ac .eb-ac-kpis, .compact .eb-ac.eb-ac-tiroir .eb-ac-kpis { margin-bottom: 12px; }
+.compact .eb-ac .eb-ac-kpis > .ds-kpi, .compact .eb-ac.eb-ac-tiroir .eb-ac-kpis > .ds-kpi { margin-right: 12px; }
+.compact .eb-ac .lc-duo { margin-bottom: 22px; }
+.compact .eb-ac .lc-duo > .lc-g { margin-right: 22px; }
+.compact .eb-ac .lc-duo.lc-etire > .lc-g { margin-bottom: 22px; }
+.compact .eb-ac .lc-duo > .lc-d > .carte { margin-bottom: 22px; }
+.compact .eb-ac .lc-carte.eb-ac-cand { margin-bottom: 22px; }
