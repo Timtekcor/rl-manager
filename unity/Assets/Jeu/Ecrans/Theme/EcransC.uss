@@ -696,3 +696,7 @@
 .ec-sk-vi { height: 72px; }
 .ec-sk-nl { margin-top: 6px; }
 .ec-sk-et { margin-top: 2px; }
+
+/* passe 13 (jury 12, n° 59) : Finances, légende de la courbe au-dessus d'elle, à droite */
+.ec-courbe-lg.ec-courbe-lg-haut { justify-content: flex-end; margin: 0 0 6px 0; }
+.ec-courbe-lg.ec-courbe-lg-haut > .t-legende:last-child { margin-right: 0; }
