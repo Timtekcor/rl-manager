@@ -190,8 +190,10 @@ namespace Kickdrive.Ecrans
                 L(tok, p.Nom, "tx-tok-n");
                 if (nr[r] > 1)
                 {
-                    var et = L(tok, r + " · " + T(cc < 0 ? "u.eb.tac.aile.g" : cc > 0 ? "u.eb.tac.aile.d" : "u.eb.tac.aile.a"), "tag", "r-" + r, "eb-tac-aile2");
-                    et.tooltip = Regie.Role(r);
+                    // jury 23 (n° 6) : « AN · aile gauche » débordait de sa pastille : forme courte « AN · G », la longue en infobulle
+                    string ak = cc < 0 ? "u.eb.tac.aile.g" : cc > 0 ? "u.eb.tac.aile.d" : "u.eb.tac.aile.a";
+                    var et = L(tok, r + " · " + T(ak + "c"), "tag", "r-" + r, "eb-tac-aile2");
+                    et.tooltip = Regie.Role(r) + " · " + T(ak);
                     if (cc < 0) tok.AddToClassList("eb-tok-haut");
                 }
                 else L(tok, Regie.Role(r), "tag", "r-" + r);
