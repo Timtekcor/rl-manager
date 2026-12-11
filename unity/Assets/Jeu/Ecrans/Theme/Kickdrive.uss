@@ -31,7 +31,9 @@
     /* Système de design (passe AAA, /home/user/equipe/systeme-design.md) : ÉCHELLE TYPOGRAPHIQUE STRICTE.
        Valeurs logiques : à 1600×900 le panneau est à l'échelle 0,86 (Jeu.Accessibilite), à 1920×1080 à 1.
        Entre parenthèses, la taille réelle à 1600×900. Aucune autre taille de texte dans les feuilles : toujours une de ces variables. */
-    --t-etiq: 14px;         /* (12) étiquette en CAPITALES espacées seulement (letter-spacing ≥ 1px) : badges, surtitres denses */
+    --t-etiq: 16px;         /* (13,8) étiquette en CAPITALES espacées seulement (letter-spacing ≥ 1px) : badges, surtitres denses ; passe 16
+                               (jury 15 : « libellés 12–13 px ») : 14 → 16, des capitales de 13,8 px se lisent comme un texte de 14 px */
+    --t-compteur: 14px;     /* (12) chiffre dans une pastille de taille fixe (22 px) : non-lus, compteurs, certifié ; jamais un libellé */
     --t-legende: 17px;      /* (14,6) légende, métadonnée, unité, surtitre de carte : PLANCHER de tout texte lisible (passe 15, jury 13 n° 17 :
                                16 px donnaient 13,8 px réels, lus « 12–13 px » ; 17 px tiennent le plancher de 14 px réels) */
     --t-corps: 18px;        /* (15,5) corps, cellule de tableau, bouton */
@@ -361,7 +363,7 @@
 .onglet:hover { background-color: var(--s3); color: var(--ink); }
 .onglet:focus { color: var(--ink); background-color: var(--s3); }
 .onglet.on { color: var(--ink); background-color: var(--s3); border-bottom-width: 2px; border-color: var(--club); border-radius: 8px 8px 2px 2px; }
-.pastille { position: absolute; top: -6px; right: -8px; margin: 0; flex-shrink: 0; min-width: 22px; height: 22px; border-radius: 999px; background-color: var(--bad); color: #10131a; font-size: var(--t-etiq); -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.pastille { position: absolute; top: -6px; right: -8px; margin: 0; flex-shrink: 0; min-width: 22px; height: 22px; border-radius: 999px; background-color: var(--bad); color: #10131a; font-size: var(--t-compteur); -unity-text-align: middle-center; padding: 0 4px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 .puce-kpi { margin-left: 22px; align-items: flex-end; }
 .puce-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
@@ -1306,11 +1308,11 @@
 .pr-post.ton-neu { border-left-color: var(--line); }
 .pr-post.me { background-color: rgba(255, 138, 31, 0.05); }
 .pr-av { flex-shrink: 0; }
-.pr-glint { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 999px; background-color: #9b5cff; color: #ffffff; font-size: var(--t-etiq); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; border-width: 2px; border-color: var(--s1); padding: 0; }
+.pr-glint { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 999px; background-color: #9b5cff; color: #ffffff; font-size: var(--t-compteur); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; border-width: 2px; border-color: var(--s1); padding: 0; }
 .pr-post-c { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 12px; }
 .pr-post-h { flex-wrap: wrap; }
 .pr-nom { font-size: var(--t-corps); }
-.pr-certif { width: 20px; height: 20px; border-radius: 999px; margin-left: 6px; background-color: #1f5fd1; color: #ffffff; font-size: var(--t-etiq); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
+.pr-certif { width: 20px; height: 20px; border-radius: 999px; margin-left: 6px; background-color: #1f5fd1; color: #ffffff; font-size: var(--t-compteur); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .pr-handle { margin-left: 8px; letter-spacing: 0.5px; }
 .pr-post-r { margin-top: 4px; }
 .pr-post-r > .ecu { margin-left: 8px; }

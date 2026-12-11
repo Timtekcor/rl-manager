@@ -84,7 +84,7 @@
 .ea-acc-kpi > .t-legende { padding: 0; white-space: nowrap; }
 .ea-acc-kpi > .ds-delta { margin-top: 2px; }
 .ea-acc-forme { flex-direction: row; align-items: center; min-height: 32px; }
-.ea-acc-fm { width: 22px; height: 22px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-etiq); color: #10131a;
+.ea-acc-fm { width: 22px; height: 22px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-compteur); color: #10131a;
     -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .ea-acc-fm.v { background-color: var(--victoire); }
 .ea-acc-fm.d { background-color: var(--defaite); }
@@ -149,7 +149,7 @@
     border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); transition-property: background-color, border-color, color; transition-duration: 150ms; }
 .ea-filtre:hover { background-color: var(--s3); color: var(--ink); }
 .ea-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
-.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-compteur); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 
 /* ---------- Histoire : visages des détenteurs, frise des records récents ---------- */
 .ea-rec-ic { border-radius: 999px; background-color: var(--s3); align-items: center; justify-content: center; color: var(--warn); flex-shrink: 0; }

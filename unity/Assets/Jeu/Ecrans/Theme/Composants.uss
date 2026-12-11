@@ -86,7 +86,7 @@
 .ds-onglet:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
 .ds-onglet.on { color: var(--ink); }
 .ds-onglet-n { margin-left: 8px; padding: 0 6px; min-width: 22px; height: 22px; border-radius: 999px; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center;
-    font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+    font-size: var(--t-compteur); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ds-onglets-ind { position: absolute; left: 0; bottom: -1px; height: 3px; background-color: var(--club); border-radius: 2px;
     transition-property: translate, width; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
 .ds-onglets-ind.fixe { transition-duration: 0s; }
@@ -257,3 +257,11 @@
 /* passe 13 (jury 12, n° 25 et 50) : exemple d'un champ vide en gris, quel que soit le nom de classe interne (Composants.Exemple) */
 .ds-champ-vide TextElement, .ds-champ-vide .unity-text-element, .ds-champ-vide .unity-base-text-field__input { color: rgba(238, 243, 250, 0.58); -unity-font-style: normal; }
 .panneau-etroit .ds-rep-d, .texte-grand .ds-rep-d { display: none; } /* 720p, grand texte : la tendance passe en infobulle, l'en-tête tient */
+
+/* passe 16 (jury 15 : « libellés 12–13 px », « focus clavier peu visible ») ---------- */
+/* chiffres dans de petites boîtes de taille fixe : taille de compteur (la hausse de --t-etiq les ferait déborder) */
+:root .eb-attr-slot > .eb-attr-cle, :root .md-sl-n > .md-badges > .tag { font-size: var(--t-compteur); }
+/* anneau de focus : accent 3 px, filet sombre de 1 px à l'intérieur, halo d'accent à 25 % de 3 px à l'extérieur */
+.ds-anneau { border-width: 3px; border-color: var(--club); }
+.ds-anneau > .ds-anneau-i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 1px; border-color: rgba(5, 7, 12, 0.85); }
+.ds-anneau > .ds-anneau-halo { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-width: 3px; border-color: rgba(255, 138, 31, 0.25); }
