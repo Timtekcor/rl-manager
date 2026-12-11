@@ -177,7 +177,7 @@
 /* jury 9 (n° 33) : version dense (720p) : 4 KPI sur une ligne au lieu du 2 × 2 */
 .b-kpis.ea-kpis.ea-pouls-dense { flex-wrap: nowrap; margin-right: -6px; }
 .b-kpis.ea-kpis.ea-pouls-dense > .ds-kpi { margin: 0 6px 8px 0; padding: 10px 10px; }
-.ea-pouls-k.ea-pouls-dense .ds-kpi-l { letter-spacing: 0.5px; }
+.ea-pouls-k.ea-pouls-dense .ds-kpi-l { letter-spacing: 0; } /* passe 20 : surtitre à --t-corps, sans interlettrage dans les tuiles étroites */
 .ea-pouls-k.ea-pouls-dense .ds-kpi-v { font-size: var(--t-titre); }
 .ea-pouls-k.ea-pouls-dense .ds-kpi-ctx { flex-wrap: wrap; margin-top: 2px; }
 .ea-pouls-dense .ds-kpi-sp { display: none; }
