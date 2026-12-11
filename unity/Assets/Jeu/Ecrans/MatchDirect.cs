@@ -1456,19 +1456,23 @@ namespace Kickdrive.Ecrans
                 if (c.team == feteCamp)
                 {
                     float a = t + k++ * 2.0944f;
-                    c.tx = Mathf.Cos(a) * .2f; c.ty = FETE_Y + Mathf.Sin(a) * .07f;
+                    // passe 15 (jury 13, « poses de podium aérées ») : ellipse plus ronde (0,21 × 0,11 au lieu de 0,2 × 0,07) : à l'écran,
+                    // la profondeur écrasée collait les voitures de devant et de derrière au ballon
+                    c.tx = Mathf.Cos(a) * FETE_RX; c.ty = FETE_Y + Mathf.Sin(a) * FETE_RY;
                     if (placer || FondArene.Reduit) { c.x = c.tx; c.y = c.ty; c.a = a + (feteCamp == 0 ? 1.5708f : -1.5708f); c.s = 0; }
                 }
                 else
                 {
-                    c.tx = (r++ - (perdants - 1) * .5f) * .17f; c.ty = RANG_Y;
+                    c.tx = (r++ - (perdants - 1) * .5f) * RANG_ECART; c.ty = RANG_Y;
                     if (placer) { c.x = c.tx; c.y = c.ty; c.a = Mathf.Atan2(-c.y, -c.x); c.s = 0; }
                 }
             }
         }
 
         /// <summary>Centre (y) de l'ellipse du tour d'honneur et rang des perdants (repère du terrain, négatif = haut de l'image).</summary>
-        const float FETE_Y = -.15f, RANG_Y = -.35f;
+        const float FETE_Y = -.14f, RANG_Y = -.36f;
+        /// <summary>Passe 15 : rayons de l'ellipse du tour d'honneur et écart des perdants garés (affichage seul).</summary>
+        const float FETE_RX = .21f, FETE_RY = .11f, RANG_ECART = .21f;
 
         /// <summary>Vue de fin de série affichée (série par défaut ; le choix reste le temps de la session).</summary>
         static bool vueSerie = true;
