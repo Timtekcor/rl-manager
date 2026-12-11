@@ -198,6 +198,8 @@ namespace Kickdrive.Ecrans
             var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
             ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
             big.Insert(i, ic); big.AddToClassList("ea-acc-jaq");
+            // passe 25 (jury 24 n° 6) : le diagnostic dit l'état réel (image clé affichée, vitrine 3D non lancée) au lieu d'une erreur
+            Diag.ImageCle = cle.name; Diag.Lue = false; Diag.Vue = false;
             // jury 9 (n° 68) : « Continuer la carrière » s'écrivait sur la voiture bleue du décor. L'image glisse de 24 % vers la droite
             // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
             // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
@@ -228,6 +230,7 @@ namespace Kickdrive.Ecrans
             // une image fixe composée pour le titre est plus sûre et plus lisible, et l'accueil ne fait plus tourner le stade.
             // passe 15 : -vitrine (capture) force la vitrine en direct, sans l'image clé (diagnostic -diagvitrine : vitrine-source.png)
             if (!SansImageCle && Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
+            Diag.ImageCle = null; Diag.Lue = false;
             Color c1 = u != null ? Dessin.Couleur(u.Col[0], Dessin.Club) : Dessin.Club;
             Color c2 = u != null && u.Col.Length > 1 ? Dessin.Couleur(u.Col[1], Dessin.Bleu) : Dessin.Bleu;
             try { Kickdrive.Spectacle.Vitrine.Demarrer(c1, c2); } catch (System.Exception e) { Debug.LogException(e); }
@@ -332,7 +335,7 @@ namespace Kickdrive.Ecrans
                             prochaine = ici + (vue ? .25f : .3f);
                             if (img.panel == null) return; // accueil quitté entre-temps
                             var a = req.hasError ? Analyse.Erreur : flottant ? Analyser(req.GetData<Color>()) : Analyser(req.GetData<Color32>());
-                            Diag.Derniere = a;
+                            Diag.Derniere = a; Diag.Lue = true;
                             if (a.Plausible)
                             {
                                 mauvaiseDepuis = -1;
@@ -415,6 +418,8 @@ namespace Kickdrive.Ecrans
         public static class Diag
         {
             public static Texture Source; public static RenderTexture Copie; public static bool Vue; public static Analyse Derniere;
+            /// <summary>Passe 25 : nom de l'image clé fixe posée par l'accueil (null : vitrine 3D en direct) ; Lue : au moins un contrôle fait.</summary>
+            public static string ImageCle; public static bool Lue;
 
             /// <summary>Écrit le diagnostic dans <paramref name="dossier"/> ; vrai quand c'est fait (ou impossible : rien à attendre).</summary>
             public static bool Ecrire(string dossier)
@@ -428,7 +433,10 @@ namespace Kickdrive.Ecrans
                     txt.AppendLine("qualite " + Kickdrive.Spectacle.Qualite.Cles[Kickdrive.Spectacle.Qualite.Niveau] + " | reglage Unity " + QualitySettings.names[QualitySettings.GetQualityLevel()]);
                     txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
                         + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
-                    txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + Derniere);
+                    if (ImageCle != null)
+                        txt.AppendLine("accueil : image cle fixe affichee (Resources/Accueil/" + ImageCle + ") | vitrine 3D non lancee (normal hors -vitrine) | aucun controle a faire");
+                    else
+                        txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + (Lue ? Derniere.ToString() : "aucun (pas encore de lecture)"));
                     txt.AppendLine("stade " + (st != null) + " | vitrine active " + (st != null && st.VitrineActive) + " | prete " + (st != null && st.VitrinePrete));
                     var rt = Source as RenderTexture ?? st?.Rt;
                     if (rt != null)
@@ -460,7 +468,7 @@ namespace Kickdrive.Ecrans
                         Debug.Log("[diagvitrine] copie : " + a);
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, "vitrine-copie.png"), f);
                     }
-                    else txt.AppendLine("copie affichee : aucune (vitrine jamais prete)");
+                    else txt.AppendLine(ImageCle != null ? "copie affichee : aucune (image cle fixe a la place de la vitrine 3D)" : "copie affichee : aucune (vitrine jamais prete)");
                     txt.AppendLine("note : la texture du stade est en 8 bits ; un NaN du rendu HDR d'URP y est deja ecrit 0 (noir) : un grand nombre de pixels a 0 exact en est la trace.");
                 }
                 catch (System.Exception e) { txt.AppendLine("erreur : " + e); Debug.LogException(e); }
