@@ -38,6 +38,7 @@ namespace Kickdrive.Ecrans
             vues.Add(("hof", T("leg.hof"))); vues.Add(("archives", T("leg.archives"))); vues.Add(("club", T("leg.club")));
             LotC.Tete(ec, T("leg.titre"), T("u.hi.d"), vues, Vue == "records" ? "rec:" + Cat : Vue,
                 v => { if (v.StartsWith("rec:")) { Vue = "records"; Cat = v.Substring(4); } else Vue = v; Rafraichir(); });
+            Heros(ec, C);
             if (Vue == "hof") Hof(ec, C);
             else if (Vue == "archives") Archives(ec, C);
             else if (Vue == "club") Club(ec, C, u);
@@ -45,6 +46,24 @@ namespace Kickdrive.Ecrans
             Regie.Cascade(racine);
             LotC.FocusEcran(this, racine);
             return racine;
+        }
+
+        /// <summary>
+        /// Passe 21 (objectif 10 : un héros en tête de chaque écran de gestion) : records du monde tenus par votre club (joueurs ou
+        /// club, catégories joueur, monde et manager) en grand chiffre, sur le total établi, et les records internes du club. Lecture seule.
+        /// </summary>
+        static void Heros(VisualElement ec, Carriere C)
+        {
+            var S = C.S; int tot = 0, nous = 0;
+            foreach (var k in Carriere.CATEGORIES_RECORDS)
+            {
+                if (k == "club") continue;
+                foreach (var r in C.Records(k)) { tot++; if (r.Club == S.User || r.Portee == S.User) nous++; }
+            }
+            int club = C.Records("club").Count;
+            string ctx = tot == 0 ? T("u.ea.hi.heros.vide") : T("u.ea.hi.heros.c", ("t", tot), ("c", club));
+            var h = Composants.Heros(ec, T("u.ea.hi.heros.s"), nous.ToString(), null, ctx, "hist", nombre: nous, cleCompteur: "ea-hi-heros");
+            h.AddToClassList("ea-hi-heros");
         }
 
         /* ---------- records ---------- */
