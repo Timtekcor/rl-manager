@@ -1076,3 +1076,60 @@
 /* n° 3 : la rangée des onglets de finition et les autres finitions ne rétrécissent jamais sous la grille (plus d'onglet rogné) */
 .ec-sk-filtres, .ec-sk-seg, .ec-sk-autres { flex-shrink: 0; }
 .ec-sk-filtres { min-height: 44px; overflow: visible; }
+
+/* ---------- passe 23 (jury 22, n° 3) : Compétition 1280×720. Frise : forme courte des noms longs (« Major print. ») et de la semaine
+   (« Sem. 9 ») dans le panneau étroit, semaines rendues ; aucune étiquette plus large que l'écart entre deux jalons. Rivaux : en
+   compact, les lignes ne s'étirent plus jusqu'au bas du classement (le premier rival restait centré sous le fondu) ---------- */
+.ec-cx-jn-c, .ec-cx-js-c { display: none; }
+.panneau-etroit .cx-jalon > .ec-cx-jn-l { display: none; }
+.panneau-etroit .cx-jalon > .ec-cx-jn-c { display: flex; }
+.ec-cx-js-c { font-size: var(--t-legende); color: var(--mute); white-space: nowrap; margin: 0; padding: 0; }
+.panneau-etroit .cx-jalon > .ec-cx-js-c { display: flex; }
+.cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
+.panneau-etroit .cx-jalon.on > .cx-jalon-n { font-size: var(--t-legende); }
+.compact .cx-jalon-p { height: 18px; margin: 0 0 2px 0; }
+.compact .cx-piste-l { top: 29px; }
+.compact .cx-jalon-n { margin-top: 4px; }
+.compact .cx-frise { padding-bottom: 2px; }
+.compact .ec-cx-g2 { align-items: flex-start; }
+.compact .ec-cx-g2 > .cx-d1 > .cx-riv { flex-grow: 0; }
+
+/* ---------- passe 23 (jury 22, n° 4) : Boutique, « Satin · 5 » caché sous la rangée de cartes. Vraie cause : le segment des finitions
+   hérite de .seg { flex-wrap: wrap } (Kickdrive.uss) ; posé dans une rangée à côté de la phrase de finition (qui rétrécit), il était
+   mesuré plus étroit que ses trois boutons : « Satin · 5 » passait sur une 2e ligne que la rangée (hauteur d'une ligne) ne comptait
+   pas, et la grille des vignettes, dessinée après, la recouvrait. Segment sur UNE ligne (jamais de retour), la phrase cède la place ;
+   même règle pour les rangées sans retour attendu (grille d'une rangée, autres finitions) ---------- */
+.seg.ec-sk-seg { flex-wrap: nowrap; flex-shrink: 0; }
+.seg.ec-sk-seg > .seg-b { flex-grow: 0; flex-shrink: 0; }
+.ec-sk-filtres { flex-wrap: nowrap; align-items: center; }
+.ec-sk-grille.ec-sk-grille-1 { flex-wrap: nowrap; }
+.ec-sk-au-r { flex-wrap: nowrap; }
+.ec-sk-au-r > .ec-sk-au-l { flex-shrink: 1; min-width: 0; }
+.ec-sk-au-r .ec-sk-au-n { flex-shrink: 0; }
+.ec-sk-au-r .ec-sk-au-e, .compact .ec-sk-au-r .ec-sk-au-e { flex-shrink: 1; min-width: 28px; }
+.compact .ec-sk-au-r > .ec-sk-au-l { margin-right: 20px; }
+
+/* ---------- passe 23 (jury 22, n° 5) : Commercial 1280×720. Nom de marque jamais coupé (« Lyri / on ») : une ligne, sans ellipse ;
+   repliée en compact, le montant passe sous le nom (« 150 € / sem. ») et la colonne de droite se retire. Agence : action courte dans
+   l'en-tête des propositions (la carte n'est plus posée sous le pli) ---------- */
+.ec-com-of-n { white-space: nowrap; flex-shrink: 0; }
+.ec-com-of-nl { flex-wrap: nowrap; }
+.ec-com-of-m2 { display: none; margin: 0; padding: 0; white-space: nowrap; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-m2 { display: flex; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-m { display: none; }
+.compact .ec-com-of-n { font-size: var(--t-corps); }
+.ch > .ec-com-ag-t { margin: 0 0 0 10px; flex-shrink: 0; }
+.ec-com-of-tx > .ec-com-of-ex2 { align-self: flex-start; margin: 4px 0 0 0; }
+
+/* ---------- passe 23 (jury 22, n° 6) : Finances 1280×720. « d'ici la fin (sem. 21) » en forme courte (Finances.cs) ; la courbe remonte
+   au-dessus du pli : héros, pastilles et alerte plus bas, phrase de couverture en infobulle (la jauge reste), courbe de 150 px ---------- */
+.compact .ec-fin-tete { margin: 4px 0 8px 0; }
+.compact .ec-fin-heros { padding: 10px 16px; }
+.compact .ec-fin-heros > .t-affiche { font-size: var(--t-ecran); margin: 0; }
+.compact .ec-fin-jauge { margin-top: 6px; }
+.compact .ec-fin-jauge-l { display: none; }
+.compact .ec-fin-kpis > .ds-kpi { padding: 10px 14px; }
+.compact .ec-alerte { margin: 0 0 8px 0; padding: 6px 12px; }
+.compact .ec-fin-ops > .tr-ligne { padding-top: 5px; padding-bottom: 5px; }
+.compact .ec-courbe-lg.ec-courbe-lg-haut { margin: 0 0 2px 0; }
+.compact .ec-com-rx > .lc-d.ec-com-d { width: 400px; }

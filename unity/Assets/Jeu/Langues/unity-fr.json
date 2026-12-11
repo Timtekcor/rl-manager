@@ -4613,5 +4613,12 @@
   "u.ec.sk.z.t": "Première livrée · à votre portée",
   "u.ec.sk.z.t2": "Première livrée",
   "u.ec.sk.z.ok": "{e} ou {c} : achetable maintenant",
-  "u.ec.sk.z.p": "du prix d’une livrée déjà réunis · il manque {m}"
+  "u.ec.sk.z.p": "du prix d’une livrée déjà réunis · il manque {m}",
+  "u.ec.cx.court.major1": "Major print.",
+  "u.ec.cx.court.major2": "Major d’été",
+  "u.ec.cx.court.mondial": "Mondial",
+  "u.ec.cx.sem.c": "Sem. {n}",
+  "u.ec.fin.dans.c": "{v} d’ici la fin",
+  "u.ec.com.ag.court": "Agence · {f}",
+  "u.ec.com.of.sem": "{v} / sem."
 }

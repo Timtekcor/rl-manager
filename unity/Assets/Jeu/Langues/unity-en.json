@@ -4613,5 +4613,12 @@
   "u.ec.sk.z.t": "First livery · within reach",
   "u.ec.sk.z.t2": "First livery",
   "u.ec.sk.z.ok": "{e} or {c}: you can buy it now",
-  "u.ec.sk.z.p": "of a livery's price already raised · {m} to go"
+  "u.ec.sk.z.p": "of a livery's price already raised · {m} to go",
+  "u.ec.cx.court.major1": "Spring Major",
+  "u.ec.cx.court.major2": "Summer Major",
+  "u.ec.cx.court.mondial": "Worlds",
+  "u.ec.cx.sem.c": "Wk {n}",
+  "u.ec.fin.dans.c": "{v} by season end",
+  "u.ec.com.ag.court": "Agency · {f}",
+  "u.ec.com.of.sem": "{v} / wk"
 }
