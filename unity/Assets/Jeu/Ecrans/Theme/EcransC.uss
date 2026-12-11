@@ -753,7 +753,8 @@
 /* ---------- passe 15 (jury 13, n° 13) : Compétition, jalons du parcours lisibles (ils s'écrasaient en ovales de 6–8 px : la piste
    de 90 px était plus basse que son contenu et le point rétrécissait), rivaux et classement plus bas ---------- */
 .cx-jalon > * { flex-shrink: 0; }
-.cx-piste { height: 104px; }
+/* passe 16 (jury 15, n° 9) : la piste prend la hauteur de ses jalons (la légende « Semaine 3 » passait sous le bord de la carte) */
+.cx-piste { height: auto; padding-bottom: 2px; }
 .cx-piste-l { top: 37px; height: 4px; }
 .cx-piste-f { height: 4px; }
 .cx-jalon-p { height: 22px; margin: 0 0 6px 0; }
@@ -766,13 +767,15 @@
 .cx-jalon-n { margin-top: 8px; }
 .cx-riv { padding: 6px 4px; }
 .cx-mcl { padding: 4px 8px; }
-.ds-auto-1 .cx-piste { height: 96px; }
 .ds-auto-1 .cx-riv { padding: 4px 4px; }
 .ds-auto-1 .cx-mcl { padding: 3px 8px; }
 .ds-auto-1 .cx-next { padding: 14px 24px 12px 24px; }
-.ds-auto-2 .cx-piste { height: 76px; }
-.ds-auto-2 .cx-jalon-s { display: none; }
-.ds-auto-2 .cx-jalon.on > .cx-jalon-s { display: flex; }
+.ds-auto-2 .cx-jalon-p { height: 18px; margin: 0 0 2px 0; }
+.ds-auto-2 .cx-piste-l { top: 29px; }
+.ds-auto-2 .cx-jalon-n { margin-top: 4px; }
+.ds-auto-2 .cx-jalon.on > .cx-jalon-n { font-size: var(--t-legende); }
+.ds-auto-2 .ec-cx-hg > .b-geant.ec-cx-titre { font-size: var(--t-ecran); margin: 6px 0 6px 0; }
+.ds-auto-2 .ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-titre); margin: 10px 0 10px 0; }
 
 /* ---------- passe 15 (jury 13, n° 1) : Boutique, une finition à la fois (pastilles), plus de liste interne qui défile ---------- */
 .ec-sk-filtres { align-items: center; margin: 2px 0 12px 0; }
@@ -800,3 +803,18 @@
 .md-cote .md-stats .ec-eq-titre { margin-top: 6px; }
 .md-cote .md-stats .md-sl-n > .md-badges > .tag { min-height: 18px; padding: 0 6px; margin: 1px 6px 0 0; }
 .md-cote .md-pq.ec-pq-haut .pq-r { margin-top: 6px; padding-top: 6px; }
+
+/* ---------- passe 16 (jury 15, n° 10) : Boutique, une finition d'une rangée : vignettes plus hautes et les autres finitions dessous ---------- */
+.ec-sk-grille.ec-sk-grille-1 .ec-sk-vi { height: 108px; }
+.ec-sk-autres { margin: 8px 0 4px 0; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.ec-sk-au-l { align-items: center; margin-top: 8px; }
+.ec-sk-au-n { width: 128px; flex-shrink: 0; margin: 0 8px 0 0; }
+.ec-sk-au-e { width: 46px; height: 46px; margin: 0 6px 0 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 2px; border-color: rgba(0, 0, 0, 0); background-color: var(--s2); }
+.ec-sk-au-e:hover { border-color: var(--club); }
+.ec-sk-au-e.own { border-color: var(--line); }
+.ec-sk-au-e.eq { border-color: var(--good); }
+
+/* ---------- passe 16 (jury 15, n° 10) : Commercial, l'agence sous les emplacements (texte à gauche, bouton à droite) ---------- */
+.ec-com-ag-l { align-items: center; }
+.ec-com-ag-d { flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: normal; margin-right: 16px; }
+.ec-com-ag-l > .lc-chercher { margin: 0; }

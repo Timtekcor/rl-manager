@@ -207,8 +207,9 @@ namespace Kickdrive.Ecrans
                 // jury 5 : un classement « 1 à 5 » à 0 point est un ordre arbitraire. Sans points : favoris rangés par réputation,
                 // sans numéro de rang, la réputation en colonne, et la phrase qui dit quand le vrai classement commence
                 var nx = Bureau.NextInfo(S);
-                L(c, nx != null ? T("u.cx.zero", ("e", NomOfficiel(nx.Value.i)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "t-legende", "cx-zero");
-                L(c, T("u.ec.cx.favoris").ToUpperInvariant(), "t-surtitre").style.marginTop = 4;
+                // passe 16 (jury 15, n° 9) : le 5e favori passait sous le pli : la phrase « aucun point », le surtitre « Favoris » et la
+                // légende du bas deviennent UNE ligne au-dessus de la liste (deux lignes de moins)
+                L(c, nx != null ? T("u.ec.cx.fav.zero", ("e", NomOfficiel(nx.Value.i)), ("s", nx.Value.w + 1)) : T("u.ec.cx.fav.zero.c"), "t-legende", "cx-zero").tooltip = T("u.ec.cx.niv");
                 // passe 8 (jury 7, n° 96-97) : les favoris sont rangés par NIVEAU D'ÉQUIPE, la même mesure (C.M.TeamOvr) que le
                 // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
                 int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : EcC.Niveau(C, t); } // passe 10 : niveau public (EcC.Niveau)
@@ -227,7 +228,6 @@ namespace Kickdrive.Ecrans
                     var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent(Mathf.Clamp(nv, 0, 100));
                     var pn = Composants.PastilleNote(l, nv); pn.AddToClassList("ec-cx-niv"); pn.tooltip = T("u.ec.cx.niv.d");
                 }
-                L(c, T("u.ec.cx.niv"), "t-legende").style.marginTop = 6;
                 return;
             }
             LigneCircuit avant = null;

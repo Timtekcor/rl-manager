@@ -135,6 +135,32 @@ namespace Kickdrive.Ecrans
                     else L(et, Carriere.Keur(Carriere.SKEUR) + " · " + CrTxt(SKCR), "t-legende", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
                     foreach (var q in b.Query<VisualElement>().ToList()) if (q != b) q.pickingMode = PickingMode.Ignore;
                 }
+                // passe 16 (jury 15, n° 10) : une finition d'une seule rangée (chrome 6, satin 5) laissait ~220 px vides sous la grille :
+                // vignettes plus hautes et, dessous, les livrées des deux autres finitions (écusson, nom en infobulle, état) : un clic
+                // choisit la livrée et passe à sa finition
+                if (SKINS.Count(s2 => s2.Tier == ti) <= 6)
+                {
+                    gr.AddToClassList("ec-sk-grille-1");
+                    var au = El(sv, "col", "ec-sk-autres");
+                    L(au, T("u.ec.sk.autres").ToUpperInvariant(), "t-surtitre");
+                    for (int t2 = 0; t2 < 3; t2++)
+                    {
+                        if (t2 == ti) continue;
+                        int tt = t2;
+                        var rg = El(au, "ligne", "ec-sk-au-l", "ds-pli");
+                        L(rg, T("u.shop.fin." + tt) + " · " + SKINS.Count(x => x.Tier == tt), "t-legende", "ec-sk-au-n");
+                        foreach (var x in SKINS.Where(s2 => s2.Tier == tt))
+                        {
+                            var id = x.Id;
+                            var pe = El(rg, "ec-sk-au-e");
+                            pe.Add(new Ecusson(x.C0, x.C1, x.Sigle, 34));
+                            if (eq == x.Id) pe.AddToClassList("eq"); else if (own.Contains(x.Id)) pe.AddToClassList("own");
+                            pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
+                            Composants.Cliquable(pe, () => { Sel = id; Filtre = tt; j.Afficher(this, false); });
+                            foreach (var q in pe.Query<VisualElement>().ToList()) if (q != pe) q.pickingMode = PickingMode.Ignore;
+                        }
+                    }
+                }
             }
 
             // vitrine

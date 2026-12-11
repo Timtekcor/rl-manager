@@ -101,7 +101,10 @@ namespace Kickdrive.Ecrans
             // passe 9 (jury 8, n° 47) : « 3 propositions » annoncées, deux visibles et la deuxième coupée : la liste défile dans sa
             // carte (fondu bas et barre fine automatiques, FonduDefilement), sa hauteur tient dans l'écran
             VisualElement lo = oc;
-            if (offres.Count > 2)
+            // passe 16 (jury 15, n° 10) : la troisième proposition était coupée par le fondu de la liste interne et la colonne de
+            // gauche finissait ~200 px plus haut : jusqu'à trois propositions, plus de liste interne (cartes entières, « ds-pli »),
+            // et la carte de l'agence passe sous les emplacements, à gauche
+            if (offres.Count > 3)
             {
                 var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
                 sv.AddToClassList("ec-com-offres"); oc.Add(sv); lo = sv;
@@ -109,11 +112,13 @@ namespace Kickdrive.Ecrans
             // passe 12 (jury 11, n° 25) : la deuxième proposition était coupée dans le fondu : la première est dépliée, les autres
             // repliées (logo, nom, montant, Signer) et se déplient d'un clic sur « Détails »
             for (int i = 0; i < offres.Count; i++) Offre(lo, C, offres[i], Rafraichir, i > 0);
+            if (offres.Count <= 3) foreach (var x in lo.Query(className: "lc-offre-sp").ToList()) x.AddToClassList("ds-pli");
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
-            var ag = LotC.Carte(d, T("u.com.agence"));
-            L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute");
-            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
-            b.style.marginTop = 10; b.style.alignSelf = Align.FlexStart;
+            var ag = LotC.Carte(gc, T("u.com.agence"), null, "ec-com-ag");
+            var agl = El(ag, "ligne", "ec-com-ag-l");
+            L(agl, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
+            var b = B(agl, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
+            b.style.flexShrink = 0;
             if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
         }
 

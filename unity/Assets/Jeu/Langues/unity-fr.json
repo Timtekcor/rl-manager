@@ -4533,5 +4533,13 @@
   "u.ea.ent.court": "S{s} · sem. {w}",
   "u.ea.bur.avenir": "Semaines à venir",
   "u.ea.bur.avenir.sem": "Sem. {n}",
-  "u.eb.gst.masse.rec": "Quatre postes et {n} {n|recruteur|recruteurs} : la même masse qu'aux Finances."
+  "u.eb.gst.masse.rec": "Quatre postes et {n} {n|recruteur|recruteurs} : la même masse qu'aux Finances.",
+  "u.ec.tac.court.style.pass": "Passes",
+  "u.ec.tac.court.style.solo": "Solo",
+  "u.ec.tac.court.style.mix": "Mixte",
+  "u.ec.tac.court.style.aer": "Aérien",
+  "u.ec.tac.court.style.long": "De loin",
+  "u.ec.cx.fav.zero": "Favoris de la région par niveau d’équipe sur 100 : aucun point avant {e} (semaine {s}).",
+  "u.ec.cx.fav.zero.c": "Favoris de la région par niveau d’équipe sur 100 : aucun point marqué pour l’instant.",
+  "u.ec.sk.autres": "Les autres finitions"
 }
