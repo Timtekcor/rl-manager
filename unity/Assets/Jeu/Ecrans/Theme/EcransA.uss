@@ -587,7 +587,9 @@
 .ea-cred .opt-l .t-corps { padding: 0; }
 .unity-scroll-view.ecran.ds-auto-1 .ea-cred .opt-l, .unity-scroll-view.ecran.ds-auto-2 .ea-cred .opt-l { padding: 4px 0; }
 /* Réglages, Affichage (n° 15) : interrupteur et volume sur la même ligne (Son, Interface) */
-.ea-opt-seg-vol { width: 260px; margin-left: 12px; }
+.ea-opt-seg-vol { width: auto; margin-left: 12px; flex-wrap: nowrap; flex-shrink: 0; }
+/* passe 19 (jury 18, n° 2 : « 100 % » seul sur une 2e rangée) : quatre pastilles de même largeur sur UNE rangée, FR et EN */
+.seg.ea-opt-seg-vol > .seg-b { flex-grow: 0; flex-shrink: 0; min-width: 60px; padding: 0 8px; }
 /* Messages (n° 15) : offre et « Pour décider » côte à côte, toute la décision au-dessus du pli */
 .ms-lect .lc-msg.ea-ms-duo { flex-direction: row; align-items: flex-start; }
 .ms-lect .lc-msg.ea-ms-duo > * { flex-grow: 1; flex-basis: 0; flex-shrink: 1; min-width: 0; margin-bottom: 0; }
