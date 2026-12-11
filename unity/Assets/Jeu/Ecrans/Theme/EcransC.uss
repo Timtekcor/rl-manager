@@ -860,3 +860,21 @@
 .ec-cx-duel-k > .t-titre { margin: 0; padding: 0; }
 .ec-cx-duel-l { margin: 2px 0 0 0; padding: 0; white-space: normal; }
 .ds-auto-1 .ec-cx-duel { padding: 6px 12px; margin-top: 8px; }
+/* passe 19 (jury 18, n° 6) : Commercial, ~60 px vides sous « Attrait » : les deux colonnes de gauche finissent à la même hauteur ;
+   le reste est réparti entre les lignes de facteurs (plus hautes, filets continus), le bouton de l'agence se cale en bas */
+.ec-com-duo, .aere .ec-com-duo { align-items: stretch; }
+.ec-com-duo-b > .carte.ec-com-att { flex-grow: 1; }
+.ec-com-att > .ec-att-facteurs { flex-grow: 1; }
+.ec-com-att .ec-att-f { flex-grow: 1; }
+.ec-com-duo-a > .carte.ec-com-ag { flex-grow: 1; }
+.ec-com-ag > .lc-chercher { margin-top: auto; }
+/* passe 19 (pour 10 : héros visuel) : Commercial, bandeau aux couleurs du club, revenu des marques en grand, trois pastilles */
+.ec-com-heros { margin: 12px 0 16px 0; padding: 16px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-com-heros-g { width: 28%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-com-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-com-heros-g > .t-affiche { margin: 4px 0 2px 0; padding: 0; white-space: nowrap; }
+.ec-com-heros-n { margin: 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-com-heros > .ec-com-kpis { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-com-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-com-heros { padding: 12px 18px; margin: 8px 0 12px 0; }
+.ds-auto-1 .ec-com-heros .ds-kpi { padding: 10px 14px; }
