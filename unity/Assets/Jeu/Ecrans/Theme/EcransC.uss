@@ -643,3 +643,9 @@
 .md-cgrp.ec-cgrp-c > .md-seg { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-top: 0; }
 .md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 42px; min-width: 0; padding: 3px 4px 2px 4px; }
 .md-cgrp.ec-cgrp-c > .md-cgrp-d { display: none; }
+
+/* ---------- passe 13 (jury 12, n° 5) : fin de manche, badges « ★ HDM » et « ★ MVP ×2 » : ils passent à la ligne dans la colonne du
+   nom au lieu d'être rognés par la première colonne de chiffres ---------- */
+.md-stats .md-sl > .md-sl-n { min-width: 0; }
+.md-stats .md-sl-n > .md-badges { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; }
+.md-stats .md-sl-n > .md-badges > .tag { flex-shrink: 0; margin: 2px 4px 0 0; padding: 1px 5px; }
