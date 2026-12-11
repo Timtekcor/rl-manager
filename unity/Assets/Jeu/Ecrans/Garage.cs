@@ -414,6 +414,24 @@ namespace Kickdrive.Ecrans
         /// chiffres sous le bord droit de leur titre.
         /// </summary>
         const float COL_AGE = 58, COL_MOR = 76, COL_FAT = 82;
+        /// <summary>Retrait droit d'une pastille de note dans sa cellule : 4 (cellule) + 1 (bord) + 6 (marge interne) ; l'en-tête finit pareil.</summary>
+        const float PASTILLE_RETRAIT = 11;
+
+        /// <summary>Chiffre d'une cellule de droite : occupe toute la cellule, texte collé au bord droit, sans marge ni retrait de Label
+        /// (jury 17, n° 9 : styles directs, aucune règle de thème ne peut les recentrer).</summary>
+        static Label Chiffre(VisualElement cellule, string texte, params string[] classes)
+        {
+            var l = L(cellule, texte, "t-num"); foreach (var k in classes) l.AddToClassList(k);
+            l.enableRichText = true;
+            return Droite(l);
+        }
+
+        static Label Droite(Label l)
+        {
+            l.style.flexGrow = 1; l.style.flexShrink = 1; l.style.marginLeft = 0; l.style.marginRight = 0; l.style.paddingLeft = 0; l.style.paddingRight = 0;
+            l.style.unityTextAlign = TextAnchor.MiddleRight;
+            return l;
+        }
 
         static void Liste(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
         {
@@ -421,29 +439,37 @@ namespace Kickdrive.Ecrans
             var c = El(ec, "carte", "gx-tab", "eb-tab");
             // jury 6 : la colonne Forme n'affichait que des tirets : elle n'apparaît qu'après deux relevés
             bool forme = ps.Any(p => Eb.Serie(C, p.Id, "o").Count >= 2);
+            // jury 17 (n° 1) : « ▼ Nive… » : chaque colonne fixe garde la place de la flèche de tri et de son titre entier (Eb.LargeurCol),
+            // la même largeur sert à l'en-tête et aux cellules ; n° 9 : la pastille de niveau a un retrait de 11 px (bord + marge interne)
+            float wAge = Eb.LargeurCol(T("trn.c.age"), COL_AGE), wNiv = Eb.LargeurCol(T("gar.niveau"), 84, true, PASTILLE_RETRAIT),
+                wForme = Eb.LargeurCol(T("u.eb.forme.c"), 76), wPot = Eb.LargeurCol(T("gar.potentiel"), 110), wMor = Eb.LargeurCol(T("bur.moral"), COL_MOR),
+                wFat = Eb.LargeurCol(T("msg.cat.fatigue"), COL_FAT), wButs = Eb.LargeurCol(T("gar.buts"), 76), wSal = Eb.LargeurCol(T("gar.salaire"), 96),
+                wVal = Eb.LargeurCol(T("u.eb.gar.valeur"), 96), wFin = Eb.LargeurCol(T("gar.fin"), 72);
             var cols = new List<Eb.Colonne>
             {
-                new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), COL_AGE, "age", true),
-                new Eb.Colonne(T("gar.niveau"), 84, "ovr", true),
+                new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), wAge, "age", true),
+                new Eb.Colonne(T("gar.niveau"), wNiv, "ovr", true),
             };
-            if (forme) cols.Add(new Eb.Colonne(T("u.eb.forme.c"), 76, "forme"));
+            if (forme) cols.Add(new Eb.Colonne(T("u.eb.forme.c"), wForme, "forme"));
             cols.AddRange(new[]
             {
-                new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
-                new Eb.Colonne(T("bur.moral"), COL_MOR, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), COL_FAT, "fat", true), new Eb.Colonne(T("gar.buts"), 76, "buts", true),
+                new Eb.Colonne(T("gar.potentiel"), wPot, "pot"),
+                new Eb.Colonne(T("bur.moral"), wMor, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), wFat, "fat", true), new Eb.Colonne(T("gar.buts"), wButs, "buts", true),
                 // jury 10 : 330 px vides entre le joueur et son rôle : colonne Valeur (même chiffre que l'onglet Contrat), et la place
                 // restante partagée entre Joueur et Amélioration (deux colonnes souples) au lieu d'un trou au milieu de la ligne
                 // passe 14 : « Goals ▼ » et « Ends ▲ » (anglais, triés) débordaient de 70 et 64 px
-                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 72, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
+                new Eb.Colonne(T("gar.salaire"), wSal, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), wVal, "val", true), new Eb.Colonne(T("gar.fin"), wFin, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
             // passe 14 : 170 px vides entre le joueur et son rôle : la colonne Joueur s'arrête à sa largeur utile (pseudo, pays,
             // « titulaire »), la place restante va à Amélioration, en fin de ligne
             if (en.childCount > 0) en[0].style.maxWidth = NOM_MAX;
-            // jury 16 (n° 11) : le niveau est une pastille dont le chiffre était centré (min-width 44) : pastille serrée sur son chiffre,
-            // calée à droite, et l'en-tête finit au bord du chiffre (retrait de la pastille, USS eb-th-pastille)
-            if (en.childCount > 3) en[3].AddToClassList("eb-th-pastille");
+            en.style.paddingLeft = 11; // = marge (8) + liseré (3) d'une ligne : en-têtes et cellules commencent au même x
+            // jury 16-17 (n° 9) : le niveau est une pastille serrée sur son chiffre, collée au bord droit de sa cellule ; l'en-tête
+            // finit au bord du chiffre (même retrait, en style direct : aucune règle USS ne peut le défaire)
+            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; }
+            foreach (var h in en.Children()) if (h.ClassListContains("eb-droite") && !h.ClassListContains("eb-th-pastille")) h.style.paddingRight = 4;
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -458,22 +484,26 @@ namespace Kickdrive.Ecrans
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
                 L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
-                L(Eb.Cellule(b, COL_AGE, true), Composants.Tab(p.Age.ToString()), "t-num");
-                var nc = Eb.Cellule(b, 84, true); nc.AddToClassList("eb-td-pastille");
-                Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
-                if (forme) Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
+                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
+                var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
+                var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
+                // la pastille elle-même est collée à droite (marge gauche automatique), serrée sur son chiffre : 4 (cellule) + 1 (bord)
+                // + 6 (marge interne) = PASTILLE_RETRAIT, le retrait de l'en-tête
+                pn2.style.marginLeft = StyleKeyword.Auto; pn2.style.marginRight = 0; pn2.style.minWidth = 0; pn2.style.flexGrow = 0;
+                pn2.style.paddingLeft = 6; pn2.style.paddingRight = 6; pn2.style.unityTextAlign = TextAnchor.MiddleRight;
+                if (forme) Eb.Tendance(Eb.Cellule(b, wForme), Eb.Serie(C, p.Id, "o"));
                 var st = StarsEst(C, p);
-                L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
-                var mc = Eb.Cellule(b, COL_MOR, true);
-                L(mc, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", p.Mor < 40 ? "bad" : "x");
-                var fc = Eb.Cellule(b, COL_FAT, true);
+                L(Eb.Cellule(b, wPot), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
+                var mc = Eb.Cellule(b, wMor, true);
+                Chiffre(mc, Composants.Tab(Math.Round(p.Mor).ToString()), p.Mor < 40 ? "bad" : "x");
+                var fc = Eb.Cellule(b, wFat, true);
                 if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
-                L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
-                L(Eb.Cellule(b, 76, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
-                Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
-                Eb.Montant(Eb.Cellule(b, 96, true), Carriere.Value(p));
-                var fin = Eb.Cellule(b, 72, true);
-                var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
+                Chiffre(fc, Composants.Tab(Math.Round(p.Fat).ToString()), p.Fat > 70 ? "bad" : "x");
+                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString())).tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                Droite(Eb.Montant(Eb.Cellule(b, wSal, true), p.Ct?.Sal ?? 0));
+                Droite(Eb.Montant(Eb.Cellule(b, wVal, true), Carriere.Value(p)));
+                var fin = Eb.Cellule(b, wFin, true);
+                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season)); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
