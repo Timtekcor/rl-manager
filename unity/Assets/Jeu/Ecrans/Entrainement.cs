@@ -182,8 +182,8 @@ namespace Kickdrive.Ecrans
                 // jury 11 : « 88 → 88 » malgré +17 de charge : la ligne dit le calcul (40 % de la charge, moins la récupération)
                 fr.tooltip = T("u.eb.trn.fr.d2", ("a", Math.Round(100 - p.Fat)), ("b", Math.Round(100 - fp)), ("p", Signe(ChargePonderee(C, p))), ("r", RECUP));
                 var mo = El(l, "ligne", "eb-trn-mo", "eb-trn-c3");
-                L(mo, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", "eb-trn-fv");
-                var hm = new Humeur(p.Mor, 16); hm.style.marginLeft = 6; mo.Add(hm); mo.tooltip = T(Personnalites.HumeurCle(p.Mor));
+                var mv = L(mo, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", "eb-trn-fv"); mv.style.flexShrink = 1; mv.style.minWidth = 0; // passe 27 : le chiffre rétrécit, jamais le visage
+                var hm = new Humeur(p.Mor, 16); hm.style.marginLeft = 6; hm.style.flexShrink = 0; mo.Add(hm); mo.tooltip = T(Personnalites.HumeurCle(p.Mor));
                 var no = El(l, "ligne", "eb-trn-c4"); Composants.PastilleNote(no, MoteurMatch.Ovr(p, u.RoleDe(id))).tooltip = T("u.eb.note.regle");
                 var tr = El(l, "ligne", "eb-trn-c5"); Cellule(tr, C, u, p);
                 Amelioration(El(l, "ligne", "eb-trn-c6"), C, u, p);

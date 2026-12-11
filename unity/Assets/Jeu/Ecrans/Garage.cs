@@ -149,11 +149,14 @@ namespace Kickdrive.Ecrans
             var po = new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id); po.style.flexShrink = 0; b.Add(po);
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
+            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
+            // passe 27 (leçon 26) : une règle de thème figeait le nom (flex-shrink 0) : un nom long poussait le visage d'humeur hors de
+            // la colonne (overflow hidden). Styles directs : le nom peut rétrécir (après l'âge, poids 1 contre 100), jamais le visage
+            nm.style.flexShrink = 1; nm.style.minWidth = 0;
             // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
             // jury 26 bis : l'âge rétrécit (et peut s'effacer) avant le visage d'humeur, qui n'est plus jamais rogné par la colonne
             var ag = L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
-            ag.style.flexShrink = 1; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
+            ag.style.flexShrink = 100; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
             var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.marginRight = 4; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
@@ -197,9 +200,12 @@ namespace Kickdrive.Ecrans
             VestiaireUi.Archetype(ca, Personnalites.De(sel));
             // jury 7 : humeur et relation forment un seul bloc insécable : à 720p il passe entier à la ligne (plus de « · Neutre » seul)
             var hr = El(ca, "ligne", "eb-gc-hum");
-            hr.Add(new Humeur(sel.Mor, 20));
+            // passe 27 (leçon 26) : seul sur sa ligne dans une colonne étroite, le bloc rétrécit par son texte, jamais par le visage
+            hr.style.flexShrink = 1; hr.style.minWidth = 0;
+            var hv = new Humeur(sel.Mor, 20); hv.style.flexShrink = 0; hr.Add(hv);
             // jury 10 : « Correct  · Neutre » (deux marges + une espace) : un seul libellé, un seul séparateur
-            L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
+            var hl = L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende");
+            hl.style.marginLeft = 6; hl.style.flexShrink = 1; hl.style.minWidth = 0; hl.style.whiteSpace = WhiteSpace.Normal; // deux lignes plutôt qu'une coupe
             hr.tooltip = T("p11.humeur") + " · " + T("p11.relation");
             VestiaireUi.Badges(id, C, sel).style.marginTop = 4;
             var nz = El(heros, "col", "eb-gc-note");
