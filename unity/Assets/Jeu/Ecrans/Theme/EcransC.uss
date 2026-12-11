@@ -1133,3 +1133,12 @@
 .compact .ec-fin-ops > .tr-ligne { padding-top: 5px; padding-bottom: 5px; }
 .compact .ec-courbe-lg.ec-courbe-lg-haut { margin: 0 0 2px 0; }
 .compact .ec-com-rx > .lc-d.ec-com-d { width: 400px; }
+
+/* passe 24 (jury 23, n° 2) : Finances, delta de fin de saison : retour à la ligne permis plutôt que coupé à droite */
+.ec-fin-kf .ds-kpi-ctx > .ds-delta { white-space: normal; flex-shrink: 1; }
+
+/* passe 24 (jury 23, n° 5) : Commercial, les deux formes de l'agence sont construites ; la feuille choisit (indépendant du moment
+   où la classe « compact » est posée) : carte sous les emplacements hors compact, action courte dans l'en-tête en compact */
+.ch > .ec-com-ag-t { display: none; }
+.compact .ch > .ec-com-ag-t { display: flex; }
+.compact .ec-com-duo-a > .carte.ec-com-ag, .compact .aere .ec-com-duo-a > .carte.ec-com-ag { display: none; }

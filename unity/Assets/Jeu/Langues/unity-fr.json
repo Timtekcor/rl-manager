@@ -4618,7 +4618,7 @@
   "u.ec.cx.court.major2": "Major d’été",
   "u.ec.cx.court.mondial": "Mondial",
   "u.ec.cx.sem.c": "Sem. {n}",
-  "u.ec.fin.dans.c": "{v} d’ici la fin",
+  "u.ec.fin.dans.c": "{v} d’ici sem. {f}",
   "u.ec.com.ag.court": "Agence · {f}",
   "u.ec.com.of.sem": "{v} / sem."
 }
