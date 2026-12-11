@@ -45,9 +45,10 @@ namespace Kickdrive.Ecrans
                 var et = El(hr.Visuel, "ligne", "eb-heros-et"); var ee = new EtoilesEb(meilleur.est, 20); ee.tooltip = meilleur.x.J.Nom + " · " + ee.tooltip; et.Add(ee);
                 L(et, meilleur.x.J.Nom, "t-legende", "t-fort", "eb-heros-cx").style.marginLeft = 10;
             }
-            LotC.Seg(hr.Actions,
+            var vues = LotC.Seg(hr.Actions,
                 new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("circuit", T("u.ac.ligue")), ("formes", T("u.ac.v.formes")) },
                 Vue, v => { Vue = v; Rafraichir(); }, "lc-vues");
+            if (vues.childCount > 2) vues[2].tooltip = CircuitNote(C);
             hr.Fin();
 
             if (Vue == "detection") Detection(ec, C, u);
@@ -64,21 +65,11 @@ namespace Kickdrive.Ecrans
         void Effectif(VisualElement ec, Carriere C, Equipe u)
         {
             var e = C.Academie(); var jeunes = C.JeunesAcademie();
-            // jury 8 : la même carte KPI que le reste du jeu (Composants.Kpi), chaque chiffre avec son contexte, libellés contrastés ;
-            // le programme (un mot) passe en taille de titre, avec le renvoi vers la carte qui le change
-            var kp = El(ec, "ligne", "eb-kpis", "eb-ac-kpis");
             int libres = Math.Max(0, Carriere.ACAD_MAX - jeunes.Count);
-            Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
-            // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
-            // (la phrase complète en infobulle)
-            // passe 21 : la qualité de formation est le chiffre du héros de l'écran
-            Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
-            var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
-            var kc = rang > 0 ? Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)))
-                : Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
-            // jury 12 : la carte du circuit amateur restait coupée sous le pli : elle a son onglet, la tuile y mène
-            kc.AddToClassList("eb-ac-lien"); kc.tooltip = T("u.eb.ac.circuit.voir");
-            kc.RegisterCallback<ClickEvent>(_ => { Vue = "circuit"; Rafraichir(); });
+            // passe 27 (jury 26 : « encore chargée » à 1600) : la rangée de trois tuiles disparaît, chacune doublait un autre bloc :
+            // le nombre de jeunes et les places libres sont dans la carte « Vos jeunes » (en-tête et rangée des places), le programme
+            // dans sa carte, le rang au circuit amateur dans l'infobulle de son onglet (Construire). L'écran garde un seul point
+            // focal (la qualité de formation du héros) et trois blocs : candidats éventuels, tableau des jeunes, fiche du jeune.
 
             // promotion annuelle à décider
             if (e.Candidats.Count > 0)
@@ -160,6 +151,14 @@ namespace Kickdrive.Ecrans
                 L(tx, T("u.ac.contre", ("a", m.Adv)) + "  " + m.Pour + "–" + m.Contre, "petit");
                 if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny").style.whiteSpace = WhiteSpace.Normal; // passe 14 : « Player of the match » (EN)
             }
+        }
+
+        /// <summary>Passe 27 : rang au circuit amateur (ancienne tuile de l'effectif), en infobulle de l'onglet du circuit.</summary>
+        static string CircuitNote(Carriere C)
+        {
+            var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
+            return rang > 0 ? T("u.ac.ligue") + " : " + Eb.RangTexte(rang, cl.Count) + " · " + T("u.ac.pts", ("n", cl[rang - 1].Pts)) + "\n" + T("u.eb.ac.circuit.voir")
+                : T("u.ac.ligue.vide");
         }
 
         /// <summary>
