@@ -89,7 +89,10 @@ namespace Kickdrive.Ecrans
                 L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
                 // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
                 // montrait une note moyenne du circuit : la colonne s'appelle Forme (tendance quand elle est connue, sinon note du circuit)
-                Col(en, T("u.eb.ac.h.note"), 70).AddToClassList("eb-ac-hd"); Col(en, T("u.eb.ac.h.prog"), 96).AddToClassList("eb-ac-hd"); Col(en, T("gar.potentiel"), 110).style.paddingLeft = 16;
+                // jury 16 (n° 11) : vraie cause des colonnes « centrées » : le chiffre de la note était centré dans sa pastille de 44 px
+                // (min-width de .ovr) et les en-têtes finissaient à 8 px du bord, Note moy. à 16 : trois retraits différents. Un seul
+                // retrait de 14 px pour les en-têtes et les chiffres (pastille serrée sur son chiffre, aligné à droite), USS eb-ac-*
+                foreach (var (tx, w) in new[] { (T("u.eb.ac.h.note"), 70f), (T("u.eb.ac.h.prog"), 96f) }) { var hc = Col(en, tx, w); hc.AddToClassList("eb-ac-hd"); hc.style.paddingRight = AC_DROITE; } Col(en, T("gar.potentiel"), 110).style.paddingLeft = 16;
                 // jury 12 : la colonne « Forme » affichait « note moy. 4,1 » : elle s'appelle Note moy. (chiffre aligné à droite) ;
                 // la tendance, quand elle est connue, passe en pastille sous le nom
                 var hm = L(en, T("u.eb.ac.h.notemoy"), "eb-th-l", "lc-col", "eb-ac-nm"); hm.style.width = 110; hm.style.flexShrink = 0; hm.tooltip = T("u.eb.ac.h.notemoy.d");
@@ -161,6 +164,9 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
         /// <summary>En-tête de colonne : largeur fixe, une marge à droite (deux en-têtes ne se collent jamais : « CONNAISSANCEPOTENTIEL »).</summary>
+        /// <summary>Retrait droit commun des colonnes de chiffres de « Vos jeunes » (en-tête et chiffre finissent au même bord).</summary>
+        const float AC_DROITE = 14;
+
         static Label Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; return l; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)

@@ -306,9 +306,11 @@ namespace Kickdrive.Ecrans
             {
                 if (radar == null) return;
                 float dispo = z.contentRect.height; if (float.IsNaN(dispo) || dispo <= 0) return;
-                float t = Mathf.Clamp(Mathf.Floor(dispo), RADAR_LISIBLE, RADAR);
+                // jury 16 (n° 6) : « Frappe » (libellé du haut, posé au bord du carré) rogné par le bord de la zone : 8 px d'air au-dessus
+                float t = Mathf.Clamp(Mathf.Floor(dispo) - 8, RADAR_LISIBLE, RADAR);
+                radar.style.marginTop = 6;
                 if (Mathf.Abs(radar.resolvedStyle.height - t) > 2) radar.Taille(t, Mathf.Max(RADAR_MC, t * RADAR_M / RADAR));
-                bool lisible = dispo >= RADAR_LISIBLE;
+                bool lisible = dispo >= RADAR_LISIBLE + 8;
                 radar.style.display = lisible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (barresRadar != null) barresRadar.style.display = !lisible && dispo >= 64 ? DisplayStyle.Flex : DisplayStyle.None;
             });
@@ -439,6 +441,9 @@ namespace Kickdrive.Ecrans
             // passe 14 : 170 px vides entre le joueur et son rôle : la colonne Joueur s'arrête à sa largeur utile (pseudo, pays,
             // « titulaire »), la place restante va à Amélioration, en fin de ligne
             if (en.childCount > 0) en[0].style.maxWidth = NOM_MAX;
+            // jury 16 (n° 11) : le niveau est une pastille dont le chiffre était centré (min-width 44) : pastille serrée sur son chiffre,
+            // calée à droite, et l'en-tête finit au bord du chiffre (retrait de la pastille, USS eb-th-pastille)
+            if (en.childCount > 3) en[3].AddToClassList("eb-th-pastille");
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -454,7 +459,8 @@ namespace Kickdrive.Ecrans
                 Composants.Ellipse(pn);
                 L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
                 L(Eb.Cellule(b, COL_AGE, true), Composants.Tab(p.Age.ToString()), "t-num");
-                Composants.PastilleNote(Eb.Cellule(b, 84, true), MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
+                var nc = Eb.Cellule(b, 84, true); nc.AddToClassList("eb-td-pastille");
+                Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
                 if (forme) Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
                 var st = StarsEst(C, p);
                 L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
@@ -516,6 +522,7 @@ namespace Kickdrive.Ecrans
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
             // jury 8 : le surlignage plein ressemblait à un « top 3 des valeurs » (Lecture du jeu 16 non surlignée) : la règle est dite
             // EN TÊTE, et la marque devient un repère de rôle (liseré et pastille « CLÉ »), distinct de la couleur des valeurs
+            corps.AddToClassList("eb-attr-db"); // jury 16 (n° 6) : en compact, attributs sur deux colonnes (USS)
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
             // jury 13 : la règle tient sur une ligne (les couleurs des chiffres passent en infobulle) : 20 px rendus aux attributs
@@ -528,7 +535,7 @@ namespace Kickdrive.Ecrans
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
-                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) e.AddToClassList("eb-attr-k");
+                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) { e.AddToClassList("eb-attr-k"); e.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     // jury 9 : les barres des lignes CLÉ commençaient 40 px plus loin : la pastille vit dans une colonne fixe, vide ailleurs
                     var slot = El(e, "ligne", "eb-attr-slot");
                     if (cles.Contains(k)) { var pt = L(slot, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
@@ -554,8 +561,11 @@ namespace Kickdrive.Ecrans
             {
                 float vue = sv.contentViewport.layout.height, tout = sv.contentContainer.layout.height;
                 if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120) return;
-                float fixe = tout - lignes.Count * (h + 1);
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / lignes.Count) - 1, 17, 24);
+                // jury 16 (n° 6) : en compact les attributs passent sur deux colonnes (USS) : 9 rangées au lieu de 18, plus hautes
+                bool deux = corps.resolvedStyle.flexDirection == FlexDirection.Row;
+                int rangs = deux ? (lignes.Count + 1) / 2 : lignes.Count;
+                float fixe = tout - rangs * (h + 1);
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 24 : 17, deux ? 30 : 24);
                 if (Mathf.Abs(nh - h) < .5f) return;
                 h = nh;
                 foreach (var l in lignes)
