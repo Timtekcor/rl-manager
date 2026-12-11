@@ -416,7 +416,7 @@ namespace Kickdrive.Ecrans
                 var sc = s; dd.RegisterValueChangedCallback(e => { sc.Reg = cles[noms.IndexOf(e.newValue)]; j.Sauver(); });
                 l.Add(dd);
             }
-            if (u.Staff.Scouts.Count == 0) L(r, T("rec.aucunrec"), "petit", "mute");
+            if (u.Staff.Scouts.Count == 0) Eb.Vide(r, "rec", T("rec.aucunrec"), T("stf.embaucher"), () => { Encadrement.Vue = "marche"; Encadrement.Filtre = "scout"; Encadrement.Sel = null; Regie.Ouvrir("staff"); });
             L(r, T("rec.reseau.d"), "tiny", "mute").style.marginTop = 12;
 
             var w = El(g, "carte", "rx-res");
@@ -431,7 +431,7 @@ namespace Kickdrive.Ecrans
                 var id = p.Id;
                 B(l, T("rec.retirer"), () => { S.Watch.Remove(id); j.Sauver(); j.Afficher(new Recrutement(), false); }, "btn", "g", "s");
             }
-            if (S.Watch.Count == 0) L(w, T("rec.aucunsuivi"), "petit", "mute");
+            if (S.Watch.Count == 0) Eb.Vide(w, "oeil-barre", T("rec.aucunsuivi"), T("rec.v.recherche"), () => { Vue = "recherche"; j.Afficher(new Recrutement(), false); });
         }
 
         /* ---------- contrats (vCtr) ---------- */

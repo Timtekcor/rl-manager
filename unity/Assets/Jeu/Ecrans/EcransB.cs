@@ -822,13 +822,15 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>
-        /// État vide illustré commun aux écrans d'équipe (jury 20 : icône + phrase + action) : le composant commun EtatVide, en
-        /// version courte dans une carte (classe eb-vide-c) pour ne pas pousser la page sous le pli.
+        /// État vide illustré en une rangée (jury 20 : icône + phrase + action partout où une liste peut être vide) : pour les
+        /// listes secondaires d'une carte, là où l'EtatVide commun (48 px d'icône, colonne centrée) pousserait la page sous le pli.
         /// </summary>
         public static VisualElement Vide(VisualElement parent, string icone, string phrase, string action = null, Action quoi = null)
         {
-            var v = Composants.EtatVide(parent, icone, phrase, action, quoi);
-            v.AddToClassList("eb-vide-c");
+            var v = El(parent, "ligne", "eb-vide-m");
+            var ic = new Icone(string.IsNullOrEmpty(icone) ? "vide" : icone, 28); ic.AddToClassList("eb-vide-m-i"); v.Add(ic);
+            var t = L(v, phrase ?? "", "t-legende", "eb-vide-m-t"); t.style.whiteSpace = WhiteSpace.Normal;
+            if (!string.IsNullOrEmpty(action) && quoi != null) Fixe(B(v, action, quoi, "btn", "s", "eb-vide-m-b"));
             return v;
         }
     }

@@ -150,7 +150,7 @@ namespace Kickdrive.Ecrans
             }
             var cm = LotC.Carte(bas, T("u.ac.matchs"), null, "lc-d");
             var ms = C.MatchsAmateurs().Take(6).ToList();
-            if (ms.Count == 0) L(cm, T("u.ac.matchs.vide"), "petit", "mute");
+            if (ms.Count == 0) Eb.Vide(cm, "comp", T("u.ac.matchs.vide"));
             foreach (var m in ms)
             {
                 var l = El(cm, "ligne", "lc-row");
@@ -331,7 +331,7 @@ namespace Kickdrive.Ecrans
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
             Col(en, "#", 36); L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
-            if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
+            if (lad.Count == 0) Eb.Vide(cl, "comp", T("u.ac.classement.vide"));
             int n = 0;
             foreach (var x in lad)
             {
@@ -353,7 +353,7 @@ namespace Kickdrive.Ecrans
             var dr2 = El(bas, "col", "lc-d");
             // prospects suivis
             var sv = LotC.Carte(dr2, T("u.ac.suivis"), d.Suivis.Count.ToString());
-            if (d.Suivis.Count == 0) L(sv, T("u.ac.suivis.vide"), "petit", "mute");
+            if (d.Suivis.Count == 0) Eb.Vide(sv, "oeil-barre", T("u.ac.suivis.vide"));
             foreach (var id in d.Suivis.ToList())
             {
                 var x = C.ProspectDe(id); if (x == null) continue; var xid = id;
@@ -365,7 +365,7 @@ namespace Kickdrive.Ecrans
             // tournois en ligne
             var to = LotC.Carte(dr2, T("u.ac.tournois"));
             var ts = C.TournoisAmateurs().Take(4).ToList();
-            if (ts.Count == 0) L(to, T("u.ac.tournois.vide"), "petit", "mute");
+            if (ts.Count == 0) Eb.Vide(to, "comp", T("u.ac.tournois.vide"));
             foreach (var t in ts)
             {
                 var l = El(to, "col", "lc-row");
@@ -395,7 +395,7 @@ namespace Kickdrive.Ecrans
             var pe = LotC.Carte(rx, T("u.ac.pepites"), null, "lc-d");
             L(pe, T("u.ac.pepites.d"), "petit", "mute").style.marginBottom = 8;
             var pl = C.PepitesHistorique().Where(x => x.Pid != null).Take(10).ToList();
-            if (pl.Count == 0) L(pe, T("u.ac.pepites.vide"), "petit", "mute");
+            if (pl.Count == 0) Eb.Vide(pe, "acad", T("u.ac.pepites.vide"));
             foreach (var x in pl)
             {
                 var p = C.Pl(x.Pid); var t = p?.Team != null ? C.Team(p.Team) : null;
