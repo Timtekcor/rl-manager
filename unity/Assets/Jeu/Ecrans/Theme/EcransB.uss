@@ -982,3 +982,7 @@
 .eb-heros-vis > .eb-heros-jauge { width: 180px; }
 .eb-compact .eb-heros-vis > .eb-heros-jauge { width: 140px; }
 .eb-heros-id > .eb-trn-sl > .eb-trn-leg { margin: 4px 0 0 0; }
+.eb-heros-et { align-items: center; margin-top: 2px; }
+/* Académie : quatre vues à droite du héros : à 1280×720 le nom du meilleur jeune passe en infobulle des étoiles */
+.compact .eb-ac .eb-heros-et > .eb-heros-cx { display: none; }
+.eb-ac .eb-heros-act > .lc-vues { margin-top: 0; }

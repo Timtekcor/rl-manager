@@ -32,9 +32,23 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             int nr = C.Rapports().Count(r => !r.Lu);
-            LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
+            // passe 21 (jury 20) : héros en tête : la qualité de formation (qui quitte la rangée de KPI : une seule place), son
+            // contexte, le meilleur jeune et sa fourchette d'étoiles en visuel, les vues à droite
+            double q = Math.Round(C.QualiteFormation() * 100);
+            var hr = Eb.Heros(ec, u, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"), "ac-qualite", q, null, "%", T("u.ac.k.qualite"));
+            Eb.Contexte(hr, QualiteCourte(C)).tooltip = QualiteNote(C);
+            var meilleur = C.JeunesAcademie().Select(x => (x, est: C.PotentielEstime(x.J.Id))).Where(x => x.est != null)
+                .OrderByDescending(x => x.est.EtoilesMin + x.est.EtoilesMax).FirstOrDefault();
+            if (meilleur.est != null)
+            {
+                L(hr.Visuel, T("u.eb.h.ac.top").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+                var et = El(hr.Visuel, "ligne", "eb-heros-et"); var ee = new EtoilesEb(meilleur.est, 20); ee.tooltip = meilleur.x.J.Nom + " · " + ee.tooltip; et.Add(ee);
+                L(et, meilleur.x.J.Nom, "t-legende", "t-fort", "eb-heros-cx").style.marginLeft = 10;
+            }
+            LotC.Seg(hr.Actions,
                 new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("circuit", T("u.ac.ligue")), ("formes", T("u.ac.v.formes")) },
-                Vue, v => { Vue = v; Rafraichir(); });
+                Vue, v => { Vue = v; Rafraichir(); }, "lc-vues");
+            hr.Fin();
 
             if (Vue == "detection") Detection(ec, C, u);
             else if (Vue == "formes") Formes(ec, C, u);
@@ -57,7 +71,7 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
             // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
             // (la phrase complète en infobulle)
-            Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteCourte(C)).tooltip = QualiteNote(C);
+            // passe 21 : la qualité de formation est le chiffre du héros de l'écran
             Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
             var kc = rang > 0 ? Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)))
