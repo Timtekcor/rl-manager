@@ -61,6 +61,9 @@ namespace Kickdrive.Ecrans
 
             // titre d'écran et sa phrase, comme les autres écrans
             var ph = El(ec, "ligne", "ea-opt-tete");
+            // passe 17 (jury 16, n° 10 : section Interface sous le pli) : sur Affichage, quand la densité automatique s'engage, le titre
+            // (redit par le fil d'Ariane « PARAMÈTRES · AFFICHAGE ») cède sa place aux cartes
+            if (Onglet == "affichage") ph.AddToClassList("ea-opt-tete-aff");
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T("acc.parametres"), "titre");
             L(pt, T("u.ea.opt.d"), "t-legende");
@@ -257,7 +260,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // qualité graphique (P8) : Bas, Moyen, Haut ; le niveau conseillé dépend de la carte graphique
-            Ligne(c, T("u.opt.qualite"), T("u.opt.qualite.d", ("n", T("u.opt.qualite." + Spectacle.Qualite.Cles[Spectacle.Qualite.ParDefaut()]))), g =>
+            Ligne(c, T("u.opt.qualite"), T("u.ea.opt.qualite.d", ("n", T("u.opt.qualite." + Spectacle.Qualite.Cles[Spectacle.Qualite.ParDefaut()]))), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
                 for (int n = Spectacle.Qualite.Bas; n <= Spectacle.Qualite.Haut; n++)
@@ -268,7 +271,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // synchro verticale (4e vérification) : activée par défaut, plafond à la fréquence de l'écran en repli
-            Ligne(c, T("u.opt.vsync"), T("u.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
+            Ligne(c, T("u.opt.vsync"), T("u.ea.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
             // jury 11 (n° 42) : Accessibilité était sous le pli : en tête de la colonne de droite ; image, son et interface à gauche
             var ca = Carte(dC, "ea-acces", T("u.ea.opt.acces"));
             Ligne(ca, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
@@ -285,15 +288,16 @@ namespace Kickdrive.Ecrans
             });
             Ligne(ca, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             Ligne(ca, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
-            Ligne(ca, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
             if (j.C != null && Conseils.Possible(j.C))
                 Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
             var cs = Carte(gC, "ea-son", T("opt.son"));
-            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
-            Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
+            // passe 16 (jury 15, n° 15 : section Interface sous le pli) : l'interrupteur et le volume sur la même ligne (une ligne de
+            // moins par catégorie) ; la description du volume passe en infobulle des pourcentages
+            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g =>
             {
-                var seg = El(g, "seg"); seg.style.width = 300;
+                Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); });
+                var seg = El(g, "seg", "ea-opt-seg-vol"); seg.tooltip = T("opt.volume") + " · " + T("opt.volume.d");
                 foreach (var pc in new[] { 25, 50, 75, 100 })
                 {
                     var p = pc;
@@ -302,7 +306,12 @@ namespace Kickdrive.Ecrans
                 }
             });
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
-            var ci = Carte(gC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
+            // passe 15 (jury 13, n° 5 : bloc Partage coupé, vide) : la catégorie Interface (P26) reste nommée, en sous-titre DANS la carte
+            // du son (une carte de moins dans la colonne de gauche, les deux colonnes finissent à la même hauteur)
+            var ci = El(cs, "col", "ea-opt-sous-cat");
+            var cit = El(ci, "ligne", "ea-opt-ct", "ea-opt-ct-sous");
+            var cii = new Icone("ea-curseur", 20); cii.AddToClassList("ea-opt-ci"); cit.Add(cii); // jury 10 (n° 60) : un curseur, plus une enveloppe
+            Composants.Section(cit, T("u.opt.interface")).style.flexGrow = 1;
             if (Viser == "interface" && ec is ScrollView sv)
             {
                 // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas
@@ -310,10 +319,10 @@ namespace Kickdrive.Ecrans
                 void Aller(GeometryChangedEvent _) { ci.UnregisterCallback<GeometryChangedEvent>(Aller); sv.ScrollTo(ci); }
                 ci.RegisterCallback<GeometryChangedEvent>(Aller);
             }
-            Ligne(ci, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); }));
-            Ligne(ci, T("u.opt.volui"), T("u.opt.volui.d"), g =>
+            Ligne(ci, T("opt.ui"), T("opt.ui.d"), g =>
             {
-                var seg = El(g, "seg"); seg.style.width = 300;
+                Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); });
+                var seg = El(g, "seg", "ea-opt-seg-vol"); seg.tooltip = T("u.opt.volui") + " · " + T("u.opt.volui.d");
                 bool off = !(Spectacle.Sons.Interface && Spectacle.Sons.Actif);
                 foreach (var pc in new[] { 25, 50, 75, 100 })
                 {
@@ -324,8 +333,12 @@ namespace Kickdrive.Ecrans
                     if (off) Composants.Desactiver(b, T("u.ea.opt.volui.off"));
                 }
             });
+            // passe 18 (jury 17, n° 6 : ≈ 90 px vides sous Interface, à gauche) : « Clavier et manette » (aide sans commande) quitte
+            // Accessibilité pour la catégorie Interface ; les deux colonnes finissent à la même hauteur (dernière carte étirée)
+            Ligne(ci, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
+            cols.AddToClassList("ea-opt-cols-egales"); cs.AddToClassList("ea-opt-fin");
             // P23 : images et clips à partager (fichiers locaux seulement)
-            var cp = Carte(dC, "partage", T("u.ea.opt.partage"));
+            var cp = Carte(dC, "partage", T("u.ea.opt.partage")); cp.AddToClassList("ea-opt-fin");
             // chemin raccourci (jury 6 : le chemin Windows complet de l'utilisateur s'affichait) ; le chemin complet en infobulle
             // jury 7 (n° 83) : le chemin affiché est celui du jeu (jamais le dossier de travail forcé par une capture)
             var force = Partage.DossierForce; Partage.DossierForce = null; string dossierJeu = Partage.Dossier; Partage.DossierForce = force;
@@ -377,35 +390,53 @@ namespace Kickdrive.Ecrans
             // passe interface 6 : deux colonnes (le jeu et ses polices ; matières, images et vie privée), surtitres de cartes
             var cols = El(ec, "ligne-haut", "ea-opt-cols");
             var gC = El(cols, "col", "ea-col"); var dC = El(cols, "col", "ea-col", "ea-col-d");
-            var c = Carte(gC, "info", "Kickdrive Manager");
+            // passe 19 (jury 18, n° 7 : bas du bloc Images dans le fondu à 1600×900) : la colonne de gauche prend le pas de 44 px des
+            // matières (.ea-cred) : les trois cartes tiennent au-dessus du pli, à la hauteur de la colonne de droite
+            var c = Carte(gC, "info", "Kickdrive Manager"); c.AddToClassList("ea-cred");
             Ligne(c, "Kickdrive Manager · version " + Application.version, T("cred.equipe"), g => { });
             Ligne(c, T("cred.indep"), T("cred.indep.d"), g => { });
-            var f = Carte(gC, "ea-licence", T("cred.polices"));
-            foreach (var (n, a, cle, src) in new[] { ("Barlow", "The Barlow Project Authors · Copyright 2017", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "The Chakra Petch Project Authors · Copyright 2018", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
+            var f = Carte(gC, "ea-licence", T("cred.polices")); f.AddToClassList("ea-cred");
+            // passe 15 (jury 13, n° 6 : « github.com/m4rc1e/C… ») : mention courte (« © année auteurs · OFL 1.1 · source »), en entier
+            foreach (var (n, a, cle, src) in new[] { ("Barlow", "© 2017 The Barlow Project Authors", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "© 2018 The Chakra Petch Project Authors", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
             {
                 var k = cle;
-                Ligne(f, n, a + " · SIL Open Font License 1.1 · " + src, g => B(g, T("cred.licence"), () => { licence = k; j.Afficher(this, false); }, "btn", "g", "s"));
+                Ligne(f, n, a + " · SIL OFL 1.1 · " + src, g => B(g, T("cred.licence"), () => { licence = k; j.Afficher(this, false); }, "btn", "g", "s"));
             }
             // passe 4 : matières et HDRI du stade 3D (CC0), une ligne par fichier source de Licences/CC0-Textures.txt
             var cc0Txt = Resources.Load<TextAsset>("Licences/CC0-Textures");
             if (cc0Txt != null)
             {
-                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier de 80 px
+                // passe 15 (jury 13, n° 6 : liste sous le pli, ~100 px vides à gauche) : lignes d'une ligne de texte (la licence, la même
+                // pour toutes, est dite une fois sous le titre) ; les petites cartes passent toutes à gauche
+                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier
+                L(tx, T("u.ea.cred.toutes", ("l", T("cred.cc0"))), "t-legende", "ea-cred-toutes");
                 foreach (var ligne in cc0Txt.text.Split('\n'))
                 {
                     var l = ligne.Trim();
                     if (l.Length == 0 || l.StartsWith("#")) continue;
                     var p = l.Split('|');
                     if (p.Length < 4) continue;
-                    string d = p[1].Trim() + " · " + T("cred.cc0") + " · " + p[2].Trim();
+                    // passe 16 (jury 15, n° 10 et 15 : liste de droite coupée par le pli) : une ligne de texte par matière (auteur · site),
+                    // l'adresse complète en infobulle ; lignes de 44 px
+                    string src = p[2].Trim(), site = src.Split('/')[0];
+                    string d = p[1].Trim() + " · " + site;
                     // jury 7 (n° 82) : le bouton Licence sur chaque matière (toutes CC0), plus sur la première seulement
                     Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
+                    tx[tx.childCount - 1].tooltip = p[0].Trim() + " · " + p[1].Trim() + " · " + src;
                 }
             }
-            var im = Carte(dC, "photo", T("cred.images"));
+            var im = Carte(gC, "photo", T("cred.images")); im.AddToClassList("ea-cred");
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
-            var v = Carte(gC, "oeil-barre", T("cred.vie"));
+            // passe 17 (jury 16, n° 5 : bloc Images à moitié vide) : les deux autres sources d'images du jeu, avec leur licence
+            // (Resources/Visages/CREDITS.md ; image d'accueil rendue par -imagecle dans le stade du jeu)
+            Ligne(im, T("cred.portraits"), T("u.ea.cred.portraits.d"), g => { });
+            Ligne(im, T("u.ea.cred.accueil"), T("u.ea.cred.accueil.d"), g => { });
+            // passe 16 (jury 15, n° 10 : ~70 px vides à gauche) : la vie privée passe sous les matières (colonnes équilibrées) et la
+            // dernière carte de chaque colonne s'étire jusqu'au bas de l'autre (EcransA.uss, .ea-cred-cols)
+            var v = Carte(cc0Txt != null ? dC : gC, "oeil-barre", T("cred.vie")); v.AddToClassList("ea-cred");
             Ligne(v, T("cred.rien"), T("u.cred.rien.d"), g => { });
+            cols.AddToClassList("ea-cred-cols");
+            gC[gC.childCount - 1].AddToClassList("ea-cred-fin"); dC[dC.childCount - 1].AddToClassList("ea-cred-fin");
         }
     }
 }

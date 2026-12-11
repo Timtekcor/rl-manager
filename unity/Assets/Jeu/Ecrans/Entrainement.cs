@@ -184,8 +184,27 @@ namespace Kickdrive.Ecrans
                 // repos du dimanche (−16, déjà dans +17) : le calcul est écrit en entier, chaque chiffre est celui qu'on obtient
                 double load = S.Plan.Sum(d => Carriere.ACT[d].F), coef = ro.Average(x => Modulation(C, x)), ev = Tournoi(C);
                 coef = Math.Round(coef, 2); double pond = (load * coef + ev) * .4;
-                var pj = L(c, T(ev > 0 ? "u.eb.trn.proj3.ev" : "u.eb.trn.proj3", ("c", Signe(load)), ("k", Dec2(coef)), ("e", ev), ("p", Signe1(pond)), ("r", RECUP), ("n", Signe1(pond - RECUP))), "t-legende", "eb-trn-proj");
-                pj.style.whiteSpace = WhiteSpace.Normal;
+                // jury 13 : « calcul exact mais paragraphe dense » : le calcul devient une équation posée, chaque terme en colonne
+                // (chiffre en haut, ce qu'il est en dessous) : chiffres sur une ligne, libellés sur la suivante ; la phrase en infobulle
+                var eq = El(c, "ligne", "eb-trn-eq");
+                eq.tooltip = T(ev > 0 ? "u.eb.trn.proj3.ev" : "u.eb.trn.proj3", ("c", Signe(load)), ("k", Dec2(coef)), ("e", ev), ("p", Signe1(pond)), ("r", RECUP), ("n", Signe1(pond - RECUP)));
+                var et = El(eq, "col", "eb-trn-eq-t");
+                L(et, T("u.eb.trn.eq.titre").ToUpperInvariant(), "t-surtitre");
+                L(et, T("u.eb.trn.eq.d"), "t-legende", "eb-trn-eq-l");
+                void Terme(string v, string lib, bool fort = false)
+                {
+                    var z = El(eq, "col", "eb-trn-eq-z"); if (fort) z.AddToClassList("eb-trn-eq-fort");
+                    L(z, Composants.Tab(v), "t-num", "eb-trn-eq-v");
+                    L(z, lib, "t-legende", "eb-trn-eq-l");
+                }
+                void Op(string o) => L(eq, o, "eb-trn-eq-o");
+                Terme(Signe(load), T("u.eb.trn.eq.charge"));
+                Op("×"); Terme(Dec2(coef), T("u.eb.trn.eq.coef"));
+                if (ev > 0) { Op("+"); Terme("+" + ev, T("u.eb.trn.eq.tournoi")); }
+                Op("×"); Terme("40 %", T("u.eb.trn.eq.part"));
+                Op("="); Terme(Signe1(pond), T("u.eb.trn.eq.ajout"));
+                Op("−"); Terme(RECUP.ToString(), T("u.eb.trn.eq.recup"));
+                Op("="); Terme(Signe1(pond - RECUP), T("u.eb.trn.eq.nette"), true);
             }
             var pied = El(c, "ligne", "eb-trn-pied");
             L(pied, up > 0 ? T("u.eb.trn.budget.n", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("trn.max"), "t-legende").tooltip = T("trn.budgetclub.d");

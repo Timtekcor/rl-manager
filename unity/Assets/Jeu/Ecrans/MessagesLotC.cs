@@ -157,8 +157,10 @@ namespace Kickdrive.Ecrans
         static void Contexte(VisualElement z, Carriere C, string type)
         {
             var S = C.S;
+            // passe 16 (jury 15, n° 15 : « Pour décider » sous le pli) : la carte d'offre et « Pour décider » côte à côte (EcransA.uss)
+            z.AddToClassList("ea-ms-duo");
             var c = El(z, "col", "lc-msg-ctx");
-            L(c, T("u.lc.ctx.t"), "tiny").style.marginBottom = 4;
+            L(c, T("u.lc.ctx.t"), "t-surtitre", "ea-ms-ctx-t");
             if (type == "mgrOffre")
             {
                 LotC.Kv(c, T("u.lc.ctx.rep"), Math.Round(C.ReputationManager()) + " · " + T(C.ReputationManagerCle()));
@@ -172,10 +174,16 @@ namespace Kickdrive.Ecrans
             }
             else
             {
+                // passe 15 (jury 13, n° 2 et 4) : « Pour décider » tassé (une valeur de deux lignes) et « 602 € de sponsors » avec
+                // 0 contrat : une ligne courte par chiffre, valeurs alignées à droite ; le contrat de la ligue nommé à part, avec les
+                // mots de l'écran Commercial (« Contrat de la ligue »)
                 var actifs = C.SponsorsActifs();
-                LotC.Kv(c, T("u.lc.ctx.sponsors"), T("u.lc.ctx.sponsors.v", ("n", actifs.Count(x => !x.Ligue)), ("p", actifs.Count(x => x.Place == "partenaire")), ("m", Carriere.PARTENAIRES_MAX)));
-                LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(C.SponsorsParSemaine()) + " " + T("u.com.parsem"));
-                LotC.Kv(c, T("u.lc.ctx.attrait"), Math.Round(C.Attrait() * 100) + " %");
+                var marques = actifs.Where(x => !x.Ligue).ToList(); var ligue = actifs.FirstOrDefault(x => x.Ligue);
+                LotC.Kv(c, T("u.ea.ms.ctx.signes"), marques.Count.ToString(), "t-num");
+                LotC.Kv(c, T("u.ea.ms.ctx.places"), marques.Count(x => x.Place == "partenaire") + " / " + Carriere.PARTENAIRES_MAX, "t-num");
+                LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(marques.Sum(C.FixeDe)) + " " + T("u.com.parsem"), "t-num");
+                if (ligue != null) LotC.Kv(c, T("p20.ligue"), Carriere.Keur(C.FixeDe(ligue)) + " " + T("u.com.parsem"), "t-num");
+                LotC.Kv(c, T("u.lc.ctx.attrait"), CommercialEcran.AttraitTexte(C.Attrait()), "t-num");
             }
         }
 

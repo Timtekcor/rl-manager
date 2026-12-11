@@ -38,12 +38,24 @@ namespace Kickdrive.Ecrans
             var tete = El(ec, "ligne-haut", "ec-fin-tete");
             // héros : le solde mensuel
             var h = El(tete, "carte", "col", "ec-fin-heros");
+            // passe 19 (« pour 10 » : héros visuel) : bandeau aux couleurs du club derrière le grand chiffre, et la jauge de couverture
+            // des dépenses par les recettes (mêmes montants que les KPI « Recettes / mois » et « Dépenses / mois »)
+            h.Add(new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .7f));
             L(h, T("u.ec.fin.resmens").ToUpperInvariant(), "t-surtitre"); // passe 11 (jury 10, n° 72) : plus deux cartes « Solde » côte à côte
             var cv = new Compteur("fin-mens", mens, x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))));
             cv.AddToClassList("t-affiche"); cv.AddToClassList(mens >= 0 ? "good" : "bad"); h.Add(cv);
             var hl = El(h, "ligne", "ec-fin-heros-ctx");
             Composants.Delta(hl, mens, T(mens >= 0 ? "u.ec.fin.excedent" : "u.ec.fin.deficit"), true);
             L(hl, T("u.ec.fin.parsem", ("v", Signe(hebdo))), "t-legende").style.marginLeft = 12;
+            double rec = sp + stream * 4.33, dep = wages + sw + fr;
+            if (dep > 0)
+            {
+                double cov = rec / dep * 100;
+                var jg = El(h, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
+                jf.style.width = Length.Percent((float)Math.Min(100, Math.Max(2, cov)));
+                jf.style.backgroundColor = cov >= 100 ? Regie.Bon : Regie.Mauvais;
+                L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
+            }
             // contexte
             var kp = El(tete, "ligne", "ec-fin-kpis");
             // passe 8 (jury 7, n° 66) : le solde a toujours un contexte, l'écart depuis le premier relevé de la saison (sinon depuis
@@ -58,7 +70,6 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
                 delta: dSai ?? dSem, deltaTexte: dSai.HasValue ? T("u.ec.fin.depuis", ("v", Signe(dSai.Value)), ("n", S.Season)) : dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
                 serie: hist.Count >= 2 ? hist.Skip(Math.Max(0, hist.Count - 8)).ToList() : null, note: (dSai ?? dSem).HasValue ? null : T("u.ec.fin.debut"));
-            double rec = sp + stream * 4.33, dep = wages + sw + fr;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(rec)), T("u.ec.fin.rec"), note: T(Carriere.AIDE(u.Rep) > 0 ? "u.ec.fin.rec.d.aide" : "u.ec.fin.rec.d", ("s", Carriere.Keur(Math.Round(stream * 4.33)))));
             // passe 8 (jury 7, n° 67) : la part des salaires en ligne de contexte ordinaire (même style que les autres)
             Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"),
@@ -113,6 +124,7 @@ namespace Kickdrive.Ecrans
                 var l = El(ops, "tr-ligne");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
                 var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
+                Explique(l, x.Label);
                 L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good");
             }
             if (vus.Count > 0)
@@ -140,6 +152,16 @@ namespace Kickdrive.Ecrans
         /// <summary>Montant signé toujours en k€ à une décimale (« −0,8 k€ », « +1,1 k€ ») : une seule unité dans une même liste.</summary>
         static string SigneK(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+")
             + Math.Round((decimal)Math.Abs(v) / 1000m, 1, MidpointRounding.AwayFromZero).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " k€";
+
+        /// <summary>
+        /// Passe 15 (jury 13, n° 2) : « Sponsors +602 € » et « Aide de la ligue +660 € » sont deux revenus distincts que le Commercial
+        /// nommait autrement (« la ligue verse 602 € ») : chaque ligne dit en infobulle ce qu'elle contient, avec les mots du Commercial.
+        /// </summary>
+        static void Explique(VisualElement l, string libelle)
+        {
+            if (libelle == "Sponsors") l.tooltip = T("u.ec.fin.tip.spons");
+            else if (libelle == "Aide de la ligue") l.tooltip = T("u.ec.fin.tip.aide");
+        }
 
         /// <summary>finStreamSem : streams et produits dérivés moyens par semaine depuis le début de saison.</summary>
         static double StreamSem(Partie S)
@@ -176,6 +198,7 @@ namespace Kickdrive.Ecrans
                     var l = El(col, "fn-l");
                     var h = El(l, "ligne");
                     var n = L(h, Langue.Coeur(k), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    Explique(l, k);
                     L(h, Composants.Tab(SigneK(v)), "gras", "t-num", v < 0 ? "bad" : "good"); // passe 10 (jury 9, n° 43) : une seule unité (k€) par liste
                     l.Add(new Barre(Math.Max(2, Math.Abs(v) / max * 100), v < 0 ? Regie.Mauvais : Regie.Bon));
                 }

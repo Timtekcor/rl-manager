@@ -84,7 +84,7 @@
 .ea-acc-kpi > .t-legende { padding: 0; white-space: nowrap; }
 .ea-acc-kpi > .ds-delta { margin-top: 2px; }
 .ea-acc-forme { flex-direction: row; align-items: center; min-height: 32px; }
-.ea-acc-fm { width: 22px; height: 22px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-etiq); color: #10131a;
+.ea-acc-fm { width: 24px; height: 24px; margin-right: 4px; border-radius: 2px; -unity-text-align: middle-center; font-size: var(--t-compteur); color: #10131a;
     -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; padding: 0; }
 .ea-acc-fm.v { background-color: var(--victoire); }
 .ea-acc-fm.d { background-color: var(--defaite); }
@@ -149,7 +149,7 @@
     border-width: 1px; border-color: var(--line); color: var(--mute); font-size: var(--t-legende); transition-property: background-color, border-color, color; transition-duration: 150ms; }
 .ea-filtre:hover { background-color: var(--s3); color: var(--ink); }
 .ea-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
-.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-filtre-n { margin-left: 8px; padding: 0 6px; border-radius: 999px; background-color: var(--s4); color: var(--ink); font-size: var(--t-compteur); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 
 /* ---------- Histoire : visages des détenteurs, frise des records récents ---------- */
 .ea-rec-ic { border-radius: 999px; background-color: var(--s3); align-items: center; justify-content: center; color: var(--warn); flex-shrink: 0; }
@@ -383,8 +383,9 @@
 .fen-pr-conf .pr-reps { align-items: stretch; }
 .pf-b.ea-pf-b { height: 84px; padding: 6px; } /* jury 10 (n° 44) : grilles plus basses, les noms des écussons au-dessus du pli */
 .fen-profil > .fen-tete { margin-bottom: 4px; }
-.ea-cred .opt-l { height: 80px; min-height: 80px; }
-.ea-cred .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ea-cred .opt-l { min-height: 60px; padding: 8px 0; }
+.ea-cred .opt-l .t-legende { white-space: normal; } /* passe 15 (jury 13, n° 6) : plus d'ellipse, descriptions courtes */
+.ea-cred-toutes { margin: 0 0 4px 0; }
 
 /* jury 11 (n° 17) : Bureau à 900 px, les lignes du Pouls font ≈ 56 px (au lieu de 90) : Keven, Lynek et Lumux au-dessus du pli ;
    l'écusson du héros (déjà dans la barre du haut) laisse sa hauteur au contenu */
@@ -457,7 +458,8 @@
 .unity-scroll-view.ecran.ds-auto-1 .opt-l { padding: 10px 0; }
 .unity-scroll-view.ecran.ds-auto-1 .ea-opt-carte { margin-bottom: 12px; }
 .unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 8px 0; }
-.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* passe 15 (jury 13, n° 5) : plus de description en « … » : textes raccourcis (deux lignes au plus), retour à la ligne permis */
+.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: normal; }
 /* passe 13 (jury 12, n° 65) : Conférence : « Groupe −3 » renvoyé à la ligne et pastilles sous 14 px : une pastille par ligne, entière,
    au corps de texte */
 .fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
@@ -487,3 +489,197 @@
 .bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
 .bureau .ds-auto-2 .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
 .bureau .ds-auto-1 .b-guide.ea-guide { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- passe 15 (jury 13) ---------- */
+/* Bureau : carte Objectif plus basse (anneau de 72 px qui porte la confiance et sa tendance) ; en densité 2 et à 720p, la ligne
+   du contrat (au Profil) cède ; à 720p chaque titulaire tient sur une ligne (jauges côte à côte, sans rôle ni libellé « Niveau ») :
+   les trois titulaires au-dessus du pli */
+.ea-obj { align-items: flex-start; }
+.ea-obj-conf { align-items: center; width: 96px; flex-shrink: 0; }
+.ea-obj-conf-l { margin-top: 4px; padding: 0; -unity-text-align: middle-center; }
+.ea-obj-conf-v { padding: 0; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.bureau .ds-auto-2 .ea-obj-contrat, .compact .bureau .ea-obj-contrat { display: none; }
+.compact .bureau .b-joueur .ea-jb, .bureau .ds-auto-2 .b-joueur .ea-jb { flex-direction: row; align-items: center; }
+.compact .bureau .b-joueur .ea-jb > .kv, .bureau .ds-auto-2 .b-joueur .ea-jb > .kv { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 8px 0 0; }
+.compact .bureau .b-joueur .ea-jb .kv-l, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-l { width: auto; margin-right: 6px; }
+.compact .bureau .b-joueur .ea-jb .jauge, .bureau .ds-auto-2 .b-joueur .ea-jb .jauge { flex-grow: 1; min-width: 24px; }
+.compact .bureau .ea-j-role { display: none; }
+.compact .bureau .ea-j-niv-l, .bureau .ds-auto-2 .ea-j-niv-l { display: none; }
+/* Carrière : prochain palier sous le journal (vraies données au lieu de ~140 px vides) */
+.ea-mg-palier { margin-top: 14px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.ea-mg-palier-l { align-items: center; margin-top: 4px; }
+.ea-mg-palier-l > .jauge { flex-grow: 1; margin-right: 12px; }
+.ea-mg-palier-n { flex-shrink: 0; padding: 0; }
+/* Messages (jury 13, n° 4) : la lecture a une hauteur fixe ; ses blocs ne rétrécissent plus (la carte d'offre se chevauchait :
+   « PATIENCE » sous Signer, « 4/4 » sur la barre). Un message à décider laisse le fil lié et garde un ressort avant ses actions.
+   « Pour décider » : une ligne par chiffre, libellé à gauche, valeur alignée à droite (modèle : carte d'offre du Commercial) */
+.ms-lect > * { flex-shrink: 0; }
+.ms-lect > .ms-lies, .ms-lect > .ea-ms-ressort { flex-shrink: 1; }
+.ea-ms-ressort { flex-grow: 1; min-height: 0; }
+.ms-lect .lc-msg * { flex-shrink: 0; }
+.ms-lect .lc-msg .lc-offre-sp .col, .ms-lect .lc-msg .lc-msg-ctx .lc-kv > Label { flex-shrink: 1; }
+.ms-lect .lc-offre-sp .lc-sp-l { align-items: center; }
+.ms-lect .lc-offre-sp .ec-jauge { flex-shrink: 0; margin-right: 12px; }
+.ms-lect .lc-offre-sp .lc-actions { margin-top: 12px; }
+.ms-lect .lc-msg-ctx { padding: 12px 18px; }
+.ea-ms-ctx-t { margin-bottom: 6px; }
+.ms-lect .lc-msg-ctx .lc-kv { align-items: center; min-height: 30px; margin: 0; padding: 2px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.ms-lect .lc-msg-ctx .lc-kv > Label { white-space: nowrap; }
+.ms-lect .lc-msg-ctx .lc-kv > .gras { -unity-text-align: middle-right; min-width: 120px; margin-left: 16px; flex-shrink: 0; }
+/* Profil (jury 13, n° 15) : statistiques sous l'en-tête, sans carte vide */
+.ea-pf-vide { margin: 0 0 8px 0; }
+/* Paramètres, Affichage (jury 13, n° 5) : Interface en sous-catégorie de la carte Son */
+.ea-opt-sous-cat { margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+/* Défis (jury 13, n° 1 : statut des cartes 05–08 coupé par le fondu) : cartes plus basses (bandeau de 60 px, corps serré), les deux
+   rangées de scénarios tiennent au-dessus du fondu à 1600×900 */
+.df-carte.ea-df-carte { min-height: 0; margin-bottom: 12px; }
+.ea-df-bandeau { height: 60px; }
+.ea-df-corps { padding: 10px 14px 12px 14px; }
+.ea-df-diff { margin: 8px 0; }
+.ea-df-pied { margin-top: 0; }
+/* Histoire (jury 13, n° 14) : l'état du record (« battu 1 fois », « record établi ») sur la ligne de la valeur ; « en 49 manches ·
+   1,82 par manche » sur une ligne (colonne de 320 px) ; lignes plus basses, la liste entière au-dessus du pli */
+.lc-record-vc.ea-rec-vc { width: 320px; }
+.ea-rec-vl { align-items: center; }
+.ea-rec-vl > .lc-record-v { flex-shrink: 0; }
+.ea-rec-tag { margin-left: 10px; }
+.ea-rec-battu { margin-left: 10px; padding: 0; white-space: nowrap; }
+.ea-rec-vc > .lc-record-gp { white-space: nowrap; }
+.lc-record { min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- passe 16 (jury 15) ---------- */
+/* Bureau (n° 2) : « À traiter » avec une seule tâche : les trois semaines à venir au lieu de ~110 px vides */
+.ea-avenir { margin-top: 10px; padding-top: 8px; border-top-width: 1px; border-color: var(--line); }
+.ea-avenir-t { margin-bottom: 4px; }
+.ea-avenir-l { align-items: center; min-height: 30px; padding: 2px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.ea-avenir-n { width: 64px; flex-shrink: 0; -unity-text-align: middle-left; padding: 0; }
+.ea-avenir-e { flex-shrink: 1; min-width: 0; padding: 0; white-space: normal; }
+.ea-avenir-d { flex-shrink: 0; margin-left: 8px; padding: 0; -unity-text-align: middle-right; }
+.ea-avenir-ev > .ea-avenir-n { color: var(--ink); }
+/* Bureau 720p (n° 2) : « 59 » chevauchait « Fraîcheur » (deux jauges côte à côte dans ~190 px) : à 720p et en densité 2, les
+   jauges Moral et Fraîcheur s'empilent (libellé 84 px, barre, valeur 34 px), la ligne reste à ~48 px */
+.compact .bureau .b-joueur .ea-jb, .bureau .ds-auto-2 .b-joueur .ea-jb { flex-direction: column; align-items: stretch; }
+.compact .bureau .b-joueur .ea-jb > .kv, .bureau .ds-auto-2 .b-joueur .ea-jb > .kv { flex-grow: 0; flex-basis: auto; margin: 0; min-height: 20px; }
+.compact .bureau .b-joueur .ea-jb .kv-l, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-l { width: 84px; flex-shrink: 0; margin-right: 6px; padding: 0; }
+.compact .bureau .b-joueur .ea-jb .kv-n, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-n { width: 34px; flex-shrink: 0; padding: 0; }
+.compact .bureau .b-joueur .ea-jb .jauge, .bureau .ds-auto-2 .b-joueur .ea-jb .jauge { flex-grow: 1; flex-shrink: 1; min-width: 24px; }
+/* Bureau 1600×900 (n° 2 : carte propriétaire au ras du pli) : en densité 2, la phrase « pas encore de point » cède (infobulle du titre) */
+.bureau .ds-auto-2 .cx-zero { display: none; }
+.bureau .ds-auto-2 .ea-obj-conf { width: 84px; }
+/* Conférence (n° 6) : surtitre qui passait sous « Face à Cyclone » : la colonne du titre rétrécit, le surtitre passe sur deux lignes,
+   la pastille de l'adversaire garde sa largeur et 16 px d'écart */
+.fen-pr-conf .ea-pr-conf-tc { min-width: 0; overflow: hidden; margin-right: 16px; }
+.fen-pr-conf .ea-pr-conf-sur { white-space: normal; letter-spacing: 1.5px; }
+.fen-pr-conf .pr-conf-tete > .pr-conf-adv { flex-shrink: 0; }
+/* Profil (n° 7) : « SÉRIES GAGNÉES / JOUÉES » passe sur deux lignes au lieu de l'ellipse ; les deux grilles (10 logos, 10 écussons)
+   tiennent chacune sur UNE rangée de 10 cases (≈ 85 px) : les écussons ne sont plus coupés par le bas de la fenêtre */
+.fen-profil .pf-kpis .ds-kpi-l { white-space: normal; overflow: visible; letter-spacing: 1px; }
+.fen-profil .pf-kpis > .ds-kpi { padding: 12px 14px; }
+.fen-profil .ea-pf-grille { margin-right: -8px; }
+.fen-profil .ea-pf-cell { width: 9.99%; padding: 0 8px 8px 0; }
+.fen-profil .pf-b.ea-pf-b { height: 72px; padding: 4px 2px; }
+.fen-profil .pf-b.ea-pf-b > .pf-bn { margin-top: 4px; }
+/* Crédits (n° 10 et 15) : lignes des matières sur une ligne de texte (44 px), colonnes de même hauteur, la dernière carte s'étire */
+.ea-opt-cols.ea-cred-cols { align-items: stretch; }
+.ea-cred-cols > .ea-col > .ea-cred-fin { flex-grow: 1; }
+.ea-cred .opt-l { min-height: 44px; padding: 4px 0; align-items: center; }
+.ea-cred .opt-l .t-legende { white-space: normal; padding: 0; }
+.ea-cred .opt-l .t-corps { padding: 0; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-cred .opt-l, .unity-scroll-view.ecran.ds-auto-2 .ea-cred .opt-l { padding: 4px 0; }
+/* Réglages, Affichage (n° 15) : interrupteur et volume sur la même ligne (Son, Interface) */
+.ea-opt-seg-vol { width: auto; margin-left: 12px; flex-wrap: nowrap; flex-shrink: 0; }
+/* passe 19 (jury 18, n° 2 : « 100 % » seul sur une 2e rangée) : quatre pastilles de même largeur sur UNE rangée, FR et EN */
+.seg.ea-opt-seg-vol > .seg-b { flex-grow: 0; flex-shrink: 0; min-width: 60px; padding: 0 8px; }
+/* Messages (n° 15) : offre et « Pour décider » côte à côte, toute la décision au-dessus du pli */
+.ms-lect .lc-msg.ea-ms-duo { flex-direction: row; align-items: flex-start; }
+.ms-lect .lc-msg.ea-ms-duo > * { flex-grow: 1; flex-basis: 0; flex-shrink: 1; min-width: 0; margin-bottom: 0; }
+.ms-lect .lc-msg.ea-ms-duo > .lc-msg-ctx { margin: 0 0 0 16px; max-width: none; }
+.ms-lect .lc-msg.ea-ms-duo .lc-msg-ctx .lc-kv > .gras { min-width: 0; }
+/* ===== passe 17 (jury 16) ===== */
+/* Conférence (n° 2) : effets des trois réponses coupés par le bas de la fenêtre. La salle passe sur une rangée basse (médaillon et
+   nom côte à côte), l'aide se range à droite du surtitre « Votre réponse », les pastilles d'effet vont en ligne (entières, nowrap,
+   au plancher --t-legende) : la carte la plus chargée perd une rangée de pastilles */
+.fen-pr-conf .pr-salle.ea-pr-salle { padding: 6px 24px 6px 24px; }
+.fen-pr-conf .ea-pr-media { width: auto; flex-direction: row; align-items: center; margin: 0 6px; padding: 4px 10px 4px 6px; }
+.fen-pr-conf .ea-pr-media-c { margin-left: 8px; align-items: flex-start; }
+.fen-pr-conf .ea-pr-media-c > .t-legende { max-width: 132px; margin: 0; -unity-text-align: middle-left; }
+.fen-pr-conf .ea-pr-media.ea-pr-pose .ea-pr-media-c > .t-legende { color: var(--ink); }
+.fen-pr-conf .ea-pr-pose-t { margin-top: 0; }
+.fen-pr-conf .ea-pr-pupitre { margin-top: 4px; }
+.fen-pr-conf .ea-pr-choisir { margin-top: 12px; align-items: flex-end; }
+.fen-pr-conf .ea-pr-aide { flex-shrink: 1; min-width: 0; white-space: normal; -unity-text-align: lower-right; margin-left: 16px; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0; margin-top: 8px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { font-size: var(--t-legende); white-space: nowrap; margin: 0 6px 6px 0; padding: 1px 8px; letter-spacing: 0; }
+.fen-pr-conf .pr-q-vise { margin-top: 4px; }
+/* Flux (n° 5) : rôle et club sur la ligne du nom (le post perd une rangée) ; Crédits (n° 5) : bloc Images rempli (portraits, image
+   d'accueil) */
+.pr-post-h > .pr-post-r.ea-pr-post-r { margin: 0 0 0 10px; align-items: center; flex-shrink: 1; min-width: 0; }
+.pr-fil .pr-post .pr-texte { margin: 6px 0 6px 0; }
+/* Accueil (n° 7) : image « jaquette » (ballon au centre, voiture en vol) : écusson, titre, phrase et prochain match en un bloc dans le
+   coin bas-gauche, sur le voile ; titre à --t-ecran pour ne jamais dépasser la moitié gauche ; chiffres en plaque en bas à droite */
+.tuiles-col .tuile.big.ea-acc-jaq .tu-t { font-size: var(--t-ecran); letter-spacing: 0.5px; }
+.tuiles-col .tuile.big.ea-acc-jaq .tu-lbl { padding: 24px 32px 28px 32px; }
+.tuile.big.ea-acc-jaq .ea-acc-id { align-items: center; }
+.tuile.big.ea-acc-jaq .tu-ecu.tu-club.ea-acc-ecu-bas { position: relative; top: auto; right: auto; padding: 8px; margin-right: 16px; flex-shrink: 0; align-items: center; }
+.tuile.big.ea-acc-jaq .ea-acc-idc { flex-shrink: 1; min-width: 0; align-items: flex-start; }
+.tuile.big.ea-acc-jaq .tu-s.ea-acc-sous { max-width: 520px; margin-top: 6px; }
+.tuile.big.ea-acc-jaq .tu-prochain.ea-acc-prochain { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6px; padding: 4px 10px; }
+.tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-t { margin: 0 10px 0 0; }
+.tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-e { margin: 0 0 0 10px; }
+.tuile.big.ea-acc-jaq .ea-acc-rangee { margin-top: 16px; }
+/* Profil (n° 9) : « Couron… », « Émera… » tronqués sous les icônes : fenêtre à 1080, cases plus larges (≈ 90 px de texte), nom sans
+   approche et sans ellipse (le plus long, « Lightning », tient) */
+.fen-box.fen-profil { width: 1080px; max-width: 96%; }
+.fen-profil .ea-pf-cell { padding: 0 6px 6px 0; }
+.fen-profil .ea-pf-grille { margin-right: -6px; }
+.fen-profil .pf-b.ea-pf-b { padding: 4px 0; }
+.fen-profil .pf-b.ea-pf-b > .pf-bn { max-width: none; letter-spacing: 0; overflow: visible; text-overflow: clip; margin-top: 4px; }
+/* Réglages, Affichage (n° 10) : la catégorie Interface tient au-dessus du pli : titre d'écran retiré en densité automatique (le fil
+   d'Ariane le dit), descriptions sur une ligne, sous-catégorie plus serrée */
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-tete.ea-opt-tete-aff, .unity-scroll-view.ecran.ds-auto-2 .ea-opt-tete.ea-opt-tete-aff { display: none; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-sous-cat { margin-top: 4px; padding-top: 6px; }
+/* Défis (n° 10) : « Prochain défi conseillé » au-dessus du pli : difficulté et bouton sur une rangée, marges serrées */
+.ea-df-pr-pied { align-items: center; margin-top: 8px; }
+.ea-df-pr-pied > .ea-df-pr-b { margin: 0 0 0 12px; align-self: center; }
+.ea-df-prochain .ea-df-pr-l { margin-bottom: 6px; }
+/* Bureau 720p (jury 16) : deux tâches et deux joueurs avant le pli : action de la tâche sur la ligne de sa catégorie ; en densité 2,
+   les quatre tuiles du Pouls mettent valeur et contexte sur une même ligne */
+.b-tache > .ligne.ea-tache-w { flex-wrap: wrap; align-items: center; }
+.ea-tache-w > .ea-tache-bs { flex-shrink: 0; margin-left: 8px; }
+.ea-tache-w > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
+/* passe 18 (jury 17, n° 3) : la version « valeur et contexte sur une ligne » écrasait la note de Fatigue à quelques lettres de large :
+   elle passait sur six lignes et étirait les quatre tuiles (≈ 60 px vides sous « 68 11e/16 »). Retour en colonne : surtitre, valeur,
+   puis la légende SOUS la valeur, à toute la largeur de la tuile ; la note prend sa propre ligne (deux au plus) au lieu d'être
+   pincée à côté du rang ; la variation (« ▲ 2 sur la semaine ») passe à la ligne plutôt que d'être rognée. */
+.b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-direction: column; justify-content: flex-start; }
+.ea-pouls-k .ds-kpi-ctx > .ds-delta { white-space: normal; flex-shrink: 1; min-width: 0; max-width: 100%; }
+.ea-pouls-k > .ds-kpi > .ds-kpi-ctx, .ea-pouls-k.ea-pouls-dense > .ds-kpi > .ds-kpi-ctx { flex-wrap: wrap; margin: 2px 0 0 0; min-height: 0; flex-shrink: 0; }
+.ea-pouls-k .ds-kpi-ctx > .ds-kpi-note { flex-basis: 100%; flex-shrink: 0; min-width: 0; margin-right: 0; white-space: normal; }
+.ea-pouls-k .ds-kpi-ctx > .ds-kpi-rang { margin-right: 8px; }
+.compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-l, .bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-l { margin-bottom: 0; }
+/* passe 18 (jury 17, n° 5) : voile local sous le bloc d'identité de la jaquette (Accueil.VoileBloc) : il déborde du bloc de tous côtés */
+.tuile.big.ea-acc-jaq .ea-acc-id { position: relative; align-self: flex-start; max-width: 100%; }
+.tuile.big.ea-acc-jaq .ea-acc-voile-id { position: absolute; left: -96px; top: -72px; right: -160px; bottom: -64px; }
+/* passe 18 (jury 17, n° 6) : Réglages, Affichage : colonnes de même hauteur, la dernière carte de chaque colonne s'étire (plus de vide sous Interface) */
+.ea-opt-cols.ea-opt-cols-egales { align-items: stretch; }
+.ea-opt-cols-egales > .ea-col > .ea-opt-fin { flex-grow: 1; }
+/* ===== passe 19 (jury 18) ===== */
+/* Bureau (n° 4) : titulaires du Pouls. Hors compact, une ligne par joueur (nom 150 px, jauges au centre) ; en compact (720p) une
+   rangée de trois cartes : nom et niveau en haut (niveau en coin), moral et fraîcheur empilés dessous ; la courbe de moral (72 px)
+   ne tient pas dans une carte de 150 px et se retire : ≈ 100 px pour les trois au lieu de ≈ 180 px */
+.ea-pouls-j { flex-direction: column; }
+.ea-j-nom { margin-left: 12px; width: 150px; flex-shrink: 0; }
+.ea-jb { flex-grow: 1; margin-left: 8px; margin-right: 12px; }
+.compact .bureau .ea-pouls-j { flex-direction: row; align-items: stretch; margin-right: -8px; }
+.compact .bureau .ea-pouls-j > .b-joueur { flex-grow: 1; flex-basis: 0; min-width: 0; flex-wrap: wrap; align-items: center; margin: 6px 8px 0 0; padding: 8px 10px 6px 10px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom { width: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom > .gras { white-space: normal; }
+.compact .bureau .ea-pouls-j > .b-joueur > .b-j-courbe { display: none; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-niv { margin-left: 4px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-jb { flex-basis: 100%; flex-grow: 1; margin: 6px 0 0 0; }
+.compact .bureau .ea-pouls-j .ea-jb .kv-l { width: auto; min-width: 0; flex-grow: 0; flex-shrink: 1; margin-right: 6px; }
+.compact .bureau .ea-pouls-j .ea-jb .kv-n { width: 30px; }
+.compact .bureau .ea-pouls-j .ea-jb .jauge { min-width: 16px; }
+/* Bureau (n° 4 : « À traiter » un seul sujet à 720p) : en compact, la phrase de résumé d'une tâche se retire (texte complet en
+   infobulle de la tâche et dans le message) : deux sujets entiers au-dessus du pli, à la hauteur du Pouls */
+.compact .bureau .b-tache > .ea-tache-resume { display: none; }

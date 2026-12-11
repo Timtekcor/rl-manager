@@ -79,15 +79,23 @@ namespace Kickdrive.Ecrans
             // liste
             var lcarte = El(gx, "carte", "gx-liste");
             // jury 12 : les trois cartes tiennent dans la hauteur visible ; ce qui dépasse défile dans sa carte, avec le fondu
-            var liste = Defile(lcarte);
+            var liste = Defile(lcarte, "gx-liste");
             Composants.Section(liste, T("gar.titulaires") + " · " + st.Count + "/3");
             foreach (var p in st) Ligne(liste, C, u, p);
             var bt = Composants.Section(liste, T("tac.banc") + " · " + banc.Count); bt.style.marginTop = 16;
-            if (banc.Count == 0) Composants.EtatVide(liste, "squad", T("gar.aucunremp"), T("u.eb.gar.recruter"), () => Regie.Ouvrir("rec")).AddToClassList("eb-vide-c");
+            if (banc.Count == 0)
+            {
+                Composants.EtatVide(liste, "squad", T("gar.aucunremp"), T("u.eb.gar.recruter"), () => Regie.Ouvrir("rec")).AddToClassList("eb-vide-c");
+                // jury 13 : à 720p le bouton « Recruter un remplaçant » passait sous le fondu : en compact, une ligne (phrase courte + bouton)
+                var vl = El(liste, "ligne", "eb-vide-l");
+                var vt = L(vl, T("u.eb.gar.vide.c"), "t-legende"); vt.style.whiteSpace = WhiteSpace.Normal; vt.style.flexShrink = 1;
+                Eb.Fixe(B(vl, T("u.eb.gar.recruter.c"), () => Regie.Ouvrir("rec"), "btn", "s")).style.marginLeft = 8;
+            }
             foreach (var p in banc) Ligne(liste, C, u, p);
             // forme du club (5 dernières séries), sous l'effectif
-            var fz = Composants.Section(liste, T("u.eb.forme")); fz.style.marginTop = 16;
-            Eb.FormeEquipe(liste, C);
+            var fbloc = El(liste, "col", "ds-pli", "eb-gx-forme"); // jury 13 : bloc entier sous le pli plutôt que coupé (Densite)
+            var fz = Composants.Section(fbloc, T("u.eb.forme")); fz.style.marginTop = 16;
+            Eb.FormeEquipe(fbloc, C);
 
             // centre
             if (sel == null) L(El(gx, "carte", "gx-c"), T("gar.aucunjoueur"), "mute");
@@ -103,7 +111,7 @@ namespace Kickdrive.Ecrans
                 var corps = El(Defile(det), "gx-db");
                 if (Onglet == "saison") Saison(corps, sel);
                 else if (Onglet == "contrat") Contrat(corps, C, u, sel);
-                else Attributs(corps, u, sel);
+                else { Attributs(corps, u, sel); TenirAttributs(corps); }
             }
 
             AjusterPli(ec, gx);
@@ -135,7 +143,7 @@ namespace Kickdrive.Ecrans
             if (u.Starters.Contains(p.Id)) { b.AddToClassList("gx-drop"); L(b, "", "gx-dd").pickingMode = PickingMode.Ignore; }
             else { b.AddToClassList("gx-drag"); Glisser(b, C, u, p); }
             // jury 5 (D10) : le même visage partout (photo de la liste = photo du centre et de la fiche)
-            b.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id));
+            var po = new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id); po.style.flexShrink = 0; b.Add(po);
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
             Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
@@ -143,16 +151,19 @@ namespace Kickdrive.Ecrans
             L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
             var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.flexShrink = 0; nl.Add(hu);
-            if (C.PromesseDe(p.Id) != null) L(nl, T("u.p11.promis"), "tag", "vs-prom-p").style.marginLeft = 6;
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
             var ml = El(n, "ligne", "eb-gl-meta");
             L(ml, Regie.Role(r), "tag", "r-" + r, "eb-gl-role");
+            // jury 15 (n° 7) : « Lumux 20 a… » : l'étiquette de promesse poussait l'âge en ellipse ; elle passe à côté du badge de rôle
+            // (et à la ligne s'il n'y a pas la place), l'âge garde sa largeur entière
+            if (C.PromesseDe(p.Id) != null) L(ml, T("u.p11.promis"), "tag", "vs-prom-p", "eb-gl-prom");
             // forme : tendance de la note sur les dernières semaines relevées (rien tant qu'il n'y a qu'un relevé : le tiret prenait la place du rôle)
             var so = Eb.Serie(C, p.Id, "o");
             if (so.Count >= 2) { var tz = El(b, "eb-gl-tend"); Eb.Tendance(tz, so); }
             var m = El(b, "gx-m");
             m.Add(new Barre(p.Mor, Dessin.Bleu)); m.Add(new Barre(100 - p.Fat, Regie.Bon));
             m.tooltip = T("u.eb.gar.jauges", ("m", Math.Round(p.Mor)), ("f", Math.Round(100 - p.Fat)));
+            b.tooltip = m.tooltip; // en compact les jauges s'effacent (le badge de rôle garde sa place) : moral et fraîcheur au survol de la ligne
             Composants.PastilleNote(b, MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
         }
 
@@ -232,6 +243,22 @@ namespace Kickdrive.Ecrans
             // jury 10 : « Défense » passait sous le pli à 900 px : radar de 220 px (168 en compact), toujours entier
             radar = new RadarEb(new[] { A[Attr.Tir], A[Attr.Aer], A[Attr.Dri], A[Attr.Def], A[Attr.Rot], A[Attr.Lec] }, new[] { NOMS_ATTR[Attr.Tir], NOMS_ATTR[Attr.Aer], NOMS_ATTR[Attr.Dri], NOMS_ATTR[Attr.Def], NOMS_ATTR[Attr.Rot], NOMS_ATTR[Attr.Lec] }, Composants.CouleurClub(u.Id), cp ? RADAR_C : RADAR, cp ? RADAR_MC : RADAR_M);
             pr.Add(radar);
+            // jury 13 : à 720p le radar n'était plus qu'une vignette illisible : sous RADAR_LISIBLE px de place, les six mêmes axes
+            // passent en barres sur deux colonnes (mêmes valeurs, même échelle sur 20), lisibles dans 80 px
+            var ax = new[] { Attr.Tir, Attr.Aer, Attr.Dri, Attr.Def, Attr.Rot, Attr.Lec };
+            barresRadar = El(pr, "ligne", "eb-gc-barres");
+            for (int col = 0; col < 2; col++)
+            {
+                var cz = El(barresRadar, "col", "eb-gc-bcol");
+                for (int i = col * 3; i < col * 3 + 3; i++)
+                {
+                    var bl = El(cz, "ligne", "eb-gc-bl");
+                    Composants.Ellipse(L(bl, NOMS_ATTR[ax[i]], "t-legende", "eb-gc-bn"));
+                    var bb = new Barre(A[ax[i]] * 5, Composants.CouleurClub(u.Id)); bb.AddToClassList("eb-gc-bb"); bl.Add(bb);
+                    var bv = L(bl, Composants.Tab(Math.Round(A[ax[i]]).ToString()), "t-num", "eb-gc-bv"); bv.style.color = Vc(A[ax[i]]);
+                }
+            }
+            barresRadar.style.display = DisplayStyle.None;
             pr.tooltip = T("u.eb.radar.echelle"); // jury 6 : la légende sous le radar chevauchait « Défense » et sortait de la carte
 
             if (!tit && st.Count > 0)
@@ -252,14 +279,15 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Radar et portrait du centre, redimensionnés en mise en page compacte (Eb.Compact).</summary>
-        RadarEb radar; Portrait portrait; VisualElement zoneRadar;
+        RadarEb radar; Portrait portrait; VisualElement zoneRadar, barresRadar;
 
         /// <summary>Zone défilante qui remplit sa carte (le fondu commun signale la suite) ; rend le conteneur du contenu.</summary>
-        static VisualElement Defile(VisualElement carte)
+        static VisualElement Defile(VisualElement carte, string densite = null)
         {
             var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             sv.AddToClassList("eb-gx-sv"); carte.Add(sv);
             FonduDefilement.Sur(sv);
+            if (densite != null) Densite.Sur(sv, "eb-" + densite); // pli propre dans la colonne : un bloc « ds-pli » coupé passe dessous
             return sv.contentContainer;
         }
 
@@ -278,14 +306,18 @@ namespace Kickdrive.Ecrans
             {
                 if (radar == null) return;
                 float dispo = z.contentRect.height; if (float.IsNaN(dispo) || dispo <= 0) return;
-                float t = Mathf.Clamp(Mathf.Floor(dispo), 110, RADAR);
+                // jury 16 (n° 6) : « Frappe » (libellé du haut, posé au bord du carré) rogné par le bord de la zone : 8 px d'air au-dessus
+                float t = Mathf.Clamp(Mathf.Floor(dispo) - 8, RADAR_LISIBLE, RADAR);
+                radar.style.marginTop = 6;
                 if (Mathf.Abs(radar.resolvedStyle.height - t) > 2) radar.Taille(t, Mathf.Max(RADAR_MC, t * RADAR_M / RADAR));
-                radar.style.display = dispo < 110 ? DisplayStyle.None : DisplayStyle.Flex;
+                bool lisible = dispo >= RADAR_LISIBLE + 8;
+                radar.style.display = lisible ? DisplayStyle.Flex : DisplayStyle.None;
+                if (barresRadar != null) barresRadar.style.display = !lisible && dispo >= 64 ? DisplayStyle.Flex : DisplayStyle.None;
             });
         }
         /// <summary>Hauteur minimale de la rangée des cartes, et marge laissée au-dessus du bord bas (bande pleine du fondu).</summary>
         const float GX_MIN = 470, GX_BAS = 44;
-        const float RADAR = 220, RADAR_M = 120, RADAR_C = 168, RADAR_MC = 112, PORTRAIT = 140, PORTRAIT_C = 100;
+        const float RADAR_LISIBLE = 170, RADAR = 220, RADAR_M = 120, RADAR_C = 168, RADAR_MC = 112, PORTRAIT = 140, PORTRAIT_C = 100;
 
         static string Ecrit(double d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.Abs(Math.Round(d)) + " " + T("u.eb.sem");
 
@@ -376,6 +408,30 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Largeur maximale de la colonne Joueur de la vue Liste (portrait, pseudo, pays en toutes lettres, « titulaire »).</summary>
         const float NOM_MAX = 340;
+        /// <summary>
+        /// Jury 13 : « Âge, Moral, Fatigue, Buts, Fin centrés » : chiffres et en-têtes étaient alignés à droite mais dans des colonnes
+        /// bien plus larges que leur en-tête (le chiffre flottait au milieu du vide). Colonnes à la largeur de l'en-tête trié (« Morale ▼ »),
+        /// chiffres sous le bord droit de leur titre.
+        /// </summary>
+        const float COL_AGE = 58, COL_MOR = 76, COL_FAT = 82;
+        /// <summary>Retrait droit d'une pastille de note dans sa cellule : 4 (cellule) + 1 (bord) + 6 (marge interne) ; l'en-tête finit pareil.</summary>
+        const float PASTILLE_RETRAIT = 11;
+
+        /// <summary>Chiffre d'une cellule de droite : occupe toute la cellule, texte collé au bord droit, sans marge ni retrait de Label
+        /// (jury 17, n° 9 : styles directs, aucune règle de thème ne peut les recentrer).</summary>
+        static Label Chiffre(VisualElement cellule, string texte, params string[] classes)
+        {
+            var l = L(cellule, texte, "t-num"); foreach (var k in classes) l.AddToClassList(k);
+            l.enableRichText = true;
+            return Droite(l);
+        }
+
+        static Label Droite(Label l)
+        {
+            l.style.flexGrow = 1; l.style.flexShrink = 1; l.style.marginLeft = 0; l.style.marginRight = 0; l.style.paddingLeft = 0; l.style.paddingRight = 0;
+            l.style.unityTextAlign = TextAnchor.MiddleRight;
+            return l;
+        }
 
         static void Liste(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
         {
@@ -383,26 +439,37 @@ namespace Kickdrive.Ecrans
             var c = El(ec, "carte", "gx-tab", "eb-tab");
             // jury 6 : la colonne Forme n'affichait que des tirets : elle n'apparaît qu'après deux relevés
             bool forme = ps.Any(p => Eb.Serie(C, p.Id, "o").Count >= 2);
+            // jury 17 (n° 1) : « ▼ Nive… » : chaque colonne fixe garde la place de la flèche de tri et de son titre entier (Eb.LargeurCol),
+            // la même largeur sert à l'en-tête et aux cellules ; n° 9 : la pastille de niveau a un retrait de 11 px (bord + marge interne)
+            float wAge = Eb.LargeurCol(T("trn.c.age"), COL_AGE), wNiv = Eb.LargeurCol(T("gar.niveau"), 84, true, PASTILLE_RETRAIT),
+                wForme = Eb.LargeurCol(T("u.eb.forme.c"), 76), wPot = Eb.LargeurCol(T("gar.potentiel"), 110), wMor = Eb.LargeurCol(T("bur.moral"), COL_MOR),
+                wFat = Eb.LargeurCol(T("msg.cat.fatigue"), COL_FAT), wButs = Eb.LargeurCol(T("gar.buts"), 76), wSal = Eb.LargeurCol(T("gar.salaire"), 96),
+                wVal = Eb.LargeurCol(T("u.eb.gar.valeur"), 96), wFin = Eb.LargeurCol(T("gar.fin"), 72);
             var cols = new List<Eb.Colonne>
             {
-                new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), 64, "age", true),
-                new Eb.Colonne(T("gar.niveau"), 84, "ovr", true),
+                new Eb.Colonne(T("trn.c.joueur"), 0, "nom"), new Eb.Colonne(T("gar.role"), 170), new Eb.Colonne(T("trn.c.age"), wAge, "age", true),
+                new Eb.Colonne(T("gar.niveau"), wNiv, "ovr", true),
             };
-            if (forme) cols.Add(new Eb.Colonne(T("u.eb.forme.c"), 76, "forme"));
+            if (forme) cols.Add(new Eb.Colonne(T("u.eb.forme.c"), wForme, "forme"));
             cols.AddRange(new[]
             {
-                new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
-                new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 76, "buts", true),
+                new Eb.Colonne(T("gar.potentiel"), wPot, "pot"),
+                new Eb.Colonne(T("bur.moral"), wMor, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), wFat, "fat", true), new Eb.Colonne(T("gar.buts"), wButs, "buts", true),
                 // jury 10 : 330 px vides entre le joueur et son rôle : colonne Valeur (même chiffre que l'onglet Contrat), et la place
                 // restante partagée entre Joueur et Amélioration (deux colonnes souples) au lieu d'un trou au milieu de la ligne
                 // passe 14 : « Goals ▼ » et « Ends ▲ » (anglais, triés) débordaient de 70 et 64 px
-                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 72, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
+                new Eb.Colonne(T("gar.salaire"), wSal, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), wVal, "val", true), new Eb.Colonne(T("gar.fin"), wFin, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
             // passe 14 : 170 px vides entre le joueur et son rôle : la colonne Joueur s'arrête à sa largeur utile (pseudo, pays,
             // « titulaire »), la place restante va à Amélioration, en fin de ligne
             if (en.childCount > 0) en[0].style.maxWidth = NOM_MAX;
+            en.style.paddingLeft = 11; // = marge (8) + liseré (3) d'une ligne : en-têtes et cellules commencent au même x
+            // jury 16-17 (n° 9) : le niveau est une pastille serrée sur son chiffre, collée au bord droit de sa cellule ; l'en-tête
+            // finit au bord du chiffre (même retrait, en style direct : aucune règle USS ne peut le défaire)
+            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; }
+            foreach (var h in en.Children()) if (h.ClassListContains("eb-droite") && !h.ClassListContains("eb-th-pastille")) h.style.paddingRight = 4;
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -417,21 +484,26 @@ namespace Kickdrive.Ecrans
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
                 L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
-                L(Eb.Cellule(b, 64, true), Composants.Tab(p.Age.ToString()), "t-num");
-                Composants.PastilleNote(Eb.Cellule(b, 84, true), MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
-                if (forme) Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
+                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
+                var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
+                var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
+                // la pastille elle-même est collée à droite (marge gauche automatique), serrée sur son chiffre : 4 (cellule) + 1 (bord)
+                // + 6 (marge interne) = PASTILLE_RETRAIT, le retrait de l'en-tête
+                pn2.style.marginLeft = StyleKeyword.Auto; pn2.style.marginRight = 0; pn2.style.minWidth = 0; pn2.style.flexGrow = 0;
+                pn2.style.paddingLeft = 6; pn2.style.paddingRight = 6; pn2.style.unityTextAlign = TextAnchor.MiddleRight;
+                if (forme) Eb.Tendance(Eb.Cellule(b, wForme), Eb.Serie(C, p.Id, "o"));
                 var st = StarsEst(C, p);
-                L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
-                var mc = Eb.Cellule(b, 84, true);
-                L(mc, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", p.Mor < 40 ? "bad" : "x");
-                var fc = Eb.Cellule(b, 90, true);
+                L(Eb.Cellule(b, wPot), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
+                var mc = Eb.Cellule(b, wMor, true);
+                Chiffre(mc, Composants.Tab(Math.Round(p.Mor).ToString()), p.Mor < 40 ? "bad" : "x");
+                var fc = Eb.Cellule(b, wFat, true);
                 if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
-                L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
-                L(Eb.Cellule(b, 76, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
-                Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
-                Eb.Montant(Eb.Cellule(b, 96, true), Carriere.Value(p));
-                var fin = Eb.Cellule(b, 72, true);
-                var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
+                Chiffre(fc, Composants.Tab(Math.Round(p.Fat).ToString()), p.Fat > 70 ? "bad" : "x");
+                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString())).tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                Droite(Eb.Montant(Eb.Cellule(b, wSal, true), p.Ct?.Sal ?? 0));
+                Droite(Eb.Montant(Eb.Cellule(b, wVal, true), Carriere.Value(p)));
+                var fin = Eb.Cellule(b, wFin, true);
+                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season)); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
@@ -445,43 +517,16 @@ namespace Kickdrive.Ecrans
             var bas = El(ec, "ligne-haut", "eb-gl-bas2");
             Synergie(El(bas, "carte", "gx-syn"), C, u, u.Starters.Select(C.Pl).Where(x => x != null).ToList());
             Staff(El(bas, "carte", "gx-staff"), C);
-            BilanEffectif(ec, C, u, ps);
-        }
-
-        /// <summary>
-        /// Sous le tableau de la vue Liste (jury 6 : 430 px de vide sous 3 lignes) : l'effectif en 4 chiffres et les places libres,
-        /// sur la même grille que les cartes du Garage.
-        /// </summary>
-        static void BilanEffectif(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
-        {
-            if (ps.Count == 0) return;
-            var r = El(ec, "ligne-haut", "eb-gl-bas");
-            var kp = El(r, "ligne", "eb-kpis", "eb-gl-kpis");
-            var st = u.Starters.Select(C.Pl).Where(x => x != null).ToList(); if (st.Count == 0) st = ps;
-            double niv = st.Average(p => (double)MoteurMatch.Ovr(p, u.RoleDe(p.Id)));
-            Composants.Kpi(kp, Math.Round(niv).ToString(), T("gar.niveau"), note: T("u.eb.gar.k.niv.d", ("n", st.Count))).tooltip = T("u.eb.gar.k.niv.d", ("n", st.Count));
-            double masse = ps.Sum(p => p.Ct?.Sal ?? 0);
-            var (mv, mu) = Eb.Unite(Carriere.Keur(masse));
-            Composants.Kpi(kp, mv, T("gar.salaire"), unite: mu, note: T("u.eb.stf.parmois")).tooltip = Carriere.Eur(masse);
-            double mor = ps.Average(p => p.Mor);
-            Composants.Kpi(kp, Math.Round(mor).ToString(), T("bur.moral"), unite: "/100", note: T(Personnalites.HumeurCle(mor)));
-            var las = ps.OrderByDescending(p => p.Fat).First();
-            Composants.Kpi(kp, Math.Round(100 - ps.Average(p => p.Fat)).ToString(), T("bur.fraicheur"), unite: "%", note: T("u.eb.gar.k.fat.d", ("j", las.Nom)));
-            // places libres : une silhouette par place, et le chemin vers le recrutement
-            const int MAX = 5;
-            int libres = Math.Max(0, MAX - ps.Count);
-            var pl = El(r, "carte", "eb-gl-places");
-            Composants.Section(pl, T("u.eb.gar.places", ("n", ps.Count), ("m", MAX)));
-            // jury 7 : carte compacte (silhouettes et bouton sur une ligne) : les KPI voisins n'ont plus une moitié vide
-            var sl = El(pl, "ligne", "eb-gl-sil");
-            for (int i = 0; i < MAX; i++)
+            // jury 15 (n° 13) : la rangée de KPI du bas (Niveau, Salaire, Moral, Fraîcheur, Effectif) redisait le tableau et finissait
+            // coupée par le fondu : retirée ; les places libres et le chemin vers le recrutement ferment le tableau
+            int libres = Math.Max(0, 5 - ps.Count);
+            if (libres > 0)
             {
-                if (i < ps.Count) { var p = ps[i]; var pp = new Portrait(p.Nom, u.Col[0], u.Col[1], 40, p.Id); pp.tooltip = p.Nom; pp.style.marginRight = 6; sl.Add(pp); }
-                else { var si = new Silhouette(40); si.style.marginRight = 6; sl.Add(si); }
+                var rl = El(c, "ligne", "eb-gl-rec");
+                var rt = L(rl, T("u.eb.gar.places.d", ("l", libres)), "t-legende"); rt.style.whiteSpace = WhiteSpace.Normal; rt.style.flexShrink = 1;
+                Sp(rl);
+                Eb.Fixe(B(rl, T("u.eb.gar.recruter") + " →", () => Regie.Ouvrir("rec"), "lien"));
             }
-            Sp(sl);
-            if (libres > 0) Eb.Fixe(B(sl, T("u.eb.gar.recruter"), () => Regie.Ouvrir("rec"), "btn", "s")).style.marginLeft = 12;
-            var d = L(pl, libres > 0 ? T("u.eb.gar.places.d", ("l", libres)) : T("u.eb.gar.places.plein"), "t-legende"); d.style.whiteSpace = WhiteSpace.Normal;
         }
 
         static VisualElement Cell(VisualElement l, float w) { var c = El(l, "ligne"); c.style.width = w; c.style.flexShrink = 0; return c; }
@@ -507,26 +552,65 @@ namespace Kickdrive.Ecrans
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
             // jury 8 : le surlignage plein ressemblait à un « top 3 des valeurs » (Lecture du jeu 16 non surlignée) : la règle est dite
             // EN TÊTE, et la marque devient un repère de rôle (liseré et pastille « CLÉ »), distinct de la couleur des valeurs
+            corps.AddToClassList("eb-attr-db"); // jury 16 (n° 6) : en compact, attributs sur deux colonnes (USS)
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
-            L(lg, T("u.eb.gar.cles", ("r", Regie.Role(r))) + " " + T("u.eb.gar.vert"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
-            lg.tooltip = T("u.eb.gar.cles.d", ("r", Regie.Role(r))); // jury 10 : règle sur une ou deux lignes, la nuance en infobulle
+            // jury 13 : la règle tient sur une ligne (les couleurs des chiffres passent en infobulle) : 20 px rendus aux attributs
+            L(lg, T("u.eb.gar.cles.c", ("r", Regie.Role(r))), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            lg.tooltip = T("u.eb.gar.cles.d", ("r", Regie.Role(r))) + "\n" + T("u.eb.gar.vert");
             foreach (var g in new[] { "m", "j", "x" })
             {
                 // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
-                var sg = Composants.Section(corps, T("u.grp." + g) + " · " + T("u.eb.sur20")); sg.style.marginTop = g == "m" ? 4 : 12; sg.style.marginBottom = 4;
+                var sg = Composants.Section(corps, T("u.grp." + g) + " · " + T("u.eb.sur20")); sg.AddToClassList(g == "m" ? "eb-attr-g1" : "eb-attr-g");
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
-                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) e.AddToClassList("eb-attr-k");
+                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) { e.AddToClassList("eb-attr-k"); e.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     // jury 9 : les barres des lignes CLÉ commençaient 40 px plus loin : la pastille vit dans une colonne fixe, vide ailleurs
                     var slot = El(e, "ligne", "eb-attr-slot");
                     if (cles.Contains(k)) { var pt = L(slot, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
-                    L(e, NOMS_ATTR[k], "attr-n");
+                    // jury 15 (n° 7) : « Contrôle a… », « Lecture d… » en 720p : le nom garde sa largeur (la barre rétrécit), nom court
+                    // pour les deux plus longs (« Méca. avancées », nom complet en infobulle)
+                    Eb.NomAttr(e, k, "attr-n", "eb-gar-an");
                     e.Add(new Barre(sel.A[k] * 5, Dessin.Club));
                     var v = L(e, Math.Round(sel.A[k]).ToString(), "kv-n"); v.style.color = Vc(sel.A[k]);
                 }
             }
+        }
+
+        /// <summary>
+        /// Jury 13 : « attributs Mental coupés sous le pli » (1600×900 et 720p). Les 18 lignes se partagent la hauteur visible de la
+        /// carte : hauteur de ligne de 24 px au plus, 17 au moins (chiffres en 16 sous 21 px) ; recalculée quand la carte change de taille.
+        /// </summary>
+        static void TenirAttributs(VisualElement corps)
+        {
+            var sv = corps.GetFirstAncestorOfType<ScrollView>(); if (sv == null) return;
+            var lignes = corps.Query(className: "eb-attr").ToList(); if (lignes.Count == 0) return;
+            float h = 24; bool deuxAvant = false;
+            void Ajuster()
+            {
+                float vue = sv.contentViewport.layout.height, tout = sv.contentContainer.layout.height;
+                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120) return;
+                // jury 16 (n° 6) : en compact les attributs passent sur deux colonnes (USS) : 9 rangées au lieu de 18, plus hautes
+                bool deux = corps.resolvedStyle.flexDirection == FlexDirection.Row;
+                int rangs = deux ? (lignes.Count + 1) / 2 : lignes.Count;
+                float fixe = tout - rangs * (h + 1);
+                // jury 17 (n° 2) : en deux colonnes la barre passait SOUS le nom comme un soulignement qui barrait les jambages
+                // (« Frappe », « Méca. avancées ») : le nom et le chiffre occupent le haut de la rangée (h − 8), la barre court sur toute
+                // la cellule 3 px plus bas, nettement séparée ; rangées de 26 à 32 px
+                // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
+                // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 29 : 23, deux ? 34 : 24);
+                if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
+                h = nh; deuxAvant = deux;
+                foreach (var l in lignes)
+                {
+                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 24);
+                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 6 : h;
+                }
+            }
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
         static void Saison(VisualElement corps, Joueur sel)
@@ -589,18 +673,36 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>
+        /// Carte Staff du Garage. Jury 13 : quatre lignes sur ~300 px (≈ 120 px vides dessous) : chaque poste dit ce qu'il apporte
+        /// (même mot que l'écran Staff), la note du membre ou « vacant » avec le chemin vers l'embauche ; la masse du staff ferme la carte.
+        /// </summary>
         static void Staff(VisualElement c, Carriere C)
         {
-            var t = Regie.Titre(c, T("onglet.staff"));
+            c.AddToClassList("eb-gst");
+            Regie.Titre(c, T("onglet.staff"));
+            double masse = 0; int vac = 0;
             foreach (var r in new[] { "coach", "assistant", "analyst", "psy" })
             {
                 var x = C.StaffOf(r);
-                var l = El(c, "ligne", "gx-sl");
-                L(l, Regie.Staff(r), "mute", "petit").style.flexGrow = 1;
-                if (x == null) { L(l, T("gar.vacant"), "mute", "petit"); continue; }
-                L(l, x.Name, "petit");
-                var n = L(l, x.Skill.ToString(), "ovr", "mini", x.Skill >= 15 ? "o1" : x.Skill >= 10 ? "o2" : "o3"); n.style.marginLeft = 8;
+                var l = El(c, "ligne", "gx-sl", "eb-gst-l");
+                var g = El(l, "col", "eb-gst-g");
+                L(g, Regie.Staff(r), "t-fort", "eb-gst-r");
+                L(g, Eb.ImpStaff(r), "t-legende", "eb-gst-imp");
+                if (x == null) { vac++; L(l, T("gar.vacant"), "t-legende", "eb-gst-vac"); continue; }
+                Composants.Ellipse(L(l, x.Name, "eb-gst-nom"));
+                var n = L(l, x.Skill.ToString(), "ovr", "mini", x.Skill >= 15 ? "o1" : x.Skill >= 10 ? "o2" : "o3"); n.style.marginLeft = 8; n.style.flexShrink = 0;
+                n.tooltip = T("u.eb.gst.note");
             }
+            // jury 15 (n° 5) : « 1,3 k€ » sans la recruteuse : la masse vient de la même source que l'écran Staff et les Finances
+            // (Carriere.StaffList : quatre postes et recruteurs, celle que la semaine débite)
+            masse = C.StaffList().Sum(x => x.Sal);
+            var pied = El(c, "ligne", "eb-gst-pied");
+            var ms = L(pied, T("u.eb.stf.masse") + " " + T("base.parmois", ("s", Carriere.Keur(masse))), "t-legende");
+            ms.style.flexShrink = 1; ms.style.whiteSpace = WhiteSpace.Normal;
+            int nrec = C.U().Staff.Scouts.Count; if (nrec > 0) ms.tooltip = T("u.eb.gst.masse.rec", ("n", nrec));
+            Sp(pied);
+            Eb.Fixe(B(pied, (vac > 0 ? T("u.eb.gst.vac", ("n", vac)) : T("onglet.staff")) + " →", () => Regie.Ouvrir("staff"), "lien", "eb-gst-lien"));
         }
 
         /* ---------- actions ---------- */

@@ -413,8 +413,6 @@
 /* finances : axe des semaines sous la courbe */
 .ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
 /* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
-.ec-com-offres { max-height: 420px; flex-shrink: 0; }
-.ec-com-offres .lc-offre-sp { margin-right: 8px; }
 .lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
 .lc-offre-sp .lc-sp-l { margin-top: 6px; }
 .lc-offre-sp .lc-actions { margin-top: 8px; }
@@ -716,3 +714,184 @@
 .ds-auto-2 .pq-manche .ec-pq-court { display: flex; }
 .ds-auto-1 .pq-grille > .pq-manche > .pq-r { margin-top: 6px; padding-top: 6px; }
 .ds-auto-1 .pq-grille > .pq-manche > .ec-pq-rappel { margin-top: 6px; padding: 4px 10px; }
+
+/* ---------- passe 15 (jury 13, n° 1 à 3) : Commercial, emplacements et attrait côte à côte ---------- */
+.ec-att-tete { align-items: center; margin: 2px 0 4px 0; }
+.ec-att-v { flex-shrink: 0; margin-right: 14px; padding: 0; }
+.ec-att-phrase { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-att-echelle { margin: 6px 6px 4px 6px; }
+.ec-att-piste { height: 10px; border-radius: 2px; background-color: var(--s4); margin-top: 6px; }
+.ec-att-piste-plein { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.ec-att-piste-zero { position: absolute; top: -5px; width: 2px; height: 20px; margin-left: -1px; background-color: rgba(255, 255, 255, 0.7); }
+.ec-att-repere { position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 999px; border-width: 4px; background-color: var(--s1); }
+.ec-att-grad { height: 24px; margin-top: 6px; }
+.ec-att-g { position: absolute; top: 0; white-space: nowrap; }
+.ec-att-gz { translate: -50% 0; color: var(--ink); }
+.ec-att-g1 { translate: -100% 0; }
+.ec-att-facteurs { margin-top: 6px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.ec-att-f { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.06); }
+.ec-att-f-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-right: 12px; }
+.ec-att-f-tx > Label { padding: 0; }
+.ec-att-f-d { white-space: normal; }
+.ec-att-f-barre { width: 96px; height: 8px; flex-shrink: 0; border-radius: 2px; background-color: var(--s4); margin-right: 12px; }
+.ec-att-f-zero { position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; margin-left: -1px; background-color: rgba(255, 255, 255, 0.55); }
+.ec-att-f-plein { position: absolute; top: 0; bottom: 0; }
+.ec-att-f-v { width: 76px; flex-shrink: 0; }
+.ec-att-borne { margin-top: 6px; white-space: normal; }
+.ds-auto-1 .ec-att-f { padding: 3px 0; }
+.ds-auto-2 .ec-att-f-d { display: none; }
+
+/* ---------- passe 15 (jury 13, n° 13) : Compétition, jalons du parcours lisibles (ils s'écrasaient en ovales de 6–8 px : la piste
+   de 90 px était plus basse que son contenu et le point rétrécissait), rivaux et classement plus bas ---------- */
+.cx-jalon > * { flex-shrink: 0; }
+/* passe 16 (jury 15, n° 9) : la piste prend la hauteur de ses jalons (la légende « Semaine 3 » passait sous le bord de la carte) */
+.cx-piste { height: auto; padding-bottom: 2px; }
+.cx-piste-l { top: 37px; height: 4px; }
+.cx-piste-f { height: 4px; }
+.cx-jalon-p { height: 22px; margin: 0 0 6px 0; }
+.cx-point { width: 18px; height: 18px; border-width: 3px; border-color: rgba(255, 255, 255, 0.45); background-color: var(--s3); }
+.cx-jalon.passe > .cx-point { opacity: 1; }
+.cx-jalon.on > .cx-point { width: 26px; height: 26px; margin: -4px 0; border-width: 5px; }
+.cx-jalon.lan > .cx-point { border-radius: 3px; }
+.cx-jalon.gros > .cx-point { width: 22px; height: 22px; margin: -2px 0; border-width: 3px; }
+.cx-jalon.gros.on > .cx-point { width: 26px; height: 26px; margin: -4px 0; border-width: 5px; }
+.cx-jalon-n { margin-top: 8px; }
+.cx-riv { padding: 6px 4px; }
+.cx-mcl { padding: 4px 8px; }
+.ds-auto-1 .cx-riv { padding: 4px 4px; }
+.ds-auto-1 .cx-mcl { padding: 3px 8px; }
+.ds-auto-1 .cx-next { padding: 14px 24px 12px 24px; }
+.ds-auto-2 .cx-jalon-p { height: 18px; margin: 0 0 2px 0; }
+.ds-auto-2 .cx-piste-l { top: 29px; }
+.ds-auto-2 .cx-jalon-n { margin-top: 4px; }
+.ds-auto-2 .cx-jalon.on > .cx-jalon-n { font-size: var(--t-legende); }
+.ds-auto-2 .ec-cx-hg > .b-geant.ec-cx-titre { font-size: var(--t-ecran); margin: 6px 0 6px 0; }
+.ds-auto-2 .ec-cx-hg > .b-geant.ec-cx-titre.long { font-size: var(--t-titre); margin: 10px 0 10px 0; }
+
+/* ---------- passe 15 (jury 13, n° 1) : Boutique, une finition à la fois (pastilles), plus de liste interne qui défile ---------- */
+.ec-sk-filtres { align-items: center; margin: 2px 0 12px 0; }
+.ec-sk-seg { flex-shrink: 0; margin-right: 16px; }
+.ec-sk-fd { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-sk-plat { flex-shrink: 0; }
+.ec-sk-plat > .ec-sk-grille { margin-bottom: 0; }
+
+/* ---------- passe 15 (jury 13, n° 1) : tiroir des consignes du direct, le plan de jeu entier tient (bas de « Style d'attaque » coupé) ---------- */
+.md-tiroir .dx-cj { padding: 6px 10px 6px 10px; margin-top: 6px; }
+.md-tiroir .dx-cj > .md-seg-ic > .seg-b.seg-ic { min-height: 40px; padding: 2px 4px 2px 4px; }
+.md-tiroir .md-cgrp.ec-cgrp-c { padding-top: 4px; padding-bottom: 4px; margin-top: 6px; margin-bottom: 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 40px; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large { flex-direction: column; align-items: stretch; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-cgrp-t { width: auto; margin: 2px 0 4px 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg { flex-wrap: nowrap; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg-ic > .seg-b.seg-ic { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; padding: 4px 2px 4px 2px; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg-ic > .seg-b.seg-ic > .seg-ic-t { white-space: normal; }
+
+/* ---------- passe 15 (jury 13, n° 1) : après-manche et homme du match, le tableau des joueurs tient dans le panneau ---------- */
+.md-cote .ec-cmp { padding: 8px 12px 4px 12px; }
+.md-cote .ec-cmp .ds-cmp { min-height: 26px; margin-bottom: 2px; }
+.md-cote .ec-cmp-h { margin-bottom: 4px; }
+.md-cote .md-stats .md-sl { padding: 3px 0; }
+.md-cote .md-stats .ec-eq-titre { margin-top: 6px; }
+.md-cote .md-stats .md-sl-n > .md-badges > .tag { min-height: 18px; padding: 0 6px; margin: 1px 6px 0 0; }
+.md-cote .md-pq.ec-pq-haut .pq-r { margin-top: 6px; padding-top: 6px; }
+
+/* ---------- passe 16 (jury 15, n° 10) : Boutique, une finition d'une rangée : vignettes plus hautes et les autres finitions dessous ---------- */
+.ec-sk-grille.ec-sk-grille-1 .ec-sk-vi { height: 108px; }
+.ec-sk-autres { margin: 8px 0 4px 0; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.ec-sk-au-l { align-items: center; margin-top: 8px; }
+.ec-sk-au-n { width: 128px; flex-shrink: 0; margin: 0 8px 0 0; }
+.ec-sk-au-e { width: 46px; height: 46px; margin: 0 6px 0 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 2px; border-color: rgba(0, 0, 0, 0); background-color: var(--s2); }
+.ec-sk-au-e:hover { border-color: var(--club); }
+.ec-sk-au-e.own { border-color: var(--line); }
+.ec-sk-au-e.eq { border-color: var(--good); }
+
+/* ---------- passe 16 (jury 15, n° 10) : Commercial, l'agence sous les emplacements (texte à gauche, bouton à droite) ---------- */
+/* passe 17 (jury 16, n° 5) : Compétition, légende des rivaux sur deux lignes au besoin */
+.ec-cx-riv-d { white-space: normal; }
+/* passe 17 (jury 16, n° 10) : fin de manche, tout le résultat au-dessus du pli à 1600×900 : barres comparées compactes (20 px par
+   ligne), tableau des joueurs resserré (les badges restent sous le nom : jamais de pseudo coupé) */
+.md-cote .ec-cmp.ec-cmp-compact { padding: 6px 10px 4px 10px; }
+.md-cote .ec-cmp.ec-cmp-compact > .ec-cmp-h { margin-bottom: 2px; }
+.md-cote .ec-cmp.ec-cmp-compact > .ds-cmp { min-height: 20px; margin-bottom: 0; }
+.md-cote .ec-cmp.ec-cmp-compact > .ds-cmp > Label { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; }
+.md-cote .md-stats.ec-md-compact .md-sl { padding: 2px 0; }
+.md-cote .md-stats.ec-md-compact .ec-eq-titre { margin-top: 4px; }
+.md-cote .md-pq.ec-pq-haut { margin: 4px 0 4px 0; }
+/* ---------- passe 18 (jury 17, n° 4) : Commercial, cartes à leur hauteur naturelle, propositions sans défilement interne ---------- */
+.ec-com-rx { align-items: flex-start; }
+.ec-com-rx > .lc-d.ec-com-d { width: 440px; }
+.panneau-etroit .ec-com-rx > .lc-d.ec-com-d { width: 380px; }
+.aere .ec-com-rx > .lc-d.ec-com-d > .carte { margin-bottom: 0; }
+.ec-com-duo { align-items: flex-start; }
+.ec-com-duo-a, .ec-com-duo-b { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-com-duo-a { margin-right: 16px; }
+.ec-com-duo-a > .carte, .aere .ec-com-duo-a > .carte { margin-bottom: 16px; }
+.ec-com-duo-a > .carte.ec-com-ag, .aere .ec-com-duo-a > .carte.ec-com-ag, .ec-com-duo-b > .carte, .aere .ec-com-duo-b > .carte { margin-bottom: 0; }
+.ec-com-duo .com-empl { align-items: flex-start; }
+.ec-com-duo .com-empl > .com-case { min-height: 0; padding: 10px 8px; flex-grow: 1; }
+.ec-com-ag-d { white-space: normal; margin: 0 0 10px 0; }
+.ec-com-ag > .lc-chercher { align-self: flex-start; margin: 0; }
+/* propositions : la première dépliée, les autres sur une ligne (nom, montant, Signer, ▾) */
+.ec-com-offres { flex-shrink: 0; }
+.ec-com-of { padding: 10px 12px; margin-bottom: 8px; }
+.ec-com-of-h { align-items: center; }
+.ec-com-of-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 10px; }
+.ec-com-of-nl { align-items: center; }
+.ec-com-of-n { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-com-of-ex { margin-left: 8px; flex-shrink: 0; }
+.ec-com-of-m { margin-left: 10px; min-width: 0; }
+.ec-com-of-kt { white-space: normal; flex-shrink: 1; min-width: 0; }
+.ec-com-of-hact { display: none; flex-shrink: 0; margin-left: 10px; align-items: center; }
+.ec-com-of-hact > .go { margin: 0 6px 0 0; }
+.ec-com-of-dep { margin: 0; min-width: 32px; padding: 0 8px; }
+.lc-offre-sp.ec-com-of.ec-com-replie { padding-top: 8px; padding-bottom: 8px; }
+.ec-com-of.ec-com-replie .ec-com-of-hact { display: flex; }
+.ec-com-of.ec-com-replie .ec-com-of-ex, .ec-com-of.ec-com-replie .ec-com-of-ps { display: none; }
+.ec-com-of.ec-com-replie .ec-com-of-m { justify-content: center; }
+.ec-com-offres > .ec-com-of.dernier { margin-bottom: 0; }
+.ds-auto-1 .ec-com-of { margin-bottom: 6px; }
+/* ---------- passe 18 (jury 17, n° 6) : Compétition, classement et rivaux à la même hauteur, finis au pli (RemplirAuPli) ---------- */
+.ec-cx-g2 { align-items: stretch; }
+.md-cote .md-vue-seg { margin-bottom: 8px; } /* passe 18 (jury 17, n° 7) */
+
+/* passe 19 (jury 18, n° 6) : Compétition, bloc d'écarts sous les rivaux : il s'étire dans le reste de la carte (plus de vide) */
+.ec-cx-duel { flex-grow: 1; align-items: center; margin-top: 10px; padding: 10px 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.04); border-left-width: 2px; border-color: var(--club); }
+.ec-cx-duel-k { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 12px; }
+.ec-cx-duel-k > .t-titre { margin: 0; padding: 0; }
+.ec-cx-duel-l { margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.ds-auto-1 .ec-cx-duel { padding: 6px 12px; margin-top: 8px; }
+/* passe 19 (jury 18, n° 6) : Commercial, ~60 px vides sous « Attrait » : les deux colonnes de gauche finissent à la même hauteur ;
+   le reste est réparti entre les lignes de facteurs (plus hautes, filets continus), le bouton de l'agence se cale en bas */
+.ec-com-duo, .aere .ec-com-duo { align-items: stretch; }
+.ec-com-duo-b > .carte.ec-com-att { flex-grow: 1; }
+.ec-com-att > .ec-att-facteurs { flex-grow: 1; }
+.ec-com-att .ec-att-f { flex-grow: 1; }
+.ec-com-duo-a > .carte.ec-com-ag { flex-grow: 1; }
+.ec-com-ag > .lc-chercher { margin-top: auto; }
+/* passe 19 (pour 10 : héros visuel) : Commercial, bandeau aux couleurs du club, revenu des marques en grand, trois pastilles */
+.ec-com-heros { margin: 12px 0 16px 0; padding: 16px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-com-heros-g { width: 28%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-com-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-com-heros-g > .t-affiche { margin: 4px 0 2px 0; padding: 0; white-space: nowrap; }
+.ec-com-heros-n { margin: 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-com-heros > .ec-com-kpis { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; }
+.ec-com-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-com-heros { padding: 12px 18px; margin: 8px 0 12px 0; }
+.ds-auto-1 .ec-com-heros .ds-kpi { padding: 10px 14px; }
+/* passe 19 (pour 10 : héros visuel) : Finances, bandeau aux couleurs du club et jauge de couverture des dépenses */
+.ec-fin-heros { overflow: hidden; }
+.ec-fin-jauge { height: 6px; margin: 10px 0 0 0; border-radius: 3px; background-color: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ec-fin-jauge-f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.ec-fin-jauge-l { margin: 4px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
+.ds-auto-1 .ec-fin-jauge { margin-top: 6px; }
+/* passe 19 (pour 10 : héros visuel) : Compétition pendant un tournoi, bandeau en tête de la carte du tableau */
+.ec-cx-th { align-items: center; margin: 0 0 14px 0; padding: 14px 20px; border-radius: 6px; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-cx-th-g { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ec-cx-th-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-cx-th-n { margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.ec-cx-th-sans { margin: 2px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-cx-th-adv { align-items: center; flex-shrink: 0; margin: 0 20px 0 16px; padding: 8px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); }
+.ec-cx-th-adv-t { margin: 0 12px 0 10px; }
+.ec-cx-th-adv-t > Label { margin: 0; padding: 0; }
+.ec-cx-th-act { flex-shrink: 0; align-items: center; }
+.ds-auto-1 .ec-cx-th { padding: 10px 18px; margin-bottom: 10px; }

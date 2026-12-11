@@ -85,6 +85,7 @@ namespace Kickdrive.Ecrans
             var L1 = Liste(S);
             var boite = El(ec, "ligne-haut", "ms-boite");
             var liste = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; liste.AddToClassList("ms-liste"); liste.AddToClassList("carte"); boite.Add(liste);
+            Densite.Sur(liste, "ms-liste"); // passe 15 (jury 13) : la liste s'arrête sur un message entier, le fondu commence sous lui
             var m0 = S.Inbox.FirstOrDefault(x => x.Id == Sel && L1.Contains(x));
             Button actif = null;
             // passe interface 6 (jury 5) : les actus du monde d'une même semaine (« Officiel : … rejoint … ») sont regroupées en un fil :
@@ -261,7 +262,10 @@ namespace Kickdrive.Ecrans
 
             // jury 3 : la lecture prend toute la hauteur ; entre le message et les actions (en bas), le fil des messages liés
             // (mêmes joueurs ou mêmes clubs cités), cliquables, au lieu d'un grand vide
-            Lies(c, C, m, js, cs);
+            // passe 15 (jury 13, n° 4 : carte Lyrion qui se chevauche, dernière ligne coupée) : un message qui attend une décision
+            // garde toute la hauteur pour sa carte et « Pour décider » ; le fil lié (qui se coupait au bas) cède sa place
+            if (MessagesLotC.Attend(C, m) || Offre(m)) { c.AddToClassList("ea-ms-decision"); El(c, "ea-ms-ressort"); }
+            else Lies(c, C, m, js, cs);
             var act = El(c, "ligne", "ms-act");
             // actions du contexte : la fiche (et le suivi) du joueur cité, puis les écrans de la rubrique
             var pc = js.FirstOrDefault();

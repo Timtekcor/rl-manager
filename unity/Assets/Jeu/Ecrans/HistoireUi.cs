@@ -124,7 +124,12 @@ namespace Kickdrive.Ecrans
             string qui = seul ? T("u.hi.detenteur.seul", ("j", Nom(r.Nom)), ("s", r.S)) : T("leg.detenteur", ("j", Nom(r.Nom)), ("c", r.NomClub), ("s", r.S));
             L(tx, qui, "tiny", "lc-wrap");
             var vc = El(l, "col", "lc-record-vc", "ea-rec-vc");
-            L(vc, Valeur(r), "lc-record-v");
+            // passe 15 (jury 13, n° 14 : « record établi / battu 1 fois » collé au bord droit, loin du chiffre) : l'état suit la valeur,
+            // sur sa ligne ; la colonne de droite disparaît (l'ancien record prend la place)
+            var vl = El(vc, "ligne", "ea-rec-vl");
+            L(vl, Valeur(r), "lc-record-v");
+            if (r.S == C.S.Season) { l.AddToClassList("frais"); L(vl, T("u.hi.saison"), "tag", "on", "ea-rec-tag"); }
+            L(vl, r.Battu > 0 ? T("u.hi.battu.n", ("n", r.Battu)) : T("u.ea.hi.jamais"), "t-legende", r.Battu > 0 ? "t-fort" : "mute", "ea-rec-battu");
             string gp = Carriere.MancheRecord(r);
             // jury 10 (n° 71) : « 144 buts » sans contexte : un record de carrière n'a pas de compte de manches (le cœur ne garde que
             // celles de la saison) ; on dit au moins ce qu'il cumule
@@ -141,10 +146,6 @@ namespace Kickdrive.Ecrans
                 Composants.Ellipse(L(al, Nom(r.PrecNom), "t-legende", "a13-rec-anc-n"));
             }
             else L(ac, T("u.a13.hi.premier"), "t-corps", "mute");
-            // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
-            var meta = El(l, "col", "ea-rec-meta");
-            if (r.S == C.S.Season) { l.AddToClassList("frais"); L(meta, T("u.hi.saison"), "tag", "on"); }
-            L(meta, r.Battu > 0 ? T("u.hi.battu.n", ("n", r.Battu)) : T("u.ea.hi.jamais"), "tiny", r.Battu > 0 ? "t-fort" : "mute");
         }
 
         /* ---------- Hall of Fame ---------- */

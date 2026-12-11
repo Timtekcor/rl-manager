@@ -263,6 +263,7 @@ namespace Kickdrive.Ecrans
             if (lst.Count == 0)
             {
                 var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
+                AVenir(c, S);
                 return;
             }
             // jury 8 (n° 32) : la 2e proposition était coupée au milieu du texte : 2 tâches au plus, un résumé de 2 lignes au plus
@@ -286,7 +287,32 @@ namespace Kickdrive.Ecrans
                     var court = PhraseCourte(x.texte);
                     if (court != null) L(e, court, "mute", "petit", "ea-tache-resume");
                 }
-                if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
+                // passe 17 (jury 16 : à 720p, une seule tâche avant le pli) : l'action monte sur la ligne de la catégorie, à droite
+                // (une rangée de moins par tâche) ; la ligne passe à la ligne d'elle-même si la place manque
+                if (x.boutons != null) { w.AddToClassList("ea-tache-w"); Sp(w); var bs = El(w, "ligne", "ea-tache-bs"); x.boutons(bs); }
+            }
+            if (lst.Count <= 1) AVenir(c, S);
+        }
+
+        /// <summary>
+        /// passe 16 (jury 15, n° 2) : avec une seule tâche, la carte laissait ~110 px vides à 720p : les trois semaines suivantes du
+        /// calendrier (vraies données de Carriere.CAL), une ligne chacune, entières au pli (ds-pli).
+        /// </summary>
+        static void AVenir(VisualElement c, Partie S)
+        {
+            int n0 = S.Week + 1, fin = Math.Min(Coeur.Carriere.Carriere.CAL.Length, n0 + 3);
+            if (n0 >= fin) return;
+            var z = El(c, "col", "ea-avenir");
+            L(z, T("u.ea.bur.avenir").ToUpperInvariant(), "t-surtitre", "ea-avenir-t");
+            for (int w = n0; w < fin; w++)
+            {
+                var i = Coeur.Carriere.Carriere.Wk(w); int d = w - S.Week;
+                var e = El(z, "ligne", "ea-avenir-l", "ds-pli");
+                if (i.Ev != null) e.AddToClassList("ea-avenir-ev");
+                L(e, T("u.ea.bur.avenir.sem", ("n", w + 1)), "t-legende", "t-num", "ea-avenir-n");
+                L(e, Regie.Semaine(i.L), "t-corps", i.Ev != null ? "t-fort" : "mute", "ea-avenir-e");
+                Sp(e);
+                L(e, d == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", d)), "t-legende", "ea-avenir-d");
             }
         }
 
@@ -381,16 +407,20 @@ namespace Kickdrive.Ecrans
             int nrel = Serie(h, "m").Count;
             // jury 8 (n° 30) : à 720p la phrase sortait de la carte : phrase courte, retour à la ligne permis
             L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
+            // passe 19 (jury 18, n° 4 : à 720p seul le 1er titulaire tenait, les deux autres partaient sous le fondu après une bande
+            // vide) : les titulaires dans un conteneur qui, en mise en page compacte (.compact), passe en rangée de trois cartes
+            // (nom et niveau en haut, moral et fraîcheur dessous) : ≈ 100 px au lieu de ≈ 180 px, les trois tiennent sans défiler
+            var tj = El(c, "ea-pouls-j");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
-                var e = El(c, "b-joueur", "ds-pli");
+                var e = El(tj, "b-joueur", "ds-pli");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
-                var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
+                var n = El(e, "col", "ea-j-nom");
                 L(n, p.Nom, "gras");
-                L(n, Regie.Role(r), "tiny");
-                var jb = El(e, "col"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
+                L(n, Regie.Role(r), "tiny", "ea-j-role");
+                var jb = El(e, "col", "ea-jb");
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
                 // P26 passe 2 : le moral du joueur sur les dernières semaines (relevé du Bureau)
@@ -398,8 +428,9 @@ namespace Kickdrive.Ecrans
                 var sj = Serie(h, "j." + id);
                 if (sj.Count >= 2) { var mc = new MiniCourbe(sj, 0, 100, Dessin.Bleu, 72, 30); mc.AddToClassList("b-j-courbe"); mc.tooltip = T("u.bur.moral.courbe"); e.Add(mc); }
                 var nv = El(e, "col", "ea-j-niv");
-                L(nv, T("u.ea.bur.k.niveau"), "t-legende");
+                L(nv, T("u.ea.bur.k.niveau"), "t-legende", "ea-j-niv-l");
                 Composants.PastilleNote(nv, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                nv.tooltip = T("u.ea.bur.k.niveau");
             }
         }
 
@@ -508,6 +539,9 @@ namespace Kickdrive.Ecrans
             int moi = rows.FindIndex(t => t.Id == S.User);
             // jury 4 : avant le premier point, une colonne de « 0 » ne dit rien : « — » et une phrase sur le premier tournoi
             bool vide = rows.All(t => t.Pts.Ss <= 0);
+            // passe 16 (jury 15, n° 2 : carte propriétaire au ras du pli à 1600×900) : en densité 2 la phrase cède (EcransA.uss) et
+            // reste en infobulle du titre
+            if (vide) { var nx = NextInfo(S); c[0].tooltip = nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"); }
             if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); } // jury 8 : phrase courte (3 lignes à 720p)
             if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);
@@ -572,17 +606,23 @@ namespace Kickdrive.Ecrans
             var t = Regie.Titre(c, T("bur.obj"));
             var (cls, sym, txt) = e.Ok ? ("good", "✓", T("bur.obj.atteint")) : e.N > 0 ? (e.Risque ? "bad" : "warn", "◷", T("bur.obj.encours")) : ("bad", "✕", T("bur.obj.manque"));
             L(t, sym + " " + txt, "tag", "etat-" + cls);
-            var r = El(c, "ligne-haut");
-            r.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais));
-            var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1;
+            // passe 15 (jury 13 : « carte Objectif rognée par le fondu, Confiance stable cette saison sous le pli ») : carte plus basse.
+            // L'anneau passe de 104 à 72 px et porte sous lui la confiance et sa tendance (« ▲ +3 », « = stable ») : une ligne de
+            // moins dans le texte ; la ligne du contrat (déjà au Profil) cède en densité 2 et à 720p.
+            var r = El(c, "ligne-haut", "ea-obj");
+            var ca = El(r, "col", "ea-obj-conf");
+            ca.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais, 72));
+            string phrase = T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable"));
+            ca.tooltip = phrase;
+            L(ca, T("bur.confiance"), "t-legende", "ea-obj-conf-l");
+            var tl = L(ca, tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + tr : T("u.ea.bur.conf.stable"), "t-legende", "ea-obj-conf-v");
+            tl.AddToClassList(tr > 0 ? "good" : tr < 0 ? "bad" : "mute");
+            var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1; d.style.flexGrow = 1;
             L(d, Langue.Coeur(S.Board.Obj.Text), "gras", "para");
-            L(d, Langue.Coeur(e.Fait) + (e.Ok ? "" : " · " + Langue.Coeur(e.Txt)), "tiny", "mute");
-            var tl = L(d, T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable")), "petit");
-            if (tr != 0) tl.AddToClassList(tr > 0 ? "good" : "bad");
-            tl.style.marginTop = 6;
+            L(d, Langue.Coeur(e.Fait) + (e.Ok ? "" : " · " + Langue.Coeur(e.Txt)), "tiny", "mute", "t-retour");
             if (e.Risque) L(d, e.Fin ? T("bur.risque.fin") : T("bur.risque.licencie"), "petit", "bad", "gras").style.marginTop = 4;
             var fin = C.ContratFin();
-            if (S.Contrat != null) L(d, T("bur.contrat", ("s", Coeur.Carriere.Carriere.NombreJs(S.Contrat.Sal).Replace('.', ','))) + ", " + (fin <= S.Season ? T("bur.contrat.fin") : T("bur.contrat.jusqua", ("n", fin))), "tiny", "mute").style.marginTop = 4;
+            if (S.Contrat != null) L(d, T("bur.contrat", ("s", Coeur.Carriere.Carriere.NombreJs(S.Contrat.Sal).Replace('.', ','))) + ", " + (fin <= S.Season ? T("bur.contrat.fin") : T("bur.contrat.jusqua", ("n", fin))), "tiny", "mute", "ea-obj-contrat").style.marginTop = 4;
             if (S.Troph.Count > 0) L(d, "★ " + T(S.Troph.Count > 1 ? "bur.titres" : "bur.titre", ("n", S.Troph.Count)), "petit").style.marginTop = 4;
         }
 

@@ -134,6 +134,10 @@ namespace Kickdrive.Ecrans
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));
             ps.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) ValiderPseudo(ps); });
 
+            // passe 15 (jury 13, n° 15 : « Statistiques de carrière = une carte vide sous le pli ») : les statistiques remontent sous
+            // l'en-tête et montrent la carrière en cours (même source que l'écran Carrière : PalmaresDuManager)
+            Stats(sv, j.CarriereEnCours ? j.C : null, m, pct);
+
             Composants.Section(sv, T("u.pf.choisir")).AddToClassList("pf-l");
             var lg = El(sv, "ligne", "pf-logos", "ea-pf-grille");
             for (int i = 0; i < NbLogos; i++)
@@ -147,12 +151,32 @@ namespace Kickdrive.Ecrans
 
             Ecussons(sv, j.CarriereEnCours ? j.C : null);
 
+        }
+
+        /// <summary>
+        /// Statistiques de carrière : la carrière en cours (séries gagnées / jouées, meilleure série, titres, saisons : mêmes chiffres et
+        /// mêmes mots que l'écran Carrière) ; sans carrière, les matchs joués sur cet ordinateur ; sinon une ligne qui dit quoi faire.
+        /// </summary>
+        static void Stats(VisualElement sv, Carriere C, int m, int pct)
+        {
             Composants.Section(sv, T("u.pf.stats")).AddToClassList("pf-l");
-            // jury : quatre « 0 » colorés avant le premier match ; un état vide qui dit quoi faire, puis des KPI avec leur contexte
+            var pm = C?.PalmaresDuManager();
+            if (pm != null && C.Mgr() != null)
+            {
+                var r = pm.Records;
+                var kc = El(sv, "ligne", "pf-kpis", "ea-kpis");
+                Composants.Kpi(kc, r.SeriesGagnees + "/" + r.SeriesJouees, T("u.mg.k.series"),
+                    note: r.SeriesJouees > 0 ? T("u.ea.pf.taux", ("p", LotC.Dec(r.PctVictoires))) : T("u.ea.pf.aucune"));
+                Composants.Kpi(kc, r.MeilleureSerie.ToString(), T("u.mg.k.serie"),
+                    note: r.MeilleureSerie > 0 ? T("u.mg.k.serie.d", ("s", r.MeilleureSerieS), ("c", r.MeilleureSerieClub ?? "")) : T("u.ea.pf.serie0"));
+                Composants.Kpi(kc, r.Titres.ToString(), T("u.mg.k.titres"), note: T("u.ea.pf.majors", ("m", r.Majors), ("w", r.Mondiaux)));
+                Composants.Kpi(kc, r.Saisons.ToString(), T("u.ea.mg.k.saisons", ("n", r.Saisons)), note: T("u.ea.pf.clubs", ("n", Math.Max(1, r.Clubs)), ("s", C.S.Season)));
+                return;
+            }
             if (m == 0)
             {
-                var vide = Composants.EtatVide(sv, "versus", T("u.ea.pf.vide"));
-                vide.AddToClassList("carte"); Profondeur.Poser(vide, 1);
+                // une ligne (plus une carte vide) : ce qu'il faut faire pour voir les chiffres
+                L(sv, T("u.ea.pf.vide"), "t-legende", "t-retour", "ea-pf-vide");
                 return;
             }
             var kp = El(sv, "ligne", "pf-kpis", "ea-kpis");

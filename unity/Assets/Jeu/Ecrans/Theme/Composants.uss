@@ -85,8 +85,8 @@
     transition-property: color, background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
 .ds-onglet:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.04); }
 .ds-onglet.on { color: var(--ink); }
-.ds-onglet-n { margin-left: 8px; padding: 0 6px; min-width: 22px; height: 22px; border-radius: 999px; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center;
-    font-size: var(--t-etiq); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-onglet-n { margin-left: 8px; padding: 0 6px; min-width: 24px; height: 24px; border-radius: 999px; background-color: var(--s4); color: var(--ink); -unity-text-align: middle-center;
+    font-size: var(--t-compteur); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ds-onglets-ind { position: absolute; left: 0; bottom: -1px; height: 3px; background-color: var(--club); border-radius: 2px;
     transition-property: translate, width; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
 .ds-onglets-ind.fixe { transition-duration: 0s; }
@@ -151,6 +151,12 @@
 .entete > .col > .ent-info { flex-direction: row; overflow: hidden; }
 .entete > .col > .ent-info > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
 .entete > .col > .ent-info > .ent-phase { flex-shrink: 2; }
+/* passe 16 (jury 15, n° 3) : à 720p et en grand texte, plus d'ellipse : version courte « S1 · sem. 2 · Intersaison », deux lignes au besoin */
+.entete > .col > .ent-court { display: none; flex-direction: row; min-width: 0; }
+.entete > .col > .ent-court > .ent-court-t { white-space: normal; text-overflow: clip; overflow: visible; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
+.panneau-etroit .entete > .col > .ent-info, .texte-grand .entete > .col > .ent-info { display: none; }
+.panneau-etroit .entete > .col > .ent-court, .texte-grand .entete > .col > .ent-court { display: flex; }
+.panneau-etroit .entete > .col { min-width: 150px; }
 
 /* ---------- fenêtres et tiroirs (jury 7, n° 106 et §5) : voile plus dense, l'écran du dessous ne se lit plus ---------- */
 .fen-voile { background-color: rgba(4, 6, 10, 0.84); }
@@ -251,3 +257,33 @@
 /* passe 13 (jury 12, n° 25 et 50) : exemple d'un champ vide en gris, quel que soit le nom de classe interne (Composants.Exemple) */
 .ds-champ-vide TextElement, .ds-champ-vide .unity-text-element, .ds-champ-vide .unity-base-text-field__input { color: rgba(238, 243, 250, 0.58); -unity-font-style: normal; }
 .panneau-etroit .ds-rep-d, .texte-grand .ds-rep-d { display: none; } /* 720p, grand texte : la tendance passe en infobulle, l'en-tête tient */
+
+/* passe 16 (jury 15 : « libellés 12–13 px », « focus clavier peu visible ») ---------- */
+/* chiffres dans de petites boîtes de taille fixe : taille de compteur (la hausse de --t-etiq les ferait déborder) */
+:root .eb-attr-slot > .eb-attr-cle { font-size: var(--t-compteur); letter-spacing: 0; height: 20px; padding: 0 3px; } /* passe 18 : compteur à 17 px, boîte de 20 px */
+/* passe 17 (plancher 14 px) : les badges « ★ HDM », « ★ MVP ×2 » du direct ne sont pas des boîtes fixes : retour à --t-etiq */
+:root .md-sl-n > .md-badges > .tag { font-size: var(--t-etiq); letter-spacing: 0.5px; min-height: 20px; }
+/* anneau de focus : accent 3 px, filet sombre de 1 px à l'intérieur, halo d'accent à 25 % de 3 px à l'extérieur */
+/* passe 17 (jury 16 : « focus clavier peu visible ») : anneau BLANC de 3 px (il se voit aussi sur le bouton orange principal), filet
+   sombre de 2 px à l'intérieur et halo d'accent franc (55 %, 4 px) à l'extérieur : trois bandes de contraste, lisibles sur tout fond */
+.ds-anneau { border-width: 3px; border-color: #ffffff; }
+.ds-anneau > .ds-anneau-i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 2px; border-color: rgba(5, 7, 12, 0.9); }
+.ds-anneau > .ds-anneau-halo { position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px; border-width: 4px; border-color: rgba(255, 138, 31, 0.55); }
+
+/* passe 18 (jury 17, n° 1 et 10) : en-tête de tableau triable (Eb.EnTete) : titre et flèche en deux étiquettes. Le titre garde toute
+   sa longueur (jamais d'ellipse) ; la flèche a sa place à côté ; une colonne de chiffres (titre calé à droite) déborde au besoin
+   vers la gauche, sur le vide de la colonne voisine, plutôt que d'être rognée (« Nive… » au Garage liste) */
+.eb-th > .eb-th-b.eb-th-tri { flex-direction: row; align-items: center; overflow: visible; text-overflow: clip; }
+.eb-th > .eb-th-b.eb-th-tri.eb-droite { justify-content: flex-end; }
+.eb-th-tri > .eb-th-n { margin: 0; padding: 0; flex-shrink: 0; white-space: nowrap; overflow: visible; -unity-text-align: middle-left; }
+.eb-th-tri > .eb-th-fl { margin: 0 4px 0 0; padding: 0; flex-shrink: 0; color: var(--club); }
+.eb-th-tri > .eb-th-fl.eb-th-fl-d { margin: 0 0 0 6px; }
+
+/* passe 19 (jury 18, n° 8 : « légendes de graphiques et sous-titres de tuiles KPI lus à 12–13 px »). Tailles réelles vérifiées : le
+   panneau est plafonné à l'échelle 0,86 sous 1920×1080 (Jeu.Accessibilite) : --t-legende (17) = 14,6 px réels à 1600×900 ET à
+   1280×720, rien sous 14 px dans les feuilles. Mais la Barlow 600 a un petit œil (x ≈ 7 px à 14,6 px) : ces textes secondaires lus
+   seuls passent au corps (--t-corps, 18 = 15,5 px réels), sans nouvelle taille : contexte des tuiles KPI (variation, rang, note) et
+   textes des graphiques (légendes, axes, graduations, valeurs) */
+:root .ds-kpi-ctx > .ds-delta, :root .ds-kpi-ctx > .ds-kpi-rang, :root .ds-kpi-ctx > .ds-kpi-note { font-size: var(--t-corps); }
+:root .ec-courbe-lg > .t-legende, :root .ec-axe-x, :root .eb-trn-leg > .t-legende, :root .eb-cmp-leg .t-legende, :root .an-legende > .tiny,
+:root .ea-mg-c-grad, :root .ea-mg-c-pal, :root .ea-mg-c-val, :root .ea-mg-c-axe, :root .ea-mg-courbe-bas > .t-legende { font-size: var(--t-corps); }

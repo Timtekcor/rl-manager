@@ -133,16 +133,12 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
-        const float LNOM = 300, LAPPORT = 240, LRANG = 150, LMASSE = 150;
+        const float LACT = 150; // jury 18 (n° 5) : colonne Embaucher en compact
+        const float LNOM = 300, LAPPORT = 240, LRANG = 184, LMASSE = 116; // jury 15 (n° 4) : « 50 » collé à « 1er ex æquo sur 6 » : rang plus large, masse plus étroite (même total)
 
         /// <summary>Masse salariale mensuelle du staff (postes et recruteurs) : la même que la carte « 1 recruteur sur 3 ».</summary>
-        static double MasseStaff(Carriere C, Equipe u)
-        {
-            double masse = 0;
-            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
-            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
-            return masse;
-        }
+        // jury 15 (n° 5) : une seule source pour la masse du staff (Garage, Staff, Finances) : Carriere.StaffList, celle que la semaine débite
+        static double MasseStaff(Carriere C, Equipe u) => C.StaffList().Sum(x => x.Sal);
 
         static VisualElement LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi, bool fixe = false)
         {
@@ -190,6 +186,9 @@ namespace Kickdrive.Ecrans
             double masse = MasseStaff(C, u);
             if (ent.childCount > 8) { ent[7].AddToClassList("eb-sx-plus"); ent[8].AddToClassList("eb-sx-plus"); }
             if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
+            // jury 18 (n° 5) : à 720p (Apport, Rang et Masse effacés) le tableau s'arrêtait à Âge, ~300 px vides avant Embaucher :
+            // en compact le Nom devient la colonne souple et l'action garde une largeur fixe (en-tête et lignes ensemble)
+            var noms = new List<VisualElement> { ent[0] }; var acts = new List<VisualElement> { ent[ent.childCount - 1] };
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
@@ -203,7 +202,25 @@ namespace Kickdrive.Ecrans
                 var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-act");
                 var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
                 if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
+                noms.Add(l[0]); acts.Add(ac);
             }
+            bool? etat = null;
+            void Largeurs()
+            {
+                bool cp = Eb.EstCompact; if (etat == cp) return; etat = cp;
+                foreach (var e in noms)
+                {
+                    e.style.flexGrow = cp ? 1 : 0; e.style.flexShrink = cp ? 1 : 0; e.style.minWidth = 0;
+                    e.style.flexBasis = cp ? new StyleLength(0f) : new StyleLength(LNOM); e.style.width = cp ? new StyleLength(StyleKeyword.Auto) : new StyleLength(LNOM);
+                }
+                foreach (var e in acts)
+                {
+                    e.style.flexGrow = cp ? 0 : 1; e.style.flexShrink = cp ? 0 : 1;
+                    e.style.flexBasis = cp ? new StyleLength(LACT) : new StyleLength(0f); e.style.width = cp ? new StyleLength(LACT) : new StyleLength(StyleKeyword.Auto);
+                }
+            }
+            Largeurs();
+            c.RegisterCallback<GeometryChangedEvent>(_ => Largeurs());
             // passe 14 : la légende des colonnes Écart et « Nouveau poste » ferme le tableau (elle n'était qu'en infobulle)
             var lg = L(c, T("u.eb.stf.cand.leg"), "t-legende", "eb-sx-cand-leg"); lg.style.whiteSpace = WhiteSpace.Normal;
         }
@@ -285,8 +302,9 @@ namespace Kickdrive.Ecrans
             Composants.Ellipse(L(hn, sel.Name, "titre-2"));
             L(hn, T("gar.ans", ("n", sel.Age)) + " · " + Eb.ImpStaff(sel.Role), "t-legende").style.whiteSpace = WhiteSpace.Normal;
             // jury 9 : le panneau défile entre l'en-tête et un pied fixe : « Embaucher » est toujours visible (il était coupé en bas)
-            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            sv.AddToClassList("eb-sx-apsv"); c.Add(sv);
+            // jury 15 (n° 14) : le défilement interne coupait « Âge » et cachait le rang au poste : plus de zone qui défile, le panneau
+            // prend la hauteur de son contenu (la rangée s'allonge avec lui) et le pied reste en bas par un ressort
+            var sv = El(c, "col", "eb-sx-apsv", "eb-sx-plein");
             // jury 9 : trois KPI dans 500 px coupaient « COMPÉTEN… » et cassaient « recruteur / s » : deux KPI seulement (la note du
             // poste et le salaire) ; la compétence d'un recruteur passe dans la comparaison, le nombre de recruteurs dans la phrase du bas
             var kp = El(sv, "ligne", "eb-kpis", "eb-sx-kpis");
@@ -310,6 +328,7 @@ namespace Kickdrive.Ecrans
             else info = T("u.eb.stf.nrec", ("n", u.Staff.Scouts.Count));
             Profil(sv, C, u, sel, now, vacant);
             var li = L(sv, info, "t-legende", "rx-txt"); li.style.marginTop = 12; li.style.whiteSpace = WhiteSpace.Normal; if (cls != null) li.AddToClassList(cls);
+            El(c, "eb-sx-ressort");
             var pied = El(c, "ligne", "eb-sx-pied");
             var sid = sel.Id;
             var b = Eb.Fixe(B(pied, T("stf.embaucher"), () => Embaucher(C, u, sid), "go"));

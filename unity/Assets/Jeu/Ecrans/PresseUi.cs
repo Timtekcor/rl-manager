@@ -171,8 +171,9 @@ namespace Kickdrive.Ecrans
             // tête : média, journaliste, épreuve, adversaire
             var t = El(box, "ligne", "pr-conf-tete");
             t.Add(new LogoMedia(c.Media, 52));
-            var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
-            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
+            var tc = El(t, "col", "ea-pr-conf-tc"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
+            // passe 16 (jury 15, n° 6) : le surtitre long passait sous la pastille « Face à » : colonne rétrécissable, surtitre sur deux lignes
+            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre", "ea-pr-conf-sur");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
             // jury 11 (n° 71) : pastilles d'effet coupées par le bas de la fenêtre : « Questions de Jade Fontaine, Plein Boost » répétait le
             // bloc de la question ; en infobulle du titre, la place revient aux cartes de réponse
@@ -227,14 +228,18 @@ namespace Kickdrive.Ecrans
             {
                 var q = c.Q[i];
                 Question(sv, C, c, q, true);
-                L(sv, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
+                // passe 17 (jury 16, n° 2) : effets des réponses coupés par le bas de la fenêtre : l'aide passe à droite du surtitre
+                // (une ligne de moins), les pastilles d'effet se rangent en ligne (entières, sans retour dans une pastille)
+                var ch = El(sv, "ligne", "ea-pr-choisir");
+                L(ch, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre");
+                Sp(ch);
+                L(ch, T("u.pr.conf.aide"), "t-legende", "mute", "ea-pr-aide");
                 var g = El(sv, "pr-reps");
                 foreach (var ton in Carriere.TONS)
                 {
                     var b = Choix(g, C, c, i, q, ton);
                     if (focus == null) focus = b;
                 }
-                L(sv, T("u.pr.conf.aide"), "tiny", "mute").style.marginTop = 10;
             }
             else Resume(sv, C, c);
             Focus(box, focus ?? box.Q<Button>());
@@ -254,10 +259,12 @@ namespace Kickdrive.Ecrans
             for (int n = 0; n < Math.Min(5, Carriere.MEDIAS.Length); n++)
             {
                 var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
-                var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
-                e.Add(new LogoMedia(md.cle, 40));
-                Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
-                if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
+                // passe 17 (jury 16, n° 2) : médaillon et nom côte à côte (la salle perd ~45 px, les effets des réponses tiennent)
+                var e = El(rang, "ligne", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
+                e.Add(new LogoMedia(md.cle, 36));
+                var ec = El(e, "col", "ea-pr-media-c");
+                Composants.Ellipse(L(ec, Carriere.MediaNom(md.cle), "t-legende"));
+                if (n == 0) L(ec, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
             var pup = El(s, "ligne", "ea-pr-pupitre");
             pup.Add(Ecu(C, u.Id, 28));
@@ -592,7 +599,9 @@ namespace Kickdrive.Ecrans
                 L(v, tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"), "mute");
             }
             int n = 0;
-            foreach (var p in ps.Take(nAff)) Post(fil, C, p, n++);
+            var vus = new List<VisualElement>();
+            foreach (var p in ps.Take(nAff)) vus.Add(Post(fil, C, p, n++));
+            Etaler(ec, vus);
             if (ps.Count > nAff) B(fil, T("u.pr.plus", ("n", ps.Count - nAff)), () => { nAff += 30; j.Afficher(new Flux(), false); }, "btn", "g", "pr-plus");
 
             var cote = El(g, "col", "pr-cote");
@@ -609,7 +618,43 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Un post : visage ou logo, nom, @pseudo, badge certifié, rôle de l'auteur, texte, j'aime, partages et ton (couleur + mot).</summary>
-        static void Post(VisualElement parent, Carriere C, PostFlux p, int rang)
+        /// <summary>
+        /// passe 19 (jury 18, n° 6 : ~120 px vides sous le dernier post, le suivant repoussé sous le pli par la densité) : les posts
+        /// entiers au-dessus du pli se partagent le vide qui reste, en espacement régulier (+ 28 px au plus par intervalle, le même pour
+        /// tout le fil) : le dernier post visible finit au bord du fondu. Calcul sur la mise en page à l'espacement de base (10 px),
+        /// donc stable d'une mesure à l'autre ; la page en haut seulement.
+        /// </summary>
+        static void Etaler(ScrollView sv, List<VisualElement> posts)
+        {
+            const float BASE = 10, MAXI = 28, BANDE = 56;
+            if (sv == null || posts.Count < 2) return;
+            float mCour = BASE;
+            float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != sv.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Mesurer()
+            {
+                if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                float vue = sv.contentViewport.layout.height;
+                if (float.IsNaN(vue) || vue < 200) return;
+                float vb = vue - BANDE, bas = -1; int n = 0;
+                for (int i = 0; i < posts.Count; i++)
+                {
+                    var e = posts[i];
+                    if (float.IsNaN(e.layout.height) || e.ClassListContains("ds-sous-pli")) break;
+                    float b = Y(e) - i * (mCour - BASE) + e.layout.height;
+                    if (b > vb) break;
+                    bas = b; n = i + 1;
+                }
+                if (n < 2 || n >= posts.Count) return;
+                float m = BASE + Mathf.Min(MAXI, Mathf.Max(0, vb - bas) / (n - 1));
+                if (Mathf.Abs(m - mCour) < 1) return;
+                mCour = m;
+                foreach (var e in posts) e.style.marginBottom = m;
+            }
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Mesurer());
+            if (posts.Count > 0) posts[0].parent?.RegisterCallback<GeometryChangedEvent>(_ => Mesurer());
+        }
+
+        static VisualElement Post(VisualElement parent, Carriere C, PostFlux p, int rang)
         {
             var joueur = p.Pid != null ? C.Pl(p.Pid) : null;
             // passe 13 (jury 12, n° 52) : « Critique » et liseré rouge pour « Cyclone méritait. Rien à dire… » : le ton négatif d'un fan
@@ -624,9 +669,9 @@ namespace Kickdrive.Ecrans
             L(h, p.Nom, "gras", "pr-nom");
             if (p.Certifie) { var ce = L(h, "✓", "pr-certif"); ce.tooltip = T("presse.certifie"); }
             L(h, p.Handle, "tiny", "pr-handle");
-            Sp(h);
-            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
-            var r = El(col, "ligne", "pr-post-r");
+            // passe 17 (jury 16, n° 5 : ~150 px vides sous le 3e post, le 4e repoussé sous le pli) : le rôle et le club passent sur la
+            // ligne du nom (une rangée de moins par post) : un post de plus tient entier au-dessus du pli
+            var r = El(h, "ligne", "pr-post-r", "ea-pr-post-r");
             L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
             // jury 11 (n° 62) : un caster ou un média n'appartient à aucun club : l'écusson du club cité restait dans son identité,
             // comme s'il en était ; il n'est plus montré que pour un fan ou un joueur
@@ -635,6 +680,8 @@ namespace Kickdrive.Ecrans
                 r.Add(PresseUi.Ecu(C, e.Id, 16) );
                 L(r, e.Name, "tiny").style.marginLeft = 5;
             }
+            Sp(h);
+            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
             L(col, PresseUi.Rendu(p.Cle, p.Vals), "pr-texte");
             var f = El(col, "ligne", "pr-post-f");
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));
@@ -642,6 +689,7 @@ namespace Kickdrive.Ecrans
             Sp(f);
             L(f, ton == "decu" ? T("u.a13.pr.ton.decu") : T("u.pr.ton." + ton), "tag", "pr-ton");
             if (rang < 8) VestiaireUi.Apparaitre(b, 40 + 40 * rang);
+            return b;
         }
 
         /// <summary>Joueur : son visage ; média : son logo ; caster : initiales et badge Glint ; fan : initiales aux couleurs de son club.</summary>

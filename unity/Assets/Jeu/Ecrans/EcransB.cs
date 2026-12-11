@@ -154,7 +154,8 @@ namespace Kickdrive.Ecrans
         public static (string v, string u) Unite(string montant)
         {
             if (string.IsNullOrEmpty(montant)) return ("—", null);
-            int i = montant.LastIndexOf(' ');
+            // Carriere.Keur sépare le chiffre et l'unité par une espace insécable (jury 16 : « 2,4 k€ {s}/mois » quand on ne cherchait que ' ')
+            int i = montant.LastIndexOfAny(new[] { ' ', '\u00A0', '\u202F' });
             return i > 0 ? (montant.Substring(0, i), montant.Substring(i + 1)) : (montant, null);
         }
 
@@ -178,24 +179,45 @@ namespace Kickdrive.Ecrans
                 if (c.Tri != null && trier != null)
                 {
                     var k = c.Tri;
-                    var b = B(en, c.Nom + (tri == k ? (desc ? "  ▼" : "  ▲") : ""), () => trier(k), "eb-th-b");
+                    // jury 15 (n° 13) : la flèche de tri d'une colonne de chiffres se place AVANT le titre : le mot finit au bord droit
+                    // des chiffres (« ▼ Moral » au-dessus de « 59 »), au lieu d'être repoussé à gauche par la flèche
+                    string fl = tri == k ? (desc ? "▼" : "▲") : null;
+                    // passe 18 (jury 17, n° 1 et 10 : « Nive… » au Garage liste) : titre et flèche sont deux étiquettes ; le titre ne se
+                    // rogne jamais (pas d'ellipse), la flèche a sa propre place et le titre d'une colonne de chiffres peut déborder
+                    // un peu vers la colonne voisine plutôt que d'être coupé (Composants.uss, .eb-th-tri)
+                    var b = B(en, "", () => trier(k), "eb-th-b", "eb-th-tri");
+                    if (fl != null && c.Droite) L(b, fl, "eb-th-fl").pickingMode = PickingMode.Ignore;
+                    L(b, c.Nom, "eb-th-n").pickingMode = PickingMode.Ignore;
+                    if (fl != null && !c.Droite) L(b, fl, "eb-th-fl", "eb-th-fl-d").pickingMode = PickingMode.Ignore;
                     if (tri == k) b.AddToClassList("on");
                     b.tooltip = T("u.eb.trier", ("c", c.Nom));
                     cell = b;
                 }
                 else cell = L(en, c.Nom, "eb-th-l");
                 if (c.Droite) cell.AddToClassList("eb-droite");
+                cell.style.marginLeft = 0; cell.style.marginRight = 0; // jury 17 (n° 9) : aucune marge de bouton ne décale l'en-tête de sa colonne
                 if (c.L <= 0) { cell.style.flexGrow = 1; cell.style.flexShrink = 1; cell.style.flexBasis = 0; }
                 else { cell.style.width = c.L; cell.style.flexShrink = 0; }
             }
             return en;
         }
 
+        /// <summary>
+        /// Jury 17 (n° 1) : « Nive… » : l'en-tête trié perdait sa fin derrière la flèche. Largeur d'une colonne fixe qui garde TOUJOURS
+        /// la place de la flèche de tri (« ▼ » + espace) et du texte entier (estimation large de la police des en-têtes, --t-legende
+        /// 17 px : 9,5 px par lettre), quelle que soit la langue ; jamais moins que la largeur voulue.
+        /// </summary>
+        public static float LargeurCol(string nom, float voulue, bool triable = true, float retrait = 4)
+        {
+            float t = (nom?.Length ?? 0) * 9.5f + (triable ? 24 : 0) + 4 + retrait;
+            return Mathf.Max(voulue, Mathf.Ceil(t));
+        }
+
         /// <summary>Cellule de largeur fixe d'une ligne de tableau (alignée à droite pour les chiffres).</summary>
         public static VisualElement Cellule(VisualElement ligne, float l, bool droite = false)
         {
             var c = El(ligne, "eb-td"); c.style.width = l; c.style.flexShrink = 0;
-            if (droite) c.AddToClassList("eb-droite");
+            if (droite) { c.AddToClassList("eb-droite"); c.style.justifyContent = Justify.FlexEnd; } // chiffre collé au bord droit (jury 17, n° 9)
             return c;
         }
 
@@ -397,24 +419,27 @@ namespace Kickdrive.Ecrans
         /// ententes = moyenne des 3 paires × 0,75 ; rôles = +12 / +4 / −10 ; communication = moyenne × 1,1 ; −7 sans ancre ni polyvalent.
         /// Jury 9 : « 55 » à côté de paires à 41, 58 et 51 ; la carte dit maintenant d'où vient chaque point. Affichage seulement.
         /// </summary>
-        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, ComMoy; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
+        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, MoyenneAff, ComMoy; public bool Plafond; public List<(string a, string b, double v)> Paires; public List<string> RolesJoues; }
 
         public static SynDetail Synergie(Carriere C, Equipe u)
         {
-            var d = new SynDetail { Paires = new List<(string, string, int)>(), RolesJoues = new List<string>() };
+            var d = new SynDetail { Paires = new List<(string, string, double)>(), RolesJoues = new List<string>() };
             var ids = u?.Starters; if (ids == null || ids.Count < 3) return d;
             var js = ids.Take(3).Select(id => C.M.Jr(u, id)).ToList(); if (js.Any(x => x == null)) return d;
             double somme = 0;
             foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
             {
                 double ch = js[a].Chem.TryGetValue(ids[b], out var x) ? x : 15; somme += ch;
-                d.Paires.Add((js[a].Nom, js[b].Nom, (int)Outils.RoundJs(ch)));
+                // jury 13 : 41, 58, 51 affichés pour une moyenne de 50,3 : les ententes au dixième, la moyenne écrite = moyenne des
+                // valeurs AFFICHÉES (le calcul visible tombe juste) ; le total reste celui du moteur
+                d.Paires.Add((js[a].Nom, js[b].Nom, Math.Round(ch, 1)));
             }
             d.Moyenne = somme / 3;
+            d.MoyenneAff = Math.Round(d.Paires.Sum(p => p.v) / 3, 1);
             d.RolesJoues = ids.Take(3).Select((id, i) => u.RoleDe(id) ?? js[i].Role).ToList();
             int nd = d.RolesJoues.Distinct().Count(); d.NbRoles = nd;
             d.Total = C.M.TrioSyn(u);
-            d.Ententes = (int)Outils.RoundJs(d.Moyenne * .75);
+            d.Ententes = (int)Outils.RoundJs(d.MoyenneAff * .75); // sur la moyenne écrite : « 50,3 × 0,75 → 38 » se vérifie à l'œil
             d.Roles = nd == 3 ? 12 : nd == 2 ? 4 : -10;
             d.Malus = !d.RolesJoues.Contains("AN") && !d.RolesJoues.Contains("PO") ? -7 : 0;
             d.ComMoy = js.Average(p => p.A[Attr.Com]);
@@ -432,12 +457,23 @@ namespace Kickdrive.Ecrans
         /// et les paires sont libellées comme des ententes sur 100 (plus de « Moyenne 50 » qui semblait contredire « ententes 38 »).
         /// <paramref name="large"/> : paires et calcul côte à côte (Garage) ; sinon l'un sous l'autre (Tactique).
         /// </summary>
+        /// <summary>Largeur sous laquelle ententes et calcul de la synergie passent l'un sous l'autre (min-width USS : paires 260 + marge 20 + calcul 300).</summary>
+        public const float SYN_LARGE_MIN = 580;
+
         public static VisualElement SynergieTrio(VisualElement parent, Carriere C, Equipe u, bool large)
         {
             var d = Synergie(C, u);
             if (d.Paires == null || d.Paires.Count == 0) return null;
-            var z = El(parent, large ? "ligne-haut" : "col", "eb-syn-trio");
+            var z = El(parent, "col", "eb-syn-trio"); // côte à côte : classe eb-syn-large (USS), selon la largeur mesurée
             if (large) z.AddToClassList("eb-syn-large");
+            // jury 15 (n° 1) : à 1280×720 la colonne du calcul tombait à ~15 px (une lettre par ligne) : côte à côte seulement si la
+            // zone a la largeur des deux colonnes à leur largeur minimale (SYN_LARGE_MIN), sinon le calcul passe sous les ententes
+            if (large) z.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float w = e.newRect.width; if (float.IsNaN(w) || w <= 0) return;
+                bool cote = w >= SYN_LARGE_MIN;
+                if (cote != z.ClassListContains("eb-syn-large")) z.EnableInClassList("eb-syn-large", cote);
+            });
             // ententes par paire (sur 100)
             var pz = El(z, "col", "eb-syn-pz");
             L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
@@ -450,18 +486,62 @@ namespace Kickdrive.Ecrans
                 foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
                 Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
                 var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
-                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
+                L(pl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-syn-v");
             }
             // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
             var dz = El(z, "col", "eb-syn-dz");
             L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.Moyenne, 1))), d.Ententes.ToString());
+            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
             SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
             SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
             if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
             var tl = SynLigne(dz, T("u.eb.syn.l.total"), d.Plafond ? T("u.eb.syn.plafond") : null, d.Total + " / 100");
             tl.AddToClassList("eb-syn-tot");
-            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.Moyenne, 1)));
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
+            return z;
+        }
+
+        /// <summary>
+        /// Jury 16 (n° 3) : à 1280×720 le calcul de la synergie passait sous le pli (on n'en voyait que le titre). Forme courte de la
+        /// même décomposition (mêmes chiffres que <see cref="SynergieTrio"/>, total du moteur) : les trois ententes côte à côte, puis le
+        /// calcul en équation posée sur une ligne (« 38 + 4 + 13 = 55 », le libellé sous chaque terme, le détail en infobulle).
+        /// Affichée seulement en compact (classe eb-compact, USS) ; la forme longue reste à 1600×900.
+        /// </summary>
+        public static VisualElement SynergieCourte(VisualElement parent, Carriere C, Equipe u)
+        {
+            var d = Synergie(C, u);
+            if (d.Paires == null || d.Paires.Count == 0) return null;
+            var z = El(parent, "col", "eb-sync");
+            L(z, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var pr = El(z, "ligne", "eb-sync-p");
+            foreach (var (a, b, ch) in d.Paires)
+            {
+                var c = El(pr, "col", "eb-sync-pc");
+                L(c, a + " – " + b, "t-legende", "t-fort", "eb-sync-pn").style.whiteSpace = WhiteSpace.Normal;
+                var vl = El(c, "ligne", "eb-sync-pv");
+                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-sync-b"); vl.Add(bp);
+                L(vl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-sync-v");
+            }
+            L(z, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
+            var eq = El(z, "ligne", "eb-sync-eq");
+            void Terme(int v, string nom, string bulle, bool premier)
+            {
+                if (!premier) L(eq, v < 0 ? "−" : "+", "eb-sync-op");
+                var t = El(eq, "col", "eb-sync-t");
+                L(t, Composants.Tab((premier && v < 0 ? "−" : "") + Math.Abs(v)), "t-num", "eb-sync-tv");
+                L(t, nom, "t-legende", "eb-sync-tn");
+                if (bulle != null) t.tooltip = nom + " : " + bulle;
+            }
+            Terme(d.Ententes, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), true);
+            Terme(d.Roles, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), false);
+            Terme(d.Com, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), false);
+            if (d.Malus != 0) Terme(d.Malus, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), false);
+            L(eq, "=", "eb-sync-op");
+            var tt = El(eq, "col", "eb-sync-t", "eb-sync-tot");
+            L(tt, Composants.Tab(d.Total.ToString()), "t-num", "eb-sync-tv");
+            L(tt, T("u.eb.syn.l.total") + " / 100", "t-legende", "eb-sync-tn");
+            if (d.Plafond) tt.tooltip = T("u.eb.syn.plafond");
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
             return z;
         }
 
@@ -483,7 +563,7 @@ namespace Kickdrive.Ecrans
             if (d.Plafond) s += " " + T("u.eb.syn.plafond");
             var l = L(parent, s, "t-legende", "eb-syn-formule");
             l.style.whiteSpace = WhiteSpace.Normal;
-            l.tooltip = T("u.eb.syn.formule.d", ("m", Math.Round(d.Moyenne)));
+            l.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
             return l;
         }
 

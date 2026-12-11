@@ -572,11 +572,15 @@ namespace Kickdrive.Ecrans
         {
             anneau = new VisualElement { pickingMode = PickingMode.Ignore }; anneau.AddToClassList("ds-anneau");
             anneau.usageHints = UsageHints.DynamicTransform; anneau.style.display = DisplayStyle.None;
+            // passe 16 (jury 15 : « focus clavier peu visible ») : anneau d'accent de 3 px doublé d'un filet sombre intérieur
+            // (lisible sur un fond clair comme sur une carte sombre) et d'un halo extérieur léger (Composants.uss)
+            var halo = new VisualElement { pickingMode = PickingMode.Ignore }; halo.AddToClassList("ds-anneau-halo"); anneau.Add(halo);
+            var filet = new VisualElement { pickingMode = PickingMode.Ignore }; filet.AddToClassList("ds-anneau-i"); anneau.Add(filet);
             couche.Add(anneau);
             racine.RegisterCallback<FocusInEvent>(e => { cible = e.target as VisualElement; Maj(); }, TrickleDown.TrickleDown);
             racine.RegisterCallback<FocusOutEvent>(e => { if (e.target == cible) { cible = null; Maj(); } }, TrickleDown.TrickleDown);
             racine.RegisterCallback<NavigationMoveEvent>(_ => { clavier = true; Maj(); }, TrickleDown.TrickleDown);
-            racine.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Tab || e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.LeftArrow || e.keyCode == KeyCode.RightArrow) { clavier = true; Maj(); } }, TrickleDown.TrickleDown);
+            racine.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Tab || e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.LeftArrow || e.keyCode == KeyCode.RightArrow || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { clavier = true; Maj(); } }, TrickleDown.TrickleDown);
             racine.RegisterCallback<PointerDownEvent>(_ => { clavier = false; Maj(); }, TrickleDown.TrickleDown);
             anneau.schedule.Execute(Maj).Every(50);
         }
@@ -596,6 +600,11 @@ namespace Kickdrive.Ecrans
             float r = c.resolvedStyle.borderTopLeftRadius; if (float.IsNaN(r)) r = 0;
             r += 5;
             anneau.style.borderTopLeftRadius = r; anneau.style.borderTopRightRadius = r; anneau.style.borderBottomLeftRadius = r; anneau.style.borderBottomRightRadius = r;
+            foreach (var x in anneau.Children())
+            {
+                float rx = x.ClassListContains("ds-anneau-halo") ? r + 4 : Mathf.Max(0, r - 3);
+                x.style.borderTopLeftRadius = rx; x.style.borderTopRightRadius = rx; x.style.borderBottomLeftRadius = rx; x.style.borderBottomRightRadius = rx;
+            }
         }
     }
 

@@ -394,6 +394,10 @@ namespace Kickdrive.Ecrans
             if (Arg("-langue") is string l) Langue.Choisir(l);
             // P25 : -arene studio|pleinair|finale (ou lan|exterieur|mondial) impose l'arène du match 3D
             Spectacle.Stade3D.AreneForcee = Kickdrive.Coeur.Carriere.Arenes.Normaliser(Arg("-arene"));
+            // passe 16 (jury 15, image clé) : -imagecle pose le plan de « jaquette » (Stade3D.Jaquette.cs) dans le Grand Dôme plein,
+            // sauf arène demandée ; l'image 3D seule (1920 × 1080) est écrite en carriere-cle.png à côté de la capture
+            Spectacle.Stade3D.Jaquette = Drapeau("-imagecle");
+            if (Spectacle.Stade3D.Jaquette && Spectacle.Stade3D.AreneForcee == null) Spectacle.Stade3D.AreneForcee = Kickdrive.Coeur.Carriere.Arenes.Finale;
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
             if (ecran == "creation")
@@ -808,6 +812,9 @@ namespace Kickdrive.Ecrans
                 var o = Arg("-onglet") ?? (ecran == "direct" ? "live" : "pre");
                 DiffusionTV.CaptureSansEntree = !Drapeau("-entree"); DiffusionTV.CaptureRalenti = Drapeau("-ralenti"); MatchDirect.Rejeu.Clear();
                 MatchDirect.TiroirForce = Drapeau("-tiroir");
+                // passe 15 (jury 13, n° 16) : -sansnoms : pas de pseudo au-dessus des voitures ; -imagecle : idem, et l'image 3D seule
+                // (sans aucune interface) est écrite en carriere-cle.png à côté de la capture (nouvelle image clé de l'accueil)
+                MatchDirect.SansNoms = Drapeau("-sansnoms") || Drapeau("-imagecle");
                 DiffusionTV.CaptureAngle = int.TryParse(Arg("-angle"), out var an) ? Mathf.Clamp(an, 0, 2) : 0;
                 if (Drapeau("-hommedumatch")) o = "fin";
                 MatchDirect.VueSerie = !Drapeau("-manche"); // fin de série : panneau « Série » (par défaut) ou « Manche n » avec -manche
@@ -917,6 +924,7 @@ namespace Kickdrive.Ecrans
             }
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
+                Accueil.SansImageCle = Drapeau("-vitrine");
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
                 // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
                 // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
@@ -924,7 +932,7 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
-            else Afficher(new Accueil());
+            else { Accueil.SansImageCle = Drapeau("-vitrine"); Afficher(new Accueil()); }
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
             if (Drapeau("-photo"))
             {
@@ -1039,6 +1047,8 @@ namespace Kickdrive.Ecrans
                 yield return new WaitForSecondsRealtime(.5f); // mise en page refaite à la nouvelle taille
             }
             yield return new WaitForEndOfFrame();
+            if (Drapeau("-imagecle") && Spectacle.Stade3D.I != null)
+                Accueil.Diag.EcrireImage(Spectacle.Stade3D.I.Rt, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fichier)) ?? "", "carriere-cle.png"));
             ScreenCapture.CaptureScreenshot(fichier);
             // passe 13 : la capture « -ecran creation » écrivait son image mais le jeu restait ouvert (tué par le script après 240 s).
             // On attend que l'image soit sur le disque (5 s au plus), puis on quitte proprement (QuitterCapture) avec un filet.

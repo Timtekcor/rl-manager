@@ -384,6 +384,13 @@ namespace Kickdrive.Ecrans
             else focus = Issue(d, C, p);
             // la dernière carte de droite s'étire jusqu'au bas de la colonne de gauche (même bas des deux côtés)
             if (d.contentContainer.childCount > 0) d.contentContainer[d.contentContainer.childCount - 1].style.flexGrow = 1;
+            // jury 17 (n° 6) : ~90 px vides entre la carte de demande et les boutons : le « min-height: 100% » du contenu ne prend
+            // pas dans une ScrollView ; le contenu reçoit la hauteur visible, la dernière carte descend jusqu'au pied des boutons
+            d.contentViewport.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float vh = d.contentViewport.layout.height; if (float.IsNaN(vh) || vh <= 0) return;
+                if (Mathf.Abs(d.contentContainer.style.minHeight.value.value - vh) > 1) d.contentContainer.style.minHeight = vh;
+            });
             if (pied.childCount == 0) pied.style.display = DisplayStyle.None;
             PresseUi.Focus(box, focus);
         }
@@ -560,13 +567,30 @@ namespace Kickdrive.Ecrans
             }
             else L(cc, T("u.mc.pasclause"), "tiny", "mute", "pr-txt");
 
-            L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 14;
+            // l'offre se cale en bas de la carte, juste au-dessus des boutons ; jury 18 (n° 6) : la place libre (~80 px vides entre
+            // l'encart bleu et « Votre offre ») porte l'échelle de l'offre : jusqu'où elle va face à la valeur estimée et à la demande
+            var esp = El(c, "col", "eb-mc-esp"); esp.style.flexGrow = 1; esp.style.minHeight = 14; esp.style.justifyContent = Justify.Center;
+            double val0 = Carriere.Value(p), haut = Math.Max(1, Math.Max(nego.FeeDemande, val0) * 1.15);
+            var ech = El(esp, "eb-mc-ech"); ech.tooltip = T("u.eb.mc.ech.d");
+            var piste = El(ech, "eb-mc-ech-p"); var rempli = El(piste, "eb-mc-ech-r");
+            void Repere(double x, string nom, bool dessus)
+            {
+                float pc = (float)(Math.Min(1, x / haut) * 100);
+                var t = El(piste, "eb-mc-ech-t"); t.style.left = Length.Percent(pc);
+                var n = L(ech, nom, "t-legende", dessus ? "eb-mc-ech-h" : "eb-mc-ech-b"); n.style.left = Length.Percent(pc);
+                n.style.translate = new Translate(Length.Percent(-50), 0);
+            }
+            if (nego.FeeDemande > 0) Repere(nego.FeeDemande, T("u.eb.mc.ech.dem"), true);
+            if (val0 > 0) Repere(val0, T("u.eb.mc.ech.val"), false);
+            L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 0;
             Label mot = null, ecart = null; Button go = null;
             double pas = Math.Max(500, Arr(nego.FeeDemande * .03, 500));
             void Maj()
             {
                 double q = nego.FeeDemande > 0 ? fee / nego.FeeDemande : 1;
                 int niv = q >= 1 ? 3 : q >= Carriere.CLUB_INSULTE ? 2 : 1;
+                rempli.style.width = Length.Percent((float)(Math.Min(1, fee / haut) * 100));
+                rempli.style.backgroundColor = niv == 3 ? Regie.Bon : niv == 2 ? Regie.Moyen : Regie.Mauvais;
                 mot.text = T("u.mc.clubrep." + niv); mot.EnableInClassList("good", niv == 3); mot.EnableInClassList("warn", niv == 2); mot.EnableInClassList("bad", niv == 1);
                 // écart à la demande, en direct
                 double e = nego.FeeDemande > 0 ? (fee - nego.FeeDemande) / nego.FeeDemande * 100 : 0;
@@ -638,6 +662,7 @@ namespace Kickdrive.Ecrans
             Rang(c, T("u.mc.role"), r => Seg(r, new[] { "titulaire", "rotation", "remplacant" }.Select(k => (k, T("u.mc.role." + k))).ToList(), () => brouillon.Role, x => brouillon.Role = x, Maj), T("u.mc.role.d"));
 
             // convaincu ou pas : ce que l'agent pense de votre offre (sans chiffre)
+            var esp = El(c, "eb-mc-esp"); esp.style.flexGrow = 1; // jury 17 (n° 6) : le verdict et le coût se calent au-dessus des boutons
             var cv = El(c, "col", "mc-conv");
             var ch = El(cv, "ligne"); L(ch, T("u.mc.conv").ToUpperInvariant(), "tiny"); Sp(ch); mot = L(ch, "", "gras", "petit");
             var jz = El(cv, "jauge", "mc-conv-j"); jauge = El(jz, "jauge-i");
