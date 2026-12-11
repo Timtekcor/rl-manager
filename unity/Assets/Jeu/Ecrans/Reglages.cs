@@ -290,10 +290,12 @@ namespace Kickdrive.Ecrans
                 Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
             var cs = Carte(gC, "ea-son", T("opt.son"));
-            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g => Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); }));
-            Ligne(cs, T("opt.volume"), T("opt.volume.d"), g =>
+            // passe 16 (jury 15, n° 15 : section Interface sous le pli) : l'interrupteur et le volume sur la même ligne (une ligne de
+            // moins par catégorie) ; la description du volume passe en infobulle des pourcentages
+            Ligne(cs, T("opt.son"), T("u.ea.opt.son.d"), g =>
             {
-                var seg = El(g, "seg"); seg.style.width = 300;
+                Interrupteur(g, Spectacle.Sons.Actif, v => { Spectacle.Sons.Regler(v, Spectacle.Sons.Volume, Spectacle.Sons.Interface); j.Afficher(this, false); });
+                var seg = El(g, "seg", "ea-opt-seg-vol"); seg.tooltip = T("opt.volume") + " · " + T("opt.volume.d");
                 foreach (var pc in new[] { 25, 50, 75, 100 })
                 {
                     var p = pc;
@@ -315,10 +317,10 @@ namespace Kickdrive.Ecrans
                 void Aller(GeometryChangedEvent _) { ci.UnregisterCallback<GeometryChangedEvent>(Aller); sv.ScrollTo(ci); }
                 ci.RegisterCallback<GeometryChangedEvent>(Aller);
             }
-            Ligne(ci, T("opt.ui"), T("opt.ui.d"), g => Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); }));
-            Ligne(ci, T("u.opt.volui"), T("u.opt.volui.d"), g =>
+            Ligne(ci, T("opt.ui"), T("opt.ui.d"), g =>
             {
-                var seg = El(g, "seg"); seg.style.width = 300;
+                Interrupteur(g, Spectacle.Sons.Interface, v => { Spectacle.Sons.Regler(Spectacle.Sons.Actif, Spectacle.Sons.Volume, v); if (v) Spectacle.Sons.Ui("valider"); j.Afficher(this, false); });
+                var seg = El(g, "seg", "ea-opt-seg-vol"); seg.tooltip = T("u.opt.volui") + " · " + T("u.opt.volui.d");
                 bool off = !(Spectacle.Sons.Interface && Spectacle.Sons.Actif);
                 foreach (var pc in new[] { 25, 50, 75, 100 })
                 {
@@ -406,15 +408,23 @@ namespace Kickdrive.Ecrans
                     if (l.Length == 0 || l.StartsWith("#")) continue;
                     var p = l.Split('|');
                     if (p.Length < 4) continue;
-                    string d = p[1].Trim() + " · " + p[2].Trim();
+                    // passe 16 (jury 15, n° 10 et 15 : liste de droite coupée par le pli) : une ligne de texte par matière (auteur · site),
+                    // l'adresse complète en infobulle ; lignes de 44 px
+                    string src = p[2].Trim(), site = src.Split('/')[0];
+                    string d = p[1].Trim() + " · " + site;
                     // jury 7 (n° 82) : le bouton Licence sur chaque matière (toutes CC0), plus sur la première seulement
                     Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
+                    tx[tx.childCount - 1].tooltip = p[0].Trim() + " · " + p[1].Trim() + " · " + src;
                 }
             }
             var im = Carte(gC, "photo", T("cred.images"));
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
-            var v = Carte(gC, "oeil-barre", T("cred.vie"));
+            // passe 16 (jury 15, n° 10 : ~70 px vides à gauche) : la vie privée passe sous les matières (colonnes équilibrées) et la
+            // dernière carte de chaque colonne s'étire jusqu'au bas de l'autre (EcransA.uss, .ea-cred-cols)
+            var v = Carte(cc0Txt != null ? dC : gC, "oeil-barre", T("cred.vie"));
             Ligne(v, T("cred.rien"), T("u.cred.rien.d"), g => { });
+            cols.AddToClassList("ea-cred-cols");
+            gC[gC.childCount - 1].AddToClassList("ea-cred-fin"); dC[dC.childCount - 1].AddToClassList("ea-cred-fin");
         }
     }
 }

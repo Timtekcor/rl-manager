@@ -579,3 +579,12 @@
 .fen-profil .ea-pf-cell { width: 9.99%; padding: 0 8px 8px 0; }
 .fen-profil .pf-b.ea-pf-b { height: 72px; padding: 4px 2px; }
 .fen-profil .pf-b.ea-pf-b > .pf-bn { margin-top: 4px; }
+/* Crédits (n° 10 et 15) : lignes des matières sur une ligne de texte (44 px), colonnes de même hauteur, la dernière carte s'étire */
+.ea-opt-cols.ea-cred-cols { align-items: stretch; }
+.ea-cred-cols > .ea-col > .ea-cred-fin { flex-grow: 1; }
+.ea-cred .opt-l { min-height: 44px; padding: 4px 0; align-items: center; }
+.ea-cred .opt-l .t-legende { white-space: normal; padding: 0; }
+.ea-cred .opt-l .t-corps { padding: 0; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-cred .opt-l, .unity-scroll-view.ecran.ds-auto-2 .ea-cred .opt-l { padding: 4px 0; }
+/* Réglages, Affichage (n° 15) : interrupteur et volume sur la même ligne (Son, Interface) */
+.ea-opt-seg-vol { width: 260px; margin-left: 12px; }
