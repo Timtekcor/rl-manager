@@ -250,3 +250,4 @@
 .ds-rep-d { margin-left: 6px; padding-bottom: 3px; font-size: var(--t-legende); }
 /* passe 13 (jury 12, n° 25 et 50) : exemple d'un champ vide en gris, quel que soit le nom de classe interne (Composants.Exemple) */
 .ds-champ-vide TextElement, .ds-champ-vide .unity-text-element, .ds-champ-vide .unity-base-text-field__input { color: rgba(238, 243, 250, 0.58); -unity-font-style: normal; }
+.panneau-etroit .ds-rep-d, .texte-grand .ds-rep-d { display: none; } /* 720p, grand texte : la tendance passe en infobulle, l'en-tête tient */

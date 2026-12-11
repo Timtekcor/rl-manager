@@ -285,7 +285,8 @@ namespace Kickdrive.Ecrans
     ///   2. s'il dépasse encore : « ds-auto-2 » : afficheurs (.t-affiche) ramenés au titre d'écran, rangées et cartes plus serrées ;
     ///   3. s'il dépasse encore : PLI PROPRE : chaque carte (.carte, .pr-post, ou bloc marqué « ds-pli ») coupée par le bas visible est
     ///      repoussée sous le pli (avec sa rangée si elle est posée dans une rangée) quand le vide ainsi créé reste sous 140 px ; on
-    ///      voit des cartes entières, puis le fondu et son chevron. Marquer « ds-pli » les lignes d'un long tableau pour qu'elles en profitent.
+    ///      voit des cartes entières, puis le fondu et son chevron ; la marge est rendue dès que le joueur défile (pas de trou dans
+    ///      la page qui défile). Marquer « ds-pli » les lignes d'un long tableau pour qu'elles en profitent.
     /// Les classes ne sont jamais retirées tant que l'écran est affiché (pas d'oscillation) ; le niveau atteint est retenu par écran
     /// et par taille de panneau, et reposé dès la construction suivante (Rafraichir) : pas de saut d'une image.
     /// Un écran ajoute ses propres règles « .ds-auto-1 .son-ecran … » dans son fichier USS ; « ds-auto-non » sur la ScrollView refuse.
@@ -321,6 +322,14 @@ namespace Kickdrive.Ecrans
             if (sv == null || sv.mode != ScrollViewMode.Vertical || sv.ClassListContains("ds-auto") || sv.ClassListContains("ds-auto-non")) return;
             sv.AddToClassList("ds-auto");
             int niveau = 0; bool fait = false, prevu = false;
+            // blocs repoussés et leur marge d'origine : rendue dès que le joueur défile (pas de trou au milieu de la page qui défile)
+            var poses = new List<(VisualElement e, StyleLength m)>();
+            sv.verticalScroller.valueChanged += v =>
+            {
+                if (v <= 0 || poses.Count == 0) return;
+                foreach (var (e, m) in poses) { e.style.marginTop = m; e.RemoveFromClassList("ds-sous-pli"); }
+                poses.Clear();
+            };
             void Retenir() { if (sv.panel != null) retenus[Cle(cle, sv)] = niveau; }
             void Mesurer()
             {
@@ -356,6 +365,7 @@ namespace Kickdrive.Ecrans
                 foreach (var e in choisis)
                 {
                     float vide = vue - (e.worldBound.y - y0);
+                    poses.Add((e, e.style.marginTop));
                     e.style.marginTop = e.resolvedStyle.marginTop + vide + 8;
                     e.AddToClassList("ds-sous-pli");
                 }
