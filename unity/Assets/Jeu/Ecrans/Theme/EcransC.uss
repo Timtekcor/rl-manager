@@ -1223,21 +1223,18 @@
 .ec-com-ecran .ec-com-heros-g { width: 32%; margin-right: 24px; }
 .compact .ec-com-ecran .ec-com-heros-g { width: 28%; margin-right: 20px; }
 
-/* Compétition 1280×720 (jury 25, n° 4 : frise serrée, « Major print. ») : un jalon sur deux a son nom un cran plus bas (deux noms
-   voisins ne partagent jamais une ligne : chacun dispose de deux largeurs de jalon) ; les semaines passent en retrait (infobulle du
-   jalon), seule celle du prochain jalon reste écrite */
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 26px; }
-
-/* passe 27 (jury 26 : semaines absentes sous la frise Compétition-720) : la semaine courte (« S8 », gris) revient sous CHAQUE jalon,
-   en quinconce : impair = semaine dans la ligne vide au-dessus de son nom (le nom ne descend plus que de sa propre marge). Même
-   hauteur, même largeur de frise ; la semaine, étroite, tient dans sa colonne */
-.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; color: var(--mute); }
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 8px; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 0; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
-.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.8; }
-.compact .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
-.ec-cx-ecran .ds-auto-2 .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
+/* passe 28 (Compétition-720 : frise « un peu chargée ») : alignement régulier. Dans le panneau étroit, TOUTES les semaines courtes
+   (« S8 ») sont sur une seule ligne juste sous les points, en retrait (police fine, gris atténué, même plancher de taille) ; les noms
+   viennent dessous, en quinconce : le jalon impair porte une cale invisible de la hauteur d'un nom (Competition.cs), deux noms voisins
+   ne partagent jamais une ligne. Hors panneau étroit : rien ne change (nom puis « Semaine 9 ») */
+.ec-cx-cale { display: none; visibility: hidden; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-cale { display: flex; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; margin-top: 4px; color: var(--mute); opacity: 0.72; letter-spacing: 0.5px; -unity-font-definition: url("../../Polices/Barlow-500.ttf"); -unity-font-style: normal; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .cx-jalon-n { margin-top: 2px; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); opacity: 1; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.6; }
+.panneau-etroit.compact .ec-cx-ecran .cx-jalon > .ec-cx-js-c { margin-top: 2px; }
+.panneau-etroit.compact .ec-cx-ecran .cx-jalon > .cx-jalon-n { margin-top: 0; }
 
 /* Boutique 1280×720 (jury 25 : « Lakeshore Comets », boîte de 40 px pour un texte de 43 px sur deux lignes) : la boîte du nom prend
    la hauteur de son texte (au moins deux lignes réservées : les vignettes restent alignées), nom à la taille des légendes en 720p */
@@ -1281,3 +1278,40 @@
 .compact .ec-com-ecran .ec-att-f-d { display: flex; }
 .compact .ec-com-ecran .ds-auto-2 .ec-att-f-d { display: none; }
 .compact .ec-com-ecran .ec-com-ag-d { display: flex; }
+
+/* passe 28 : capture -mouvement-survol (CaptureMouvement, EcransC.cs). Classe posée par la capture SEULEMENT, jamais en jeu : copie des
+   règles :hover communes (Kickdrive.uss, Composants.uss), utilisée si l'état :hover interne n'est pas joignable. Mêmes valeurs ;
+   les transitions restent celles des classes de base (120 à 200 ms) */
+.btn.mv-survol { background-color: var(--s4); border-color: var(--mute); }
+.go.mv-survol { translate: 0 -2px; }
+.tuile.mv-survol { translate: 0 -4px; border-color: rgba(255, 255, 255, 0.28); }
+.tuile.mv-survol .tu-cta-f { translate: 4px 0; }
+.ds-cliquable.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); translate: 0 -2px; }
+.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.16); }
+.anim-reduites .ds-cliquable.mv-survol { translate: 0 0; }
+
+/* passe 28 (mouvement) : les survols propres aux écrans C changeaient d'un coup ; même transition sobre que le système (180 ms,
+   décélérée, sans glissement : ce sont de petits éléments en grille) ; rien avec « Animations réduites » */
+.ec-filtre { transition-property: background-color, color, border-color; transition-duration: 180ms; transition-timing-function: ease-out; }
+.ec-sk-au-e, .ec-sk-coll-e { transition-property: border-color, opacity; transition-duration: 180ms; transition-timing-function: ease-out; }
+.anim-reduites .ec-filtre, .anim-reduites .ec-sk-au-e, .anim-reduites .ec-sk-coll-e { transition-duration: 0s; }
+
+/* passe 28 (Matière, jury 27 à .90) : une seule matière par niveau sur les écrans C (système de design §2 : rayons 2 barres, 4 cellules,
+   8 cartes ; liseré haut blanc 12 % et bas noir 40 % sur toute surface posée sur le fond) */
+/* niveau 1, posé sur le fond de l'écran : l'avis de Finances et le bloc de comparaison du direct prennent le rayon et le liseré
+   complet des cartes (ils avaient 4 px ou le seul liseré haut) */
+.ec-alerte { border-radius: 8px; border-top-color: var(--lis-haut); border-bottom-color: var(--lis-bas); }
+.ec-cmp { border-bottom-color: var(--lis-bas); }
+/* vignettes de la Boutique (cellules, 4 px) : liseré bas comme le haut, même relief que les cartes qui les portent */
+.ec-sk-tuile { border-bottom-color: var(--lis-bas); }
+/* niveau 2, encart dans une carte : même rayon (4 px), même filet d'accent de 3 px à gauche, même fond creusé (--s1) hors héros
+   (sur un bandeau de héros, le fond sombre translucide des tuiles de chiffres reste) */
+.ec-cx-ecran .ec-cx-th { border-radius: 4px; }
+.ec-cx-ecran .ec-cx-duel { border-left-width: 3px; background-color: var(--s1); }
+.ec-cx-ecran .ec-cx-enjeu { border-left-width: 3px; }
+/* héros des écrans de gestion : le filet de 3 px à la couleur du club (Finances, Commercial, Installations, Boutique, bandeau du
+   tournoi) manquait au héros « prochaine épreuve » de la Compétition. Bilan et Analyse gardent les couleurs de camp (règle du match) */
+.ec-cx-ecran .cx-next { border-left-width: 3px; border-left-color: var(--club); }
+/* barres : 2 px partout (la jauge de Finances était à 3 px, les crans de l'entrée des équipes à 1 px) */
+.ec-fin-heros .ec-fin-jauge, .ec-fin-heros .ec-fin-jauge-f { border-radius: 2px; }
+.ec-e-prog > .ec-e-prog-s { border-radius: 2px; }
