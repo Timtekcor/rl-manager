@@ -571,13 +571,23 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
-        Rect Zone => new Rect(G, HAUT, Mathf.Max(1, layout.width - G - 16), Mathf.Max(1, layout.height - HAUT - BAS));
+        // passe 25 (jury 24 n° 7 : « Fin S1 · Objectif du propriétaire manqué −1 » sur trois lignes chevauchait la légende d'axe de
+        // 9 px) : la place des étiquettes en bas suit la plus haute d'entre elles (mesurée à sa largeur), 48 px au moins
+        float basDyn = BAS;
+        Rect Zone => new Rect(G, HAUT, Mathf.Max(1, layout.width - G - 16), Mathf.Max(1, layout.height - HAUT - basDyn));
         float Y(double val) { var r = Zone; return r.y + r.height * (1 - Mathf.Clamp01((float)((val - yb) / (yh - yb)))); }
         float X(int i) { var r = Zone; return v.Count <= 1 ? r.center.x : r.x + 24 + (r.width - 48) * i / (float)(v.Count - 1); }
 
         void Placer()
         {
             if (float.IsNaN(layout.width) || layout.width < G + 40) return;
+            float hMax = 0;
+            foreach (var (l, _) in axes)
+            {
+                var m = l.MeasureTextSize(l.text, 190, MeasureMode.Exactly, 0, MeasureMode.Undefined);
+                if (!float.IsNaN(m.y)) hMax = Mathf.Max(hMax, m.y);
+            }
+            basDyn = Mathf.Clamp(hMax + 10, BAS, Mathf.Max(BAS, layout.height * .45f));
             foreach (var (l, y) in graduations) { l.style.left = 0; l.style.width = G - 10; l.style.top = Y(y) - 10; l.style.unityTextAlign = TextAnchor.MiddleRight; }
             // jury 10 (n° 9) : le nom du palier était loin de sa bande, à droite : à gauche, juste au-dessus du bas de sa bande
             // passe 15 (jury 13, n° 7 : « Inconnu » collé au ras de l'axe) : le nom se pose en HAUT de sa bande (sous son filet), à
@@ -620,7 +630,7 @@ namespace Kickdrive.Ecrans
             {
                 bool prem = i == 0 && v.Count > 1, der = i == v.Count - 1 && v.Count > 1;
                 // passe 13 : deux lignes (relevé, puis ce qui l'a fait bouger), 190 px de large
-                l.style.width = 190; l.style.bottom = StyleKeyword.Auto; l.style.top = layout.height - BAS + 2; l.style.right = StyleKeyword.Auto; l.style.whiteSpace = WhiteSpace.Normal;
+                l.style.width = 190; l.style.bottom = StyleKeyword.Auto; l.style.top = layout.height - basDyn + 2; l.style.right = StyleKeyword.Auto; l.style.whiteSpace = WhiteSpace.Normal;
                 l.style.left = prem ? X(i) - 8 : der ? X(i) + 8 - 190 : X(i) - 95;
                 l.style.unityTextAlign = prem ? TextAnchor.MiddleLeft : der ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
             }

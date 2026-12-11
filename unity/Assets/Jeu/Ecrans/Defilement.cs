@@ -558,7 +558,9 @@ namespace Kickdrive.Ecrans
     /// </list>
     /// Coordonnées en px du panneau (x, y, largeur, hauteur). Une ligne « # » ouvre chaque passage avec le total des vrais défauts.
     /// Passe 24 (jury 23, faux positifs) : fenêtre ouverte = seuls ses textes ; sigles d'écussons (boîte &lt; 6 px, Ecusson, classes
-    /// d'écusson) ignorés ; hauteur mesurée à la largeur réelle de la boîte. Sans le drapeau : rien.
+    /// d'écusson) ignorés ; hauteur mesurée à la largeur réelle de la boîte. Passe 25 (jury 24) : coupe-hauteur ignorée pour ≤ 2
+    /// caractères ou boîte &lt; 15 px ; chevauchement vertical ≤ 8 px d'un grand chiffre (≥ 28 px) ignoré ; texte centré qui tient
+    /// dans son parent visible (score, boutons du HUD) ignoré. Sans le drapeau : rien.
     /// </summary>
     public static class DiagChevauche
     {
@@ -594,7 +596,21 @@ namespace Kickdrive.Ecrans
             }).StartingIn(1000);
         }
 
-        struct Texte { public TextElement e; public string t; public Rect r; }
+        struct Texte { public TextElement e; public string t; public Rect r; public bool grand; }
+
+        /// <summary>Passe 25 (jury 24, faux positifs du HUD de match et du score) : texte CENTRÉ plus large ou plus haut que sa boîte
+        /// mais qui tient dans la boîte visible de son parent (débord symétrique, rien n'est rogné) : pas un défaut.</summary>
+        static bool TientDansParent(TextElement te, Vector2 m, Rect clip)
+        {
+            int col = (int)te.resolvedStyle.unityTextAlign % 3;
+            var p = te.hierarchy.parent;
+            if (col != 1 || p == null) return false;
+            var cr = te.contentRect;
+            var dessin = te.LocalToWorld(new Rect(cr.center.x - m.x / 2, cr.center.y - m.y / 2, m.x, m.y));
+            var parent = Inter(p.worldBound, clip);
+            return dessin.xMin >= parent.xMin - SEUIL && dessin.xMax <= parent.xMax + SEUIL
+                && dessin.yMin >= parent.yMin - SEUIL && dessin.yMax <= parent.yMax + SEUIL;
+        }
 
         static string Court(string s) { s = Composants.SansBalises(s ?? "").Replace("\n", " ").Trim(); return s.Length > 48 ? s.Substring(0, 48) + "…" : s; }
         static string R(Rect r) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "[{0:0},{1:0},{2:0},{3:0}]", r.x, r.y, r.width, r.height);
@@ -702,10 +718,14 @@ namespace Kickdrive.Ecrans
                 var boite = te.LocalToWorld(cr);
                 if (Inter(boite, clip).width <= SEUIL) continue;
                 string nom = "« " + Court(t) + " »";
-                if (!retour && m.x > cr.width + SEUIL) { if (ellipse) nEll++; else nLarg++; lignes.Add($"{ecran} | {(ellipse ? "ellipse" : "coupe-largeur")} | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
-                else if (m.y > cr.height + SEUIL) { nHaut++; lignes.Add($"{ecran} | coupe-hauteur | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
+                // passe 25 (jury 24) : glyphes de 1–2 caractères et boîtes < 15 px de haut : la boîte de ligne dépasse, pas le dessin
+                bool petit = Composants.SansBalises(t).Trim().Length <= 2 || cr.height < 15;
+                bool centreOk = (m.x > cr.width + SEUIL || m.y > cr.height + SEUIL) && TientDansParent(te, m, clip);
+                if (centreOk) { }
+                else if (!retour && m.x > cr.width + SEUIL) { if (ellipse) nEll++; else nLarg++; lignes.Add($"{ecran} | {(ellipse ? "ellipse" : "coupe-largeur")} | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
+                else if (m.y > cr.height + SEUIL && !petit) { nHaut++; lignes.Add($"{ecran} | coupe-hauteur | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
                 var r = Inter(te.LocalToWorld(RectTexte(te, m, ellipse)), clip);
-                if (r.width > SEUIL && r.height > SEUIL) textes.Add(new Texte { e = te, t = nom, r = r });
+                if (r.width > SEUIL && r.height > SEUIL) textes.Add(new Texte { e = te, t = nom, r = r, grand = rs.fontSize >= 28 });
             }
             for (int i = 0; i < textes.Count; i++)
                 for (int j = i + 1; j < textes.Count; j++)
@@ -713,6 +733,8 @@ namespace Kickdrive.Ecrans
                     var a = textes[i]; var b = textes[j];
                     var x = Inter(a.r, b.r);
                     if (x.width <= SEUIL || x.height <= SEUIL || Parente(a.e, b.e)) continue;
+                    // passe 25 (jury 24) : ≤ 8 px de haut contre un grand chiffre (police ≥ 28 px) = interligne de sa boîte de ligne
+                    if (x.height <= 8 && (a.grand || b.grand)) continue;
                     nChev++;
                     lignes.Add($"{ecran} | chevauche | {a.t} {R(a.r)} | {b.t} {R(b.r)} | recouvrement {x.width:0}x{x.height:0}");
                 }

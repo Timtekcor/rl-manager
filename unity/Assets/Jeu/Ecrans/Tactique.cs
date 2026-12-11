@@ -97,12 +97,19 @@ namespace Kickdrive.Ecrans
             }
             // jury 7 : les sigles ont une légende écrite, une fois pour toutes
             var lg = El(c, "ligne", "eb-tac-leg");
-            foreach (var rr in RK) { var e = El(lg, "ligne", "eb-tac-leg-e"); L(e, rr, "eb-tac-leg-s"); L(e, Regie.Role(rr), "t-legende"); }
+            // jury 24 (n° 6) : à 720p la légende passait sous le fondu : en compact, noms courts (« Ancre », « Électron ») serrés sur une
+            // ligne et demie, la légende entière en infobulle ; les deux formes sont construites, l'USS choisit (.eb-compact / .compact)
+            foreach (var rr in RK)
+            {
+                var e = El(lg, "ligne", "eb-tac-leg-e"); L(e, rr, "eb-tac-leg-s"); L(e, Regie.Role(rr), "t-legende", "eb-tac-leg-l");
+                L(e, Langue.Existe("u.eb.role.court." + rr) ? T("u.eb.role.court." + rr) : Regie.Role(rr), "t-legende", "eb-tac-leg-c");
+            }
+            lg.tooltip = string.Join("\n", RK.Select(rr => rr + " : " + Regie.Role(rr)));
             // jury 9 : le conseil « trois rôles différents » restait muet quand deux titulaires jouent Ancre défensive : alerte écrite
             var al = Eb.AlerteRoles(c, Eb.Synergie(C, u)); if (al != null) al.style.marginTop = 10;
             // jury 12 : le conseil redisait l'alerte et passait sous le pli : en infobulle de l'alerte quand elle est là
             if (al != null) al.tooltip = T("tac.conseil");
-            else { var cs = L(c, T("tac.conseil"), "tiny", "mute"); cs.style.marginTop = 8; cs.style.whiteSpace = WhiteSpace.Normal; }
+            else { var cs = L(c, T("tac.conseil"), "tiny", "mute", "eb-tac-conseil"); cs.style.marginTop = 8; cs.style.whiteSpace = WhiteSpace.Normal; lg.tooltip += "\n\n" + T("tac.conseil"); }
         }
 
         static void Titulaire(Carriere C, Equipe u, string id)

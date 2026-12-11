@@ -432,7 +432,12 @@ namespace Kickdrive.Ecrans
             int o = MoteurMatch.Ovr(y.J);
             var tous = C.JeunesAcademie().Select(x => (double)MoteurMatch.Ovr(x.J)).ToList();
             // jury 13 : « 1er ex æquo sur 4 » sur trois lignes : la tuile Note prend la place qu'il lui faut (rang sur une ligne)
-            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null).AddToClassList("eb-ac-knote");
+            var kno = Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null);
+            kno.AddToClassList("eb-ac-knote");
+            // jury 24 (n° 5) : « 1er ex æquo sur 4 » (150 px pour 137) : la forme courte « 1er/4 » quand la tuile est trop étroite,
+            // la phrase entière en infobulle
+            if (!candidat && tous.Count > 0 && kno.Q<Label>(className: "ds-kpi-rang") is Label rgl)
+                Eb.FormeAjustee(rgl, () => Eb.PlaceDansRangee(rgl), Eb.RangDe(tous, o), Eb.RangTexte(Eb.Rang(tous, o), tous.Count));
             if (y.OvrArrivee > 0) { int dp = o - y.OvrArrivee; Composants.Kpi(kp, (dp >= 0 ? "+" : "−") + Math.Abs(dp), T("u.ac.c.prog"), note: T("u.ac.arrivee", ("n", y.OvrArrivee))); }
             else Composants.Kpi(kp, "—", T("u.ac.c.prog"), note: T("u.eb.ac.prog.nouveau"));
             Composants.Kpi(kp, Math.Round(y.Know).ToString(), T("u.eb.ac.cerne"), unite: "%", note: T("u.eb.ac.cerne.n")).tooltip = T("u.ac.k.connu"); // jury 7 : « CERNÉ » seul, sur une ligne
@@ -596,7 +601,10 @@ namespace Kickdrive.Ecrans
                     if (Attr.Groupes[a] != gr) continue;
                     var l = El(c, "ligne", "fi-l");
                     // jury 9 : le même libellé que le Garage (« Vitesse d'exécution », plus d'abréviation), en taille de légende
-                    var ln = L(l, T("u.attr." + Attr.Cles[a]), "fi-l-n", "eb-ac-attr-n"); Composants.Ellipse(ln);
+                    // jury 24 (n° 5) : plus d'ellipse (« Vitesse d'exéc… ») : nom entier, court ou mini selon la place, nom complet en infobulle
+                    var ln = Eb.NomAttr(l, a, "fi-l-n", "eb-ac-attr-n"); string ck = Attr.Cles[a];
+                    Eb.FormeAjustee(ln, () => Eb.PlaceDansRangee(ln), T("u.attr." + ck),
+                        Langue.Existe("u.eb.attr.court." + ck) ? T("u.eb.attr.court." + ck) : null, Langue.Existe("u.eb.attr.mini." + ck) ? T("u.eb.attr.mini." + ck) : null);
                     if (know < 10) { L(l, "—", "fi-l-v", "mute").tooltip = T("u.eb.fi.attr.inc"); continue; }
                     int v = (int)Math.Round(p.A[a]);
                     int lo = (int)Math.Max(1, Math.Round(p.A[a] - un)), hi = (int)Math.Min(20, Math.Round(p.A[a] + un));

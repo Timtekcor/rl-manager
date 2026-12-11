@@ -1158,3 +1158,38 @@
 .ec-cx-riv-nv > .ec-cx-riv-cmp { white-space: normal; -unity-text-align: upper-center; margin-top: 2px; max-width: 110px; }
 .compact .cx-riv > .ec-cx-riv-nv { width: 92px; min-width: 92px; margin-left: 8px; }
 .compact .ec-cx-riv-nv > .ec-cx-riv-cmp { max-width: 92px; }
+
+/* ---------- passe 25 (jury 24) ---------- */
+/* n° 7 : Compétition, frise : « Major de printemps » (162 px) dans un jalon de 149 px : le nom long passe sur deux lignes centrées,
+   jamais plus large que son jalon (la forme courte du panneau étroit est inchangée) */
+.cx-jalon > .ec-cx-jn-l { white-space: normal; max-width: 100%; -unity-text-align: upper-center; flex-shrink: 0; }
+/* diag (HUD du match) : chiffre du score dans un cadre de fond (MatchDirect.cs) : la boîte du chiffre a la hauteur de son texte,
+   centrée et débordant à peine sur le cadre de 44 px ; même largeur minimale, même couleur, même rendu */
+.md-bug-r > .ec-bs-fond { min-width: 56px; padding: 0 8px; background-color: #121926; justify-content: center; align-items: center; overflow: visible; }
+.ec-bs-fond > .md-bs.ec-bs-in { min-width: 40px; padding: 0; margin: 0; background-color: rgba(0, 0, 0, 0); flex-shrink: 0; flex-grow: 0; }
+/* diag (HUD du match) : « Capture » et « Consignes » mesurés dans des boîtes de 9 px : bouton sans marge verticale (36 px de haut,
+   inchangé), libellé à sa hauteur réelle, centré */
+.md-scene > .md-ctl-direct > .md-capture, .md-scene > .md-ctl-direct > .md-tiroir-b { padding-top: 0; padding-bottom: 0; align-items: center; }
+.md-capture > .md-capture-t, .md-tiroir-b > .md-tiroir-t { min-height: 26px; padding: 0; margin-top: 0; margin-bottom: 0; flex-shrink: 0; -unity-text-align: middle-left; }
+/* n° 7 : Commercial 1280×720, carte Lyrion sous le fondu : en compact toutes les propositions sont repliées sur une ligne (la
+   première aussi : Signer et ▾ dans sa ligne), la marche à suivre des emplacements passe en infobulle, héros plus bas */
+.compact .lc-offre-sp.ec-com-replie-c .ec-com-det, .compact .lc-offre-sp.ec-com-replie-c .ec-com-cat { display: none; }
+.compact .lc-offre-sp.ec-com-of.ec-com-replie-c { padding-top: 8px; padding-bottom: 8px; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-hact { display: flex; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-ex, .compact .ec-com-of.ec-com-replie-c .ec-com-of-ps, .compact .ec-com-of.ec-com-replie-c .ec-com-of-m { display: none; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-m2 { display: flex; }
+.compact .ec-com-aide { display: none; }
+.compact .ec-com-heros { padding: 10px 16px; margin: 6px 0 10px 0; }
+.compact .ec-com-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-com-heros-g > .t-affiche { font-size: var(--t-ecran); }
+/* Finances : les deux formes des dernières opérations (six hors compact, quatre en compact) ; la feuille choisit */
+.ec-fin-ops > .ec-fin-forme-c { display: none; }
+.compact .ec-fin-ops > .ec-fin-op-x, .compact .ec-fin-ops > .ec-fin-forme-l { display: none; }
+.compact .ec-fin-ops > .ec-fin-forme-c { display: flex; }
+/* Commercial : badge « Exclusif » à côté du nom hors compact, sous le nom en compact (les deux posés, la feuille choisit) */
+.ec-com-of-tx > .ec-com-of-ex2 { display: none; }
+.compact .ec-com-of-tx > .ec-com-of-ex2 { display: flex; }
+.compact .ec-com-of-nl > .ec-com-of-ex1 { display: none; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-ex2, .compact .ec-com-of.ec-com-replie-c .ec-com-of-ex2 { display: none; }
+/* Compétition : noms de club du mini-classement en entier (retour à la ligne), jamais d'ellipse */
+.cx-mcl > .ec-cx-mcl-n { white-space: normal; min-width: 0; overflow: visible; text-overflow: clip; }
