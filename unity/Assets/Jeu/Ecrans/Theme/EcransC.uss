@@ -699,7 +699,6 @@
 
 /* passe 13 (jury 12, n° 59) : Finances, légende de la courbe au-dessus d'elle, à droite */
 .ec-courbe-lg.ec-courbe-lg-haut { justify-content: flex-end; margin: 0 0 6px 0; }
-.ec-courbe-lg.ec-courbe-lg-haut > .t-legende:last-child { margin-right: 0; }
 
 /* ---------- passe 13 (jury 12, n° 63) : Bilan de série, héros plus bas (score à la taille d'afficheur, barres serrées) et cause n° 1
    plus courte : les cartes de manche remontent au-dessus du pli ---------- */
