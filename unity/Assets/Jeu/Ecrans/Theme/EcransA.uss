@@ -445,3 +445,11 @@
 .fen-profil .pf-l { margin-top: 10px; margin-bottom: 6px; }
 /* passe 13 (jury 12, n° 68) : Défis : marge basse de 40 px réels (30 + 16 de la dernière rangée = 46 logiques), comme les côtés */
 .df { padding-bottom: 30px; }
+/* passe 13 (jury 12, n° 56) : Création : cadre à 40 px réels du haut et du bas (46 logiques), bouton au bas du cadre sans vide dessous :
+   marges verticales resserrées (étapes, « Ensuite », barre du bouton) */
+.crea { padding-top: 46px; padding-bottom: 46px; }
+.crea-et { margin: 12px 0 12px 0; }
+.crea-et > .et { padding: 6px 12px; }
+.ea-crea-suite { margin-top: 14px; padding: 10px 16px; }
+.crea-box .crea-nav { margin-top: 12px; margin-bottom: 0; }
+.crea-box.verre { padding-top: 18px; padding-bottom: 18px; }
