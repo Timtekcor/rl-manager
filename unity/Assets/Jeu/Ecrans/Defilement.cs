@@ -50,7 +50,7 @@ namespace Kickdrive.Ecrans
             marques.generateVisualContent += Dessiner;
             Add(marques);
             Teinter();
-            sv.verticalScroller.valueChanged += _ => Maj();
+            sv.verticalScroller.valueChanged += v => { if (v > 1) plafond = float.NaN; Maj(); };
             sv.RegisterCallback<GeometryChangedEvent>(_ => { Fond(); Maj(); });
             sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Maj());
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Maj());
@@ -187,8 +187,37 @@ namespace Kickdrive.Ecrans
             if (chevronChange) foreach (var a in actifs) if (a != this && a.Contient(this)) a.marques.MarkDirtyRepaint();
         }
 
-        /// <summary>Hauteur du fondu : 96 px, jamais plus de 35 % de la zone visible.</summary>
-        float HauteurFondu => Mathf.Min(HAUT, zone.height * .35f);
+        /// <summary>Hauteur du fondu : 96 px, jamais plus de 35 % de la zone visible ; plus courte quand la page s'arrête sur une ligne
+        /// entière (Densite : plafond), tant que le joueur n'a pas défilé.</summary>
+        float HauteurFondu
+        {
+            get
+            {
+                float f = Mathf.Min(HAUT, zone.height * .35f);
+                if (!float.IsNaN(plafond) && sv.scrollOffset.y <= 1) f = Mathf.Clamp(zone.height - plafond, BAS_MIN, f);
+                return f;
+            }
+        }
+
+        /// <summary>Haut du fondu dans la zone visible (px depuis son haut) posé par le pli propre ; NaN : fondu normal.</summary>
+        float plafond = float.NaN;
+        const float BAS_MIN = 40;
+
+        /// <summary>
+        /// Passe 15 (jury 13) : le pli propre (Densite) a repoussé sous le pli tout ce qui touchait le bas visible ; le fondu commence
+        /// alors à <paramref name="haut"/> px du haut de la zone (8 px sous la dernière ligne entière) au lieu de 96 px du bas : la
+        /// dernière ligne n'est plus noyée. Annulé dès que le joueur défile.
+        /// </summary>
+        public static void Plafond(ScrollView sv, float haut)
+        {
+            if (sv == null) return;
+            foreach (var c in sv.hierarchy.Children())
+                if (c is FonduDefilement f)
+                {
+                    f.plafond = haut;
+                    f.Placer(); f.marques.MarkDirtyRepaint();
+                }
+        }
 
         void Placer()
         {
@@ -293,8 +322,45 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class Densite
     {
-        const float MARGE = 2, VIDE_MAX = 140;
+        const float MARGE = 2, VIDE_MAX = 140, BANDE = 48, ATOME = 160;
         static readonly Dictionary<string, int> retenus = new Dictionary<string, int>();
+
+        /// <summary>Haut de <paramref name="e"/> dans le contenu <paramref name="cc"/>, d'après la mise en page (sans les translate).</summary>
+        static float Y(VisualElement e, VisualElement cc)
+        {
+            float y = 0;
+            for (var x = e; x != null && x != cc; x = x.hierarchy.parent) y += x.layout.y;
+            return y;
+        }
+
+        static bool Visible(VisualElement e) => e.resolvedStyle.display != DisplayStyle.None && e.resolvedStyle.visibility == Visibility.Visible
+            && e.resolvedStyle.position != Position.Absolute && !float.IsNaN(e.layout.height) && e.layout.height > .5f;
+
+        /// <summary>Bloc jamais coupé en deux : texte, image, contrôle, post, ligne « ds-pli », petite carte, élément sans enfant.</summary>
+        static bool Atome(VisualElement e) => e.childCount == 0 || e is TextElement || e is Image || e.ClassListContains("unity-base-field")
+            || e.ClassListContains("pr-post") || e.ClassListContains("ds-pli") || (e.ClassListContains("carte") && e.layout.height <= ATOME);
+
+        /// <summary>
+        /// Fondu « propre » : si, la page en haut, plus aucun texte ni contrôle visible ne touche la bande du fondu (les BANDE px du bas),
+        /// le fondu commence 8 px sous le dernier élément entier (jamais moins de 40 px de haut) : la dernière ligne reste nette.
+        /// </summary>
+        static void Plafonner(ScrollView sv)
+        {
+            if (sv?.panel == null || sv.scrollOffset.y > 1) return;
+            var cc = sv.contentContainer;
+            float vue = sv.contentViewport.layout.height, vb = vue - BANDE, bas = 0; bool coupe = false;
+            if (float.IsNaN(vue) || vue < 200) return;
+            void Feuilles(VisualElement e)
+            {
+                if (coupe || !Visible(e)) return;
+                float h = Y(e, cc), b = h + e.layout.height;
+                if (h >= vue - 1 || b <= 0) return;
+                if (Atome(e) || e is ScrollView) { if (b > vb + 1) coupe = true; else bas = Mathf.Max(bas, b); return; }
+                foreach (var c in e.Children()) Feuilles(c);
+            }
+            foreach (var c in cc.Children()) Feuilles(c);
+            if (!coupe && bas > 0) FonduDefilement.Plafond(sv, bas + 8);
+        }
 
         /// <summary>Pose la densité automatique sur la ScrollView « .ecran » de l'écran affiché.</summary>
         public static void Poser(VisualElement racine, object ecran)
@@ -353,33 +419,66 @@ namespace Kickdrive.Ecrans
             }
             void PliPropre(float vue)
             {
-                // les blocs coupés par le bas visible (au-dessus de la bande pleine du fondu, ≈ 40 px, où une ligne n'est plus lisible) :
-                // cartes, posts, lignes marquées « ds-pli » ; une carte posée dans une rangée fait descendre toute sa rangée
-                var cc = sv.contentContainer; float y0 = cc.worldBound.y, vb = vue - 40;
+                // passe 15 (jury 13, défaut n° 1 « le fondu coupe encore une information sur ~20 écrans ») : recherche RÉCURSIVE.
+                // Avant, seules les cartes (.carte, .pr-post, .ds-pli) coupées par le bas visible étaient repoussées, et seulement si
+                // le vide créé restait sous 140 px : une grande carte (liste, tableau) restait coupée en plein milieu d'une ligne.
+                // Maintenant, pour chaque bloc qui touche la bande du fondu (les BANDE px du bas) :
+                //   - une carte entière est repoussée si elle peut l'être (vide < 140 px), sauf si elle contient des lignes « ds-pli » ;
+                //   - sinon on descend dans ses enfants : la ligne la plus intérieure coupée est repoussée (avec sa rangée ; dans une
+                //     grille qui passe à la ligne, toute la ligne de la grille) ; un texte, une image, un contrôle ou une petite carte
+                //     sont des atomes (jamais coupés en deux).
+                // Les positions viennent de la mise en page (layout), pas de worldBound : la cascade d'entrée (translate) ne fausse rien.
+                var cc = sv.contentContainer; float vb = vue - BANDE;
                 var choisis = new List<VisualElement>();
-                var cartes = new List<VisualElement>();
-                cc.Query(className: "carte").ForEach(cartes.Add); cc.Query(className: "pr-post").ForEach(cartes.Add); cc.Query(className: "ds-pli").ForEach(cartes.Add);
-                foreach (var k in cartes)
+                bool Ligne(VisualElement p) => p.resolvedStyle.flexDirection == FlexDirection.Row || p.resolvedStyle.flexDirection == FlexDirection.RowReverse;
+                bool Coupe(VisualElement e) { float h = Y(e, cc); return h < vue && h + e.layout.height > vb; }
+                List<VisualElement> Unite(VisualElement e)
                 {
-                    if (k.GetFirstAncestorOfType<ScrollView>() != sv || k.resolvedStyle.display == DisplayStyle.None) continue;
-                    float h = k.worldBound.y - y0, b = h + k.worldBound.height;
-                    if (!(h < vb && b > vb)) continue;
-                    var e = k;
-                    while (e.parent != null && e.parent != cc && e.parent.resolvedStyle.flexDirection == FlexDirection.Row) e = e.parent;
-                    if (e.resolvedStyle.position == Position.Absolute) continue;
-                    float eh = e.worldBound.y - y0, vide = vue - eh;
-                    if (vide > 0 && vide - 40 <= VIDE_MAX && e.worldBound.height < vue * .8f && !choisis.Contains(e)) choisis.Add(e);
+                    while (e.parent != null && e.parent != cc && Ligne(e.parent) && e.parent.resolvedStyle.flexWrap == Wrap.NoWrap) e = e.parent;
+                    var u = new List<VisualElement>();
+                    if (e.parent != null && e.parent != cc && Ligne(e.parent) && e.parent.resolvedStyle.flexWrap != Wrap.NoWrap)
+                    {
+                        float h = Y(e, cc);
+                        foreach (var s in e.parent.Children()) if (Visible(s) && Mathf.Abs(Y(s, cc) - h) < 2) u.Add(s);
+                    }
+                    if (u.Count == 0) u.Add(e);
+                    return u;
                 }
+                bool Pousser(VisualElement e)
+                {
+                    var u = Unite(e);
+                    foreach (var x in u)
+                    {
+                        float vide = vue - Y(x, cc);
+                        if (vide <= 0 || vide - BANDE > VIDE_MAX || x.layout.height >= vue * .8f) return false;
+                    }
+                    foreach (var x in u) if (!choisis.Contains(x)) choisis.Add(x);
+                    return true;
+                }
+                bool APli(VisualElement k) { bool r = false; k.Query(className: "ds-pli").ForEach(l => { if (!r && l != k && Visible(l) && Coupe(l)) r = true; }); return r; }
+                bool Chercher(VisualElement k)
+                {
+                    if (k is ScrollView || !Visible(k) || !Coupe(k)) return false;
+                    if (Atome(k)) return Pousser(k);
+                    bool carte = k.ClassListContains("carte");
+                    if (carte && !APli(k) && Pousser(k)) return true;
+                    bool r = false;
+                    foreach (var c in k.Children()) r |= Chercher(c);
+                    return r || (!carte && Pousser(k));
+                }
+                foreach (var c in cc.Children()) Chercher(c);
                 // le bloc le plus intérieur l'emporte (le moins de vide créé)
                 choisis.RemoveAll(a => choisis.Any(z => z != a && a.Contains(z)));
                 foreach (var e in choisis)
                 {
-                    float vide = vue - (e.worldBound.y - y0), b0 = e.resolvedStyle.marginTop;
+                    float vide = vue - Y(e, cc), b0 = e.resolvedStyle.marginTop;
                     poses.Add((e, e.style.marginTop, b0, vide + 8));
                     e.style.marginTop = b0 + vide + 8;
                     e.AddToClassList("ds-sous-pli");
                 }
                 fait = true;
+                // la page se termine maintenant sur une ligne entière : le fondu commence juste sous elle (marge de 8 px)
+                sv.schedule.Execute(() => Plafonner(sv)).StartingIn(60);
             }
             void Prevoir() { if (prevu) return; prevu = true; sv.schedule.Execute(Mesurer).StartingIn(30); }
             sv.RegisterCallback<AttachToPanelEvent>(_ =>
