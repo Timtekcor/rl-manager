@@ -694,3 +694,7 @@
 /* Staff (jury 12) : rang au poste et masse après embauche dans la place libre du tableau ; masqués en compact (1280×720) */
 .eb-sx-rk > Label { white-space: nowrap; }
 .eb-compact .eb-sx-plus { display: none; }
+/* Négociation (jury 12) : 60 px vides entre « Le club demande » et Proposer : le contenu de la colonne droite remplit sa zone
+   (min-height en % ne prenait pas), la dernière carte s'étire jusqu'au pied ; un peu d'air sous l'encadré Repères */
+.mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-grow: 1; }
+.fen-box.fen-mc-nego { padding-bottom: 28px; }
