@@ -625,3 +625,18 @@
 .tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-t { margin: 0 10px 0 0; }
 .tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-e { margin: 0 0 0 10px; }
 .tuile.big.ea-acc-jaq .ea-acc-rangee { margin-top: 16px; }
+/* Profil (n° 9) : « Couron… », « Émera… » tronqués sous les icônes : fenêtre à 1080, cases plus larges (≈ 90 px de texte), nom sans
+   approche et sans ellipse (le plus long, « Lightning », tient) */
+.fen-box.fen-profil { width: 1080px; max-width: 96%; }
+.fen-profil .ea-pf-cell { padding: 0 6px 6px 0; }
+.fen-profil .ea-pf-grille { margin-right: -6px; }
+.fen-profil .pf-b.ea-pf-b { padding: 4px 0; }
+.fen-profil .pf-b.ea-pf-b > .pf-bn { max-width: none; letter-spacing: 0; overflow: visible; text-overflow: clip; margin-top: 4px; }
+/* Réglages, Affichage (n° 10) : la catégorie Interface tient au-dessus du pli : titre d'écran retiré en densité automatique (le fil
+   d'Ariane le dit), descriptions sur une ligne, sous-catégorie plus serrée */
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-tete.ea-opt-tete-aff, .unity-scroll-view.ecran.ds-auto-2 .ea-opt-tete.ea-opt-tete-aff { display: none; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-sous-cat { margin-top: 4px; padding-top: 6px; }
+/* Défis (n° 10) : « Prochain défi conseillé » au-dessus du pli : difficulté et bouton sur une rangée, marges serrées */
+.ea-df-pr-pied { align-items: center; margin-top: 8px; }
+.ea-df-pr-pied > .ea-df-pr-b { margin: 0 0 0 12px; align-self: center; }
+.ea-df-prochain .ea-df-pr-l { margin-bottom: 6px; }

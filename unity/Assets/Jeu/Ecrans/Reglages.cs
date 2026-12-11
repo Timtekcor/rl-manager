@@ -61,6 +61,9 @@ namespace Kickdrive.Ecrans
 
             // titre d'écran et sa phrase, comme les autres écrans
             var ph = El(ec, "ligne", "ea-opt-tete");
+            // passe 17 (jury 16, n° 10 : section Interface sous le pli) : sur Affichage, quand la densité automatique s'engage, le titre
+            // (redit par le fil d'Ariane « PARAMÈTRES · AFFICHAGE ») cède sa place aux cartes
+            if (Onglet == "affichage") ph.AddToClassList("ea-opt-tete-aff");
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
             L(pt, T("acc.parametres"), "titre");
             L(pt, T("u.ea.opt.d"), "t-legende");
@@ -257,7 +260,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // qualité graphique (P8) : Bas, Moyen, Haut ; le niveau conseillé dépend de la carte graphique
-            Ligne(c, T("u.opt.qualite"), T("u.opt.qualite.d", ("n", T("u.opt.qualite." + Spectacle.Qualite.Cles[Spectacle.Qualite.ParDefaut()]))), g =>
+            Ligne(c, T("u.opt.qualite"), T("u.ea.opt.qualite.d", ("n", T("u.opt.qualite." + Spectacle.Qualite.Cles[Spectacle.Qualite.ParDefaut()]))), g =>
             {
                 var seg = El(g, "seg"); seg.style.width = 300;
                 for (int n = Spectacle.Qualite.Bas; n <= Spectacle.Qualite.Haut; n++)
@@ -268,7 +271,7 @@ namespace Kickdrive.Ecrans
                 }
             });
             // synchro verticale (4e vérification) : activée par défaut, plafond à la fréquence de l'écran en repli
-            Ligne(c, T("u.opt.vsync"), T("u.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
+            Ligne(c, T("u.opt.vsync"), T("u.ea.opt.vsync.d"), g => Interrupteur(g, Spectacle.Qualite.Synchro, v => { Spectacle.Qualite.ChoisirSynchro(v); j.Afficher(this, false); }));
             // jury 11 (n° 42) : Accessibilité était sous le pli : en tête de la colonne de droite ; image, son et interface à gauche
             var ca = Carte(dC, "ea-acces", T("u.ea.opt.acces"));
             Ligne(ca, T("u.opt.anim"), T("u.opt.anim.d"), g => Interrupteur(g, FondArene.Reduit, v => { FondArene.Reduit = v; PlayerPrefs.SetInt("anim-reduites", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));

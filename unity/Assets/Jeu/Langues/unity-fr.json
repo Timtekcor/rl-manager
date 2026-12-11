@@ -4544,5 +4544,7 @@
   "u.ec.sk.autres": "Les autres finitions",
   "u.ea.cred.portraits.d": "Modèle FLUX.1 schnell (Black Forest Labs) · licence Apache 2.0",
   "u.ea.cred.accueil": "Image d’accueil",
-  "u.ea.cred.accueil.d": "Rendue dans le stade 3D du jeu, sans pseudo ni marque · Propriété du jeu"
+  "u.ea.cred.accueil.d": "Rendue dans le stade 3D du jeu, sans pseudo ni marque · Propriété du jeu",
+  "u.ea.opt.qualite.d": "Ombres, lumière et netteté du match 3D. Conseillé ici : {n}.",
+  "u.ea.opt.vsync.d": "Cale les images sur l’écran : pas de déchirure, moins de chaleur."
 }
