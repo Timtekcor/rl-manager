@@ -207,6 +207,19 @@ namespace Kickdrive.Ecrans
 
         /* ---------- en-tête de section ---------- */
 
+        /// <summary>
+        /// Exemple (placeholder) d'un champ de texte, toujours en gris (passe 13, jury 12 n° 25 et 50 : « Tapez votre pseudo » blanc
+        /// comme une valeur saisie) : la classe « ds-champ-vide » suit la valeur, quel que soit le nom de classe interne d'Unity.
+        /// </summary>
+        public static TextField Exemple(TextField tf, string texte)
+        {
+            if (tf == null) return null;
+            tf.textEdition.placeholder = texte;
+            void Maj() => tf.EnableInClassList("ds-champ-vide", string.IsNullOrEmpty(tf.value));
+            Maj(); tf.RegisterValueChangedCallback(_ => Maj());
+            return tf;
+        }
+
         /// <summary>En-tête de section ou de carte : surtitre (16, capitales espacées, gris), filet, et une action discrète à droite.</summary>
         public static VisualElement Section(VisualElement parent, string titre, string action = null, Action quoi = null)
         {

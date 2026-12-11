@@ -534,7 +534,7 @@ namespace Kickdrive.Ecrans
                 r.style.marginTop = 14; r.SetEnabled(ok);
                 if (!ok) L(box, T("u.acc.aucune"), "mute", "petit").style.marginTop = 6;
                 var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 16; code.style.height = 96;
-                code.textEdition.placeholder = T("acc.code.ph"); box.Add(code);
+                Composants.Exemple(code, T("acc.code.ph")); box.Add(code);
                 B(box, T("acc.code.btn"), () =>
                 {
                     var S = Sauvegarde.Lire(code.value ?? "");

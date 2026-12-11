@@ -248,3 +248,5 @@
 .ds-rep-v { flex-direction: row; align-items: flex-end; }
 .ds-rep-u { margin-left: 2px; padding-bottom: 3px; }
 .ds-rep-d { margin-left: 6px; padding-bottom: 3px; font-size: var(--t-legende); }
+/* passe 13 (jury 12, n° 25 et 50) : exemple d'un champ vide en gris, quel que soit le nom de classe interne (Composants.Exemple) */
+.ds-champ-vide TextElement, .ds-champ-vide .unity-text-element, .ds-champ-vide .unity-base-text-field__input { color: rgba(238, 243, 250, 0.58); -unity-font-style: normal; }

@@ -251,7 +251,7 @@ namespace Kickdrive.Ecrans
             Regie.Titre(cc, T("u.df.code.t"));
             L(cc, T("u.df.code.d"), "mute", "petit");
             var champ = new TextField { value = saisie, maxLength = 14 }; champ.AddToClassList("champ"); champ.style.marginTop = 10;
-            champ.textEdition.placeholder = "KD-XXXX-XXXX"; cc.Add(champ);
+            Composants.Exemple(champ, "KD-XXXX-XXXX"); cc.Add(champ);
             champ.RegisterValueChangedCallback(e => saisie = e.newValue ?? "");
             var lancer = B(cc, T("u.df.code.btn"), () =>
             {
