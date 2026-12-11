@@ -949,3 +949,38 @@
 .compact .in-ph { margin-bottom: 6px; }
 .compact .in-pa { padding: 4px 12px; }
 .compact .in-pag { margin: 0 0 4px 0; }
+
+/* Boutique : héros (collection en grand, vitrine des 23 écussons, crédits et budget en pastilles) */
+.ec-sk-heros { margin: 4px 0 10px 0; padding: 14px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-sk-heros-g { width: 46%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-sk-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-sk-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
+.ec-sk-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
+.ec-sk-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-sk-heros-n { flex-shrink: 1; min-width: 0; margin: 0 0 10px 16px; padding: 0; white-space: normal; color: var(--ink); }
+.ec-sk-coll { flex-wrap: wrap; margin-top: 6px; }
+.ec-sk-coll-e { width: 26px; height: 26px; margin: 0 2px 2px 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.ec-sk-coll-e.non { opacity: 0.28; }
+.ec-sk-coll-e.own { background-color: rgba(255, 255, 255, 0.08); }
+.ec-sk-coll-e.eq { border-color: var(--good); background-color: rgba(255, 255, 255, 0.1); }
+.ec-sk-coll-e:hover { opacity: 1; border-color: var(--club); }
+.ec-sk-heros > .ec-sk-kpis, .ec-sk-heros > .ec-sk-kpis.ligne { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; align-items: stretch; }
+.ec-sk-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-sk-heros { padding: 10px 18px; margin: 2px 0 8px 0; }
+.ds-auto-1 .ec-sk-heros .ds-kpi { padding: 8px 14px; }
+/* 1280×720 : le prix unique passe en infobulle du héros (la ligne et le bouton fermé sont retirés), vignettes plus basses */
+.compact .ec-sk-ach { display: none; }
+.compact .ec-sk-heros { padding: 8px 16px; margin: 0 0 8px 0; }
+.compact .ec-sk-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.compact .ec-sk-heros-n { margin-bottom: 6px; }
+.compact .sk-rx { margin-top: 4px; }
+.compact .ec-sk-filtres { margin: 0 0 6px 0; }
+.compact .ec-sk-vi { height: 56px; }
+.compact .ec-sk-grille.ec-sk-grille-1 .ec-sk-vi { height: 80px; }
+.compact .ec-sk-grille > .ec-sk-tuile { margin-bottom: 8px; padding: 4px 6px 6px 6px; }
+.compact .sk-ap .sk-v.ec-sk-v3d { height: 150px; }
+.compact .ec-sk-autres { margin-top: 4px; padding-top: 6px; }
+.compact .ec-sk-au-l { margin-top: 4px; }
+.compact .ec-sk-au-e { width: 40px; height: 40px; }

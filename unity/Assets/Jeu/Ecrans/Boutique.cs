@@ -69,11 +69,30 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); racine.Add(ec);
             var sh = SH(C); double cash = C.S.Budget ?? 0; var own = Own(sh); string eq = Eq(sh);
 
-            L(ec, T("onglet.shop"), "titre");
-            L(ec, T("u.shop.d"), "t-legende");
-            // passe interface 6 : KPI avec contexte (ce que chaque réserve permet d'acheter), l'explication des crédits en infobulle
-            // du KPI (plus de paragraphe de 1 300 px), et l'achat de crédits fermé affiché comme désactivé (cadenas, raison)
-            var kp = El(ec, "ligne", "ec-sk-kpis");
+            L(ec, T("onglet.shop"), "titre").tooltip = T("u.shop.d");
+            L(ec, T("u.shop.d"), "t-legende", "ec-aide-720"); // passe 21 : en 1280×720, l'aide passe en infobulle du titre
+            // passe 21 (pour 10 : héros visuel au niveau du Bilan de série) : bandeau aux couleurs de la livrée équipée (celles du club
+            // sans livrée). Le grand chiffre est la collection (compteur animé), avec la vitrine des 23 écussons (possédées en couleur,
+            // les autres éteintes) ; crédits et budget restent en pastilles à droite, mêmes chiffres et même source qu'avant
+            var kEq = SKINS.FirstOrDefault(x => x.Id == eq);
+            var hero = El(ec, "carte", "ligne", "ec-sk-heros");
+            hero.Add(kEq != null ? new FondBandeau(kEq.C0, kEq.C1, .5f) : new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .5f));
+            var hg = El(hero, "col", "ec-sk-heros-g");
+            L(hg, T("u.shop.possedees").ToUpperInvariant(), "b-surtitre");
+            var hv = El(hg, "ligne", "ec-sk-heros-v");
+            var cpo = new Compteur("sk-own", own.Count); cpo.AddToClassList("t-affiche"); cpo.AddToClassList("t-num"); hv.Add(cpo);
+            L(hv, "/ " + SKINS.Length, "ec-sk-heros-u");
+            L(hv, kEq != null ? T("u.ec.sk.eq", ("n", kEq.N)) : T("u.ec.sk.aucune"), "t-legende", "ec-sk-heros-n");
+            var col = El(hg, "ligne", "ec-sk-coll");
+            foreach (var x in SKINS)
+            {
+                var id = x.Id;
+                var pe = El(col, "ec-sk-coll-e"); var e = new Ecusson(x.C0, x.C1, x.Sigle, 22); e.pickingMode = PickingMode.Ignore; pe.Add(e);
+                if (eq == x.Id) pe.AddToClassList("eq"); else if (own.Contains(x.Id)) pe.AddToClassList("own"); else pe.AddToClassList("non");
+                pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
+                Composants.Cliquable(pe, () => { Sel = id; Filtre = x.Tier; j.Afficher(this, false); });
+            }
+            var kp = El(hero, "ligne", "ec-sk-kpis");
             double cr = Credits(sh);
             // passe 7 : valeur en texte simple (le libellé du KPI n'est pas en texte enrichi : « <mspace=…> » s'affichait brut)
             int ncr = (int)(cr / SKCR);
@@ -82,15 +101,14 @@ namespace Kickdrive.Ecrans
             k1.tooltip = T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR)));
             // passe 8 (jury 7, n° 111) : « 0 livrée sur le budget au plus » devient la raison, avec le prix
             int neur = (int)(cash / Math.Max(1, Carriere.SKEUR));
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
+            var k2 = Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
                 note: neur > 0 ? T("u.ec.sk.eur", ("n", neur)) : T("u.ec.sk.eur0", ("p", Carriere.Keur(Carriere.SKEUR))));
-            var k3 = Composants.Kpi(kp, own.Count.ToString(), T("u.shop.possedees"), unite: "/ " + SKINS.Length,
-                note: eq != null ? T("u.ec.sk.eq", ("n", SKINS.FirstOrDefault(x => x.Id == eq)?.N ?? "")) : T("u.ec.sk.aucune"));
-            k3.AddToClassList("dernier");
+            k2.AddToClassList("dernier");
             var ach = El(ec, "ligne", "ec-sk-ach");
+            hero.tooltip = T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))); // passe 21 : lu aussi en 1280×720
             // passe 9 (jury 8, n° 74) : « Élite » et « Pro » au même prix laissaient croire à une erreur. Le prix est unique dans le
             // cœur (SKEUR, SKCR) : les trois rangées ne sont pas des gammes mais des FINITIONS (chrome, perle, satin), et l'écran le dit
-            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende").style.flexGrow = 1;
+            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende", "ec-sk-pu").style.flexGrow = 1;
             EcC.Bouton(ach, T("u.shop.ferme"), null, false, T("u.ec.sk.ferme.d"), "btn", "s", "sk-ferme");
 
             if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
