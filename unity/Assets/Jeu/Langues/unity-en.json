@@ -4641,5 +4641,7 @@
   "u.ec.fin.dans.c": "{v} by wk {f}",
   "u.ec.in.bt.court": "Level {n} · {c}",
   "u.ec.com.ag.court": "Agency · {f}",
-  "u.ec.com.of.sem": "{v} / wk"
+  "u.ec.com.of.sem": "{v} / wk",
+  "u.ea.crea.niveau.mercato.c": "Ratings before the pre-season transfer window.",
+  "u.ea.hi.rec.def.c": "International stage: Majors and Worlds, 3v3."
 }

@@ -28,7 +28,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau", "aere", "ds-dense"); // passe 11 : densité .compact à 720p (Composants.uss, EcransA.uss) // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "ds-dense", "b-ecran"); // passe 11 : densité .compact à 720p (Composants.uss, EcransA.uss) // 5e vérification : écran dense, aéré (Theme/Interface.uss)
 
             Regie.Entete(racine, C, u, "home");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
@@ -182,7 +182,11 @@ namespace Kickdrive.Ecrans
                 // « OPEN 3 · SEMAINE 7 » au-dessus de « Open 2v2 »)
                 L(tg, (n != null ? T("bur.prochain") + " · " + T("bur.semaine", ("n", n.Value.w + 1)) : Regie.Semaine(info.L) + " · " + T("bur.semaine", ("n", Regie.NumSemaine(S)))).ToUpperInvariant(), "b-surtitre");
                 L(tg, n != null ? Regie.Semaine(n.Value.i.L) : T("bur.finsaison"), "b-geant");
-                var phr = L(tg, (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez"), "mute", "ea-band-phrase"); phr.tooltip = phr.text;
+                // passe 26 (jury 25 : « dense, peu de hiérarchie ») : le titre de l'épreuve reste seul en grand ; le conseil de la semaine
+                // passe en infobulle du titre, seule l'alerte du mercato reste écrite (courte, sur une ligne)
+                string conseil = (info.Merc ? T("bur.mercato") + " " : "") + T("bur.reglez");
+                if (tg.childCount > 0) tg[tg.childCount - 1].tooltip = conseil;
+                if (info.Merc) { var phr = L(tg, T("bur.mercato"), "mute", "ea-band-phrase"); phr.tooltip = conseil; }
                 Sp(haut);
                 if (n != null)
                 {
@@ -438,7 +442,10 @@ namespace Kickdrive.Ecrans
             });
             int nrel = Serie(h, "m").Count;
             // jury 8 (n° 30) : à 720p la phrase sortait de la carte : phrase courte, retour à la ligne permis
-            L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
+            // passe 26 : la phrase des tendances (aide) est masquée à toutes les tailles (Theme/EcransA.uss, .b-ecran) : elle passe en
+            // infobulle de la rangée des chiffres et du titre de la carte
+            var tdc = L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
+            k.tooltip = tdc.text; if (t != null) t.tooltip = tdc.text;
             // passe 19 (jury 18, n° 4 : à 720p seul le 1er titulaire tenait, les deux autres partaient sous le fondu après une bande
             // vide) : les titulaires dans un conteneur qui, en mise en page compacte (.compact), passe en rangée de trois cartes
             // (nom et niveau en haut, moral et fraîcheur dessous) : ≈ 100 px au lieu de ≈ 180 px, les trois tiennent sans défiler
