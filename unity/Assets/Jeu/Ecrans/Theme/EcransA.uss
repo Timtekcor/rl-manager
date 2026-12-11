@@ -537,3 +537,12 @@
 .ea-df-corps { padding: 10px 14px 12px 14px; }
 .ea-df-diff { margin: 8px 0; }
 .ea-df-pied { margin-top: 0; }
+/* Histoire (jury 13, n° 14) : l'état du record (« battu 1 fois », « record établi ») sur la ligne de la valeur ; « en 49 manches ·
+   1,82 par manche » sur une ligne (colonne de 320 px) ; lignes plus basses, la liste entière au-dessus du pli */
+.lc-record-vc.ea-rec-vc { width: 320px; }
+.ea-rec-vl { align-items: center; }
+.ea-rec-vl > .lc-record-v { flex-shrink: 0; }
+.ea-rec-tag { margin-left: 10px; }
+.ea-rec-battu { margin-left: 10px; padding: 0; white-space: nowrap; }
+.ea-rec-vc > .lc-record-gp { white-space: nowrap; }
+.lc-record { min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
