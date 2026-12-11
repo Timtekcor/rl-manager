@@ -50,6 +50,8 @@ namespace Kickdrive.Ecrans
             Actu(ec, C);
 
             Regie.Cascade(racine);
+            // passe 21 (micro-animations visibles) : tâches, titulaires et lignes du classement entrent en cascade (≤ 400 ms, commun)
+            Composants.Cascade(racine.Query(className: "ds-pli").ToList());
             return racine;
         }
 

@@ -44,6 +44,7 @@ namespace Kickdrive.Ecrans
             else if (Vue == "club") Club(ec, C, u);
             else Records(ec, C);
             Regie.Cascade(racine);
+            Composants.Cascade(racine.Query(className: "ea-frise-l").ToList()); // passe 21 : la frise des records entre en cascade
             LotC.FocusEcran(this, racine);
             return racine;
         }

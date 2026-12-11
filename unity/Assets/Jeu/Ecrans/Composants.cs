@@ -426,8 +426,8 @@ namespace Kickdrive.Ecrans
         /// <summary>
         /// Entrée en cascade de lignes ou de blocs qui ne sont pas des cartes (les .carte ont déjà la leur, Regie.Cascade) : fondu et
         /// montée de 8 px, 200 ms ease-out-cubic, 40 ms de pas, 6 pas au plus (les suivants arrivent avec le 6e). Sûr : sans panneau ou
-        /// avec les animations réduites, rien ne bouge ; un élément déjà en cascade est ignoré ; l'état final est posé au plus tard
-        /// après 600 ms même si la transition ne part pas (filet de sécurité).
+        /// avec les animations réduites, rien ne bouge ; un élément déjà en cascade est ignoré ; à 600 ms la classe est retirée (état
+        /// normal garanti même si la transition ne part pas).
         /// </summary>
         public static void Cascade(params VisualElement[] elements) => Cascade((IEnumerable<VisualElement>)elements);
 
@@ -442,7 +442,8 @@ namespace Kickdrive.Ecrans
                 int d = 16 + CASC_PAS * Math.Min(k++, CASC_MAX);
                 var x = e;
                 x.schedule.Execute(() => x.AddToClassList("vu")).StartingIn(d);
-                x.schedule.Execute(() => { x.AddToClassList("vu"); x.AddToClassList("ds-casc-fin"); }).StartingIn(600);
+                // à 600 ms la classe s'en va : l'élément retrouve ses styles normaux (transitions de survol comprises)
+                x.schedule.Execute(() => { x.RemoveFromClassList("ds-casc"); }).StartingIn(600);
             }
         }
 
