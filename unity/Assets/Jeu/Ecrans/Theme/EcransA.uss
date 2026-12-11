@@ -663,3 +663,20 @@
 /* passe 18 (jury 17, n° 6) : Réglages, Affichage : colonnes de même hauteur, la dernière carte de chaque colonne s'étire (plus de vide sous Interface) */
 .ea-opt-cols.ea-opt-cols-egales { align-items: stretch; }
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin { flex-grow: 1; }
+/* ===== passe 19 (jury 18) ===== */
+/* Bureau (n° 4) : titulaires du Pouls. Hors compact, une ligne par joueur (nom 150 px, jauges au centre) ; en compact (720p) une
+   rangée de trois cartes : nom et niveau en haut (niveau en coin), moral et fraîcheur empilés dessous ; la courbe de moral (72 px)
+   ne tient pas dans une carte de 150 px et se retire : ≈ 100 px pour les trois au lieu de ≈ 180 px */
+.ea-pouls-j { flex-direction: column; }
+.ea-j-nom { margin-left: 12px; width: 150px; flex-shrink: 0; }
+.ea-jb { flex-grow: 1; margin-left: 8px; margin-right: 12px; }
+.compact .bureau .ea-pouls-j { flex-direction: row; align-items: stretch; margin-right: -8px; }
+.compact .bureau .ea-pouls-j > .b-joueur { flex-grow: 1; flex-basis: 0; min-width: 0; flex-wrap: wrap; align-items: center; margin: 6px 8px 0 0; padding: 8px 10px 6px 10px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom { width: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin-left: 8px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-nom > .gras { white-space: normal; }
+.compact .bureau .ea-pouls-j > .b-joueur > .b-j-courbe { display: none; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-j-niv { margin-left: 4px; }
+.compact .bureau .ea-pouls-j > .b-joueur > .ea-jb { flex-basis: 100%; flex-grow: 1; margin: 6px 0 0 0; }
+.compact .bureau .ea-pouls-j .ea-jb .kv-l { width: auto; min-width: 0; flex-grow: 0; flex-shrink: 1; margin-right: 6px; }
+.compact .bureau .ea-pouls-j .ea-jb .kv-n { width: 30px; }
+.compact .bureau .ea-pouls-j .ea-jb .jauge { min-width: 16px; }
