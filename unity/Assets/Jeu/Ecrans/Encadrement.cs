@@ -332,7 +332,12 @@ namespace Kickdrive.Ecrans
                 // jury 10 : « Compétence 17/20 contre 8/20 » pour des recruteurs, que la fiche et le Staff ne notent qu'au Jugement
                 if (sel.Role == "scout") Composants.BarreComparaison(z, T("stf.jugement"), sel.Judge, refS.Judge, sel.Judge + "/20", refS.Judge + "/20", true, cA);
                 else Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS.Skill, sel.Skill + "/20", refS.Skill + "/20", true, cA);
-                Composants.BarreComparaison(z, T("u.eb.stf.salmois"), sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cA);
+                // jury 12 : la barre du salaire avait la couleur du jugement, sans dire si c'est bien ou mal : rouge si plus cher,
+                // vert si moins cher, et l'écart chiffré dans le libellé
+                double ds = sel.Sal - refS.Sal;
+                Color cs = ds > 0 ? Regie.Mauvais : ds < 0 ? Regie.Bon : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
+                string lsal = T("u.eb.stf.salmois") + (Math.Abs(ds) >= 1 ? " (" + (ds > 0 ? "+" : "−") + Carriere.Keur(Math.Abs(ds)) + ")" : "");
+                Composants.BarreComparaison(z, lsal, sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cs);
                 var la = El(z, "ligne", "eb-sx-age");
                 L(la, T("trn.c.age"), "t-legende"); Sp(la);
                 L(la, T("u.eb.stf.ages", ("a", sel.Age), ("b", refS.Age), ("j", refS.Name)), "t-legende", "t-fort");
