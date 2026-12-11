@@ -98,7 +98,7 @@ namespace Kickdrive.Ecrans
             {
                 L(hg, T("ins.construits").ToUpperInvariant(), "b-surtitre");
                 var hv = El(hg, "ligne", "ec-in-heros-v");
-                var cf = new Compteur("in-faits", faits); cf.AddToClassList("t-affiche"); cf.AddToClassList("t-num"); hv.Add(cf);
+                var cf = new Compteur("in-faits", faits); cf.AddToClassList("t-affiche"); cf.AddToClassList("t-num"); hv.Add(cf); EcC.Monter(cf, faits, null, this, "in-faits"); // passe 26 : compteur d'entrée
                 L(hv, "/ " + tot, "ec-in-heros-u");
                 L(hv, faits >= tot ? T("u.ec.in.tout") : T("u.ec.in.niv.d", ("n", tot - faits)), "t-legende", "ec-in-heros-n");
             }
