@@ -649,3 +649,30 @@
 .md-stats .md-sl > .md-sl-n { min-width: 0; }
 .md-stats .md-sl-n > .md-badges { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; }
 .md-stats .md-sl-n > .md-badges > .tag { flex-shrink: 0; margin: 2px 4px 0 0; padding: 1px 5px; }
+
+/* ---------- passe 13 (jury 12, n° 42-43) : Compétition, héros sans vide central (les trois pastilles d'enjeu se partagent la place
+   jusqu'à la forme récente), héros et frise plus bas : le classement et les rivaux remontent au-dessus du pli ---------- */
+.cx-next { padding: 20px 28px 18px 28px; }
+.ec-cx-hg > .b-geant.ec-cx-titre { margin: 0 0 2px 0; }
+.ec-cx-hg > .b-geant.ec-cx-titre.long { margin: 6px 0 6px 0; }
+.ec-cx-hrow > .ec-cx-enjeux { margin-right: 24px; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { flex-grow: 1; flex-basis: 0; width: auto; min-width: 150px; }
+.ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { flex-grow: 1.4; flex-basis: 0; min-width: 206px; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu { width: auto; min-width: 128px; }
+.panneau-etroit .ec-cx-hrow > .ec-cx-enjeux > .ec-cx-enjeu.ec-cx-enjeu-fav { min-width: 180px; }
+.cx-frise { padding-bottom: 4px; }
+.cx-piste { height: 90px; margin-top: 0; }
+
+/* ---------- passe 13 (jury 12, n° 46-47) : Installations, cases « Aujourd'hui / Niveau suivant » et boutons à la même hauteur dans
+   toute la rangée (case de 92 px au moins, gain sur deux lignes compris) ; bandeau KPI plus bas (≈ 100 px) : la deuxième rangée de
+   bâtiments tient au-dessus du pli à 1600 × 900 ---------- */
+.ec-in-kpis { margin: 0 0 10px 0; }
+.ec-in-kpis > .ds-kpi { padding: 10px 20px 10px 20px; }
+.ec-in-kpis .ds-kpi-l { margin-bottom: 0; }
+.ec-in-kpis .ds-kpi-ctx { margin-top: 2px; min-height: 0; }
+.ec-in-kpis .ec-in-crans { margin-top: 4px; }
+.in-grille > .in-c { padding-top: 12px; padding-bottom: 12px; margin-bottom: 10px; }
+.ec-in-tete { margin-bottom: 4px; }
+.ec-in-eff { min-height: 92px; align-items: stretch; }
+.ec-in-eff > .in-e { justify-content: center; padding-top: 6px; padding-bottom: 6px; }
+.ec-in-act { justify-content: center; }
