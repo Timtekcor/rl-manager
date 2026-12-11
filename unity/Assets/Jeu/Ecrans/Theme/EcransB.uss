@@ -1151,3 +1151,6 @@
 /* Académie (n° 5) : le rang et les noms d'attributs prennent leur forme courte mesurée au lieu d'une ellipse */
 .eb-ac-fiche .fi-l-n { overflow: visible; text-overflow: clip; white-space: nowrap; flex-shrink: 1; min-width: 0; }
 .eb-ac-knote .ds-kpi-rang { white-space: nowrap; overflow: visible; text-overflow: clip; flex-shrink: 0; }
+/* Garage-liste et Tactique (n° 5) : « 55 / 100 » (71 px) dans une colonne de 60 : colonne des chiffres à la largeur du texte,
+   84 px au moins pour garder l'alignement à droite des parts du calcul */
+.eb-syn-l > .eb-syn-lv, .eb-tac .eb-syn-large .eb-syn-l > .eb-syn-lv { width: auto; min-width: 84px; padding: 0; margin-left: 8px; flex-shrink: 0; overflow: visible; }
