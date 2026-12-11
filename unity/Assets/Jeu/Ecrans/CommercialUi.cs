@@ -28,9 +28,11 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
             int no = C.OffresSponsors().Count;
-            LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
+            var lct = LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
                 new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " · " + T("u.ec.com.noffres", ("n", no)) : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
                 Vue, v => { Vue = v; Rafraichir(); });
+            // passe 21 (mise en page 1280×720 dédiée) : la phrase d'aide passe en infobulle du titre en fenêtre basse
+            var aide = lct.Q<Label>(className: "petit"); if (aide != null) { aide.AddToClassList("ec-aide-720"); var ti = lct.Q<Label>(className: "titre"); if (ti != null) ti.tooltip = aide.text; }
             if (Vue == "contenu") Contenu(ec, C, u);
             else if (Vue == "fans") Fans(ec, C, u);
             else if (Vue == "maison") Maison(ec, C);
@@ -407,7 +409,7 @@ namespace Kickdrive.Ecrans
             foreach (var c in crea) Createur(g, C, c, true);
             var v = LotC.Carte(rx, T("u.com.vivier"), T("u.com.vivier.d"), "lc-d");
             var viv = C.VivierCreateurs();
-            if (viv.Count == 0) L(v, T("u.com.vivier.vide"), "petit", "mute");
+            if (viv.Count == 0) LotC.Vide(v, "micro", T("u.com.vivier.vide"), null); // passe 21 : état vide illustré
             foreach (var c in viv) Createur(v, C, c, false);
 
             var st = LotC.Carte(ec, T("u.com.streams"), T("u.com.streams.d", ("f", LotC.Dec(Carriere.STREAM_FAT))));
@@ -454,7 +456,7 @@ namespace Kickdrive.Ecrans
             var rx = El(ec, "ligne-haut", "lc-duo");
             var g = LotC.Carte(rx, T("u.com.courbe"), null, "lc-g");
             var hist = C.FansHistorique();
-            if (hist.Count == 0) L(g, T("u.com.courbe.vide"), "petit", "mute");
+            if (hist.Count == 0) LotC.Vide(g, "jaime", T("u.com.courbe.vide"), null); // passe 21 : état vide illustré
             else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170, null, null, .2, x => Carriere.Milliers((long)Math.Round(x))));
             var rg = LotC.Carte(rx, T("u.com.regions"), null, "lc-d");
             var par = C.FansParRegion(); double tot = Math.Max(1, par.Sum(x => x.fans));

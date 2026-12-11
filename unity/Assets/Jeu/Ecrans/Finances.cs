@@ -23,8 +23,8 @@ namespace Kickdrive.Ecrans
             // passe interface 6 : une question (« le club vit-il au-dessus de ses moyens ? »), UN héros (le solde mensuel, signé et
             // coloré), trois KPI avec leur contexte, l'alerte et son action sous les KPI, la courbe dès la première semaine (projection
             // en pointillé jusqu'à la fin de saison)
-            L(ec, T("onglet.fin"), "titre");
-            L(ec, T("fin.d"), "t-legende");
+            L(ec, T("onglet.fin"), "titre").tooltip = T("fin.d");
+            L(ec, T("fin.d"), "t-legende", "ec-aide-720"); // passe 21 : en 1280×720, l'aide passe en infobulle du titre
 
             double wages = u.Roster.Sum(id => C.Pl(id)?.Ct?.Sal ?? 0), sw = C.StaffList().Sum(x => x.Sal);
             double sp = (Carriere.SPONS(u.Rep) + Carriere.AIDE(u.Rep)) * 4.33, fr = Carriere.FRAIS(u.Rep) * 4.33 + C.InstEntretien() * 4.33;
@@ -52,7 +52,7 @@ namespace Kickdrive.Ecrans
             {
                 double cov = rec / dep * 100;
                 var jg = El(h, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
-                jf.style.width = Length.Percent((float)Math.Min(100, Math.Max(2, cov)));
+                EcC.Remplir(jf, (float)Math.Min(100, Math.Max(2, cov)), 80); // passe 21 : la jauge se remplit (380 ms)
                 jf.style.backgroundColor = cov >= 100 ? Regie.Bon : Regie.Mauvais;
                 L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
             }
@@ -118,7 +118,9 @@ namespace Kickdrive.Ecrans
             SaisonCarte(El(l2, "carte", "ec-fin-sai"), S);
             // passe 12 (jury 11, n° 57) : les opérations arrondies au k€ (« −1,1 k€ » pour −1 074 €) ne totalisaient plus le bilan
             // affiché (−565 € contre −539 €) : montants à l'euro près, et une ligne de total qui dit ce qu'elle additionne
-            var vus = S.Fin.Log.Take(6).ToList();
+            // passe 21 (mise en page 1280×720 dédiée) : quatre opérations en fenêtre basse (le total dit combien il additionne)
+            int nOps = Composants.Compact ? 4 : 6;
+            var vus = S.Fin.Log.Take(nOps).ToList();
             foreach (var x in vus)
             {
                 var l = El(ops, "tr-ligne");
@@ -135,7 +137,7 @@ namespace Kickdrive.Ecrans
                 var nt = L(lt, memeSem ? T("u.ec.fin.ops.totsem", ("n", vus[0].W + 1)) : T("u.ec.fin.ops.tot", ("n", vus.Count)), "t-corps", "t-fort"); nt.style.flexGrow = 1;
                 L(lt, Composants.Tab(Euros(tot)), "t-num", "gras", tot < 0 ? "bad" : "good");
             }
-            if (S.Fin.Log.Count > 6) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - 6)), "t-legende", "mute", "ec-fin-ops-n");
+            if (S.Fin.Log.Count > nOps) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - nOps)), "t-legende", "mute", "ec-fin-ops-n");
             Regie.Cascade(racine);
             return racine;
         }
