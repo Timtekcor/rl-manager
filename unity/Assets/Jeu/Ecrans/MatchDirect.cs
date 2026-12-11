@@ -79,6 +79,25 @@ namespace Kickdrive.Ecrans
             return true;
         }
 
+        /// <summary>
+        /// Passe 17 (jury 16, n° 8) : abscisse de la plaque i (centre x, bas y) décalée de côté juste assez pour ne plus toucher le disque
+        /// du ballon (centre bx, by, rayon rb, pixels du panneau) ; inchangée si elle ne le touche pas.
+        /// </summary>
+        float HorsBallon(int i, float x, float y, float bx, float by, float rb, float largeur)
+        {
+            float wa = LargeurNom(i), ha = HauteurNom(i);
+            // demi-corde du disque dans la bande verticale de la plaque (y - ha .. y)
+            float dy = by < y - ha ? (y - ha) - by : by > y ? by - y : 0;
+            if (dy >= rb) return x;
+            float corde = Mathf.Sqrt(rb * rb - dy * dy), ecart = wa / 2 + corde + 4;
+            if (Mathf.Abs(x - bx) >= ecart) return x;
+            float sens = x >= bx ? 1 : -1;
+            float xs = bx + sens * ecart;
+            if (xs - wa / 2 < 4 || xs + wa / 2 > largeur - 4) xs = bx - sens * ecart;
+            if (xs - wa / 2 < 4 || xs + wa / 2 > largeur - 4) return x; // aucun côté libre : la plaque reste au-dessus du toit, devant le ballon
+            return xs;
+        }
+
         int Caches()
         {
             int n = 0;
@@ -785,7 +804,7 @@ namespace Kickdrive.Ecrans
             {
                 var r = image3D.contentRect;
                 // passe AAA 3 : pseudos sur une petite plaque à la couleur du camp, au-dessus du toit des voitures ; coupés pendant
-                // le ralenti (image propre), posés au bord du ballon quand la voiture passe derrière lui (passe 16), en fondu avec la distance ; deux
+                // le ralenti (image propre), décalés de côté hors du ballon quand il passe devant la voiture (passe 17), en fondu avec la distance ; deux
                 // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
                 // collée à sa voiture
                 // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
@@ -796,7 +815,7 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
-                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
+                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var bd) && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
                         // jury 3 : pleine opacité jusqu'à 35 m, atténuée au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
@@ -810,7 +829,11 @@ namespace Kickdrive.Ecrans
                         // priorité : la voiture suivie, puis la plus proche du ballon (c'est elle qu'on regarde)
                         float bx = c.x - lec.Balle.x, by = c.y - lec.Balle.y;
                         nomsP[i] = suivie ? -1f : bx * bx + by * by;
-                        posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
+                        float nx = p.x * r.width, ny = p.y * r.height - 14;
+                        // passe 17 (jury 16, n° 8) : ballon devant la voiture : la plaque reste à la hauteur du toit et glisse de côté
+                        // hors du disque du ballon (du côté de sa voiture, de l'autre si le bord de l'image l'empêche)
+                        if (bd.z > 0) nx = HorsBallon(i, nx, ny, bd.x * r.width, bd.y * r.height, bd.z * r.width, r.width);
+                        posNoms[n++] = (i, nx, ny);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
                 }
@@ -1497,9 +1520,11 @@ namespace Kickdrive.Ecrans
             // passe 16 (jury 15, n° 15 : ligne Lumux coupée sous l'onglet « Manche 3 », tableau Cyclone sous le pli en fin de manche) :
             // le tableau des joueurs passe AVANT les barres comparées, il tient en entier à 1600 × 900 ; les barres suivent, chaque
             // ligne « ds-pli » (le pli tombe entre deux lignes entières)
-            Stats(cote, g, d);
-            var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
-            cmp.style.marginTop = 14;
+            Stats(cote, g, d, true);
+            // passe 17 (jury 16, n° 10 : barres EMB/CYC sous le pli) : barres compactes (une ligne de 20 px, écussons réduits), sans
+            // les chiffres à 0 des deux côtés (rien à comparer) ; tableau des joueurs resserré
+            var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }), true);
+            cmp.style.marginTop = 10;
             foreach (var x in cmp.Children()) x.AddToClassList("ds-pli");
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
@@ -1566,19 +1591,22 @@ namespace Kickdrive.Ecrans
         /// Jury 5 (fin de manche) : les chiffres d'équipe en barres comparées qui partent du centre (Composants.BarreComparaison),
         /// sigle de chaque club à sa couleur au-dessus de sa colonne, valeur gagnante en gras ; plus de « 8–36 » en tuile.
         /// </summary>
-        static VisualElement Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats)
+        static VisualElement Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats, bool compact = false)
         {
             var bloc = El(cote, "col", "ec-cmp"); bloc.style.marginTop = 8;
+            if (compact) bloc.AddToClassList("ec-cmp-compact");
+            int ecu = compact ? 20 : 24;
             var h = El(bloc, "ligne", "ec-cmp-h");
             // passe 7 : écusson du club tel quel, sigle et barres à la couleur du camp
-            var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 24); ea.AddToClassList("ec-cmp-ecu"); h.Add(ea);
+            var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, ecu); ea.AddToClassList("ec-cmp-ecu"); h.Add(ea);
             var a = L(h, d.U.Short, "ec-cmp-sig"); a.style.color = EcC.BleuT;
             Sp(h);
             var b = L(h, d.O.Short, "ec-cmp-sig"); b.style.color = EcC.OrangeT;
-            var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 24); eb.AddToClassList("ec-cmp-ecu"); h.Add(eb);
+            var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, ecu); eb.AddToClassList("ec-cmp-ecu"); h.Add(eb);
             foreach (var s in stats)
             {
                 if (s.Cle == "buts") continue; // le score est dans le titre
+                if (compact && s.A == 0 && s.B == 0) continue; // passe 17 : « 0 – 0 » n'a rien à comparer
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 EcC.Comparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent, s.Cle != "demos_subies"); // passe 10 : possession sur 0–100
             }
@@ -1596,9 +1624,10 @@ namespace Kickdrive.Ecrans
         /// <summary>En-tête d'une colonne du tableau des joueurs en toutes lettres (B, P, A, T, D).</summary>
         static string EnTete(string k) => T("u.tv.c." + (k == "b" ? "g" : k == "p" ? "as" : k == "a" ? "sv" : k == "t" ? "sh" : "dm"));
 
-        static void Stats(VisualElement c, Manche g, SerieDirecte d)
+        static void Stats(VisualElement c, Manche g, SerieDirecte d, bool compact = false)
         {
-            var t = El(c, "col", "md-stats"); t.style.marginTop = 12;
+            var t = El(c, "col", "md-stats"); t.style.marginTop = compact ? 8 : 12;
+            if (compact) t.AddToClassList("ec-md-compact");
             // passe 16 : légende des colonnes au-dessus du tableau (comme la vue Série), plus dans le fondu du bas
             L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols");
             var en = El(t, "ligne", "md-sl", "md-se");

@@ -292,9 +292,13 @@ namespace Kickdrive.Ecrans
             var tp = El(lp, "col", "ea-df-pr-t");
             Composants.Ellipse(L(tp, DefisUi.Titre(dp), "t-corps", "t-fort"));
             L(tp, T("u.reg." + dp.Region) + " · " + DefisUi.Duree(dp.Duree), "t-legende");
-            Difficulte(pc, dp.Difficulte);
-            L(pc, rp != null && rp.Medaille > 0 ? T("u.ea.df.viser", ("m", DefisUi.NomMedaille(rp.Medaille + 1))) : T("u.ea.df.premier"), "t-legende", "t-retour").style.marginTop = 8;
-            B(pc, T("u.ea.df.relever") + " →", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(kp, kp * 7919 + 1), out _), null), "btn", "s", "ea-df-pr-b");
+            // passe 17 (jury 16, n° 10 : « Prochain défi conseillé » touchait le fondu) : la phrase sous le nom, puis difficulté et
+            // « Relever » sur la même rangée (une rangée de moins : la carte finit au-dessus du pli)
+            L(pc, rp != null && rp.Medaille > 0 ? T("u.ea.df.viser", ("m", DefisUi.NomMedaille(rp.Medaille + 1))) : T("u.ea.df.premier"), "t-legende", "t-retour");
+            var pp = El(pc, "ligne", "ea-df-pr-pied");
+            Difficulte(pp, dp.Difficulte);
+            Sp(pp);
+            B(pp, T("u.ea.df.relever") + " →", () => Ouvrir(Carriere.LireCode(Carriere.CodeNeuf(kp, kp * 7919 + 1), out _), null), "btn", "s", "ea-df-pr-b");
         }
 
         /// <summary>Pictogramme du récit de chaque scénario (illustration de la carte).</summary>

@@ -262,11 +262,24 @@ namespace Kickdrive.Ecrans
             Regie.Titre(c, T("u.cx.rivaux"));
             var ls = C.ClassementCircuit(u.Region, split);
             int i = ls.FindIndex(x => x.EstJoueur);
-            var rv = new List<LigneCircuit>();
-            if (i >= 0) { for (int k = Math.Max(0, i - 2); k <= Math.Min(ls.Count - 1, i + 1); k++) if (k != i) rv.Add(ls[k]); }
-            else rv.AddRange(ls.Take(3));
-            if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
             int nous = C.M.TeamOvr(u);
+            // passe 17 (jury 16, n° 5) : la carte était à moitié vide (un ou deux rivaux quand vous étiez en tête ou en queue, ordre
+            // arbitraire sans aucun point) : toujours QUATRE rivaux. Avec des points : la fenêtre de cinq rangs autour de vous, décalée
+            // aux bords du classement ; sans point : les quatre clubs dont le niveau public est le plus proche du vôtre
+            var rv = new List<LigneCircuit>();
+            bool sansPts = ls.All(y => (split ? y.PtsSplit : y.PtsCircuit) <= 0);
+            if (sansPts)
+            {
+                int Ecart(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? int.MaxValue : Math.Abs(EcC.Niveau(C, t) - nous); }
+                rv.AddRange(ls.Where(x => !x.EstJoueur && C.Team(x.Equipe) != null).OrderBy(Ecart).Take(4));
+            }
+            else if (i >= 0)
+            {
+                int deb = Math.Max(0, Math.Min(i - 2, ls.Count - 5));
+                for (int k = deb; k < Math.Min(ls.Count, deb + 5); k++) if (k != i) rv.Add(ls[k]);
+            }
+            else rv.AddRange(ls.Take(4));
+            if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
             foreach (var x in rv)
             {
                 var tm = C.Team(x.Equipe); if (tm == null) continue;
@@ -276,7 +289,9 @@ namespace Kickdrive.Ecrans
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
                 // passe 12 (jury 11, n° 5) : « Rang 13 · 0 pts » alors que personne n'a de point : rang sans base, on le tait
-                L(n, ls.All(y => (split ? y.PtsSplit : y.PtsCircuit) <= 0) ? T("u.ec.cx.rang0") : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
+                // passe 17 : sans point, « Aucun point avant le premier tournoi » répété quatre fois : le rang au niveau d'équipe dans
+                // la région (même mesure que la colonne de gauche, Bureau.RangNiveau)
+                L(n, sansPts ? T("u.ec.cx.riv.niv", ("p", Bureau.Place(Bureau.RangNiveau(C, tm).rang, Bureau.RangNiveau(C, tm).total))) : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
                 // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, même chiffre qu'au Bureau et au bilan), l'estimation de vos
                 // recruteurs en complément
                 int e = EcC.Niveau(C, tm);
@@ -284,7 +299,7 @@ namespace Kickdrive.Ecrans
                 L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
                 EcC.LigneEstimation(n, C, tm);
             }
-            L(c, T("u.ec.cx.rivaux.d"), "tiny", "mute").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
+            L(c, T(sansPts ? "u.ec.cx.rivaux.d0" : "u.ec.cx.rivaux.d"), "tiny", "mute", "ec-cx-riv-d").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>

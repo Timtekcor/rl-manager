@@ -203,6 +203,9 @@ namespace Kickdrive.Ecrans
                 // l'autre seulement en compact (colonne trop étroite)
                 // jury 15 (n° 1) : la largeur réelle décide (Eb.SYN_LARGE_MIN), plus l'état compact mémorisé de l'écran précédent
                 var tz = Eb.SynergieTrio(c, C, u, true); if (tz != null) tz.style.marginTop = 12;
+                // jury 16 (n° 3) : à 720p le calcul passait encore sous le pli : forme courte (ententes côte à côte, calcul en
+                // équation sur une ligne), seule visible en compact ; la forme longue reste à 1600×900 (USS)
+                var tc = Eb.SynergieCourte(c, C, u); if (tc != null) tc.style.marginTop = 10;
             }
         }
 

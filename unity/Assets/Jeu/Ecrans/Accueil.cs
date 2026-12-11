@@ -51,19 +51,35 @@ namespace Kickdrive.Ecrans
             var rangee = El(big.Q(className: "tu-lbl"), "ligne", "ea-acc-rangee"); rangee.pickingMode = PickingMode.Ignore;
             var cta = El(rangee, "ligne", "tu-cta");
             L(cta, u != null ? T("u.acc.cta.cont") : T("u.acc.cta.neuf"), "tu-cta-t"); L(cta, "→", "tu-cta-f");
+            bool jaq = u != null && !SansImageCle && Resources.Load<Texture2D>("Accueil/carriere") != null;
             if (u != null)
             {
                 // écusson du club en cours, en haut à droite de l'image (sous les projecteurs)
                 // jury 3 : écusson en grand, et le prochain match en surimpression dessous (adversaire et épreuve)
                 var bloc = new VisualElement { pickingMode = PickingMode.Ignore }; bloc.AddToClassList("tu-ecu"); bloc.AddToClassList("tu-club"); big.Add(bloc);
-                var ecu = Profil.EcussonDe(j.C, u, 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
+                // passe 17 (jury 16, n° 7 : l'écusson couvrait le ballon, le titre passait sur la voiture) : avec l'image « jaquette »
+                // (ballon au centre, voiture en vol), l'identité se range en bas à gauche : écusson, titre, phrase et prochain match
+                // en un bloc sur le voile, le centre de l'image reste libre
+                VisualElement idc = null;
+                if (jaq)
+                {
+                    big.AddToClassList("ea-acc-jaq"); bloc.AddToClassList("ea-acc-ecu-bas");
+                    var lb0 = big.Q(className: "tu-lbl");
+                    var id = new VisualElement { pickingMode = PickingMode.Ignore }; id.AddToClassList("ligne"); id.AddToClassList("ea-acc-id");
+                    lb0.Insert(0, id); id.Add(bloc);
+                    idc = new VisualElement { pickingMode = PickingMode.Ignore }; idc.AddToClassList("col"); idc.AddToClassList("ea-acc-idc"); id.Add(idc);
+                    if (lb0.Q(className: "tu-t") is VisualElement tt0) idc.Add(tt0);
+                    if (lb0.Q(className: "tu-s") is VisualElement ts0) idc.Add(ts0);
+                }
+                var ecu = Profil.EcussonDe(j.C, u, jaq ? 84 : 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
                 try
                 {
                     var C = j.C; var S = C.S; var m = C.UserMatch();
                     var o = m != null ? C.Team(m.A == S.User ? m.B : m.A) : null;
                     if (o != null && S.Event != null)
                     {
-                        var pm = El(bloc, "col", "tu-prochain"); pm.pickingMode = PickingMode.Ignore;
+                        var pm = El(idc ?? bloc, idc != null ? "ligne" : "col", "tu-prochain"); pm.pickingMode = PickingMode.Ignore;
+                        if (idc != null) pm.AddToClassList("ea-acc-prochain");
                         L(pm, T("bur.prochain").ToUpperInvariant(), "tu-prochain-t").pickingMode = PickingMode.Ignore;
                         var lv = El(pm, "ligne"); lv.pickingMode = PickingMode.Ignore;
                         var eo = new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 26); eo.pickingMode = PickingMode.Ignore; lv.Add(eo);
@@ -141,17 +157,19 @@ namespace Kickdrive.Ecrans
             int i = art != null ? big.IndexOf(art) + 1 : 0;
             var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
             ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
-            big.Insert(i, ic);
+            big.Insert(i, ic); big.AddToClassList("ea-acc-jaq");
             // jury 9 (n° 68) : « Continuer la carrière » s'écrivait sur la voiture bleue du décor. L'image glisse de 24 % vers la droite
             // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
             // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
             // le titre, il s'ouvre entre 34 % et 80 % de la largeur ; bas assombri sous les chiffres.
             // jury 10 (n° 55) : l'étiquette « Lynek » (cuite dans l'image) touchait encore le « e » final : 34 % au lieu de 24 %, et le
             // voile s'ouvre plus loin (40 % à 84 %)
-            ic.style.left = Length.Percent(34); ic.style.right = Length.Percent(-34);
+            // passe 17 (jury 16, n° 7) : image « jaquette » 1920×1080 (voiture en vol, ballon au centre) posée entière, sans décalage ;
+            // le texte ne vit plus qu'en bas à gauche : voile du bas (sous le bloc et les chiffres) et voile de gauche qui s'éteint
+            // avant le milieu ; le centre de l'image (ballon, voiture) reste à pleine lumière
             var n = new Color(0.03f, 0.04f, 0.07f, 1);
-            big.Insert(i + 1, Composants.Voile(n, true, .9f, .40f, .84f));
-            big.Insert(i + 2, Composants.Voile(n, false, .75f, 0f, .5f));
+            big.Insert(i + 1, Composants.Voile(n, true, .72f, .04f, .48f));
+            big.Insert(i + 2, Composants.Voile(n, false, .88f, .06f, .46f));
         }
 
         /// <summary>

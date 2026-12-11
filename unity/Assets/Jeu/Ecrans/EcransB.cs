@@ -154,7 +154,8 @@ namespace Kickdrive.Ecrans
         public static (string v, string u) Unite(string montant)
         {
             if (string.IsNullOrEmpty(montant)) return ("—", null);
-            int i = montant.LastIndexOf(' ');
+            // Carriere.Keur sépare le chiffre et l'unité par une espace insécable (jury 16 : « 2,4 k€ {s}/mois » quand on ne cherchait que ' ')
+            int i = montant.LastIndexOfAny(new[] { ' ', '\u00A0', '\u202F' });
             return i > 0 ? (montant.Substring(0, i), montant.Substring(i + 1)) : (montant, null);
         }
 
@@ -478,6 +479,50 @@ namespace Kickdrive.Ecrans
             if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
             var tl = SynLigne(dz, T("u.eb.syn.l.total"), d.Plafond ? T("u.eb.syn.plafond") : null, d.Total + " / 100");
             tl.AddToClassList("eb-syn-tot");
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
+            return z;
+        }
+
+        /// <summary>
+        /// Jury 16 (n° 3) : à 1280×720 le calcul de la synergie passait sous le pli (on n'en voyait que le titre). Forme courte de la
+        /// même décomposition (mêmes chiffres que <see cref="SynergieTrio"/>, total du moteur) : les trois ententes côte à côte, puis le
+        /// calcul en équation posée sur une ligne (« 38 + 4 + 13 = 55 », le libellé sous chaque terme, le détail en infobulle).
+        /// Affichée seulement en compact (classe eb-compact, USS) ; la forme longue reste à 1600×900.
+        /// </summary>
+        public static VisualElement SynergieCourte(VisualElement parent, Carriere C, Equipe u)
+        {
+            var d = Synergie(C, u);
+            if (d.Paires == null || d.Paires.Count == 0) return null;
+            var z = El(parent, "col", "eb-sync");
+            L(z, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var pr = El(z, "ligne", "eb-sync-p");
+            foreach (var (a, b, ch) in d.Paires)
+            {
+                var c = El(pr, "col", "eb-sync-pc");
+                L(c, a + " – " + b, "t-legende", "t-fort", "eb-sync-pn").style.whiteSpace = WhiteSpace.Normal;
+                var vl = El(c, "ligne", "eb-sync-pv");
+                var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-sync-b"); vl.Add(bp);
+                L(vl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-sync-v");
+            }
+            L(z, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
+            var eq = El(z, "ligne", "eb-sync-eq");
+            void Terme(int v, string nom, string bulle, bool premier)
+            {
+                if (!premier) L(eq, v < 0 ? "−" : "+", "eb-sync-op");
+                var t = El(eq, "col", "eb-sync-t");
+                L(t, Composants.Tab((premier && v < 0 ? "−" : "") + Math.Abs(v)), "t-num", "eb-sync-tv");
+                L(t, nom, "t-legende", "eb-sync-tn");
+                if (bulle != null) t.tooltip = nom + " : " + bulle;
+            }
+            Terme(d.Ententes, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), true);
+            Terme(d.Roles, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), false);
+            Terme(d.Com, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), false);
+            if (d.Malus != 0) Terme(d.Malus, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), false);
+            L(eq, "=", "eb-sync-op");
+            var tt = El(eq, "col", "eb-sync-t", "eb-sync-tot");
+            L(tt, Composants.Tab(d.Total.ToString()), "t-num", "eb-sync-tv");
+            L(tt, T("u.eb.syn.l.total") + " / 100", "t-legende", "eb-sync-tn");
+            if (d.Plafond) tt.tooltip = T("u.eb.syn.plafond");
             z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
             return z;
         }

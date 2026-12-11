@@ -228,14 +228,18 @@ namespace Kickdrive.Ecrans
             {
                 var q = c.Q[i];
                 Question(sv, C, c, q, true);
-                L(sv, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
+                // passe 17 (jury 16, n° 2) : effets des réponses coupés par le bas de la fenêtre : l'aide passe à droite du surtitre
+                // (une ligne de moins), les pastilles d'effet se rangent en ligne (entières, sans retour dans une pastille)
+                var ch = El(sv, "ligne", "ea-pr-choisir");
+                L(ch, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre");
+                Sp(ch);
+                L(ch, T("u.pr.conf.aide"), "t-legende", "mute", "ea-pr-aide");
                 var g = El(sv, "pr-reps");
                 foreach (var ton in Carriere.TONS)
                 {
                     var b = Choix(g, C, c, i, q, ton);
                     if (focus == null) focus = b;
                 }
-                L(sv, T("u.pr.conf.aide"), "tiny", "mute").style.marginTop = 10;
             }
             else Resume(sv, C, c);
             Focus(box, focus ?? box.Q<Button>());
@@ -255,10 +259,12 @@ namespace Kickdrive.Ecrans
             for (int n = 0; n < Math.Min(5, Carriere.MEDIAS.Length); n++)
             {
                 var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
-                var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
-                e.Add(new LogoMedia(md.cle, 40));
-                Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
-                if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
+                // passe 17 (jury 16, n° 2) : médaillon et nom côte à côte (la salle perd ~45 px, les effets des réponses tiennent)
+                var e = El(rang, "ligne", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
+                e.Add(new LogoMedia(md.cle, 36));
+                var ec = El(e, "col", "ea-pr-media-c");
+                Composants.Ellipse(L(ec, Carriere.MediaNom(md.cle), "t-legende"));
+                if (n == 0) L(ec, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
             var pup = El(s, "ligne", "ea-pr-pupitre");
             pup.Add(Ecu(C, u.Id, 28));
@@ -625,9 +631,9 @@ namespace Kickdrive.Ecrans
             L(h, p.Nom, "gras", "pr-nom");
             if (p.Certifie) { var ce = L(h, "✓", "pr-certif"); ce.tooltip = T("presse.certifie"); }
             L(h, p.Handle, "tiny", "pr-handle");
-            Sp(h);
-            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
-            var r = El(col, "ligne", "pr-post-r");
+            // passe 17 (jury 16, n° 5 : ~150 px vides sous le 3e post, le 4e repoussé sous le pli) : le rôle et le club passent sur la
+            // ligne du nom (une rangée de moins par post) : un post de plus tient entier au-dessus du pli
+            var r = El(h, "ligne", "pr-post-r", "ea-pr-post-r");
             L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
             // jury 11 (n° 62) : un caster ou un média n'appartient à aucun club : l'écusson du club cité restait dans son identité,
             // comme s'il en était ; il n'est plus montré que pour un fan ou un joueur
@@ -636,6 +642,8 @@ namespace Kickdrive.Ecrans
                 r.Add(PresseUi.Ecu(C, e.Id, 16) );
                 L(r, e.Name, "tiny").style.marginLeft = 5;
             }
+            Sp(h);
+            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
             L(col, PresseUi.Rendu(p.Cle, p.Vals), "pr-texte");
             var f = El(col, "ligne", "pr-post-f");
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));

@@ -287,7 +287,9 @@ namespace Kickdrive.Ecrans
                     var court = PhraseCourte(x.texte);
                     if (court != null) L(e, court, "mute", "petit", "ea-tache-resume");
                 }
-                if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
+                // passe 17 (jury 16 : à 720p, une seule tâche avant le pli) : l'action monte sur la ligne de la catégorie, à droite
+                // (une rangée de moins par tâche) ; la ligne passe à la ligne d'elle-même si la place manque
+                if (x.boutons != null) { w.AddToClassList("ea-tache-w"); Sp(w); var bs = El(w, "ligne", "ea-tache-bs"); x.boutons(bs); }
             }
             if (lst.Count <= 1) AVenir(c, S);
         }

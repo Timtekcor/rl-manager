@@ -848,3 +848,61 @@
 .eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
 .eb-rx .rx-ap > .rx-fz { margin-top: 10px; }
 .eb-rx .rx-ap > .rx-radar { margin-top: 6px; }
+
+/* ===================== passe 17 (jury 16) ===================== */
+/* Tactique 720p (n° 3) : synergie en forme courte (ententes côte à côte, calcul en équation sur une ligne) et terrain plus bas :
+   le calcul entier au-dessus du pli ; la forme longue (Eb.SynergieTrio) reste à 1600×900 */
+.eb-sync { display: none; }
+.eb-compact.eb-tac .eb-sync { display: flex; }
+.eb-compact.eb-tac .eb-syn-trio { display: none; }
+.eb-compact.eb-tac .tx-terrain { height: 236px; }
+.eb-sync-p { align-items: stretch; margin: 0 -4px; }
+.eb-sync-pc { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 4px; padding: 6px 8px; border-radius: 4px; background-color: var(--s1); }
+.eb-sync-pn { color: var(--ink); }
+.eb-sync-pv { align-items: center; margin-top: 4px; }
+.eb-sync-b { flex-grow: 1; flex-shrink: 1; min-width: 16px; margin: 0 8px 0 0; height: 6px; }
+.eb-sync-v { flex-shrink: 0; color: var(--ink); -unity-text-align: middle-right; }
+.eb-sync-sur2 { margin-top: 10px; }
+.eb-sync-eq { align-items: flex-start; padding: 6px 8px; border-radius: 4px; background-color: var(--s1); }
+.eb-sync-t { flex-shrink: 1; min-width: 0; align-items: center; }
+.eb-sync-tv { font-size: var(--t-corps); color: var(--ink); -unity-text-align: middle-center; }
+.eb-sync-tn { color: var(--mute); white-space: normal; -unity-text-align: upper-center; }
+.eb-sync-op { flex-shrink: 0; margin: 0 8px; font-size: var(--t-corps); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.eb-sync-tot > .eb-sync-tv { color: var(--club); }
+/* Garage 720p (n° 6) : les 18 attributs en lignes de ~16 px (« Frappe » rogné, « Endurance » sur le pli) passent sur deux
+   colonnes (9 rangées de 24 à 30 px, Garage.TenirAttributs) ; repère CLÉ en liseré d'accent, barre fine sous le nom */
+.eb-compact .gx-d { width: 400px; }
+.eb-compact .gx-db.eb-attr-db { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.eb-compact .gx-db.eb-attr-db > .eb-attr-regle { display: flex; width: 100%; margin: 0 0 2px 0; padding: 2px 8px; border-left-width: 2px; border-left-color: var(--club); }
+.eb-compact .gx-db.eb-attr-db > .ds-section { width: 100%; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr { width: 50%; padding: 0 8px 0 8px; border-left-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr.eb-attr-k { border-left-color: var(--club); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .eb-attr-slot { display: none; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { min-width: 0; flex-grow: 1; flex-shrink: 1; margin-right: 6px; font-size: var(--t-legende); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { position: absolute; left: 8px; right: 36px; bottom: 2px; height: 3px; min-width: 0; margin: 0; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { width: 26px; flex-shrink: 0; font-size: var(--t-corps); }
+/* Recrutement (n° 4) : fiche de droite entière à 1600×900 (bornes de l'échelle sur la ligne de la piste, phrase de connaissance
+   en infobulle, cartes et marges plus serrées) ; « ≤ 30 ans » ne touche plus la flèche de sa liste */
+.eb-rx .rx-ap { padding: 14px 18px; }
+.eb-rx .rx-ap > .rx-fz { padding: 8px 12px; }
+.eb-rx .rx-fz > .ligne { margin-bottom: 2px; }
+.eb-rx .rx-fz > .eb-rx-fzl { margin: 2px 0 0 0; align-items: center; }
+.eb-rx-fzl > .eb-rx-fzb { margin: 0 10px; min-width: 0; }
+.eb-rx-fzl > .tiny { flex-shrink: 0; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding: 8px 12px; }
+.eb-rx .rx-ap .eb-kpi-verrou .eb-verrou { margin: 0; }
+.eb-rx .rx-ap > .rx-radar-v { margin-top: 8px; }
+.eb-rx .rx-ap > .mc-ap { margin-top: 8px; }
+.eb-rx .rx-f .unity-base-popup-field__text { flex-shrink: 1; min-width: 0; margin-right: 0; padding-right: 0; }
+.eb-rx .rx-f .unity-base-popup-field__arrow { flex-shrink: 0; margin-left: 10px; }
+/* Colonnes de chiffres (n° 11) : la vraie cause des colonnes « centrées » était double : (1) les notes sont des pastilles
+   (.ds-note / .ovr, min-width 44 px, texte CENTRÉ) : le chiffre flottait au milieu de sa colonne alors que l'en-tête finissait au
+   bord ; (2) le Label garde le padding par défaut de .unity-label et l'Académie avait trois retraits (8, 8, 16 px). Pastilles serrées
+   sur leur chiffre, texte à droite ; un seul retrait par tableau, en-tête et chiffre au même bord */
+.eb-tr > .eb-td.eb-droite > .t-num { padding: 0; }
+.eb-tr > .eb-td.eb-droite.eb-td-pastille > .ds-note { min-width: 0; padding: 0 6px; -unity-text-align: middle-right; }
+.eb-th > .eb-th-b.eb-droite.eb-th-pastille, .eb-th > .eb-th-l.eb-droite.eb-th-pastille { padding-right: 11px; }
+.eb-ac .lc-jeune > .eb-ac-nc { padding: 0 8px 0 0; }
+.eb-ac .lc-jeune > .eb-ac-nc > .ovr { min-width: 0; padding: 0 6px; -unity-text-align: middle-right; }
+.eb-ac .lc-jeune > .eb-ac-pc { padding: 0 14px 0 0; }
+.eb-ac .lc-en > .eb-ac-nm, .eb-ac .lc-jeune > .eb-ac-nm { padding: 0 14px 0 0; }
