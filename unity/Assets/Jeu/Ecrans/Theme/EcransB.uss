@@ -1215,3 +1215,11 @@
 .eb-compact.eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
 .eb-compact.eb-rx .rx-ap > .eb-sx-kpis { margin-top: 10px; }
 .eb-compact.eb-rx .rx-ap > .mc-ap { margin-top: 6px; padding-top: 6px; }
+/* Garage-liste 1600 (jury 25 : « propre mais dense, peu de hiérarchie ») : le niveau (pastille), le moral et la fatigue (couleur
+   d'alerte), le salaire et la valeur restent en avant ; âge, buts et fin de contrat en retrait (gris, la fin en jaune quand elle
+   arrive) ; règles en infobulle ; 24 px entre le tableau et le bloc synergie / staff (16 en 720p) */
+.eb-gar .eb-tab .eb-gl-sec { color: var(--mute); }
+.eb-gar .eb-tab .eb-gl-sec.warn { color: var(--warn); }
+.eb-gar .eb-gl-bas2 { margin-top: 24px; }
+.eb-gar .eb-tab > .eb-gl-rec { margin-top: 8px; }
+.eb-gar.eb-compact .eb-gl-bas2 { margin-top: 16px; }
