@@ -765,3 +765,14 @@
 .eb-compact.eb-tac .tx-d { width: 420px; }
 .eb-compact.eb-tac .eb-tac-pl { flex-direction: column; align-items: stretch; }
 .eb-compact.eb-tac .eb-tac-pn { width: auto; margin: 0 0 4px 0; }
+/* Entraînement (jury 13) : le calcul de fin de semaine en équation posée : chiffres alignés sur une ligne, libellés dessous */
+.eb-trn-eq { align-items: flex-start; flex-wrap: wrap; margin: 8px 8px 0 8px; padding: 10px 12px; border-radius: 4px; background-color: var(--s1); }
+.eb-trn-eq-t { width: 200px; flex-shrink: 0; margin-right: 12px; }
+.eb-trn-eq-t > .t-surtitre { margin: 0; }
+.eb-trn-eq-z { align-items: flex-end; flex-shrink: 0; }
+.eb-trn-eq-v { font-size: var(--t-corps); color: var(--ink); -unity-text-align: middle-right; }
+.eb-trn-eq-l { color: var(--mute); white-space: nowrap; -unity-text-align: middle-right; }
+.eb-trn-eq-t > .eb-trn-eq-l { white-space: normal; -unity-text-align: middle-left; }
+.eb-trn-eq-o { font-size: var(--t-corps); color: var(--mute); margin: 0 10px; padding-top: 1px; }
+.eb-trn-eq-fort > .eb-trn-eq-v { color: var(--ink); font-size: var(--t-titre); }
+.eb-trn-eq-fort > .eb-trn-eq-l { color: var(--ink); }

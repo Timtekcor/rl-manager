@@ -4489,5 +4489,14 @@
   "u.eb.gst.vac": "{n} {n|vacancy|vacancies}",
   "u.eb.gar.vide.c": "No substitute yet.",
   "u.eb.gar.recruter.c": "Recruit",
-  "u.eb.gar.cles.c": "Weigh most in the {r} rating."
+  "u.eb.gar.cles.c": "Weigh most in the {r} rating.",
+  "u.eb.trn.eq.titre": "End of week",
+  "u.eb.trn.eq.d": "same calculation as the week change",
+  "u.eb.trn.eq.charge": "load, rest included",
+  "u.eb.trn.eq.coef": "stamina and psych",
+  "u.eb.trn.eq.tournoi": "tournament",
+  "u.eb.trn.eq.part": "share counted",
+  "u.eb.trn.eq.ajout": "fatigue added",
+  "u.eb.trn.eq.recup": "recovery",
+  "u.eb.trn.eq.nette": "average net fatigue"
 }

@@ -4489,5 +4489,14 @@
   "u.eb.gst.vac": "{n} {n|poste vacant|postes vacants}",
   "u.eb.gar.vide.c": "Aucun remplaçant pour l'instant.",
   "u.eb.gar.recruter.c": "Recruter",
-  "u.eb.gar.cles.c": "Pèsent le plus pour la note de {r}."
+  "u.eb.gar.cles.c": "Pèsent le plus pour la note de {r}.",
+  "u.eb.trn.eq.titre": "Fin de semaine",
+  "u.eb.trn.eq.d": "même calcul que le passage de semaine",
+  "u.eb.trn.eq.charge": "charge, repos compris",
+  "u.eb.trn.eq.coef": "endurance et psy",
+  "u.eb.trn.eq.tournoi": "tournoi",
+  "u.eb.trn.eq.part": "part comptée",
+  "u.eb.trn.eq.ajout": "fatigue ajoutée",
+  "u.eb.trn.eq.recup": "récupération",
+  "u.eb.trn.eq.nette": "fatigue nette moyenne"
 }
