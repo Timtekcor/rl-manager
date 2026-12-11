@@ -728,3 +728,17 @@
 .eb-gst-vac { color: var(--mute); margin-left: 12px; -unity-font-style: italic; }
 .eb-gst-pied { align-items: center; margin-top: 12px; }
 .lien.eb-gst-lien { margin-left: 12px; }
+/* Fiche joueur (jury 13 : bloc Caractère coupé) : en-tête, chiffres clés et stats plus bas (≈ 130 px rendus) ; le pli propre
+   commun (Densite.Sur dans FicheJoueur) repousse sous le pli une carte encore coupée */
+.eb-fi-tete { padding: 14px 168px 14px 20px; }
+.fen-fiche .fi-visage { width: 96px; height: 96px; }
+.eb-fi-etoiles { margin-top: 0; }
+.fen-fiche .fi-corps { padding: 14px 20px 20px 20px; }
+.eb-fi-kpis { margin-bottom: 12px; }
+.eb-fi-kpis > .ds-kpi { padding: 8px 12px; }
+.eb-fi-kpis .ds-kpi-ctx { margin-top: 2px; }
+.fen-fiche .fi-st { margin-bottom: 12px; padding: 12px 16px; }
+.fen-fiche .fi-st3 { margin: 0; min-height: 28px; }
+.fen-fiche .fi-car { margin-bottom: 12px; padding: 12px 16px; }
+.fen-fiche .vs-citation { margin: 2px 0 6px 0; }
+.fen-fiche .vs-fac, .fen-fiche .vs-kv { padding: 2px 0; }
