@@ -75,7 +75,9 @@ namespace Kickdrive.Ecrans
                 foreach (var c in C.Candidats()) LigneCandidat(cc, C, u, c);
             }
 
-            var rx = El(ec, "ligne-haut", "lc-duo");
+            // jury 13 : ~110 px vides sous « Vos jeunes » (la colonne de droite est plus haute) : la carte s'étire à sa hauteur et
+            // finit sur les places de l'académie (une case par place, libres comprises) et le chemin vers la détection
+            var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire");
             var g = LotC.Carte(rx, T("u.ac.jeunes"), T("u.ac.jeunes.n", ("n", jeunes.Count), ("m", Carriere.ACAD_MAX)), "lc-g");
             if (jeunes.Count == 0)
                 LotC.Vide(g, "acad", T("u.ac.vide.t"), T("u.ac.vide.d"), T("u.ac.vide.b"), () => { Vue = "detection"; Rafraichir(); });
@@ -87,11 +89,21 @@ namespace Kickdrive.Ecrans
                 L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
                 // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
                 // montrait une note moyenne du circuit : la colonne s'appelle Forme (tendance quand elle est connue, sinon note du circuit)
-                Col(en, T("u.eb.ac.h.note"), 70); Col(en, T("u.eb.ac.h.prog"), 96); Col(en, T("gar.potentiel"), 110);
+                Col(en, T("u.eb.ac.h.note"), 70).AddToClassList("eb-ac-hd"); Col(en, T("u.eb.ac.h.prog"), 96).AddToClassList("eb-ac-hd"); Col(en, T("gar.potentiel"), 110).style.paddingLeft = 16;
                 // jury 12 : la colonne « Forme » affichait « note moy. 4,1 » : elle s'appelle Note moy. (chiffre aligné à droite) ;
                 // la tendance, quand elle est connue, passe en pastille sous le nom
                 var hm = L(en, T("u.eb.ac.h.notemoy"), "eb-th-l", "lc-col", "eb-ac-nm"); hm.style.width = 110; hm.style.flexShrink = 0; hm.tooltip = T("u.eb.ac.h.notemoy.d");
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
+                var esp = El(g, "eb-ac-esp"); esp.style.flexGrow = 1;
+                var pl = El(g, "ligne", "eb-ac-places");
+                for (int i = 0; i < Carriere.ACAD_MAX; i++)
+                {
+                    if (i < jeunes.Count) { var jp = jeunes[i].J; var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 32, jp.Id); po.tooltip = jp.Nom; po.style.marginRight = 6; pl.Add(po); }
+                    else { var si = new Silhouette(32); si.style.marginRight = 6; pl.Add(si); }
+                }
+                var pd = L(pl, libres > 0 ? T("u.eb.ac.places", ("n", libres)) : T("u.eb.ac.complet"), "t-legende", "eb-ac-pl-t"); pd.style.marginLeft = 6;
+                Sp(pl);
+                if (libres > 0) Eb.Fixe(B(pl, T("u.ac.v.detection") + " →", () => { Vue = "detection"; Rafraichir(); }, "lien"));
             }
             var d = El(rx, "col", "lc-d");
             var sel = jeunes.FirstOrDefault(x => x.J.Id == Sel);
@@ -149,7 +161,7 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Titre de colonne, en capitales comme les autres en-têtes de tableau.</summary>
         /// <summary>En-tête de colonne : largeur fixe, une marge à droite (deux en-têtes ne se collent jamais : « CONNAISSANCEPOTENTIEL »).</summary>
-        static void Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; }
+        static Label Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; return l; }
 
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
@@ -166,9 +178,11 @@ namespace Kickdrive.Ecrans
             if (y.Pret != null) L(s, " · " + T("u.ac.prete"), "tiny");
             if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(s, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1).style.marginLeft = 8;
             int o = MoteurMatch.Ovr(p);
-            var ov = L(b, o.ToString(), "ovr", Obc(o)); ov.style.width = 70;
+            // jury 13 : pastilles de note centrées dans une colonne de 70 px : la pastille se cale à droite, sous son en-tête
+            var oc = El(b, "ligne", "eb-ac-nc"); oc.style.width = 70; oc.style.flexShrink = 0;
+            L(oc, o.ToString(), "ovr", Obc(o));
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
-            var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96;
+            var pr = L(b, Composants.Tab((dp > 0 ? "+" : "") + dp), "t-num", "eb-ac-pc", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96; pr.style.flexShrink = 0;
             var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
             // jury 10 : « 4,0 » et non « 4 » ; jury 12 : chiffre aligné à droite, en chasse fixe
             var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110;
@@ -381,7 +395,8 @@ namespace Kickdrive.Ecrans
             var kp = El(corps, "ligne", "eb-kpis", "eb-fi-kpis", "eb-ac-fkpis");
             int o = MoteurMatch.Ovr(y.J);
             var tous = C.JeunesAcademie().Select(x => (double)MoteurMatch.Ovr(x.J)).ToList();
-            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null);
+            // jury 13 : « 1er ex æquo sur 4 » sur trois lignes : la tuile Note prend la place qu'il lui faut (rang sur une ligne)
+            Composants.Kpi(kp, o.ToString(), T("u.ac.c.note"), rang: candidat || tous.Count == 0 ? null : Eb.RangDe(tous, o), note: candidat ? T("u.ac.cand.t") : null).AddToClassList("eb-ac-knote");
             if (y.OvrArrivee > 0) { int dp = o - y.OvrArrivee; Composants.Kpi(kp, (dp >= 0 ? "+" : "−") + Math.Abs(dp), T("u.ac.c.prog"), note: T("u.ac.arrivee", ("n", y.OvrArrivee))); }
             else Composants.Kpi(kp, "—", T("u.ac.c.prog"), note: T("u.eb.ac.prog.nouveau"));
             Composants.Kpi(kp, Math.Round(y.Know).ToString(), T("u.eb.ac.cerne"), unite: "%", note: T("u.eb.ac.cerne.n")).tooltip = T("u.ac.k.connu"); // jury 7 : « CERNÉ » seul, sur une ligne

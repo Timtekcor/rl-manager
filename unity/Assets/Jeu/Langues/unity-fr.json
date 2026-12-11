@@ -4498,5 +4498,6 @@
   "u.eb.trn.eq.part": "part comptée",
   "u.eb.trn.eq.ajout": "fatigue ajoutée",
   "u.eb.trn.eq.recup": "récupération",
-  "u.eb.trn.eq.nette": "fatigue nette moyenne"
+  "u.eb.trn.eq.nette": "fatigue nette moyenne",
+  "u.eb.ac.complet": "Académie complète"
 }

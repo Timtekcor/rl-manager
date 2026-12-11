@@ -784,3 +784,13 @@
 .eb-rx .eb-rx-zt > .rx-t { height: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
 .eb-rx-rangee > .rx-d { align-self: stretch; }
 .eb-rx-rangee > .rx-d > .eb-rx-apsv { max-height: none; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+/* Académie (jury 13) : « Vos jeunes » s'étire à la hauteur de la colonne de droite et finit sur les places de l'académie ;
+   note et progrès alignés à droite sous leur en-tête ; tuile Note du tiroir assez large pour son rang sur une ligne */
+.eb-ac .lc-duo.lc-etire > .lc-g { margin-bottom: 22px; }
+.eb-ac-places { align-items: center; margin-top: 12px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); }
+.eb-ac-pl-t { color: var(--mute); }
+.eb-ac-nc { justify-content: flex-end; align-items: center; padding-right: 8px; }
+.eb-ac-pc { -unity-text-align: middle-right; padding-right: 8px; }
+.lc-col.eb-ac-hd { -unity-text-align: middle-right; }
+.eb-ac-fkpis > .ds-kpi.eb-ac-knote { flex-grow: 1.6; }
+.eb-ac-knote .ds-kpi-rang { white-space: nowrap; }
