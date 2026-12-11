@@ -645,6 +645,13 @@
 .b-tache > .ligne.ea-tache-w { flex-wrap: wrap; align-items: center; }
 .ea-tache-w > .ea-tache-bs { flex-shrink: 0; margin-left: 8px; }
 .ea-tache-w > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
-.bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi, .compact .bureau .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-l, .compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-l { width: 100%; }
-.bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-ctx, .compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-ctx { margin: 0 0 0 8px; flex-shrink: 1; min-width: 0; }
+/* passe 18 (jury 17, n° 3) : la version « valeur et contexte sur une ligne » écrasait la note de Fatigue à quelques lettres de large :
+   elle passait sur six lignes et étirait les quatre tuiles (≈ 60 px vides sous « 68 11e/16 »). Retour en colonne : surtitre, valeur,
+   puis la légende SOUS la valeur, à toute la largeur de la tuile ; la note prend sa propre ligne (deux au plus) au lieu d'être
+   pincée à côté du rang ; la variation (« ▲ 2 sur la semaine ») passe à la ligne plutôt que d'être rognée. */
+.b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-direction: column; justify-content: flex-start; }
+.ea-pouls-k .ds-kpi-ctx > .ds-delta { white-space: normal; flex-shrink: 1; min-width: 0; max-width: 100%; }
+.ea-pouls-k > .ds-kpi > .ds-kpi-ctx, .ea-pouls-k.ea-pouls-dense > .ds-kpi > .ds-kpi-ctx { flex-wrap: wrap; margin: 2px 0 0 0; min-height: 0; flex-shrink: 0; }
+.ea-pouls-k .ds-kpi-ctx > .ds-kpi-note { flex-basis: 100%; flex-shrink: 0; min-width: 0; margin-right: 0; white-space: normal; }
+.ea-pouls-k .ds-kpi-ctx > .ds-kpi-rang { margin-right: 8px; }
+.compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-l, .bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-l { margin-bottom: 0; }
