@@ -613,3 +613,15 @@
    d'accueil) */
 .pr-post-h > .pr-post-r.ea-pr-post-r { margin: 0 0 0 10px; align-items: center; flex-shrink: 1; min-width: 0; }
 .pr-fil .pr-post .pr-texte { margin: 6px 0 6px 0; }
+/* Accueil (n° 7) : image « jaquette » (ballon au centre, voiture en vol) : écusson, titre, phrase et prochain match en un bloc dans le
+   coin bas-gauche, sur le voile ; titre à --t-ecran pour ne jamais dépasser la moitié gauche ; chiffres en plaque en bas à droite */
+.tuiles-col .tuile.big.ea-acc-jaq .tu-t { font-size: var(--t-ecran); letter-spacing: 0.5px; }
+.tuiles-col .tuile.big.ea-acc-jaq .tu-lbl { padding: 24px 32px 28px 32px; }
+.tuile.big.ea-acc-jaq .ea-acc-id { align-items: center; }
+.tuile.big.ea-acc-jaq .tu-ecu.tu-club.ea-acc-ecu-bas { position: relative; top: auto; right: auto; padding: 8px; margin-right: 16px; flex-shrink: 0; align-items: center; }
+.tuile.big.ea-acc-jaq .ea-acc-idc { flex-shrink: 1; min-width: 0; align-items: flex-start; }
+.tuile.big.ea-acc-jaq .tu-s.ea-acc-sous { max-width: 520px; margin-top: 6px; }
+.tuile.big.ea-acc-jaq .tu-prochain.ea-acc-prochain { flex-direction: row; align-items: center; align-self: flex-start; margin-top: 6px; padding: 4px 10px; }
+.tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-t { margin: 0 10px 0 0; }
+.tuile.big.ea-acc-jaq .ea-acc-prochain > .tu-prochain-e { margin: 0 0 0 10px; }
+.tuile.big.ea-acc-jaq .ea-acc-rangee { margin-top: 16px; }
