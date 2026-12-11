@@ -261,7 +261,10 @@ namespace Kickdrive.Ecrans
 
             // jury 3 : la lecture prend toute la hauteur ; entre le message et les actions (en bas), le fil des messages liés
             // (mêmes joueurs ou mêmes clubs cités), cliquables, au lieu d'un grand vide
-            Lies(c, C, m, js, cs);
+            // passe 15 (jury 13, n° 4 : carte Lyrion qui se chevauche, dernière ligne coupée) : un message qui attend une décision
+            // garde toute la hauteur pour sa carte et « Pour décider » ; le fil lié (qui se coupait au bas) cède sa place
+            if (MessagesLotC.Attend(C, m) || Offre(m)) { c.AddToClassList("ea-ms-decision"); El(c, "ea-ms-ressort"); }
+            else Lies(c, C, m, js, cs);
             var act = El(c, "ligne", "ms-act");
             // actions du contexte : la fiche (et le suivi) du joueur cité, puis les écrans de la rubrique
             var pc = js.FirstOrDefault();

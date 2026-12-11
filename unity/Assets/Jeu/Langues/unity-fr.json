@@ -4488,5 +4488,7 @@
   "u.ea.bur.conf.stable": "= stable",
   "u.ea.mg.palier": "Prochain palier : {p} à {s}",
   "u.ea.mg.palier.reste": "encore {n} {n|point|points}",
-  "u.ea.mg.palier.max": "Palier le plus haut atteint : Légende"
+  "u.ea.mg.palier.max": "Palier le plus haut atteint : Légende",
+  "u.ea.ms.ctx.signes": "Contrats de marque signés",
+  "u.ea.ms.ctx.places": "Places de partenaire occupées"
 }

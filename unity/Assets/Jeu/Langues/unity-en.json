@@ -4488,5 +4488,7 @@
   "u.ea.bur.conf.stable": "= steady",
   "u.ea.mg.palier": "Next tier: {p} at {s}",
   "u.ea.mg.palier.reste": "{n} {n|point|points} to go",
-  "u.ea.mg.palier.max": "Top tier reached: Legend"
+  "u.ea.mg.palier.max": "Top tier reached: Legend",
+  "u.ea.ms.ctx.signes": "Brand deals signed",
+  "u.ea.ms.ctx.places": "Partner slots filled"
 }
