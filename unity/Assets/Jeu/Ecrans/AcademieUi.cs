@@ -127,7 +127,7 @@ namespace Kickdrive.Ecrans
                 LotC.Etat(l, m.Pour > m.Contre ? T("u.ac.v") : T("u.ac.d1"), m.Pour > m.Contre ? 1 : -1).style.marginRight = 8;
                 var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
                 L(tx, T("u.ac.contre", ("a", m.Adv)) + "  " + m.Pour + "–" + m.Contre, "petit");
-                if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
+                if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny").style.whiteSpace = WhiteSpace.Normal; // passe 14 : « Player of the match » (EN)
             }
         }
 

@@ -179,7 +179,7 @@ namespace Kickdrive.Ecrans
         /// Passe 14 (reste de la passe 13) : à 1280×720 la somme des colonnes fixes dépassait la carte (≈ 910 px utiles à côté du
         /// panneau) et l'équipe disparaissait : en compact, chaque colonne est serrée au plus près de son contenu (FR, la langue la plus longue).
         /// </summary>
-        static float AGE_L => Eb.EstCompact ? 48 : 56;
+        static float AGE_L => Eb.EstCompact ? 52 : 56; // « Âge ▲ » trié tient encore
         static float ROLE_L => Eb.EstCompact ? 140 : 160;
         static float NIV_L => Eb.EstCompact ? 88 : 100;
         static float POT_L => Eb.EstCompact ? 100 : 110;

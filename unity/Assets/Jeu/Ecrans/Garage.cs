@@ -392,10 +392,11 @@ namespace Kickdrive.Ecrans
             cols.AddRange(new[]
             {
                 new Eb.Colonne(T("gar.potentiel"), 110, "pot"),
-                new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 70, "buts", true),
+                new Eb.Colonne(T("bur.moral"), 84, "mor", true), new Eb.Colonne(T("msg.cat.fatigue"), 90, "fat", true), new Eb.Colonne(T("gar.buts"), 76, "buts", true),
                 // jury 10 : 330 px vides entre le joueur et son rôle : colonne Valeur (même chiffre que l'onglet Contrat), et la place
                 // restante partagée entre Joueur et Amélioration (deux colonnes souples) au lieu d'un trou au milieu de la ligne
-                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 64, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
+                // passe 14 : « Goals ▼ » et « Ends ▲ » (anglais, triés) débordaient de 70 et 64 px
+                new Eb.Colonne(T("gar.salaire"), 96, "sal", true), new Eb.Colonne(T("u.eb.gar.valeur"), 96, "val", true), new Eb.Colonne(T("gar.fin"), 72, "fin", true), new Eb.Colonne(T("bur.amelioration"), 0, "upg"),
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
@@ -426,10 +427,10 @@ namespace Kickdrive.Ecrans
                 var fc = Eb.Cellule(b, 90, true);
                 if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
                 L(fc, Composants.Tab(Math.Round(p.Fat).ToString()), "t-num", p.Fat > 70 ? "bad" : "x");
-                L(Eb.Cellule(b, 70, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                L(Eb.Cellule(b, 76, true), Composants.Tab(p.Ss.G.ToString()), "t-num").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
                 Eb.Montant(Eb.Cellule(b, 96, true), p.Ct?.Sal ?? 0);
                 Eb.Montant(Eb.Cellule(b, 96, true), Carriere.Value(p));
-                var fin = Eb.Cellule(b, 64, true);
+                var fin = Eb.Cellule(b, 72, true);
                 var lf = L(fin, "S" + (p.Ct?.End ?? S.Season), "t-num"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
