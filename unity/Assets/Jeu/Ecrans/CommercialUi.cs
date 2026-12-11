@@ -388,10 +388,11 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(o.Marque, o.Cat, 36));
             var tx = El(h, "col", "ec-com-of-tx");
             var nm = El(tx, "ligne", "ec-com-of-nl"); L(nm, o.Marque, "gras", "ec-com-of-n");
-            bool cpt = Composants.Compact; // passe 23 : en 1280×720 le badge passe sous le nom (le nom garde toute la ligne)
-            if (o.Excl && !cpt) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex");
+            // passe 23 : en 1280×720 le badge passe sous le nom (le nom garde toute la ligne) ; passe 25 : les deux places sont
+            // construites (Composants.Compact peut être faux à la construction), EcransC.uss n'affiche que la bonne
+            if (o.Excl) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex", "ec-com-of-ex1");
             L(tx, cat, "tiny", "ec-com-cat");
-            if (o.Excl && cpt) L(tx, T("u.com.exclusif"), "tag", "ec-com-of-ex", "ec-com-of-ex2");
+            if (o.Excl) L(tx, T("u.com.exclusif"), "tag", "ec-com-of-ex", "ec-com-of-ex2");
             // passe 23 (jury 22, n° 5) : « Lyri / on » en 1280×720 : le nom ne se coupe jamais (une ligne, USS) ; repliée en compact, le
             // montant passe sous le nom (colonne de droite masquée) pour laisser au nom la place de « Signer » et « ▾ »
             L(tx, T("u.ec.com.of.sem", ("v", Carriere.Keur(o.Fixe))), "t-legende", "ec-com-of-m2");

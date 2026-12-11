@@ -1186,3 +1186,10 @@
 .ec-fin-ops > .ec-fin-forme-c { display: none; }
 .compact .ec-fin-ops > .ec-fin-op-x, .compact .ec-fin-ops > .ec-fin-forme-l { display: none; }
 .compact .ec-fin-ops > .ec-fin-forme-c { display: flex; }
+/* Commercial : badge « Exclusif » à côté du nom hors compact, sous le nom en compact (les deux posés, la feuille choisit) */
+.ec-com-of-tx > .ec-com-of-ex2 { display: none; }
+.compact .ec-com-of-tx > .ec-com-of-ex2 { display: flex; }
+.compact .ec-com-of-nl > .ec-com-of-ex1 { display: none; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-ex2, .compact .ec-com-of.ec-com-replie-c .ec-com-of-ex2 { display: none; }
+/* Compétition : noms de club du mini-classement en entier (retour à la ligne), jamais d'ellipse */
+.cx-mcl > .ec-cx-mcl-n { white-space: normal; min-width: 0; overflow: visible; text-overflow: clip; }

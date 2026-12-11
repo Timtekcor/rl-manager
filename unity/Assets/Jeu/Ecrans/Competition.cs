@@ -261,7 +261,8 @@ namespace Kickdrive.Ecrans
                     // passe 10 (jury 9, n° 34) : rang écrit comme au Bureau (« 1er, 2e, 2e » : ex-aequo au même rang, Bureau.RangNiveau)
                     L(l, tm != null ? Bureau.Place(Bureau.RangNiveau(C, tm).rang) : (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
-                    var nm = Composants.Ellipse(L(l, x.Nom, "t-corps", "gras")); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
+                    // passe 25 : nom en entier (retour à la ligne permis), jamais d'ellipse sur un nom de club
+                    var nm = L(l, x.Nom, "t-corps", "gras", "ec-cx-mcl-n"); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
                     if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
                     var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent(Mathf.Clamp(nv, 0, 100));
                     var pn = Composants.PastilleNote(l, nv); pn.AddToClassList("ec-cx-niv"); pn.tooltip = T("u.ec.cx.niv.d");
@@ -277,7 +278,8 @@ namespace Kickdrive.Ecrans
                 if (!x.EstJoueur && x.Rang > 5) l.AddToClassList("ec-cx-opt");
                 L(l, x.Rang.ToString(), "gras", "cx-mcl-r");
                 if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
-                var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
+                // passe 25 : plus de nom rogné à 190 px : il prend la place libre et passe à la ligne s'il le faut
+                var nm = L(l, x.Nom, "petit", "gras", "ec-cx-mcl-n"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1;
                 if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
                 double pts = split ? x.PtsSplit : x.PtsCircuit;
                 if (vide) { Sp(l); L(l, "—", "petit", "cx-mcl-v", "rx-inconnu"); }
@@ -521,6 +523,7 @@ namespace Kickdrive.Ecrans
             if (m.W != null) l.AddToClassList(m.W == id ? "w" : "lo");
             if (t != null) l.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 18));
             var n = L(l, t?.Name ?? "?", "petit"); n.style.marginLeft = 6; n.style.flexGrow = 1; n.style.overflow = Overflow.Hidden;
+            if (t != null) l.tooltip = t.Name; // passe 25 : case de tableau à largeur fixe : le nom entier en infobulle
             L(l, m.W != null ? s.ToString() : "", "cx-s");
         }
 
