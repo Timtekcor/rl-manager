@@ -803,3 +803,13 @@
 .md-cote .md-stats .ec-eq-titre { margin-top: 6px; }
 .md-cote .md-stats .md-sl-n > .md-badges > .tag { min-height: 18px; padding: 0 6px; margin: 1px 6px 0 0; }
 .md-cote .md-pq.ec-pq-haut .pq-r { margin-top: 6px; padding-top: 6px; }
+
+/* ---------- passe 16 (jury 15, n° 10) : Boutique, une finition d'une rangée : vignettes plus hautes et les autres finitions dessous ---------- */
+.ec-sk-grille.ec-sk-grille-1 .ec-sk-vi { height: 108px; }
+.ec-sk-autres { margin: 8px 0 4px 0; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+.ec-sk-au-l { align-items: center; margin-top: 8px; }
+.ec-sk-au-n { width: 128px; flex-shrink: 0; margin: 0 8px 0 0; }
+.ec-sk-au-e { width: 46px; height: 46px; margin: 0 6px 0 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 2px; border-color: rgba(0, 0, 0, 0); background-color: var(--s2); }
+.ec-sk-au-e:hover { border-color: var(--club); }
+.ec-sk-au-e.own { border-color: var(--line); }
+.ec-sk-au-e.eq { border-color: var(--good); }
