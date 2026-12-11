@@ -200,6 +200,42 @@ namespace Kickdrive.Ecrans
             e.AddToClassList("ec-remplit");
             e.style.width = Length.Percent(0);
             e.schedule.Execute(() => e.style.width = Length.Percent(pct)).StartingIn(30 + Math.Min(160, Math.Max(0, delai)));
+            // passe 22 (jury 21, n° 1) : état final garanti. Si l'étape planifiée ne part pas (élément détaché puis rattaché, panneau
+            // reconstruit), la largeur finale est posée au rattachement et de nouveau à 600 ms : jamais une barre bloquée à 0.
+            Garantir(e, () => { e.RemoveFromClassList("ec-remplit"); e.style.width = Length.Percent(pct); });
+        }
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 1 : « 2 bâtiments sur 4 puis ~150 px de noir ») : garantit l'état final d'une animation d'entrée.
+        /// <paramref name="final"/> est appelé à 600 ms (fin de toute entrée) et, au besoin, à chaque rattachement au panneau. Aucune
+        /// animation de ce fichier ne peut laisser un élément invisible ou vide si une étape planifiée ne se déclenche pas.
+        /// </summary>
+        public static void Garantir(VisualElement e, Action final, long ms = 600)
+        {
+            if (e == null || final == null) return;
+            bool fait = false;
+            void Fin() { if (fait) return; fait = true; final(); }
+            void Planifier() { if (!fait) e.schedule.Execute(Fin).StartingIn(ms); }
+            e.RegisterCallback<AttachToPanelEvent>(_ => Planifier());
+            if (e.panel != null) Planifier();
+        }
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 1) : filet de sécurité d'un écran entier. À 650 ms (et à chaque rattachement), tout élément de
+        /// <paramref name="racine"/> encore en entrée (« cascade », « ds-casc », « ec-casc ») reçoit « vu » : quelle que soit la
+        /// cascade qui l'a posé, aucune carte ne reste à opacité 0.
+        /// </summary>
+        public static void FinEntree(VisualElement racine)
+        {
+            if (racine == null) return;
+            void Tout()
+            {
+                foreach (var cl in new[] { "cascade", "ds-casc", "ec-casc" })
+                    racine.Query(className: cl).ForEach(x => x.AddToClassList("vu"));
+            }
+            void Planifier() { racine.schedule.Execute(Tout).StartingIn(650); }
+            racine.RegisterCallback<AttachToPanelEvent>(_ => Planifier());
+            if (racine.panel != null) Planifier();
         }
 
         /// <summary>Barres comparées (ds-cmp-b) de <paramref name="racine"/> qui se remplissent jusqu'à leur largeur posée (en %).</summary>
@@ -228,6 +264,8 @@ namespace Kickdrive.Ecrans
                 if (n >= 6) break;
                 var e = c; e.AddToClassList("ec-casc");
                 e.schedule.Execute(() => e.AddToClassList("vu")).StartingIn(30 + 40 * n++);
+                // passe 22 : état final garanti (classe retirée à 600 ms : l'élément retrouve ses styles normaux, visible)
+                Garantir(e, () => { e.AddToClassList("vu"); e.RemoveFromClassList("ec-casc"); });
             }
         }
     }

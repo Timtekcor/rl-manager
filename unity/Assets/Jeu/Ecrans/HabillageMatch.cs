@@ -152,6 +152,7 @@ namespace Kickdrive.Ecrans
             foreach (var l in ls) l.RemoveFromClassList("vu");
             racine.style.display = DisplayStyle.Flex;
             racine.BringToFront();
+            SousLeScore();
             // passe 7 : un seul bandeau à la fois : le commentaire s'efface tant que le carton est là (Theme/EcransC.uss, .ec-but-on)
             scene.AddToClassList("ec-but-on");
             fin = Kickdrive.Spectacle.Lecture.Maintenant + duree; // passe 14 : heure du direct (Lecture.Maintenant)
@@ -173,6 +174,28 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < ls.Count; i++) { var l = ls[i]; Prevoir(l, (petit ? 60 : 140) + 45 * i, () => l.AddToClassList("vu")); }
             // temps 4 : bandeau du buteur
             Prevoir(bande, (petit ? 160 : 380) + 45 * ls.Count, () => bande.AddToClassList("vu"));
+        }
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 9 : « le carton de but chevauche un peu le tableau des scores ») : le haut du carton est posé
+        /// 16 px sous le bas réel du score TV (plaque « md-bug » avec sa ligne de série et l'élan, mesurés), jamais plus haut que
+        /// la position de la feuille de style (11 % de l'image). Si rien n'est mesurable, la feuille de style reste seule juge.
+        /// </summary>
+        void SousLeScore()
+        {
+            var s = scene.worldBound;
+            if (float.IsNaN(s.height) || s.height < 1) { racine.style.top = StyleKeyword.Null; return; }
+            float bas = 0;
+            void Bas(VisualElement e)
+            {
+                if (e == null || e.resolvedStyle.display == DisplayStyle.None) return;
+                var r = e.worldBound; if (float.IsNaN(r.height) || r.height < 1) return;
+                bas = Mathf.Max(bas, r.yMax - s.yMin);
+            }
+            Bas(scene.Q(className: "md-bug"));
+            Bas(scene.Q(className: "dx-elan"));
+            if (bas <= 0 || bas > s.height * .4f) { racine.style.top = StyleKeyword.Null; return; }
+            racine.style.top = Mathf.Max(bas + 16, s.height * .11f);
         }
 
         /// <summary>À chaque image : sortie du carton à l'heure prévue.</summary>
