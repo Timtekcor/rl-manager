@@ -290,8 +290,11 @@ namespace Kickdrive.Ecrans
                 if (kn >= 20) Eb.Montant(vc, Carriere.Value(p)); else L(vc, "—", "t-legende").tooltip = T("u.eb.rec.val.inc");
             }
             var rg = Eb.Cellule(b, REG_L); rg.AddToClassList("eb-col-sep");
-            var rgl = Eb.EstCompact ? L(rg, p.Region ?? "—", "tag", "eb-rx-reg") : Composants.Ellipse(L(rg, LotC.Region(p.Region), "t-legende", "eb-rx-regn"));
+            // jury 24 (n° 7) : « MENA » coupé en largeur à 720p : un seul libellé, le nom entier s'il tient dans la colonne, le code sinon
+            // (mesuré, sans dépendre de Eb.EstCompact qui peut être faux pendant la construction), nom en infobulle
+            var rgl = L(rg, LotC.Region(p.Region), "t-legende", "eb-rx-regn");
             rgl.tooltip = LotC.Region(p.Region);
+            Eb.FormeAjustee(rgl, () => Eb.PlaceDansRangee(rgl), LotC.Region(p.Region), p.Region ?? "—");
             var tc = El(b, "eb-td", "eb-td-souple", "eb-col-sep");
             if (t != null) { tc.Add(Medaillon.Club(t.Id, 20)); var tn = Composants.Ellipse(L(tc, t.Name, "t-legende", "t-fort")); tn.style.marginLeft = 6; tn.tooltip = t.Name; }
             else L(tc, T("rec.libre"), "t-legende", "good");
@@ -566,7 +569,7 @@ namespace Kickdrive.Ecrans
 
         internal static string BulleNiveau(int lo, int hi) => lo == hi ? T("u.eb.rec.niv.exact") : T("u.eb.rec.niv.f", ("a", lo), ("b", hi));
 
-        static void RoleTag(VisualElement parent, string r) => L(parent, Regie.Role(r), "tag", "r-" + r);
+        static void RoleTag(VisualElement parent, string r) => Eb.PastilleRole(parent, r); // jury 24 (n° 7) : « Électron libre » coupé : sigle si la place manque
 
         static double? StarsEst(Carriere C, Joueur p)
         {

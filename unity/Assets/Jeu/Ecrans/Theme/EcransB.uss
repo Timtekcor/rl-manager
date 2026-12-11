@@ -1142,3 +1142,9 @@
 .gx-db > .kv.attr > .kv-n { min-height: 25px; padding: 0; overflow: visible; }
 .eb-gc-bv { min-height: 26px; padding: 0; overflow: visible; }
 .eb-gst-l > .ovr.mini { min-height: 28px; height: 28px; padding: 0 4px; }
+/* Recrutement-720 (n° 7) : rien de coupé en largeur : pastille de rôle et région en forme courte mesurée (Eb.FormeAjustee),
+   niveau et fourchette à la largeur de leur texte */
+.eb-rx-regn { overflow: visible; text-overflow: clip; flex-shrink: 0; min-width: auto; }
+.eb-rx-niv { flex-shrink: 0; overflow: visible; }
+.eb-tr > .eb-td.eb-droite > .eb-rx-niv { flex-grow: 0; flex-shrink: 0; }
+.rx-fourchette.eb-rx-badge { flex-shrink: 0; width: auto; min-width: 44px; padding: 0 8px; overflow: visible; }

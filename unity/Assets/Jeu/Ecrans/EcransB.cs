@@ -465,6 +465,8 @@ namespace Kickdrive.Ecrans
         {
             var p = l?.hierarchy.parent; if (p == null) return 0;
             float w = p.contentRect.width; if (float.IsNaN(w)) return 0;
+            if (p.resolvedStyle.flexDirection == FlexDirection.Column || p.resolvedStyle.flexDirection == FlexDirection.ColumnReverse)
+                return w - l.resolvedStyle.marginLeft - l.resolvedStyle.marginRight;
             foreach (var c in p.Children())
             {
                 if (c == l || c.resolvedStyle.display == DisplayStyle.None || float.IsNaN(c.layout.width)) continue;
