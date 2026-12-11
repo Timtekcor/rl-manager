@@ -285,7 +285,7 @@ namespace Kickdrive.Ecrans
     ///   2. s'il dépasse encore : « ds-auto-2 » : afficheurs (.t-affiche) ramenés au titre d'écran, rangées et cartes plus serrées ;
     ///   3. s'il dépasse encore : PLI PROPRE : chaque carte (.carte, .pr-post, ou bloc marqué « ds-pli ») coupée par le bas visible est
     ///      repoussée sous le pli (avec sa rangée si elle est posée dans une rangée) quand le vide ainsi créé reste sous 140 px ; on
-    ///      voit des cartes entières, puis le fondu et son chevron ; la marge est rendue dès que le joueur défile (pas de trou dans
+    ///      voit des cartes entières, puis le fondu et son chevron ; la marge est rendue peu à peu quand le joueur défile (pas de trou dans
     ///      la page qui défile). Marquer « ds-pli » les lignes d'un long tableau pour qu'elles en profitent.
     /// Les classes ne sont jamais retirées tant que l'écran est affiché (pas d'oscillation) ; le niveau atteint est retenu par écran
     /// et par taille de panneau, et reposé dès la construction suivante (Rafraichir) : pas de saut d'une image.
@@ -322,13 +322,23 @@ namespace Kickdrive.Ecrans
             if (sv == null || sv.mode != ScrollViewMode.Vertical || sv.ClassListContains("ds-auto") || sv.ClassListContains("ds-auto-non")) return;
             sv.AddToClassList("ds-auto");
             int niveau = 0; bool fait = false, prevu = false;
-            // blocs repoussés et leur marge d'origine : rendue dès que le joueur défile (pas de trou au milieu de la page qui défile)
-            var poses = new List<(VisualElement e, StyleLength m)>();
+            // blocs repoussés et leur marge d'origine : rendue PROGRESSIVEMENT quand le joueur défile vers le bas (passe 14 : au premier
+            // coup de molette le bloc remontait d'un coup). Chaque pixel défilé reprend un pixel de marge ajoutée : le bloc remonte deux
+            // fois plus vite que la page, sans saut, et retrouve sa place quand la marge est consommée. La marge ne fait que diminuer
+            // (un défilement vers le haut ou une valeur rabotée par la nouvelle hauteur du contenu ne la rend pas) : pas d'oscillation.
+            var poses = new List<(VisualElement e, StyleLength m, float base_, float reste)>();
+            float vPrec = 0;
             sv.verticalScroller.valueChanged += v =>
             {
-                if (v <= 0 || poses.Count == 0) return;
-                foreach (var (e, m) in poses) { e.style.marginTop = m; e.RemoveFromClassList("ds-sous-pli"); }
-                poses.Clear();
+                float d = v - vPrec; vPrec = v;
+                if (d <= 0 || poses.Count == 0) return;
+                for (int i = poses.Count - 1; i >= 0; i--)
+                {
+                    var (e, m, b0, r) = poses[i];
+                    r = Mathf.Max(0, r - d);
+                    if (r <= 0.5f) { e.style.marginTop = m; e.RemoveFromClassList("ds-sous-pli"); poses.RemoveAt(i); }
+                    else { e.style.marginTop = b0 + r; poses[i] = (e, m, b0, r); }
+                }
             };
             void Retenir() { if (sv.panel != null) retenus[Cle(cle, sv)] = niveau; }
             void Mesurer()
@@ -364,9 +374,9 @@ namespace Kickdrive.Ecrans
                 choisis.RemoveAll(a => choisis.Any(z => z != a && a.Contains(z)));
                 foreach (var e in choisis)
                 {
-                    float vide = vue - (e.worldBound.y - y0);
-                    poses.Add((e, e.style.marginTop));
-                    e.style.marginTop = e.resolvedStyle.marginTop + vide + 8;
+                    float vide = vue - (e.worldBound.y - y0), b0 = e.resolvedStyle.marginTop;
+                    poses.Add((e, e.style.marginTop, b0, vide + 8));
+                    e.style.marginTop = b0 + vide + 8;
                     e.AddToClassList("ds-sous-pli");
                 }
                 fait = true;

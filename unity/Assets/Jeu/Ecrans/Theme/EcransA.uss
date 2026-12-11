@@ -189,7 +189,7 @@
 .ea-acc-rangee > .tu-cta { margin-top: 0; align-self: flex-end; }
 .ea-acc-kpis-bas { margin: 0; align-items: stretch; padding: 6px; border-radius: 8px; flex-shrink: 0;
     background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); }
-.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 3px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
+.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 4px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
 .ea-acc-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
 
 /* ---------- Création (passe 7) : cadre fermé en bas, colonnes de même hauteur, chevrons dessinés ---------- */
@@ -321,7 +321,7 @@
 .b-tendance.t-retour { white-space: normal; }
 /* passe 9 (jury 8, n° 61) : relevé des écritures sous les KPI de la partie en cours */
 .ea-sv-infos { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.45); }
-.ea-sv-info { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
+.ea-sv-info { align-items: center; padding: 4px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
 /* passe 9 (jury 8, n° 79) : numéros des scénarios lisibles (≥ 3:1), colonne de droite au bas de la grille */
 .ea-df-num { color: rgba(255, 255, 255, 0.62); }
 .ea-df-pr-b { margin-top: 6px; }
@@ -339,7 +339,7 @@
    resserrées, pour que les trois effets tiennent au-dessus du bas de la fenêtre à 1600×900 ---------- */
 .fen-pr-conf .pr-salle.ea-pr-salle { padding: 6px 24px 8px 24px; }
 .fen-pr-conf .ea-pr-media { padding: 4px 4px; }
-.fen-pr-conf .ea-pr-media > .t-legende { margin-top: 3px; }
+.fen-pr-conf .ea-pr-media > .t-legende { margin-top: 4px; }
 .fen-pr-conf .ea-pr-pupitre { margin-top: 2px; }
 .fen-pr-conf .pr-conf-tete { padding: 14px 24px 10px 24px; }
 .fen-pr-conf .pr-conf-pr { margin-bottom: 6px; }
@@ -396,7 +396,7 @@
 /* jury 11 (n° 41, 66) : Création, l'écart avec le Bureau écrit sous les favoris ; lignes de la licence resserrées et bouton final
    à 40 px du bas du cadre */
 .ea-lic-merc { margin-top: 6px; color: var(--mute); white-space: normal; }
-.ea-licence .cc-l { padding: 5px 0; }
+.ea-licence .cc-l { padding: 4px 0; }
 .ea-lic-fav { margin-top: 12px; }
 .ea-lic-fav-l { padding: 4px 0; }
 .crea-box .crea-nav { margin-bottom: 18px; }
@@ -422,7 +422,7 @@
 .fen-pr-conf .pr-apercu.ea-pr-apercu { padding: 0 4px; }
 
 /* jury 11 (n° 65) : Accueil, l'écusson du club était coupé par les chevrons orange et bleus du décor : plaque sombre derrière lui */
-.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 16px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 8px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
 /* passe 13 (jury 12, n° 34 et 35) : Carrière : courbe et journal côte à côte, à côté du contrat (trois colonnes de même hauteur) */
 .lc-duo > .lc-g.a13-mg-g, .aere .lc-duo > .lc-g.a13-mg-g { flex-direction: row; align-items: stretch; }
 .lc-duo > .lc-g.a13-mg-g > .carte, .aere .lc-duo > .lc-g.a13-mg-g > .carte { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; margin-bottom: 0; }
@@ -456,7 +456,7 @@
    description sur une ligne (texte complet en infobulle de la description) */
 .unity-scroll-view.ecran.ds-auto-1 .opt-l { padding: 10px 0; }
 .unity-scroll-view.ecran.ds-auto-1 .ea-opt-carte { margin-bottom: 12px; }
-.unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 7px 0; }
+.unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 8px 0; }
 .unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* passe 13 (jury 12, n° 65) : Conférence : « Groupe −3 » renvoyé à la ligne et pastilles sous 14 px : une pastille par ligne, entière,
    au corps de texte */

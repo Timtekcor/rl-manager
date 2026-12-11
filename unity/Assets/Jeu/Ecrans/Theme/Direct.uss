@@ -25,7 +25,7 @@
 .md-tiroir-t { font-size: var(--t-legende); }
 .md-tiroir-b.on { background-color: var(--s4); border-color: var(--club); }
 .panneau-etroit .md-scene > .md-ctl-direct > .md-g2 { margin-left: 8px; padding-left: 8px; }
-.panneau-etroit .md-scene > .md-ctl-direct > .md-g2 > .seg > .seg-b { padding: 0 7px; min-width: 32px; font-size: var(--t-legende); }
+.panneau-etroit .md-scene > .md-ctl-direct > .md-g2 > .seg > .seg-b { padding: 0 8px; min-width: 32px; font-size: var(--t-legende); }
 .panneau-etroit .md-scene > .md-ctl-direct > .md-g2 > .tiny { display: none; }
 
 /* tiroir des consignes : glisse depuis le bord droit de l'image, au-dessus de la barre */
@@ -39,14 +39,14 @@
 .md-live .md-boosts.l { left: 16px; }
 .md-live .md-boosts.r { right: 16px; align-items: flex-end; }
 .md-bb { width: 100%; margin-top: 6px; padding: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
-.md-bb-l { justify-content: space-between; margin-bottom: 3px; }
+.md-bb-l { justify-content: space-between; margin-bottom: 4px; }
 .md-boosts.r .md-bb-l { flex-direction: row-reverse; }
 .md-bb-n { font-size: var(--t-legende); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; margin: 0; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
-.md-bb-v { font-size: var(--t-legende); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0 4px; min-width: 30px; -unity-text-align: middle-center; border-radius: 3px; background-color: rgba(5, 7, 12, 0.72); }
+.md-bb-v { font-size: var(--t-legende); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0 4px; min-width: 30px; -unity-text-align: middle-center; border-radius: 2px; background-color: rgba(5, 7, 12, 0.72); }
 .md-bb.b .md-bb-v { color: #9cc6ff; }
 .md-bb.o .md-bb-v { color: #ffc184; }
 .md-boosts.r .md-bb-n { -unity-text-align: middle-right; }
-.md-bb-b { height: 6px; border-radius: 3px; background-color: rgba(5, 7, 12, 0.72); overflow: hidden; }
+.md-bb-b { height: 6px; border-radius: 999px; background-color: rgba(5, 7, 12, 0.72); overflow: hidden; }
 .md-bb-f { height: 100%; width: 0; transition-property: width; transition-duration: 250ms; transition-timing-function: ease-out-cubic; }
 .md-bb.b .md-bb-f { background-color: #3d8cff; }
 .md-bb.o .md-bb-f { background-color: #ff9233; }
@@ -66,7 +66,7 @@
 .anim-reduites .md-live .tv-duo, .anim-reduites .md-live .tv-duo-t { transition-duration: 0s; }
 
 /* pseudos au-dessus des voitures : petite plaque à la couleur du camp, centrée sur la voiture */
-.md-nom { position: absolute; translate: -50% -100%; padding: 1px 7px 2px 7px; border-radius: 4px; font-size: var(--t-legende); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; white-space: nowrap; border-bottom-width: 2px; }
+.md-nom { position: absolute; translate: -50% -100%; padding: 1px 8px 2px 8px; border-radius: 4px; font-size: var(--t-legende); color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0.5px; white-space: nowrap; border-bottom-width: 2px; }
 .md-nom.b { background-color: rgba(20, 52, 110, 0.82); border-color: #3d8cff; }
 .md-nom.o { background-color: rgba(110, 50, 8, 0.82); border-color: #ff9233; }
 
@@ -102,7 +102,7 @@
 .md-stats .md-sl-n { overflow: hidden; min-width: 96px; }
 .md-sl-nom { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; padding: 0; }
 .md-badges { flex-direction: row; align-items: center; flex-shrink: 0; margin-top: 2px; }
-.md-badges > .tag { padding: 0 5px; margin: 0 4px 0 0; min-height: 16px; font-size: var(--t-legende); letter-spacing: 0.5px; }
+.md-badges > .tag { padding: 0 4px; margin: 0 4px 0 0; min-height: 16px; font-size: var(--t-legende); letter-spacing: 0.5px; }
 .md-badges > .tiny { letter-spacing: 0.5px; margin: 0 4px 0 0; }
 .tag.md-mvpx { background-color: var(--s4); color: var(--ink); }
 .md-stats .md-num { width: 30px; margin: 0; padding: 0; }
@@ -120,7 +120,7 @@
 .panneau-etroit .b-kp { min-width: 40%; margin-bottom: 8px; }
 
 /* icônes de touches : un peu plus hautes, la queue du Q ne se coupe plus */
-.touche { height: 26px; padding: 0 7px 3px 7px; }
+.touche { height: 26px; padding: 0 8px 4px 8px; }
 /* jury 3 : le Q de Barlow se lisait « 0 » ; Chakra Petch (Q anguleux à queue sortante, bien distinct du zéro) un peu plus grand */
 .touche-l { font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0; }
 
@@ -163,7 +163,7 @@
 /* rangées de choix : chaque bouton garde sa largeur naturelle et la rangée passe à la ligne quand elle est trop longue
    (« Style d'attaque » : 3 + 2 au lieu de cinq cases écrasées, « Mixte » dans 30 px) */
 .md-tiroir .md-seg { flex-wrap: wrap; }
-.md-tiroir .md-seg > .seg-b { flex-grow: 1; flex-shrink: 0; flex-basis: auto; min-width: 56px; min-height: 32px; padding: 2px 9px; margin: 1px; white-space: nowrap; font-size: var(--t-legende); }
+.md-tiroir .md-seg > .seg-b { flex-grow: 1; flex-shrink: 0; flex-basis: auto; min-width: 56px; min-height: 32px; padding: 2px 8px; margin: 1px; white-space: nowrap; font-size: var(--t-legende); }
 /* onglets du tiroir : un seul style d'onglet actif (texte clair, trait à la couleur du club) ; du nouveau dans le fil = un point, pas un texte orange */
 .md-ong-b.neuf { color: var(--mute); }
 .md-ong-b.neuf.on { color: var(--ink); }
@@ -189,8 +189,8 @@
 /* ---------- jury 3 : score TV, une seule barre de diffusion ---------- */
 /* écusson du club sur un cadre au liseré du camp joué (bleu à gauche, orange à droite) */
 .tv-ecu-c { justify-content: center; align-items: center; padding: 0 2px; border-bottom-width: 3px; }
-.tv-ecu-c.b { border-color: #3d8cff; background-color: rgba(61, 140, 255, 0.16); border-top-left-radius: 6px; margin-right: 6px; }
-.tv-ecu-c.o { border-color: #ff9233; background-color: rgba(255, 146, 51, 0.16); border-top-right-radius: 6px; margin-left: 6px; }
+.tv-ecu-c.b { border-color: #3d8cff; background-color: rgba(61, 140, 255, 0.16); border-top-left-radius: 4px; margin-right: 6px; }
+.tv-ecu-c.o { border-color: #ff9233; background-color: rgba(255, 146, 51, 0.16); border-top-right-radius: 4px; margin-left: 6px; }
 .tv-ecu-c > .tv-ecu { margin: 0 8px; }
 /* série et manche dans le score : points des manches gagnées de chaque côté */
 .md-bug-serie { justify-content: center; align-items: center; margin-top: 6px; }
@@ -242,8 +242,8 @@
 .md-live .md-bug .dx-elan-b { height: 4px; border-radius: 2px; }
 
 /* ---------- jury 4 : consignes lisibles (pictogrammes, choix courant à la couleur du camp, groupes) ---------- */
-.md-seg-ic > .seg-b.seg-ic { flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 4px 6px 3px 6px; }
-.md-tiroir .md-seg-ic > .seg-b.seg-ic { min-height: 46px; padding: 4px 6px 3px 6px; }
+.md-seg-ic > .seg-b.seg-ic { flex-direction: column; align-items: center; justify-content: center; min-height: 46px; padding: 4px 6px 4px 6px; }
+.md-tiroir .md-seg-ic > .seg-b.seg-ic { min-height: 46px; padding: 4px 6px 4px 6px; }
 .seg-ic > .icone { margin-bottom: 2px; color: var(--mute); }
 .seg-ic-t { font-size: var(--t-legende); margin: 0; padding: 0; -unity-text-align: middle-center; white-space: nowrap; color: var(--mute); }
 .seg-ic:hover > .seg-ic-t, .seg-ic:hover > .icone { color: var(--ink); }
@@ -253,8 +253,8 @@
 .md-seg-ic > .seg-ic.on > .icone { color: #9cc6ff; }
 .md-seg-ic > .seg-ic.dx-rec > .icone, .md-seg-ic > .seg-ic.dx-rec > .seg-ic-t { color: var(--warn); }
 /* chaque joueur et chaque réglage du plan de jeu : une carte, liseré à gauche */
-.dx-cj { padding: 8px 10px 10px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(61, 140, 255, 0.7); }
-.md-cgrp { margin-top: 8px; padding: 8px 10px 8px 10px; border-radius: 10px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(255, 255, 255, 0.14); }
+.dx-cj { padding: 8px 10px 10px 10px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(61, 140, 255, 0.7); }
+.md-cgrp { margin-top: 8px; padding: 8px 10px 8px 10px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.03); border-left-width: 3px; border-color: rgba(255, 255, 255, 0.14); }
 .md-cgrp-t { letter-spacing: 1.5px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .md-cgrp-d { margin-top: 6px; white-space: normal; font-size: var(--t-legende); }
 /* jury 4 : tiroir ouvert, le bandeau du commentaire se range entre les jauges de gauche et celles de droite (décalées à gauche

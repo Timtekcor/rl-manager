@@ -63,7 +63,7 @@
 
 /* ================= MATCH : direct ================= */
 /* pastilles de série sous le score : 3 points de 10 px (au lieu de traits de 14×5) */
-.md-pt { width: 10px; height: 10px; border-radius: 5px; margin: 0 3px; background-color: rgba(255, 255, 255, 0.16); }
+.md-pt { width: 10px; height: 10px; border-radius: 999px; margin: 0 4px; background-color: rgba(255, 255, 255, 0.16); }
 /* pseudos et jauges : plaques plus opaques (lisibles sur le terrain clair) */
 .md-nom.b { background-color: rgba(16, 42, 92, 0.94); }
 .md-nom.o { background-color: rgba(92, 42, 6, 0.94); }
@@ -131,7 +131,7 @@
 .ec-courbe-lg { align-items: center; margin-top: 8px; flex-wrap: wrap; }
 .ec-courbe-lg > .t-legende { margin: 0 18px 0 8px; }
 .ec-lg-plein { width: 18px; height: 3px; border-radius: 2px; background-color: var(--club); }
-.ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: #a9b4c8; border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
+.ec-lg-tire { width: 18px; height: 0; border-top-width: 2px; border-color: var(--mute); border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
 
 /* ================= SAISON · COMPÉTITION ================= */
 /* frise : l'étape actuelle et les Majors se distinguent (jalon et nom plus grands, couleur) */
@@ -142,7 +142,7 @@
 .cx-jalon.gros.passe > .cx-jalon-n { color: var(--mute); }
 .cx-piste { height: 112px; }
 /* forme vide : cinq pastilles à remplir */
-.ec-forme-vide { width: 12px; height: 12px; border-radius: 6px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
+.ec-forme-vide { width: 12px; height: 12px; border-radius: 999px; margin-right: 6px; border-width: 2px; border-color: rgba(255, 255, 255, 0.22); }
 .cx-mcl > .t-num { font-size: var(--t-corps); }
 .cx-riv-nv > .ec-nonobs { margin-top: 2px; }
 
@@ -184,7 +184,7 @@
 .ec-com-kpis > .ds-kpi.dernier { margin-right: 0; }
 .ec-com-libres { flex-grow: 0; min-width: 200px; }
 .ec-com-slots { flex-direction: row; justify-content: center; margin: 8px 0 6px 0; }
-.ec-com-slot { width: 22px; height: 22px; margin: 0 3px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 255, 255, 0.28); background-color: rgba(255, 255, 255, 0.03); }
+.ec-com-slot { width: 22px; height: 22px; margin: 0 4px; border-radius: 4px; border-width: 1px; border-color: rgba(255, 255, 255, 0.28); background-color: rgba(255, 255, 255, 0.03); }
 /* jauge continue (patience, confiance) : LotC.Jauge */
 .ec-jauge { align-items: center; }
 .ec-jauge-p { height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -326,10 +326,10 @@
 .ec-marque.cadre { padding: 4px 6px 4px 6px; border-radius: 4px; border-bottom-width: 3px; background-color: rgba(255, 255, 255, 0.04); }
 .ec-marque.cadre.b { border-color: #3d8cff; }
 .ec-marque.cadre.o { border-color: #ff9233; }
-.ec-camp { flex-direction: row; align-items: center; flex-shrink: 0; padding: 3px 10px 3px 8px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.06); border-width: 1px; }
+.ec-camp { flex-direction: row; align-items: center; flex-shrink: 0; padding: 4px 10px 4px 8px; border-radius: 999px; background-color: rgba(255, 255, 255, 0.06); border-width: 1px; }
 .ec-camp.b { border-color: rgba(61, 140, 255, 0.55); }
 .ec-camp.o { border-color: rgba(255, 146, 51, 0.55); }
-.ec-camp-p { width: 10px; height: 10px; border-radius: 5px; margin-right: 6px; }
+.ec-camp-p { width: 10px; height: 10px; border-radius: 999px; margin-right: 6px; }
 .ec-camp-t { margin: 0; padding: 0; font-size: var(--t-etiq); letter-spacing: 1.5px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 /* entrée des équipes : la case de 84 px tient écusson + filet ; pastille de camp sous le nom ; « ? » dans la case du niveau */
 .ec-faa-ecu { height: 92px; }
@@ -344,7 +344,7 @@
 .ec-but-bloc > .ec-but-bande { min-width: 0; max-width: none; }
 .ec-but-pl { flex-direction: row; align-items: center; }
 .ec-but-ecu { align-items: center; }
-.ec-bug-f { width: 24px; height: 3px; margin: 2px 0 3px 0; }
+.ec-bug-f { width: 24px; height: 3px; margin: 2px 0 4px 0; }
 
 /* ---------- passe 8 : ralenti (jury 7, n° 118) : score héros, buteur en titre ---------- */
 .md-lb { max-height: 72px; }
@@ -421,7 +421,7 @@
 .ec-com-cat { white-space: normal; margin: 6px 0 0 0; color: var(--mute); }
 .com-empl > .com-case { min-height: 120px; padding: 10px 10px 12px 10px; }
 .com-empl .com-case-p { margin-bottom: 6px; }
-.com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 16px; font-size: var(--t-corps); }
+.com-empl .com-case-plus { margin: 0; width: 32px; height: 32px; border-radius: 999px; font-size: var(--t-corps); }
 .com-empl .com-case-n { margin-top: 4px; }
 .com-empl .lc-wrap, .com-empl .ec-com-ligue { white-space: normal; -unity-text-align: middle-center; }
 /* direct (jury 8, n° 65) : UN bloc BOOST miroir. Une seule plaque sombre par côté (en-tête, pseudos, chiffres, barres dedans),
@@ -602,7 +602,7 @@
 .ec-in-act > .ec-in-ent { white-space: normal; margin: 8px 0 0 0; }
 
 /* ---------- passe 12 (jury 11, n° 57) : Finances, opérations à l'euro près et ligne de total (une seule source avec le bilan) ---------- */
-.ec-fin-ops > .tr-ligne { padding-top: 7px; padding-bottom: 7px; }
+.ec-fin-ops > .tr-ligne { padding-top: 8px; padding-bottom: 8px; }
 .ec-fin-ops > .tr-ligne.ec-fin-ops-tot { border-bottom-width: 0; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.22); margin-top: 2px; }
 
 /* ---------- passe 12 (jury 11, n° 23-25) : Commercial, propositions repliées, carte des sponsors compacte ---------- */
@@ -641,14 +641,14 @@
 .md-cgrp.ec-cgrp-c { flex-direction: row; align-items: center; padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
 .md-cgrp.ec-cgrp-c > .md-cgrp-t { width: 82px; flex-shrink: 0; margin: 0 8px 0 0; white-space: normal; }
 .md-cgrp.ec-cgrp-c > .md-seg { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-top: 0; }
-.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 42px; min-width: 0; padding: 3px 4px 2px 4px; }
+.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 42px; min-width: 0; padding: 4px 4px 2px 4px; }
 .md-cgrp.ec-cgrp-c > .md-cgrp-d { display: none; }
 
 /* ---------- passe 13 (jury 12, n° 5) : fin de manche, badges « ★ HDM » et « ★ MVP ×2 » : ils passent à la ligne dans la colonne du
    nom au lieu d'être rognés par la première colonne de chiffres ---------- */
 .md-stats .md-sl > .md-sl-n { min-width: 0; }
 .md-stats .md-sl-n > .md-badges { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; }
-.md-stats .md-sl-n > .md-badges > .tag { flex-shrink: 0; margin: 2px 4px 0 0; padding: 1px 5px; }
+.md-stats .md-sl-n > .md-badges > .tag { flex-shrink: 0; margin: 2px 4px 0 0; padding: 1px 4px; }
 
 /* ---------- passe 13 (jury 12, n° 42-43) : Compétition, héros sans vide central (les trois pastilles d'enjeu se partagent la place
    jusqu'à la forme récente), héros et frise plus bas : le classement et les rivaux remontent au-dessus du pli ---------- */
