@@ -530,3 +530,10 @@
 .ea-pf-vide { margin: 0 0 8px 0; }
 /* Paramètres, Affichage (jury 13, n° 5) : Interface en sous-catégorie de la carte Son */
 .ea-opt-sous-cat { margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
+/* Défis (jury 13, n° 1 : statut des cartes 05–08 coupé par le fondu) : cartes plus basses (bandeau de 60 px, corps serré), les deux
+   rangées de scénarios tiennent au-dessus du fondu à 1600×900 */
+.df-carte.ea-df-carte { min-height: 0; margin-bottom: 12px; }
+.ea-df-bandeau { height: 60px; }
+.ea-df-corps { padding: 10px 14px 12px 14px; }
+.ea-df-diff { margin: 8px 0; }
+.ea-df-pied { margin-top: 0; }

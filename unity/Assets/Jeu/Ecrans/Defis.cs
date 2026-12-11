@@ -198,6 +198,7 @@ namespace Kickdrive.Ecrans
             B(sous, T("u.crea.menu"), () => Jeu.I.Afficher(new Accueil()), "btn", "g", "s", "ea-opt-retour");
             L(zone, T("u.df.titre"), "titre", "ea-df-h1");
             var sv = Composants.Defilement(zone, "df-defile"); // défilement signalé (fondu et barre fine), plus de barre native
+            if (sv is ScrollView dsv) Densite.Sur(dsv, "defis-" + Vue); // passe 15 (jury 13) : pli propre (rangée entière ou sous le pli)
             if (Vue == "fiche" && Sel != null) Fiche(sv);
             else Liste(sv);
             return racine;
