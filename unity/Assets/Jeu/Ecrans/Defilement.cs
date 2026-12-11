@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -282,8 +283,9 @@ namespace Kickdrive.Ecrans
     /// Après la mise en page, si le contenu dépasse la zone visible :
     ///   1. classe « ds-auto-1 » sur la ScrollView : marges, rembourrages et interlignes serrés (Theme/Composants.uss) ;
     ///   2. s'il dépasse encore : « ds-auto-2 » : afficheurs (.t-affiche) ramenés au titre d'écran, rangées et cartes plus serrées ;
-    ///   3. s'il dépasse encore : PLI PROPRE : la première rangée coupée par le bas de la zone visible (enfant direct du contenu) est
-    ///      repoussée sous le pli quand le vide ainsi créé reste sous 140 px ; on voit des cartes entières, puis le fondu et son chevron.
+    ///   3. s'il dépasse encore : PLI PROPRE : chaque carte (.carte, .pr-post, ou bloc marqué « ds-pli ») coupée par le bas visible est
+    ///      repoussée sous le pli (avec sa rangée si elle est posée dans une rangée) quand le vide ainsi créé reste sous 140 px ; on
+    ///      voit des cartes entières, puis le fondu et son chevron. Marquer « ds-pli » les lignes d'un long tableau pour qu'elles en profitent.
     /// Les classes ne sont jamais retirées tant que l'écran est affiché (pas d'oscillation) ; le niveau atteint est retenu par écran
     /// et par taille de panneau, et reposé dès la construction suivante (Rafraichir) : pas de saut d'une image.
     /// Un écran ajoute ses propres règles « .ds-auto-1 .son-ecran … » dans son fichier USS ; « ds-auto-non » sur la ScrollView refuse.
@@ -318,7 +320,7 @@ namespace Kickdrive.Ecrans
         {
             if (sv == null || sv.mode != ScrollViewMode.Vertical || sv.ClassListContains("ds-auto") || sv.ClassListContains("ds-auto-non")) return;
             sv.AddToClassList("ds-auto");
-            int niveau = 0; VisualElement repoussee = null; float marge0 = 0; bool prevu = false;
+            int niveau = 0; bool fait = false, prevu = false;
             void Retenir() { if (sv.panel != null) retenus[Cle(cle, sv)] = niveau; }
             void Mesurer()
             {
@@ -328,30 +330,36 @@ namespace Kickdrive.Ecrans
                 if (float.IsNaN(vue) || float.IsNaN(contenu) || vue < 200) return;
                 if (contenu <= vue + MARGE) return;
                 if (niveau < 2) { niveau++; Niveau(sv, niveau); Retenir(); return; } // nouvelle mesure après la mise en page
-                if (repoussee == null) PliPropre(vue);
+                if (!fait) PliPropre(vue);
             }
             void PliPropre(float vue)
             {
-                // les rangées : enfants directs du contenu (on descend tant qu'il n'y a qu'un enfant, l'écran ayant pu tout envelopper)
-                VisualElement c = sv.contentContainer;
-                while (c.childCount == 1) c = c[0];
-                float decal = c.worldBound.y - sv.contentContainer.worldBound.y;
-                foreach (var r in c.Children())
+                // les blocs coupés par le bas visible (au-dessus de la bande pleine du fondu, ≈ 40 px, où une ligne n'est plus lisible) :
+                // cartes, posts, lignes marquées « ds-pli » ; une carte posée dans une rangée fait descendre toute sa rangée
+                var cc = sv.contentContainer; float y0 = cc.worldBound.y, vb = vue - 40;
+                var choisis = new List<VisualElement>();
+                var cartes = new List<VisualElement>();
+                cc.Query(className: "carte").ForEach(cartes.Add); cc.Query(className: "pr-post").ForEach(cartes.Add); cc.Query(className: "ds-pli").ForEach(cartes.Add);
+                foreach (var k in cartes)
                 {
-                    if (r.resolvedStyle.display == DisplayStyle.None || r.resolvedStyle.position == Position.Absolute) continue;
-                    float haut = decal + r.layout.y, bas = haut + r.layout.height;
-                    // bas visible : au-dessus de la bande pleine du fondu (≈ 40 px), où une ligne n'est plus lisible
-                    if (bas <= vue - 40) continue;
-                    // la première rangée qui passe le bas : repoussée sous le pli si elle est entamée de peu, sinon rien (elle défile)
-                    float vide = vue - haut;
-                    if (vide > 0 && vide - 40 <= VIDE_MAX && r.layout.height < vue * .8f)
-                    {
-                        repoussee = r; marge0 = r.resolvedStyle.marginTop;
-                        r.style.marginTop = marge0 + vide + 8;
-                        r.AddToClassList("ds-sous-pli");
-                    }
-                    return;
+                    if (k.GetFirstAncestorOfType<ScrollView>() != sv || k.resolvedStyle.display == DisplayStyle.None) continue;
+                    float h = k.worldBound.y - y0, b = h + k.worldBound.height;
+                    if (!(h < vb && b > vb)) continue;
+                    var e = k;
+                    while (e.parent != null && e.parent != cc && e.parent.resolvedStyle.flexDirection == FlexDirection.Row) e = e.parent;
+                    if (e.resolvedStyle.position == Position.Absolute) continue;
+                    float eh = e.worldBound.y - y0, vide = vue - eh;
+                    if (vide > 0 && vide - 40 <= VIDE_MAX && e.worldBound.height < vue * .8f && !choisis.Contains(e)) choisis.Add(e);
                 }
+                // le bloc le plus intérieur l'emporte (le moins de vide créé)
+                choisis.RemoveAll(a => choisis.Any(z => z != a && a.Contains(z)));
+                foreach (var e in choisis)
+                {
+                    float vide = vue - (e.worldBound.y - y0);
+                    e.style.marginTop = e.resolvedStyle.marginTop + vide + 8;
+                    e.AddToClassList("ds-sous-pli");
+                }
+                fait = true;
             }
             void Prevoir() { if (prevu) return; prevu = true; sv.schedule.Execute(Mesurer).StartingIn(30); }
             sv.RegisterCallback<AttachToPanelEvent>(_ =>
@@ -360,8 +368,8 @@ namespace Kickdrive.Ecrans
                 Prevoir();
             });
             if (sv.panel != null) { if (retenus.TryGetValue(Cle(cle, sv), out var n0)) { niveau = n0; Niveau(sv, n0); } Prevoir(); }
-            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (repoussee == null) Prevoir(); });
-            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (repoussee == null) Prevoir(); });
+            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); });
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); });
         }
     }
 }

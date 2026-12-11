@@ -4467,5 +4467,7 @@
   "u.a13.rep.stable": "Unchanged since the start of the season.",
   "u.a13.mg.annot1": "{r} {d}",
   "u.a13.mg.annotn": "{n} events, {d} in total",
-  "u.a13.ms.role": "role: {r}"
+  "u.a13.ms.role": "role: {r}",
+  "u.a13.pr.ton.decu": "Disappointed",
+  "u.a13.pr.fans.delta": "Change since last week's reading (out of 100)"
 }

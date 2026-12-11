@@ -4467,5 +4467,7 @@
   "u.a13.rep.stable": "Stable depuis le début de la saison.",
   "u.a13.mg.annot1": "{r} {d}",
   "u.a13.mg.annotn": "{n} évènements, {d} au total",
-  "u.a13.ms.role": "rôle {r}"
+  "u.a13.ms.role": "rôle {r}",
+  "u.a13.pr.ton.decu": "Déçu",
+  "u.a13.pr.fans.delta": "Écart avec le relevé de la semaine précédente (sur 100)"
 }

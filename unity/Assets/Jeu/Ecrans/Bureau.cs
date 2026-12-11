@@ -442,7 +442,7 @@ namespace Kickdrive.Ecrans
            6 semaines au plus. Affichage seulement : le cœur ne le lit jamais. ---------- */
         const int RELEVES = 6;
 
-        static JsonObjet Releve(Carriere C, Equipe u)
+        internal static JsonObjet Releve(Carriere C, Equipe u)
         {
             var S = C.S;
             var o = S.Autres.Get("pouls") as JsonObjet;
@@ -455,6 +455,7 @@ namespace Kickdrive.Ecrans
                 ["m"] = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, ["f"] = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0,
             };
             foreach (var p in ro) vals["j." + p.Id] = Math.Round(p.Mor);
+            vals["fa"] = Math.Round(C.Presse().Fans); // passe 13 (jury 12, Flux) : humeur des fans, pour sa tendance
             var semaines = Liste(o, "w");
             bool meme = semaines.Count > 0 && (int)semaines[semaines.Count - 1] == cle;
             // les clés connues gardent leur historique ; une clé nouvelle (joueur arrivé) commence ici
@@ -485,7 +486,7 @@ namespace Kickdrive.Ecrans
             o[k] = t;
         }
 
-        static List<double> Serie(JsonObjet h, string k) => h == null ? new List<double>() : Liste(h, k);
+        internal static List<double> Serie(JsonObjet h, string k) => h == null ? new List<double>() : Liste(h, k);
 
         static void Jauge(VisualElement p, string l, string cle, double v, Color? c)
         {

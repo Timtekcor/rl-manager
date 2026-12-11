@@ -217,8 +217,9 @@
 
 /* ---------- densité automatique (passe 13, jury 12 défaut n° 3 : contenu coupé par le pli à 1600×900) ----------
    Densite (Defilement.cs), posée par Jeu.Afficher sur la ScrollView « .ecran » de chaque écran : si le contenu dépasse la zone
-   visible après la mise en page, la ScrollView reçoit .ds-auto-1, puis .ds-auto-2 s'il dépasse encore, puis la première rangée
-   coupée est repoussée sous le pli (.ds-sous-pli) quand le vide créé reste sous 140 px. Rien à faire dans un écran.
+   visible après la mise en page, la ScrollView reçoit .ds-auto-1, puis .ds-auto-2 s'il dépasse encore, puis chaque carte coupée
+   (.carte, .pr-post, .ds-pli ; avec sa rangée) est repoussée sous le pli (.ds-sous-pli) quand le vide créé reste sous 140 px.
+   Rien à faire dans un écran.
    Un écran serre ses propres blocs avec « .ds-auto-1 .son-bloc { … } » (niveau 1 : marges et rembourrages ; niveau 2 :
    tailles d'afficheur, hauteurs de lignes) dans SON fichier USS ; « ds-auto-non » sur sa ScrollView le refuse.
    Les sélecteurs commencent par .unity-scroll-view.ecran pour passer devant .aere / .panneau-court. */

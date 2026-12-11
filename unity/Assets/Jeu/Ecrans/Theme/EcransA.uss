@@ -429,3 +429,7 @@
 .lc-duo > .lc-g.a13-mg-g > .carte, .aere .lc-duo > .lc-g.a13-mg-g > .carte { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; margin-bottom: 0; }
 .lc-duo > .lc-g.a13-mg-g > .a13-mg-journal, .aere .lc-duo > .lc-g.a13-mg-g > .a13-mg-journal { margin-right: 0; }
 .aere .lc-duo > .lc-d > .carte.ea-etire { margin-bottom: 0; }
+/* passe 13 (jury 12, n° 52) : ton « Déçu » d'un fan ou d'un joueur : orange (--warn), plus le rouge de la critique */
+.pr-post.ton-decu { border-left-color: var(--warn); }
+.pr-post.ton-decu .tag.pr-ton { background-color: rgba(255, 197, 61, 0.16); color: var(--warn); }
+.pr-fil .pr-post.ton-decu { background-color: var(--s2); }
