@@ -211,12 +211,12 @@ namespace Kickdrive.Ecrans
                 foreach (var e in noms)
                 {
                     e.style.flexGrow = cp ? 1 : 0; e.style.flexShrink = cp ? 1 : 0; e.style.minWidth = 0;
-                    e.style.flexBasis = cp ? new StyleLength(0) : new StyleLength(LNOM); e.style.width = cp ? new StyleLength(StyleKeyword.Auto) : new StyleLength(LNOM);
+                    e.style.flexBasis = cp ? new StyleLength(0f) : new StyleLength(LNOM); e.style.width = cp ? new StyleLength(StyleKeyword.Auto) : new StyleLength(LNOM);
                 }
                 foreach (var e in acts)
                 {
                     e.style.flexGrow = cp ? 0 : 1; e.style.flexShrink = cp ? 0 : 1;
-                    e.style.flexBasis = cp ? new StyleLength(LACT) : new StyleLength(0); e.style.width = cp ? new StyleLength(LACT) : new StyleLength(StyleKeyword.Auto);
+                    e.style.flexBasis = cp ? new StyleLength(LACT) : new StyleLength(0f); e.style.width = cp ? new StyleLength(LACT) : new StyleLength(StyleKeyword.Auto);
                 }
             }
             Largeurs();
