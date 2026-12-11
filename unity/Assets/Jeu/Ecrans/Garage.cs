@@ -306,9 +306,11 @@ namespace Kickdrive.Ecrans
             {
                 if (radar == null) return;
                 float dispo = z.contentRect.height; if (float.IsNaN(dispo) || dispo <= 0) return;
-                float t = Mathf.Clamp(Mathf.Floor(dispo), RADAR_LISIBLE, RADAR);
+                // jury 16 (n° 6) : « Frappe » (libellé du haut, posé au bord du carré) rogné par le bord de la zone : 8 px d'air au-dessus
+                float t = Mathf.Clamp(Mathf.Floor(dispo) - 8, RADAR_LISIBLE, RADAR);
+                radar.style.marginTop = 6;
                 if (Mathf.Abs(radar.resolvedStyle.height - t) > 2) radar.Taille(t, Mathf.Max(RADAR_MC, t * RADAR_M / RADAR));
-                bool lisible = dispo >= RADAR_LISIBLE;
+                bool lisible = dispo >= RADAR_LISIBLE + 8;
                 radar.style.display = lisible ? DisplayStyle.Flex : DisplayStyle.None;
                 if (barresRadar != null) barresRadar.style.display = !lisible && dispo >= 64 ? DisplayStyle.Flex : DisplayStyle.None;
             });
@@ -516,6 +518,7 @@ namespace Kickdrive.Ecrans
             var cles = Enumerable.Range(0, Attr.Nombre).OrderByDescending(k => w[k]).ThenBy(k => k).Take(3).ToList();
             // jury 8 : le surlignage plein ressemblait à un « top 3 des valeurs » (Lecture du jeu 16 non surlignée) : la règle est dite
             // EN TÊTE, et la marque devient un repère de rôle (liseré et pastille « CLÉ »), distinct de la couleur des valeurs
+            corps.AddToClassList("eb-attr-db"); // jury 16 (n° 6) : en compact, attributs sur deux colonnes (USS)
             var lg = El(corps, "ligne", "eb-attr-regle");
             L(lg, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle");
             // jury 13 : la règle tient sur une ligne (les couleurs des chiffres passent en infobulle) : 20 px rendus aux attributs
@@ -528,7 +531,7 @@ namespace Kickdrive.Ecrans
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
-                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) e.AddToClassList("eb-attr-k");
+                    var e = El(corps, "kv", "attr", "eb-attr"); if (cles.Contains(k)) { e.AddToClassList("eb-attr-k"); e.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     // jury 9 : les barres des lignes CLÉ commençaient 40 px plus loin : la pastille vit dans une colonne fixe, vide ailleurs
                     var slot = El(e, "ligne", "eb-attr-slot");
                     if (cles.Contains(k)) { var pt = L(slot, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
@@ -554,8 +557,11 @@ namespace Kickdrive.Ecrans
             {
                 float vue = sv.contentViewport.layout.height, tout = sv.contentContainer.layout.height;
                 if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120) return;
-                float fixe = tout - lignes.Count * (h + 1);
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / lignes.Count) - 1, 17, 24);
+                // jury 16 (n° 6) : en compact les attributs passent sur deux colonnes (USS) : 9 rangées au lieu de 18, plus hautes
+                bool deux = corps.resolvedStyle.flexDirection == FlexDirection.Row;
+                int rangs = deux ? (lignes.Count + 1) / 2 : lignes.Count;
+                float fixe = tout - rangs * (h + 1);
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 24 : 17, deux ? 30 : 24);
                 if (Mathf.Abs(nh - h) < .5f) return;
                 h = nh;
                 foreach (var l in lignes)

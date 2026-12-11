@@ -869,3 +869,15 @@
 .eb-sync-tn { color: var(--mute); white-space: normal; -unity-text-align: upper-center; }
 .eb-sync-op { flex-shrink: 0; margin: 0 8px; font-size: var(--t-corps); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .eb-sync-tot > .eb-sync-tv { color: var(--club); }
+/* Garage 720p (n° 6) : les 18 attributs en lignes de ~16 px (« Frappe » rogné, « Endurance » sur le pli) passent sur deux
+   colonnes (9 rangées de 24 à 30 px, Garage.TenirAttributs) ; repère CLÉ en liseré d'accent, barre fine sous le nom */
+.eb-compact .gx-d { width: 400px; }
+.eb-compact .gx-db.eb-attr-db { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.eb-compact .gx-db.eb-attr-db > .eb-attr-regle { display: flex; width: 100%; margin: 0 0 2px 0; padding: 2px 8px; border-left-width: 2px; border-left-color: var(--club); }
+.eb-compact .gx-db.eb-attr-db > .ds-section { width: 100%; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr { width: 50%; padding: 0 8px 0 8px; border-left-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr.eb-attr-k { border-left-color: var(--club); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .eb-attr-slot { display: none; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { min-width: 0; flex-grow: 1; flex-shrink: 1; margin-right: 6px; font-size: var(--t-legende); }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { position: absolute; left: 8px; right: 36px; bottom: 2px; height: 3px; min-width: 0; margin: 0; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { width: 26px; flex-shrink: 0; font-size: var(--t-corps); }
