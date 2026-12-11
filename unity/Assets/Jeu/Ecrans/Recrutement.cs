@@ -296,7 +296,16 @@ namespace Kickdrive.Ecrans
             h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", Eb.EstCompact ? 72 : 76, p.Id)); // jury 18 (n° 7) : 76 = hauteur du bloc nom, 8 px rendus au bas de la fiche
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.flexShrink = 1; hn.style.marginLeft = 12;
             var cl = El(hn, "ligne");
-            if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6; }
+            if (t != null)
+            {
+                cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6;
+                // jury 19 (n° 4) : « Clause libératoire » finissait sous le fondu à 1600×900 : elle monte en tête de fiche, sur la
+                // ligne du club (à la ligne si la place manque) ; la ligne du bas de fiche disparaît (une seule source)
+                cl.style.flexWrap = Wrap.Wrap;
+                var cv = C.ClauseDe(p);
+                var lcv = L(cl, k < 20 ? T("u.eb.rec.clause.c", ("e", "—")) : cv != null ? T("u.eb.rec.clause.c", ("e", Carriere.Keur(cv.Value))) : T("u.eb.rec.clause.non"), "t-legende", "eb-rx-clause");
+                lcv.tooltip = k < 20 ? T("u.mc.clauselib") + " : " + T("u.eb.rec.val.inc") : cv != null ? T("u.mc.clause", ("e", Carriere.Eur(cv.Value))) : T("u.mc.pasclause");
+            }
             else L(cl, T("rec.libre"), "petit", "good");
             L(hn, p.Nom, "titre-2");
             var r = El(hn, "ligne"); RoleTag(r, p.Role); L(r, T("gar.ans", ("n", p.Age)) + " · " + p.Nat, "petit").style.marginLeft = 8;
@@ -338,7 +347,7 @@ namespace Kickdrive.Ecrans
             // fourchette dessinée juste au-dessus ; elle passe en infobulle du bloc (le chiffre et la jauge restent)
             kz.tooltip = T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien") + "\n" + T("u.eb.rec.seuil30");
 
-            // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet
+            // P13 : l'agent du joueur et les rumeurs à son sujet (la clause libératoire est en tête de fiche, jury 19)
             // jury 17 (n° 7) : la ligne Agent finissait dans le fondu à 1600×900 : agent et clause passent AVANT le radar (qui, lui,
             // part entier sous le pli s'il ne tient pas) ; les rumeurs suivent le radar
             var ag = C.AgentDe(p.Id);
@@ -351,13 +360,6 @@ namespace Kickdrive.Ecrans
                 var st = L(al, T("p13.style." + ag.Style), "tag", "mc-style", "s-" + ag.Style); st.style.marginLeft = 8; st.tooltip = T("p13.style." + ag.Style + ".d");
             }
             else L(al, T("p13.agent.aucun"), "petit");
-            if (p.Team != null)
-            {
-                var lc = El(mz, "ligne"); lc.style.marginTop = 2;
-                Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
-                var cv = C.ClauseDe(p);
-                var lcv = L(lc, k < 20 ? "—" : cv != null ? Carriere.Keur(cv.Value) : T("fen.neg.aucune"), "petit"); lcv.tooltip = k < 20 ? T("u.eb.rec.val.inc") : cv != null ? Carriere.Eur(cv.Value) : null;
-            }
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
             if (k >= 40)
             {

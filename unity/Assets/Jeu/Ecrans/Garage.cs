@@ -253,7 +253,7 @@ namespace Kickdrive.Ecrans
                 for (int i = col * 3; i < col * 3 + 3; i++)
                 {
                     var bl = El(cz, "ligne", "eb-gc-bl");
-                    Composants.Ellipse(L(bl, NOMS_ATTR[ax[i]], "t-legende", "eb-gc-bn"));
+                    L(bl, NOMS_ATTR[ax[i]], "t-legende", "eb-gc-bn"); // jury 19 (n° 1) : plus d'ellipse (overflow: hidden rognait les jambages), nom entier
                     var bb = new Barre(A[ax[i]] * 5, Composants.CouleurClub(u.Id)); bb.AddToClassList("eb-gc-bb"); bl.Add(bb);
                     var bv = L(bl, Composants.Tab(Math.Round(A[ax[i]]).ToString()), "t-num", "eb-gc-bv"); bv.style.color = Vc(A[ax[i]]);
                 }
@@ -312,11 +312,12 @@ namespace Kickdrive.Ecrans
                 if (Mathf.Abs(radar.resolvedStyle.height - t) > 2) radar.Taille(t, Mathf.Max(RADAR_MC, t * RADAR_M / RADAR));
                 bool lisible = dispo >= RADAR_LISIBLE + 8;
                 radar.style.display = lisible ? DisplayStyle.Flex : DisplayStyle.None;
-                if (barresRadar != null) barresRadar.style.display = !lisible && dispo >= 64 ? DisplayStyle.Flex : DisplayStyle.None;
+                // jury 19 (n° 1) : trois rangées de 26 px (texte 17 + 9) + 4 px de marge haute : les barres n'apparaissent qu'entières
+                if (barresRadar != null) barresRadar.style.display = !lisible && dispo >= BARRES_H ? DisplayStyle.Flex : DisplayStyle.None;
             });
         }
         /// <summary>Hauteur minimale de la rangée des cartes, et marge laissée au-dessus du bord bas (bande pleine du fondu).</summary>
-        const float GX_MIN = 470, GX_BAS = 44;
+        const float GX_MIN = 470, GX_BAS = 44, BARRES_H = 3 * 26 + 6;
         const float RADAR_LISIBLE = 170, RADAR = 220, RADAR_M = 120, RADAR_C = 168, RADAR_MC = 112, PORTRAIT = 140, PORTRAIT_C = 100;
 
         static string Ecrit(double d) => (d > 0 ? "+" : d < 0 ? "−" : "") + Math.Abs(Math.Round(d)) + " " + T("u.eb.sem");
@@ -600,12 +601,13 @@ namespace Kickdrive.Ecrans
                 // la cellule 3 px plus bas, nettement séparée ; rangées de 26 à 32 px
                 // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
                 // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 29 : 23, deux ? 34 : 24);
+                // jury 19 (n° 1) : boîte de texte ≥ taille + 8 px (17 + 8 = 25 ; en deux colonnes h − 6 ≥ 25)
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 25, deux ? 34 : 26);
                 if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
                 h = nh; deuxAvant = deux;
                 foreach (var l in lignes)
                 {
-                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 24);
+                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 25);
                     foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 6 : h;
                 }
             }

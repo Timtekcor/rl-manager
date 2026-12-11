@@ -4561,5 +4561,7 @@
   "u.ec.fin.couv": "Les recettes couvrent {p} % des dépenses",
   "u.ec.cx.th.s": "Tournoi en cours",
   "u.ec.cx.th.adv": "votre adversaire · niveau d’équipe",
-  "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule."
+  "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule.",
+  "u.eb.rec.clause.c": "Clause {e}",
+  "u.eb.rec.clause.non": "Sans clause"
 }
