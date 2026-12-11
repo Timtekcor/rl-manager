@@ -288,6 +288,12 @@
    seuls passent au corps (--t-corps, 18 = 15,5 px réels), sans nouvelle taille : contexte des tuiles KPI (variation, rang, note) et
    textes des graphiques (légendes, axes, graduations, valeurs) */
 :root .ds-kpi-ctx > .ds-delta, :root .ds-kpi-ctx > .ds-kpi-rang, :root .ds-kpi-ctx > .ds-kpi-note { font-size: var(--t-corps); }
+/* passe 23 (jury 22 n° 9 : « sous-titres de tuiles 12–13 px ») : les écrans ajoutent leurs propres sous-titres dans les tuiles KPI
+   (t-legende, tiny, petit, hors de la ligne de contexte) et les tuiles de l'Accueil portent un sous-titre .tu-s en --t-legende
+   (Barlow 600, 14,6 px réels mais lus 12–13) : tout sous-titre de tuile passe au corps (--t-corps = 15,5 px réels), aucune taille
+   nouvelle ; les unités (.ds-kpi-u) gardent la leur */
+:root .ds-kpi .t-legende, :root .ds-kpi .tiny, :root .ds-kpi .petit, :root .ds-kpi .ds-delta, :root .ds-kpi .ds-kpi-rang, :root .ds-kpi-ctx > Label,
+:root .tuile .tu-s, :root .panneau-etroit .tuile .tu-s { font-size: var(--t-corps); }
 :root .ec-courbe-lg > .t-legende, :root .ec-axe-x, :root .eb-trn-leg > .t-legende, :root .eb-cmp-leg .t-legende, :root .an-legende > .tiny,
 :root .ea-mg-c-grad, :root .ea-mg-c-pal, :root .ea-mg-c-val, :root .ea-mg-c-axe, :root .ea-mg-courbe-bas > .t-legende { font-size: var(--t-corps); }
 
