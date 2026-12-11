@@ -141,6 +141,11 @@ namespace Kickdrive.Ecrans
             L(li, sem, "tiny");
             if (!string.IsNullOrEmpty(phase)) L(li, " · " + phase, "tiny", "ent-phase");
             li.tooltip = sem + (string.IsNullOrEmpty(phase) ? "" : " · " + phase);
+            // passe 16 (jury 15, n° 3) : à 1280×720 (panneau-etroit) ou en grand texte, version courte « S1 · sem. 2 · Intersaison »
+            // qui passe sur deux lignes au besoin au lieu de l'ellipse (Composants.uss : .ent-court)
+            var court = El(en, "ent-court");
+            L(court, T("u.ea.ent.court", ("s", S.Season), ("w", NumSemaine(S))) + (string.IsNullOrEmpty(phase) ? "" : " · " + phase), "tiny", "ent-court-t");
+            court.tooltip = li.tooltip;
 
             // navHtml : les 5 rubriques (icône, nom, touche 1-5), pastille des messages non lus sur Bureau
             var nav = El(ent, "onglets");

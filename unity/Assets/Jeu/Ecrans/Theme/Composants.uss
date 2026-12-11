@@ -151,6 +151,12 @@
 .entete > .col > .ent-info { flex-direction: row; overflow: hidden; }
 .entete > .col > .ent-info > Label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
 .entete > .col > .ent-info > .ent-phase { flex-shrink: 2; }
+/* passe 16 (jury 15, n° 3) : à 720p et en grand texte, plus d'ellipse : version courte « S1 · sem. 2 · Intersaison », deux lignes au besoin */
+.entete > .col > .ent-court { display: none; flex-direction: row; min-width: 0; }
+.entete > .col > .ent-court > .ent-court-t { white-space: normal; text-overflow: clip; overflow: visible; flex-shrink: 1; min-width: 0; padding: 0; margin: 0; }
+.panneau-etroit .entete > .col > .ent-info, .texte-grand .entete > .col > .ent-info { display: none; }
+.panneau-etroit .entete > .col > .ent-court, .texte-grand .entete > .col > .ent-court { display: flex; }
+.panneau-etroit .entete > .col { min-width: 150px; }
 
 /* ---------- fenêtres et tiroirs (jury 7, n° 106 et §5) : voile plus dense, l'écran du dessous ne se lit plus ---------- */
 .fen-voile { background-color: rgba(4, 6, 10, 0.84); }
