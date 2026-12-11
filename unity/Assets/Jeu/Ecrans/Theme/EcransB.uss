@@ -776,3 +776,11 @@
 .eb-trn-eq-o { font-size: var(--t-corps); color: var(--mute); margin: 0 10px; padding-top: 1px; }
 .eb-trn-eq-fort { padding-left: 10px; border-left-width: 1px; border-color: var(--line); }
 .eb-trn-eq-fort > .eb-trn-eq-l { color: var(--ink); }
+/* Recrutement (jury 13) : rangée à la hauteur visible, liste et panneau la remplissent (plus de hauteur fixe coupée par le fondu
+   de la page) ; la ligne ou le bloc coupé au bas de chaque zone passe sous son pli (Densite) */
+.eb-rx-rangee { align-items: stretch; }
+.eb-rx-rangee > .rx-g { flex-direction: column; }
+.eb-rx-zt { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-rx .eb-rx-zt > .rx-t { height: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.eb-rx-rangee > .rx-d { align-self: stretch; }
+.eb-rx-rangee > .rx-d > .eb-rx-apsv { max-height: none; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
