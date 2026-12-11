@@ -34,6 +34,8 @@ namespace Kickdrive.Ecrans
         public const int SKCR = 1500;
         /// <summary>Livrée choisie dans la liste (UI.skSel).</summary>
         public static string Sel;
+        /// <summary>Passe 15 : finition affichée dans la grille (0 chrome, 1 perle, 2 satin) ; null = celle de la livrée choisie.</summary>
+        public static int? Filtre;
 
         /* ---------- S.shop ---------- */
         static JsonObjet SH(Carriere C)
@@ -95,11 +97,18 @@ namespace Kickdrive.Ecrans
             var k = SKINS.First(x => x.Id == Sel);
             var rx = El(ec, "ligne-haut", "sk-rx");
             var liste = El(rx, "carte", "rx-g", "sk-liste");
-            var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("sk-t"); liste.Add(sv);
+            // passe 15 (jury 13, n° 1) : les trois finitions (6, 12 et 5 livrées) défilaient dans une liste interne dont le fondu noyait
+            // la deuxième rangée : une finition à la fois, choisie par des pastilles de filtre (avec leur nombre), au plus deux rangées
+            // de six, sans défilement interne ni fondu
+            int tf = Math.Max(0, Math.Min(2, Filtre ?? k.Tier));
+            var fh = El(liste, "ligne", "ec-sk-filtres");
+            LotC.Seg(fh, Enumerable.Range(0, 3).Select(t => (t.ToString(), T("u.shop.fin." + t) + " · " + SKINS.Count(x => x.Tier == t))), tf.ToString(),
+                v => { Filtre = int.Parse(v); j.Afficher(this, false); }, "ec-sk-seg");
+            L(fh, T("u.ec.sk.rangee", ("f", T("u.shop.fin." + tf).ToLowerInvariant()), ("d", T("u.ec.sk.rangee." + tf))), "t-legende", "ec-sk-fd");
+            var sv = El(liste, "col", "ec-sk-plat");
             // jury 5 : une grille de vignettes (voiture peinte, nom, état, prix) au lieu d'une liste de noms
-            for (int ti = 0; ti < 3; ti++)
+            for (int ti = tf; ti <= tf; ti++)
             {
-                Composants.Section(sv, T("u.ec.sk.rangee", ("f", T("u.shop.fin." + ti).ToLowerInvariant()), ("d", T("u.ec.sk.rangee." + ti))));
                 var gr = El(sv, "ec-sk-grille");
                 foreach (var x in SKINS.Where(s2 => s2.Tier == ti))
                 {

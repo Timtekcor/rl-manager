@@ -773,3 +773,10 @@
 .ds-auto-2 .cx-piste { height: 76px; }
 .ds-auto-2 .cx-jalon-s { display: none; }
 .ds-auto-2 .cx-jalon.on > .cx-jalon-s { display: flex; }
+
+/* ---------- passe 15 (jury 13, n° 1) : Boutique, une finition à la fois (pastilles), plus de liste interne qui défile ---------- */
+.ec-sk-filtres { align-items: center; margin: 2px 0 12px 0; }
+.ec-sk-seg { flex-shrink: 0; margin-right: 16px; }
+.ec-sk-fd { flex-shrink: 1; min-width: 0; white-space: normal; }
+.ec-sk-plat { flex-shrink: 0; }
+.ec-sk-plat > .ec-sk-grille { margin-bottom: 0; }
