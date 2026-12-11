@@ -4548,5 +4548,11 @@
   "u.ea.opt.qualite.d": "Ombres, lumière et netteté du match 3D. Conseillé ici : {n}.",
   "u.ea.opt.vsync.d": "Cale les images sur l’écran : pas de déchirure, moins de chaleur.",
   "u.ec.cx.riv.niv": "{p} de la région au niveau d’équipe",
-  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs."
+  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs.",
+  "u.ec.cx.duel.rang": "votre rang au niveau d’équipe",
+  "u.ec.cx.duel.fav": "d’écart de niveau avec {e}, le favori",
+  "u.ec.cx.duel.qin": "d’avance sur le premier club hors des {n} places qualificatives",
+  "u.ec.cx.duel.qout": "sur la dernière des {n} places qualificatives",
+  "u.ec.cx.duel.avance": "d’avance sur {e}, 2e",
+  "u.ec.cx.duel.tete": "sur {e}, en tête du classement"
 }
