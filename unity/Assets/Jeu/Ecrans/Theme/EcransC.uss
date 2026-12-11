@@ -692,7 +692,7 @@
 .ec-sk-kpis .ds-kpi-ctx { margin-top: 0; min-height: 0; }
 .ec-sk-ach { margin-bottom: 6px; }
 .ec-sk-grille { margin-bottom: 4px; }
-.ec-sk-grille > .ec-sk-tuile { margin: 0 1.2% 12px 0; padding: 6px 8px 8px 8px; }
+.ec-sk-grille > .ec-sk-tuile { width: 15.4%; margin: 0 1.2% 12px 0; padding: 6px 8px 8px 8px; }
 .ec-sk-vi { height: 72px; }
 .ec-sk-nl { margin-top: 6px; }
 .ec-sk-et { margin-top: 2px; }
