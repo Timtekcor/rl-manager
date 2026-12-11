@@ -1295,3 +1295,23 @@
 .ec-filtre { transition-property: background-color, color, border-color; transition-duration: 180ms; transition-timing-function: ease-out; }
 .ec-sk-au-e, .ec-sk-coll-e { transition-property: border-color, opacity; transition-duration: 180ms; transition-timing-function: ease-out; }
 .anim-reduites .ec-filtre, .anim-reduites .ec-sk-au-e, .anim-reduites .ec-sk-coll-e { transition-duration: 0s; }
+
+/* passe 28 (Matière, jury 27 à .90) : une seule matière par niveau sur les écrans C (système de design §2 : rayons 2 barres, 4 cellules,
+   8 cartes ; liseré haut blanc 12 % et bas noir 40 % sur toute surface posée sur le fond) */
+/* niveau 1, posé sur le fond de l'écran : l'avis de Finances et le bloc de comparaison du direct prennent le rayon et le liseré
+   complet des cartes (ils avaient 4 px ou le seul liseré haut) */
+.ec-alerte { border-radius: 8px; border-top-color: var(--lis-haut); border-bottom-color: var(--lis-bas); }
+.ec-cmp { border-bottom-color: var(--lis-bas); }
+/* vignettes de la Boutique (cellules, 4 px) : liseré bas comme le haut, même relief que les cartes qui les portent */
+.ec-sk-tuile { border-bottom-color: var(--lis-bas); }
+/* niveau 2, encart dans une carte : même rayon (4 px), même filet d'accent de 3 px à gauche, même fond creusé (--s1) hors héros
+   (sur un bandeau de héros, le fond sombre translucide des tuiles de chiffres reste) */
+.ec-cx-ecran .ec-cx-th { border-radius: 4px; }
+.ec-cx-ecran .ec-cx-duel { border-left-width: 3px; background-color: var(--s1); }
+.ec-cx-ecran .ec-cx-enjeu { border-left-width: 3px; }
+/* héros des écrans de gestion : le filet de 3 px à la couleur du club (Finances, Commercial, Installations, Boutique, bandeau du
+   tournoi) manquait au héros « prochaine épreuve » de la Compétition. Bilan et Analyse gardent les couleurs de camp (règle du match) */
+.ec-cx-ecran .cx-next { border-left-width: 3px; border-left-color: var(--club); }
+/* barres : 2 px partout (la jauge de Finances était à 3 px, les crans de l'entrée des équipes à 1 px) */
+.ec-fin-heros .ec-fin-jauge, .ec-fin-heros .ec-fin-jauge-f { border-radius: 2px; }
+.ec-e-prog > .ec-e-prog-s { border-radius: 2px; }
