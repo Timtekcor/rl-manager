@@ -1223,21 +1223,18 @@
 .ec-com-ecran .ec-com-heros-g { width: 32%; margin-right: 24px; }
 .compact .ec-com-ecran .ec-com-heros-g { width: 28%; margin-right: 20px; }
 
-/* Compétition 1280×720 (jury 25, n° 4 : frise serrée, « Major print. ») : un jalon sur deux a son nom un cran plus bas (deux noms
-   voisins ne partagent jamais une ligne : chacun dispose de deux largeurs de jalon) ; les semaines passent en retrait (infobulle du
-   jalon), seule celle du prochain jalon reste écrite */
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 26px; }
-
-/* passe 27 (jury 26 : semaines absentes sous la frise Compétition-720) : la semaine courte (« S8 », gris) revient sous CHAQUE jalon,
-   en quinconce : impair = semaine dans la ligne vide au-dessus de son nom (le nom ne descend plus que de sa propre marge). Même
-   hauteur, même largeur de frise ; la semaine, étroite, tient dans sa colonne */
-.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; color: var(--mute); }
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 8px; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 0; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
-.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.8; }
-.compact .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
-.ec-cx-ecran .ds-auto-2 .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
+/* passe 28 (Compétition-720 : frise « un peu chargée ») : alignement régulier. Dans le panneau étroit, TOUTES les semaines courtes
+   (« S8 ») sont sur une seule ligne juste sous les points, en retrait (police fine, gris atténué, même plancher de taille) ; les noms
+   viennent dessous, en quinconce : le jalon impair porte une cale invisible de la hauteur d'un nom (Competition.cs), deux noms voisins
+   ne partagent jamais une ligne. Hors panneau étroit : rien ne change (nom puis « Semaine 9 ») */
+.ec-cx-cale { display: none; visibility: hidden; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-cale { display: flex; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; margin-top: 4px; color: var(--mute); opacity: 0.72; letter-spacing: 0.5px; -unity-font-definition: url("../../Polices/Barlow-500.ttf"); -unity-font-style: normal; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .cx-jalon-n { margin-top: 2px; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); opacity: 1; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.6; }
+.panneau-etroit.compact .ec-cx-ecran .cx-jalon > .ec-cx-js-c { margin-top: 2px; }
+.panneau-etroit.compact .ec-cx-ecran .cx-jalon > .cx-jalon-n { margin-top: 0; }
 
 /* Boutique 1280×720 (jury 25 : « Lakeshore Comets », boîte de 40 px pour un texte de 43 px sur deux lignes) : la boîte du nom prend
    la hauteur de son texte (au moins deux lignes réservées : les vignettes restent alignées), nom à la taille des légendes en 720p */
