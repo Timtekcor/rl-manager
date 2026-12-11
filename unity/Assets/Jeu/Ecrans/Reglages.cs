@@ -302,7 +302,12 @@ namespace Kickdrive.Ecrans
                 }
             });
             // P26 : catégorie « Interface » : sons d'interface (coupure) et leur volume, à part du son du match
-            var ci = Carte(gC, "ea-curseur", T("u.opt.interface")); // jury 10 (n° 60) : un curseur, plus une enveloppe
+            // passe 15 (jury 13, n° 5 : bloc Partage coupé, vide) : la catégorie Interface (P26) reste nommée, en sous-titre DANS la carte
+            // du son (une carte de moins dans la colonne de gauche, les deux colonnes finissent à la même hauteur)
+            var ci = El(cs, "col", "ea-opt-sous-cat");
+            var cit = El(ci, "ligne", "ea-opt-ct", "ea-opt-ct-sous");
+            var cii = new Icone("ea-curseur", 20); cii.AddToClassList("ea-opt-ci"); cit.Add(cii); // jury 10 (n° 60) : un curseur, plus une enveloppe
+            Composants.Section(cit, T("u.opt.interface")).style.flexGrow = 1;
             if (Viser == "interface" && ec is ScrollView sv)
             {
                 // 5e vérification : la catégorie Interface était sous la ligne de flottaison et la capture ne défilait pas
@@ -381,28 +386,32 @@ namespace Kickdrive.Ecrans
             Ligne(c, "Kickdrive Manager · version " + Application.version, T("cred.equipe"), g => { });
             Ligne(c, T("cred.indep"), T("cred.indep.d"), g => { });
             var f = Carte(gC, "ea-licence", T("cred.polices"));
-            foreach (var (n, a, cle, src) in new[] { ("Barlow", "The Barlow Project Authors · Copyright 2017", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "The Chakra Petch Project Authors · Copyright 2018", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
+            // passe 15 (jury 13, n° 6 : « github.com/m4rc1e/C… ») : mention courte (« © année auteurs · OFL 1.1 · source »), en entier
+            foreach (var (n, a, cle, src) in new[] { ("Barlow", "© 2017 The Barlow Project Authors", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "© 2018 The Chakra Petch Project Authors", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
             {
                 var k = cle;
-                Ligne(f, n, a + " · SIL Open Font License 1.1 · " + src, g => B(g, T("cred.licence"), () => { licence = k; j.Afficher(this, false); }, "btn", "g", "s"));
+                Ligne(f, n, a + " · SIL OFL 1.1 · " + src, g => B(g, T("cred.licence"), () => { licence = k; j.Afficher(this, false); }, "btn", "g", "s"));
             }
             // passe 4 : matières et HDRI du stade 3D (CC0), une ligne par fichier source de Licences/CC0-Textures.txt
             var cc0Txt = Resources.Load<TextAsset>("Licences/CC0-Textures");
             if (cc0Txt != null)
             {
-                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier de 80 px
+                // passe 15 (jury 13, n° 6 : liste sous le pli, ~100 px vides à gauche) : lignes d'une ligne de texte (la licence, la même
+                // pour toutes, est dite une fois sous le titre) ; les petites cartes passent toutes à gauche
+                var tx = Carte(dC, "ea-licence", T("u.cred.textures")); tx.AddToClassList("ea-cred"); // jury 10 (n° 62) : lignes au pas régulier
+                L(tx, T("u.ea.cred.toutes", ("l", T("cred.cc0"))), "t-legende", "ea-cred-toutes");
                 foreach (var ligne in cc0Txt.text.Split('\n'))
                 {
                     var l = ligne.Trim();
                     if (l.Length == 0 || l.StartsWith("#")) continue;
                     var p = l.Split('|');
                     if (p.Length < 4) continue;
-                    string d = p[1].Trim() + " · " + T("cred.cc0") + " · " + p[2].Trim();
+                    string d = p[1].Trim() + " · " + p[2].Trim();
                     // jury 7 (n° 82) : le bouton Licence sur chaque matière (toutes CC0), plus sur la première seulement
                     Ligne(tx, p[0].Trim(), d, g => B(g, T("cred.licence"), () => { licence = "CC0"; j.Afficher(this, false); }, "btn", "g", "s"));
                 }
             }
-            var im = Carte(dC, "photo", T("cred.images"));
+            var im = Carte(gC, "photo", T("cred.images"));
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
             var v = Carte(gC, "oeil-barre", T("cred.vie"));
             Ligne(v, T("cred.rien"), T("u.cred.rien.d"), g => { });

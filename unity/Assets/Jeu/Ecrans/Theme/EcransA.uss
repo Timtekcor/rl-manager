@@ -383,8 +383,9 @@
 .fen-pr-conf .pr-reps { align-items: stretch; }
 .pf-b.ea-pf-b { height: 84px; padding: 6px; } /* jury 10 (n° 44) : grilles plus basses, les noms des écussons au-dessus du pli */
 .fen-profil > .fen-tete { margin-bottom: 4px; }
-.ea-cred .opt-l { height: 80px; min-height: 80px; }
-.ea-cred .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ea-cred .opt-l { min-height: 60px; padding: 8px 0; }
+.ea-cred .opt-l .t-legende { white-space: normal; } /* passe 15 (jury 13, n° 6) : plus d'ellipse, descriptions courtes */
+.ea-cred-toutes { margin: 0 0 4px 0; }
 
 /* jury 11 (n° 17) : Bureau à 900 px, les lignes du Pouls font ≈ 56 px (au lieu de 90) : Keven, Lynek et Lumux au-dessus du pli ;
    l'écusson du héros (déjà dans la barre du haut) laisse sa hauteur au contenu */
@@ -457,7 +458,8 @@
 .unity-scroll-view.ecran.ds-auto-1 .opt-l { padding: 10px 0; }
 .unity-scroll-view.ecran.ds-auto-1 .ea-opt-carte { margin-bottom: 12px; }
 .unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 8px 0; }
-.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* passe 15 (jury 13, n° 5) : plus de description en « … » : textes raccourcis (deux lignes au plus), retour à la ligne permis */
+.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: normal; }
 /* passe 13 (jury 12, n° 65) : Conférence : « Groupe −3 » renvoyé à la ligne et pastilles sous 14 px : une pastille par ligne, entière,
    au corps de texte */
 .fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
@@ -526,3 +528,5 @@
 .ms-lect .lc-msg-ctx .lc-kv > .gras { -unity-text-align: middle-right; min-width: 120px; margin-left: 16px; flex-shrink: 0; }
 /* Profil (jury 13, n° 15) : statistiques sous l'en-tête, sans carte vide */
 .ea-pf-vide { margin: 0 0 8px 0; }
+/* Paramètres, Affichage (jury 13, n° 5) : Interface en sous-catégorie de la carte Son */
+.ea-opt-sous-cat { margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-color: var(--line); }
