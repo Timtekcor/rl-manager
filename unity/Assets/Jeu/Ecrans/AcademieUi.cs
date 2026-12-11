@@ -45,9 +45,10 @@ namespace Kickdrive.Ecrans
                 var et = El(hr.Visuel, "ligne", "eb-heros-et"); var ee = new EtoilesEb(meilleur.est, 20); ee.tooltip = meilleur.x.J.Nom + " · " + ee.tooltip; et.Add(ee);
                 L(et, meilleur.x.J.Nom, "t-legende", "t-fort", "eb-heros-cx").style.marginLeft = 10;
             }
-            LotC.Seg(hr.Actions,
+            var vues = LotC.Seg(hr.Actions,
                 new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("circuit", T("u.ac.ligue")), ("formes", T("u.ac.v.formes")) },
                 Vue, v => { Vue = v; Rafraichir(); }, "lc-vues");
+            if (vues.childCount > 2) vues[2].tooltip = CircuitNote(C);
             hr.Fin();
 
             if (Vue == "detection") Detection(ec, C, u);
@@ -64,28 +65,19 @@ namespace Kickdrive.Ecrans
         void Effectif(VisualElement ec, Carriere C, Equipe u)
         {
             var e = C.Academie(); var jeunes = C.JeunesAcademie();
-            // jury 8 : la même carte KPI que le reste du jeu (Composants.Kpi), chaque chiffre avec son contexte, libellés contrastés ;
-            // le programme (un mot) passe en taille de titre, avec le renvoi vers la carte qui le change
-            var kp = El(ec, "ligne", "eb-kpis", "eb-ac-kpis");
             int libres = Math.Max(0, Carriere.ACAD_MAX - jeunes.Count);
-            Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
-            // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
-            // (la phrase complète en infobulle)
-            // passe 21 : la qualité de formation est le chiffre du héros de l'écran
-            Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
-            var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
-            var kc = rang > 0 ? Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)))
-                : Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
-            // jury 12 : la carte du circuit amateur restait coupée sous le pli : elle a son onglet, la tuile y mène
-            kc.AddToClassList("eb-ac-lien"); kc.tooltip = T("u.eb.ac.circuit.voir");
-            kc.RegisterCallback<ClickEvent>(_ => { Vue = "circuit"; Rafraichir(); });
+            // passe 27 (jury 26 : « encore chargée » à 1600) : la rangée de trois tuiles disparaît, chacune doublait un autre bloc :
+            // le nombre de jeunes et les places libres sont dans la carte « Vos jeunes » (en-tête et rangée des places), le programme
+            // dans sa carte, le rang au circuit amateur dans l'infobulle de son onglet (Construire). L'écran garde un seul point
+            // focal (la qualité de formation du héros) et trois blocs : candidats éventuels, tableau des jeunes, fiche du jeune.
 
             // promotion annuelle à décider
             if (e.Candidats.Count > 0)
             {
                 int reste = Math.Max(0, e.CandFin - C.SemAbs);
-                var cc = LotC.Carte(ec, T("u.ac.cand.t"), T("u.ac.cand.fin", ("n", LotC.Semaines(Math.Max(1, reste)))), "lc-accent");
-                L(cc, T("u.ac.cand.d"), "petit", "mute").style.marginBottom = 8;
+                var cc = LotC.Carte(ec, T("u.ac.cand.t"), T("u.ac.cand.fin", ("n", LotC.Semaines(Math.Max(1, reste)))), "lc-accent", "eb-ac-cand");
+                // passe 26 (jury 25 : « dense, peu de hiérarchie ») : l'explication passe en infobulle de la carte, les candidats montent
+                cc.tooltip = T("u.ac.cand.d");
                 foreach (var c in C.Candidats()) LigneCandidat(cc, C, u, c);
             }
 
@@ -159,6 +151,14 @@ namespace Kickdrive.Ecrans
                 L(tx, T("u.ac.contre", ("a", m.Adv)) + "  " + m.Pour + "–" + m.Contre, "petit");
                 if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny").style.whiteSpace = WhiteSpace.Normal; // passe 14 : « Player of the match » (EN)
             }
+        }
+
+        /// <summary>Passe 27 : rang au circuit amateur (ancienne tuile de l'effectif), en infobulle de l'onglet du circuit.</summary>
+        static string CircuitNote(Carriere C)
+        {
+            var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
+            return rang > 0 ? T("u.ac.ligue") + " : " + Eb.RangTexte(rang, cl.Count) + " · " + T("u.ac.pts", ("n", cl[rang - 1].Pts)) + "\n" + T("u.eb.ac.circuit.voir")
+                : T("u.ac.ligue.vide");
         }
 
         /// <summary>
@@ -253,32 +253,39 @@ namespace Kickdrive.Ecrans
             var c = El(d, "carte", "lc-apercu");
             var h = El(c, "ligne");
             h.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 64, id));
-            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexShrink = 1;
+            var tx = El(h, "col"); tx.style.marginLeft = 12; tx.style.flexShrink = 1; tx.style.flexGrow = 1;
             L(tx, p.Nom, "titre-2");
             L(tx, T("fen.ans", ("n", p.Age)) + " · " + Regie.Role(p.Role) + " · " + p.Nat, "petit", "mute");
+            // passe 26 (jury 25 : « peu de hiérarchie ») : point focal de la fiche : la note du jeune en grand, à droite de son nom,
+            // la note d'arrivée en retrait dessous (une seule source : la ligne « Note » du détail disparaît)
+            int on = MoteurMatch.Ovr(p);
+            var nz = El(h, "col", "eb-ac-ap-nz");
+            var ov = L(nz, on.ToString(), "ovr", Obc(on), "eb-ac-ap-ovr"); ov.tooltip = T("u.eb.note.regle");
+            if (y.OvrArrivee > 0) L(nz, T("u.ac.arrivee", ("n", y.OvrArrivee)), "t-legende", "eb-ac-ap-arr");
             var est = C.PotentielEstime(id);
             var et = El(c, "ligne", "lc-pot"); et.Add(new EtoilesEb(est, 20)); L(et, LotC.Etoiles(est), "petit").style.marginLeft = 8;
             LotC.Kv(c, T("u.ac.origine"), T("p18.origine." + y.Origine) + " · " + T("u.ac.saison", ("s", y.Arrivee)));
-            LotC.Kv(c, T("u.ac.c.note"), MoteurMatch.Ovr(p) + (y.OvrArrivee > 0 ? "  (" + T("u.ac.arrivee", ("n", y.OvrArrivee)) + ")" : ""));
             LotC.Kv(c, T("u.ac.saisonam"), y.Mj > 0 ? T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes)) : T("u.ac.saisonam.0"));
             if (y.Pret != null) LotC.Kv(c, T("u.ac.pret"), y.Pret);
             var act = El(c, "ligne", "lc-actions");
             B(act, T("u.ac.fiche"), () => AcademieUi.FicheJeune(id), "btn", "g", "s");
             var pro = B(act, T("u.eb.ac.promouvoir"), () => AcademieUi.Promouvoir(id, Rafraichir), "go", "s"); pro.tooltip = T("u.eb.ac.promouvoir.d");
             if (p.Age < 16) Eb.Off(pro, T("p18.r.jeune", ("n", 16)));
-            var act2 = El(c, "ligne", "lc-actions");
-            if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s");
-            else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s");
+            var act2 = El(c, "ligne", "lc-actions", "eb-ac-act2");
+            // passe 26 : l'aide du prêt passe en infobulle de son bouton (plus de phrase grise en bas de la fiche)
+            if (y.Pret == null) B(act2, T("u.ac.preter"), () => LotC.Res(C.PreterJeune(id), "u.ac.prete.ok", Rafraichir), "btn", "g", "s").tooltip = T("u.ac.pret.d");
+            else B(act2, T("u.ac.rappeler"), () => LotC.Res(C.RappelerJeune(id), "u.ac.rappele", Rafraichir), "btn", "g", "s").tooltip = T("u.ac.rappel.d");
             LotC.Confirmer(act2, T("u.ac.liberer"), () => LotC.Res(C.LibererJeune(id), "u.ac.libere", Rafraichir));
             foreach (var x in act.Children().Concat(act2.Children())) { x.style.marginRight = 8; Eb.Fixe(x); }
             AcademieUi.RaisonPromo(c, p);
-            L(c, y.Pret == null ? T("u.ac.pret.d") : T("u.ac.rappel.d"), "tiny", "mute").style.marginTop = 8;
         }
 
         void Programme(VisualElement d, Carriere C)
         {
             var c = LotC.Carte(d, T("u.ac.k.programme"));
-            LotC.Seg(c, Carriere.PROGRAMMES.Keys.Select(k => (k, T("p18.prog." + k))), C.Programme, k => LotC.Res(C.ChoisirProgramme(k), null, Rafraichir), "lc-prog");
+            var sg = LotC.Seg(c, Carriere.PROGRAMMES.Keys.Select(k => (k, T("p18.prog." + k))), C.Programme, k => LotC.Res(C.ChoisirProgramme(k), null, Rafraichir), "lc-prog");
+            int ip = 0; // passe 26 : chaque programme dit son effet au survol (l'effet du programme choisi reste écrit dessous)
+            foreach (var k in Carriere.PROGRAMMES.Keys) { if (ip < sg.childCount) sg[ip].tooltip = T("p18.prog." + k + ".d"); ip++; }
             L(c, T("p18.prog." + C.Programme + ".d"), "petit", "mute").style.marginTop = 8;
         }
 
@@ -304,7 +311,7 @@ namespace Kickdrive.Ecrans
                 var sc = s;
                 LotC.Seg(l, Carriere.REG.Select(r => (r.Cle, r.Cle)), s.Reg, k => { sc.Reg = k; Jeu.I.Sauver(); Jeu.I.Toast(T("u.ac.mission.ok", ("j", sc.Name), ("r", LotC.Region(k)))); Rafraichir(); }, "lc-reg");
             }
-            L(rc, T("u.ac.missions.d"), "tiny", "mute").style.marginTop = 8;
+            rc.tooltip = T("u.ac.missions.d"); // passe 26 : la règle des missions en infobulle de la carte
 
             // rapports des recruteurs
             var rp = LotC.Carte(haut, T("u.ac.rapports"), null, "lc-d");

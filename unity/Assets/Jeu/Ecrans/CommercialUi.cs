@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "ec-com-ecran"); // passe 26 : classe racine propre (règles USS préfixées) // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "com");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -62,7 +62,9 @@ namespace Kickdrive.Ecrans
             int nm = actifs.Count(x => !x.Ligue); bool aBase = actifs.Any(x => x.Ligue);
             string mois = Carriere.Keur(Math.Round(ps * 4.33));
             L(hg, T("u.com.k.parsem").ToUpperInvariant(), "b-surtitre");
-            var cps = new Compteur("com-parsem", ps, x => Carriere.Keur(x)); cps.AddToClassList("t-affiche"); cps.AddToClassList("t-num"); hg.Add(cps);
+            Func<double, string> fmtPs = x => Carriere.Keur(x);
+            var cps = new Compteur("com-parsem", ps, fmtPs); cps.AddToClassList("t-affiche"); cps.AddToClassList("t-num"); hg.Add(cps);
+            EcC.Monter(cps, ps, fmtPs, this, "com-parsem"); // passe 26 (mouvement) : le point focal monte à l'entrée (450 ms)
             L(hg, aBase ? (nm > 0 ? T("u.ec.com.mois.mixte", ("v", mois), ("n", nm)) : T("u.ec.com.mois.base", ("v", mois))) : T("u.ec.com.mois", ("v", mois), ("n", nm)), "t-legende", "ec-com-heros-n");
             // passe 8 (jury 7, n° 54) : le contrat de base de la ligue n'occupe AUCUN emplacement (il est versé en attendant une marque)
             int pris = Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
@@ -112,6 +114,7 @@ namespace Kickdrive.Ecrans
             {
                 var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
                 L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
+                ag.tooltip = T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))); // passe 27 : à 1600×900 la phrase passe en infobulle (EcransC.uss)
                 var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
                 if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
             }
@@ -257,13 +260,14 @@ namespace Kickdrive.Ecrans
             var tx = El(l, "col", "ec-att-f-tx");
             L(tx, nom, "t-corps", "t-fort");
             L(tx, detail, "t-legende", "ec-att-f-d");
+            l.tooltip = nom + " · " + detail; // passe 27 : le détail chiffré en infobulle à 1600×900 (ligne en retrait, EcransC.uss)
             var b = El(l, "ec-att-f-barre");
             El(b, "ec-att-f-zero");
             if (Math.Abs(part) >= .0005)
             {
                 var fl = El(b, "ec-att-f-plein", part < 0 ? "bad" : "good");
                 float w = (float)Math.Min(50, Math.Abs(part) / .2 * 50);
-                fl.style.width = Length.Percent(Math.Max(2, w));
+                EcC.Remplir(fl, Math.Max(2, w), 60); // passe 26 (mouvement) : la part se remplit depuis le zéro (< 600 ms)
                 if (part < 0) fl.style.right = Length.Percent(50); else fl.style.left = Length.Percent(50);
                 fl.style.backgroundColor = part < 0 ? Regie.Mauvais : Regie.Bon;
             }
@@ -284,7 +288,9 @@ namespace Kickdrive.Ecrans
             if (Math.Abs(v - z) > .2f)
             {
                 var pl = El(piste, "ec-att-piste-plein");
-                pl.style.left = Length.Percent(Math.Min(v, z)); pl.style.width = Length.Percent(Math.Abs(v - z));
+                // passe 26 (mouvement) : l'écart se remplit depuis le zéro (« votre rang ») vers la valeur
+                if (v < z) pl.style.right = Length.Percent(100 - z); else pl.style.left = Length.Percent(z);
+                EcC.Remplir(pl, Math.Abs(v - z));
                 pl.style.backgroundColor = a < 1 ? Regie.Mauvais : Regie.Bon;
             }
             var zt = El(piste, "ec-att-piste-zero"); zt.style.left = Length.Percent(z);

@@ -2,6 +2,7 @@ using Kickdrive.Coeur.Carriere;
 using Kickdrive.Coeur.Moteur;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Kickdrive.Spectacle
 {
@@ -32,6 +33,8 @@ namespace Kickdrive.Spectacle
         static readonly int[] VITRINE_ORDRE = { 0, 2, 3, 1 };
         // centre du sujet (les deux voitures et le ballon)
         static readonly Vector3 VITRINE_S = new Vector3(0, .9f, .5f);
+        // passe 27 : exposition fixe de la vitrine, au-dessus de la base de l'arène (EV), et part de la lumière principale gardée
+        const float VITRINE_EXPO = .25f, VITRINE_SOLEIL = .8f;
 
         /// <summary>
         /// Démarre la vitrine (rendu en w × h, avant l'échelle de qualité) aux couleurs du club. Faux si le stade est pris par un match
@@ -161,8 +164,9 @@ namespace Kickdrive.Spectacle
                 projVitrine.enabled = on;
                 projVitrine.shadows = Qualite.Niveau == Qualite.Haut ? LightShadows.Soft : LightShadows.None;
             }
-            // lumière principale à 55 % : la tache du projecteur se détache (rendue par la prochaine activation, QualiteArene)
-            if (on && soleil != null) soleil.intensity *= .55f;
+            // lumière principale à 80 % (55 % avant la passe 27 : le Dôme sortait noir, 0,57) : la tache du projecteur se détache encore
+            // (rendue par la prochaine activation, QualiteArene)
+            if (on && soleil != null) soleil.intensity *= VITRINE_SOLEIL;
         }
 
         /// <summary>Caméra de la vitrine, à chaque image (à la place de celle du match) ; quatre plans en boucle, fondu au noir entre eux.</summary>
@@ -175,11 +179,12 @@ namespace Kickdrive.Spectacle
             if (plan != vitrinePlan)
             {
                 if (vitrinePlan >= 0) couper = true;
-                vitrinePlan = plan; noirCible = 0; coupeImage = Time.frameCount;
+                vitrinePlan = plan; coupeImage = Time.frameCount;
             }
-            // fondu au noir dans la dernière demi-seconde du plan (pas avec les animations réduites : un seul plan fixe)
-            if (!AnimReduites && t > VITRINE_PLAN - .45f) noirCible = 1;
-            MajNoir(dt);
+            // passe 27 (jury 26 : vitrine noire, « expo −2,57, noir 0,56 → cible 0 ») : le fondu au noir entre deux plans passait par
+            // l'exposition (−9 EV × noir²) ; le contrôle de l'accueil et la capture tombaient dans ce creux (plan 2 à peine commencé) et
+            // la vitrine était refusée. Plus de fondu dans la vitrine : coupe franche entre les plans, noir toujours à 0, exposition fixe.
+            noir = noirCible = 0;
             float u = t / VITRINE_PLAN; u = .7f * u + .3f * u * u * (3 - 2 * u);
             PlanVitrine(plan, u, out var pos, out var voulu, out var fov);
             couper = false;
@@ -188,11 +193,72 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(voulu));
             cam.fieldOfView = fov;
             if (faisceaux != null && faisceaux.activeSelf && !AnimReduites) faisceaux.transform.localRotation = Quaternion.Euler(0, now * 7f, 0);
-            reglage.postExposure.value = expoBase - .15f + ExpoNoir;
+            // exposition FIXE pendant la vitrine (base de l'arène + 0,25 EV : le Dôme est dans la nuit, seule la tache du projecteur éclaire)
+            reglage.postExposure.value = expoBase + VITRINE_EXPO;
             // profondeur de champ sur les voitures (bokeh en Haut, gaussien en Moyen), comme l'entrée des équipes
             MajObjectif(dt, 4, Vector3.Distance(pos, VITRINE_S));
+            // passe 26 (vitrine 100 % noire, aucun NaN lu) : les effets qui passent APRÈS le filtre anti-NaN d'URP (stopNaN) sont coupés ou
+            // adoucis ici, et seulement ici : profondeur de champ bokeh (lit la profondeur ; sur certaines cartes, une profondeur non résolue
+            // donne un cercle de flou NaN qui couvre toute l'image, écrit 0 dans la texture 8 bits) remplacée par le flou gaussien, et flou
+            // de mouvement éteint (la caméra de la vitrine est lente, il n'apportait rien). Le match garde ses réglages.
+            if (pdc != null && pdc.active && pdc.mode.value == DepthOfFieldMode.Bokeh)
+            {
+                float d = Mathf.Max(1, Vector3.Distance(pos, VITRINE_S));
+                pdc.mode.Override(DepthOfFieldMode.Gaussian);
+                pdc.gaussianStart.Override(d + 6); pdc.gaussianEnd.Override(d + 40); pdc.gaussianMaxRadius.Override(1f);
+            }
+            if (flou != null) { flou.intensity.Override(0); flou.active = false; }
             // qualité Bas : une image sur deux (fond d'écran, 30 images/s suffisent sur un portable modeste)
             cam.enabled = Qualite.Niveau != Qualite.Bas || (Time.frameCount & 1) == 0;
+        }
+
+        /// <summary>
+        /// Passe 26 : état du rendu de la vitrine pour le diagnostic de l'accueil (-diagvitrine, vitrine-etat.txt) : texture (format,
+        /// profondeur, MSAA), caméra (active, HDR, post-traitement, anti-NaN, cible, masque de couches, plans de coupe), effets du volume,
+        /// fondu au noir, lumières, et nombre de rendus de la couche du stade actifs, dans le champ de la caméra et vus.
+        /// </summary>
+        public string EtatVitrine()
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var sb = new System.Text.StringBuilder();
+            sb.Append("vitrine ").Append(vitrine).Append(" | lecture vitrine ").Append(L != null && L == lecVitrine).Append(" | pret ").Append(Pret)
+              .Append(" | racine active ").Append(racine != null && racine.activeInHierarchy).Append(" | plan ").Append(vitrinePlan)
+              .Append(" | images depuis le debut ").Append(Time.frameCount - vitrineImage).AppendLine();
+            if (Rt != null)
+                sb.AppendFormat(inv, "texture {0} : {1}x{2} | format {3} | graphicsFormat {4} | profondeur {6} | MSAA {7} | sRGB {8} | creee {9}\n",
+                    Rt.name, Rt.width, Rt.height, Rt.format, Rt.graphicsFormat, 0, Rt.depthStencilFormat, Rt.antiAliasing, Rt.sRGB, Rt.IsCreated());
+            else sb.AppendLine("texture : aucune");
+            if (cam == null) { sb.AppendLine("camera : aucune"); return sb.ToString(); }
+            sb.AppendFormat(inv, "camera {0} : enabled {1} | actif {2} | allowHDR {3} | allowMSAA {4} | targetTexture {5} (= texture du stade {6}) | cullingMask 0x{7:X} (couche {8}) | clear {9} | fond {10} | near {11} far {12} fov {13:0.0} | pos {14} | renderingPath {15}\n",
+                cam.name, cam.enabled, cam.isActiveAndEnabled, cam.allowHDR, cam.allowMSAA, cam.targetTexture != null ? cam.targetTexture.name : "aucune",
+                cam.targetTexture == Rt, cam.cullingMask, COUCHE, cam.clearFlags, cam.backgroundColor, cam.nearClipPlane, cam.farClipPlane, cam.fieldOfView,
+                cam.transform.position, cam.actualRenderingPath);
+            if (camDonnees != null)
+                sb.AppendFormat(inv, "URP camera : postprocess {0} | stopNaN {1} | antialiasing {2} | renderer index (type) {3} | volumeLayerMask 0x{4:X} | ombres {5} | dithering {6}\n",
+                    camDonnees.renderPostProcessing, camDonnees.stopNaN, camDonnees.antialiasing, camDonnees.scriptableRenderer?.GetType().Name ?? "?",
+                    camDonnees.volumeLayerMask.value, camDonnees.renderShadows, camDonnees.dithering);
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                sb.AppendFormat(inv, "URP asset {0} : supportsHDR {1} | precision HDR {2} | MSAA {3} | renderScale {4:0.00} | upscaling {5}\n",
+                    urp.name, urp.supportsHDR, urp.hdrColorBufferPrecision, urp.msaaSampleCount, urp.renderScale, urp.upscalingFilter);
+            sb.AppendFormat(inv, "effets : expo {0:0.00} (base {1:0.00}, noir {2:0.00} -> cible {3:0.00}) | profondeur de champ {4} {5} | flou de mouvement {6} {7:0.00} | bloom {8:0.00} seuil {9:0.00}\n",
+                reglage != null ? reglage.postExposure.value : float.NaN, expoBase, noir, noirCible,
+                pdc != null && pdc.active, pdc != null ? pdc.mode.value.ToString() : "-", flou != null && flou.active, flou != null ? flou.intensity.value : 0,
+                bloom != null ? bloom.intensity.value : 0, bloom != null ? bloom.threshold.value : 0);
+            sb.AppendFormat(inv, "vitrine (passe 27) : exposition fixe = base + {0:0.00} EV, sans fondu au noir entre les plans (noir force a 0) | soleil x {1:0.00}\n", VITRINE_EXPO, VITRINE_SOLEIL);
+            sb.AppendFormat(inv, "lumieres : soleil {0:0.00} | projecteur vitrine {1} {2:0} | ambiance {3}\n",
+                soleil != null ? soleil.intensity : 0, projVitrine != null && projVitrine.enabled, projVitrine != null ? projVitrine.intensity : 0, RenderSettings.ambientMode);
+            // rendus de la couche du stade : actifs, dans le champ de la caméra (pyramide de vue), vus par une caméra à la dernière image
+            int actifs = 0, champ = 0, vus = 0;
+            var plans = GeometryUtility.CalculateFrustumPlanes(cam);
+            foreach (var r in racine != null ? racine.GetComponentsInChildren<Renderer>(false) : new Renderer[0])
+            {
+                if (!r.enabled || (cam.cullingMask & (1 << r.gameObject.layer)) == 0) continue;
+                actifs++;
+                if (GeometryUtility.TestPlanesAABB(plans, r.bounds)) champ++;
+                if (r.isVisible) vus++;
+            }
+            sb.AppendFormat(inv, "rendus de la couche : actifs {0} | dans le champ {1} | vus {2}\n", actifs, champ, vus);
+            return sb.ToString();
         }
 
         /// <summary>Un plan de la vitrine à l'avancée <paramref name="u"/> (0 à 1).</summary>

@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "hi-ecran"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "hist");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -120,9 +120,19 @@ namespace Kickdrive.Ecrans
             var c = El(g, "carte", "lc-carte");
             var recs = C.Records(Cat);
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
+            else
+            {
+                // passe 27 (jury 26 : Histoire dense, peu de hiérarchie) : les colonnes sont nommées UNE fois en tête de la liste
+                // (record, valeur, ancien record) ; chaque ligne ne répète plus « Ancien record » : la valeur reste le point fort
+                var tete = El(c, "ligne", "hi-rec-tete");
+                var c1 = L(tete, T("u.ea.hi.col.rec").ToUpperInvariant(), "t-etiq", "hi-rec-tete-1"); c1.style.flexBasis = Length.Percent(38);
+                L(tete, T("u.ea.hi.col.val").ToUpperInvariant(), "t-etiq", "hi-rec-tete-2");
+                L(tete, T("u.a13.hi.ancien").ToUpperInvariant(), "t-etiq", "hi-rec-tete-3");
+            }
             foreach (var r in recs) Record(c, C, r);
             // ce que les records comptent (périmètre)
-            L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
+            // passe 26 (jury 25 : trop de texte d'aide) : la définition complète (5 lignes) passe en infobulle ; une ligne courte reste
+            var def = L(g, T("u.ea.hi.rec.def.c"), "t-legende", "mute", "t-retour", "hi-def"); def.tooltip = T("u.hi.rec.def"); c.tooltip = T("u.hi.rec.def");
             // derniers records tombés : une frise par saison (jury 5 : la colonne répétait la liste de gauche), chaque record avec le visage
             // ou l'écusson de son détenteur et sa valeur en grand
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
@@ -200,7 +210,7 @@ namespace Kickdrive.Ecrans
             // passe 13 (jury 12, n° 44) : 300 px vides entre la valeur et l'état : l'ancien record a sa colonne (valeur et détenteur),
             // ou « premier record » quand il n'y en avait pas
             var ac = El(l, "col", "a13-rec-anc");
-            L(ac, T("u.a13.hi.ancien"), "t-legende", "mute");
+            ac.tooltip = T("u.a13.hi.ancien");
             if (r.PrecNom != null)
             {
                 var al = El(ac, "ligne", "a13-rec-anc-l");

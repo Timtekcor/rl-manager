@@ -56,7 +56,7 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var L0 = Liste(S);
             if (!L0.Any(m => m.Id == Sel) && L0.Count > 0) Ouvrir(S, L0[0].Id);
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ms-ecran");
             racine.focusable = true;
             racine.RegisterCallback<DetachFromPanelEvent>(_ => { if (!(Jeu.I?.Courant is Messages)) lusIci.Clear(); });
             Regie.Entete(racine, C, u, "msg");
@@ -65,8 +65,9 @@ namespace Kickdrive.Ecrans
             int nl = S.Inbox.Count(m => !m.Read);
             var ph = El(ec, "ligne"); ph.style.marginBottom = 12;
             var pt = El(ph, "col"); pt.style.flexGrow = 1;
-            L(pt, T("onglet.msg"), "titre");
-            L(pt, T("msg.compte", ("n", S.Inbox.Count)) + " · " + T(nl > 1 ? "msg.nonlus" : "msg.nonlu1", ("n", nl)), "mute", "petit");
+            // passe 26 (jury 25 : « dense, peu de hiérarchie ») : le compte (déjà sur les pastilles « Tous » et « Non lus ») passe en infobulle
+            // du titre ; le message ouvert reste le point focal
+            L(pt, T("onglet.msg"), "titre").tooltip = T("msg.compte", ("n", S.Inbox.Count)) + " · " + T(nl > 1 ? "msg.nonlus" : "msg.nonlu1", ("n", nl));
             if (nl > 0) B(ph, T("msg.touslus"), () => { foreach (var m in S.Inbox) m.Read = true; j.Sauver(); j.Afficher(new Messages(), false); }, "btn", "g", "s");
 
             var bf = El(ec, "ligne", "ms-f");

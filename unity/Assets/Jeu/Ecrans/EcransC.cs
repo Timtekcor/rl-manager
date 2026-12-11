@@ -1,4 +1,5 @@
 using System;
+using Kickdrive.Coeur.Commun;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Kickdrive.Ecrans.Ui;
@@ -205,6 +206,31 @@ namespace Kickdrive.Ecrans
             Garantir(e, () => { e.RemoveFromClassList("ec-remplit"); e.style.width = Length.Percent(pct); });
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, WeakReference<object>> MONTES = new System.Collections.Generic.Dictionary<string, WeakReference<object>>();
+
+        /// <summary>Passe 27 (capture -mouvement) : oublie les compteurs déjà montés, pour que l'entrée rejouée remonte ses chiffres.</summary>
+        public static void OublierMontes() => MONTES.Clear();
+
+        /// <summary>
+        /// Passe 26 (mouvement) : compteur d'ENTRÉE. Le <see cref="Compteur"/> ne défile que si la valeur a changé depuis la dernière
+        /// visite ; sinon (première visite, valeur inchangée) le grand chiffre monte de 0 à sa valeur en 450 ms (Composants.Animer :
+        /// décélération, état final exact garanti, immédiat avec « Animations réduites »). <paramref name="fmt"/> : même formatage que
+        /// celui donné au compteur.
+        /// </summary>
+        public static void Monter(Label l, double v, Func<double, string> fmt, object ecran = null, string cle = null, float duree = .45f)
+        {
+            if (l == null || FondArene.Reduit || Math.Abs(v) < 1e-9) return;
+            // une fois par visite : un écran reconstruit sur place (choix d'une livrée, signature…) ne rejoue pas l'entrée
+            if (ecran != null && cle != null)
+            {
+                if (MONTES.TryGetValue(cle, out var w) && w.TryGetTarget(out var o) && ReferenceEquals(o, ecran)) return;
+                MONTES[cle] = new WeakReference<object>(ecran);
+            }
+            if (l.ClassListContains("monte") || l.ClassListContains("baisse")) return; // le compteur défile déjà depuis l'ancienne valeur
+            var f = fmt ?? (x => Math.Round(x).ToString());
+            Composants.Animer(l, Mathf.Min(duree, .5f), k => l.text = Langue.Affiche(f(k >= 1 ? v : v * k)));
+        }
+
         /// <summary>
         /// Passe 22 (jury 21, n° 1 : « 2 bâtiments sur 4 puis ~150 px de noir ») : garantit l'état final d'une animation d'entrée.
         /// <paramref name="final"/> est appelé à 600 ms (fin de toute entrée) et, au besoin, à chaque rattachement au panneau. Aucune
@@ -275,6 +301,67 @@ namespace Kickdrive.Ecrans
     /// du face-à-face : le bas de l'image (là où le cadrage 3D du stade s'arrête) devient un sol sombre continu, comme le bas d'une
     /// image de télévision, au lieu d'une bande noire nette sous le panneau.
     /// </summary>
+    /// <summary>
+    /// Passe 27 (jury 26 : mouvement à .85, « le jury ne juge que des captures fixes ») : capture <c>-mouvement dossier</c>. Sur l'écran
+    /// capturé, juste avant l'image finale, l'entrée de l'écran est REJOUÉE (reconstruction, comme à l'arrivée : glissement, cascade,
+    /// compteurs, barres) et 8 images PNG sont prises à 0, 80, 160, 240, 320, 400, 500 et 650 ms après l'affichage
+    /// (<c>mouvement-01-000ms.png</c>… ; <c>mouvement.txt</c> donne l'instant réel de chaque image). Les images sont lues pendant la
+    /// séquence et encodées après (l'encodage ne décale pas les instants). Pas de reconstruction pour le direct ni avec une fenêtre
+    /// ouverte (la séquence montre alors l'écran tel qu'il vit). Sans le drapeau : rien. Lu ici, Jeu.cs n'a qu'un appel.
+    /// </summary>
+    public static class CaptureMouvement
+    {
+        static readonly int[] INSTANTS = { 0, 80, 160, 240, 320, 400, 500, 650 };
+
+        /// <summary>Dossier de sortie (argument suivant -mouvement ; sans argument, « &lt;capture&gt;-mouvement » à côté de la capture), ou null.</summary>
+        public static string Dossier(string capture)
+        {
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, "-mouvement");
+            if (i < 0) return null;
+            if (i + 1 < a.Length && !a[i + 1].StartsWith("-")) return a[i + 1];
+            string plein = System.IO.Path.GetFullPath(capture ?? "capture.png");
+            return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(plein) ?? "", System.IO.Path.GetFileNameWithoutExtension(plein) + "-mouvement");
+        }
+
+        /// <summary>La séquence : <paramref name="rejouer"/> (null : pas de reconstruction) puis les 8 images, puis 300 ms de repos.</summary>
+        public static System.Collections.IEnumerator Sequence(string dossier, Action rejouer)
+        {
+            try { System.IO.Directory.CreateDirectory(dossier); }
+            catch (Exception ex) { Debug.LogWarning("mouvement : dossier impossible (" + ex.Message + ")"); yield break; }
+            var images = new System.Collections.Generic.List<(int ms, float reel, Texture2D t)>();
+            EcC.OublierMontes();
+            try { rejouer?.Invoke(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
+            float t0 = Time.realtimeSinceStartup;
+            foreach (int ms in INSTANTS)
+            {
+                // la dernière image AVANT l'instant visé (une image à 60 i/s dure ~16 ms) : on attend la fin de l'image qui le couvre
+                while ((Time.realtimeSinceStartup - t0) * 1000f < ms - 8) yield return null;
+                yield return new WaitForEndOfFrame();
+                float reel = (Time.realtimeSinceStartup - t0) * 1000f;
+                Texture2D t = null;
+                try { t = ScreenCapture.CaptureScreenshotAsTexture(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
+                images.Add((ms, reel, t));
+            }
+            var txt = new System.Text.StringBuilder("# image | instant visé (ms) | instant réel (ms)\n");
+            for (int k = 0; k < images.Count; k++)
+            {
+                var (ms, reel, t) = images[k];
+                string nom = string.Format("mouvement-{0:00}-{1:000}ms.png", k + 1, ms);
+                if (t != null)
+                {
+                    try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, nom), t.EncodeToPNG()); }
+                    catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
+                    UnityEngine.Object.Destroy(t);
+                }
+                txt.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, "{0} | {1} | {2:0}\n", nom, ms, reel);
+            }
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(dossier, "mouvement.txt"), txt.ToString()); } catch (Exception) { }
+            Debug.Log("[mouvement] " + images.Count + " images dans " + dossier);
+            yield return new WaitForSecondsRealtime(.3f); // fin de l'entrée (garanties à 600 ms) avant l'image finale de la capture
+        }
+    }
+
     public sealed class DegradeBas : VisualElement
     {
         readonly Color c;

@@ -924,7 +924,7 @@ namespace Kickdrive.Ecrans
             }
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
-                Accueil.SansImageCle = Drapeau("-vitrine");
+                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus");
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
                 // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
                 // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
@@ -932,7 +932,7 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
-            else { Accueil.SansImageCle = Drapeau("-vitrine"); Afficher(new Accueil()); }
+            else { Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus"); Afficher(new Accueil()); }
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
             if (Drapeau("-photo"))
             {
@@ -1046,6 +1046,9 @@ namespace Kickdrive.Ecrans
                 while ((Screen.width != taille.x || Screen.height != taille.y) && Time.realtimeSinceStartup < limTaille) yield return null;
                 yield return new WaitForSecondsRealtime(.5f); // mise en page refaite à la nouvelle taille
             }
+            // passe 27 : -mouvement dossier : 8 images de l'entrée rejouée de l'écran capturé (CaptureMouvement, EcransC.cs)
+            var dosMvt = CaptureMouvement.Dossier(fichier);
+            if (dosMvt != null) yield return CaptureMouvement.Sequence(dosMvt, courant == null || courant is MatchDirect || Fenetre.Ouverte ? null : (Action)(() => Afficher(courant)));
             yield return new WaitForEndOfFrame();
             if (Drapeau("-imagecle") && Spectacle.Stade3D.I != null)
                 Accueil.Diag.EcrireImage(Spectacle.Stade3D.I.Rt, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fichier)) ?? "", "carriere-cle.png"));

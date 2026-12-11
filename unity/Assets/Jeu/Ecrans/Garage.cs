@@ -149,11 +149,16 @@ namespace Kickdrive.Ecrans
             var po = new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id); po.style.flexShrink = 0; b.Add(po);
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
+            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
+            // passe 27 (leçon 26) : une règle de thème figeait le nom (flex-shrink 0) : un nom long poussait le visage d'humeur hors de
+            // la colonne (overflow hidden). Styles directs : le nom peut rétrécir (après l'âge, poids 1 contre 100), jamais le visage
+            nm.style.flexShrink = 1; nm.style.minWidth = 0;
             // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
-            L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
+            // jury 26 bis : l'âge rétrécit (et peut s'effacer) avant le visage d'humeur, qui n'est plus jamais rogné par la colonne
+            var ag = L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
+            ag.style.flexShrink = 100; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
-            var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.flexShrink = 0; nl.Add(hu);
+            var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.marginRight = 4; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
             var ml = El(n, "ligne", "eb-gl-meta");
             Eb.PastilleRole(ml, r, "eb-gl-role"); // jury 24 (n° 1) : une ligne, sigle « AN » si la place manque
@@ -195,9 +200,12 @@ namespace Kickdrive.Ecrans
             VestiaireUi.Archetype(ca, Personnalites.De(sel));
             // jury 7 : humeur et relation forment un seul bloc insécable : à 720p il passe entier à la ligne (plus de « · Neutre » seul)
             var hr = El(ca, "ligne", "eb-gc-hum");
-            hr.Add(new Humeur(sel.Mor, 20));
+            // passe 27 (leçon 26) : seul sur sa ligne dans une colonne étroite, le bloc rétrécit par son texte, jamais par le visage
+            hr.style.flexShrink = 1; hr.style.minWidth = 0;
+            var hv = new Humeur(sel.Mor, 20); hv.style.flexShrink = 0; hr.Add(hv);
             // jury 10 : « Correct  · Neutre » (deux marges + une espace) : un seul libellé, un seul séparateur
-            L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende").style.marginLeft = 6;
+            var hl = L(hr, T(Personnalites.HumeurCle(sel.Mor)) + " · " + T(Personnalites.RelationCle(C.Rel(sel.Id).Conf)), "t-legende");
+            hl.style.marginLeft = 6; hl.style.flexShrink = 1; hl.style.minWidth = 0; hl.style.whiteSpace = WhiteSpace.Normal; // deux lignes plutôt qu'une coupe
             hr.tooltip = T("p11.humeur") + " · " + T("p11.relation");
             VestiaireUi.Badges(id, C, sel).style.marginTop = 4;
             var nz = El(heros, "col", "eb-gc-note");
@@ -472,7 +480,9 @@ namespace Kickdrive.Ecrans
             en.style.paddingLeft = 11; // = marge (8) + liseré (3) d'une ligne : en-têtes et cellules commencent au même x
             // jury 16-17 (n° 9) : le niveau est une pastille serrée sur son chiffre, collée au bord droit de sa cellule ; l'en-tête
             // finit au bord du chiffre (même retrait, en style direct : aucune règle USS ne peut le défaire)
-            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; }
+            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; en[3].tooltip = T("u.eb.note.regle"); }
+            // passe 26 (jury 25 : « dense ») : la règle des paliers passe en infobulle de la colonne Amélioration (et de la ligne du budget)
+            if (en.childCount > 0) en[en.childCount - 1].tooltip = T("gar.paliers", ("n", Carriere.UPG_NOTE));
             foreach (var h in en.Children()) if (h.ClassListContains("eb-droite") && !h.ClassListContains("eb-th-pastille")) h.style.paddingRight = 4;
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
@@ -488,7 +498,7 @@ namespace Kickdrive.Ecrans
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
                 Eb.PastilleRole(Eb.Cellule(b, 170), r, "eb-gar-role"); // jury 24 : une ligne, sigle si la place manque
-                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
+                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()), "eb-gl-sec"); // passe 26 : chiffres de contexte en retrait
                 var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
                 var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
                 // la pastille elle-même est collée à droite (marge gauche automatique), serrée sur son chiffre : 4 (cellule) + 1 (bord)
@@ -503,19 +513,21 @@ namespace Kickdrive.Ecrans
                 var fc = Eb.Cellule(b, wFat, true);
                 if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
                 Chiffre(fc, Composants.Tab(Math.Round(p.Fat).ToString()), p.Fat > 70 ? "bad" : "x");
-                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString())).tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString()), "eb-gl-sec").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
                 Droite(Eb.Montant(Eb.Cellule(b, wSal, true), p.Ct?.Sal ?? 0));
                 Droite(Eb.Montant(Eb.Cellule(b, wVal, true), Carriere.Value(p)));
                 var fin = Eb.Cellule(b, wFin, true);
-                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season)); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
+                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season), "eb-gl-sec"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
             }
-            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "t-legende");
-            bt.enableRichText = true; bt.style.marginTop = 12;
-            L(c, T("u.eb.note.regle"), "t-legende", "eb-note-regle"); // jury 7 : la case grise (sous 65) a une règle écrite
+            // passe 26 (jury 25 : « propre mais dense ») : sous le tableau, le budget seul (la décision des paliers) ; la règle des
+            // paliers et celle des pastilles de niveau (jury 7) passent en infobulle (en-têtes Amélioration et Niveau, et cette ligne)
+            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>", "t-legende", "eb-gl-budget");
+            bt.enableRichText = true; bt.style.marginTop = 16;
+            bt.tooltip = T("gar.paliers", ("n", Carriere.UPG_NOTE)) + "\n" + T("u.eb.note.regle");
             // jury 7 : 250 px de vide sous les chiffres : la synergie du trio et le staff, comme sous les cartes
             // passe 14 : la synergie passait sous le pli derrière le bilan : elle suit le tableau, le bilan (rappel des chiffres) ferme la page
             var bas = El(ec, "ligne-haut", "eb-gl-bas2");

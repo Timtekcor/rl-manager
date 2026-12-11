@@ -199,7 +199,7 @@ namespace Kickdrive.Ecrans
             ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
             big.Insert(i, ic); big.AddToClassList("ea-acc-jaq");
             // passe 25 (jury 24 n° 6) : le diagnostic dit l'état réel (image clé affichée, vitrine 3D non lancée) au lieu d'une erreur
-            Diag.ImageCle = cle.name; Diag.Lue = false; Diag.Vue = false;
+            Diag.ImageCle = cle.name; Diag.Lue = false; Diag.Vue = false; Diag.Vitrine = false;
             // jury 9 (n° 68) : « Continuer la carrière » s'écrivait sur la voiture bleue du décor. L'image glisse de 24 % vers la droite
             // (les voitures sortent de la zone du titre ; la tuile coupe ce qui dépasse) et le voile est une IMAGE dégradée à courbe
             // perceptive (le dégradé en couleurs de sommets se mélangeait en linéaire et ne cachait presque rien) : très sombre sous
@@ -222,6 +222,8 @@ namespace Kickdrive.Ecrans
         /// </summary>
         /// <summary>Capture -vitrine : la vitrine 3D en direct remplace l'image clé fixe (et l'image clé n'est pas posée dessous).</summary>
         public static bool SansImageCle;
+        /// <summary>Capture -vitrinedessus : la vitrine 3D tourne au-dessus de l'image clé (montrée seulement si plausible).</summary>
+        public static bool VitrineDessus;
 
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
@@ -229,8 +231,18 @@ namespace Kickdrive.Ecrans
             // noire en Haut sur certaines cartes (texture du stade à 0) et, en Bas, le titre de la tuile s'écrivait sur les voitures :
             // une image fixe composée pour le titre est plus sûre et plus lisible, et l'accueil ne fait plus tourner le stade.
             // passe 15 : -vitrine (capture) force la vitrine en direct, sans l'image clé (diagnostic -diagvitrine : vitrine-source.png)
-            if (!SansImageCle && Resources.Load<Texture2D>("Accueil/carriere") is Texture2D seule) { ImageCle(big, seule); return; }
-            Diag.ImageCle = null; Diag.Lue = false;
+            // passe 26 : l'image clé reste posée (fond sûr), et la vitrine 3D tourne au-dessus en Moyen et Haut ; elle ne se montre (fondu)
+            // que si le contrôle de clarté ci-dessous la juge plausible, sinon l'image clé reste seule. En Bas : l'image clé seule.
+            var seule = SansImageCle ? null : Resources.Load<Texture2D>("Accueil/carriere");
+            if (seule != null)
+            {
+                ImageCle(big, seule);
+                // jury 26 : la vitrine 3D posée au-dessus restait noire (exposition auto −2,57, 95 % de noirs) et masquait l'image clé
+                // à l'accueil : retour à l'image clé seule ; la vitrine au-dessus ne tourne plus qu'avec le drapeau de capture -vitrinedessus
+                if (!VitrineDessus || Kickdrive.Spectacle.Qualite.Niveau == Kickdrive.Spectacle.Qualite.Bas) return;
+            }
+            else Diag.ImageCle = null;
+            Diag.Lue = false; Diag.Vitrine = true;
             Color c1 = u != null ? Dessin.Couleur(u.Col[0], Dessin.Club) : Dessin.Club;
             Color c2 = u != null && u.Col.Length > 1 ? Dessin.Couleur(u.Col[1], Dessin.Bleu) : Dessin.Bleu;
             try { Kickdrive.Spectacle.Vitrine.Demarrer(c1, c2); } catch (System.Exception e) { Debug.LogException(e); }
@@ -247,27 +259,9 @@ namespace Kickdrive.Ecrans
                 Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .72f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
                 Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
             };
-            // sous le libellé et le badge : juste au-dessus du dessin
+            // sous le libellé et le badge : juste au-dessus du dessin, ou de l'image clé et de ses deux voiles quand elle est posée
             int i = art != null ? big.IndexOf(art) + 1 : 0;
-            // image clé de la Carrière (capture du jeu, Resources/Accueil/carriere.jpg) : toujours posée au-dessus du dessin, sous la
-            // vitrine 3D ; la tuile n'est plus jamais noire, même si la vitrine ne rend rien (qualité Haut sur certaines cartes)
-            var cle = SansImageCle ? null : Resources.Load<Texture2D>("Accueil/carriere");
-            if (cle != null)
-            {
-                var ic = new Image { image = cle, scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
-                ic.style.position = Position.Absolute; ic.style.left = 0; ic.style.top = 0; ic.style.right = 0; ic.style.bottom = 0;
-                big.Insert(i, ic); i++;
-                var vc = new VisualElement { pickingMode = PickingMode.Ignore };
-                vc.style.position = Position.Absolute; vc.style.left = 0; vc.style.top = 0; vc.style.right = 0; vc.style.bottom = 0;
-                vc.generateVisualContent += mgc =>
-                {
-                    var r = mgc.visualElement.contentRect; if (r.width < 2) return;
-                    var n = new Color(0.03f, 0.04f, 0.07f, 1);
-                    Dessin.Degrade(mgc, new Rect(r.x, r.y, r.width * .62f, r.height), Dessin.A(n, .78f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .94f));
-                    Dessin.Degrade(mgc, new Rect(r.x, r.y + r.height * .4f, r.width, r.height * .6f), Dessin.A(n, 0f), Dessin.A(n, 0f), Dessin.A(n, .55f), Dessin.A(n, .85f));
-                };
-                big.Insert(i, vc); i++;
-            }
+            if (seule != null) i = Mathf.Min(big.childCount, i + 3);
             big.Insert(i, img); big.Insert(i + 1, voile);
             // jury 4 : la tuile restait NOIRE. Cause : la vérification de clarté lisait directement la texture du stade, qui a de
             // l'anticrénelage (MSAA en Moyen et Haut) ; AsyncGPUReadback refuse une texture MSAA (req.hasError), et l'erreur était prise
@@ -420,6 +414,8 @@ namespace Kickdrive.Ecrans
             public static Texture Source; public static RenderTexture Copie; public static bool Vue; public static Analyse Derniere;
             /// <summary>Passe 25 : nom de l'image clé fixe posée par l'accueil (null : vitrine 3D en direct) ; Lue : au moins un contrôle fait.</summary>
             public static string ImageCle; public static bool Lue;
+            /// <summary>Passe 26 : la vitrine 3D a été lancée par l'accueil (au-dessus de l'image clé, ou seule avec -vitrine).</summary>
+            public static bool Vitrine;
 
             /// <summary>Écrit le diagnostic dans <paramref name="dossier"/> ; vrai quand c'est fait (ou impossible : rien à attendre).</summary>
             public static bool Ecrire(string dossier)
@@ -434,9 +430,11 @@ namespace Kickdrive.Ecrans
                     txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
                         + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
                     if (ImageCle != null)
-                        txt.AppendLine("accueil : image cle fixe affichee (Resources/Accueil/" + ImageCle + ") | vitrine 3D non lancee (normal hors -vitrine) | aucun controle a faire");
-                    else
+                        txt.AppendLine("accueil : image cle fixe dessous (Resources/Accueil/" + ImageCle + ") | vitrine 3D " + (Vitrine ? "lancee au-dessus, montree seulement si plausible" : "non lancee (sans -vitrinedessus, ou qualite Bas)"));
+                    if (Vitrine)
                         txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + (Lue ? Derniere.ToString() : "aucun (pas encore de lecture)"));
+                    if (st != null)
+                        try { txt.Append(st.EtatVitrine()); } catch (System.Exception e) { txt.AppendLine("etat du stade : erreur " + e.Message); }
                     txt.AppendLine("stade " + (st != null) + " | vitrine active " + (st != null && st.VitrineActive) + " | prete " + (st != null && st.VitrinePrete));
                     var rt = Source as RenderTexture ?? st?.Rt;
                     if (rt != null)
