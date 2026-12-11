@@ -94,7 +94,7 @@ namespace Kickdrive.Ecrans
                 if (u.Staff.Scouts.Count < 3) Poste(Cellule(rec, 1), C, u, null, "scout");
                 BilanStaff(Cellule(rec, Math.Max(1, 4 - rec.childCount)), C, u);
                 Candidats(ec, C, u, libres);
-                Regie.Cascade(racine);
+                Regie.Cascade(racine); Eb.EtatFinal(racine);
                 return racine;
             }
 
@@ -129,7 +129,7 @@ namespace Kickdrive.Ecrans
             foreach (var s in market) LigneMarche(sv, C, s, jug, () => { Sel = s.Id; j.Afficher(new Encadrement(), false); }, s.Id == Sel);
             if (market.Count == 0) Composants.EtatVide(sv, "staff", T("stf.personne"), T("msg.f.tous"), () => { Filtre = "tous"; j.Afficher(new Encadrement(), false); });
             Apercu(El(rx, "col", "rx-d"), C, u, Sel != null ? S.Staff.Ou(Sel) : null);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 

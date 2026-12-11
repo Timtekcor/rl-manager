@@ -78,7 +78,7 @@ namespace Kickdrive.Ecrans
                 Liste(ec, C, u, ps);
                 // sans souris : on commence sur le sous-onglet actif (Liste), les lignes du tableau sont en dessous (#385)
                 racine.schedule.Execute(() => NavManette.SousOngletActif(racine)?.Focus()).StartingIn(50);
-                Regie.Cascade(racine); return racine;
+                Regie.Cascade(racine); Eb.EtatFinal(racine); return racine;
             }
 
             var gx = El(ec, "gx");
@@ -133,7 +133,7 @@ namespace Kickdrive.Ecrans
                 Sel = n; j.Afficher(new Garage(), false); return true;
             });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
@@ -605,7 +605,9 @@ namespace Kickdrive.Ecrans
                 // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
                 // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
                 // jury 19 (n° 1) : boîte de texte ≥ taille + 8 px (17 + 8 = 25 ; en deux colonnes h − 6 ≥ 25)
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 25, deux ? 34 : 26);
+                // passe 22 (jury 21, n° 9 : section Mentale sous le pli à 1600×900) : en une colonne, rangées de 24 px quand la place
+                // manque (texte 17 px, libellés sans rognage depuis la passe 20 : overflow visible), les 18 lignes tiennent
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 24, deux ? 34 : 26);
                 if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
                 h = nh; deuxAvant = deux;
                 foreach (var l in lignes)

@@ -995,3 +995,89 @@
 .eb-heros-bas > .eb-heros-ctx { margin-left: 12px; }
 .eb-compact .eb-heros-bas > .eb-heros-ctx, .compact .eb-heros-bas > .eb-heros-ctx { margin-left: 0; }
 .eb-heros-n { margin: -8px 0 -6px 0; }
+
+/* ===================== passe 22 (jury 21, objectif 10) ===================== */
+/* Héros à 1280×720 (n° 4) : UNE ligne de 56 px au plus : titre, grand chiffre (--t-ecran) et contexte court côte à côte, visuel
+   et bascules à droite ; libellé, phrase et légende du planning en infobulle (déjà posées) */
+.eb-compact .carte.eb-heros, .compact .bureau .carte.eb-heros { flex-wrap: nowrap; align-items: center; padding: 4px 16px; max-height: 56px; margin-bottom: 8px; }
+.eb-compact .eb-heros-id, .compact .bureau .eb-heros-id { flex-direction: row; align-items: center; min-width: 120px; flex-shrink: 1; }
+.eb-compact .eb-heros-id > .eb-trn-sl, .compact .bureau .eb-heros-id > .eb-trn-sl { display: none; }
+.eb-compact .eb-heros-ch, .compact .bureau .eb-heros-ch { flex-direction: row; align-items: center; margin-left: 16px; }
+.eb-compact .eb-heros-n, .compact .bureau .eb-heros-n { font-size: var(--t-ecran); margin: 0; }
+.eb-compact .eb-heros-u, .compact .bureau .eb-heros-u { margin: 0 0 4px 4px; }
+.eb-compact .eb-heros-bas, .compact .bureau .eb-heros-bas { margin-left: 12px; }
+.eb-compact .eb-heros-vis, .compact .bureau .eb-heros-vis { flex-direction: row; align-items: center; margin-left: 16px; }
+.eb-compact .eb-heros-act, .compact .bureau .eb-heros-act { margin-left: 16px; }
+.eb-compact .eb-heros-act .seg, .compact .bureau .eb-heros-act .seg { flex-wrap: nowrap; padding: 2px; }
+.eb-compact .eb-heros-act .seg > .seg-b, .compact .bureau .eb-heros-act .seg > .seg-b { min-height: 34px; padding: 0 10px; }
+.compact .seg.eb-trn-pre { width: 340px; }
+/* Académie (n° 8) : à 720p le nom du meilleur jeune reste visible à côté de ses étoiles */
+.compact .eb-ac .eb-heros-et > .eb-heros-cx { display: flex; white-space: nowrap; }
+.eb-heros-et { flex-wrap: nowrap; }
+/* Recrutement à zéro (n° 5) : la prochaine action en vedette dans le contexte du héros */
+.eb-heros-cx.eb-heros-next { color: var(--club); }
+/* Entraînement (n° 2) : colonnes du tableau en classes ; à 1280×720 elles se resserrent pour tenir dans ~925 px (âge et palier en
+   infobulle, Amélioration en icône), l'équation de fin de semaine passe ses libellés sur deux lignes, la légende du graphe et la
+   règle des notes passent en infobulle, l'impact du staff tient en une rangée de chiffres */
+.eb-trn-c0 { width: 220px; flex-shrink: 0; }
+.tr-focus.eb-trn-c1, .tiny.eb-trn-c1 { width: 220px; margin-right: 10px; flex-shrink: 0; }
+.eb-trn-c2 { width: 170px; padding-right: 16px; flex-shrink: 0; }
+.eb-trn-c3 { width: 70px; flex-shrink: 0; }
+.eb-trn-c4 { width: 70px; flex-shrink: 0; }
+.eb-trn-c5 { width: 150px; flex-shrink: 0; }
+.eb-trn-c6 { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
+.tr-tete > .tiny.eb-trn-c2 { padding-right: 0; }
+.eb-trn-prog { width: 110px; flex-shrink: 0; }
+.eb-trn-amel-i { display: none; }
+.compact .eb-trn-amel-t { display: none; }
+.compact .eb-trn-amel-i { display: flex; color: var(--good); }
+.compact .eb-trn-c0 { width: 160px; }
+.compact .tr-focus.eb-trn-c1, .compact .tiny.eb-trn-c1 { width: 170px; margin-right: 8px; }
+.compact .eb-trn-c2 { width: 140px; padding-right: 10px; }
+.compact .tr-tete > .tiny.eb-trn-c2 { padding-right: 0; }
+.compact .eb-trn-c3 { width: 64px; }
+.compact .eb-trn-c4 { width: 56px; }
+.compact .eb-trn-c5 { width: 112px; }
+.compact .eb-trn-age { display: none; }
+.compact .eb-trn-prog { width: auto; }
+.compact .eb-trn-prog > .eb-prog-p { display: none; }
+.compact .eb-trn-l { padding: 4px 8px; min-height: 44px; }
+.compact .eb-trn .tr-tete { padding-top: 4px; padding-bottom: 4px; }
+.compact .eb-trn-eq { margin-top: 6px; padding: 6px 10px; flex-wrap: nowrap; }
+.compact .eb-trn-eq-t { width: 120px; margin-right: 8px; }
+.compact .eb-trn-eq-t > .eb-trn-eq-l { display: none; }
+.compact .eb-trn-eq-t > .t-surtitre { white-space: normal; }
+.compact .eb-trn-eq-z { flex-shrink: 1; min-width: 0; }
+.compact .eb-trn-eq-z > .eb-trn-eq-l { white-space: normal; max-width: 104px; }
+.compact .eb-trn-eq-o { margin: 0 6px; }
+.compact .eb-trn-regle { display: none; }
+.compact .eb-trn-pied { margin-top: 6px; padding-top: 6px; }
+.compact .eb-trn-chleg { display: none; }
+.compact .eb-trn-st-b, .compact .eb-trn-st-imp { display: none; }
+.compact .eb-trn-st-e > .ligne { margin-bottom: 0; }
+.compact .eb-trn .tr-jours { margin-bottom: 0; }
+.eb-trn-bas { margin-top: 16px; }
+.eb-trn-staff { margin-top: 16px; }
+.compact .eb-trn-bas { margin-top: 12px; }
+.compact .eb-trn-staff { margin-top: 12px; }
+.compact .eb-jour { padding: 8px 10px 10px 10px; }
+/* Recrutement (n° 9) : en compact, offre + Suivre + fiche (icône) sur une rangée */
+.eb-rx-goz.eb-rx-goc { flex-direction: row; align-items: center; flex-wrap: nowrap; }
+.eb-rx-goc > .go.eb-rx-go { flex-shrink: 1; min-width: 0; }
+.btn.eb-rx-fi { padding: 0 10px; align-items: center; justify-content: center; }
+/* Garage (n° 9) : à 1600×900 la carte des attributs rend de la hauteur (onglets, rembourrages, en-têtes de groupe) : les 18 lignes et
+   la section Mentale tiennent ; le radar tient au-dessus du fondu (Eb.TenirAuPli : fondu plafonné sous la rangée) */
+.eb-gar .gx-d { padding-top: 10px; padding-bottom: 10px; }
+.eb-gar .gx-d > .ds-onglets { margin-bottom: 8px; }
+.eb-gar .gx-db > .ds-section.eb-attr-g { margin: 6px 0 2px 0; }
+.eb-gar .gx-db > .ds-section.eb-attr-g1 { margin: 2px 0 2px 0; }
+.eb-gar .eb-attr-regle { padding: 3px 10px; margin-bottom: 2px; }
+.eb-compact.eb-gar .gx-db.eb-attr-db > .ds-section.eb-attr-g1, .eb-compact.eb-gar .gx-db.eb-attr-db > .ds-section.eb-attr-g { margin: 2px 0 0 0; }
+/* héros compact : le contexte peut passer sur deux lignes (2 × 20 px, sous les 56 px) plutôt que pousser les bascules hors du bandeau */
+.eb-compact .eb-heros-ch, .compact .bureau .eb-heros-ch { flex-shrink: 1; min-width: 0; }
+.eb-compact .eb-heros-v, .compact .bureau .eb-heros-v { flex-shrink: 0; }
+.eb-compact .eb-heros-bas, .compact .bureau .eb-heros-bas { flex-shrink: 1; min-width: 0; }
+.eb-compact .eb-heros-ctx, .compact .bureau .eb-heros-ctx { flex-shrink: 1; min-width: 0; justify-content: flex-start; }
+.eb-compact .eb-heros-cx, .compact .bureau .eb-heros-cx { white-space: normal; max-width: 300px; flex-shrink: 1; }
+.eb-compact .eb-heros-id > .titre, .compact .bureau .eb-heros-id > .titre { white-space: nowrap; flex-shrink: 0; }
+.compact .eb-ac .eb-heros-et > .eb-heros-cx { white-space: nowrap; max-width: none; flex-shrink: 0; }
