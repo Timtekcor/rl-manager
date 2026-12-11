@@ -1167,11 +1167,6 @@
 /* ===================== passe 26 (jury 25) ===================== */
 /* Règle : chaque sélecteur commence par la classe racine de son écran (.eb-ac, .eb-rx, .eb-gar-…) ; jamais .eb-role seule
    (partagée par le Garage et le sélecteur de rôle de la Tactique : test InterfaceTests.LaClassePartageeEbRoleEstToujoursPrefixee) */
-/* Garage 1600 (mineur) : l'humeur de Lumux, au bout de la ligne du nom, touchait la tendance de forme et les jauges : la colonne
-   d'identité garde 12 px d'air à droite (8 en compact) */
-.eb-gl > .eb-gl-id { margin-right: 12px; }
-.eb-gl > .eb-gl-id > .ligne > .vs-humeur { margin-right: 2px; }
-.eb-compact .eb-gl > .eb-gl-id { margin-right: 8px; }
 /* Académie 1600 (jury 25 : « propre mais dense, peu de hiérarchie ») : la note du jeune choisi est le point focal de sa fiche
    (grande pastille à droite du nom, l'arrivée en retrait dessous) ; gouttières sur l'échelle 8/16/24 (24 entre les blocs,
    16 entre les tuiles) ; l'aide (candidats, prêt, missions) en infobulle. 720p (.compact) : valeurs de la passe 25 gardées */

@@ -222,6 +222,8 @@ namespace Kickdrive.Ecrans
         /// </summary>
         /// <summary>Capture -vitrine : la vitrine 3D en direct remplace l'image clé fixe (et l'image clé n'est pas posée dessous).</summary>
         public static bool SansImageCle;
+        /// <summary>Capture -vitrinedessus : la vitrine 3D tourne au-dessus de l'image clé (montrée seulement si plausible).</summary>
+        public static bool VitrineDessus;
 
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
@@ -235,7 +237,9 @@ namespace Kickdrive.Ecrans
             if (seule != null)
             {
                 ImageCle(big, seule);
-                if (Kickdrive.Spectacle.Qualite.Niveau == Kickdrive.Spectacle.Qualite.Bas) return;
+                // jury 26 : la vitrine 3D posée au-dessus restait noire (exposition auto −2,57, 95 % de noirs) et masquait l'image clé
+                // à l'accueil : retour à l'image clé seule ; la vitrine au-dessus ne tourne plus qu'avec le drapeau de capture -vitrinedessus
+                if (!VitrineDessus || Kickdrive.Spectacle.Qualite.Niveau == Kickdrive.Spectacle.Qualite.Bas) return;
             }
             else Diag.ImageCle = null;
             Diag.Lue = false; Diag.Vitrine = true;
@@ -426,7 +430,7 @@ namespace Kickdrive.Ecrans
                     txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
                         + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
                     if (ImageCle != null)
-                        txt.AppendLine("accueil : image cle fixe dessous (Resources/Accueil/" + ImageCle + ") | vitrine 3D " + (Vitrine ? "lancee au-dessus, montree seulement si plausible" : "non lancee (qualite Bas)"));
+                        txt.AppendLine("accueil : image cle fixe dessous (Resources/Accueil/" + ImageCle + ") | vitrine 3D " + (Vitrine ? "lancee au-dessus, montree seulement si plausible" : "non lancee (sans -vitrinedessus, ou qualite Bas)"));
                     if (Vitrine)
                         txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + (Lue ? Derniere.ToString() : "aucun (pas encore de lecture)"));
                     if (st != null)
