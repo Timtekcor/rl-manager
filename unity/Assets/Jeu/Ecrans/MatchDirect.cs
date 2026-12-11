@@ -718,6 +718,7 @@ namespace Kickdrive.Ecrans
             string cam = !vue3D || image3D == null ? T("u.md.haut")
                 : camVue == "voiture" && D?.G != null && camVoiture >= 0 && camVoiture < D.G.S[0].Pl.Count ? D.G.S[0].Pl[camVoiture].P.Nom : T("u.md.tv");
             regRes.text = Typo(v + " · " + (vue3D && image3D != null ? "3D · " : "") + cam);
+            regRes.tooltip = regRes.text; // passe 14 : valeur coupée en ellipse dans la barre étroite (Direct.uss)
         }
 
         /// <summary>Choix de la vue (3D ou de haut) et de la caméra du stade (diffusion, ou derrière un de vos joueurs).</summary>
@@ -862,6 +863,9 @@ namespace Kickdrive.Ecrans
                 finir.SetEnabled(r <= 0);
                 var ft = r > 0 ? T("u.md.finirN", ("n", r)) : T("u.md.finir");
                 if (finir.text != ft) finir.text = ft;
+                // passe 14 (jury 12, n° 70) : bouton grisé avec sa raison écrite (« disponible dans 19 s »)
+                var fd = r > 0 ? T("u.ec.md.finir.d", ("n", r)) : "";
+                if (finir.tooltip != fd) finir.tooltip = fd;
             }
             // jury 3 : « Finir la manche » et « Résultat immédiat » masqués pendant le ralenti et l'entrée des équipes (on ne
             // quitte pas le direct d'un clic perdu pendant un plan de diffusion) ; ils reviennent avec le jeu

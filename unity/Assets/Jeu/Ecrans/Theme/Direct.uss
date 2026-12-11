@@ -269,7 +269,7 @@
 .md-tiroir-t, .md-capture-t { font-size: var(--t-corps); }
 .ec-dx-regb { flex-direction: row; align-items: center; min-height: 40px; height: 40px; margin: 0 4px 0 8px; padding: 0 10px 0 14px; }
 .ec-dx-regb-c { align-items: flex-start; justify-content: center; }
-.ec-dx-regb-l { font-size: var(--t-etiq); letter-spacing: 1.5px; color: var(--mute); margin: 0; padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-dx-regb-l { font-size: var(--t-legende); letter-spacing: 1px; color: var(--mute); margin: 0; padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ec-dx-regb-v { font-size: var(--t-corps); color: var(--ink); margin: 0; padding: 0; white-space: nowrap; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .ec-dx-regb-ch { margin: 0 0 0 10px; padding: 0; font-size: var(--t-legende); color: var(--mute); rotate: 180deg; transition-property: rotate; transition-duration: 0.15s; }
 .ec-dx-regb.on { background-color: var(--s4); border-color: var(--club); }
@@ -299,3 +299,9 @@
 .ec-rec-t { font-size: var(--t-legende); color: var(--warn); margin: 0; padding: 0; white-space: nowrap; }
 .btn.ec-rec:disabled > .icone, .btn.ec-rec:disabled > .ec-rec-t { color: var(--mute); }
 .dx-cj .dx-rea { flex-shrink: 1; white-space: normal; -unity-text-align: middle-right; }
+
+/* passe 14 : textes anglais plus longs dans la barre du direct (« ×2 · 3D · Broadcast », nom d'un joueur suivi) : la valeur du bouton
+   Réalisation se coupe en ellipse (texte entier en infobulle) au lieu de pousser la barre hors de l'image */
+.ec-dx-regb-v { max-width: 240px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.panneau-etroit .ec-dx-regb-v { max-width: 170px; }
+.md-scene > .md-ctl-direct > .md-haut-act > .btn { flex-shrink: 0; white-space: nowrap; }
