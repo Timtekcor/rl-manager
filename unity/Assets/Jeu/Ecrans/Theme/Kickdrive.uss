@@ -1014,6 +1014,11 @@
 /* 5e vérification : en 720p les sous-onglets (Carrière, Histoire, Commercial) passaient sur deux lignes ; c'est la question qui cède */
 .sous > .ariane { flex-shrink: 0; }
 .sous > .question { min-width: 0; }
+/* passe 24 (jury 23 n° 4 : « Quels jeun… » à 720p, la question cédait aux onglets) : la question de l'écran prime ; elle n'est
+   jamais raccourcie (retour à la ligne permis) ; si la place manque, les sous-onglets (et les bascules d'un héros posées sur la
+   ligne) passent sur une seconde rangée de la sous-navigation */
+.sous { flex-wrap: wrap; }
+.sous > .question { flex-shrink: 1; white-space: normal; overflow: visible; text-overflow: clip; }
 .sous-o > .kbd { font-size: var(--t-legende); color: var(--mute); border-width: 1px; border-color: var(--line); border-radius: 4px; padding: 1px 6px; margin: 0 6px; }
 .onglet.sous-b { border-radius: 999px; border-width: 1px; border-color: rgba(0, 0, 0, 0); padding: 8px 14px; margin: 0 2px; font-size: var(--t-legende); white-space: nowrap; flex-shrink: 0; }
 .onglet.sous-b.on { color: var(--ink); background-color: var(--s3); border-color: var(--line); border-bottom-width: 1px; border-radius: 999px; }

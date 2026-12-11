@@ -294,6 +294,12 @@
    nouvelle ; les unités (.ds-kpi-u) gardent la leur */
 :root .ds-kpi .t-legende, :root .ds-kpi .tiny, :root .ds-kpi .petit, :root .ds-kpi .ds-delta, :root .ds-kpi .ds-kpi-rang, :root .ds-kpi-ctx > Label,
 :root .tuile .tu-s, :root .panneau-etroit .tuile .tu-s { font-size: var(--t-corps); }
+/* passe 24 (jury 23 n° 8 : « sous-titres de tuiles encore petits à l'œil ») : la règle de la passe 23 ne visait que les tuiles
+   communes (.ds-kpi) ; les tuiles « .kpi » plus anciennes (Boutique, Recrutement, Mercato, Sans club, lot C : valeur .kpi-v puis
+   sous-titre .tiny) gardaient --t-legende (14,6 px réels) par « .ecran-petit .tiny ». Même plancher pour elles (--t-corps, 15,5 px
+   réels), en couleur plus claire que --mute (le gris éteint se lisait plus petit) ; aucune taille nouvelle */
+:root .kpi > .tiny, :root .kpi > .t-legende, :root .kpi > .petit, :root .panneau-etroit .kpi > .tiny { font-size: var(--t-corps); color: #aab5c8; }
+:root .ds-kpi-ctx > .ds-kpi-note, :root .ds-kpi-ctx > .ds-kpi-rang, :root .ds-kpi > .t-legende, :root .ds-kpi > .tiny { color: #aab5c8; }
 :root .ec-courbe-lg > .t-legende, :root .ec-axe-x, :root .eb-trn-leg > .t-legende, :root .eb-cmp-leg .t-legende, :root .an-legende > .tiny,
 :root .ea-mg-c-grad, :root .ea-mg-c-pal, :root .ea-mg-c-val, :root .ea-mg-c-axe, :root .ea-mg-courbe-bas > .t-legende { font-size: var(--t-corps); }
 

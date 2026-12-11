@@ -237,7 +237,15 @@ namespace Kickdrive.Ecrans
         static VisualElement Camp(VisualElement vs, Equipe t, string niveau, VisualElement forme)
         {
             var c = El(vs, "b-camp");
-            c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 110));
+            // passe 24 (jury 23 n° 3 : en semaine de match, à 720p, le duel de 110 px repoussait le Pouls sous le pli) : en mise en
+            // page compacte, écusson de 56 px À GAUCHE de la colonne nom, niveau, forme (le duel passe de ≈ 230 à ≈ 100 px)
+            if (Composants.Compact)
+            {
+                c.AddToClassList("ea-camp-c");
+                c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 56));
+                c = El(c, "col", "ea-camp-c-t");
+            }
+            else c.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 110));
             L(c, t.Name, "b-equipe");
             L(c, niveau, "tiny");
             if (forme != null) { forme.style.marginTop = 8; c.Add(forme); }
@@ -445,6 +453,7 @@ namespace Kickdrive.Ecrans
             // une ligne par titulaire (portrait 26 px, nom, moral, fraîcheur, niveau), chacune « ds-pli » : seules celles qui ne
             // tiennent pas passent sous le pli
             var tj = El(c, "ea-pouls-j"); bool ligne = Composants.Compact;
+            if (ligne) Tenir(c, k, tj);
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
@@ -467,6 +476,43 @@ namespace Kickdrive.Ecrans
                 Composants.PastilleNote(nv, MoteurMatch.Ovr(p, u.RoleDe(id)));
                 nv.tooltip = T("u.ea.bur.k.niveau");
             }
+        }
+
+        /// <summary>
+        /// Passe 24 (jury 23 n° 3 : « trois lignes de 28 px annoncées, une et demie visible ») : en 720p, le Pouls tombe sous le pli dès
+        /// que le haut de page grandit (duel d'une semaine de match, conférence, guide). À la première mise en page, si la dernière ligne
+        /// de titulaire (hauteurs propres, sans marge de pli) ne finit pas 8 px au-dessus de la bande du fondu (56 px), deux crans :
+        /// 1. « ea-bur-serre » sur la page : phrase du bandeau en infobulle, bandeau resserré ;
+        /// 2. les titulaires passent AU-DESSUS de la bande des puces (le contexte chiffré reste dans la carte, sous eux).
+        /// Les crans ne se retirent jamais (pas d'oscillation) et précèdent la densité automatique (30 ms plus tard).
+        /// </summary>
+        static void Tenir(VisualElement carte, VisualElement bande, VisualElement tj)
+        {
+            int cran = 0;
+            tj.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                if (cran >= 2 || tj.childCount == 0 || tj.panel == null) return;
+                var sv = tj.GetFirstAncestorOfType<ScrollView>();
+                if (sv == null || sv.scrollOffset.y > 1) return;
+                float vue = sv.contentViewport.layout.height;
+                if (float.IsNaN(vue) || vue < 200) return;
+                var cc = sv.contentContainer;
+                float y = 0;
+                for (var x = (VisualElement)tj; x != null && x != cc; x = x.hierarchy.parent) y += x.layout.y;
+                float h = 0;
+                foreach (var r in tj.Children()) h += r.layout.height + 3;
+                if (float.IsNaN(y) || float.IsNaN(h) || y + h + 8 <= vue - 56) return;
+                cran++;
+                if (cran == 1)
+                {
+                    for (var x = carte; x != null; x = x.hierarchy.parent) if (x.ClassListContains("bureau")) { x.AddToClassList("ea-bur-serre"); break; }
+                }
+                else if (bande.parent == carte)
+                {
+                    carte.Insert(carte.IndexOf(bande), tj);
+                    tj.AddToClassList("ea-pouls-j-haut");
+                }
+            });
         }
 
         /// <summary>
