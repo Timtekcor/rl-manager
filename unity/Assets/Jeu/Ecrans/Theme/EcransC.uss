@@ -1132,3 +1132,4 @@
 .compact .ec-alerte { margin: 0 0 8px 0; padding: 6px 12px; }
 .compact .ec-fin-ops > .tr-ligne { padding-top: 5px; padding-bottom: 5px; }
 .compact .ec-courbe-lg.ec-courbe-lg-haut { margin: 0 0 2px 0; }
+.compact .ec-com-rx > .lc-d.ec-com-d { width: 400px; }
