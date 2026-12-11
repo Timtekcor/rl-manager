@@ -82,8 +82,8 @@ namespace Kickdrive.Ecrans
             var hv = El(hg, "ligne", "ec-sk-heros-v");
             var cpo = new Compteur("sk-own", own.Count); cpo.AddToClassList("t-affiche"); cpo.AddToClassList("t-num"); hv.Add(cpo);
             L(hv, "/ " + SKINS.Length, "ec-sk-heros-u");
-            L(hv, kEq != null ? T("u.ec.sk.eq", ("n", kEq.N)) : T("u.ec.sk.aucune"), "t-legende", "ec-sk-heros-n");
-            var col = El(hg, "ligne", "ec-sk-coll");
+            // la vitrine des 23 écussons sur deux rangées, à droite du grand chiffre (pas de hauteur en plus) ; la livrée équipée dessous
+            var col = El(hv, "ligne", "ec-sk-coll");
             foreach (var x in SKINS)
             {
                 var id = x.Id;
@@ -92,6 +92,7 @@ namespace Kickdrive.Ecrans
                 pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
                 Composants.Cliquable(pe, () => { Sel = id; Filtre = x.Tier; j.Afficher(this, false); });
             }
+            L(hg, kEq != null ? T("u.ec.sk.eq", ("n", kEq.N)) : T("u.ec.sk.aucune"), "t-legende", "ec-sk-heros-n");
             var kp = El(hero, "ligne", "ec-sk-kpis");
             double cr = Credits(sh);
             // passe 7 : valeur en texte simple (le libellé du KPI n'est pas en texte enrichi : « <mspace=…> » s'affichait brut)

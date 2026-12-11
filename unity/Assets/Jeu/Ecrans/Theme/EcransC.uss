@@ -911,14 +911,14 @@
 .anim-reduites .ec-casc { opacity: 1; translate: 0 0; }
 
 /* Installations : héros (niveaux construits en grand, crans des quatre bâtiments, solde et entretien en pastilles) */
-.ec-in-heros { margin: 4px 0 14px 0; padding: 16px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-in-heros { margin: 2px 0 10px 0; padding: 12px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
 .ec-in-heros-g { width: 40%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
 .ec-in-heros-g > .b-surtitre { margin: 0; padding: 0; }
 .ec-in-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
 .ec-in-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
 .ec-in-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ec-in-heros-n { flex-shrink: 1; min-width: 0; margin: 0 0 10px 16px; padding: 0; white-space: normal; color: var(--ink); }
-.ec-in-heros-g > .ec-in-crans { margin-top: 8px; }
+.ec-in-heros-g > .ec-in-crans { margin-top: 4px; }
 .ec-in-heros .ec-in-cran { height: 8px; }
 .ec-in-heros .ec-in-cran-c > .icone { color: var(--ink); }
 .ec-in-heros > .ec-in-kpis { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; align-items: stretch; }
@@ -951,14 +951,14 @@
 .compact .in-pag { margin: 0 0 4px 0; }
 
 /* Boutique : héros (collection en grand, vitrine des 23 écussons, crédits et budget en pastilles) */
-.ec-sk-heros { margin: 4px 0 10px 0; padding: 14px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-sk-heros { margin: 2px 0 8px 0; padding: 12px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
 .ec-sk-heros-g { width: 46%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
 .ec-sk-heros-g > .b-surtitre { margin: 0; padding: 0; }
 .ec-sk-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
 .ec-sk-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
 .ec-sk-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.ec-sk-heros-n { flex-shrink: 1; min-width: 0; margin: 0 0 10px 16px; padding: 0; white-space: normal; color: var(--ink); }
-.ec-sk-coll { flex-wrap: wrap; margin-top: 6px; }
+.ec-sk-heros-n { margin: 2px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-sk-coll { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 340px; margin: 0 0 4px 20px; align-self: center; }
 .ec-sk-coll-e { width: 26px; height: 26px; margin: 0 2px 2px 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
 .ec-sk-coll-e.non { opacity: 0.28; }
 .ec-sk-coll-e.own { background-color: rgba(255, 255, 255, 0.08); }
@@ -974,7 +974,6 @@
 .compact .ec-sk-heros .ds-kpi { padding: 8px 12px; }
 .compact .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
 .compact .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
-.compact .ec-sk-heros-n { margin-bottom: 6px; }
 .compact .sk-rx { margin-top: 4px; }
 .compact .ec-sk-filtres { margin: 0 0 6px 0; }
 .compact .ec-sk-vi { height: 56px; }
@@ -1020,3 +1019,7 @@
 .tv-carte.b .tv-joueur { border-top-width: 3px; border-color: #3d8cff; }
 .tv-carte.o .tv-joueur { border-top-width: 3px; border-color: #ff9233; }
 .tv-carte.b .tv-e-titre.eq { color: #ffffff; }
+/* densité automatique, 2e niveau : le grand chiffre des héros ramené au titre d'écran */
+.ds-auto-2 .ec-in-heros .t-affiche, .ds-auto-2 .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.ds-auto-2 .ec-in-heros-u, .ds-auto-2 .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.ds-auto-2 .ec-in-heros-n { margin-bottom: 6px; }
