@@ -783,7 +783,7 @@ namespace Kickdrive.Ecrans
             {
                 var r = image3D.contentRect;
                 // passe AAA 3 : pseudos sur une petite plaque à la couleur du camp, au-dessus du toit des voitures ; coupés pendant
-                // le ralenti (image propre), cachés quand la voiture passe derrière le ballon, en fondu avec la distance ; deux
+                // le ralenti (image propre), posés au bord du ballon quand la voiture passe derrière lui (passe 16), en fondu avec la distance ; deux
                 // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
                 // collée à sa voiture
                 // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
