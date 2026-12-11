@@ -178,7 +178,7 @@ namespace Kickdrive.Ecrans
             var c = El(ec, "carte", "eb-tab", "eb-sx-cand");
             Composants.Section(c, T("u.eb.stf.cand"), T("u.eb.stf.v.marche", ("n", libres.Count)), () => { Vue = "marche"; Filtre = "tous"; j.Afficher(new Encadrement(), false); });
             var top = libres.Where(s => Gain(C, s) > 0 && (s.Role != "scout" || u.Staff.Scouts.Count < 3))
-                .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
+                .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(Composants.Compact ? 4 : 5).ToList(); // passe 14 : 80 px vides sous 4 lignes à 1600×900
             if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
             // jury 11 : 350 px vides entre Nom et Rôle, 400 entre Apport et Note : colonnes de largeur fixe, Note juste après Apport,
             // et la place restante sert à l'action de la ligne (Embaucher, comme au pied du marché)
@@ -204,6 +204,8 @@ namespace Kickdrive.Ecrans
                 var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
                 if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
             }
+            // passe 14 : la légende des colonnes Écart et « Nouveau poste » ferme le tableau (elle n'était qu'en infobulle)
+            var lg = L(c, T("u.eb.stf.cand.leg"), "t-legende", "eb-sx-cand-leg"); lg.style.whiteSpace = WhiteSpace.Normal;
         }
 
         /// <summary>Bilan du service de recrutement, posé dans la place libre de la rangée des recruteurs (jury 7 : « 1 recruteur sur 3 possibles »).</summary>
