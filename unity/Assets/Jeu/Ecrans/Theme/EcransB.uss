@@ -839,3 +839,12 @@
 .eb-sx-marche > .rx-d > .eb-sx-ap { flex-shrink: 0; overflow: visible; }
 .eb-sx-age > Label { white-space: normal; flex-shrink: 1; }
 .eb-sx-age > Label.t-fort { -unity-text-align: middle-right; margin-left: 12px; }
+/* Recrutement (jury 15, n° 15) : fiche de droite plus courte pour finir sur un bloc entier avant le fondu */
+.eb-rx .rx-ap { padding: 16px 20px; }
+.eb-rx .rx-ap > .rx-h { margin-bottom: 4px; }
+.eb-rx .rx-ap > .eb-sx-kpis { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding: 10px 12px; }
+.eb-rx .rx-ap > .eb-rx-goz { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
+.eb-rx .rx-ap > .rx-fz { margin-top: 10px; }
+.eb-rx .rx-ap > .rx-radar { margin-top: 6px; }
