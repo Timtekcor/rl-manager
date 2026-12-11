@@ -153,7 +153,10 @@ namespace Kickdrive.Ecrans
             {
                 var r = El(suite, "ligne", "ea-crea-suite-l");
                 L(r, k.ToString(), "ea-crea-suite-n");
-                L(r, T("u.ea.crea.suite." + k), "t-legende", "t-retour").style.flexShrink = 1;
+                // passe 27 (diag : 4 textes de deux lignes dans des boîtes de 37–40 px) : une ligne courte, la phrase complète en
+                // infobulle ; la rangée ne rétrécit plus en hauteur (elle prend toujours la hauteur de son texte)
+                var sl = L(r, T("u.ea.crea.suite." + k + ".c"), "t-legende", "t-retour"); sl.style.flexShrink = 1; sl.style.minWidth = 0;
+                r.tooltip = T("u.ea.crea.suite." + k);
             }
 
             // licence de manager : un héros (blason de 96 px, nom en titre d'écran), surtitre en capitales
@@ -163,7 +166,11 @@ namespace Kickdrive.Ecrans
             L(lt, T("u.crea.licence").ToUpperInvariant(), "t-surtitre");
             var ln = L(lt, string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man, "lic-nom");
             L(lt, T("u.ea.crea.lic.d"), "t-legende");
-            champ.RegisterValueChangedCallback(e => { man = e.newValue; ln.text = string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man; });
+            // passe 27 (jury 26 : point focal) : le nom du manager est le héros de l'étape, en afficheur (56 px) tant qu'il est court
+            // (≤ 10 caractères, une ligne dans la licence) ; plus long, il garde le titre d'écran (36 px) et passe sur deux lignes
+            void Taille() => ln.EnableInClassList("ea-lic-nom-xl", !string.IsNullOrEmpty(man) && man.Trim().Length <= 10);
+            Taille();
+            champ.RegisterValueChangedCallback(e => { man = e.newValue; ln.text = string.IsNullOrEmpty(man) ? T("u.crea.votrenom") : man; Taille(); });
             Ligne(lic, T("u.crea.l.region"), T("u.reg." + reg));
             Ligne(lic, T("u.crea.l.exp"), T("u.crea.debutant"));
             Ligne(lic, T("u.crea.l.monde"), C.S.Pack != null ? C.S.Pack.Nom : T("u.crea.monde.origine"));
@@ -235,7 +242,8 @@ namespace Kickdrive.Ecrans
                 // jury 8 : le cadenas seul dans le coin ne disait rien : la raison écrite sous le sélecteur, cadenas en tête de ligne
                 var why = El(g, "ligne", "ea-crea-why");
                 var cad = new Icone("cadenas", 16); cad.AddToClassList("ea-crea-why-i"); why.Add(cad);
-                L(why, T("u.ea.crea.monde.seul"), "t-legende", "t-retour").style.flexShrink = 1;
+                var wl = L(why, T("u.ea.crea.monde.seul.c"), "t-legende", "t-retour"); wl.style.flexShrink = 1; wl.style.minWidth = 0;
+                why.tooltip = T("u.ea.crea.monde.seul");
             }
         }
 

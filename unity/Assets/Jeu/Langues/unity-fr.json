@@ -4643,5 +4643,11 @@
   "u.ec.com.ag.court": "Agence · {f}",
   "u.ec.com.of.sem": "{v} / sem.",
   "u.ea.crea.niveau.mercato.c": "Niveaux d’avant le mercato de l’intersaison.",
-  "u.ea.hi.rec.def.c": "Scène internationale : Majors et Mondial, en 3c3."
+  "u.ea.hi.rec.def.c": "Scène internationale : Majors et Mondial, en 3c3.",
+  "u.ea.hi.col.rec": "Record",
+  "u.ea.hi.col.val": "Valeur",
+  "u.ea.crea.suite.2.c": "Choisir un club de la région",
+  "u.ea.crea.suite.3.c": "Lire son offre : budget, objectif, effectif",
+  "u.ea.crea.suite.4.c": "Signer, puis préparer le premier tournoi",
+  "u.ea.crea.monde.seul.c": "Un seul monde : ajoutez un pack (dossier Packs)."
 }

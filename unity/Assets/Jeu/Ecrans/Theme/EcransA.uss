@@ -784,3 +784,31 @@
 .hi-ecran .hi-def { margin-top: 8px; }
 .rg-ecran .ea-opt-cols > .ea-opt-g { margin-right: 24px; }
 .compact .rg-ecran .ea-opt-cols > .ea-opt-g { margin-right: 16px; }
+
+/* ---------- passe 27 (jury 26 : Histoire et Création « denses, peu de hiérarchie » à 1600×900) ----------
+   Histoire : en-tête de colonnes unique au-dessus des records (mêmes largeurs que les lignes : visage 44 + 16, texte 38 %, valeur 320
+   + 24, ancien record + 16) ; l'ancien record passe en retrait (gris, sans gras) ; la valeur du record reste le seul accent. */
+.hi-ecran .hi-rec-tete { padding: 0 6px 8px 6px; border-bottom-width: 1px; border-color: var(--line); align-items: flex-end; }
+.hi-ecran .hi-rec-tete > .hi-rec-tete-1 { margin-left: 60px; flex-grow: 0; flex-shrink: 1; min-width: 0; }
+.hi-ecran .hi-rec-tete > .hi-rec-tete-2 { width: 320px; margin-left: 24px; flex-shrink: 0; }
+.hi-ecran .hi-rec-tete > .hi-rec-tete-3 { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 16px; }
+.hi-ecran .hi-rec-tete > Label { padding: 0; white-space: nowrap; }
+.hi-ecran .a13-rec-anc > .a13-rec-anc-l > .t-fort { color: #c3cddd; -unity-font-definition: url("../../Polices/Barlow-500.ttf"); }
+.hi-ecran .a13-rec-anc-l { margin-top: 0; }
+/* Création (étape 1) : le nom du manager en afficheur dans la licence (point focal ; nom court seulement, voir Creation.cs), les
+   lignes de la licence resserrées d'autant (la licence garde sa hauteur) ; repères « Ensuite » et raison du monde unique sur une
+   ligne, rangées qui ne rétrécissent plus en hauteur (diag : textes de 2 lignes dans des boîtes de 37–40 px) ; gouttières 8/16/24.
+   En 720p (compact) : le nom reste au titre d'écran. */
+.crea .ea-licence .lic-nom.ea-lic-nom-xl { font-size: var(--t-affiche); letter-spacing: 0; margin: 0; }
+.compact .crea .ea-licence .lic-nom.ea-lic-nom-xl { font-size: var(--t-ecran); margin: 2px 0 2px 0; }
+.crea .ea-licence .cc-l { padding: 3px 0; }
+.crea .ea-licence .ea-lic-fav-l { padding: 3px 0; }
+.crea .ea-licence .ea-lic-fav { margin-top: 8px; }
+.compact .crea .ea-licence .cc-l { padding: 4px 0; }
+.compact .crea .ea-licence .ea-lic-fav-l { padding: 4px 0; }
+.compact .crea .ea-licence .ea-lic-fav { margin-top: 12px; }
+.crea .ea-crea-suite { margin-top: 16px; padding: 8px 16px 12px 16px; }
+.crea .ea-crea-suite-l { flex-shrink: 0; margin-top: 8px; }
+.crea .ea-crea-suite-l > Label { white-space: normal; }
+.crea .ea-crea-why { flex-shrink: 0; margin-top: 8px; }
+.crea .ea-crea-g > .champ-l { flex-shrink: 0; }

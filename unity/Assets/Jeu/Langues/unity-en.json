@@ -4643,5 +4643,11 @@
   "u.ec.com.ag.court": "Agency · {f}",
   "u.ec.com.of.sem": "{v} / wk",
   "u.ea.crea.niveau.mercato.c": "Ratings before the pre-season transfer window.",
-  "u.ea.hi.rec.def.c": "International stage: Majors and Worlds, 3v3."
+  "u.ea.hi.rec.def.c": "International stage: Majors and Worlds, 3v3.",
+  "u.ea.hi.col.rec": "Record",
+  "u.ea.hi.col.val": "Value",
+  "u.ea.crea.suite.2.c": "Pick a club in the region",
+  "u.ea.crea.suite.3.c": "Read its offer: budget, goal, squad",
+  "u.ea.crea.suite.4.c": "Sign, then prepare the first tournament",
+  "u.ea.crea.monde.seul.c": "One world only: add a pack (Packs folder)."
 }

@@ -120,6 +120,15 @@ namespace Kickdrive.Ecrans
             var c = El(g, "carte", "lc-carte");
             var recs = C.Records(Cat);
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
+            else
+            {
+                // passe 27 (jury 26 : Histoire dense, peu de hiérarchie) : les colonnes sont nommées UNE fois en tête de la liste
+                // (record, valeur, ancien record) ; chaque ligne ne répète plus « Ancien record » : la valeur reste le point fort
+                var tete = El(c, "ligne", "hi-rec-tete");
+                var c1 = L(tete, T("u.ea.hi.col.rec").ToUpperInvariant(), "t-etiq", "hi-rec-tete-1"); c1.style.flexBasis = Length.Percent(38);
+                L(tete, T("u.ea.hi.col.val").ToUpperInvariant(), "t-etiq", "hi-rec-tete-2");
+                L(tete, T("u.a13.hi.ancien").ToUpperInvariant(), "t-etiq", "hi-rec-tete-3");
+            }
             foreach (var r in recs) Record(c, C, r);
             // ce que les records comptent (périmètre)
             // passe 26 (jury 25 : trop de texte d'aide) : la définition complète (5 lignes) passe en infobulle ; une ligne courte reste
@@ -201,7 +210,7 @@ namespace Kickdrive.Ecrans
             // passe 13 (jury 12, n° 44) : 300 px vides entre la valeur et l'état : l'ancien record a sa colonne (valeur et détenteur),
             // ou « premier record » quand il n'y en avait pas
             var ac = El(l, "col", "a13-rec-anc");
-            L(ac, T("u.a13.hi.ancien"), "t-legende", "mute");
+            ac.tooltip = T("u.a13.hi.ancien");
             if (r.PrecNom != null)
             {
                 var al = El(ac, "ligne", "a13-rec-anc-l");
