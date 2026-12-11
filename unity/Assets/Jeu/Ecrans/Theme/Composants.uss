@@ -287,3 +287,58 @@
 :root .ds-kpi-ctx > .ds-delta, :root .ds-kpi-ctx > .ds-kpi-rang, :root .ds-kpi-ctx > .ds-kpi-note { font-size: var(--t-corps); }
 :root .ec-courbe-lg > .t-legende, :root .ec-axe-x, :root .eb-trn-leg > .t-legende, :root .eb-cmp-leg .t-legende, :root .an-legende > .tiny,
 :root .ea-mg-c-grad, :root .ea-mg-c-pal, :root .ea-mg-c-val, :root .ea-mg-c-axe, :root .ea-mg-courbe-bas > .t-legende { font-size: var(--t-corps); }
+
+/* ---------- passe 21 (objectif 10/10) : composants communs de mouvement, héros et états vides ---------- */
+/* entrée en cascade (Composants.Cascade) : 200 ms ease-out-cubic, opacité + 8 px ; .ds-casc-fin = filet de sécurité (état final) */
+.ds-casc { opacity: 0; translate: 0 8px; transition-property: opacity, translate; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+.ds-casc.vu, .ds-casc.ds-casc-fin { opacity: 1; translate: 0 0; }
+/* jauge qui se remplit (Composants.Jauge) */
+.ds-jauge2 { height: 6px; border-radius: 2px; background-color: var(--s4); flex-grow: 1; flex-shrink: 1; min-width: 24px; overflow: hidden; }
+.ds-jauge2-r { height: 100%; border-radius: 2px; }
+/* état vide illustré : plaque ronde, halo, pictogramme */
+.ds-vide-plaque { width: 88px; height: 88px; border-radius: 999px; align-items: center; justify-content: center; margin-bottom: 12px;
+    background-color: rgba(255, 255, 255, 0.04); border-width: 1px; border-color: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
+.ds-vide-halo { position: absolute; left: -8px; top: -8px; right: -8px; bottom: -8px; border-radius: 999px; border-width: 1px; border-color: rgba(255, 138, 31, 0.22); }
+.ds-vide-plaque > .ds-vide-i { margin-bottom: 0; opacity: 0.9; }
+.eb-vide-c > .ds-vide-plaque { margin-bottom: 6px; width: 72px; height: 72px; }
+.eb-compact .eb-vide-c > .ds-vide-plaque { display: none; }
+.compact .ds-vide-plaque { width: 64px; height: 64px; margin-bottom: 8px; }
+.compact .ds-vide-plaque > .ds-vide-i { width: 32px; height: 32px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-vide-plaque { width: 64px; height: 64px; margin-bottom: 8px; }
+/* état vide en une ligne (Composants.EtatVideLigne) */
+.ds-vide-ligne { flex-direction: row; align-items: center; min-height: 44px; padding: 6px 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.03); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.ds-vide-ligne-p { width: 36px; height: 36px; border-radius: 999px; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.05); border-width: 1px; border-color: rgba(255, 138, 31, 0.28); color: var(--mute); margin-right: 12px; flex-shrink: 0; }
+.ds-vide-ligne-t { color: var(--mute); white-space: normal; flex-shrink: 1; flex-grow: 1; min-width: 0; margin: 0; padding: 0; }
+.ds-vide-ligne-b { margin-left: 12px; flex-shrink: 0; }
+/* courbe qui se trace (CourbeTracee) */
+.ds-courbe { margin: 4px 0; }
+/* héros d'écran de gestion (Composants.Heros) : niveau 2, liseré d'accent à gauche, disque à halo, UN grand chiffre */
+.ds-heros { flex-direction: row; align-items: center; padding: 16px 24px; margin-bottom: 16px; border-left-width: 4px; min-height: 0; }
+.ds-heros-vis { flex-shrink: 0; margin-right: 20px; align-items: center; justify-content: center; }
+.ds-heros-disque { width: 80px; height: 80px; border-radius: 999px; border-width: 2px; align-items: center; justify-content: center; }
+.ds-heros-t { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ds-heros-s { margin-bottom: 2px; }
+.ds-heros-ligne { flex-direction: row; align-items: flex-end; }
+.ds-heros-v { margin: 0; padding: 0; white-space: nowrap; color: var(--ink); }
+.ds-heros-u { font-size: var(--t-titre); color: var(--mute); margin: 0 0 8px 8px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-heros-c { color: var(--mute); white-space: normal; margin-top: 2px; padding: 0; }
+.ds-heros-c.bon { color: var(--good); }
+.ds-heros-c.mauvais { color: var(--bad); }
+.ds-heros-d { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 16px; }
+.compact .ds-heros { padding: 10px 16px; margin-bottom: 10px; }
+.compact .ds-heros-disque { width: 56px; height: 56px; }
+.compact .ds-heros-ic { width: 32px; height: 32px; }
+.compact .ds-heros-v, .unity-scroll-view.ecran.ds-auto-2 .ds-heros-v { font-size: var(--t-ecran); }
+.compact .ds-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.unity-scroll-view.ecran.ds-auto-1 .ds-heros { padding: 12px 20px; margin-bottom: 12px; }
+.anim-reduites .ds-casc, .anim-reduites .ds-jauge2-r { transition-duration: 0s; opacity: 1; translate: 0 0; scale: 1 1; }
+
+/* passe 21 (jury 20 : « focus clavier peu visible, seulement sur les onglets ») : anneau d'ACCENT orange de 3 px (filet sombre de 2 px
+   dedans, halo orange léger dehors) sur TOUT élément focusable ; et, sous la couche, l'élément focalisé au clavier ou à la manette
+   (racine .ds-focus-clavier posée par AnneauFocus) reçoit aussi un liseré d'accent : visible même si la couche est masquée */
+.ds-anneau { border-width: 3px; border-color: var(--club); }
+.ds-anneau > .ds-anneau-halo { border-width: 3px; border-color: rgba(255, 138, 31, 0.30); left: -6px; top: -6px; right: -6px; bottom: -6px; }
+.ds-focus-clavier .btn:focus, .ds-focus-clavier .ds-cliquable:focus, .ds-focus-clavier .seg-b:focus, .ds-focus-clavier .onglet:focus,
+.ds-focus-clavier .ds-onglet:focus, .ds-focus-clavier .tuile:focus, .ds-focus-clavier .lien:focus { border-color: var(--club); }
+.ds-focus-clavier .ds-cliquable:focus, .ds-focus-clavier .lien:focus { background-color: var(--s3); }
+.ds-focus-clavier .go:focus { border-color: #ffffff; }
