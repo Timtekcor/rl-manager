@@ -463,3 +463,28 @@
    au corps de texte */
 .fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { font-size: var(--t-corps); white-space: nowrap; margin: 0 0 4px 0; padding: 1px 8px; }
+/* passe 13 (jury 12, n° 20) : Bureau à 1600×900 : la densité automatique (niveau 2) reprend la mise en page compacte du 720p
+   (héros de semaine sur une rangée, Premiers pas sur une ligne, lignes serrées) ; tâches, joueurs et rangs entiers au pli (ds-pli) */
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine { flex-direction: row; align-items: center; min-height: 0; padding: 12px 20px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut > .col { flex-shrink: 1; min-width: 0; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .b-geant { font-size: var(--t-ecran); margin: 0; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .b-decompte { font-size: var(--t-corps); }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .ea-band-fav { margin-top: 4px; }
+.bureau .ds-auto-2 .ea-band-phrase { white-space: normal; font-size: var(--t-legende); max-width: 520px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut > .ea-band-cd { flex-shrink: 0; margin-left: 16px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ea-band-bas { margin: 0 0 0 24px; flex-shrink: 0; }
+.bureau .ds-auto-2 .ea-band-ecu { display: none; }
+.bureau .ds-auto-2 .ea-band-bas > .col { margin-left: 0; }
+.bureau .ds-auto-2 .b-bandeau .b-go { font-size: var(--t-corps); padding: 8px 20px; }
+.bureau .ds-auto-2 .b-guide.ea-guide { min-height: 0; padding: 6px 16px; margin-top: 10px; }
+.bureau .ds-auto-2 .b-grille { margin-top: 10px; }
+.bureau .ds-auto-2 .b-tendance { display: none; }
+.bureau .ds-auto-2 .b-joueur { padding: 4px 8px; margin-top: 6px; }
+.bureau .ds-auto-2 .b-tache { padding: 8px 12px; margin-bottom: 8px; }
+.bureau .ds-auto-2 .b-rang { padding: 4px 8px; }
+.bureau .ds-auto-2 .ea-fav-t { margin: 2px 0 2px 8px; }
+.bureau .ds-auto-2 .ea-saut { margin: 2px 0; }
+.bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
+.bureau .ds-auto-2 .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
+.bureau .ds-auto-1 .b-guide.ea-guide { min-height: 0; padding-top: 6px; padding-bottom: 6px; }

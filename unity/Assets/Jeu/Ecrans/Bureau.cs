@@ -270,7 +270,7 @@ namespace Kickdrive.Ecrans
             const int MAX = 2;
             foreach (var x in lst.Take(MAX))
             {
-                var e = El(c, "b-tache");
+                var e = El(c, "b-tache", "ds-pli"); // passe 13 : entière au pli (Densite)
                 e.style.borderLeftColor = x.couleur;
                 var w = El(e, "ligne");
                 var cat = L(w, MsgCatNom(x.cat), "b-cat"); cat.style.color = x.couleur;
@@ -384,7 +384,7 @@ namespace Kickdrive.Ecrans
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
-                var e = El(c, "b-joueur");
+                var e = El(c, "b-joueur", "ds-pli");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
@@ -527,7 +527,7 @@ namespace Kickdrive.Ecrans
                 bool top = i < 3, moi = parNiveau[i].t.Id == u.Id;
                 if (!top && !moi) continue;
                 if (!top) Saut(c, i - 3, 4);
-                var l = El(c, "b-rang", "ea-fav"); if (moi) l.AddToClassList("moi");
+                var l = El(c, "b-rang", "ea-fav", "ds-pli"); if (moi) l.AddToClassList("moi");
                 L(l, Place(RangNiveau(C, parNiveau[i].t).rang), "b-rn");
                 l.Add(new Ecusson(parNiveau[i].t.Col[0], parNiveau[i].t.Col[1], "", 22));
                 Composants.Ellipse(L(l, parNiveau[i].t.Name, "b-rnom"));
@@ -551,7 +551,7 @@ namespace Kickdrive.Ecrans
 
         static void Ligne(VisualElement c, Equipe t, int i, Equipe u, bool vide = false)
         {
-            var l = El(c, "b-rang"); if (t.Id == u.Id) l.AddToClassList("moi");
+            var l = El(c, "b-rang", "ds-pli"); if (t.Id == u.Id) l.AddToClassList("moi");
             // jury 5 : avant le premier point, un rang « 1 à 5 » ne veut rien dire (ordre de réputation) : « — » et l'ordre en infobulle
             var rn = L(l, vide ? "—" : (i + 1).ToString(), "b-rn"); if (vide) rn.tooltip = T("u.ea.bur.ordre");
             l.Add(new Ecusson(t.Col[0], t.Col[1], "", 22));
