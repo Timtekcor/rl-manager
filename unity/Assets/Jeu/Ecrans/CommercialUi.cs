@@ -104,15 +104,31 @@ namespace Kickdrive.Ecrans
             var ca = El(duo, "col", "ec-com-duo-a");
             Emplacements(ca, C, actifs, offres.Count);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
-            var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
-            L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
-            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
-            if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
+            // passe 23 (jury 22, n° 5) : en 1280×720 la carte Agence n'était qu'un liseré sous le pli : elle n'est pas posée ; son
+            // action monte dans l'en-tête de la carte des propositions (forme courte, la description en infobulle), au-dessus du pli
+            bool compact = Composants.Compact;
+            if (!compact)
+            {
+                var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
+                L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
+                var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
+                if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
+            }
             var cb = El(duo, "col", "ec-com-duo-b");
             Attrait(cb, C);
 
             var d = El(rx, "col", "lc-d", "ec-com-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
+            if (compact)
+            {
+                var tq = oc.Q(className: "ch");
+                if (tq != null)
+                {
+                    var ba = B(tq, T("u.ec.com.ag.court", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher", "ec-com-ag-t");
+                    ba.tooltip = T("u.com.agence") + " · " + T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT)));
+                    if (reste > 0) Composants.Desactiver(ba, T("p20.sp.recherche.attente", ("n", reste)));
+                }
+            }
             if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
             else
             {
@@ -365,8 +381,13 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(o.Marque, o.Cat, 36));
             var tx = El(h, "col", "ec-com-of-tx");
             var nm = El(tx, "ligne", "ec-com-of-nl"); L(nm, o.Marque, "gras", "ec-com-of-n");
-            if (o.Excl) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex");
+            bool cpt = Composants.Compact; // passe 23 : en 1280×720 le badge passe sous le nom (le nom garde toute la ligne)
+            if (o.Excl && !cpt) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex");
             L(tx, cat, "tiny", "ec-com-cat");
+            if (o.Excl && cpt) L(tx, T("u.com.exclusif"), "tag", "ec-com-of-ex", "ec-com-of-ex2");
+            // passe 23 (jury 22, n° 5) : « Lyri / on » en 1280×720 : le nom ne se coupe jamais (une ligne, USS) ; repliée en compact, le
+            // montant passe sous le nom (colonne de droite masquée) pour laisser au nom la place de « Signer » et « ▾ »
+            L(tx, T("u.ec.com.of.sem", ("v", Carriere.Keur(o.Fixe))), "t-legende", "ec-com-of-m2");
             var dr = El(h, "col", "lc-sp-montant", "ec-com-of-m");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny", "ec-com-of-ps");
             if (replie)

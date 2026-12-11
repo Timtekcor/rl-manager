@@ -54,7 +54,8 @@ namespace Kickdrive.Ecrans
                 var jg = El(h, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
                 EcC.Remplir(jf, (float)Math.Min(100, Math.Max(2, cov)), 80); // passe 21 : la jauge se remplit (380 ms)
                 jf.style.backgroundColor = cov >= 100 ? Regie.Bon : Regie.Mauvais;
-                L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
+                var jl = L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
+                h.tooltip = jl.text; // passe 23 : en 1280×720 la phrase de couverture passe en infobulle (la jauge reste)
             }
             // contexte
             var kp = El(tete, "ligne", "ec-fin-kpis");
@@ -79,9 +80,11 @@ namespace Kickdrive.Ecrans
             double dFin = finS - budget;
             var kf = Composants.Kpi(kp, (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS)), T("u.ec.fin.finsaison"),
                 delta: reste > 0 && Math.Abs(dFin) >= 0.5 ? dFin : (double?)null,
-                deltaTexte: T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
+                // passe 23 (jury 22, n° 6) : en 1280×720 « −10,8 k€ d'ici la fin (sem. 21 » était coupé à droite : forme courte (la
+                // semaine de fin reste dans l'infobulle et sur l'axe de la courbe)
+                deltaTexte: T(Composants.Compact ? "u.ec.fin.dans.c" : "u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)), // passe 10 (jury 9, n° 42) : la même fin (semaine 21) partout
                 note: reste > 0 ? (Math.Abs(dFin) >= 0.5 ? null : T("u.ec.fin.dans", ("n", reste))) : T("u.ec.fin.derniere"));
-            kf.tooltip = T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
+            kf.tooltip = (Composants.Compact && reste > 0 ? T("u.ec.fin.dans.d", ("v", Signe(dFin)), ("n", reste), ("f", Carriere.CAL.Length)) + "\n" : "") + T("u.ec.fin.finsaison.d", ("v", Signe(hebdo)));
             if (finS < 0 || dFin <= -0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("bad");
             else if (dFin >= 0.5) kf.Q(className: "ds-kpi-v")?.AddToClassList("good");
             if (kp.childCount > 0) kp[kp.childCount - 1].AddToClassList("dernier");
@@ -108,7 +111,10 @@ namespace Kickdrive.Ecrans
             var lg = El(ev, "ligne", "ec-courbe-lg", "ec-courbe-lg-haut");
             El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
             El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
-            ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
+            var crb = new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) });
+            // passe 23 (jury 22, n° 6) : en 1280×720 la courbe passait sous le pli : plus basse (150 px, axes compris)
+            if (Composants.Compact) crb.style.height = 150;
+            ev.Add(crb);
             // passe 11 (jury 10, transversal 1) : « Dernières opérations » était entièrement sous le pli : elles passent à côté de la
             // courbe (les six dernières), le bilan de la saison dessous
             var ops = El(l1, "carte", "fn-demi", "ec-fin-ops");

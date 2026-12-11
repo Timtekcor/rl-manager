@@ -98,7 +98,9 @@ namespace Kickdrive.Ecrans
                 else
                 {
                     hg.Insert(0, L(T("u.ec.sk.z.t2").ToUpperInvariant(), "b-surtitre"));
-                    int pct = (int)Math.Floor(Math.Max(pe, pc) * 100);
+                    // passe 23 (jury 22, n° 4) : « 92 % » pour 46,5 / 50 k€ (0,93 en virgule flottante = 0,9299…, tronqué) : arrondi au plus
+                    // proche comme partout ailleurs (Math.Round), plafonné à 99 % tant que le prix n'est pas réuni
+                    int pct = Math.Min(99, (int)Math.Round(Math.Max(pe, pc) * 100, MidpointRounding.AwayFromZero));
                     var cz = new Compteur("sk-pct", pct); cz.AddToClassList("t-affiche"); cz.AddToClassList("t-num"); hv.Add(cz);
                     L(hv, "%", "ec-sk-heros-u");
                     zeroNote = T("u.ec.sk.z.p", ("m", pe >= pc ? Carriere.Keur(Math.Round(Carriere.SKEUR - cash)) : CrTxt(SKCR - cr)));

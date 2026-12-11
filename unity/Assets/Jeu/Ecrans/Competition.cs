@@ -208,8 +208,15 @@ namespace Kickdrive.Ecrans
                 var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
                 L(j, mien != null ? Place(mien.Place) : x.Passee ? "–" : i == iProchain ? "▶" : "", "cx-jalon-p", mien != null && mien.Place == 1 ? "or" : "");
                 El(j, "cx-point");
-                L(j, T(x.NomCle, ("n", x.N)), "cx-jalon-n");
+                // passe 23 (jury 22, n° 3) : en 1280×720 (panneau-etroit) « Major de printemps » touchait « Open 4 » et les semaines
+                // étaient masquées : forme courte du nom (« Major print. ») et de la semaine (« Sem. 9 ») ; les deux formes sont posées,
+                // l'USS choisit (EcransC.uss, .panneau-etroit) : aucune étiquette plus large que l'écart entre deux jalons
+                string nomL = T(x.NomCle, ("n", x.N));
+                string cleC = x.Ev == "worlds" ? "u.ec.cx.court.mondial" : x.Ev == "major" ? "u.ec.cx.court.major" + (x.N == 2 ? "2" : "1") : null;
+                L(j, nomL, "cx-jalon-n", cleC != null ? "ec-cx-jn-l" : "");
+                if (cleC != null) L(j, T(cleC), "cx-jalon-n", "ec-cx-jn-c").tooltip = nomL;
                 L(j, T("sai.semaine", ("n", x.Semaine + 1)), "cx-jalon-s");
+                L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
             }
         }
 
@@ -293,7 +300,9 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void RemplirAuPli(ScrollView ec, VisualElement rangee)
         {
-            const float BANDE = 56, MIN = 180;
+            // passe 23 (jury 22, n° 3) : en 1280×720 la place sous la frise restait sous 180 px : rien n'était retiré et la carte des rivaux
+            // étirait sa ligne (Redline centré sous le fondu). Seuil abaissé : titre et premier rival entiers suffisent (≈ 110 px)
+            const float BANDE = 56, MIN = 104;
             float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != ec.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
             // passe 19 (jury 18, n° 6) : les lignes étaient retirées à la PREMIÈRE mise en page, avant que la densité automatique
             // (ds-auto-1/2) resserre le haut de la page : la rangée remontait ensuite, sans rien rendre (vide sous les cartes). Quand la
