@@ -182,24 +182,42 @@ namespace Kickdrive.Ecrans
                     // jury 15 (n° 13) : la flèche de tri d'une colonne de chiffres se place AVANT le titre : le mot finit au bord droit
                     // des chiffres (« ▼ Moral » au-dessus de « 59 »), au lieu d'être repoussé à gauche par la flèche
                     string fl = tri == k ? (desc ? "▼" : "▲") : null;
-                    var b = B(en, fl == null ? c.Nom : c.Droite ? fl + " " + c.Nom : c.Nom + "  " + fl, () => trier(k), "eb-th-b");
+                    // passe 18 (jury 17, n° 1 et 10 : « Nive… » au Garage liste) : titre et flèche sont deux étiquettes ; le titre ne se
+                    // rogne jamais (pas d'ellipse), la flèche a sa propre place et le titre d'une colonne de chiffres peut déborder
+                    // un peu vers la colonne voisine plutôt que d'être coupé (Composants.uss, .eb-th-tri)
+                    var b = B(en, "", () => trier(k), "eb-th-b", "eb-th-tri");
+                    if (fl != null && c.Droite) L(b, fl, "eb-th-fl").pickingMode = PickingMode.Ignore;
+                    L(b, c.Nom, "eb-th-n").pickingMode = PickingMode.Ignore;
+                    if (fl != null && !c.Droite) L(b, fl, "eb-th-fl", "eb-th-fl-d").pickingMode = PickingMode.Ignore;
                     if (tri == k) b.AddToClassList("on");
                     b.tooltip = T("u.eb.trier", ("c", c.Nom));
                     cell = b;
                 }
                 else cell = L(en, c.Nom, "eb-th-l");
                 if (c.Droite) cell.AddToClassList("eb-droite");
+                cell.style.marginLeft = 0; cell.style.marginRight = 0; // jury 17 (n° 9) : aucune marge de bouton ne décale l'en-tête de sa colonne
                 if (c.L <= 0) { cell.style.flexGrow = 1; cell.style.flexShrink = 1; cell.style.flexBasis = 0; }
                 else { cell.style.width = c.L; cell.style.flexShrink = 0; }
             }
             return en;
         }
 
+        /// <summary>
+        /// Jury 17 (n° 1) : « Nive… » : l'en-tête trié perdait sa fin derrière la flèche. Largeur d'une colonne fixe qui garde TOUJOURS
+        /// la place de la flèche de tri (« ▼ » + espace) et du texte entier (estimation large de la police des en-têtes, --t-legende
+        /// 17 px : 9,5 px par lettre), quelle que soit la langue ; jamais moins que la largeur voulue.
+        /// </summary>
+        public static float LargeurCol(string nom, float voulue, bool triable = true, float retrait = 4)
+        {
+            float t = (nom?.Length ?? 0) * 9.5f + (triable ? 24 : 0) + 4 + retrait;
+            return Mathf.Max(voulue, Mathf.Ceil(t));
+        }
+
         /// <summary>Cellule de largeur fixe d'une ligne de tableau (alignée à droite pour les chiffres).</summary>
         public static VisualElement Cellule(VisualElement ligne, float l, bool droite = false)
         {
             var c = El(ligne, "eb-td"); c.style.width = l; c.style.flexShrink = 0;
-            if (droite) c.AddToClassList("eb-droite");
+            if (droite) { c.AddToClassList("eb-droite"); c.style.justifyContent = Justify.FlexEnd; } // chiffre collé au bord droit (jury 17, n° 9)
             return c;
         }
 

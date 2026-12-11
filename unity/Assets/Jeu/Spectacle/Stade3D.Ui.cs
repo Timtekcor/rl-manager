@@ -19,6 +19,12 @@ namespace Kickdrive.Spectacle
         {
             distance = 0; balleDevant = Vector4.zero;
             if (!Ecran(i, out p) || voitures[i] == null) return false;
+            // passe 18 (jury 17, n° 8 : « arcux66 » flottait près du bandeau de commentaire, sa voiture hors du cadre) : une voiture
+            // hors champ ou derrière la caméra n'a pas d'étiquette. La CAISSE doit être dans l'image (pas seulement le point au-dessus
+            // du toit, qui entre dans le cadre quand la voiture est juste sous le bord bas), et la plaque aussi (plus de 5 % de marge)
+            if (p.x < 0f || p.x > 1f || p.y < 0f || p.y > 1f) return false;
+            var vc = cam.WorldToViewportPoint(voitures[i].position);
+            if (vc.z <= 0 || vc.x < .01f || vc.x > .99f || vc.y < .01f || vc.y > .99f) return false;
             var cp = cam.transform.position;
             distance = Vector3.Distance(cp, voitures[i].position);
             if (balle == null || !balle.gameObject.activeInHierarchy) return true;
