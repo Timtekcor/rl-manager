@@ -566,3 +566,16 @@
 /* Bureau 1600×900 (n° 2 : carte propriétaire au ras du pli) : en densité 2, la phrase « pas encore de point » cède (infobulle du titre) */
 .bureau .ds-auto-2 .cx-zero { display: none; }
 .bureau .ds-auto-2 .ea-obj-conf { width: 84px; }
+/* Conférence (n° 6) : surtitre qui passait sous « Face à Cyclone » : la colonne du titre rétrécit, le surtitre passe sur deux lignes,
+   la pastille de l'adversaire garde sa largeur et 16 px d'écart */
+.fen-pr-conf .ea-pr-conf-tc { min-width: 0; overflow: hidden; margin-right: 16px; }
+.fen-pr-conf .ea-pr-conf-sur { white-space: normal; letter-spacing: 1.5px; }
+.fen-pr-conf .pr-conf-tete > .pr-conf-adv { flex-shrink: 0; }
+/* Profil (n° 7) : « SÉRIES GAGNÉES / JOUÉES » passe sur deux lignes au lieu de l'ellipse ; les deux grilles (10 logos, 10 écussons)
+   tiennent chacune sur UNE rangée de 10 cases (≈ 85 px) : les écussons ne sont plus coupés par le bas de la fenêtre */
+.fen-profil .pf-kpis .ds-kpi-l { white-space: normal; overflow: visible; letter-spacing: 1px; }
+.fen-profil .pf-kpis > .ds-kpi { padding: 12px 14px; }
+.fen-profil .ea-pf-grille { margin-right: -8px; }
+.fen-profil .ea-pf-cell { width: 9.99%; padding: 0 8px 8px 0; }
+.fen-profil .pf-b.ea-pf-b { height: 72px; padding: 4px 2px; }
+.fen-profil .pf-b.ea-pf-b > .pf-bn { margin-top: 4px; }

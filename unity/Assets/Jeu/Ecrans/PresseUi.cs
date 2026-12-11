@@ -171,8 +171,9 @@ namespace Kickdrive.Ecrans
             // tête : média, journaliste, épreuve, adversaire
             var t = El(box, "ligne", "pr-conf-tete");
             t.Add(new LogoMedia(c.Media, 52));
-            var tc = El(t, "col"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
-            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre");
+            var tc = El(t, "col", "ea-pr-conf-tc"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
+            // passe 16 (jury 15, n° 6) : le surtitre long passait sous la pastille « Face à » : colonne rétrécissable, surtitre sur deux lignes
+            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre", "ea-pr-conf-sur");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
             // jury 11 (n° 71) : pastilles d'effet coupées par le bas de la fenêtre : « Questions de Jade Fontaine, Plein Boost » répétait le
             // bloc de la question ; en infobulle du titre, la place revient aux cartes de réponse
