@@ -70,7 +70,9 @@ namespace Kickdrive.Ecrans
             double moy = pourvus.Count > 0 ? pourvus.Average(x => (double)x.Skill) : 0;
             var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
                 "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
-            if (vacants.Count > 0) Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", string.Join(", ", vacants.Select(RoleNom)))), "bad");
+            // passe 23 (jury 22, n° 8) : à 1280×720 plusieurs postes vacants se disent en forme courte (« 2 postes vacants »), noms en infobulle
+            if (vacants.Count > 0) Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", string.Join(", ", vacants.Select(RoleNom)))),
+                vacants.Count > 1 ? T("u.eb.h.stf.vac.c", ("n", vacants.Count)) : null, "bad");
             else Eb.Contexte(hr, T("u.eb.h.stf.complet"), "good");
             L(hr.Visuel, T("u.eb.h.stf.postes").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
             Eb.Progression(hr.Visuel, pourvus.Count, POSTES.Length).AddToClassList("eb-heros-jauge");

@@ -1081,3 +1081,41 @@
 .eb-compact .eb-heros-cx, .compact .bureau .eb-heros-cx { white-space: normal; max-width: 300px; flex-shrink: 1; }
 .eb-compact .eb-heros-id > .titre, .compact .bureau .eb-heros-id > .titre { white-space: nowrap; flex-shrink: 0; }
 .compact .eb-ac .eb-heros-et > .eb-heros-cx { white-space: nowrap; max-width: none; flex-shrink: 0; }
+
+/* ===================== passe 23 (jury 22, objectif 10) ===================== */
+/* Héros à 1280×720 (n° 1 et 2) : des blocs en rangée qui ne se recouvrent jamais. Titre (court) et chiffre gardent leur largeur,
+   le contexte prend la place qui reste et passe en infobulle du chiffre s'il ne tient pas (HerosEb.Ajuster), visuel et bascules
+   gardent la leur ; plus de hauteur plafonnée (le grand chiffre et son unité tiennent en entier), aucune marge négative */
+.eb-heros-tc { display: none; }
+.eb-compact .eb-heros-id > .eb-heros-tl, .compact .bureau .eb-heros-id > .eb-heros-tl { display: none; }
+.eb-compact .eb-heros-id > .eb-heros-tc, .compact .bureau .eb-heros-id > .eb-heros-tc { display: flex; }
+.eb-compact .carte.eb-heros, .compact .bureau .carte.eb-heros { max-height: none; min-height: 60px; padding: 6px 16px; overflow: hidden; }
+.eb-compact .eb-heros-id, .compact .bureau .eb-heros-id { flex-grow: 0; flex-shrink: 0; min-width: 0; }
+.eb-compact .eb-heros-ch, .compact .bureau .eb-heros-ch { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 20px; }
+.eb-compact .eb-heros-v, .compact .bureau .eb-heros-v { flex-shrink: 0; align-items: flex-end; }
+.eb-compact .eb-heros-n, .compact .bureau .eb-heros-n { margin: 0; padding: 0; }
+.eb-compact .eb-heros-u, .compact .bureau .eb-heros-u { margin: 0 0 7px 4px; padding: 0; flex-shrink: 0; }
+.eb-compact .eb-heros-bas, .compact .bureau .eb-heros-bas { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 14px; overflow: hidden; }
+.eb-compact .eb-heros-ctx, .compact .bureau .eb-heros-ctx { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; justify-content: flex-start; }
+.eb-compact .eb-heros-ctx > *, .compact .bureau .eb-heros-ctx > * { flex-shrink: 0; }
+.eb-compact .eb-heros-cx, .compact .bureau .eb-heros-cx { white-space: nowrap; max-width: none; flex-shrink: 0; }
+.eb-compact .eb-heros-vis, .compact .bureau .eb-heros-vis { flex-shrink: 0; margin-left: 16px; }
+.eb-compact .eb-heros-act, .compact .bureau .eb-heros-act { flex-shrink: 0; margin-left: 16px; }
+.eb-heros-i { color: var(--mute); margin: 0 0 9px 8px; flex-shrink: 0; }
+/* forme courte d'un contexte (Eb.Contexte avec court) : la longue à 1600×900, la courte en compact */
+.eb-heros-cx-c { display: none; }
+.eb-compact .eb-heros-cx.eb-heros-cx-l, .compact .bureau .eb-heros-cx.eb-heros-cx-l { display: none; }
+.eb-compact .eb-heros-cx.eb-heros-cx-c, .compact .bureau .eb-heros-cx.eb-heros-cx-c { display: flex; }
+/* bascules qui ne tiennent pas : seconde rangée du héros, alignées à droite */
+.eb-compact .carte.eb-heros.eb-heros-2l, .compact .bureau .carte.eb-heros.eb-heros-2l { flex-wrap: wrap; }
+.eb-heros-2l > .eb-heros-act { width: 100%; justify-content: flex-end; margin: 4px 0 0 0; }
+/* ... ou sur la ligne de sous-navigation, avant les sous-onglets de la rubrique */
+.sous > .eb-heros-act.eb-heros-act-sous { flex-shrink: 0; margin: 0 12px 0 12px; align-items: center; }
+.sous > .eb-heros-act-sous .seg { flex-wrap: nowrap; padding: 2px; }
+.sous > .eb-heros-act-sous .seg > .seg-b { min-height: 30px; padding: 0 10px; }
+/* Entraînement (n° 8) : à 1280×720 les termes de « Fin de semaine » prennent leur libellé court, sur une ligne */
+.eb-trn-eq-lc { display: none; }
+.compact .eb-trn-eq-z > .eb-trn-eq-l.eb-trn-eq-ll { display: none; }
+.compact .eb-trn-eq-z > .eb-trn-eq-lc { display: flex; white-space: nowrap; }
+.compact .eb-trn-eq-t > .t-surtitre { white-space: nowrap; }
+.compact .eb-trn-eq-t { width: auto; }

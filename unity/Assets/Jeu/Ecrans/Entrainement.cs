@@ -205,20 +205,23 @@ namespace Kickdrive.Ecrans
                 var et = El(eq, "col", "eb-trn-eq-t");
                 L(et, T("u.eb.trn.eq.titre").ToUpperInvariant(), "t-surtitre");
                 L(et, T("u.eb.trn.eq.d"), "t-legende", "eb-trn-eq-l");
-                void Terme(string v, string lib, bool fort = false)
+                // passe 23 (jury 22, n° 8) : à 1280×720 chaque terme prend son libellé court (une ligne), le long en infobulle
+                void Terme(string v, string cle, bool fort = false)
                 {
                     var z = El(eq, "col", "eb-trn-eq-z"); if (fort) z.AddToClassList("eb-trn-eq-fort");
                     L(z, Composants.Tab(v), "t-num", "eb-trn-eq-v");
-                    L(z, lib, "t-legende", "eb-trn-eq-l");
+                    L(z, T(cle), "t-legende", "eb-trn-eq-l", "eb-trn-eq-ll");
+                    L(z, T(cle + ".c"), "t-legende", "eb-trn-eq-lc");
+                    z.tooltip = T(cle);
                 }
                 void Op(string o) => L(eq, o, "eb-trn-eq-o");
-                Terme(Signe(load), T("u.eb.trn.eq.charge"));
-                Op("×"); Terme(Dec2(coef), T("u.eb.trn.eq.coef"));
-                if (ev > 0) { Op("+"); Terme("+" + ev, T("u.eb.trn.eq.tournoi")); }
-                Op("×"); Terme("40 %", T("u.eb.trn.eq.part"));
-                Op("="); Terme(Signe1(pond), T("u.eb.trn.eq.ajout"));
-                Op("−"); Terme(RECUP.ToString(), T("u.eb.trn.eq.recup"));
-                Op("="); Terme(Signe1(pond - RECUP), T("u.eb.trn.eq.nette"), true);
+                Terme(Signe(load), "u.eb.trn.eq.charge");
+                Op("×"); Terme(Dec2(coef), "u.eb.trn.eq.coef");
+                if (ev > 0) { Op("+"); Terme("+" + ev, "u.eb.trn.eq.tournoi"); }
+                Op("×"); Terme("40 %", "u.eb.trn.eq.part");
+                Op("="); Terme(Signe1(pond), "u.eb.trn.eq.ajout");
+                Op("−"); Terme(RECUP.ToString(), "u.eb.trn.eq.recup");
+                Op("="); Terme(Signe1(pond - RECUP), "u.eb.trn.eq.nette", true);
             }
             var pied = El(c, "ligne", "eb-trn-pied");
             L(pied, up > 0 ? T("u.eb.trn.budget.n", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("trn.max"), "t-legende").tooltip = T("trn.budgetclub.d");
