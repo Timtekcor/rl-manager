@@ -228,14 +228,18 @@ namespace Kickdrive.Ecrans
             {
                 var q = c.Q[i];
                 Question(sv, C, c, q, true);
-                L(sv, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre").style.marginTop = 14;
+                // passe 17 (jury 16, n° 2) : effets des réponses coupés par le bas de la fenêtre : l'aide passe à droite du surtitre
+                // (une ligne de moins), les pastilles d'effet se rangent en ligne (entières, sans retour dans une pastille)
+                var ch = El(sv, "ligne", "ea-pr-choisir");
+                L(ch, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre");
+                Sp(ch);
+                L(ch, T("u.pr.conf.aide"), "t-legende", "mute", "ea-pr-aide");
                 var g = El(sv, "pr-reps");
                 foreach (var ton in Carriere.TONS)
                 {
                     var b = Choix(g, C, c, i, q, ton);
                     if (focus == null) focus = b;
                 }
-                L(sv, T("u.pr.conf.aide"), "tiny", "mute").style.marginTop = 10;
             }
             else Resume(sv, C, c);
             Focus(box, focus ?? box.Q<Button>());
@@ -255,10 +259,12 @@ namespace Kickdrive.Ecrans
             for (int n = 0; n < Math.Min(5, Carriere.MEDIAS.Length); n++)
             {
                 var md = Carriere.MEDIAS[(m0 + n) % Carriere.MEDIAS.Length];
-                var e = El(rang, "col", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
-                e.Add(new LogoMedia(md.cle, 40));
-                Composants.Ellipse(L(e, Carriere.MediaNom(md.cle), "t-legende"));
-                if (n == 0) L(e, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
+                // passe 17 (jury 16, n° 2) : médaillon et nom côte à côte (la salle perd ~45 px, les effets des réponses tiennent)
+                var e = El(rang, "ligne", "ea-pr-media"); if (n == 0) e.AddToClassList("ea-pr-pose");
+                e.Add(new LogoMedia(md.cle, 36));
+                var ec = El(e, "col", "ea-pr-media-c");
+                Composants.Ellipse(L(ec, Carriere.MediaNom(md.cle), "t-legende"));
+                if (n == 0) L(ec, T("u.ea.pr.pose"), "t-etiq", "ea-pr-pose-t");
             }
             var pup = El(s, "ligne", "ea-pr-pupitre");
             pup.Add(Ecu(C, u.Id, 28));

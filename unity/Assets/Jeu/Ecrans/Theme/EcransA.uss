@@ -593,3 +593,19 @@
 .ms-lect .lc-msg.ea-ms-duo > * { flex-grow: 1; flex-basis: 0; flex-shrink: 1; min-width: 0; margin-bottom: 0; }
 .ms-lect .lc-msg.ea-ms-duo > .lc-msg-ctx { margin: 0 0 0 16px; max-width: none; }
 .ms-lect .lc-msg.ea-ms-duo .lc-msg-ctx .lc-kv > .gras { min-width: 0; }
+/* ===== passe 17 (jury 16) ===== */
+/* Conférence (n° 2) : effets des trois réponses coupés par le bas de la fenêtre. La salle passe sur une rangée basse (médaillon et
+   nom côte à côte), l'aide se range à droite du surtitre « Votre réponse », les pastilles d'effet vont en ligne (entières, nowrap,
+   au plancher --t-legende) : la carte la plus chargée perd une rangée de pastilles */
+.fen-pr-conf .pr-salle.ea-pr-salle { padding: 6px 24px 6px 24px; }
+.fen-pr-conf .ea-pr-media { width: auto; flex-direction: row; align-items: center; margin: 0 6px; padding: 4px 10px 4px 6px; }
+.fen-pr-conf .ea-pr-media-c { margin-left: 8px; align-items: flex-start; }
+.fen-pr-conf .ea-pr-media-c > .t-legende { max-width: 132px; margin: 0; -unity-text-align: middle-left; }
+.fen-pr-conf .ea-pr-media.ea-pr-pose .ea-pr-media-c > .t-legende { color: var(--ink); }
+.fen-pr-conf .ea-pr-pose-t { margin-top: 0; }
+.fen-pr-conf .ea-pr-pupitre { margin-top: 4px; }
+.fen-pr-conf .ea-pr-choisir { margin-top: 12px; align-items: flex-end; }
+.fen-pr-conf .ea-pr-aide { flex-shrink: 1; min-width: 0; white-space: normal; -unity-text-align: lower-right; margin-left: 16px; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0; margin-top: 8px; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { font-size: var(--t-legende); white-space: nowrap; margin: 0 6px 6px 0; padding: 1px 8px; letter-spacing: 0; }
+.fen-pr-conf .pr-q-vise { margin-top: 4px; }
