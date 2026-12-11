@@ -4555,5 +4555,8 @@
   "u.ec.cx.duel.qout": "sur la dernière des {n} places qualificatives",
   "u.ec.cx.duel.avance": "d’avance sur {e}, 2e",
   "u.ec.cx.duel.tete": "sur {e}, en tête du classement",
-  "u.ec.fin.couv": "Les recettes couvrent {p} % des dépenses"
+  "u.ec.fin.couv": "Les recettes couvrent {p} % des dépenses",
+  "u.ec.cx.th.s": "Tournoi en cours",
+  "u.ec.cx.th.adv": "votre adversaire · niveau d’équipe",
+  "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule."
 }

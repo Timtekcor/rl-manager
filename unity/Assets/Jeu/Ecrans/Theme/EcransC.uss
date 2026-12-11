@@ -884,3 +884,14 @@
 .ec-fin-jauge-f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
 .ec-fin-jauge-l { margin: 4px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
 .ds-auto-1 .ec-fin-jauge { margin-top: 6px; }
+/* passe 19 (pour 10 : héros visuel) : Compétition pendant un tournoi, bandeau en tête de la carte du tableau */
+.ec-cx-th { align-items: center; margin: 0 0 14px 0; padding: 14px 20px; border-radius: 6px; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-cx-th-g { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ec-cx-th-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-cx-th-n { margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.ec-cx-th-sans { margin: 2px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-cx-th-adv { align-items: center; flex-shrink: 0; margin: 0 20px 0 16px; padding: 8px 14px; border-radius: 4px; background-color: rgba(5, 7, 12, 0.45); }
+.ec-cx-th-adv-t { margin: 0 12px 0 10px; }
+.ec-cx-th-adv-t > Label { margin: 0; padding: 0; }
+.ec-cx-th-act { flex-shrink: 0; align-items: center; }
+.ds-auto-1 .ec-cx-th { padding: 10px 18px; margin-bottom: 10px; }

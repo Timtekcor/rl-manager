@@ -4555,5 +4555,8 @@
   "u.ec.cx.duel.qout": "vs the last of the {n} qualifying places",
   "u.ec.cx.duel.avance": "ahead of {e}, 2nd",
   "u.ec.cx.duel.tete": "vs {e}, top of the table",
-  "u.ec.fin.couv": "Income covers {p}% of expenses"
+  "u.ec.fin.couv": "Income covers {p}% of expenses",
+  "u.ec.cx.th.s": "Tournament in progress",
+  "u.ec.cx.th.adv": "your opponent · team level",
+  "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest."
 }

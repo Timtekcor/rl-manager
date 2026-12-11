@@ -62,16 +62,40 @@ namespace Kickdrive.Ecrans
             {
                 var m = C.UserMatch();
                 var c = El(ec, "carte", "cx-tour");
-                var t = Regie.Titre(c, Regie.Epreuve(e.Name) + (e.Lan ? " · LAN" : ""));
+                // passe 19 (« pour 10 » : héros visuel sur chaque écran de gestion) : pendant un tournoi, l'écran n'avait qu'un titre de
+                // carte au-dessus du tableau. Bandeau aux couleurs du club : tour en cours et format, nom de l'épreuve en grand,
+                // l'adversaire (écusson, niveau public, EcC.Niveau) et les actions du match
+                var t = El(c, "ligne", "ec-cx-th");
+                t.Add(new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .55f));
+                var thg = El(t, "col", "ec-cx-th-g");
+                var br = e.Br;
+                int ir = m != null ? br.Rounds.FindIndex(r => r.Contains(m)) : -1;
+                if (ir < 0) ir = Math.Max(0, br.Rounds.Count - 1);
+                var noms = new[] { "huit", "quarts", "demies", "finale" }.Select(k => T("sai.tour." + k)).Skip(Math.Max(0, 4 - br.R)).ToArray();
+                L(thg, (T("u.ec.cx.th.s") + (ir < noms.Length ? " · " + noms[ir] : "") + " · BO" + Carriere.BoFor(br, ir)).ToUpperInvariant(), "b-surtitre");
+                L(thg, Regie.Epreuve(e.Name) + (e.Lan ? " · LAN" : ""), "t-ecran", "ec-cx-th-n");
+                VisualElement act;
                 if (m != null)
                 {
                     var o = C.Team(m.A == S.User ? m.B : m.A);
-                    L(t, T("sai.jouercontre", ("e", o.Name)), "tiny").style.marginRight = 12;
-                    B(t, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Competition(), "comp")), "btn", "g", "s").style.marginRight = 8;
-                    B(t, T("u.bur.simuler"), () => j.AvancerPuis(() => new Competition()), "btn", "g", "s").style.marginRight = 8;
-                    B(t, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "s");
+                    var ad = El(t, "ligne", "ec-cx-th-adv");
+                    ad.Add(new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 40));
+                    var at = El(ad, "col", "ec-cx-th-adv-t");
+                    L(at, o.Name, "t-corps", "t-fort");
+                    L(at, T("u.ec.cx.th.adv"), "t-legende", "mute");
+                    Composants.PastilleNote(ad, EcC.Niveau(C, o)).tooltip = T("u.ec.cx.niv.d");
+                    ad.tooltip = T("sai.jouercontre", ("e", o.Name));
+                    act = El(t, "ligne", "ec-cx-th-act");
+                    B(act, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Competition(), "comp")), "btn", "g", "s").style.marginRight = 8;
+                    B(act, T("u.bur.simuler"), () => j.AvancerPuis(() => new Competition()), "btn", "g", "s").style.marginRight = 8;
+                    B(act, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "s");
                 }
-                else B(t, T("sai.simuler"), () => { j.Avancer(); j.Afficher(new Competition(), false); }, "btn");
+                else
+                {
+                    L(thg, T("u.ec.cx.th.sans"), "t-legende", "ec-cx-th-sans");
+                    act = El(t, "ligne", "ec-cx-th-act");
+                    B(act, T("sai.simuler"), () => { j.Avancer(); j.Afficher(new Competition(), false); }, "btn");
+                }
                 Tableau(c, C, e.Br, m);
                 return;
             }
