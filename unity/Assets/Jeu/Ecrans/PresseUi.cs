@@ -232,9 +232,11 @@ namespace Kickdrive.Ecrans
                 // (une ligne de moins), les pastilles d'effet se rangent en ligne (entières, sans retour dans une pastille)
                 var ch = El(sv, "ligne", "ea-pr-choisir");
                 L(ch, T("u.pr.conf.choisir").ToUpperInvariant(), "b-surtitre");
-                Sp(ch);
-                L(ch, T("u.pr.conf.aide"), "t-legende", "mute", "ea-pr-aide");
+                // passe 28 (jury 27 : Conférence à 9,0, « dense, peu de hiérarchie ») : l'aide (effets immédiats, chaque joueur réagit
+                // selon son caractère) passe en infobulle du surtitre et des réponses ; la question devient le point focal
+                ch.tooltip = T("u.pr.conf.aide");
                 var g = El(sv, "pr-reps");
+                g.tooltip = T("u.pr.conf.aide");
                 foreach (var ton in Carriere.TONS)
                 {
                     var b = Choix(g, C, c, i, q, ton);
@@ -282,7 +284,7 @@ namespace Kickdrive.Ecrans
             L(hd, Carriere.MediaNom(c.Media), "tiny").style.marginLeft = 8;
             var bulle = El(col, "pr-bulle", "pr-bulle-j");
             L(bulle, PresseUi.Rendu(q.Cle, q.Vals), "pr-bulle-t");
-            if (anim) Apparaitre(bulle, 60);
+            if (anim) { bulle.AddToClassList("ea-pr-q-focal"); Apparaitre(bulle, 60); } // passe 28 : la question en cours, point focal
             var p = q.Pid != null ? C.Pl(q.Pid) : null; var u = C.U();
             if (p != null)
             {
