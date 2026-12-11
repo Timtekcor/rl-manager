@@ -899,3 +899,53 @@
 .ec-cx-th-adv-t > Label { margin: 0; padding: 0; }
 .ec-cx-th-act { flex-shrink: 0; align-items: center; }
 .ds-auto-1 .ec-cx-th { padding: 10px 18px; margin-bottom: 10px; }
+
+/* ==========================================================================================================================
+   passe 21 (objectif 10/10) : micro-animations, héros visuels, mise en page 1280×720 dédiée (.compact), états vides
+   ========================================================================================================================== */
+/* barre qui se remplit (EcC.Remplir, 380 ms) et entrée en cascade (EcC.Cascade, 200 ms par élément, 6 au plus) */
+.ec-remplit { transition-property: width; transition-duration: 0.38s; transition-timing-function: ease-out-cubic; }
+.ec-casc { opacity: 0; translate: 0 10px; transition-property: opacity, translate; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.ec-casc.vu { opacity: 1; translate: 0 0; }
+.anim-reduites .ec-remplit, .anim-reduites .ec-casc { transition-duration: 0s; }
+.anim-reduites .ec-casc { opacity: 1; translate: 0 0; }
+
+/* Installations : héros (niveaux construits en grand, crans des quatre bâtiments, solde et entretien en pastilles) */
+.ec-in-heros { margin: 4px 0 14px 0; padding: 16px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-in-heros-g { width: 40%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-in-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-in-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
+.ec-in-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
+.ec-in-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-in-heros-n { flex-shrink: 1; min-width: 0; margin: 0 0 10px 16px; padding: 0; white-space: normal; color: var(--ink); }
+.ec-in-heros-g > .ec-in-crans { margin-top: 8px; }
+.ec-in-heros .ec-in-cran { height: 8px; }
+.ec-in-heros .ec-in-cran-c > .icone { color: var(--ink); }
+.ec-in-heros > .ec-in-kpis { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; align-items: stretch; }
+.ec-in-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-in-heros { padding: 12px 18px; margin: 2px 0 10px 0; }
+.ds-auto-1 .ec-in-heros .ds-kpi { padding: 10px 14px; }
+.in-vide { padding: 8px 0; }
+
+/* 1280×720 (.compact) : la phrase d'aide passe en infobulle (titre, en-tête de carte) ; héros et cartes plus bas */
+.compact .ec-aide-720 { display: none; }
+.compact .ec-in-heros { padding: 10px 16px; margin: 0 0 8px 0; }
+.compact .ec-in-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-in-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-in-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.compact .ec-in-heros-n { margin-bottom: 6px; }
+.compact .ec-in-heros-g > .ec-in-crans { margin-top: 4px; }
+.compact .in-grille > .in-c { padding-top: 10px; padding-bottom: 10px; margin-bottom: 8px; }
+.compact .ec-in-tete { margin-bottom: 6px; }
+.compact .ec-in-ic { width: 40px; height: 40px; }
+.compact .ec-in-eff { min-height: 72px; }
+.compact .ec-in-eff > .in-e { padding-top: 4px; padding-bottom: 4px; }
+.compact .ec-in-act > .ec-in-ent { margin-top: 4px; }
+/* Installations › Matériel : cartes plus basses (les deux rangées et la pagination au-dessus du pli) */
+.in-m { padding: 10px 14px; }
+.in-fil { margin-bottom: 10px; }
+.compact .in-m { padding: 8px 12px; margin-bottom: 8px; }
+.compact .in-fil { margin-bottom: 6px; }
+.compact .in-ph { margin-bottom: 6px; }
+.compact .in-pa { padding: 4px 12px; }
+.compact .in-pag { margin: 0 0 4px 0; }

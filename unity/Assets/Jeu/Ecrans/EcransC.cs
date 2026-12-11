@@ -184,6 +184,39 @@ namespace Kickdrive.Ecrans
             if (!ok) Composants.Desactiver(b, raison);
             return b;
         }
+
+        /* ---------- passe 21 (pour 10 : micro-animations visibles) ---------- */
+
+        /// <summary>
+        /// Barre qui se remplit : la largeur de <paramref name="e"/> part de 0 et rejoint <paramref name="pct"/> % en 380 ms (transition
+        /// USS « ec-remplit », décélération), après <paramref name="delai"/> ms. Animations réduites : la largeur finale directement.
+        /// L'état final est atteint en moins de 600 ms (captures).
+        /// </summary>
+        public static void Remplir(VisualElement e, float pct, long delai = 0)
+        {
+            if (e == null) return;
+            pct = Mathf.Clamp(pct, 0, 100);
+            if (FondArene.Reduit || pct <= 0) { e.style.width = Length.Percent(pct); return; }
+            e.AddToClassList("ec-remplit");
+            e.style.width = Length.Percent(0);
+            e.schedule.Execute(() => e.style.width = Length.Percent(pct)).StartingIn(30 + Math.Min(160, Math.Max(0, delai)));
+        }
+
+        /// <summary>
+        /// Entrée en cascade des enfants directs de <paramref name="parent"/> (au plus 6, 40 ms d'écart, 200 ms chacun : moins de
+        /// 600 ms en tout) : fondu et petite montée (classes « ec-casc » puis « vu »). Rien avec les animations réduites.
+        /// </summary>
+        public static void Cascade(VisualElement parent)
+        {
+            if (parent == null || FondArene.Reduit) return;
+            int n = 0;
+            foreach (var c in parent.Children())
+            {
+                if (n >= 6) break;
+                var e = c; e.AddToClassList("ec-casc");
+                e.schedule.Execute(() => e.AddToClassList("vu")).StartingIn(30 + 40 * n++);
+            }
+        }
     }
 
     /// <summary>

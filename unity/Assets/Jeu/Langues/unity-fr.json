@@ -4545,6 +4545,8 @@
   "u.ec.cx.fav.zero": "Favoris de la région par niveau d’équipe sur 100 : aucun point avant {e} (semaine {s}).",
   "u.ec.cx.fav.zero.c": "Favoris de la région par niveau d’équipe sur 100 : aucun point marqué pour l’instant.",
   "u.ec.sk.autres": "Les autres finitions",
+  "u.ec.in.vide": "Aucun matériel installé pour l’instant : chaque pièce fait progresser vos joueurs plus vite à l’entraînement.",
+  "u.ec.in.vide.b": "Voir tout le matériel",
   "u.ea.cred.portraits.d": "Modèle FLUX.1 schnell (Black Forest Labs) · licence Apache 2.0",
   "u.ea.cred.accueil": "Image d’accueil",
   "u.ea.cred.accueil.d": "Rendue dans le stade 3D du jeu, sans pseudo ni marque · Propriété du jeu",
