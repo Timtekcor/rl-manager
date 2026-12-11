@@ -280,8 +280,9 @@ namespace Kickdrive.Ecrans
             Composants.Ellipse(L(hn, sel.Name, "titre-2"));
             L(hn, T("gar.ans", ("n", sel.Age)) + " · " + Eb.ImpStaff(sel.Role), "t-legende").style.whiteSpace = WhiteSpace.Normal;
             // jury 9 : le panneau défile entre l'en-tête et un pied fixe : « Embaucher » est toujours visible (il était coupé en bas)
-            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            sv.AddToClassList("eb-sx-apsv"); c.Add(sv);
+            // jury 15 (n° 14) : le défilement interne coupait « Âge » et cachait le rang au poste : plus de zone qui défile, le panneau
+            // prend la hauteur de son contenu (la rangée s'allonge avec lui) et le pied reste en bas par un ressort
+            var sv = El(c, "col", "eb-sx-apsv", "eb-sx-plein");
             // jury 9 : trois KPI dans 500 px coupaient « COMPÉTEN… » et cassaient « recruteur / s » : deux KPI seulement (la note du
             // poste et le salaire) ; la compétence d'un recruteur passe dans la comparaison, le nombre de recruteurs dans la phrase du bas
             var kp = El(sv, "ligne", "eb-kpis", "eb-sx-kpis");
@@ -305,6 +306,7 @@ namespace Kickdrive.Ecrans
             else info = T("u.eb.stf.nrec", ("n", u.Staff.Scouts.Count));
             Profil(sv, C, u, sel, now, vacant);
             var li = L(sv, info, "t-legende", "rx-txt"); li.style.marginTop = 12; li.style.whiteSpace = WhiteSpace.Normal; if (cls != null) li.AddToClassList(cls);
+            El(c, "eb-sx-ressort");
             var pied = El(c, "ligne", "eb-sx-pied");
             var sid = sel.Id;
             var b = Eb.Fixe(B(pied, T("stf.embaucher"), () => Embaucher(C, u, sid), "go"));

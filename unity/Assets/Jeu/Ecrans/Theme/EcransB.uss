@@ -832,3 +832,10 @@
 .eb-compact .eb-gl > .gx-m { display: none; }
 .gx-db > .kv.attr > .attr-n.eb-gar-an { width: auto; min-width: 116px; flex-shrink: 0; margin-right: 10px; white-space: nowrap; }
 .gx-db > .kv.attr > .barre, .gx-db > .kv.attr > .jauge { flex-grow: 1; flex-shrink: 1; min-width: 32px; }
+/* Staff · marché (jury 15, n° 14) : la fiche de droite ne défile plus ; elle prend la hauteur de son contenu, le pied en bas */
+.eb-sx-apsv.eb-sx-plein { flex-grow: 0; flex-shrink: 0; flex-basis: auto; min-height: 0; overflow: visible; }
+.eb-sx-ressort { flex-grow: 1; min-height: 0; }
+.eb-sx-marche > .rx-d { min-height: 0; }
+.eb-sx-marche > .rx-d > .eb-sx-ap { flex-shrink: 0; overflow: visible; }
+.eb-sx-age > Label { white-space: normal; flex-shrink: 1; }
+.eb-sx-age > Label.t-fort { -unity-text-align: middle-right; margin-left: 12px; }
