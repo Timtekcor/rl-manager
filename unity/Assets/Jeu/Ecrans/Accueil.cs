@@ -66,7 +66,11 @@ namespace Kickdrive.Ecrans
                     big.AddToClassList("ea-acc-jaq"); bloc.AddToClassList("ea-acc-ecu-bas");
                     var lb0 = big.Q(className: "tu-lbl");
                     var id = new VisualElement { pickingMode = PickingMode.Ignore }; id.AddToClassList("ligne"); id.AddToClassList("ea-acc-id");
-                    lb0.Insert(0, id); id.Add(bloc);
+                    lb0.Insert(0, id);
+                    // passe 18 (jury 17, n° 5) : le grand titre restait posé sur la voiture bleue (le voile de gauche s'éteint avant elle) :
+                    // voile LOCAL, en plateau sombre sous le bloc (écusson, titre, phrase, prochain match), qui déborde du bloc et s'éteint
+                    // en douceur sur ses bords, comme le titre d'une jaquette ; le reste de l'image garde sa lumière
+                    id.Add(VoileBloc()); id.Add(bloc);
                     idc = new VisualElement { pickingMode = PickingMode.Ignore }; idc.AddToClassList("col"); idc.AddToClassList("ea-acc-idc"); id.Add(idc);
                     if (lb0.Q(className: "tu-t") is VisualElement tt0) idc.Add(tt0);
                     if (lb0.Q(className: "tu-s") is VisualElement ts0) idc.Add(ts0);
@@ -148,6 +152,42 @@ namespace Kickdrive.Ecrans
             Sp(bas);
             L(bas, T("acc.legal", ("v", Application.version)), "acc-legal").style.unityTextAlign = TextAnchor.MiddleRight;
             return racine;
+        }
+
+        /// <summary>
+        /// Voile local sous le bloc d'identité de la jaquette (passe 18) : ellipse sombre en plateau (opaque à 86 % jusqu'à 55 % du rayon,
+        /// puis retombée douce en courbe perceptive, comme Composants.Voile), posée en absolu et débordant du bloc ; la tuile coupe ce qui
+        /// dépasse. Grille de sommets (le dégradé de sommets se mélange en linéaire : la courbe est calculée à chaque sommet).
+        /// </summary>
+        static VisualElement VoileBloc()
+        {
+            var v = new VisualElement { pickingMode = PickingMode.Ignore }; v.AddToClassList("ea-acc-voile-id");
+            v.generateVisualContent += mgc =>
+            {
+                var r = mgc.visualElement.contentRect; if (r.width < 2 || r.height < 2) return;
+                const int NX = 24, NY = 12; var n = new Color(0.02f, 0.03f, 0.06f, 1);
+                // centre un peu à gauche et en bas : sous le titre, là où le texte est le plus dense
+                float cx = r.x + r.width * .42f, cy = r.y + r.height * .55f, rx = r.width * .58f, ry = r.height * .62f;
+                var m = mgc.Allocate((NX + 1) * (NY + 1), NX * NY * 6);
+                for (int jy = 0; jy <= NY; jy++)
+                    for (int ix = 0; ix <= NX; ix++)
+                    {
+                        float x = r.x + r.width * ix / NX, y = r.y + r.height * jy / NY;
+                        float d = Mathf.Sqrt(((x - cx) / rx) * ((x - cx) / rx) + ((y - cy) / ry) * ((y - cy) / ry));
+                        float u = Mathf.Clamp01((d - .55f) / .45f);
+                        float p = .86f * (1 - u * u * (3 - 2 * u));
+                        float a = 1 - Mathf.Pow(1 - p, 2.2f);
+                        m.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = Dessin.A(n, a) });
+                    }
+                for (int jy = 0; jy < NY; jy++)
+                    for (int ix = 0; ix < NX; ix++)
+                    {
+                        ushort a0 = (ushort)(jy * (NX + 1) + ix), b0 = (ushort)(a0 + NX + 1);
+                        m.SetNextIndex(a0); m.SetNextIndex((ushort)(a0 + 1)); m.SetNextIndex((ushort)(b0 + 1));
+                        m.SetNextIndex(a0); m.SetNextIndex((ushort)(b0 + 1)); m.SetNextIndex(b0);
+                    }
+            };
+            return v;
         }
 
         /// <summary>Image clé de la tuile Carrière (Resources/Accueil/carriere.jpg) avec un voile sombre franc côté titre.</summary>

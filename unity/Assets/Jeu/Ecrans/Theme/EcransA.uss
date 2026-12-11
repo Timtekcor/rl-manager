@@ -655,3 +655,6 @@
 .ea-pouls-k .ds-kpi-ctx > .ds-kpi-note { flex-basis: 100%; flex-shrink: 0; min-width: 0; margin-right: 0; white-space: normal; }
 .ea-pouls-k .ds-kpi-ctx > .ds-kpi-rang { margin-right: 8px; }
 .compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-l, .bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-l { margin-bottom: 0; }
+/* passe 18 (jury 17, n° 5) : voile local sous le bloc d'identité de la jaquette (Accueil.VoileBloc) : il déborde du bloc de tous côtés */
+.tuile.big.ea-acc-jaq .ea-acc-id { position: relative; align-self: flex-start; max-width: 100%; }
+.tuile.big.ea-acc-jaq .ea-acc-voile-id { position: absolute; left: -96px; top: -72px; right: -160px; bottom: -64px; }
