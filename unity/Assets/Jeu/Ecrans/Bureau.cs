@@ -398,12 +398,28 @@ namespace Kickdrive.Ecrans
             // la région, variation sur la semaine (▲▼, la hausse de la fatigue est mauvaise), tendance quand il y a 2 relevés ou plus,
             // palier de fatigue avec « ! »
             var (rg, nreg) = RangNiveau(C, u); int ovr = C.M.TeamOvr(u);
-            Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? Place(rg, nreg) : null, null);
-            Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
             double mor = ro.Count > 0 ? Math.Round(ro.Average(p => p.Mor)) : 0, fat = ro.Count > 0 ? Math.Round(ro.Average(p => p.Fat)) : 0;
-            Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
-            var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok"));
-            kf.AddToClassList(fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok");
+            string noteFat = fat >= 70 ? "! " + T("u.ea.bur.fat.haute") : fat >= 45 ? T("u.ea.bur.fat.moy") : T("u.ea.bur.fat.ok");
+            string palier = fat >= 70 ? "ea-pal-bad" : fat >= 45 ? "ea-pal-warn" : "ea-pal-ok";
+            if (Composants.Compact)
+            {
+                // passe 21 (jury 20 : à 720p Lynek et Lumux restaient sous le fondu, ~40 px vides) : mise en page 720p DÉDIÉE. Les 4 tuiles
+                // (≈ 100 px) deviennent une bande d'une ligne (≈ 40 px) : libellé, valeur, flèche de la semaine ; le contexte complet
+                // (variation, rang, palier) passe en infobulle. Les trois titulaires tiennent alors au-dessus du pli.
+                k.RemoveFromClassList("b-kpis"); k.RemoveFromClassList("ea-kpis"); k.RemoveFromClassList("ea-pouls-k"); k.AddToClassList("ea-pouls-bande");
+                Puce(k, ovr, T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? Place(rg, nreg) : null, null);
+                Puce(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
+                Puce(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
+                Puce(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, noteFat).AddToClassList(palier);
+            }
+            else
+            {
+                Kp2(k, Math.Round((double)ovr), T("u.ea.bur.k.niveau"), Serie(h, "n"), true, rg > 0 ? Place(rg, nreg) : null, null);
+                Kp2(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
+                Kp2(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
+                var kf = Kp2(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, noteFat);
+                kf.AddToClassList(palier);
+            }
             int nrel = Serie(h, "m").Count;
             // jury 8 (n° 30) : à 720p la phrase sortait de la carte : phrase courte, retour à la ligne permis
             L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
@@ -419,7 +435,7 @@ namespace Kickdrive.Ecrans
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
                 var e = El(tj, "b-joueur", "ds-pli");
                 if (ligne) e.AddToClassList("ea-j-ligne");
-                var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
+                var pid = id; Composants.Cliquable(e, () => { Garage.Sel = pid; Regie.Ouvrir("squad"); }); // passe 21 : focusable (anneau)
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], ligne ? 26 : 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col", "ea-j-nom");
                 L(n, p.Nom, "gras");
@@ -463,6 +479,28 @@ namespace Kickdrive.Ecrans
             var reg = C.S.Teams.Valeurs().Where(x => x.Region == t.Region).ToList();
             int n = C.M.TeamOvr(t);
             return (1 + reg.Count(x => C.M.TeamOvr(x) > n), reg.Count);
+        }
+
+        /// <summary>
+        /// Puce du pouls en mise en page 720p (passe 21) : libellé, valeur, flèche ▲▼ de la semaine sur UNE ligne ; le contexte complet (variation,
+        /// rang, palier) en infobulle et au focus. Mêmes chiffres que les tuiles (une seule source : Kp2 et Puce lisent les mêmes valeurs).
+        /// </summary>
+        static VisualElement Puce(VisualElement k, double v, string l, List<double> serie, bool hausseBonne, string rang, string note)
+        {
+            double? d = serie != null && serie.Count >= 2 ? Math.Round(serie[serie.Count - 1] - serie[serie.Count - 2]) : (double?)null;
+            bool premier = k.childCount == 0;
+            var p = El(k, "ea-pb"); if (premier) p.AddToClassList("ea-pb-1");
+            L(p, l, "t-legende", "ea-pb-l");
+            var lv = Composants.LabelTab(Langue.Nombre(v, 0)); lv.AddToClassList("ea-pb-v"); p.Add(lv);
+            // flèche seule (la variation chiffrée est dans l'infobulle) : la bande tient sur une ligne même en anglais
+            if (d.HasValue && d.Value != 0) { var f = L(p, d.Value > 0 ? "▲" : "▼", "ea-pb-d"); f.AddToClassList((d.Value > 0) == hausseBonne ? "ds-delta-bon" : "ds-delta-mauvais"); }
+            var info = new List<string> { l + " : " + Langue.Nombre(v, 0) };
+            if (d.HasValue) info.Add(T("u.ea.bur.sem", ("v", Math.Abs(d.Value))));
+            if (!string.IsNullOrEmpty(rang)) info.Add(rang);
+            if (!string.IsNullOrEmpty(note)) info.Add(note);
+            else if (!d.HasValue && rang == null) info.Add(T("u.ea.bur.releve1"));
+            p.tooltip = Typo(string.Join(" · ", info));
+            return p;
         }
 
         /// <summary>KPI du pouls (Composants.Kpi) : variation sur la semaine quand il y a deux relevés, sinon « 1re semaine », plus rang, tendance, palier.</summary>

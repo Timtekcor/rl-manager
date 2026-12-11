@@ -695,3 +695,16 @@
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .opt-l { flex-grow: 1; align-items: center; }
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .ea-opt-sous-cat { flex-grow: 2; }
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .ea-opt-sous-cat > .opt-l { flex-grow: 1; align-items: center; }
+
+/* passe 21 (jury 20 : Bureau 720p, Lynek et Lumux sous le fondu) : mise en page 720p dédiée du Pouls. Les 4 tuiles deviennent une
+   bande d'une ligne (libellé, valeur, flèche ; contexte en infobulle), séparée par des filets ; les trois titulaires tiennent au pli */
+.ea-pouls-bande { flex-direction: row; flex-wrap: wrap; align-items: center; min-height: 40px; padding: 4px 0; margin: 0 0 2px 0;
+    border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); }
+.ea-pb { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 0; padding: 0 10px; border-left-width: 1px; border-color: var(--line); min-height: 32px; }
+.ea-pouls-bande > .ea-pb.ea-pb-1 { border-left-width: 0; padding-left: 2px; }
+.ea-pb-l { margin: 0 6px 0 0; padding: 0; white-space: nowrap; }
+.ea-pb-v { font-size: var(--t-titre); margin: 0; padding: 0; color: var(--ink); white-space: nowrap; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-pb-d { font-size: var(--t-legende); margin: 0 0 0 4px; padding: 0; }
+.ea-pb.ea-pal-warn, .ea-pb.ea-pal-bad, .ea-pb.ea-pal-ok { border-left-width: 1px; border-left-color: var(--line); }
+.ea-pb.ea-pal-warn > .ea-pb-v { color: var(--warn); }
+.ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
