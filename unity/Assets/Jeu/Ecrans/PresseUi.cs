@@ -594,9 +594,9 @@ namespace Kickdrive.Ecrans
             var ps = Posts(C);
             if (ps.Count == 0)
             {
+                // passe 21 : état vide illustré commun (plaque à halo, phrase)
                 var v = El(fil, "carte", "pr-vide");
-                v.Add(new Icone("flux", 40));
-                L(v, tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"), "mute");
+                Composants.EtatVide(v, "flux", tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"));
             }
             int n = 0;
             var vus = new List<VisualElement>();

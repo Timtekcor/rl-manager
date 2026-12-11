@@ -188,7 +188,7 @@ namespace Kickdrive.Ecrans
             }
             var rt = C.Retraites().Where(x => !x.Hof).Take(8).ToList();
             var hm = LotC.Carte(ec, T("u.hi.hommages"));
-            if (rt.Count == 0) L(hm, T("u.hi.hommages.vide"), "petit", "mute");
+            if (rt.Count == 0) Composants.EtatVideLigne(hm, "hist", T("u.hi.hommages.vide")); // passe 21 : état vide illustré
             foreach (var l in rt) Hommage(hm, C, l);
         }
 
@@ -276,7 +276,7 @@ namespace Kickdrive.Ecrans
                 if (p.MeilleurManager) L(pc, T("u.hi.meilleurmanager"), "tag", "on").style.alignSelf = Align.FlexStart;
             }
             var ep = LotC.Carte(g2, T("u.hi.epreuves"));
-            if (a.Epreuves.Count == 0) L(ep, "—", "mute");
+            if (a.Epreuves.Count == 0) Composants.EtatVideLigne(ep, "comp", T("u.ea.hi.epreuves.vide"));
             foreach (var x in a.Epreuves)
             {
                 var l = El(ep, "col", "lc-row");
@@ -337,11 +337,11 @@ namespace Kickdrive.Ecrans
             var d = El(rx, "col", "lc-d");
             var rc = LotC.Carte(d, T("u.hi.recclub"));
             var recs = C.Records("club");
-            if (recs.Count == 0) L(rc, T("u.hi.rec.vide"), "petit", "mute");
+            if (recs.Count == 0) Composants.EtatVideLigne(rc, "comp", T("u.hi.rec.vide"));
             foreach (var r in recs) Record(rc, C, r);
             var st = LotC.Carte(d, T("u.hi.staff"));
             var an = C.AnciensDevenusStaff();
-            if (an.Count == 0) L(st, T("u.hi.staff.vide"), "petit", "mute");
+            if (an.Count == 0) Composants.EtatVideLigne(st, "staff", T("u.hi.staff.vide"));
             foreach (var l in an)
             {
                 var s = C.S.Staff.Ou(l.Staff);

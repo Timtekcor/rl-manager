@@ -183,7 +183,7 @@ namespace Kickdrive.Ecrans
             ct.AddToClassList("ea-etire");
             var jr = LotC.Carte(gc, T("u.mg.journal")); jr.AddToClassList("ea-etire"); jr.AddToClassList("a13-mg-journal");
             var lignes = e?.Journal.Take(10).ToList() ?? new List<LigneRep>();
-            if (lignes.Count == 0) L(jr, T("u.mg.journal.vide"), "petit", "mute");
+            if (lignes.Count == 0) Composants.EtatVideLigne(jr, "journal", T("u.mg.journal.vide")); // passe 21 : état vide illustré
             foreach (var x in lignes)
             {
                 var l = El(jr, "ligne", "lc-row");
@@ -328,7 +328,7 @@ namespace Kickdrive.Ecrans
                 L(l, p.ObjN > 0 ? p.ObjOk + "/" + p.ObjN : "—", "petit").style.width = 100;
                 L(l, T("mgr.sortie." + (p.Sortie ?? "encours")), "tiny").style.width = 160;
             }
-            if (pm.Clubs.Count == 0) L(cl, T("u.mg.clubs.vide"), "petit", "mute");
+            if (pm.Clubs.Count == 0) Composants.EtatVideLigne(cl, "carr", T("u.mg.clubs.vide"));
 
             var d = El(rx, "col", "lc-d");
             var ti = LotC.Carte(d, T("u.mg.titres"), pm.Titres.Count.ToString());
@@ -341,7 +341,7 @@ namespace Kickdrive.Ecrans
                 L(l, t.NomClub ?? "", "tiny");
             }
             var di = LotC.Carte(d, T("u.mg.distinctions"));
-            if (pm.Distinctions.Count == 0) L(di, T("u.mg.distinctions.vide"), "petit", "mute");
+            if (pm.Distinctions.Count == 0) Composants.EtatVideLigne(di, "comp", T("u.mg.distinctions.vide"));
             foreach (var x in pm.Distinctions)
                 L(di, "★ " + T("mgr.dist." + x.Cle, ("s", x.S), ("p", LotC.Pays(x.Nat))), "petit");
         }
@@ -414,7 +414,7 @@ namespace Kickdrive.Ecrans
         {
             var cp = C.CoupesDesNations();
             var c = LotC.Carte(ec, T("u.mg.coupe"), T("u.mg.coupe.prochaine", ("s", C.ProchaineCoupe())));
-            if (cp.Count == 0) { L(c, T("u.mg.coupe.vide"), "petit", "mute"); return; }
+            if (cp.Count == 0) { Composants.EtatVideLigne(c, "comp", T("u.mg.coupe.vide")); return; }
             var x = cp.OrderByDescending(k => k.S).First();
             L(c, T("u.mg.coupe.ed", ("s", x.S), ("a", x.Annee)) + " · " + T("u.mg.coupe.vainqueur", ("p", LotC.Pays(x.Vainqueur))), "gras");
             if (x.MeilleurNom != null) L(c, T("u.mg.coupe.mvp", ("j", x.MeilleurNom)), "tiny");
@@ -456,7 +456,7 @@ namespace Kickdrive.Ecrans
             if (!place) LigneMoi(g, C, ++n, moi);
             var d = LotC.Carte(rx, T("u.mg.mouvements"), null, "lc-d");
             var mv = C.MouvementsManagers(14);
-            if (mv.Count == 0) L(d, T("u.mg.mouvements.vide"), "petit", "mute");
+            if (mv.Count == 0) Composants.EtatVideLigne(d, "rec", T("u.mg.mouvements.vide"));
             foreach (var m in mv)
             {
                 var l = El(d, "ligne", "lc-row");

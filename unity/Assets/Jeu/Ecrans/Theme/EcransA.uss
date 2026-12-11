@@ -709,3 +709,4 @@
 .ea-pb.ea-pal-warn > .ea-pb-v { color: var(--warn); }
 .ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
 .bureau .ds-auto-2 .ea-actu-bloc { display: none; }
+.carte.pr-vide { padding: 8px 16px; } /* passe 21 : l'état vide commun porte sa propre marge */
