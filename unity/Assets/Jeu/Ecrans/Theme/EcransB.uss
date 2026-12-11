@@ -774,5 +774,5 @@
 .eb-trn-eq-l { color: var(--mute); white-space: nowrap; -unity-text-align: middle-right; }
 .eb-trn-eq-t > .eb-trn-eq-l { white-space: normal; -unity-text-align: middle-left; }
 .eb-trn-eq-o { font-size: var(--t-corps); color: var(--mute); margin: 0 10px; padding-top: 1px; }
-.eb-trn-eq-fort > .eb-trn-eq-v { color: var(--ink); font-size: var(--t-titre); }
+.eb-trn-eq-fort { padding-left: 10px; border-left-width: 1px; border-color: var(--line); }
 .eb-trn-eq-fort > .eb-trn-eq-l { color: var(--ink); }
