@@ -32,9 +32,23 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
             int nr = C.Rapports().Count(r => !r.Lu);
-            LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
+            // passe 21 (jury 20) : héros en tête : la qualité de formation (qui quitte la rangée de KPI : une seule place), son
+            // contexte, le meilleur jeune et sa fourchette d'étoiles en visuel, les vues à droite
+            double q = Math.Round(C.QualiteFormation() * 100);
+            var hr = Eb.Heros(ec, u, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"), "ac-qualite", q, null, "%", T("u.ac.k.qualite"));
+            Eb.Contexte(hr, QualiteCourte(C)).tooltip = QualiteNote(C);
+            var meilleur = C.JeunesAcademie().Select(x => (x, est: C.PotentielEstime(x.J.Id))).Where(x => x.est != null)
+                .OrderByDescending(x => x.est.EtoilesMin + x.est.EtoilesMax).FirstOrDefault();
+            if (meilleur.est != null)
+            {
+                L(hr.Visuel, T("u.eb.h.ac.top").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+                var et = El(hr.Visuel, "ligne", "eb-heros-et"); var ee = new EtoilesEb(meilleur.est, 20); ee.tooltip = meilleur.x.J.Nom + " · " + ee.tooltip; et.Add(ee);
+                L(et, meilleur.x.J.Nom, "t-legende", "t-fort", "eb-heros-cx").style.marginLeft = 10;
+            }
+            LotC.Seg(hr.Actions,
                 new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("circuit", T("u.ac.ligue")), ("formes", T("u.ac.v.formes")) },
-                Vue, v => { Vue = v; Rafraichir(); });
+                Vue, v => { Vue = v; Rafraichir(); }, "lc-vues");
+            hr.Fin();
 
             if (Vue == "detection") Detection(ec, C, u);
             else if (Vue == "formes") Formes(ec, C, u);
@@ -57,7 +71,7 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, jeunes.Count.ToString(), T("u.ac.k.jeunes"), unite: "/" + Carriere.ACAD_MAX, note: T("u.eb.ac.places", ("n", libres)));
             // jury 10 : quatre cartes de 130 px poussaient la liste des jeunes sous le pli : une rangée de cartes basses, contexte court
             // (la phrase complète en infobulle)
-            Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteCourte(C)).tooltip = QualiteNote(C);
+            // passe 21 : la qualité de formation est le chiffre du héros de l'écran
             Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
             var kc = rang > 0 ? Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)))
@@ -136,7 +150,7 @@ namespace Kickdrive.Ecrans
             }
             var cm = LotC.Carte(bas, T("u.ac.matchs"), null, "lc-d");
             var ms = C.MatchsAmateurs().Take(6).ToList();
-            if (ms.Count == 0) L(cm, T("u.ac.matchs.vide"), "petit", "mute");
+            if (ms.Count == 0) Eb.Vide(cm, "comp", T("u.ac.matchs.vide"));
             foreach (var m in ms)
             {
                 var l = El(cm, "ligne", "lc-row");
@@ -317,7 +331,7 @@ namespace Kickdrive.Ecrans
             var en = El(cl, "ligne", "lc-en"); en.style.marginTop = 10;
             Col(en, "#", 36); L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1; Col(en, T("u.ac.c.rang"), 90); Col(en, T("u.ac.c.cote"), 54); Col(en, T("rec.connaissance"), 118); Col(en, T("gar.potentiel"), 104); Col(en, "", 76);
             var lad = C.ClassementAmateurEnLigne(RegClassement).Take(10).ToList();
-            if (lad.Count == 0) L(cl, T("u.ac.classement.vide"), "petit", "mute");
+            if (lad.Count == 0) Eb.Vide(cl, "comp", T("u.ac.classement.vide"));
             int n = 0;
             foreach (var x in lad)
             {
@@ -339,7 +353,7 @@ namespace Kickdrive.Ecrans
             var dr2 = El(bas, "col", "lc-d");
             // prospects suivis
             var sv = LotC.Carte(dr2, T("u.ac.suivis"), d.Suivis.Count.ToString());
-            if (d.Suivis.Count == 0) L(sv, T("u.ac.suivis.vide"), "petit", "mute");
+            if (d.Suivis.Count == 0) Eb.Vide(sv, "oeil-barre", T("u.ac.suivis.vide"));
             foreach (var id in d.Suivis.ToList())
             {
                 var x = C.ProspectDe(id); if (x == null) continue; var xid = id;
@@ -351,7 +365,7 @@ namespace Kickdrive.Ecrans
             // tournois en ligne
             var to = LotC.Carte(dr2, T("u.ac.tournois"));
             var ts = C.TournoisAmateurs().Take(4).ToList();
-            if (ts.Count == 0) L(to, T("u.ac.tournois.vide"), "petit", "mute");
+            if (ts.Count == 0) Eb.Vide(to, "comp", T("u.ac.tournois.vide"));
             foreach (var t in ts)
             {
                 var l = El(to, "col", "lc-row");
@@ -381,7 +395,7 @@ namespace Kickdrive.Ecrans
             var pe = LotC.Carte(rx, T("u.ac.pepites"), null, "lc-d");
             L(pe, T("u.ac.pepites.d"), "petit", "mute").style.marginBottom = 8;
             var pl = C.PepitesHistorique().Where(x => x.Pid != null).Take(10).ToList();
-            if (pl.Count == 0) L(pe, T("u.ac.pepites.vide"), "petit", "mute");
+            if (pl.Count == 0) Eb.Vide(pe, "acad", T("u.ac.pepites.vide"));
             foreach (var x in pl)
             {
                 var p = C.Pl(x.Pid); var t = p?.Team != null ? C.Team(p.Team) : null;

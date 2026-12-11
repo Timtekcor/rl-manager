@@ -192,7 +192,7 @@ namespace Kickdrive.Ecrans
                     var (sv1, lo, hi) = ShownA(C, p, a);
                     var x = L(l, lo != null ? lo + "–" + hi : sv1.ToString(), "fi-l-v"); x.style.color = Garage.Vc(sv1);
                     // passe 6 : une barre fine sous chaque attribut (lecture d'un coup d'œil, comme les fiches de référence)
-                    var ba = El(c, "eb-fi-ab"); var bi = El(ba, "eb-fi-ab-i"); bi.style.width = Length.Percent(sv1 * 5f); bi.style.backgroundColor = Garage.Vc(sv1);
+                    var ba = El(c, "eb-fi-ab"); var bi = El(ba, "eb-fi-ab-i"); Eb.Remplir(bi, sv1 * 5f); bi.style.backgroundColor = Garage.Vc(sv1);
                 }
             }
             var rd = El(g, "col", "fi-radar");

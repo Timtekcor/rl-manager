@@ -4567,5 +4567,22 @@
   "u.ec.cx.th.adv": "votre adversaire · niveau d’équipe",
   "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule.",
   "u.eb.rec.clause.c": "Clause {e}",
-  "u.eb.rec.clause.non": "Sans clause"
+  "u.eb.rec.clause.non": "Sans clause",
+  "u.eb.rec.clause.inc": "Clause inconnue",
+  "u.eb.h.gar": "Note de l’équipe",
+  "u.eb.h.rang": "{r} · {reg}",
+  "u.eb.h.trn": "Fraîcheur en fin de semaine",
+  "u.eb.h.trn.auj": "vs aujourd’hui",
+  "u.eb.h.trn.d": "Fraîcheur moyenne de l’effectif : {a} % aujourd’hui, {b} % prévue après ce planning.",
+  "u.eb.h.stf": "Note moyenne du staff",
+  "u.eb.h.stf.vac": "Vacant : {r}",
+  "u.eb.h.stf.complet": "Les quatre postes sont pourvus",
+  "u.eb.h.stf.postes": "Postes pourvus",
+  "u.eb.h.ctr": "Contrats qui finissent cette saison",
+  "u.eb.h.ctr.ok": "Aucun contrat à renouveler",
+  "u.eb.h.ctr.prol": "À prolonger avant la fin de saison",
+  "u.eb.h.rec": "Joueurs bien observés",
+  "u.eb.h.mercato": "Mercato",
+  "u.eb.h.ac.top": "Meilleur potentiel",
+  "u.eb.vide.tout": "Tout afficher"
 }

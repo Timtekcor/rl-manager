@@ -50,16 +50,22 @@ namespace Kickdrive.Ecrans
             if (!ps.Any(p => p.Id == Sel)) Sel = (st.FirstOrDefault() ?? ps.FirstOrDefault())?.Id;
             var sel = Sel != null ? C.Pl(Sel) : null;
 
-            var ph = El(ec, "ligne", "eb-gar-tete");
-            var pt = El(ph, "col"); pt.style.flexGrow = 1;
-            L(pt, T("gar.titre"), "titre");
-            L(pt, Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"), "mute", "petit");
-            var sw = El(ph, "seg", "gx-vue");
+            // passe 21 (jury 20) : héros en tête : note de l'équipe (moyenne des titulaires), son rang dans la région, la forme du
+            // club (qui quitte le bas de la liste : une seule place) et la bascule Cartes / Liste
+            double note = Eb.NoteEquipe(C, u);
+            var hr = Eb.Heros(ec, u, T("gar.titre"), Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"),
+                "gar-note", note, null, null, T("u.eb.h.gar"));
+            if (note > 0) Eb.Contexte(hr, Eb.RangRegion(C, u, t => Eb.NoteEquipe(C, t)));
+            L(hr.Visuel, T("u.eb.forme.c").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            if (S.Form == null || S.Form.Count == 0) L(hr.Visuel, T("u.eb.forme.aucun"), "t-legende", "eb-heros-cx");
+            else Eb.FormeEquipe(hr.Visuel, C);
+            var sw = El(hr.Actions, "seg", "gx-vue");
             foreach (var (k, n) in new[] { ("cards", T("gar.cartes")), ("list", T("gar.liste")) })
             {
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
             // promesse de temps de jeu à un joueur qui n'est pas titulaire cette semaine (P11)
             foreach (var (pp, pr) in VestiaireUi.PromessesEnDanger(C, u))
             {
@@ -92,10 +98,7 @@ namespace Kickdrive.Ecrans
                 Eb.Fixe(B(vl, T("u.eb.gar.recruter.c"), () => Regie.Ouvrir("rec"), "btn", "s")).style.marginLeft = 8;
             }
             foreach (var p in banc) Ligne(liste, C, u, p);
-            // forme du club (5 dernières séries), sous l'effectif
-            var fbloc = El(liste, "col", "ds-pli", "eb-gx-forme"); // jury 13 : bloc entier sous le pli plutôt que coupé (Densite)
-            var fz = Composants.Section(fbloc, T("u.eb.forme")); fz.style.marginTop = 16;
-            Eb.FormeEquipe(fbloc, C);
+            // passe 21 : la forme du club est montée dans le héros (plus de bloc sous l'effectif)
 
             // centre
             if (sel == null) L(El(gx, "carte", "gx-c"), T("gar.aucunjoueur"), "mute");

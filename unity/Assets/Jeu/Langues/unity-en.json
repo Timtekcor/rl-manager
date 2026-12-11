@@ -4567,5 +4567,22 @@
   "u.ec.cx.th.adv": "your opponent · team level",
   "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest.",
   "u.eb.rec.clause.c": "Clause {e}",
-  "u.eb.rec.clause.non": "No clause"
+  "u.eb.rec.clause.non": "No clause",
+  "u.eb.rec.clause.inc": "Clause unknown",
+  "u.eb.h.gar": "Team rating",
+  "u.eb.h.rang": "{r} · {reg}",
+  "u.eb.h.trn": "Freshness by week’s end",
+  "u.eb.h.trn.auj": "vs today",
+  "u.eb.h.trn.d": "Squad average freshness: {a}% today, {b}% expected after this plan.",
+  "u.eb.h.stf": "Staff average rating",
+  "u.eb.h.stf.vac": "Vacant: {r}",
+  "u.eb.h.stf.complet": "All four roles are filled",
+  "u.eb.h.stf.postes": "Roles filled",
+  "u.eb.h.ctr": "Contracts ending this season",
+  "u.eb.h.ctr.ok": "No contract to renew",
+  "u.eb.h.ctr.prol": "Extend before the season ends",
+  "u.eb.h.rec": "Well-scouted players",
+  "u.eb.h.mercato": "Transfer window",
+  "u.eb.h.ac.top": "Best potential",
+  "u.eb.vide.tout": "Show all"
 }

@@ -35,14 +35,22 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col");
-            L(pt, T("onglet.train"), "titre");
+            // passe 21 (jury 20) : héros en tête : la fraîcheur moyenne prévue de l'effectif en fin de semaine (même calcul que la
+            // colonne Fraîcheur), l'écart avec aujourd'hui, sa jauge ; la légende des apports reste sous le titre, les préréglages à droite
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            double frAuj = ro.Count > 0 ? ro.Average(x => 100 - x.Fat) : 0, frFin = ro.Count > 0 ? ro.Average(x => 100 - FatPrevue(C, x)) : 0;
+            var hr = Eb.Heros(ec, u, T("onglet.train"), T("trn.d"), "trn-fr", Math.Round(frFin), null, "%", T("u.eb.h.trn"));
+            if (ro.Count > 0)
+            {
+                double dl = Math.Round(frFin) - Math.Round(frAuj);
+                Composants.Delta(hr.Contexte, dl, Composants.Tab((dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.Abs(dl)) + " " + T("u.eb.h.trn.auj"));
+                hr.Contexte.tooltip = T("u.eb.h.trn.d", ("a", Math.Round(frAuj)), ("b", Math.Round(frFin)));
+            }
+            var jz = Eb.Jauge(hr.Visuel, frFin, 100, frFin >= 70 ? Regie.Bon : frFin >= 45 ? Regie.Moyen : Regie.Mauvais); jz.AddToClassList("eb-heros-jauge");
             // jury 10 : l'« Impact du staff » passait sous le pli : la légende des apports rejoint la ligne du sous-titre
-            var sl = El(pt, "ligne", "eb-trn-sl");
-            L(sl, T("trn.d"), "mute", "petit");
+            var sl = El(hr.Id, "ligne", "eb-trn-sl");
             Legende(sl);
-            Sp(ph);
+            var ph = hr.Actions;
             // jury 5 (D8) : « Équilibré » en orange plein ressemblait au bouton principal : un segment, l'option active en relief
             var pre = El(ph, "seg", "eb-trn-pre"); pre.style.alignSelf = Align.Center;
             int ip = 0; bool aucun = true;
@@ -53,6 +61,7 @@ namespace Kickdrive.Ecrans
                 if (S.Plan.SequenceEqual(Carriere.PRESET[k])) { b.AddToClassList("on"); aucun = false; }
             }
             if (aucun) L(ph, T("u.eb.trn.perso"), "tag", "eb-trn-perso").style.alignSelf = Align.Center;
+            hr.Fin();
 
             Planning(ec, S);
 

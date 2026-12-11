@@ -63,16 +63,25 @@ namespace Kickdrive.Ecrans
             var libres = S.Staff.Valeurs().Where(s => s.Team == null).ToList();
 
             // en-tête : titre et bascule Votre staff / Marché (même patron que Cartes / Liste du Garage)
-            var ph = El(ec, "ligne", "eb-sx-tete"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T("onglet.staff"), "titre");
-            L(pt, Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".", "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : note moyenne des quatre postes pourvus, les postes vacants nommés, la
+            // progression « 3/4 postes » et la bascule Votre staff / Marché
+            var pourvus = POSTES.Select(C.StaffOf).Where(x => x != null).ToList();
+            var vacants = POSTES.Where(r => C.StaffOf(r) == null).ToList();
+            double moy = pourvus.Count > 0 ? pourvus.Average(x => (double)x.Skill) : 0;
+            var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
+                "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
+            if (vacants.Count > 0) Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", string.Join(", ", vacants.Select(RoleNom)))), "bad");
+            else Eb.Contexte(hr, T("u.eb.h.stf.complet"), "good");
+            L(hr.Visuel, T("u.eb.h.stf.postes").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            Eb.Progression(hr.Visuel, pourvus.Count, POSTES.Length).AddToClassList("eb-heros-jauge");
+            var ph = hr.Actions;
             var sw = El(ph, "seg", "eb-sx-vue");
             foreach (var (k, n) in new[] { ("equipe", T("u.eb.stf.v.equipe")), ("marche", T("u.eb.stf.v.marche", ("n", libres.Count))) })
             {
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Encadrement(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
 
             if (Vue != "marche")
             {
