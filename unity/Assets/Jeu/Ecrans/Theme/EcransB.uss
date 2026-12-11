@@ -675,3 +675,14 @@
 .rx-q .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.55); -unity-font-style: normal; }
 .eb-rx-loupe { position: absolute; left: 10px; top: 9px; opacity: 0.7; }
 .eb-compact.eb-rx .rx-d { width: 420px; }
+/* Garage (jury 12) : les trois cartes tiennent dans la hauteur visible (Garage.AjusterPli) et défilent dedans ;
+   attributs : libellé, barre et chiffre sur la même ligne médiane (la barre gardait 8 px de marge haute et basse dans une ligne
+   de 24 px), un pixel entre deux lignes CLÉ */
+.gx-liste, .gx-d { overflow: hidden; }
+.eb-gx-sv { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.gx-db > .kv.attr { height: 24px; margin: 0 0 1px 0; align-items: center; }
+.gx-db > .kv.attr > .attr-n { margin: 0; padding: 0; -unity-text-align: middle-left; height: 24px; }
+.gx-db > .kv.attr > .barre { margin: 0 10px 0 0; align-self: center; }
+.gx-db > .kv.attr > .kv-n { margin: 0; padding: 0; height: 24px; -unity-text-align: middle-right; }
+.gx-db > .kv.attr > .eb-attr-slot { height: 24px; }
+.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 22px; }
