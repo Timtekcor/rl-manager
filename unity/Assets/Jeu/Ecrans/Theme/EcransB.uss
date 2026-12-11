@@ -1163,3 +1163,12 @@
 .eb-compact .eb-tac-leg-s, .compact .eb-tac-leg-s { margin-right: 3px; }
 .eb-compact .eb-tac-conseil, .compact .eb-tac-conseil { display: none; }
 .eb-compact.eb-tac .tx-ligne.eb-txl, .compact .eb-tac .tx-ligne.eb-txl { padding-top: 4px; padding-bottom: 4px; margin-bottom: 4px; }
+
+/* ===================== passe 26 (jury 25) ===================== */
+/* Règle : chaque sélecteur commence par la classe racine de son écran (.eb-ac, .eb-rx, .eb-gar-…) ; jamais .eb-role seule
+   (partagée par le Garage et le sélecteur de rôle de la Tactique : test InterfaceTests.LaClassePartageeEbRoleEstToujoursPrefixee) */
+/* Garage 1600 (mineur) : l'humeur de Lumux, au bout de la ligne du nom, touchait la tendance de forme et les jauges : la colonne
+   d'identité garde 12 px d'air à droite (8 en compact) */
+.eb-gl > .eb-gl-id { margin-right: 12px; }
+.eb-gl > .eb-gl-id > .ligne > .vs-humeur { margin-right: 2px; }
+.eb-compact .eb-gl > .eb-gl-id { margin-right: 8px; }
