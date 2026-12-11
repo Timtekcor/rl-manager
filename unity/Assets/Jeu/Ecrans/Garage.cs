@@ -472,7 +472,9 @@ namespace Kickdrive.Ecrans
             en.style.paddingLeft = 11; // = marge (8) + liseré (3) d'une ligne : en-têtes et cellules commencent au même x
             // jury 16-17 (n° 9) : le niveau est une pastille serrée sur son chiffre, collée au bord droit de sa cellule ; l'en-tête
             // finit au bord du chiffre (même retrait, en style direct : aucune règle USS ne peut le défaire)
-            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; }
+            if (en.childCount > 3) { en[3].AddToClassList("eb-th-pastille"); en[3].style.paddingRight = PASTILLE_RETRAIT; en[3].tooltip = T("u.eb.note.regle"); }
+            // passe 26 (jury 25 : « dense ») : la règle des paliers passe en infobulle de la colonne Amélioration (et de la ligne du budget)
+            if (en.childCount > 0) en[en.childCount - 1].tooltip = T("gar.paliers", ("n", Carriere.UPG_NOTE));
             foreach (var h in en.Children()) if (h.ClassListContains("eb-droite") && !h.ClassListContains("eb-th-pastille")) h.style.paddingRight = 4;
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
@@ -488,7 +490,7 @@ namespace Kickdrive.Ecrans
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
                 Eb.PastilleRole(Eb.Cellule(b, 170), r, "eb-gar-role"); // jury 24 : une ligne, sigle si la place manque
-                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
+                Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()), "eb-gl-sec"); // passe 26 : chiffres de contexte en retrait
                 var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
                 var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
                 // la pastille elle-même est collée à droite (marge gauche automatique), serrée sur son chiffre : 4 (cellule) + 1 (bord)
@@ -503,19 +505,21 @@ namespace Kickdrive.Ecrans
                 var fc = Eb.Cellule(b, wFat, true);
                 if (p.Fat > 70) Eb.Alerte(fc, "!", "etat-bad", T("u.eb.fatigue.haute")).style.marginRight = 6;
                 Chiffre(fc, Composants.Tab(Math.Round(p.Fat).ToString()), p.Fat > 70 ? "bad" : "x");
-                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString())).tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
+                Chiffre(Eb.Cellule(b, wButs, true), Composants.Tab(p.Ss.G.ToString()), "eb-gl-sec").tooltip = T("gar.bpa", ("b", p.Ss.G), ("p", p.Ss.As), ("a", p.Ss.Sv));
                 Droite(Eb.Montant(Eb.Cellule(b, wSal, true), p.Ct?.Sal ?? 0));
                 Droite(Eb.Montant(Eb.Cellule(b, wVal, true), Carriere.Value(p)));
                 var fin = Eb.Cellule(b, wFin, true);
-                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season)); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
+                var lf = Chiffre(fin, "S" + (p.Ct?.End ?? S.Season), "eb-gl-sec"); if (p.Ct != null && p.Ct.End <= S.Season) { lf.AddToClassList("warn"); lf.tooltip = T("gar.termine"); }
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
                 L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
             }
-            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "t-legende");
-            bt.enableRichText = true; bt.style.marginTop = 12;
-            L(c, T("u.eb.note.regle"), "t-legende", "eb-note-regle"); // jury 7 : la case grise (sous 65) a une règle écrite
+            // passe 26 (jury 25 : « propre mais dense ») : sous le tableau, le budget seul (la décision des paliers) ; la règle des
+            // paliers et celle des pastilles de niveau (jury 7) passent en infobulle (en-têtes Amélioration et Niveau, et cette ligne)
+            var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>", "t-legende", "eb-gl-budget");
+            bt.enableRichText = true; bt.style.marginTop = 16;
+            bt.tooltip = T("gar.paliers", ("n", Carriere.UPG_NOTE)) + "\n" + T("u.eb.note.regle");
             // jury 7 : 250 px de vide sous les chiffres : la synergie du trio et le staff, comme sous les cartes
             // passe 14 : la synergie passait sous le pli derrière le bilan : elle suit le tableau, le bilan (rappel des chiffres) ferme la page
             var bas = El(ec, "ligne-haut", "eb-gl-bas2");

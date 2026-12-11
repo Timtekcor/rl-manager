@@ -428,7 +428,7 @@ namespace Kickdrive.Ecrans
         /// Le libellé prend la première de ses <paramref name="formes"/> (de la plus longue à la plus courte) qui tient dans la place
         /// donnée par <paramref name="dispo"/> (par défaut : sa propre largeur, pour un libellé étiré par flex-grow) ; la forme la plus
         /// longue reste en infobulle. Recalculé à chaque changement de taille du libellé et de son parent ; la mesure porte toujours
-        /// sur le texte de chaque forme, jamais sur la boîte actuelle : pas d'oscillation. Classe « eb-court » quand une forme courte est prise.
+        /// sur le texte de chaque forme, jamais sur la boîte actuelle : pas d'oscillation. Classe « eb-court » quand une forme courte est prise, « eb-min » quand c'est la plus courte (sigle).
         /// </summary>
         public static Label FormeAjustee(Label l, Func<float> dispo, params string[] formes)
         {
@@ -448,6 +448,7 @@ namespace Kickdrive.Ecrans
                 while (i < fs.Length - 1 && LargeurTexte(l, fs[i]) > d) i++;
                 if (l.text != fs[i]) l.text = fs[i];
                 l.EnableInClassList("eb-court", i > 0);
+                l.EnableInClassList("eb-min", i > 0 && i == fs.Length - 1);
             }
             l.RegisterCallback<GeometryChangedEvent>(_ => Choisir());
             VisualElement suivi = null;
@@ -476,16 +477,20 @@ namespace Kickdrive.Ecrans
             return w - l.resolvedStyle.marginLeft - l.resolvedStyle.marginRight;
         }
 
+        /// <summary>Nom court lisible d'un rôle (« Ancre », « Électron ») ; le nom entier s'il n'a pas de forme courte.</summary>
+        public static string RoleCourt(string r) => Langue.Existe("u.eb.role.court." + r) ? T("u.eb.role.court." + r) : Regie.Role(r);
+
         /// <summary>
         /// Jury 24 (n° 1) : pastille de rôle sur UNE ligne, largeur auto : le nom entier (« Ancre défensive ») s'il tient dans sa rangée,
-        /// sinon le sigle (« AN ») avec le nom complet en infobulle. Plus jamais de pastille sur deux lignes qui désaligne les cartes.
+        /// puis le nom court lisible (« Ancre », « Électron » : jury 25, sigle cryptique), et seulement en dernier recours le sigle (« AN »),
+        /// toujours avec le nom complet en infobulle. Plus jamais de pastille sur deux lignes qui désaligne les cartes.
         /// </summary>
         public static Label PastilleRole(VisualElement parent, string r, params string[] classes)
         {
             var l = L(parent, Regie.Role(r), "tag", "r-" + r, "eb-role");
             foreach (var c in classes) l.AddToClassList(c);
             l.tooltip = Regie.Role(r);
-            return FormeAjustee(l, () => PlaceDansRangee(l), Regie.Role(r), r);
+            return FormeAjustee(l, () => PlaceDansRangee(l), Regie.Role(r), RoleCourt(r), r);
         }
 
         /// <summary>
