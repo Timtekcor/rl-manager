@@ -133,7 +133,16 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
-        const float LNOM = 300, LAPPORT = 240;
+        const float LNOM = 300, LAPPORT = 240, LRANG = 150, LMASSE = 150;
+
+        /// <summary>Masse salariale mensuelle du staff (postes et recruteurs) : la même que la carte « 1 recruteur sur 3 ».</summary>
+        static double MasseStaff(Carriere C, Equipe u)
+        {
+            double masse = 0;
+            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
+            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            return masse;
+        }
 
         static VisualElement LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi, bool fixe = false)
         {
@@ -174,13 +183,23 @@ namespace Kickdrive.Ecrans
             // jury 11 : 350 px vides entre Nom et Rôle, 400 entre Apport et Note : colonnes de largeur fixe, Note juste après Apport,
             // et la place restante sert à l'action de la ligne (Embaucher, comme au pied du marché)
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), LNOM), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), LAPPORT), new Eb.Colonne(T("u.eb.stf.note"), 140, null, true),
-                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true), new Eb.Colonne("", 0) };
+                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true),
+                // jury 12 : 360 px vides entre Âge et Embaucher : le rang du candidat à son poste et la masse du staff après embauche
+                new Eb.Colonne(T("u.eb.stf.c.rang"), LRANG, null, true), new Eb.Colonne(T("u.eb.stf.c.masse"), LMASSE, null, true), new Eb.Colonne("", 0) };
             var ent = Eb.EnTete(c, cols, null, false, null);
+            double masse = MasseStaff(C, u);
+            if (ent.childCount > 8) { ent[7].AddToClassList("eb-sx-plus"); ent[8].AddToClassList("eb-sx-plus"); }
             if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
                 var l = LigneMarche(c, C, s, false, () => { Vue = "marche"; Filtre = r; Sel = id; j.Afficher(new Encadrement(), false); }, false, true);
+                var meme = libres.Where(x => x.Role == r).Select(x => (double)NotePoste(x)).ToList();
+                var rk = Eb.Cellule(l, LRANG, true); rk.AddToClassList("eb-sx-rk"); rk.AddToClassList("eb-sx-plus");
+                var rkl = L(rk, T(Eb.ExAequo(meme, NotePoste(s)) ? "u.eb.stf.rangc.eg" : "u.eb.stf.rangc", ("r", Eb.Rang(meme, NotePoste(s))), ("n", meme.Count)), "t-legende", "t-num");
+                rkl.tooltip = T("u.eb.stf.rangm2", ("r", Eb.Rang(meme, NotePoste(s))), ("e", Eb.ExAequo(meme, NotePoste(s)) ? T("u.eb.exaequo") : ""), ("n", meme.Count), ("p", RoleNom(r).ToLowerInvariant()));
+                var mc = Eb.Cellule(l, LMASSE, true); mc.AddToClassList("eb-sx-plus");
+                var ml = L(mc, Composants.Tab(Carriere.Keur(masse + s.Sal)), "t-num"); ml.tooltip = T("u.eb.stf.c.masse.d", ("a", Carriere.Keur(masse)), ("b", Carriere.Keur(masse + s.Sal)));
                 var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-act");
                 var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
                 if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
@@ -203,9 +222,7 @@ namespace Kickdrive.Ecrans
                 var pr = L(regs, on ? rg.Cle + " · " + jg + "/20" : rg.Cle, "tag", on ? "eb-sx-reg-on" : "eb-sx-reg-off");
                 pr.tooltip = on ? T("u.eb.stf.reg.on", ("r", LotC.Region(rg.Cle)), ("n", jg)) : T("u.eb.stf.reg.off", ("r", LotC.Region(rg.Cle)));
             }
-            double masse = 0;
-            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
-            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            double masse = MasseStaff(C, u);
             Sp(c);
             var m = El(c, "ligne", "eb-sx-masse");
             L(m, T("u.eb.stf.masse"), "t-legende");
