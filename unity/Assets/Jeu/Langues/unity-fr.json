@@ -4564,5 +4564,10 @@
   "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule.",
   "u.eb.rec.clause.c": "Clause {e}",
   "u.eb.rec.clause.non": "Sans clause",
-  "u.eb.rec.clause.inc": "Clause inconnue"
+  "u.eb.rec.clause.inc": "Clause inconnue",
+  "u.eb.h.gar": "Note de l’équipe",
+  "u.eb.h.rang": "{r} · {reg}",
+  "u.eb.h.trn": "Fraîcheur en fin de semaine",
+  "u.eb.h.trn.auj": "vs aujourd’hui",
+  "u.eb.h.trn.d": "Fraîcheur moyenne de l’effectif : {a} % aujourd’hui, {b} % prévue après ce planning."
 }

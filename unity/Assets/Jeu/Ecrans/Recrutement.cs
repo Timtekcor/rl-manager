@@ -231,7 +231,7 @@ namespace Kickdrive.Ecrans
             else if (kc != null)
             {
                 // jury 8 : une jauge simple de 60 px et le pourcentage (les 5 crans se lisaient comme des carrés)
-                var kj = El(kc, "eb-rx-kj"); var kji = El(kj, "eb-rx-kj-i"); kji.style.width = Length.Percent((float)Math.Max(0, Math.Min(100, kn)));
+                var kj = El(kc, "eb-rx-kj"); var kji = El(kj, "eb-rx-kj-i"); Eb.Remplir(kji, (float)Math.Max(0, Math.Min(100, kn)));
                 L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num", "eb-rx-kp");
             }
             if (kc != null) kc.tooltip = kn < 1 ? T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d") : T(kn < 30 ? "rec.k.mal" : kn < 70 ? "rec.k.assez" : "rec.k.bien");

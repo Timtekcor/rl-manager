@@ -34,9 +34,13 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "col", "eb-tac-tete"); ph.style.marginBottom = 14; // jury 11 : titre et sous-titre sur une ligne (le plan de jeu remonte)
-            L(ph, T("onglet.tac"), "titre");
-            L(ph, T("tac.d"), "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : la synergie du trio (qui quitte le titre de la carte Trio : une seule place), son
+            // rang dans la région et sa jauge
+            int syn = C.M.TrioSyn(u);
+            var hr = Eb.Heros(ec, u, T("onglet.tac"), T("tac.d"), "tac-syn", syn, null, "/ 100", T("bur.k.synergie"));
+            if (syn > 0) Eb.Contexte(hr, Eb.RangRegion(C, u, t => C.M.TrioSyn(t)));
+            var jz = Eb.Jauge(hr.Visuel, syn, 100, Dessin.Club); jz.AddToClassList("eb-heros-jauge");
+            hr.Fin();
 
             // jury 13 : « trois colonnes qui défilent chacune » (2 chevrons à 1600×900, 3 à 720p) : UN seul défilement, celui de la
             // page. Les colonnes sont compactées pour tenir à 1600×900 (synergie à côté des ententes, plan de jeu en lignes
@@ -161,9 +165,7 @@ namespace Kickdrive.Ecrans
         static void Terrain(VisualElement col, Carriere C, Equipe u)
         {
             var c = El(col, "carte");
-            var t = Regie.Titre(c, T("tac.trio"));
-            L(t, T("bur.k.synergie"), "tiny");
-            var sy = new Compteur("tsyn", C.M.TrioSyn(u)); sy.AddToClassList("b-kp-v"); sy.style.marginLeft = 8; t.Add(sy);
+            Regie.Titre(c, T("tac.trio")); // passe 21 : la synergie est dans le héros de l'écran
 
             var terrain = El(c, "tx-terrain");
             terrain.Add(new Pelouse(u.Col[0]));

@@ -229,7 +229,7 @@ namespace Kickdrive.Ecrans
             var z = El(parent, "eb-jauge");
             var i = El(z, "eb-jauge-i");
             float p = Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100;
-            i.style.width = Length.Percent(p); i.style.backgroundColor = col;
+            Remplir(i, p); i.style.backgroundColor = col; // passe 21 : se remplit à l'entrée
             if (seuil != null && max > 0)
             {
                 var s = El(z, "eb-jauge-s");
@@ -248,7 +248,7 @@ namespace Kickdrive.Ecrans
             {
                 if (v <= 0) continue;
                 var s = El(z, "eb-empile-s");
-                s.style.width = Length.Percent(Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100); s.style.backgroundColor = c;
+                Remplir(s, Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100); s.style.backgroundColor = c;
                 tip.Add(nom + " " + Math.Round(v * 100) + " %");
             }
             z.tooltip = tip.Count > 0 ? string.Join(" · ", tip) : T("u.eb.trn.rien");
@@ -260,7 +260,7 @@ namespace Kickdrive.Ecrans
         {
             var z = El(parent, "ligne", "eb-prog");
             var piste = El(z, "eb-prog-p");
-            var i = El(piste, "eb-prog-i"); i.style.width = Length.Percent(m > 0 ? 100f * Mathf.Clamp(n, 0, m) / m : 0);
+            var i = El(piste, "eb-prog-i"); Remplir(i, m > 0 ? 100f * Mathf.Clamp(n, 0, m) / m : 0);
             L(z, Composants.Tab(n + "/" + m), "eb-prog-t", "t-num");
             if (bulle != null) z.tooltip = bulle;
             return z;
@@ -718,6 +718,129 @@ namespace Kickdrive.Ecrans
             }
             if (n == 0) return (null, 0, 0);
             return (acc.Select(x => (int)Math.Round(x / n)).ToArray(), (int)Math.Round(ovr / n), n);
+        }
+
+        /* ---------- passe 21 (jury 20, objectif 10) : héros d'écran, compteurs et barres animés ---------- */
+
+        /// <summary>Durée d'un remplissage ou d'un compteur d'entrée (s) : avec la cascade (≤ 215 ms), tout est en place avant 600 ms.</summary>
+        public const float DUREE_ENTREE = .32f;
+
+        /// <summary>
+        /// Barre qui se remplit de 0 à <paramref name="pct"/> % (décélération, <see cref="DUREE_ENTREE"/>) ; tout de suite à sa place
+        /// avec « Animations réduites ». Ne pas l'utiliser pour une barre qui suit un réglage en direct.
+        /// </summary>
+        public static void Remplir(VisualElement i, float pct)
+        {
+            if (i == null) return;
+            pct = Mathf.Clamp(pct, 0, 100);
+            if (FondArene.Reduit || pct <= 0) { i.style.width = Length.Percent(pct); return; }
+            i.style.width = Length.Percent(0);
+            float t0 = -1; bool fini = false;
+            i.schedule.Execute(() =>
+            {
+                if (t0 < 0) t0 = Time.unscaledTime;
+                float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
+                i.style.width = Length.Percent(pct * e);
+                if (q >= 1) fini = true;
+            }).Every(16).Until(() => fini);
+        }
+
+        static readonly HashSet<string> CHIFFRES_VUS = new HashSet<string>();
+
+        /// <summary>
+        /// Grand chiffre d'un héros : le Compteur commun (qui défile quand la valeur change) ; à sa première apparition de la
+        /// session, il monte de 0 à sa valeur en <see cref="DUREE_ENTREE"/>. Rien ne bouge avec « Animations réduites ».
+        /// </summary>
+        public static Compteur Chiffre(VisualElement parent, string cle, double v, Func<double, string> fmt = null, params string[] classes)
+        {
+            var c = new Compteur(cle, v, fmt);
+            foreach (var k in classes) c.AddToClassList(k);
+            parent?.Add(c);
+            if (CHIFFRES_VUS.Add(cle) && !FondArene.Reduit && Math.Abs(v) > 0)
+            {
+                var brut = fmt ?? (x => Math.Round(x).ToString());
+                float t0 = -1; bool fini = false;
+                c.text = Langue.Affiche(brut(0));
+                c.schedule.Execute(() =>
+                {
+                    if (t0 < 0) t0 = Time.unscaledTime;
+                    float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
+                    c.text = Langue.Affiche(brut(q >= 1 ? v : v * e));
+                    if (q >= 1) fini = true;
+                }).Every(16).Until(() => fini);
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// Héros en tête d'un écran d'équipe (jury 20 : « au niveau du Bilan de série ») : bandeau aux couleurs du club, titre de
+        /// l'écran et sa phrase à gauche, UN grand chiffre (afficheur, animé à l'entrée) avec son libellé et son contexte, un visuel
+        /// (forme, jauge, étoiles…) et les bascules de vue à droite. Il remplace la ligne de titre : à 1280×720 (eb-compact ou
+        /// compact commun) la phrase passe en infobulle du titre et le chiffre à --t-ecran : même hauteur que l'ancienne ligne.
+        /// </summary>
+        public static HerosEb Heros(VisualElement parent, Equipe u, string titre, string phrase, string cle, double v, Func<double, string> fmt, string unite, string libelle)
+        {
+            var h = El(parent, "carte", "eb-heros");
+            h.Add(new FondBandeau(u?.Col?.Length > 0 ? u.Col[0] : "#3b4659", u?.Col?.Length > 1 ? u.Col[1] : "#8e9bb1", .5f));
+            var id = El(h, "col", "eb-heros-id");
+            var lt = L(id, titre, "titre", "eb-heros-t");
+            if (!string.IsNullOrEmpty(phrase)) { var lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; lt.tooltip = phrase; }
+            var ch = El(h, "col", "eb-heros-ch");
+            var lv = El(ch, "ligne", "eb-heros-v");
+            var n = Chiffre(lv, "eb-heros." + cle, v, fmt, "t-affiche", "t-num", "eb-heros-n");
+            if (!string.IsNullOrEmpty(unite)) L(lv, unite, "eb-heros-u");
+            L(ch, libelle.ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            var ctx = El(ch, "ligne", "eb-heros-ctx");
+            var vis = El(h, "col", "eb-heros-vis");
+            var act = El(h, "ligne", "eb-heros-act");
+            return new HerosEb { Racine = h, Id = id, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act };
+        }
+
+        /// <summary>Note d'une équipe : moyenne des notes de ses titulaires dans leur rôle (0 sans titulaire). Affichage seulement.</summary>
+        public static double NoteEquipe(Carriere C, Equipe t)
+        {
+            if (t?.Starters == null) return 0;
+            var l = t.Starters.Select(C.Pl).Where(p => p != null).Select(p => (double)MoteurMatch.Ovr(p, t.RoleDe(p.Id))).ToList();
+            return l.Count == 0 ? 0 : l.Average();
+        }
+
+        /// <summary>« Rang 3e/16 · Europe » : rang de votre club dans sa région selon <paramref name="f"/> (clubs à 0 exclus).</summary>
+        public static string RangRegion(Carriere C, Equipe u, Func<Equipe, double> f)
+        {
+            var tous = C.S.Teams.Valeurs().Where(t => t != null && t.Region == u.Region).Select(f).Where(x => x > 0).ToList();
+            double v = f(u); if (!tous.Contains(v)) tous.Add(v);
+            return T("u.eb.h.rang", ("r", RangDe(tous, v)), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region ?? ""));
+        }
+
+        /// <summary>Contexte d'un héros : une légende, colorée en bon / mauvais si besoin (« 3e/12 du championnat »).</summary>
+        public static Label Contexte(HerosEb h, string texte, string classe = null)
+        {
+            var l = L(h.Contexte, texte, "t-legende", "eb-heros-cx");
+            if (classe != null) l.AddToClassList(classe);
+            return l;
+        }
+
+        /// <summary>
+        /// État vide illustré commun aux écrans d'équipe (jury 20 : icône + phrase + action) : le composant commun EtatVide, en
+        /// version courte dans une carte (classe eb-vide-c) pour ne pas pousser la page sous le pli.
+        /// </summary>
+        public static VisualElement Vide(VisualElement parent, string icone, string phrase, string action = null, Action quoi = null)
+        {
+            var v = Composants.EtatVide(parent, icone, phrase, action, quoi);
+            v.AddToClassList("eb-vide-c");
+            return v;
+        }
+    }
+
+    /// <summary>Parties d'un héros d'écran (Eb.Heros) que l'écran remplit : chiffre, contexte, visuel, bascules.</summary>
+    public sealed class HerosEb
+    {
+        public VisualElement Racine, Id, Contexte, Visuel, Actions; public Compteur Chiffre;
+
+        /// <summary>À appeler une fois l'héros rempli : les emplacements restés vides ne prennent pas de place (USS n'a pas :empty).</summary>
+        public void Fin()
+        {
+            foreach (var e in new[] { Contexte, Visuel, Actions }) e.style.display = e.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
 

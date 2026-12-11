@@ -953,3 +953,32 @@
 .eb-radar-l { overflow: visible; }
 /* Recrutement (n° 4) : la clause libératoire en tête de fiche, sur la ligne du club */
 .eb-rx-clause { margin-left: 10px; flex-shrink: 0; white-space: nowrap; }
+
+/* ===================== passe 21 (jury 20, objectif 10) ===================== */
+/* Héros d'écran (Eb.Heros) : bandeau du club en tête, titre + phrase, UN grand chiffre animé, visuel, bascules de vue. Il
+   remplace la ligne de titre ; à 1280×720 il garde la hauteur de l'ancienne ligne (phrase en infobulle, chiffre à --t-ecran) */
+.bureau .carte.eb-heros { flex-direction: row; align-items: center; padding: 10px 24px; margin-bottom: 12px; overflow: hidden; flex-shrink: 0; }
+.eb-heros-id { flex-grow: 1; flex-shrink: 1; min-width: 200px; }
+.eb-heros-id > .titre { margin: 0; }
+.eb-heros-ph { margin-top: 2px; }
+.eb-heros-ch { align-items: flex-end; margin-left: 24px; flex-shrink: 0; }
+.eb-heros-v { align-items: flex-end; }
+.eb-heros-n { margin: -4px 0 -2px 0; padding: 0; }
+.eb-heros-u { font-size: var(--t-titre); color: var(--mute); margin: 0 0 6px 6px; padding: 0; }
+.eb-heros-l { padding: 0; margin: 0; }
+.eb-heros-ctx { align-items: center; justify-content: flex-end; }
+.eb-heros-cx { white-space: nowrap; padding: 0; margin: 0; color: var(--mute); }
+.eb-heros-cx.good { color: var(--good); }
+.eb-heros-cx.bad { color: var(--bad); }
+.eb-heros-vis { margin-left: 28px; flex-shrink: 0; justify-content: center; }
+.eb-heros-act { margin-left: 24px; flex-shrink: 0; align-items: center; }
+.eb-compact .carte.eb-heros, .compact .bureau .carte.eb-heros { padding: 6px 18px; margin-bottom: 8px; }
+.eb-compact .eb-heros-ph, .compact .eb-heros-ph { display: none; }
+.eb-compact .eb-heros-id > .titre, .compact .eb-heros-id > .titre { font-size: var(--t-titre); }
+.eb-compact .eb-heros-n, .compact .eb-heros-n { font-size: var(--t-ecran); margin: -2px 0 -2px 0; }
+.eb-compact .eb-heros-u, .compact .eb-heros-u { font-size: var(--t-corps); margin-bottom: 4px; }
+.eb-compact .eb-heros-l, .compact .eb-heros-l { display: none; }
+.eb-compact .eb-heros-vis, .compact .eb-heros-vis { margin-left: 18px; }
+.eb-heros-vis > .eb-heros-jauge { width: 180px; }
+.eb-compact .eb-heros-vis > .eb-heros-jauge { width: 140px; }
+.eb-heros-id > .eb-trn-sl > .eb-trn-leg { margin: 4px 0 0 0; }
