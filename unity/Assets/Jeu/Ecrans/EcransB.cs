@@ -412,6 +412,96 @@ namespace Kickdrive.Ecrans
             return l;
         }
 
+        /* ---------- passe 25 (jury 24) : une ligne, jamais d'ellipse, forme courte quand la place manque ---------- */
+
+        /// <summary>Largeur naturelle d'un texte dans un libellé (retrait et bordure compris), mesurée sans tenir compte de sa boîte actuelle.</summary>
+        public static float LargeurTexte(TextElement l, string texte)
+        {
+            if (l == null || string.IsNullOrEmpty(texte)) return 0;
+            float t = l.MeasureTextSize(texte, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (float.IsNaN(t)) return 0;
+            var r = l.resolvedStyle;
+            return t + r.paddingLeft + r.paddingRight + r.borderLeftWidth + r.borderRightWidth + 1;
+        }
+
+        /// <summary>
+        /// Le libellé prend la première de ses <paramref name="formes"/> (de la plus longue à la plus courte) qui tient dans la place
+        /// donnée par <paramref name="dispo"/> (par défaut : sa propre largeur, pour un libellé étiré par flex-grow) ; la forme la plus
+        /// longue reste en infobulle. Recalculé à chaque changement de taille du libellé et de son parent ; la mesure porte toujours
+        /// sur le texte de chaque forme, jamais sur la boîte actuelle : pas d'oscillation. Classe « eb-court » quand une forme courte est prise.
+        /// </summary>
+        public static Label FormeAjustee(Label l, Func<float> dispo, params string[] formes)
+        {
+            if (l == null || formes == null || formes.Length == 0) return l;
+            var fs = formes.Where(f => !string.IsNullOrEmpty(f)).Distinct().ToArray();
+            if (fs.Length == 0) return l;
+            l.text = fs[0];
+            if (string.IsNullOrEmpty(l.tooltip)) l.tooltip = fs[0];
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.textOverflow = TextOverflow.Clip;
+            void Choisir()
+            {
+                if (l.panel == null) return;
+                float d = dispo != null ? dispo() : (float.IsNaN(l.layout.width) ? 0 : l.layout.width);
+                if (float.IsNaN(d) || d <= 0) return;
+                int i = 0;
+                while (i < fs.Length - 1 && LargeurTexte(l, fs[i]) > d) i++;
+                if (l.text != fs[i]) l.text = fs[i];
+                l.EnableInClassList("eb-court", i > 0);
+            }
+            l.RegisterCallback<GeometryChangedEvent>(_ => Choisir());
+            VisualElement suivi = null;
+            l.RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                var p = l.hierarchy.parent;
+                if (p != null && p != suivi) { suivi = p; p.RegisterCallback<GeometryChangedEvent>(_ => Choisir()); }
+                l.schedule.Execute(Choisir).StartingIn(0);
+            });
+            return l;
+        }
+
+        /// <summary>Place laissée à <paramref name="l"/> dans son parent en rangée : largeur intérieure du parent moins les autres enfants visibles.</summary>
+        public static float PlaceDansRangee(VisualElement l)
+        {
+            var p = l?.hierarchy.parent; if (p == null) return 0;
+            float w = p.contentRect.width; if (float.IsNaN(w)) return 0;
+            if (p.resolvedStyle.flexDirection == FlexDirection.Column || p.resolvedStyle.flexDirection == FlexDirection.ColumnReverse)
+                return w - l.resolvedStyle.marginLeft - l.resolvedStyle.marginRight;
+            foreach (var c in p.Children())
+            {
+                if (c == l || c.resolvedStyle.display == DisplayStyle.None || float.IsNaN(c.layout.width)) continue;
+                if (c.resolvedStyle.position == Position.Absolute) continue;
+                w -= c.layout.width + c.resolvedStyle.marginLeft + c.resolvedStyle.marginRight;
+            }
+            return w - l.resolvedStyle.marginLeft - l.resolvedStyle.marginRight;
+        }
+
+        /// <summary>
+        /// Jury 24 (n° 1) : pastille de rôle sur UNE ligne, largeur auto : le nom entier (« Ancre défensive ») s'il tient dans sa rangée,
+        /// sinon le sigle (« AN ») avec le nom complet en infobulle. Plus jamais de pastille sur deux lignes qui désaligne les cartes.
+        /// </summary>
+        public static Label PastilleRole(VisualElement parent, string r, params string[] classes)
+        {
+            var l = L(parent, Regie.Role(r), "tag", "r-" + r, "eb-role");
+            foreach (var c in classes) l.AddToClassList(c);
+            l.tooltip = Regie.Role(r);
+            return FormeAjustee(l, () => PlaceDansRangee(l), Regie.Role(r), r);
+        }
+
+        /// <summary>
+        /// Jury 24 (n° 2) : nom d'attribut qui ne colle jamais à sa note : nom entier, puis court (« Méca. avancées »), puis mini
+        /// (« Méca. », « Boost ») selon la place du libellé ; nom complet en infobulle.
+        /// </summary>
+        public static Label NomAttrAjuste(VisualElement parent, int a, params string[] classes)
+        {
+            string k = Attr.Cles[a], plein = T("u.attr." + k);
+            var l = NomAttr(parent, a, classes);
+            string court = Langue.Existe("u.eb.attr.court." + k) ? T("u.eb.attr.court." + k) : null;
+            string mini = Langue.Existe("u.eb.attr.mini." + k) ? T("u.eb.attr.mini." + k) : null;
+            // libellé étiré (flex-grow, deux colonnes en compact) : sa largeur est la place ; sinon il garde sa largeur naturelle (nom entier)
+            return FormeAjustee(l, () => l.resolvedStyle.flexGrow > 0 ? l.layout.width : float.MaxValue, plein, court, mini);
+        }
+
         /* ---------- passe 10 (jury 9) ---------- */
 
         /// <summary>

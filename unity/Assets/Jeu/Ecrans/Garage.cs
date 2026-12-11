@@ -156,7 +156,7 @@ namespace Kickdrive.Ecrans
             var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
             var ml = El(n, "ligne", "eb-gl-meta");
-            L(ml, Regie.Role(r), "tag", "r-" + r, "eb-gl-role");
+            Eb.PastilleRole(ml, r, "eb-gl-role"); // jury 24 (n° 1) : une ligne, sigle « AN » si la place manque
             // jury 15 (n° 7) : « Lumux 20 a… » : l'étiquette de promesse poussait l'âge en ellipse ; elle passe à côté du badge de rôle
             // (et à la ligne s'il n'y a pas la place), l'âge garde sa largeur entière
             if (C.PromesseDe(p.Id) != null) L(ml, T("u.p11.promis"), "tag", "vs-prom-p", "eb-gl-prom");
@@ -487,7 +487,7 @@ namespace Kickdrive.Ecrans
                 // jury 12 : « ES / DK / IT » sans légende : le pays en toutes lettres (code en infobulle)
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
-                L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r, "eb-gar-role"); // jury 23 : jamais d'ellipse (USS)
+                Eb.PastilleRole(Eb.Cellule(b, 170), r, "eb-gar-role"); // jury 24 : une ligne, sigle si la place manque
                 Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
                 var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
                 var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
@@ -575,7 +575,7 @@ namespace Kickdrive.Ecrans
                     if (cles.Contains(k)) { var pt = L(slot, T("u.eb.gar.cle").ToUpperInvariant(), "eb-attr-cle"); pt.tooltip = T("u.eb.gar.cles", ("r", Regie.Role(r))); }
                     // jury 15 (n° 7) : « Contrôle a… », « Lecture d… » en 720p : le nom garde sa largeur (la barre rétrécit), nom court
                     // pour les deux plus longs (« Méca. avancées », nom complet en infobulle)
-                    Eb.NomAttr(e, k, "attr-n", "eb-gar-an");
+                    Eb.NomAttrAjuste(e, k, "attr-n", "eb-gar-an"); // jury 24 (n° 2) : forme courte plutôt que collée à la note
                     e.Add(new Barre(sel.A[k] * 5, Dessin.Club));
                     var v = L(e, Math.Round(sel.A[k]).ToString(), "kv-n"); v.style.color = Vc(sel.A[k]);
                 }
