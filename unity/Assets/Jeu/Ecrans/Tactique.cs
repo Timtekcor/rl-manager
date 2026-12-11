@@ -34,9 +34,13 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "col", "eb-tac-tete"); ph.style.marginBottom = 14; // jury 11 : titre et sous-titre sur une ligne (le plan de jeu remonte)
-            L(ph, T("onglet.tac"), "titre");
-            L(ph, T("tac.d"), "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : la synergie du trio (qui quitte le titre de la carte Trio : une seule place), son
+            // rang dans la région et sa jauge
+            int syn = C.M.TrioSyn(u);
+            var hr = Eb.Heros(ec, u, T("onglet.tac"), T("tac.d"), "tac-syn", syn, null, "/ 100", T("bur.k.synergie"));
+            if (syn > 0) Eb.Contexte(hr, Eb.RangRegion(C, u, t => C.M.TrioSyn(t)));
+            var jz = Eb.Jauge(hr.Visuel, syn, 100, Dessin.Club); jz.AddToClassList("eb-heros-jauge");
+            hr.Fin();
 
             // jury 13 : « trois colonnes qui défilent chacune » (2 chevrons à 1600×900, 3 à 720p) : UN seul défilement, celui de la
             // page. Les colonnes sont compactées pour tenir à 1600×900 (synergie à côté des ententes, plan de jeu en lignes
@@ -49,7 +53,7 @@ namespace Kickdrive.Ecrans
             Terrain(m, C, u);
             Formats(m, C, u);
             Plan(El(tx, "col", "tx-d"), u);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
@@ -119,7 +123,10 @@ namespace Kickdrive.Ecrans
         static void Formats(VisualElement col, Carriere C, Equipe u)
         {
             var S = C.S;
-            var c = El(col, "carte", "eb-tac-fmt"); c.style.marginTop = 16;
+            // passe 22 (jury 21, n° 6 : « Équipes 2v2 et 1v1 » vide au-dessus du pli à 1600×900) : ses lignes étaient repoussées une à
+            // une sous le pli et le titre restait seul dans un cadre vide : la carte est un bloc insécable (ds-pli), entière au-dessus
+            // du pli ou entière dessous (ds-pli-large : jusqu'à 230 px de vide toléré sous le terrain, la suite se lit à défiler)
+            var c = El(col, "carte", "eb-tac-fmt", "ds-pli", "ds-pli-large"); c.style.marginTop = 12;
             Regie.Titre(c, T("gar.f.titre"));
             c.tooltip = T("gar.f.d");
             foreach (int n in new[] { 2, 1 })
@@ -127,7 +134,7 @@ namespace Kickdrive.Ecrans
                 List<string> pk = S.Picks != null && S.Picks.TryGetValue(n, out var x) && x != null && x.Count == n ? x : null;
                 var cur = pk ?? Defaut(C, u, n);
                 // une ligne par format : sigle, joueurs, puis le mode (Auto ou votre choix)
-                var h = El(c, "ligne", "eb-tac-fl", "ds-pli");
+                var h = El(c, "ligne", "eb-tac-fl");
                 L(h, $"{n}c{n}", "gx-v", "petit-v", "eb-tac-fn");
                 var bs = El(h, "ligne", "eb-tac-fj");
                 var fin = El(h, "ligne", "eb-tac-fm");
@@ -137,7 +144,7 @@ namespace Kickdrive.Ecrans
                 {
                     var pid = id; int nn = n;
                     var b = Eb.Fixe(B(bs, C.Pl(id).Nom, () => Choisir(C, u, nn, pid), "btn", "s", cur.Contains(id) ? "x" : "g"));
-                    b.style.marginRight = 6; b.style.marginBottom = 4; b.style.marginTop = 4;
+                    b.style.marginRight = 6; b.style.marginBottom = 2; b.style.marginTop = 2;
                     if (cur.Contains(id)) b.AddToClassList("choisi");
                 }
             }
@@ -161,9 +168,7 @@ namespace Kickdrive.Ecrans
         static void Terrain(VisualElement col, Carriere C, Equipe u)
         {
             var c = El(col, "carte");
-            var t = Regie.Titre(c, T("tac.trio"));
-            L(t, T("bur.k.synergie"), "tiny");
-            var sy = new Compteur("tsyn", C.M.TrioSyn(u)); sy.AddToClassList("b-kp-v"); sy.style.marginLeft = 8; t.Add(sy);
+            Regie.Titre(c, T("tac.trio")); // passe 21 : la synergie est dans le héros de l'écran
 
             var terrain = El(c, "tx-terrain");
             terrain.Add(new Pelouse(u.Col[0]));

@@ -28,9 +28,11 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
             int no = C.OffresSponsors().Count;
-            LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
+            var lct = LotC.Tete(ec, T("u.com.titre"), T("u.com.d"),
                 new[] { ("sponsors", T("u.com.v.sponsors") + (no > 0 ? " · " + T("u.ec.com.noffres", ("n", no)) : "")), ("contenu", T("u.com.v.contenu")), ("fans", T("u.com.v.fans")), ("maison", T("u.com.v.maison")) },
                 Vue, v => { Vue = v; Rafraichir(); });
+            // passe 21 (mise en page 1280×720 dédiée) : la phrase d'aide passe en infobulle du titre en fenêtre basse
+            var aide = lct.Q<Label>(className: "petit"); if (aide != null) { aide.AddToClassList("ec-aide-720"); var ti = lct.Q<Label>(className: "titre"); if (ti != null) ti.tooltip = aide.text; }
             if (Vue == "contenu") Contenu(ec, C, u);
             else if (Vue == "fans") Fans(ec, C, u);
             else if (Vue == "maison") Maison(ec, C);
@@ -102,15 +104,31 @@ namespace Kickdrive.Ecrans
             var ca = El(duo, "col", "ec-com-duo-a");
             Emplacements(ca, C, actifs, offres.Count);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
-            var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
-            L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
-            var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
-            if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
+            // passe 23 (jury 22, n° 5) : en 1280×720 la carte Agence n'était qu'un liseré sous le pli : elle n'est pas posée ; son
+            // action monte dans l'en-tête de la carte des propositions (forme courte, la description en infobulle), au-dessus du pli
+            bool compact = Composants.Compact;
+            if (!compact)
+            {
+                var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
+                L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
+                var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
+                if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
+            }
             var cb = El(duo, "col", "ec-com-duo-b");
             Attrait(cb, C);
 
             var d = El(rx, "col", "lc-d", "ec-com-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
+            if (compact)
+            {
+                var tq = oc.Q(className: "ch");
+                if (tq != null)
+                {
+                    var ba = B(tq, T("u.ec.com.ag.court", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher", "ec-com-ag-t");
+                    ba.tooltip = T("u.com.agence") + " · " + T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT)));
+                    if (reste > 0) Composants.Desactiver(ba, T("p20.sp.recherche.attente", ("n", reste)));
+                }
+            }
             if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
             else
             {
@@ -363,8 +381,13 @@ namespace Kickdrive.Ecrans
             h.Add(new LogoMarque(o.Marque, o.Cat, 36));
             var tx = El(h, "col", "ec-com-of-tx");
             var nm = El(tx, "ligne", "ec-com-of-nl"); L(nm, o.Marque, "gras", "ec-com-of-n");
-            if (o.Excl) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex");
+            bool cpt = Composants.Compact; // passe 23 : en 1280×720 le badge passe sous le nom (le nom garde toute la ligne)
+            if (o.Excl && !cpt) L(nm, T("u.com.exclusif"), "tag", "ec-com-of-ex");
             L(tx, cat, "tiny", "ec-com-cat");
+            if (o.Excl && cpt) L(tx, T("u.com.exclusif"), "tag", "ec-com-of-ex", "ec-com-of-ex2");
+            // passe 23 (jury 22, n° 5) : « Lyri / on » en 1280×720 : le nom ne se coupe jamais (une ligne, USS) ; repliée en compact, le
+            // montant passe sous le nom (colonne de droite masquée) pour laisser au nom la place de « Signer » et « ▾ »
+            L(tx, T("u.ec.com.of.sem", ("v", Carriere.Keur(o.Fixe))), "t-legende", "ec-com-of-m2");
             var dr = El(h, "col", "lc-sp-montant", "ec-com-of-m");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny", "ec-com-of-ps");
             if (replie)
@@ -407,7 +430,7 @@ namespace Kickdrive.Ecrans
             foreach (var c in crea) Createur(g, C, c, true);
             var v = LotC.Carte(rx, T("u.com.vivier"), T("u.com.vivier.d"), "lc-d");
             var viv = C.VivierCreateurs();
-            if (viv.Count == 0) L(v, T("u.com.vivier.vide"), "petit", "mute");
+            if (viv.Count == 0) LotC.Vide(v, "micro", T("u.com.vivier.vide"), null); // passe 21 : état vide illustré
             foreach (var c in viv) Createur(v, C, c, false);
 
             var st = LotC.Carte(ec, T("u.com.streams"), T("u.com.streams.d", ("f", LotC.Dec(Carriere.STREAM_FAT))));
@@ -454,7 +477,7 @@ namespace Kickdrive.Ecrans
             var rx = El(ec, "ligne-haut", "lc-duo");
             var g = LotC.Carte(rx, T("u.com.courbe"), null, "lc-g");
             var hist = C.FansHistorique();
-            if (hist.Count == 0) L(g, T("u.com.courbe.vide"), "petit", "mute");
+            if (hist.Count == 0) LotC.Vide(g, "jaime", T("u.com.courbe.vide"), null); // passe 21 : état vide illustré
             else g.Add(new CourbeLotC(hist.ToList(), Dessin.Bleu, 0, 170, null, null, .2, x => Carriere.Milliers((long)Math.Round(x))));
             var rg = LotC.Carte(rx, T("u.com.regions"), null, "lc-d");
             var par = C.FansParRegion(); double tot = Math.Max(1, par.Sum(x => x.fans));

@@ -272,7 +272,9 @@ namespace Kickdrive.Ecrans
                     var b = dernierBut;
                     ralBut.text = b?.Act?.P != null ? b.Act.P.Nom.ToUpperInvariant() : "";
                     ralBut.style.display = b?.Act?.P != null ? DisplayStyle.Flex : DisplayStyle.None;
-                    if (b != null) ralBut.style.color = EcC.CampTexte(b.Goal == 0 ? 0 : 1);
+                    // passe 21 (pour 10 : tiers inférieur de diffusion) : le buteur sur une plaque de la couleur de son camp, filet du
+                    // camp en haut de la bande (EcransC.uss, .md-lb-bas.b / .o) ; le texte reste blanc (contraste ≥ 3:1 en 36 px gras)
+                    lbB.EnableInClassList("b", b != null && b.Goal == 0); lbB.EnableInClassList("o", b != null && b.Goal != 0);
                     ralRap.text = b?.Act?.P != null ? Typo(LigneBut(b, d)) : "";
                     ralEcu.Clear();
                     var eqB = b == null ? null : b.Goal == 0 ? u : o;
@@ -1029,7 +1031,9 @@ namespace Kickdrive.Ecrans
                     dernierBut = e;
                     int camp = e.Goal == 0 ? 0 : 1;
                     var eq = camp == 0 ? d.U : d.O;
-                    carton?.Montrer(camp, T("u.ec.but"), nom, LigneBut(e, d), eq?.Id, eq?.Short, duree);
+                    // passe 21 : le score d'après le but passe sur la plaque (en grand, le chiffre du camp qui marque allumé) ; la ligne
+                    // du buteur garde la passe et le type de but (une seule place pour le score)
+                    carton?.Montrer(camp, T("u.ec.but"), nom, LigneBut(e, d, false), eq?.Id, eq?.Short, duree, e.Sc);
                     Pouls(camp == 0 ? scA : scB);
                 }
                 else
@@ -1048,14 +1052,14 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Ligne du bandeau du buteur : passe décisive, type de but (aérien, de loin, contre, rebond, sur la sirène), score.</summary>
-        static string LigneBut(Evenement e, SerieDirecte d)
+        static string LigneBut(Evenement e, SerieDirecte d, bool score = true)
         {
             var parts = new List<string>();
             if (e.Assist?.P != null && e.Assist != e.Act) parts.Add(T("u.md.but.passe", ("j", e.Assist.P.Nom)));
             else parts.Add(T("u.ec.but.solo"));
             string genre = e.Buzzer ? "buzzer" : e.Aer ? "aer" : e.Far ? "loin" : e.Ctr ? "ctr" : e.Reb ? "reb" : null;
             if (genre != null) parts.Add(T("u.ec.but." + genre));
-            if (e.Sc != null && e.Sc.Length >= 2) parts.Add($"{d.U.Short} {e.Sc[0]} – {e.Sc[1]} {d.O.Short}");
+            if (score && e.Sc != null && e.Sc.Length >= 2) parts.Add($"{d.U.Short} {e.Sc[0]} – {e.Sc[1]} {d.O.Short}");
             return string.Join("  ·  ", parts);
         }
 

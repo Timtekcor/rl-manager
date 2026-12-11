@@ -69,12 +69,62 @@ namespace Kickdrive.Ecrans
             ec.AddToClassList("ecran"); racine.Add(ec);
             var sh = SH(C); double cash = C.S.Budget ?? 0; var own = Own(sh); string eq = Eq(sh);
 
-            L(ec, T("onglet.shop"), "titre");
-            L(ec, T("u.shop.d"), "t-legende");
-            // passe interface 6 : KPI avec contexte (ce que chaque réserve permet d'acheter), l'explication des crédits en infobulle
-            // du KPI (plus de paragraphe de 1 300 px), et l'achat de crédits fermé affiché comme désactivé (cadenas, raison)
-            var kp = El(ec, "ligne", "ec-sk-kpis");
+            L(ec, T("onglet.shop"), "titre").tooltip = T("u.shop.d");
+            L(ec, T("u.shop.d"), "t-legende", "ec-aide-720"); // passe 21 : en 1280×720, l'aide passe en infobulle du titre
+            // passe 21 (pour 10 : héros visuel au niveau du Bilan de série) : bandeau aux couleurs de la livrée équipée (celles du club
+            // sans livrée). Le grand chiffre est la collection (compteur animé), avec la vitrine des 23 écussons (possédées en couleur,
+            // les autres éteintes) ; crédits et budget restent en pastilles à droite, mêmes chiffres et même source qu'avant
+            var kEq = SKINS.FirstOrDefault(x => x.Id == eq);
+            var hero = El(ec, "carte", "ligne", "ec-sk-heros");
+            hero.Add(kEq != null ? new FondBandeau(kEq.C0, kEq.C1, .5f) : new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .5f));
+            var hg = El(hero, "col", "ec-sk-heros-g");
             double cr = Credits(sh);
+            if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
+            var hv = El(hg, "ligne", "ec-sk-heros-v");
+            // passe 22 (jury 21, n° 5) : à zéro, « 0 / 23 » ne disait rien. Toutes les livrées ont le même prix (SKEUR, SKCR) : le héros
+            // met en vedette la livrée choisie si elle est à votre portée, sinon la part du prix déjà réunie (le meilleur des deux
+            // moyens de paiement) et ce qui manque. Mêmes sources que les boutons d'achat
+            string zeroNote = null;
+            if (own.Count == 0)
+            {
+                hero.AddToClassList("ec-sk-heros-zero");
+                double pe = cash / Math.Max(1, Carriere.SKEUR), pc = cr / SKCR;
+                if (pe >= 1 || pc >= 1)
+                {
+                    hg.Insert(0, L(T("u.ec.sk.z.t").ToUpperInvariant(), "b-surtitre"));
+                    L(hv, SKINS.First(x => x.Id == Sel).N, "t-titre", "ec-sk-heros-nom");
+                    zeroNote = T("u.ec.sk.z.ok", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR)));
+                }
+                else
+                {
+                    hg.Insert(0, L(T("u.ec.sk.z.t2").ToUpperInvariant(), "b-surtitre"));
+                    // passe 23 (jury 22, n° 4) : « 92 % » pour 46,5 / 50 k€ (0,93 en virgule flottante = 0,9299…, tronqué) : arrondi au plus
+                    // proche comme partout ailleurs (Math.Round), plafonné à 99 % tant que le prix n'est pas réuni
+                    int pct = Math.Min(99, (int)Math.Round(Math.Max(pe, pc) * 100, MidpointRounding.AwayFromZero));
+                    var cz = new Compteur("sk-pct", pct); cz.AddToClassList("t-affiche"); cz.AddToClassList("t-num"); hv.Add(cz);
+                    L(hv, "%", "ec-sk-heros-u");
+                    zeroNote = T("u.ec.sk.z.p", ("m", pe >= pc ? Carriere.Keur(Math.Round(Carriere.SKEUR - cash)) : CrTxt(SKCR - cr)));
+                }
+            }
+            else
+            {
+                hg.Insert(0, L(T("u.shop.possedees").ToUpperInvariant(), "b-surtitre"));
+                var cpo = new Compteur("sk-own", own.Count); cpo.AddToClassList("t-affiche"); cpo.AddToClassList("t-num"); hv.Add(cpo);
+                L(hv, "/ " + SKINS.Length, "ec-sk-heros-u");
+            }
+            // la vitrine des 23 écussons sur deux rangées, à droite du grand chiffre (pas de hauteur en plus) ; la livrée équipée dessous
+            var col = El(hv, "ligne", "ec-sk-coll");
+            foreach (var x in SKINS)
+            {
+                var id = x.Id;
+                var pe = El(col, "ec-sk-coll-e"); var e = new Ecusson(x.C0, x.C1, x.Sigle, 22); e.pickingMode = PickingMode.Ignore; pe.Add(e);
+                if (eq == x.Id) pe.AddToClassList("eq"); else if (own.Contains(x.Id)) pe.AddToClassList("own"); else pe.AddToClassList("non");
+                pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
+                Composants.Cliquable(pe, () => { Sel = id; Filtre = x.Tier; j.Afficher(this, false); });
+            }
+            var hn0 = L(hg, zeroNote ?? (kEq != null ? T("u.ec.sk.eq", ("n", kEq.N)) : T("u.ec.sk.aucune")), "t-legende", "ec-sk-heros-n");
+            hg.tooltip = hn0.text; // passe 22 : en 1280×720 (héros sur une ligne) la phrase reste lisible en infobulle
+            var kp = El(hero, "ligne", "ec-sk-kpis");
             // passe 7 : valeur en texte simple (le libellé du KPI n'est pas en texte enrichi : « <mspace=…> » s'affichait brut)
             int ncr = (int)(cr / SKCR);
             var k1 = Composants.Kpi(kp, ((int)cr).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")), T("u.shop.kcredits"),
@@ -82,18 +132,18 @@ namespace Kickdrive.Ecrans
             k1.tooltip = T("u.shop.info", ("cr", CrTxt(SKCR)), ("e", Carriere.Keur(Carriere.SKEUR)));
             // passe 8 (jury 7, n° 111) : « 0 livrée sur le budget au plus » devient la raison, avec le prix
             int neur = (int)(cash / Math.Max(1, Carriere.SKEUR));
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
+            var k2 = Composants.Kpi(kp, Carriere.Keur(Math.Round(cash)), T("u.shop.budget"),
                 note: neur > 0 ? T("u.ec.sk.eur", ("n", neur)) : T("u.ec.sk.eur0", ("p", Carriere.Keur(Carriere.SKEUR))));
-            var k3 = Composants.Kpi(kp, own.Count.ToString(), T("u.shop.possedees"), unite: "/ " + SKINS.Length,
-                note: eq != null ? T("u.ec.sk.eq", ("n", SKINS.FirstOrDefault(x => x.Id == eq)?.N ?? "")) : T("u.ec.sk.aucune"));
-            k3.AddToClassList("dernier");
+            k2.AddToClassList("dernier");
+            // passe 22 (jury 21, n° 4) : en 1280×720 le héros tient sur une ligne ; la note de chaque pastille passe en infobulle
+            foreach (var kx in kp.Children()) { var nt = kx.Q<Label>(className: "ds-kpi-note"); if (nt != null) kx.tooltip = string.IsNullOrEmpty(kx.tooltip) ? nt.text : nt.text + "\n" + kx.tooltip; }
             var ach = El(ec, "ligne", "ec-sk-ach");
+            hero.tooltip = T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))); // passe 21 : lu aussi en 1280×720
             // passe 9 (jury 8, n° 74) : « Élite » et « Pro » au même prix laissaient croire à une erreur. Le prix est unique dans le
             // cœur (SKEUR, SKCR) : les trois rangées ne sont pas des gammes mais des FINITIONS (chrome, perle, satin), et l'écran le dit
-            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende").style.flexGrow = 1;
+            L(ach, T("u.ec.sk.prixunique", ("e", Carriere.Keur(Carriere.SKEUR)), ("c", CrTxt(SKCR))), "t-legende", "ec-sk-pu").style.flexGrow = 1;
             EcC.Bouton(ach, T("u.shop.ferme"), null, false, T("u.ec.sk.ferme.d"), "btn", "s", "sk-ferme");
 
-            if (!SKINS.Any(x => x.Id == Sel)) Sel = eq ?? SKINS[0].Id;
             var k = SKINS.First(x => x.Id == Sel);
             var rx = El(ec, "ligne-haut", "sk-rx");
             var liste = El(rx, "carte", "rx-g", "sk-liste");
@@ -132,7 +182,8 @@ namespace Kickdrive.Ecrans
                     var et = El(b, "ligne", "ec-sk-et");
                     if (eq == x.Id) L(et, "✓ " + T("u.shop.equipee"), "tag", "etat-good");
                     else if (own.Contains(x.Id)) L(et, T("u.shop.possedee"), "tag");
-                    else L(et, Carriere.Keur(Carriere.SKEUR) + " · " + CrTxt(SKCR), "t-legende", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
+                    // passe 22 (jury 21, n° 3) : en 1280×720 la vignette est étroite : le prix sur deux lignes (euros, puis crédits)
+                    else L(et, Carriere.Keur(Carriere.SKEUR) + (Composants.Compact ? "\n" : " · ") + CrTxt(SKCR), "t-legende", "ec-sk-pxl", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
                     foreach (var q in b.Query<VisualElement>().ToList()) if (q != b) q.pickingMode = PickingMode.Ignore;
                 }
                 // passe 16 (jury 15, n° 10) : une finition d'une seule rangée (chrome 6, satin 5) laissait ~220 px vides sous la grille :
@@ -141,8 +192,11 @@ namespace Kickdrive.Ecrans
                 if (SKINS.Count(s2 => s2.Tier == ti) <= 6)
                 {
                     gr.AddToClassList("ec-sk-grille-1");
-                    var au = El(sv, "col", "ec-sk-autres");
-                    L(au, T("u.ec.sk.autres").ToUpperInvariant(), "t-surtitre");
+                    var au0 = El(sv, "col", "ec-sk-autres");
+                    L(au0, T("u.ec.sk.autres").ToUpperInvariant(), "t-surtitre");
+                    // passe 22 (jury 21, n° 3 : « Satin · 5 » rogné sous la rangée de cartes) : les deux autres finitions côte à côte, sur
+                    // UNE rangée (écussons plus petits) : plus de deuxième rangée coupée par le bas de la carte
+                    var au = El(au0, "ligne", "ec-sk-au-r");
                     for (int t2 = 0; t2 < 3; t2++)
                     {
                         if (t2 == ti) continue;
@@ -153,7 +207,7 @@ namespace Kickdrive.Ecrans
                         {
                             var id = x.Id;
                             var pe = El(rg, "ec-sk-au-e");
-                            pe.Add(new Ecusson(x.C0, x.C1, x.Sigle, 34));
+                            pe.Add(new Ecusson(x.C0, x.C1, x.Sigle, 26));
                             if (eq == x.Id) pe.AddToClassList("eq"); else if (own.Contains(x.Id)) pe.AddToClassList("own");
                             pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
                             Composants.Cliquable(pe, () => { Sel = id; Filtre = tt; j.Afficher(this, false); });
@@ -166,7 +220,7 @@ namespace Kickdrive.Ecrans
             // vitrine
             var ap = El(rx, "carte", "rx-d", "rx-ap", "sk-ap"); if (eq == k.Id) ap.AddToClassList("on");
             var h = El(ap, "ligne", "rx-h");
-            h.Add(new Ecusson(k.C0, k.C1, k.Sigle, 64));
+            h.Add(new Ecusson(k.C0, k.C1, k.Sigle, Composants.Compact ? 44 : 64)); // passe 22 : plus petit en 1280×720 (« Acheter » au-dessus du pli)
             var hn = El(h, "col"); hn.style.marginLeft = 14; hn.style.flexShrink = 1;
             L(hn, T("u.ec.sk.livree", ("f", T("u.shop.fin." + k.Tier).ToLowerInvariant())).ToUpperInvariant(), "b-surtitre");
             L(hn, k.N, "titre-2"); // passe 11 (jury 10, n° 12) : même casse que la carte (« Cobalt Aurora »)
@@ -199,9 +253,13 @@ namespace Kickdrive.Ecrans
                     T("u.ec.manque", ("c", Carriere.Keur(Math.Round(Carriere.SKEUR - cash)))), okE ? "go" : "btn", "ec-sk-b", "sk-eur");
                 EcC.Bouton(ac, T("u.ec.sk.acheter", ("p", CrTxt(SKCR))), () => Acheter(C, k, true), okC,
                     T("u.ec.sk.crmanque", ("n", CrTxt(SKCR - Credits(sh)))), okC && !okE ? "go" : "btn", "ec-sk-b", "sk-cr");
+                // passe 22 (jury 21, n° 3 : « Acheter » sous le pli en 1280×720) : les boutons d'abord, ce qui manque dessous
+                var pq0 = ac.Q(className: "ec-sk-pq"); if (pq0 != null && Composants.Compact) pq0.BringToFront();
             }
             L(ap, T("u.shop.portee"), "t-legende", "mute", "ec-sk-portee");
+            ap.tooltip = T("u.shop.portee"); // passe 22 : en 1280×720 la phrase passe en infobulle (.compact .ec-sk-portee masqué)
             Regie.Cascade(racine);
+            EcC.FinEntree(racine); // passe 22 (jury 21, n° 1) : aucune carte ne reste invisible si une étape de la cascade ne part pas
             return racine;
         }
 

@@ -57,7 +57,8 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed class CartonBut
     {
-        readonly VisualElement scene, racine, eclair, bande, filet, lettres;
+        readonly VisualElement scene, racine, eclair, bande, filet, lettres, score;
+        readonly Label scA, scB;
         readonly PlaqueCoupee plaque;
         readonly VisualElement ecu;
         readonly Label sigle, nom, detail;
@@ -82,6 +83,11 @@ namespace Kickdrive.Ecrans
             ecu = new VisualElement { pickingMode = PickingMode.Ignore }; ecu.AddToClassList("ec-but-ecu"); plaque.Add(ecu);
             sigle = new Label { pickingMode = PickingMode.Ignore }; sigle.AddToClassList("ec-but-sigle"); plaque.Add(sigle);
             lettres = new VisualElement { pickingMode = PickingMode.Ignore }; lettres.AddToClassList("ec-but-lettres"); plaque.Add(lettres);
+            // passe 21 : le score d'après le but, à droite de « BUT » (le chiffre du camp qui marque allumé)
+            score = new VisualElement { pickingMode = PickingMode.Ignore }; score.AddToClassList("ec-but-score"); plaque.Add(score);
+            scA = new Label { pickingMode = PickingMode.Ignore }; scA.AddToClassList("ec-but-sc"); score.Add(scA);
+            var tiret = new Label("–") { pickingMode = PickingMode.Ignore }; tiret.AddToClassList("ec-but-sc-t"); score.Add(tiret);
+            scB = new Label { pickingMode = PickingMode.Ignore }; scB.AddToClassList("ec-but-sc"); score.Add(scB);
             bande = new VisualElement { pickingMode = PickingMode.Ignore }; bande.AddToClassList("ec-but-bande"); bloc.Add(bande);
             filet = new VisualElement { pickingMode = PickingMode.Ignore }; filet.AddToClassList("ec-but-filet"); bande.Add(filet);
             var txt = new VisualElement { pickingMode = PickingMode.Ignore }; txt.AddToClassList("ec-but-txt"); bande.Add(txt);
@@ -99,7 +105,7 @@ namespace Kickdrive.Ecrans
         /// <paramref name="mot"/> : « BUT » ; <paramref name="nomJ"/> : buteur ; <paramref name="ligne"/> : passe, type de tir, score.
         /// <paramref name="duree"/> : secondes à l'écran (sortie comprise).
         /// </summary>
-        public void Montrer(int camp, string mot, string nomJ, string ligne, string club, string sigleClub, float duree)
+        public void Montrer(int camp, string mot, string nomJ, string ligne, string club, string sigleClub, float duree, int[] sc = null)
         {
             Annuler();
             bool petit = camp < 0;
@@ -131,7 +137,14 @@ namespace Kickdrive.Ecrans
                 var l = new Label(ch == ' ' ? " " : ch.ToString()) { pickingMode = PickingMode.Ignore };
                 l.AddToClassList("ec-but-l"); lettres.Add(l); ls.Add(l);
             }
-            nom.text = nomJ ?? ""; nom.style.display = string.IsNullOrEmpty(nomJ) ? DisplayStyle.None : DisplayStyle.Flex;
+            bool avecScore = sc != null && sc.Length >= 2 && camp >= 0;
+            score.style.display = avecScore ? DisplayStyle.Flex : DisplayStyle.None;
+            if (avecScore)
+            {
+                scA.text = sc[0].ToString(); scB.text = sc[1].ToString();
+                scA.EnableInClassList("on", camp == 0); scB.EnableInClassList("on", camp == 1);
+            }
+                        nom.text = nomJ ?? ""; nom.style.display = string.IsNullOrEmpty(nomJ) ? DisplayStyle.None : DisplayStyle.Flex;
             detail.text = Typo(ligne ?? ""); detail.style.display = string.IsNullOrEmpty(ligne) ? DisplayStyle.None : DisplayStyle.Flex;
             bande.style.display = string.IsNullOrEmpty(nomJ) && string.IsNullOrEmpty(ligne) ? DisplayStyle.None : DisplayStyle.Flex;
 
@@ -139,6 +152,7 @@ namespace Kickdrive.Ecrans
             foreach (var l in ls) l.RemoveFromClassList("vu");
             racine.style.display = DisplayStyle.Flex;
             racine.BringToFront();
+            SousLeScore();
             // passe 7 : un seul bandeau à la fois : le commentaire s'efface tant que le carton est là (Theme/EcransC.uss, .ec-but-on)
             scene.AddToClassList("ec-but-on");
             fin = Kickdrive.Spectacle.Lecture.Maintenant + duree; // passe 14 : heure du direct (Lecture.Maintenant)
@@ -160,6 +174,28 @@ namespace Kickdrive.Ecrans
             for (int i = 0; i < ls.Count; i++) { var l = ls[i]; Prevoir(l, (petit ? 60 : 140) + 45 * i, () => l.AddToClassList("vu")); }
             // temps 4 : bandeau du buteur
             Prevoir(bande, (petit ? 160 : 380) + 45 * ls.Count, () => bande.AddToClassList("vu"));
+        }
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 9 : « le carton de but chevauche un peu le tableau des scores ») : le haut du carton est posé
+        /// 16 px sous le bas réel du score TV (plaque « md-bug » avec sa ligne de série et l'élan, mesurés), jamais plus haut que
+        /// la position de la feuille de style (11 % de l'image). Si rien n'est mesurable, la feuille de style reste seule juge.
+        /// </summary>
+        void SousLeScore()
+        {
+            var s = scene.worldBound;
+            if (float.IsNaN(s.height) || s.height < 1) { racine.style.top = StyleKeyword.Null; return; }
+            float bas = 0;
+            void Bas(VisualElement e)
+            {
+                if (e == null || e.resolvedStyle.display == DisplayStyle.None) return;
+                var r = e.worldBound; if (float.IsNaN(r.height) || r.height < 1) return;
+                bas = Mathf.Max(bas, r.yMax - s.yMin);
+            }
+            Bas(scene.Q(className: "md-bug"));
+            Bas(scene.Q(className: "dx-elan"));
+            if (bas <= 0 || bas > s.height * .4f) { racine.style.top = StyleKeyword.Null; return; }
+            racine.style.top = Mathf.Max(bas + 16, s.height * .11f);
         }
 
         /// <summary>À chaque image : sortie du carton à l'heure prévue.</summary>

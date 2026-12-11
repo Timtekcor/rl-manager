@@ -30,8 +30,10 @@ namespace Kickdrive.Ecrans
 
             var ph = El(ec, "ligne"); ph.style.marginBottom = 8;
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre");
-            L(pt, Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region), "t-legende");
+            // passe 21 (mise en page 1280×720 dédiée) : la ligne de contexte passe en infobulle du titre en fenêtre basse
+            string ctxCx = Vue == "monde" ? T("sai.monde.d") : T("sai.saison", ("n", S.Season)) + " · " + (Carriere.Reg(u.Region)?.Nom ?? u.Region);
+            L(pt, T(Vue == "monde" ? "onglet.world" : "onglet.comp"), "titre").tooltip = ctxCx;
+            L(pt, ctxCx, "t-legende", "ec-aide-720");
             // passe interface 6 (jury 5, D7) : un seul composant d'onglets, et plus de doublon « Monde » (c'est déjà un sous-onglet
             // de la barre Saison : la vue monde n'a donc pas d'onglets ici)
             if (Vue != "monde")
@@ -206,8 +208,15 @@ namespace Kickdrive.Ecrans
                 var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
                 L(j, mien != null ? Place(mien.Place) : x.Passee ? "–" : i == iProchain ? "▶" : "", "cx-jalon-p", mien != null && mien.Place == 1 ? "or" : "");
                 El(j, "cx-point");
-                L(j, T(x.NomCle, ("n", x.N)), "cx-jalon-n");
+                // passe 23 (jury 22, n° 3) : en 1280×720 (panneau-etroit) « Major de printemps » touchait « Open 4 » et les semaines
+                // étaient masquées : forme courte du nom (« Major print. ») et de la semaine (« Sem. 9 ») ; les deux formes sont posées,
+                // l'USS choisit (EcransC.uss, .panneau-etroit) : aucune étiquette plus large que l'écart entre deux jalons
+                string nomL = T(x.NomCle, ("n", x.N));
+                string cleC = x.Ev == "worlds" ? "u.ec.cx.court.mondial" : x.Ev == "major" ? "u.ec.cx.court.major" + (x.N == 2 ? "2" : "1") : null;
+                L(j, nomL, "cx-jalon-n", cleC != null ? "ec-cx-jn-l" : "");
+                if (cleC != null) L(j, T(cleC), "cx-jalon-n", "ec-cx-jn-c").tooltip = nomL;
                 L(j, T("sai.semaine", ("n", x.Semaine + 1)), "cx-jalon-s");
+                L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
             }
         }
 
@@ -291,7 +300,9 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void RemplirAuPli(ScrollView ec, VisualElement rangee)
         {
-            const float BANDE = 56, MIN = 180;
+            // passe 23 (jury 22, n° 3) : en 1280×720 la place sous la frise restait sous 180 px : rien n'était retiré et la carte des rivaux
+            // étirait sa ligne (Redline centré sous le fondu). Seuil abaissé : titre et premier rival entiers suffisent (≈ 110 px)
+            const float BANDE = 56, MIN = 104;
             float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != ec.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
             // passe 19 (jury 18, n° 6) : les lignes étaient retirées à la PREMIÈRE mise en page, avant que la densité automatique
             // (ds-auto-1/2) resserre le haut de la page : la rangée remontait ensuite, sans rien rendre (vide sous les cartes). Quand la
@@ -395,7 +406,7 @@ namespace Kickdrive.Ecrans
                 for (int k = deb; k < Math.Min(ls.Count, deb + 7); k++) if (k != i) rv.Add(ls[k]);
             }
             else rv.AddRange(ls.Take(6));
-            if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            if (rv.Count == 0) { Composants.EtatVide(c, "versus", T("u.ec.cx.riv.vide")); return; } // passe 21 : état vide illustré
             int nr = 0;
             foreach (var x in rv)
             {
@@ -784,7 +795,7 @@ namespace Kickdrive.Ecrans
                 var n = L(l, "S" + x.S + " · " + Regie.Epreuve(x.Name), "petit"); n.style.flexGrow = 1;
                 var p = L(l, Langue.Coeur(Carriere.PlTxt(x.Place)), "gras"); if (x.Place == 1) p.AddToClassList("good");
             }
-            if (S.Hist.Count == 0) L(r, T("sai.aucunres"), "petit", "mute");
+            if (S.Hist.Count == 0) Composants.EtatVide(r, "comp", T("u.ec.cx.res.vide")); // passe 21 : état vide illustré
         }
 
         /* ---------- monde ---------- */

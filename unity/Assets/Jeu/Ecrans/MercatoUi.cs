@@ -138,14 +138,16 @@ namespace Kickdrive.Ecrans
             }
             var l = C.RumeursMercato(true, FRum == "region" ? u.Region : null).Where(r => FRum != "club" || r.Club || r.Vers == S.User).ToList();
             // aucune rumeur du tout (pas seulement sous ce filtre) : le dire, et pourquoi quand la fenêtre est fermée
-            if (l.Count == 0) L(c, FRum != "tout" ? T("u.mc.rum.aucune") : C.FenetreMercato ? T("u.mc.rum.aucune.tout") : T("u.mc.rum.aucune.ferme"), "mute", "pr-txt");
+            // passe 21 (jury 20) : états vides illustrés (icône, phrase, action)
+            if (l.Count == 0) Eb.Vide(c, "msg", FRum != "tout" ? T("u.mc.rum.aucune") : C.FenetreMercato ? T("u.mc.rum.aucune.tout") : T("u.mc.rum.aucune.ferme"),
+                FRum != "tout" ? T("u.eb.vide.tout") : null, FRum != "tout" ? () => { FRum = "tout"; redessiner(); } : (Action)null);
             foreach (var r in l.Take(30)) LigneRumeur(c, C, r, false);
             L(c, T("u.mc.rum.aide"), "tiny", "mute", "pr-txt").style.marginTop = 10;
 
             var d = El(g, "carte", "mc-col-d");
             Regie.Titre(d, T("u.mc.rum.tranchees").ToUpperInvariant());
             var fin = C.RumeursMercato(false).Where(r => r.Etat != "active").Take(12).ToList();
-            if (fin.Count == 0) L(d, T("u.mc.rum.aucunetr"), "mute", "petit", "pr-txt");
+            if (fin.Count == 0) Eb.Vide(d, "msg", T("u.mc.rum.aucunetr"));
             foreach (var r in fin) LigneRumeur(d, C, r, true);
         }
 
@@ -174,7 +176,8 @@ namespace Kickdrive.Ecrans
             }
             var annonces = C.AnnoncesMercato();
             var l = C.JournalMercato(null, FJour == "majeurs").Where(x => FJour != "club" || x.De == S.User || x.Vers == S.User).Take(50).ToList();
-            if (l.Count == 0) L(c, T("u.mc.j.vide"), "mute", "pr-txt");
+            if (l.Count == 0) Eb.Vide(c, "rec", T("u.mc.j.vide"), FJour != "tout" ? T("u.eb.vide.tout") : T("rec.v.recherche"),
+                FJour != "tout" ? () => { FJour = "tout"; redessiner(); } : (Action)(() => { Recrutement.Vue = "recherche"; redessiner(); }));
             int semPrec = -1, sPrec = -1;
             foreach (var x in l)
             {

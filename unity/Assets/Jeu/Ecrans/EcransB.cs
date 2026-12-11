@@ -229,7 +229,7 @@ namespace Kickdrive.Ecrans
             var z = El(parent, "eb-jauge");
             var i = El(z, "eb-jauge-i");
             float p = Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100;
-            i.style.width = Length.Percent(p); i.style.backgroundColor = col;
+            Remplir(i, p); i.style.backgroundColor = col; // passe 21 : se remplit à l'entrée
             if (seuil != null && max > 0)
             {
                 var s = El(z, "eb-jauge-s");
@@ -248,7 +248,7 @@ namespace Kickdrive.Ecrans
             {
                 if (v <= 0) continue;
                 var s = El(z, "eb-empile-s");
-                s.style.width = Length.Percent(Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100); s.style.backgroundColor = c;
+                Remplir(s, Mathf.Clamp01((float)(max > 0 ? v / max : 0)) * 100); s.style.backgroundColor = c;
                 tip.Add(nom + " " + Math.Round(v * 100) + " %");
             }
             z.tooltip = tip.Count > 0 ? string.Join(" · ", tip) : T("u.eb.trn.rien");
@@ -260,7 +260,7 @@ namespace Kickdrive.Ecrans
         {
             var z = El(parent, "ligne", "eb-prog");
             var piste = El(z, "eb-prog-p");
-            var i = El(piste, "eb-prog-i"); i.style.width = Length.Percent(m > 0 ? 100f * Mathf.Clamp(n, 0, m) / m : 0);
+            var i = El(piste, "eb-prog-i"); Remplir(i, m > 0 ? 100f * Mathf.Clamp(n, 0, m) / m : 0);
             L(z, Composants.Tab(n + "/" + m), "eb-prog-t", "t-num");
             if (bulle != null) z.tooltip = bulle;
             return z;
@@ -476,12 +476,16 @@ namespace Kickdrive.Ecrans
             });
             // ententes par paire (sur 100)
             var pz = El(z, "col", "eb-syn-pz");
-            L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            // passe 22 (jury 21, n° 6 : titre orphelin en bas de page) : chaque titre forme un bloc insécable (ds-pli) avec sa première
+            // ligne : le pli propre les garde ensemble au-dessus du pli, ou les repousse ensemble dessous
+            var tp = El(pz, "col", "ds-pli", "eb-syn-tete");
+            L(tp, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            bool premiere = true;
             var parNom = new Dictionary<string, Joueur>();
             foreach (var id in u.Starters) { var jp = C.Pl(id); if (jp != null && !parNom.ContainsKey(jp.Nom)) parNom[jp.Nom] = jp; }
             foreach (var (a, b, ch) in d.Paires)
             {
-                var pl = El(pz, "ligne", "eb-syn-p");
+                var pl = El(premiere ? tp : pz, "ligne", "eb-syn-p"); premiere = false;
                 var pp = El(pl, "ligne", "eb-syn-pp");
                 foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
                 Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
@@ -490,8 +494,9 @@ namespace Kickdrive.Ecrans
             }
             // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
             var dz = El(z, "col", "eb-syn-dz");
-            L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
+            var td = El(dz, "col", "ds-pli", "eb-syn-tete");
+            L(td, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            SynLigne(td, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
             SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
             SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
             if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
@@ -512,8 +517,11 @@ namespace Kickdrive.Ecrans
             var d = Synergie(C, u);
             if (d.Paires == null || d.Paires.Count == 0) return null;
             var z = El(parent, "col", "eb-sync");
-            L(z, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            var pr = El(z, "ligne", "eb-sync-p");
+            // passe 22 (jury 21, n° 6) : « Calcul de la synergie » restait seul en bas à 720p : chaque titre et sa rangée forment un
+            // bloc insécable (ds-pli), visible en entier ou repoussé en entier sous le pli
+            var bp1 = El(z, "col", "ds-pli", "eb-syn-tete");
+            L(bp1, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var pr = El(bp1, "ligne", "eb-sync-p");
             foreach (var (a, b, ch) in d.Paires)
             {
                 var c = El(pr, "col", "eb-sync-pc");
@@ -522,8 +530,9 @@ namespace Kickdrive.Ecrans
                 var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-sync-b"); vl.Add(bp);
                 L(vl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-sync-v");
             }
-            L(z, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
-            var eq = El(z, "ligne", "eb-sync-eq");
+            var bp2 = El(z, "col", "ds-pli", "eb-syn-tete");
+            L(bp2, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
+            var eq = El(bp2, "ligne", "eb-sync-eq");
             void Terme(int v, string nom, string bulle, bool premier)
             {
                 if (!premier) L(eq, v < 0 ? "−" : "+", "eb-sync-op");
@@ -639,6 +648,9 @@ namespace Kickdrive.Ecrans
                 if (float.IsNaN(vh) || vh <= 0 || float.IsNaN(rangee.layout.y)) return;
                 float h = Mathf.Max(min, vh - rangee.layout.y - bas);
                 if (Mathf.Abs(rangee.layout.height - h) > 1) rangee.style.height = h;
+                // passe 22 (jury 21, n° 9 : radar du Garage coupé, 9e ligne du Recrutement sous le pli) : le fondu de la page (96 px)
+                // couvrait les 52 px du bas de la rangée : il commence maintenant juste sous elle (40 px, sa bande pleine), page en haut
+                if (rangee.layout.y + h <= vh) FonduDefilement.Plafond(ec, rangee.layout.y + h + 4);
             }
             ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
             rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
@@ -719,6 +731,279 @@ namespace Kickdrive.Ecrans
             if (n == 0) return (null, 0, 0);
             return (acc.Select(x => (int)Math.Round(x / n)).ToArray(), (int)Math.Round(ovr / n), n);
         }
+
+        /* ---------- passe 21 (jury 20, objectif 10) : héros d'écran, compteurs et barres animés ---------- */
+
+        /// <summary>Durée d'un remplissage ou d'un compteur d'entrée (s) : avec la cascade (≤ 215 ms), tout est en place avant 600 ms.</summary>
+        public const float DUREE_ENTREE = .32f;
+
+        /// <summary>
+        /// Barre qui se remplit de 0 à <paramref name="pct"/> % (décélération, <see cref="DUREE_ENTREE"/>) ; tout de suite à sa place
+        /// avec « Animations réduites ». Ne pas l'utiliser pour une barre qui suit un réglage en direct.
+        /// </summary>
+        public static void Remplir(VisualElement i, float pct)
+        {
+            if (i == null) return;
+            pct = Mathf.Clamp(pct, 0, 100);
+            if (FondArene.Reduit || pct <= 0) { i.style.width = Length.Percent(pct); return; }
+            i.style.width = Length.Percent(0);
+            float t0 = -1; bool fini = false;
+            i.schedule.Execute(() =>
+            {
+                if (fini) return;
+                if (t0 < 0) t0 = Time.unscaledTime;
+                float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
+                i.style.width = Length.Percent(pct * e);
+                if (q >= 1) fini = true;
+            }).Every(16).Until(() => fini);
+            // passe 22 (jury 21, n° 1) : l'état final est garanti même si le pas animé ne tourne pas (horloge figée, image prise tôt)
+            Garantir(i, () => { if (fini) return; fini = true; i.style.width = Length.Percent(pct); });
+        }
+
+        /// <summary>Fin d'une animation d'entrée garantie : <paramref name="fin"/> est appliqué au plus tard <see cref="FIN_MS"/> ms après
+        /// la pose (et de nouveau à chaque rattachement au panneau), quel que soit le sort des pas animés.</summary>
+        public static void Garantir(VisualElement e, Action fin)
+        {
+            if (e == null || fin == null) return;
+            e.schedule.Execute(fin).StartingIn(FIN_MS);
+            e.RegisterCallback<AttachToPanelEvent>(_ => e.schedule.Execute(fin).StartingIn(FIN_MS));
+        }
+
+        /// <summary>Délai (ms) après lequel toute entrée animée d'un écran d'équipe est à son état final (cascade ≤ 215 ms + 220 ms).</summary>
+        public const int FIN_MS = 560;
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 1 : « zones réservées, lignes absentes ») : filet de sécurité de la cascade d'entrée (Regie.Cascade, carte
+        /// à opacité 0 jusqu'à sa classe « vu ») : à <see cref="FIN_MS"/> ms, à chaque rattachement et à chaque changement de taille
+        /// passé ce délai, toute carte encore en attente reçoit « vu ». Aucune carte ne peut rester invisible.
+        /// </summary>
+        public static void EtatFinal(VisualElement racine)
+        {
+            if (racine == null) return;
+            float t0 = Time.unscaledTime;
+            void Finir() { racine.Query(className: "cascade").ForEach(c => { if (!c.ClassListContains("vu")) c.AddToClassList("vu"); }); }
+            Garantir(racine, Finir);
+            racine.RegisterCallback<GeometryChangedEvent>(_ => { if (Time.unscaledTime - t0 > FIN_MS / 1000f) Finir(); });
+        }
+
+        static readonly HashSet<string> CHIFFRES_VUS = new HashSet<string>();
+
+        /// <summary>
+        /// Grand chiffre d'un héros : le Compteur commun (qui défile quand la valeur change) ; à sa première apparition de la
+        /// session, il monte de 0 à sa valeur en <see cref="DUREE_ENTREE"/>. Rien ne bouge avec « Animations réduites ».
+        /// </summary>
+        public static Compteur Chiffre(VisualElement parent, string cle, double v, Func<double, string> fmt = null, params string[] classes)
+        {
+            var c = new Compteur(cle, v, fmt);
+            foreach (var k in classes) c.AddToClassList(k);
+            parent?.Add(c);
+            if (CHIFFRES_VUS.Add(cle) && !FondArene.Reduit && Math.Abs(v) > 0)
+            {
+                var brut = fmt ?? (x => Math.Round(x).ToString());
+                float t0 = -1; bool fini = false;
+                c.text = Langue.Affiche(brut(0));
+                c.schedule.Execute(() =>
+                {
+                    if (fini) return;
+                    if (t0 < 0) t0 = Time.unscaledTime;
+                    float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
+                    c.text = Langue.Affiche(brut(q >= 1 ? v : v * e));
+                    if (q >= 1) fini = true;
+                }).Every(16).Until(() => fini);
+                Garantir(c, () => { if (fini) return; fini = true; c.text = Langue.Affiche(brut(v)); });
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// Héros en tête d'un écran d'équipe (jury 20 : « au niveau du Bilan de série ») : bandeau aux couleurs du club, titre de
+        /// l'écran et sa phrase à gauche, UN grand chiffre (afficheur, animé à l'entrée) avec son libellé et son contexte, un visuel
+        /// (forme, jauge, étoiles…) et les bascules de vue à droite. Il remplace la ligne de titre : à 1280×720 (eb-compact ou
+        /// compact commun) la phrase passe en infobulle du titre et le chiffre à --t-ecran : même hauteur que l'ancienne ligne.
+        /// </summary>
+        /// <remarks>Passe 23 (jury 22, n° 1 et 2) : en compact, titre, chiffre, contexte, visuel et bascules sont des blocs en rangée
+        /// qui ne se recouvrent jamais (aucune marge négative ni hauteur plafonnée) ; <paramref name="titreCourt"/> remplace le titre
+        /// (« Académie » sans le nom du club) ; le contexte qui ne tient pas passe en infobulle du chiffre, les bascules qui ne tiennent
+        /// pas passent sur la ligne de sous-navigation, sinon sur une seconde rangée du héros (HerosEb.Ajuster, à chaque mesure).</remarks>
+        public static HerosEb Heros(VisualElement parent, Equipe u, string titre, string phrase, string cle, double v, Func<double, string> fmt, string unite, string libelle, string titreCourt = null)
+        {
+            var h = El(parent, "carte", "eb-heros");
+            h.Add(new FondBandeau(u?.Col?.Length > 0 ? u.Col[0] : "#3b4659", u?.Col?.Length > 1 ? u.Col[1] : "#8e9bb1", .5f));
+            var id = El(h, "col", "eb-heros-id");
+            var lt = L(id, titre, "titre", "eb-heros-t");
+            Label tc = null;
+            if (!string.IsNullOrEmpty(titreCourt) && titreCourt != titre) { lt.AddToClassList("eb-heros-tl"); tc = L(id, titreCourt, "titre", "eb-heros-t", "eb-heros-tc"); tc.tooltip = titre; }
+            Label lp = null;
+            if (phrase != null) { lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; if (phrase != "") { lt.tooltip = phrase; if (tc != null) tc.tooltip = titre + " · " + phrase; } }
+            var ch = El(h, "col", "eb-heros-ch");
+            var lv = El(ch, "ligne", "eb-heros-v");
+            var n = Chiffre(lv, "eb-heros." + cle, v, fmt, "t-affiche", "t-num", "eb-heros-n");
+            if (!string.IsNullOrEmpty(unite)) L(lv, unite, "eb-heros-u");
+            // libellé et contexte sur UNE ligne sous le chiffre : le héros ne dépasse pas ~96 px à 1600×900
+            var bas = El(ch, "ligne", "eb-heros-bas");
+            L(bas, libelle.ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            var ctx = El(bas, "ligne", "eb-heros-ctx");
+            var vis = El(h, "col", "eb-heros-vis");
+            var act = El(h, "ligne", "eb-heros-act");
+            var hr = new HerosEb { Racine = h, Id = id, Phrase = lp, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act, Bloc = ch };
+            foreach (var e in new[] { h, ctx, act, vis }) e.RegisterCallback<GeometryChangedEvent>(_ => hr.Ajuster());
+            return hr;
+        }
+
+        /// <summary>Note d'une équipe : moyenne des notes de ses titulaires dans leur rôle (0 sans titulaire). Affichage seulement.</summary>
+        public static double NoteEquipe(Carriere C, Equipe t)
+        {
+            if (t?.Starters == null) return 0;
+            var l = t.Starters.Select(C.Pl).Where(p => p != null).Select(p => (double)MoteurMatch.Ovr(p, t.RoleDe(p.Id))).ToList();
+            return l.Count == 0 ? 0 : l.Average();
+        }
+
+        /// <summary>« Rang 3e/16 · Europe » : rang de votre club dans sa région selon <paramref name="f"/> (clubs à 0 exclus).</summary>
+        public static string RangRegion(Carriere C, Equipe u, Func<Equipe, double> f)
+        {
+            var tous = C.S.Teams.Valeurs().Where(t => t != null && t.Region == u.Region).Select(f).Where(x => x > 0).ToList();
+            double v = f(u); if (!tous.Contains(v)) tous.Add(v);
+            return T("u.eb.h.rang", ("r", RangDe(tous, v)), ("reg", Carriere.Reg(u.Region)?.Nom ?? u.Region ?? ""));
+        }
+
+        /// <summary>Contexte d'un héros : une légende, colorée en bon / mauvais si besoin (« 3e/12 du championnat »).</summary>
+        public static Label Contexte(HerosEb h, string texte, string classe = null) => Contexte(h, texte, null, classe);
+
+        /// <summary>
+        /// Contexte avec sa forme courte (passe 23, jury 22 n° 8 : « Vacant : Analyste, Préparateur » sur deux lignes à 720p) :
+        /// la forme longue à 1600×900, la courte en compact (USS), la longue en infobulle de la courte. Rend la forme longue.
+        /// </summary>
+        public static Label Contexte(HerosEb h, string texte, string court, string classe)
+        {
+            var l = L(h.Contexte, texte, "t-legende", "eb-heros-cx");
+            if (classe != null) l.AddToClassList(classe);
+            if (!string.IsNullOrEmpty(court) && court != texte)
+            {
+                l.AddToClassList("eb-heros-cx-l");
+                var c = L(h.Contexte, court, "t-legende", "eb-heros-cx", "eb-heros-cx-c");
+                if (classe != null) c.AddToClassList(classe);
+                c.tooltip = texte;
+            }
+            return l;
+        }
+
+        /// <summary>
+        /// État vide illustré en une rangée (jury 20 : icône + phrase + action partout où une liste peut être vide) : pour les
+        /// listes secondaires d'une carte, là où l'EtatVide commun (48 px d'icône, colonne centrée) pousserait la page sous le pli.
+        /// </summary>
+        public static VisualElement Vide(VisualElement parent, string icone, string phrase, string action = null, Action quoi = null)
+        {
+            var v = El(parent, "ligne", "eb-vide-m");
+            var ic = new Icone(string.IsNullOrEmpty(icone) ? "vide" : icone, 28); ic.AddToClassList("eb-vide-m-i"); v.Add(ic);
+            var t = L(v, phrase ?? "", "t-legende", "eb-vide-m-t"); t.style.whiteSpace = WhiteSpace.Normal;
+            if (!string.IsNullOrEmpty(action) && quoi != null) Fixe(B(v, action, quoi, "btn", "s", "eb-vide-m-b"));
+            return v;
+        }
+    }
+
+    /// <summary>Parties d'un héros d'écran (Eb.Heros) que l'écran remplit : chiffre, contexte, visuel, bascules.</summary>
+    public sealed class HerosEb
+    {
+        public VisualElement Racine, Id, Contexte, Visuel, Actions; public Compteur Chiffre; public Label Phrase;
+        /// <summary>Bloc du chiffre (chiffre, unité, libellé, contexte) : porte l'infobulle du contexte quand il ne tient pas.</summary>
+        public VisualElement Bloc;
+        bool fini, ctxBulle, actSous, act2l; string bulleAvant; VisualElement icBulle;
+
+        /// <summary>À appeler une fois l'héros rempli : les emplacements restés vides ne prennent pas de place (USS n'a pas :empty).</summary>
+        public void Fin()
+        {
+            foreach (var e in new[] { Contexte, Visuel, Actions }) e.style.display = e.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            fini = true;
+            Ajuster();
+        }
+
+        static bool EnCompact(VisualElement e)
+        {
+            for (var p = e; p != null; p = p.hierarchy.parent)
+                if (p.ClassListContains("eb-compact") || p.ClassListContains("compact")) return true;
+            return false;
+        }
+
+        static float Larg(VisualElement e) => e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.width) ? 0
+            : e.layout.width + e.resolvedStyle.marginLeft + e.resolvedStyle.marginRight;
+
+        /// <summary>Ligne de sous-navigation de l'écran (Regie.Entete : fil d'Ariane, question, sous-onglets), s'il y en a une.</summary>
+        VisualElement Sous()
+        {
+            for (var p = Racine.hierarchy.parent; p != null; p = p.hierarchy.parent)
+                foreach (var c in p.Children()) if (c.ClassListContains("sous")) return c;
+            return null;
+        }
+
+        /// <summary>
+        /// Passe 23 (jury 22, n° 1 et 2) : en compact, mesure après chaque GeometryChangedEvent. 1) Le contexte qui ne tient pas
+        /// sur sa ligne passe en infobulle du chiffre (jamais coupé ni recouvert). 2) Les bascules de vue qui sortent du bandeau
+        /// passent sur la ligne de sous-navigation si elle a la place, sinon sur une seconde rangée du héros. À 1600×900 tout
+        /// reprend sa place. Les décisions ne vont que dans un sens tant que l'écran reste compact (pas d'oscillation).
+        /// </summary>
+        public void Ajuster()
+        {
+            if (!fini || Racine?.panel == null) return;
+            if (!EnCompact(Racine)) { Retablir(); return; }
+            float w = Racine.layout.width;
+            if (float.IsNaN(w) || w <= 0) return;
+
+            if (!ctxBulle && Contexte.childCount > 0 && Contexte.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(Contexte.layout.width))
+            {
+                float besoin = 0;
+                foreach (var c in Contexte.Children()) besoin += Larg(c);
+                if (besoin > Contexte.layout.width + 1)
+                {
+                    ctxBulle = true;
+                    var mots = Contexte.Query<Label>().ToList().Where(l => l.resolvedStyle.display != DisplayStyle.None && !string.IsNullOrEmpty(l.text))
+                        .Select(l => string.IsNullOrEmpty(l.tooltip) || l.tooltip == l.text ? l.text : l.text + " (" + l.tooltip + ")");
+                    bulleAvant = Bloc.tooltip;
+                    Bloc.tooltip = string.Join(" · ", mots);
+                    Contexte.style.display = DisplayStyle.None;
+                    Racine.AddToClassList("eb-heros-bulle");
+                    // repère discret : le contexte existe, au survol du chiffre
+                    var rv = Bloc.Q(className: "eb-heros-v");
+                    if (rv != null) { icBulle = new Icone("info", 16); icBulle.AddToClassList("eb-heros-i"); icBulle.tooltip = Bloc.tooltip; rv.Add(icBulle); }
+                    return; // nouvelle mesure au prochain GeometryChangedEvent
+                }
+            }
+
+            if (!actSous && !act2l && Actions.childCount > 0 && Actions.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(Actions.layout.width))
+            {
+                float bord = w - Racine.resolvedStyle.paddingRight - Racine.resolvedStyle.borderRightWidth;
+                if (Actions.layout.xMax + Actions.resolvedStyle.marginRight > bord + 1)
+                {
+                    var sous = Sous();
+                    float libre = -1;
+                    if (sous != null && !float.IsNaN(sous.layout.width))
+                    {
+                        libre = sous.layout.width - sous.resolvedStyle.paddingLeft - sous.resolvedStyle.paddingRight;
+                        foreach (var c in sous.Children()) if (!c.ClassListContains("question") && !c.ClassListContains("sp")) libre -= Larg(c);
+                    }
+                    if (libre >= Actions.layout.width + 24)
+                    {
+                        actSous = true;
+                        Actions.AddToClassList("eb-heros-act-sous");
+                        var so = sous.Q(className: "sous-o");
+                        if (so != null && so.parent == sous) sous.Insert(sous.IndexOf(so), Actions); else sous.Add(Actions);
+                    }
+                    else { act2l = true; Racine.AddToClassList("eb-heros-2l"); }
+                }
+            }
+        }
+
+        void Retablir()
+        {
+            if (ctxBulle)
+            {
+                ctxBulle = false; Bloc.tooltip = bulleAvant;
+                Contexte.style.display = Contexte.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                Racine.RemoveFromClassList("eb-heros-bulle");
+                icBulle?.RemoveFromHierarchy(); icBulle = null;
+            }
+            if (actSous) { actSous = false; Actions.RemoveFromClassList("eb-heros-act-sous"); Racine.Add(Actions); }
+            if (act2l) { act2l = false; Racine.RemoveFromClassList("eb-heros-2l"); }
+        }
     }
 
     /// <summary>
@@ -750,13 +1035,15 @@ namespace Kickdrive.Ecrans
                 // jury 12 : l'or pâle se lisait comme des étoiles pleines : la part seulement possible est un CONTOUR or
                 // jury 19 (n° 5) : à 14 px le contour fin se confondait avec le plein : bas de fourchette en couleur d'accent pleine,
                 // haut de fourchette en accent atténué net (aplat à 38 %, liseré à 70 %), étoiles de 16 px au moins
-                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(Dessin.Club, .38f), Dessin.A(Dessin.Club, .7f));
+                // jury 20 : écart encore trop faible : comme les fourchettes de Football Manager, le sûr est un plein orange VIF
+                // (sans transparence), le possible une teinte très claire (16 %) cernée d'un contour net à pleine couleur
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(Dessin.Club, .16f), Dessin.Club, 1.6f);
                 if (sur > 0) Remplir(p, c, (float)sur, Dessin.Club);
             }
         }
 
         /// <summary>Étoile remplie sur la fraction gauche <paramref name="part"/> (découpe verticale exacte, Sutherland-Hodgman).</summary>
-        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null)
+        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null, float epaisseur = 1.2f)
         {
             var pts = new List<Vector2>();
             for (int k = 0; k < 10; k++)
@@ -778,7 +1065,7 @@ namespace Kickdrive.Ecrans
             }
             if (pts.Count < 3) return;
             p.fillColor = col; p.BeginPath(); p.MoveTo(pts[0]); for (int k = 1; k < pts.Count; k++) p.LineTo(pts[k]); p.ClosePath(); p.Fill();
-            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = 1.2f; p.lineJoin = LineJoin.Round; p.Stroke(); }
+            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = epaisseur; p.lineJoin = LineJoin.Round; p.Stroke(); }
         }
     }
 
@@ -838,6 +1125,7 @@ namespace Kickdrive.Ecrans
             {
                 float t0 = -1;
                 schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+                Eb.Garantir(this, () => { k = 1; MarkDirtyRepaint(); }); // passe 22 : le radar finit toujours tracé
             }
         }
 

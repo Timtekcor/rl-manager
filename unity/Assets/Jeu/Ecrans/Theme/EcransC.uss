@@ -899,3 +899,237 @@
 .ec-cx-th-adv-t > Label { margin: 0; padding: 0; }
 .ec-cx-th-act { flex-shrink: 0; align-items: center; }
 .ds-auto-1 .ec-cx-th { padding: 10px 18px; margin-bottom: 10px; }
+
+/* ==========================================================================================================================
+   passe 21 (objectif 10/10) : micro-animations, héros visuels, mise en page 1280×720 dédiée (.compact), états vides
+   ========================================================================================================================== */
+/* barre qui se remplit (EcC.Remplir, 380 ms) et entrée en cascade (EcC.Cascade, 200 ms par élément, 6 au plus) */
+.ec-remplit { transition-property: width; transition-duration: 0.38s; transition-timing-function: ease-out-cubic; }
+.ec-casc { opacity: 0; translate: 0 10px; transition-property: opacity, translate; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.ec-casc.vu { opacity: 1; translate: 0 0; }
+.anim-reduites .ec-remplit, .anim-reduites .ec-casc { transition-duration: 0s; }
+.anim-reduites .ec-casc { opacity: 1; translate: 0 0; }
+
+/* Installations : héros (niveaux construits en grand, crans des quatre bâtiments, solde et entretien en pastilles) */
+.ec-in-heros { margin: 2px 0 10px 0; padding: 12px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-in-heros-g { width: 40%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-in-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-in-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
+.ec-in-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
+.ec-in-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-in-heros-n { flex-shrink: 1; min-width: 0; margin: 0 0 10px 16px; padding: 0; white-space: normal; color: var(--ink); }
+.ec-in-heros-g > .ec-in-crans { margin-top: 4px; }
+.ec-in-heros .ec-in-cran { height: 8px; }
+.ec-in-heros .ec-in-cran-c > .icone { color: var(--ink); }
+.ec-in-heros > .ec-in-kpis { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; align-items: stretch; }
+.ec-in-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-in-heros { padding: 12px 18px; margin: 2px 0 10px 0; }
+.ds-auto-1 .ec-in-heros .ds-kpi { padding: 10px 14px; }
+.in-vide { padding: 8px 0; }
+
+/* 1280×720 (.compact) : la phrase d'aide passe en infobulle (titre, en-tête de carte) ; héros et cartes plus bas */
+.compact .ec-aide-720 { display: none; }
+.compact .ec-in-heros { padding: 10px 16px; margin: 0 0 8px 0; }
+.compact .ec-in-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-in-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-in-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.compact .ec-in-heros-n { margin-bottom: 6px; }
+.compact .ec-in-heros-g > .ec-in-crans { margin-top: 4px; }
+.compact .in-grille > .in-c { padding-top: 10px; padding-bottom: 10px; margin-bottom: 8px; }
+.compact .ec-in-tete { margin-bottom: 6px; }
+.compact .ec-in-ic { width: 40px; height: 40px; }
+.compact .ec-in-eff { min-height: 72px; }
+.compact .ec-in-eff > .in-e { padding-top: 4px; padding-bottom: 4px; }
+.compact .ec-in-act > .ec-in-ent { margin-top: 4px; }
+/* Installations › Matériel : cartes plus basses (les deux rangées et la pagination au-dessus du pli) */
+.in-m { padding: 10px 14px; }
+.in-fil { margin-bottom: 10px; }
+.compact .in-m { padding: 8px 12px; margin-bottom: 8px; }
+.compact .in-fil { margin-bottom: 6px; }
+.compact .in-ph { margin-bottom: 6px; }
+.compact .in-pa { padding: 4px 12px; }
+.compact .in-pag { margin: 0 0 4px 0; }
+
+/* Boutique : héros (collection en grand, vitrine des 23 écussons, crédits et budget en pastilles) */
+.ec-sk-heros { margin: 2px 0 8px 0; padding: 12px 20px; align-items: stretch; overflow: hidden; border-left-width: 3px; border-left-color: var(--club); }
+.ec-sk-heros-g { width: 46%; flex-shrink: 0; margin-right: 20px; justify-content: center; }
+.ec-sk-heros-g > .b-surtitre { margin: 0; padding: 0; }
+.ec-sk-heros-v { align-items: flex-end; margin: 2px 0 0 0; }
+.ec-sk-heros-v > .t-affiche { margin: 0; padding: 0; white-space: nowrap; }
+.ec-sk-heros-u { margin: 0 0 8px 8px; padding: 0; font-size: var(--t-titre); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-sk-heros-n { margin: 2px 0 0 0; padding: 0; white-space: normal; color: var(--ink); }
+.ec-sk-coll { flex-wrap: wrap; flex-shrink: 1; min-width: 0; max-width: 340px; margin: 0 0 4px 20px; align-self: center; }
+.ec-sk-coll-e { width: 26px; height: 26px; margin: 0 2px 2px 0; align-items: center; justify-content: center; border-radius: 4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.ec-sk-coll-e.non { opacity: 0.28; }
+.ec-sk-coll-e.own { background-color: rgba(255, 255, 255, 0.08); }
+.ec-sk-coll-e.eq { border-color: var(--good); background-color: rgba(255, 255, 255, 0.1); }
+.ec-sk-coll-e:hover { opacity: 1; border-color: var(--club); }
+.ec-sk-heros > .ec-sk-kpis, .ec-sk-heros > .ec-sk-kpis.ligne { margin: 0; flex-grow: 1; flex-basis: 0; min-width: 0; align-items: stretch; }
+.ec-sk-heros .ds-kpi { background-color: rgba(5, 7, 12, 0.45); border-color: rgba(255, 255, 255, 0.1); padding: 12px 16px; }
+.ds-auto-1 .ec-sk-heros { padding: 10px 18px; margin: 2px 0 8px 0; }
+.ds-auto-1 .ec-sk-heros .ds-kpi { padding: 8px 14px; }
+/* 1280×720 : le prix unique passe en infobulle du héros (la ligne et le bouton fermé sont retirés), vignettes plus basses */
+.compact .ec-sk-ach { display: none; }
+.compact .ec-sk-heros { padding: 8px 16px; margin: 0 0 8px 0; }
+.compact .ec-sk-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.compact .sk-rx { margin-top: 4px; }
+.compact .ec-sk-filtres { margin: 0 0 6px 0; }
+.compact .ec-sk-vi { height: 56px; }
+.compact .ec-sk-grille.ec-sk-grille-1 .ec-sk-vi { height: 80px; }
+.compact .ec-sk-grille > .ec-sk-tuile { margin-bottom: 8px; padding: 4px 6px 6px 6px; }
+.compact .sk-ap .sk-v.ec-sk-v3d { height: 150px; }
+.compact .ec-sk-autres { margin-top: 4px; padding-top: 6px; }
+.compact .ec-sk-au-l { margin-top: 4px; }
+.compact .ec-sk-au-e { width: 40px; height: 40px; }
+
+/* ================= MATCH (passe 21, objectif 10/10 : diffusion esport AAA, affichage seulement) ================= */
+/* ralenti : trois crans d'angle à côté de « ANGLE 1/3 » (vus pleins, celui à l'antenne allumé en rose RALENTI) */
+.ec-ral-angles { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 0 0 12px; }
+.ec-ral-ang { width: 22px; height: 6px; margin-right: 4px; border-radius: 1px; background-color: rgba(255, 255, 255, 0.18); }
+.ec-ral-ang.vu { background-color: rgba(255, 255, 255, 0.6); }
+.ec-ral-ang.on { width: 34px; background-color: #ff4b6e; }
+/* ralenti : bande du bas en tiers inférieur de diffusion (filet de lumière en haut, buteur sur une plaque de la couleur de son camp) */
+.md-lb-bas { border-top-width: 2px; border-color: rgba(255, 255, 255, 0.14); }
+.md-lb-bas > .ec-ral-but { padding: 2px 14px 2px 12px; margin-right: 14px; border-radius: 2px; color: #ffffff; }
+.md-lb-bas.b > .ec-ral-but { background-color: #1c56c4; }
+.md-lb-bas.o > .ec-ral-but { background-color: #c86210; }
+.md-lb-bas.b { border-color: #3d8cff; }
+.md-lb-bas.o { border-color: #ff9233; }
+.ec-ral-plaque { border-bottom-width: 3px; }
+
+/* carton de but : le score après le but sur la plaque, le chiffre du camp qui marque allumé */
+.ec-but-score { flex-direction: row; align-items: center; margin: 0 0 0 26px; padding: 0 0 0 22px; border-left-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+.ec-but-sc { font-size: var(--t-affiche); color: rgba(255, 255, 255, 0.55); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; }
+.ec-but-sc.on { color: #ffffff; }
+.ec-but-sc-t { font-size: var(--t-titre); color: rgba(255, 255, 255, 0.55); margin: 0 10px; padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-but.petit .ec-but-score { display: none; }
+.panneau-etroit .ec-but-sc { font-size: var(--t-ecran); }
+/* le nom du buteur en blanc pur, la ligne de détail en capitales espacées : trois niveaux (BUT, buteur, détail) */
+.ec-but-nom { color: #ffffff; letter-spacing: 1px; }
+
+/* entrée des équipes : programme en quatre crans, niveau sur le carton d'équipe */
+.ec-e-prog { flex-direction: row; align-items: center; margin-left: 14px; padding: 8px 10px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+.ec-e-prog-s { width: 26px; height: 5px; margin-right: 4px; border-radius: 1px; background-color: rgba(255, 255, 255, 0.2); }
+.ec-e-prog-s.vu { background-color: rgba(255, 255, 255, 0.6); }
+.ec-e-prog-s.on { width: 40px; background-color: var(--club); }
+.ec-e-niv { align-items: center; margin-left: 28px; padding-left: 24px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
+.ec-e-niv-l { margin: 0 0 4px 0; color: var(--mute); letter-spacing: 1.5px; }
+.tv-carte.b .tv-joueur { border-top-width: 3px; border-color: #3d8cff; }
+.tv-carte.o .tv-joueur { border-top-width: 3px; border-color: #ff9233; }
+.tv-carte.b .tv-e-titre.eq { color: #ffffff; }
+/* densité automatique, 2e niveau : le grand chiffre des héros ramené au titre d'écran */
+.ds-auto-2 .ec-in-heros .t-affiche, .ds-auto-2 .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.ds-auto-2 .ec-in-heros-u, .ds-auto-2 .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.ds-auto-2 .ec-in-heros-n { margin-bottom: 6px; }
+
+/* ================= passe 22 (jury 21) ================= */
+/* n° 5 : héros à zéro : le nom du prochain chantier / de la livrée en vedette, la phrase à côté */
+.ec-in-heros-nom, .ec-sk-heros-nom { margin: 0; padding: 0; white-space: nowrap; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-in-heros-zero .ec-in-heros-n { margin-bottom: 6px; }
+.ec-sk-heros-zero .ec-sk-heros-v { align-items: center; }
+/* n° 4 : en 1280×720, héros sur UNE ligne de 56 px au plus (surtitre, grand chiffre, phrase ; pastilles en ligne, notes en infobulle) */
+.compact .unity-scroll-view.ecran .carte.ec-in-heros, .compact .unity-scroll-view.ecran .carte.ec-sk-heros { padding: 6px 16px; margin: 0 0 8px 0; max-height: 56px; align-items: center; }
+.compact .ec-in-heros-g, .compact .ec-sk-heros-g { flex-direction: row; align-items: center; width: auto; flex-shrink: 1; min-width: 0; margin: 0 16px 0 0; }
+.compact .ec-in-heros-g > .b-surtitre, .compact .ec-sk-heros-g > .b-surtitre { margin: 0 12px 0 0; flex-shrink: 0; }
+.compact .ec-in-heros-v, .compact .ec-sk-heros-v { margin: 0; align-items: center; flex-shrink: 1; min-width: 0; }
+.compact .unity-scroll-view.ecran .ec-in-heros .t-affiche, .compact .unity-scroll-view.ecran .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-in-heros-u, .compact .ec-sk-heros-u { margin: 0 0 0 6px; }
+.compact .ec-in-heros-nom, .compact .ec-sk-heros-nom { font-size: var(--t-titre); }
+.compact .ec-in-heros-n, .compact .ec-in-heros-zero .ec-in-heros-n { margin: 0 0 0 12px; max-width: 300px; }
+.compact .ec-in-heros-g > .ec-in-crans { margin: 0 0 0 16px; width: 176px; flex-shrink: 0; }
+.compact .ec-in-heros-zero .ec-in-crans { display: none; }
+.compact .ec-sk-heros-n { display: none; }
+.compact .ec-sk-heros-zero .ec-sk-heros-n { display: flex; margin: 0 0 0 12px; max-width: 300px; flex-shrink: 1; }
+.compact .ec-sk-heros-zero .ec-sk-coll { display: none; }
+.compact .ec-sk-coll { max-width: 270px; margin: 0 0 0 16px; }
+.compact .ec-sk-coll-e { width: 20px; height: 20px; margin: 0 2px 2px 0; }
+.compact .ec-sk-coll-e > * { scale: 0.8 0.8; }
+.compact .ec-in-heros > .ec-in-kpis, .compact .ec-sk-heros > .ec-sk-kpis, .compact .ec-sk-heros > .ec-sk-kpis.ligne { align-items: center; }
+.compact .unity-scroll-view.ecran .ec-in-heros .ds-kpi, .compact .unity-scroll-view.ecran .ec-sk-heros .ds-kpi { flex-direction: row; align-items: center; padding: 4px 12px; }
+.compact .unity-scroll-view.ecran .ec-in-heros .ds-kpi-l, .compact .unity-scroll-view.ecran .ec-sk-heros .ds-kpi-l { margin: 0 10px 0 0; flex-shrink: 1; min-width: 0; }
+.compact .ec-in-heros .ds-kpi-v, .compact .ec-sk-heros .ds-kpi-v { font-size: var(--t-titre); }
+.compact .ec-in-heros .ds-kpi-ctx, .compact .ec-sk-heros .ds-kpi-ctx { display: none; }
+/* n° 1 : Installations en 1280×720 : cartes plus basses (entretien en infobulle) : les quatre bâtiments tiennent au-dessus du pli */
+.compact .ec-in-tete { margin-bottom: 4px; }
+.compact .ec-in-ic { width: 36px; height: 36px; margin-right: 10px; }
+.compact .ec-in-eff { min-height: 0; }
+.compact .ec-in-act > .ec-in-ent { display: none; }
+.compact .ec-in-bt, .compact .ec-in-bt.go { min-height: 40px; height: 40px; }
+/* n° 3 : Boutique : titre de vignette à hauteur fixe (deux lignes) : un nom long ne décale plus sa carte ; prix sans débordement */
+.ec-sk-nl { height: 44px; overflow: hidden; align-items: flex-start; }
+.ec-sk-pxl { white-space: normal; flex-shrink: 1; min-width: 0; }
+.compact .ec-sk-et { min-height: 42px; align-items: flex-start; }
+/* n° 3 : les autres finitions côte à côte, sur une rangée (plus de « Satin · 5 » rogné sous les cartes) */
+.ec-sk-au-r { flex-wrap: wrap; align-items: center; }
+.ec-sk-au-r > .ec-sk-au-l { margin: 6px 28px 0 0; }
+.ec-sk-au-r .ec-sk-au-n { width: auto; margin: 0 10px 0 0; }
+.ec-sk-au-r .ec-sk-au-e, .compact .ec-sk-au-r .ec-sk-au-e { width: 34px; height: 34px; margin: 0 4px 0 0; }
+/* n° 3 : vitrine en 1280×720 : aperçu plus bas, « Acheter » au-dessus du pli (ce qui manque dessous, portée en infobulle) */
+.compact .sk-ap.rx-ap { padding: 14px 16px; }
+.compact .sk-ap .rx-h { margin-bottom: 4px; }
+.compact .sk-ap .sk-v.ec-sk-v3d { height: 120px; margin: 2px 0 6px 0; }
+.compact .ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
+.compact .ec-sk-ac > .ec-sk-pq { margin: 2px 0 0 0; padding: 6px 10px; }
+.compact .ec-sk-portee { display: none; }
+/* n° 3 : la rangée des onglets de finition et les autres finitions ne rétrécissent jamais sous la grille (plus d'onglet rogné) */
+.ec-sk-filtres, .ec-sk-seg, .ec-sk-autres { flex-shrink: 0; }
+.ec-sk-filtres { min-height: 44px; overflow: visible; }
+
+/* ---------- passe 23 (jury 22, n° 3) : Compétition 1280×720. Frise : forme courte des noms longs (« Major print. ») et de la semaine
+   (« Sem. 9 ») dans le panneau étroit, semaines rendues ; aucune étiquette plus large que l'écart entre deux jalons. Rivaux : en
+   compact, les lignes ne s'étirent plus jusqu'au bas du classement (le premier rival restait centré sous le fondu) ---------- */
+.ec-cx-jn-c, .ec-cx-js-c { display: none; }
+.panneau-etroit .cx-jalon > .ec-cx-jn-l { display: none; }
+.panneau-etroit .cx-jalon > .ec-cx-jn-c { display: flex; }
+.ec-cx-js-c { font-size: var(--t-legende); color: var(--mute); white-space: nowrap; margin: 0; padding: 0; }
+.panneau-etroit .cx-jalon > .ec-cx-js-c { display: flex; }
+.cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
+.panneau-etroit .cx-jalon.on > .cx-jalon-n { font-size: var(--t-legende); }
+.compact .cx-jalon-p { height: 18px; margin: 0 0 2px 0; }
+.compact .cx-piste-l { top: 29px; }
+.compact .cx-jalon-n { margin-top: 4px; }
+.compact .cx-frise { padding-bottom: 2px; }
+.compact .ec-cx-g2 { align-items: flex-start; }
+.compact .ec-cx-g2 > .cx-d1 > .cx-riv { flex-grow: 0; }
+
+/* ---------- passe 23 (jury 22, n° 4) : Boutique, « Satin · 5 » caché sous la rangée de cartes. Vraie cause : le segment des finitions
+   hérite de .seg { flex-wrap: wrap } (Kickdrive.uss) ; posé dans une rangée à côté de la phrase de finition (qui rétrécit), il était
+   mesuré plus étroit que ses trois boutons : « Satin · 5 » passait sur une 2e ligne que la rangée (hauteur d'une ligne) ne comptait
+   pas, et la grille des vignettes, dessinée après, la recouvrait. Segment sur UNE ligne (jamais de retour), la phrase cède la place ;
+   même règle pour les rangées sans retour attendu (grille d'une rangée, autres finitions) ---------- */
+.seg.ec-sk-seg { flex-wrap: nowrap; flex-shrink: 0; }
+.seg.ec-sk-seg > .seg-b { flex-grow: 0; flex-shrink: 0; }
+.ec-sk-filtres { flex-wrap: nowrap; align-items: center; }
+.ec-sk-grille.ec-sk-grille-1 { flex-wrap: nowrap; }
+.ec-sk-au-r { flex-wrap: nowrap; }
+.ec-sk-au-r > .ec-sk-au-l { flex-shrink: 1; min-width: 0; }
+.ec-sk-au-r .ec-sk-au-n { flex-shrink: 0; }
+.ec-sk-au-r .ec-sk-au-e, .compact .ec-sk-au-r .ec-sk-au-e { flex-shrink: 1; min-width: 28px; }
+.compact .ec-sk-au-r > .ec-sk-au-l { margin-right: 20px; }
+
+/* ---------- passe 23 (jury 22, n° 5) : Commercial 1280×720. Nom de marque jamais coupé (« Lyri / on ») : une ligne, sans ellipse ;
+   repliée en compact, le montant passe sous le nom (« 150 € / sem. ») et la colonne de droite se retire. Agence : action courte dans
+   l'en-tête des propositions (la carte n'est plus posée sous le pli) ---------- */
+.ec-com-of-n { white-space: nowrap; flex-shrink: 0; }
+.ec-com-of-nl { flex-wrap: nowrap; }
+.ec-com-of-m2 { display: none; margin: 0; padding: 0; white-space: nowrap; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-m2 { display: flex; }
+.compact .ec-com-of.ec-com-replie .ec-com-of-m { display: none; }
+.compact .ec-com-of-n { font-size: var(--t-corps); }
+.ch > .ec-com-ag-t { margin: 0 0 0 10px; flex-shrink: 0; }
+.ec-com-of-tx > .ec-com-of-ex2 { align-self: flex-start; margin: 4px 0 0 0; }
+
+/* ---------- passe 23 (jury 22, n° 6) : Finances 1280×720. « d'ici la fin (sem. 21) » en forme courte (Finances.cs) ; la courbe remonte
+   au-dessus du pli : héros, pastilles et alerte plus bas, phrase de couverture en infobulle (la jauge reste), courbe de 150 px ---------- */
+.compact .ec-fin-tete { margin: 4px 0 8px 0; }
+.compact .ec-fin-heros { padding: 10px 16px; }
+.compact .ec-fin-heros > .t-affiche { font-size: var(--t-ecran); margin: 0; }
+.compact .ec-fin-jauge { margin-top: 6px; }
+.compact .ec-fin-jauge-l { display: none; }
+.compact .ec-fin-kpis > .ds-kpi { padding: 10px 14px; }
+.compact .ec-alerte { margin: 0 0 8px 0; padding: 6px 12px; }
+.compact .ec-fin-ops > .tr-ligne { padding-top: 5px; padding-bottom: 5px; }
+.compact .ec-courbe-lg.ec-courbe-lg-haut { margin: 0 0 2px 0; }
+.compact .ec-com-rx > .lc-d.ec-com-d { width: 400px; }

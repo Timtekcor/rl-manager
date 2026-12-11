@@ -358,7 +358,11 @@
     -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf");
     -unity-font-style: normal;
 }
-.tiny, .crea-et > .et > .et-l, .ct-t { -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+.crea-et > .et > .et-l, .ct-t { -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+/* passe 21 (jury 20 : « libellés perçus à 12–13 px ») : la Chakra Petch 500, fine et carrée, se lisait plus petite que sa taille à 14,6 px
+   réels ; les légendes .tiny passent en Barlow 600 (le texte, docs/DIRECTION-ARTISTIQUE.md §3), plus lisible et plus étroite (rien ne
+   s'allonge) ; interlettrage ramené à 0,2 px */
+.tiny { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; letter-spacing: 0.2px; }
 
 /* ---------- Bureau (régie de la carrière) ---------- */
 .bureau { background-color: var(--bg); }

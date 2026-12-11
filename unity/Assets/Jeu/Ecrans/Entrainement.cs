@@ -35,14 +35,22 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col");
-            L(pt, T("onglet.train"), "titre");
+            // passe 21 (jury 20) : héros en tête : la fraîcheur moyenne prévue de l'effectif en fin de semaine (même calcul que la
+            // colonne Fraîcheur), l'écart avec aujourd'hui, sa jauge ; la légende des apports reste sous le titre, les préréglages à droite
+            var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
+            double frAuj = ro.Count > 0 ? ro.Average(x => 100 - x.Fat) : 0, frFin = ro.Count > 0 ? ro.Average(x => 100 - FatPrevue(C, x)) : 0;
+            var hr = Eb.Heros(ec, u, T("onglet.train"), T("trn.d"), "trn-fr", Math.Round(frFin), null, "%", T("u.eb.h.trn"));
+            if (ro.Count > 0)
+            {
+                double dl = Math.Round(frFin) - Math.Round(frAuj);
+                Composants.Delta(hr.Contexte, dl, Composants.Tab((dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.Abs(dl)) + " " + T("u.eb.h.trn.auj"));
+                hr.Contexte.tooltip = T("u.eb.h.trn.d", ("a", Math.Round(frAuj)), ("b", Math.Round(frFin)));
+            }
+            var jz = Eb.Jauge(hr.Visuel, frFin, 100, frFin >= 70 ? Regie.Bon : frFin >= 45 ? Regie.Moyen : Regie.Mauvais); jz.AddToClassList("eb-heros-jauge");
             // jury 10 : l'« Impact du staff » passait sous le pli : la légende des apports rejoint la ligne du sous-titre
-            var sl = El(pt, "ligne", "eb-trn-sl");
-            L(sl, T("trn.d"), "mute", "petit");
+            var sl = El(hr.Id, "ligne", "eb-trn-sl");
             Legende(sl);
-            Sp(ph);
+            var ph = hr.Actions;
             // jury 5 (D8) : « Équilibré » en orange plein ressemblait au bouton principal : un segment, l'option active en relief
             var pre = El(ph, "seg", "eb-trn-pre"); pre.style.alignSelf = Align.Center;
             int ip = 0; bool aucun = true;
@@ -53,18 +61,19 @@ namespace Kickdrive.Ecrans
                 if (S.Plan.SequenceEqual(Carriere.PRESET[k])) { b.AddToClassList("on"); aucun = false; }
             }
             if (aucun) L(ph, T("u.eb.trn.perso"), "tag", "eb-trn-perso").style.alignSelf = Align.Center;
+            hr.Fin();
 
             Planning(ec, S);
 
             // jury 7 : 180 px de vide sous le tableau et carte Budget redondante avec l'en-tête : le staff passe sous le tableau
             // (en une rangée), le prochain palier dans le pied du tableau ; la charge occupe toute la hauteur de la colonne
-            var bas = El(ec, "ligne", "eb-trn-bas"); bas.style.marginTop = 16;
+            var bas = El(ec, "ligne", "eb-trn-bas"); // marge haute : EcransB.uss (12 px en compact)
             var g = El(bas, "col", "tr-g");
             Joueurs(g, C, u);
             Staff(g, C);
             var d = El(bas, "col", "tr-d");
             Charge(d, C, u);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
@@ -130,26 +139,31 @@ namespace Kickdrive.Ecrans
             var c = El(col, "carte");
             Regie.Titre(c, T("trn.obj"));
             var tete = El(c, "tr-ligne", "tr-tete");
-            foreach (var (t, w) in new[] { (T("trn.c.joueur"), 220), (T("trn.c.focus"), 230), (T("bur.fraicheur"), 170), (T("bur.moral"), 70), (T("trn.c.note"), 70), (T("onglet.train"), 150), (T("bur.amelioration"), 0) })
+            // passe 22 (jury 21, n° 2 : tableau coupé à droite à 720p, « Amél… ») : largeurs de colonnes en classes (eb-trn-c0 à c6,
+            // EcransB.uss), resserrées en compact ; la colonne Amélioration y devient une icône (▲, nom en infobulle)
+            int ci = 0;
+            foreach (var t in new[] { T("trn.c.joueur"), T("trn.c.focus"), T("bur.fraicheur"), T("bur.moral"), T("trn.c.note"), T("onglet.train"), T("bur.amelioration") })
             {
-                var l = L(tete, t, "tiny"); if (w > 0) l.style.width = w; else l.style.flexGrow = 1;
+                var l = L(tete, t, "tiny", "eb-trn-c" + ci++);
+                if (ci == 7) { l.AddToClassList("eb-trn-amel-t"); l.tooltip = t; var ic = L(tete, "▲", "tiny", "eb-trn-c6", "eb-trn-amel-i"); ic.tooltip = t; }
             }
             foreach (var id in Eb.Ordre(C, u)) // jury 10 : même ordre que le Garage et la Tactique
             {
                 var p = C.Pl(id);
                 // jury 6 : lignes de 80 px ramenées à 48 : nom et âge sur une ligne, fraîcheur en chiffre à côté de sa barre
                 var l = El(c, "tr-ligne", "eb-trn-l");
-                var n = El(l, "ligne"); n.style.width = 220;
+                var n = El(l, "ligne", "eb-trn-c0");
                 n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 32, p.Id));
                 var nn = El(n, "ligne", "eb-trn-nom"); nn.style.marginLeft = 10;
                 Composants.Ellipse(L(nn, p.Nom, "gras")); L(nn, T("gar.ans", ("n", p.Age)), "t-legende", "eb-trn-age");
+                n.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // à 720p l'âge passe en infobulle (USS)
                 n.RegisterCallback<ClickEvent>(_ => { Garage.Sel = id; Regie.Ouvrir("squad"); });
 
                 var choix = new List<string> { T("trn.aucun") }; var cles = new List<string> { "" };
                 foreach (var (g, gn) in GRP) { choix.Add(T("trn.groupe", ("n", gn))); cles.Add(g); }
                 for (int k = 0; k < Attr.Nombre; k++) { choix.Add($"{NOMS_ATTR[k]} ({Math.Round(p.A[k])})"); cles.Add(Attr.Cles[k]); }
                 string cur = S.Focus.Contient(id) ? S.Focus[id] : "";
-                var dd = new DropdownField(choix, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.style.width = 220; dd.style.marginRight = 10;
+                var dd = new DropdownField(choix, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.AddToClassList("eb-trn-c1");
                 dd.RegisterValueChangedCallback(e =>
                 {
                     var v = cles[choix.IndexOf(e.newValue)];
@@ -158,7 +172,7 @@ namespace Kickdrive.Ecrans
                 });
                 l.Add(dd);
 
-                var fr = El(l, "ligne", "eb-trn-fr"); fr.style.width = 170; fr.style.paddingRight = 16;
+                var fr = El(l, "ligne", "eb-trn-fr", "eb-trn-c2");
                 var fb = new Barre(100 - p.Fat); fb.style.flexGrow = 1; fr.Add(fb);
                 L(fr, Composants.Tab(Math.Round(100 - p.Fat).ToString()), "t-num", "eb-trn-fv");
                 double fp = FatPrevue(C, p);
@@ -167,12 +181,12 @@ namespace Kickdrive.Ecrans
                 pv.tooltip = T("trn.prevue") + (fp >= 88 ? " · burn-out" : "");
                 // jury 11 : « 88 → 88 » malgré +17 de charge : la ligne dit le calcul (40 % de la charge, moins la récupération)
                 fr.tooltip = T("u.eb.trn.fr.d2", ("a", Math.Round(100 - p.Fat)), ("b", Math.Round(100 - fp)), ("p", Signe(ChargePonderee(C, p))), ("r", RECUP));
-                var mo = El(l, "ligne", "eb-trn-mo"); mo.style.width = 70;
+                var mo = El(l, "ligne", "eb-trn-mo", "eb-trn-c3");
                 L(mo, Composants.Tab(Math.Round(p.Mor).ToString()), "t-num", "eb-trn-fv");
                 var hm = new Humeur(p.Mor, 16); hm.style.marginLeft = 6; mo.Add(hm); mo.tooltip = T(Personnalites.HumeurCle(p.Mor));
-                var no = El(l, "ligne"); no.style.width = 70; Composants.PastilleNote(no, MoteurMatch.Ovr(p, u.RoleDe(id))).tooltip = T("u.eb.note.regle");
-                var tr = El(l, "ligne"); tr.style.width = 150; Cellule(tr, C, u, p);
-                Amelioration(El(l, "ligne"), C, u, p);
+                var no = El(l, "ligne", "eb-trn-c4"); Composants.PastilleNote(no, MoteurMatch.Ovr(p, u.RoleDe(id))).tooltip = T("u.eb.note.regle");
+                var tr = El(l, "ligne", "eb-trn-c5"); Cellule(tr, C, u, p);
+                Amelioration(El(l, "ligne", "eb-trn-c6"), C, u, p);
             }
             // pied du tableau : le prochain palier (l'ancienne carte Budget répétait l'en-tête) et la règle de couleur des niveaux
             double up = u.Roster.Select(C.Pl).Where(x => x != null && !C.UpgAttente(x)).Select(x => C.UpgCost(x)).Where(x => x > 0).DefaultIfEmpty(0).Min();
@@ -191,25 +205,28 @@ namespace Kickdrive.Ecrans
                 var et = El(eq, "col", "eb-trn-eq-t");
                 L(et, T("u.eb.trn.eq.titre").ToUpperInvariant(), "t-surtitre");
                 L(et, T("u.eb.trn.eq.d"), "t-legende", "eb-trn-eq-l");
-                void Terme(string v, string lib, bool fort = false)
+                // passe 23 (jury 22, n° 8) : à 1280×720 chaque terme prend son libellé court (une ligne), le long en infobulle
+                void Terme(string v, string cle, bool fort = false)
                 {
                     var z = El(eq, "col", "eb-trn-eq-z"); if (fort) z.AddToClassList("eb-trn-eq-fort");
                     L(z, Composants.Tab(v), "t-num", "eb-trn-eq-v");
-                    L(z, lib, "t-legende", "eb-trn-eq-l");
+                    L(z, T(cle), "t-legende", "eb-trn-eq-l", "eb-trn-eq-ll");
+                    L(z, T(cle + ".c"), "t-legende", "eb-trn-eq-lc");
+                    z.tooltip = T(cle);
                 }
                 void Op(string o) => L(eq, o, "eb-trn-eq-o");
-                Terme(Signe(load), T("u.eb.trn.eq.charge"));
-                Op("×"); Terme(Dec2(coef), T("u.eb.trn.eq.coef"));
-                if (ev > 0) { Op("+"); Terme("+" + ev, T("u.eb.trn.eq.tournoi")); }
-                Op("×"); Terme("40 %", T("u.eb.trn.eq.part"));
-                Op("="); Terme(Signe1(pond), T("u.eb.trn.eq.ajout"));
-                Op("−"); Terme(RECUP.ToString(), T("u.eb.trn.eq.recup"));
-                Op("="); Terme(Signe1(pond - RECUP), T("u.eb.trn.eq.nette"), true);
+                Terme(Signe(load), "u.eb.trn.eq.charge");
+                Op("×"); Terme(Dec2(coef), "u.eb.trn.eq.coef");
+                if (ev > 0) { Op("+"); Terme("+" + ev, "u.eb.trn.eq.tournoi"); }
+                Op("×"); Terme("40 %", "u.eb.trn.eq.part");
+                Op("="); Terme(Signe1(pond), "u.eb.trn.eq.ajout");
+                Op("−"); Terme(RECUP.ToString(), "u.eb.trn.eq.recup");
+                Op("="); Terme(Signe1(pond - RECUP), "u.eb.trn.eq.nette", true);
             }
             var pied = El(c, "ligne", "eb-trn-pied");
             L(pied, up > 0 ? T("u.eb.trn.budget.n", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("trn.max"), "t-legende").tooltip = T("trn.budgetclub.d");
             Sp(pied);
-            L(pied, T("u.eb.note.regle"), "t-legende", "eb-note-regle");
+            L(pied, T("u.eb.note.regle"), "t-legende", "eb-note-regle", "eb-trn-regle");
         }
 
         /* ---------- entraînement individuel (trnCell, trnModal, trnGo de js/ecrans/equipe.js ; règles dans le cœur, TrnStart et TrnFin) ---------- */
@@ -282,7 +299,8 @@ namespace Kickdrive.Ecrans
         {
             var S = C.S; int n = p.Upg ?? 0; double c = C.UpgCost(p);
             // jury 5 : 5 tirets gris illisibles : une barre de progression vers le dernier palier, avec « 2/5 »
-            Eb.Progression(e, n, Carriere.UPG_COST.Length, T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length))).style.width = 110;
+            Eb.Progression(e, n, Carriere.UPG_COST.Length, T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length))).AddToClassList("eb-trn-prog");
+            e.tooltip = T("bur.amelioration") + " · " + T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length));
             if (c == 0) { L(e, T("trn.max"), "tag").style.marginLeft = 8; return; }
             if (C.UpgAttente(p)) { var t = L(e, T("sai.saison", ("n", S.Season + 1)), "tag"); t.style.marginLeft = 8; t.tooltip = T("trn.unpalier"); return; }
             bool ok = (S.Budget ?? 0) >= c;
@@ -364,14 +382,15 @@ namespace Kickdrive.Ecrans
                 k.tooltip = (Langue.Existe("u.eb.trn.court." + S.Plan[i]) ? T("u.eb.trn.court." + S.Plan[i]) : T("u.act." + S.Plan[i])) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();
             }
             // jury 9 : « Vidéo » comme la carte du jour (plus « VOD review »)
-            var lg = L(c, T("u.eb.trn.legende"), "t-legende"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
+            var lg = L(c, T("u.eb.trn.legende"), "t-legende", "eb-trn-chleg"); lg.style.marginTop = 12; lg.style.whiteSpace = WhiteSpace.Normal;
+            gj.tooltip = T("u.eb.trn.legende"); // à 720p la légende passe en infobulle du graphe (USS)
 
         }
 
         /// <summary>Impact du staff, en une rangée de 4 sous le tableau (jury 7).</summary>
         static void Staff(VisualElement col, Carriere C)
         {
-            var c = El(col, "carte", "eb-trn-staff"); c.style.marginTop = 16;
+            var c = El(col, "carte", "eb-trn-staff"); // marge haute : EcransB.uss
             var t = Regie.Titre(c, T("trn.staff"));
             B(t, T("onglet.staff") + " →", () => Regie.Ouvrir("staff"), "lien", "ds-section-a");
             var r4 = El(c, "ligne", "eb-trn-st");
@@ -386,15 +405,16 @@ namespace Kickdrive.Ecrans
                 if (C.StaffOf(r) == null)
                 {
                     var vl = L(h, T("u.eb.trn.vacant"), "t-legende", "eb-trn-st-vac"); vl.tooltip = T("u.eb.trn.vacant.d");
-                    e.Add(new Barre(0, Dessin.Bleu));
+                    El(e, "eb-trn-st-b").Add(new Barre(0, Dessin.Bleu));
                     var rr = r;
                     var lb = B(e, T("stf.embaucher") + " →", () => { Encadrement.Vue = "marche"; Encadrement.Filtre = rr; Encadrement.Sel = null; Regie.Ouvrir("staff"); }, "lien", "eb-trn-st-emb");
                     lb.tooltip = Eb.ImpStaff(r);
                     continue;
                 }
                 L(h, Composants.Tab(C.SkillOf(r) + "/20"), "t-num", "eb-trn-st-v");
-                e.Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
-                Composants.Ellipse(L(e, Eb.ImpStaff(r), "t-legende"));
+                El(e, "eb-trn-st-b").Add(new Barre(C.SkillOf(r) * 5, Dessin.Bleu));
+                Composants.Ellipse(L(e, Eb.ImpStaff(r), "t-legende", "eb-trn-st-imp"));
+                e.tooltip = Regie.Staff(r) + " · " + C.SkillOf(r) + "/20 · " + Eb.ImpStaff(r);
             }
         }
     }

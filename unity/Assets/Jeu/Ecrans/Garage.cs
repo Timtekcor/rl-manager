@@ -50,16 +50,22 @@ namespace Kickdrive.Ecrans
             if (!ps.Any(p => p.Id == Sel)) Sel = (st.FirstOrDefault() ?? ps.FirstOrDefault())?.Id;
             var sel = Sel != null ? C.Pl(Sel) : null;
 
-            var ph = El(ec, "ligne", "eb-gar-tete");
-            var pt = El(ph, "col"); pt.style.flexGrow = 1;
-            L(pt, T("gar.titre"), "titre");
-            L(pt, Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"), "mute", "petit");
-            var sw = El(ph, "seg", "gx-vue");
+            // passe 21 (jury 20) : héros en tête : note de l'équipe (moyenne des titulaires), son rang dans la région, la forme du
+            // club (qui quitte le bas de la liste : une seule place) et la bascule Cartes / Liste
+            double note = Eb.NoteEquipe(C, u);
+            var hr = Eb.Heros(ec, u, T("gar.titre"), Vue == "list" ? T("gar.liste.d", ("n", ps.Count)) : T("gar.joueurs", ("n", ps.Count)) + " · " + T("u.eb.gar.fleches"),
+                "gar-note", note, null, null, T("u.eb.h.gar"));
+            if (note > 0) Eb.Contexte(hr, Eb.RangRegion(C, u, t => Eb.NoteEquipe(C, t)));
+            L(hr.Visuel, T("u.eb.forme.c").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            if (S.Form == null || S.Form.Count == 0) L(hr.Visuel, T("u.eb.forme.aucun"), "t-legende", "eb-heros-cx");
+            else Eb.FormeEquipe(hr.Visuel, C);
+            var sw = El(hr.Actions, "seg", "gx-vue");
             foreach (var (k, n) in new[] { ("cards", T("gar.cartes")), ("list", T("gar.liste")) })
             {
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Garage(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
             // promesse de temps de jeu à un joueur qui n'est pas titulaire cette semaine (P11)
             foreach (var (pp, pr) in VestiaireUi.PromessesEnDanger(C, u))
             {
@@ -72,7 +78,7 @@ namespace Kickdrive.Ecrans
                 Liste(ec, C, u, ps);
                 // sans souris : on commence sur le sous-onglet actif (Liste), les lignes du tableau sont en dessous (#385)
                 racine.schedule.Execute(() => NavManette.SousOngletActif(racine)?.Focus()).StartingIn(50);
-                Regie.Cascade(racine); return racine;
+                Regie.Cascade(racine); Eb.EtatFinal(racine); return racine;
             }
 
             var gx = El(ec, "gx");
@@ -92,10 +98,7 @@ namespace Kickdrive.Ecrans
                 Eb.Fixe(B(vl, T("u.eb.gar.recruter.c"), () => Regie.Ouvrir("rec"), "btn", "s")).style.marginLeft = 8;
             }
             foreach (var p in banc) Ligne(liste, C, u, p);
-            // forme du club (5 dernières séries), sous l'effectif
-            var fbloc = El(liste, "col", "ds-pli", "eb-gx-forme"); // jury 13 : bloc entier sous le pli plutôt que coupé (Densite)
-            var fz = Composants.Section(fbloc, T("u.eb.forme")); fz.style.marginTop = 16;
-            Eb.FormeEquipe(fbloc, C);
+            // passe 21 : la forme du club est montée dans le héros (plus de bloc sous l'effectif)
 
             // centre
             if (sel == null) L(El(gx, "carte", "gx-c"), T("gar.aucunjoueur"), "mute");
@@ -130,7 +133,7 @@ namespace Kickdrive.Ecrans
                 Sel = n; j.Afficher(new Garage(), false); return true;
             });
             racine.schedule.Execute(() => racine.Focus()).StartingIn(30);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 
@@ -602,7 +605,9 @@ namespace Kickdrive.Ecrans
                 // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
                 // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
                 // jury 19 (n° 1) : boîte de texte ≥ taille + 8 px (17 + 8 = 25 ; en deux colonnes h − 6 ≥ 25)
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 25, deux ? 34 : 26);
+                // passe 22 (jury 21, n° 9 : section Mentale sous le pli à 1600×900) : en une colonne, rangées de 24 px quand la place
+                // manque (texte 17 px, libellés sans rognage depuis la passe 20 : overflow visible), les 18 lignes tiennent
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 24, deux ? 34 : 26);
                 if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
                 h = nh; deuxAvant = deux;
                 foreach (var l in lignes)

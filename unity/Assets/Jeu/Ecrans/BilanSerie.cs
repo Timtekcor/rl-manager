@@ -63,6 +63,7 @@ namespace Kickdrive.Ecrans
                     string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     EcC.Comparaison(bs, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent); // passe 10 : possession sur 0–100
                 }
+                if (!construit) EcC.RemplirBarres(bs); // passe 21 : les barres se remplissent à l'ouverture du bilan (< 600 ms)
             }
 
             // ---------- deux onglets, deux questions : pourquoi ce résultat ? comment avons-nous joué ? (P17) ----------

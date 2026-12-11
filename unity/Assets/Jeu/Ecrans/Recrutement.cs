@@ -43,12 +43,30 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T(Vue == "contrats" ? "onglet.ctr" : "onglet.rec"), "titre");
-            sousTitre = L(pt, "", "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : joueurs bien observés (connaissance ≥ 30 %, le filtre « connus ») et suivis ;
+            // sur Contrats, les contrats de l'effectif qui finissent cette saison ; la fenêtre de transferts en visuel, les vues à droite
+            HerosEb hr;
+            if (Vue == "contrats")
+            {
+                int fin = u.Roster.Select(C.Pl).Count(p => p?.Ct != null && p.Ct.End <= S.Season);
+                hr = Eb.Heros(ec, u, T("onglet.ctr"), "", "ctr-fin", fin, null, null, T("u.eb.h.ctr"));
+                Eb.Contexte(hr, fin > 0 ? T("u.eb.h.ctr.prol") : T("u.eb.h.ctr.ok"), fin > 0 ? "bad" : "good");
+            }
+            else
+            {
+                int obs = S.Players.Valeurs().Count(p => p.Team != S.User && C.Know(p.Id) >= 30);
+                // passe 22 (jury 21, n° 5 : « 0 joueur bien observé ») : sous le premier palier (3 joueurs bien observés), le chiffre
+                // se lit comme une progression (« 0 / 3 ») et le contexte met en vedette la prochaine action, chiffrée par la règle
+                // du passage de semaine (Semaine.cs : +8 + 0,9 × jugement + 3 × niveau d'analyse par semaine pour un joueur suivi)
+                hr = Eb.Heros(ec, u, T("onglet.rec"), "", "rec-obs", obs, null, obs < PALIER_OBS ? "/ " + PALIER_OBS : null, T("u.eb.h.rec"));
+                if (obs < PALIER_OBS) Eb.Contexte(hr, ProchaineObs(C, obs), "eb-heros-next").AddToClassList("t-fort");
+                else if (Vue != "suivis") Eb.Contexte(hr, T("rec.nsuivis", ("n", S.Watch.Count)));
+            }
+            sousTitre = hr.Phrase;
             // P13 : état de la fenêtre de transferts (compte à rebours jusqu'à la clôture)
-            MercatoUi.Decompte(pt, C).style.alignSelf = Align.FlexStart;
+            L(hr.Visuel, T("u.eb.h.mercato").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            MercatoUi.Decompte(hr.Visuel, C).style.alignSelf = Align.FlexStart;
+            var ph = hr.Actions;
             // « Contrats » n'est plus qu'au sous-onglet de la rubrique (il était aussi ici, en double) ; sur Contrats, pas de vues du recrutement
             var seg = El(ph, "seg", "mc-vues");
             if (Vue == "contrats") seg.style.display = DisplayStyle.None;
@@ -62,6 +80,8 @@ namespace Kickdrive.Ecrans
                 if (c > 0) L(b, Composants.Tab(c.ToString()), "ms-n");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
+            if (Vue == "contrats") hr.Actions.style.display = DisplayStyle.None;
 
             if (Vue == "reseau") { sousTitre.text = T("rec.vosrec"); Reseau(ec, C, u); }
             else if (Vue == "contrats") Contrats(ec, C, u);
@@ -95,8 +115,26 @@ namespace Kickdrive.Ecrans
                 string id = negId == "*" ? Sel : negId; bool renew = negRenew; negId = null;
                 if (id != null) racine.schedule.Execute(() => MercatoUi.Ouvrir(id, renew)).StartingIn(40);
             }
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
+        }
+
+        /// <summary>Premier palier du héros du Recrutement : un trio de joueurs bien observés (connaissance ≥ 30 %).</summary>
+        const int PALIER_OBS = 3;
+
+        /// <summary>
+        /// Prochaine action du héros sous le palier : sans joueur suivi, « Suivez 3 joueurs · bien observés en 3 sem. » ; sinon le suivi
+        /// le plus avancé encore sous 30 % et le nombre de semaines qu'il lui faut (même gain hebdomadaire que le Cœur).
+        /// </summary>
+        static string ProchaineObs(Carriere C, int obs)
+        {
+            var S = C.S;
+            double gain = Math.Max(1, 8 + C.ScoutJudge() * .9 + C.InstNiv("ana") * 3);
+            var suivis = S.Watch.Select(C.Pl).Where(p => p != null && C.Know(p.Id) < 30).OrderByDescending(p => C.Know(p.Id)).ToList();
+            int n = Math.Max(1, PALIER_OBS - obs);
+            if (suivis.Count == 0) return T(n > 1 ? "u.eb.h.rec.next.n" : "u.eb.h.rec.next.1", ("n", n), ("w", (int)Math.Ceiling(30 / gain)));
+            var b = suivis[0]; double k = C.Know(b.Id);
+            return T("u.eb.h.rec.prog", ("j", b.Nom), ("k", Math.Round(k)), ("w", Math.Max(1, (int)Math.Ceiling((30 - k) / gain))));
         }
 
         /* ---------- recherche et suivis ---------- */
@@ -231,7 +269,7 @@ namespace Kickdrive.Ecrans
             else if (kc != null)
             {
                 // jury 8 : une jauge simple de 60 px et le pourcentage (les 5 crans se lisaient comme des carrés)
-                var kj = El(kc, "eb-rx-kj"); var kji = El(kj, "eb-rx-kj-i"); kji.style.width = Length.Percent((float)Math.Max(0, Math.Min(100, kn)));
+                var kj = El(kc, "eb-rx-kj"); var kji = El(kj, "eb-rx-kj-i"); Eb.Remplir(kji, (float)Math.Max(0, Math.Min(100, kn)));
                 L(kc, Composants.Tab(Math.Round(kn) + " %"), "t-legende", "t-num", "eb-rx-kp");
             }
             if (kc != null) kc.tooltip = kn < 1 ? T("u.eb.rec.aobs") + " : " + T("u.eb.rec.aobs.d") : T(kn < 30 ? "rec.k.mal" : kn < 70 ? "rec.k.assez" : "rec.k.bien");
@@ -303,7 +341,7 @@ namespace Kickdrive.Ecrans
                 // ligne du club (à la ligne si la place manque) ; la ligne du bas de fiche disparaît (une seule source)
                 cl.style.flexWrap = Wrap.Wrap;
                 var cv = C.ClauseDe(p);
-                var lcv = L(cl, k < 20 ? T("u.eb.rec.clause.c", ("e", "—")) : cv != null ? T("u.eb.rec.clause.c", ("e", Carriere.Keur(cv.Value))) : T("u.eb.rec.clause.non"), "t-legende", "eb-rx-clause");
+                var lcv = L(cl, k < 20 ? T("u.eb.rec.clause.inc") : cv != null ? T("u.eb.rec.clause.c", ("e", Carriere.Keur(cv.Value))) : T("u.eb.rec.clause.non"), "t-legende", "eb-rx-clause");
                 lcv.tooltip = k < 20 ? T("u.mc.clauselib") + " : " + T("u.eb.rec.val.inc") : cv != null ? T("u.mc.clause", ("e", Carriere.Eur(cv.Value))) : T("u.mc.pasclause");
             }
             else L(cl, T("rec.libre"), "petit", "good");
@@ -314,9 +352,13 @@ namespace Kickdrive.Ecrans
             // les boutons passent à la ligne entiers plutôt que de couper leur texte (« Suivr/e ») dans une colonne étroite
             // jury 7 : l'action principale sur toute la largeur, les deux autres côte à côte dessous (plus de bouton seul sur sa ligne)
             bool enCours = C.NegoDe(p.Id) is Negociation ng && !ng.Prolong;
-            var gz = El(c, "col", "eb-rx-goz"); // l'autopilote cherche le bouton principal dans un conteneur de .rx-ap
-            B(gz, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "eb-rx-go");
-            var act = El(c, "ligne", "rx-act", "eb-rx-act");
+            // passe 22 (jury 21, n° 9 : fiche coupée dès « Niveau estimé » à 720p) : en compact, l'action principale, Suivre et la fiche
+            // (en icône, nom en infobulle) sur UNE rangée : une rangée de boutons rendue au niveau estimé et à la connaissance
+            bool cp = Eb.EstCompact;
+            var gz = El(c, cp ? "ligne" : "col", "eb-rx-goz"); // l'autopilote cherche le bouton principal dans un conteneur de .rx-ap
+            var go = B(gz, enCours ? T("u.mc.reprise") : p.Team != null ? T("rec.offre") : T("rec.contrat"), () => MercatoUi.Ouvrir(p.Id, false), "go", "eb-rx-go");
+            var act = cp ? gz : El(c, "ligne", "rx-act", "eb-rx-act");
+            if (cp) { gz.AddToClassList("eb-rx-goc"); go.style.flexGrow = 1; }
             B(act, suivi ? T("rec.nesuivre") : T("rec.suivre"), () =>
             {
                 if (S.Watch.Contains(p.Id)) S.Watch.Remove(p.Id);
@@ -324,8 +366,17 @@ namespace Kickdrive.Ecrans
                 else S.Watch.Add(p.Id);
                 Jeu.I.Sauver(); Jeu.I.Afficher(new Recrutement(), false);
             }, "btn", "g");
-            B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
-            foreach (var b in act.Children()) { b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.whiteSpace = WhiteSpace.NoWrap; }
+            if (cp)
+            {
+                var bs = act[act.childCount - 1]; bs.style.marginLeft = 8; Eb.Fixe(bs);
+                var bf = B(act, "", () => FicheJoueur.Ouvrir(p.Id), "btn", "g", "eb-rx-fi"); bf.tooltip = T("gar.fiche");
+                bf.Add(new Icone("info", 20)); bf.style.marginLeft = 8; Eb.Fixe(bf);
+            }
+            else
+            {
+                B(act, T("gar.fiche"), () => FicheJoueur.Ouvrir(p.Id), "btn", "g").style.marginLeft = 8;
+                foreach (var b in act.Children()) { b.style.flexGrow = 1; b.style.flexBasis = 0; b.style.whiteSpace = WhiteSpace.NoWrap; }
+            }
 
             // jury 8 : POTENTIEL et VALEUR étaient coupés en bas du panneau : ils passent juste sous les actions, avant la fourchette
             // jury 5 : plus de « — » / « Non observé » en KPI : chaque chiffre dit ce qu'il faut pour le connaître
@@ -400,7 +451,7 @@ namespace Kickdrive.Ecrans
                 var sc = s; dd.RegisterValueChangedCallback(e => { sc.Reg = cles[noms.IndexOf(e.newValue)]; j.Sauver(); });
                 l.Add(dd);
             }
-            if (u.Staff.Scouts.Count == 0) L(r, T("rec.aucunrec"), "petit", "mute");
+            if (u.Staff.Scouts.Count == 0) Eb.Vide(r, "rec", T("rec.aucunrec"), T("stf.embaucher"), () => { Encadrement.Vue = "marche"; Encadrement.Filtre = "scout"; Encadrement.Sel = null; Regie.Ouvrir("staff"); });
             L(r, T("rec.reseau.d"), "tiny", "mute").style.marginTop = 12;
 
             var w = El(g, "carte", "rx-res");
@@ -415,7 +466,7 @@ namespace Kickdrive.Ecrans
                 var id = p.Id;
                 B(l, T("rec.retirer"), () => { S.Watch.Remove(id); j.Sauver(); j.Afficher(new Recrutement(), false); }, "btn", "g", "s");
             }
-            if (S.Watch.Count == 0) L(w, T("rec.aucunsuivi"), "petit", "mute");
+            if (S.Watch.Count == 0) Eb.Vide(w, "oeil-barre", T("rec.aucunsuivi"), T("rec.v.recherche"), () => { Vue = "recherche"; j.Afficher(new Recrutement(), false); });
         }
 
         /* ---------- contrats (vCtr) ---------- */

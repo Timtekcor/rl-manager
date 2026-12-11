@@ -63,16 +63,27 @@ namespace Kickdrive.Ecrans
             var libres = S.Staff.Valeurs().Where(s => s.Team == null).ToList();
 
             // en-tête : titre et bascule Votre staff / Marché (même patron que Cartes / Liste du Garage)
-            var ph = El(ec, "ligne", "eb-sx-tete"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T("onglet.staff"), "titre");
-            L(pt, Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".", "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : note moyenne des quatre postes pourvus, les postes vacants nommés, la
+            // progression « 3/4 postes » et la bascule Votre staff / Marché
+            var pourvus = POSTES.Select(C.StaffOf).Where(x => x != null).ToList();
+            var vacants = POSTES.Where(r => C.StaffOf(r) == null).ToList();
+            double moy = pourvus.Count > 0 ? pourvus.Average(x => (double)x.Skill) : 0;
+            var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
+                "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
+            // passe 23 (jury 22, n° 8) : à 1280×720 plusieurs postes vacants se disent en forme courte (« 2 postes vacants »), noms en infobulle
+            if (vacants.Count > 0) Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", string.Join(", ", vacants.Select(RoleNom)))),
+                vacants.Count > 1 ? T("u.eb.h.stf.vac.c", ("n", vacants.Count)) : null, "bad");
+            else Eb.Contexte(hr, T("u.eb.h.stf.complet"), "good");
+            L(hr.Visuel, T("u.eb.h.stf.postes").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            Eb.Progression(hr.Visuel, pourvus.Count, POSTES.Length).AddToClassList("eb-heros-jauge");
+            var ph = hr.Actions;
             var sw = El(ph, "seg", "eb-sx-vue");
             foreach (var (k, n) in new[] { ("equipe", T("u.eb.stf.v.equipe")), ("marche", T("u.eb.stf.v.marche", ("n", libres.Count))) })
             {
                 var v = k; var b = B(sw, n, () => { Vue = v; j.Afficher(new Encadrement(), false); }, "seg-b");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
 
             if (Vue != "marche")
             {
@@ -85,7 +96,7 @@ namespace Kickdrive.Ecrans
                 if (u.Staff.Scouts.Count < 3) Poste(Cellule(rec, 1), C, u, null, "scout");
                 BilanStaff(Cellule(rec, Math.Max(1, 4 - rec.childCount)), C, u);
                 Candidats(ec, C, u, libres);
-                Regie.Cascade(racine);
+                Regie.Cascade(racine); Eb.EtatFinal(racine);
                 return racine;
             }
 
@@ -120,7 +131,7 @@ namespace Kickdrive.Ecrans
             foreach (var s in market) LigneMarche(sv, C, s, jug, () => { Sel = s.Id; j.Afficher(new Encadrement(), false); }, s.Id == Sel);
             if (market.Count == 0) Composants.EtatVide(sv, "staff", T("stf.personne"), T("msg.f.tous"), () => { Filtre = "tous"; j.Afficher(new Encadrement(), false); });
             Apercu(El(rx, "col", "rx-d"), C, u, Sel != null ? S.Staff.Ou(Sel) : null);
-            Regie.Cascade(racine);
+            Regie.Cascade(racine); Eb.EtatFinal(racine);
             return racine;
         }
 

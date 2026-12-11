@@ -35,8 +35,9 @@ namespace Kickdrive.Ecrans
 
             var ph = El(ec, "ligne-haut", "in-ph");
             var pt = El(ph, "col"); pt.style.flexGrow = 1;
-            L(pt, T("onglet.inst"), "titre");
-            L(pt, T("ins." + Vue + ".d"), "t-legende");
+            // passe 21 (mise en page 1280×720 dédiée) : en fenêtre basse, la phrase d'aide passe en infobulle du titre (.compact)
+            L(pt, T("onglet.inst"), "titre").tooltip = T("ins." + Vue + ".d");
+            L(pt, T("ins." + Vue + ".d"), "t-legende", "ec-aide-720");
             if (Vue != "bat") Pastilles(ph, C);
 
             // passe interface 6 : le composant d'onglets commun (indicateur qui glisse)
@@ -47,6 +48,7 @@ namespace Kickdrive.Ecrans
             else if (Vue == "lieux") Lieux(ec, C);
             else Batiments(ec, C);
             Regie.Cascade(racine);
+            EcC.FinEntree(racine); // passe 22 (jury 21, n° 1) : aucune carte ne reste invisible si une étape de la cascade ne part pas
             return racine;
         }
 
@@ -73,32 +75,56 @@ namespace Kickdrive.Ecrans
                     reste -= p.c; niv[p.it.K]++; possibles++;
                 }
             }
-            var kp = El(ec, "ligne", "ec-in-kpis");
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
-                // passe 12 (jury 11, n° 8) : « 1 chantier possible » alors que les quatre sont abordables un par un : les deux chiffres
-                note: possibles > 0 ? T("u.ec.in.abord2", ("a", abordables.Count), ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
-            double ent = C.InstEntretien() * 4.33;
-            Composants.Kpi(kp, Carriere.Keur(Math.Round(ent)), T("ins.entmois"),
-                note: reco != null ? T("u.ec.in.ent.apres", ("c", Carriere.Keur(Math.Round(ent + Carriere.INST_ENTR * 4.33)))) : T("u.ec.in.ent.d"));
-            var kn = Composants.Kpi(kp, faits.ToString(), T("ins.construits"), unite: "/ " + tot, note: T("u.ec.in.niv.d", ("n", tot - faits)));
-            kn.AddToClassList("dernier");
-            // passe 8 (jury 7, n° 63) : la progression 0/20 en barre, pas seulement en chiffres
-            // passe 9 (jury 8) : la barre vide « sans repère » devient une piste à crans, un cran par bâtiment (niveaux de chacun) :
-            // à 0/20 on lit déjà les 4 étapes à franchir ; les niveaux construits remplissent les crans de gauche à droite
-            var pb = El(kn, "ligne", "ec-in-crans");
+            // passe 21 (pour 10 : héros visuel au niveau du Bilan de série) : bandeau aux couleurs du club en tête de l'onglet. Le
+            // grand chiffre est celui de l'écran (niveaux construits, compteur animé) avec ses quatre crans pictographiés qui se
+            // remplissent ; le solde et l'entretien restent en pastilles à droite (mêmes chiffres, même source qu'avant)
+            var hero = El(ec, "carte", "ligne", "ec-in-heros");
+            var uc = C.U(); hero.Add(new FondBandeau(uc.Col[0], uc.Col.Length > 1 ? uc.Col[1] : null, .5f));
+            var hg = El(hero, "col", "ec-in-heros-g");
+            // passe 22 (jury 21, n° 5) : à zéro, « 0 / 20 » ne disait rien : le héros met en vedette le PROCHAIN CHANTIER (le palier
+            // recommandé, sinon le moins cher) avec son prix ; la progression 0 / 20 passe dans la phrase. Mêmes sources (INST, InstCout)
+            var cible = faits == 0 && prochains.Count > 0
+                ? (reco != null ? prochains.First(x => x.it.K == reco) : prochains.OrderBy(x => x.cout).First()) : default;
+            if (cible.it != null)
+            {
+                hero.AddToClassList("ec-in-heros-zero");
+                L(hg, T(reco != null ? "u.ec.in.z.t" : "u.ec.in.z.t2").ToUpperInvariant(), "b-surtitre");
+                var hv = El(hg, "ligne", "ec-in-heros-v");
+                L(hv, T("u.ins." + cible.it.K + ".n"), "t-ecran", "ec-in-heros-nom");
+                L(hv, T("u.ec.in.z.n", ("c", Carriere.Keur(cible.cout)), ("f", faits), ("t", tot)), "t-legende", "ec-in-heros-n");
+                if (reco == null) hv.tooltip = T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(cible.cout - budget))));
+            }
+            else
+            {
+                L(hg, T("ins.construits").ToUpperInvariant(), "b-surtitre");
+                var hv = El(hg, "ligne", "ec-in-heros-v");
+                var cf = new Compteur("in-faits", faits); cf.AddToClassList("t-affiche"); cf.AddToClassList("t-num"); hv.Add(cf);
+                L(hv, "/ " + tot, "ec-in-heros-u");
+                L(hv, faits >= tot ? T("u.ec.in.tout") : T("u.ec.in.niv.d", ("n", tot - faits)), "t-legende", "ec-in-heros-n");
+            }
+            // passe 8 à 10 (jury 7 à 9) : un cran par bâtiment, avec SON pictogramme, rempli de SES niveaux
+            var pb = El(hg, "ligne", "ec-in-crans");
             int nb = Math.Max(1, Carriere.INST.Length), parB = Math.Max(1, tot / nb);
-            // passe 10 (jury 9, n° 73 bis) : « 4 segments qui ne disent pas ce qu'ils comptent » : chaque cran porte le pictogramme
-            // de SON bâtiment et se remplit de SES niveaux (avant : remplissage global de gauche à droite)
             for (int b = 0; b < nb; b++)
             {
                 var itb = Carriere.INST[b]; int nvb = C.InstNiv(itb.K);
                 var cc = El(pb, "ligne", "ec-in-cran-c"); if (b == nb - 1) cc.style.marginRight = 0;
                 cc.Add(new Icone(Picto(itb.K), 16));
                 var cr = El(cc, "ec-in-cran"); cr.style.marginRight = 0;
-                var v = El(cr, "ec-in-prog-v"); v.style.width = Length.Percent(Math.Min(parB, nvb) * 100f / parB);
+                var v = El(cr, "ec-in-prog-v"); EcC.Remplir(v, Math.Min(parB, nvb) * 100f / parB, 60 * b);
                 cc.tooltip = T("u.ins." + itb.K + ".n") + " · " + T("u.ec.in.niv", ("n", nvb), ("m", Carriere.INST_MAX));
             }
             pb.tooltip = T("u.ec.in.crans", ("n", nb), ("m", parB));
+            var kp = El(hero, "ligne", "ec-in-kpis");
+            Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
+                // passe 12 (jury 11, n° 8) : « 1 chantier possible » alors que les quatre sont abordables un par un : les deux chiffres
+                note: possibles > 0 ? T("u.ec.in.abord2", ("a", abordables.Count), ("n", possibles)) : prochains.Count > 0 ? T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(prochains.Min(x => x.cout) - budget)))) : T("u.ec.in.tout"));
+            double ent = C.InstEntretien() * 4.33;
+            var ke = Composants.Kpi(kp, Carriere.Keur(Math.Round(ent)), T("ins.entmois"),
+                note: reco != null ? T("u.ec.in.ent.apres", ("c", Carriere.Keur(Math.Round(ent + Carriere.INST_ENTR * 4.33)))) : T("u.ec.in.ent.d"));
+            ke.AddToClassList("dernier");
+            // passe 22 (jury 21, n° 4) : en 1280×720 le héros tient sur une ligne ; la note de chaque pastille passe en infobulle
+            foreach (var kx in kp.Children()) { var nt = kx.Q<Label>(className: "ds-kpi-note"); if (nt != null) kx.tooltip = nt.text; }
             var g = El(ec, "in-grille");
             foreach (var it in Carriere.INST) CarteInst(El(g, "carte", "in-c"), C, it);
         }
@@ -131,7 +157,8 @@ namespace Kickdrive.Ecrans
             L(jg, T("u.ec.in.niv", ("n", l), ("m", Carriere.INST_MAX)), "t-legende").style.marginLeft = 10;
             jg.tooltip = T("ins.niveaude", ("n", l), ("m", Carriere.INST_MAX));
             if (reco == it.K) L(tete, T("u.ec.in.reco").ToUpperInvariant(), "tag", "on", "ec-in-reco");
-            L(c, T("u.ins." + it.K + ".d"), "t-legende", "ec-in-d");
+            L(c, T("u.ins." + it.K + ".d"), "t-legende", "ec-in-d", "ec-aide-720");
+            tete.tooltip = T("u.ins." + it.K + ".d"); // passe 21 : la description reste lisible en infobulle en 1280×720
             // passe 11 (jury 10, transversal 1 : « Studio et Académie coupés sous le pli ») : carte plus basse, effets et bouton sur
             // UNE ligne (l'entretien sous le bouton) : les quatre bâtiments tiennent en 900 px
             var eff = El(c, "ligne", "in-eff", "ec-in-eff");
@@ -152,7 +179,8 @@ namespace Kickdrive.Ecrans
                 if (ok && reco != null && reco != it.K) bt.tooltip = T("u.ec.in.pasreco", ("n", T("u.ins." + reco + ".n")));
                 else if (ok && reco == it.K) bt.tooltip = T("u.ec.in.reco.d");
             }
-            L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");
+            var ent = L(bas, T(max ? "ins.entretien" : "ins.entretien.apres", ("c", Carriere.Keur((l + (max ? 0 : 1)) * Carriere.INST_ENTR))), "t-legende", "mute", "ec-in-ent");
+            bas.tooltip = ent.text; // passe 22 : en 1280×720 la ligne d'entretien passe en infobulle (carte plus basse : les 4 bâtiments tiennent)
         }
 
         void Construire(Carriere C, Installation it)
@@ -208,7 +236,8 @@ namespace Kickdrive.Ecrans
             if (Filtre == "eq") l = l.Where(x => C.CampNiv(Carriere.CAMP[x.i].k) == x.r).ToList();
             else if (Filtre != "tout") l = l.Where(x => Carriere.CAMP[x.i].k == Filtre).ToList();
             int nbp = Math.Max(1, (l.Count + PAR_PAGE - 1) / PAR_PAGE); Page = Math.Min(Page, nbp - 1);
-            if (l.Count == 0) { var v = El(ec, "carte", "in-vide"); L(v, T("u.mat.aucun"), "mute"); }
+            // passe 21 (pour 10 : états vides illustrés) : pictogramme, la raison, et l'action qui remplit la liste
+            if (l.Count == 0) { var v = El(ec, "carte", "in-vide"); Composants.EtatVide(v, "train", T("u.ec.in.vide"), T("u.ec.in.vide.b"), () => { Filtre = "tout"; Page = 0; j.Afficher(this, false); }); }
             else
             {
                 var g = El(ec, "in-mg");
@@ -221,7 +250,8 @@ namespace Kickdrive.Ecrans
                 for (int p = 0; p < nbp; p++) { int q = p; var b = B(pg, (p + 1).ToString(), () => { Page = q; j.Afficher(this, false); }, "in-pb"); if (p == Page) b.AddToClassList("on"); }
                 var sv = B(pg, "›", () => { Page++; j.Afficher(this, false); }, "in-pb"); sv.SetEnabled(Page < nbp - 1);
             }
-            var note = L(ec, T("u.mat.note", ("n", Pct(Carriere.CAMP_MAX))), "tiny", "in-note");
+            var note = L(ec, T("u.mat.note", ("n", Pct(Carriere.CAMP_MAX))), "tiny", "in-note", "ec-aide-720");
+            fil.tooltip = note.text; // passe 21 : en 1280×720, la note passe en infobulle des filtres
         }
 
         static VisualElement Image(string chemin, float w, float h)
@@ -246,7 +276,10 @@ namespace Kickdrive.Ecrans
             string etat = own == r ? "eq" : own > r ? "mieux" : ok ? "dispo" : "cher";
             var c = El(g, "carte", "in-m", "r" + r, etat);
             c.style.borderTopColor = RAR_C[r];
-            var im = Image($"Basecamp/{it.k}-{RAR[r]}", 150, 120); im.style.alignSelf = Align.Center; c.Add(im);
+            // passe 21 (tout sans défilement à 1600×900, mise en page 1280×720 dédiée) : vignette plus basse, mêmes proportions (5:4),
+            // pour que les deux rangées de matériel et la pagination tiennent au-dessus du pli
+            bool cpt = Composants.Compact;
+            var im = Image($"Basecamp/{it.k}-{RAR[r]}", cpt ? 95 : 125, cpt ? 76 : 100); im.style.alignSelf = Align.Center; c.Add(im);
             var et = EtoilesRar(r); c.Add(et);
             L(c, it.noms[r], "gras", "in-mn");
             var sub = El(c, "ligne", "in-sub");

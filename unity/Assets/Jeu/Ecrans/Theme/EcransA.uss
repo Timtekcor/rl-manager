@@ -141,7 +141,8 @@
 .pr-stat-n { font-size: var(--t-legende); }
 .pr-stat > .icone { width: 18px; height: 18px; }
 .ea-vide-court { padding: 12px 8px; flex-grow: 0; }
-.ea-vide-court > .ds-vide-i { width: 32px; height: 32px; }
+.ea-vide-court .ds-vide-i { width: 32px; height: 32px; }
+.ea-vide-court > .ds-vide-plaque { width: 56px; height: 56px; margin-bottom: 8px; }
 
 /* ---------- filtres en pastilles (3e niveau de navigation) ---------- */
 .ea-filtres { flex-wrap: wrap; }
@@ -226,7 +227,8 @@
 
 /* ---------- Flux (passe 7) : état vide sur une ligne (pictogramme à gauche, phrase à droite) ---------- */
 .ds-vide.ea-vide-ligne { flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 4px; }
-.ds-vide.ea-vide-ligne > .ds-vide-i { margin: 0 12px 0 0; flex-shrink: 0; }
+.ds-vide.ea-vide-ligne > .ds-vide-plaque { width: 56px; height: 56px; margin: 0 12px 0 0; flex-shrink: 0; }
+.ds-vide.ea-vide-ligne .ds-vide-i { width: 28px; height: 28px; }
 .ds-vide.ea-vide-ligne > .ds-vide-t { -unity-text-align: middle-left; flex-shrink: 1; min-width: 0; margin: 0; }
 
 /* ---------- Sans club (passe 7) : rien ne sort des cartes d'offre ---------- */
@@ -644,9 +646,12 @@
 .ea-df-prochain .ea-df-pr-l { margin-bottom: 6px; }
 /* Bureau 720p (jury 16) : deux tâches et deux joueurs avant le pli : action de la tâche sur la ligne de sa catégorie ; en densité 2,
    les quatre tuiles du Pouls mettent valeur et contexte sur une même ligne */
-.b-tache > .ligne.ea-tache-w { flex-wrap: wrap; align-items: center; }
-.ea-tache-w > .ea-tache-bs { flex-shrink: 0; margin-left: 8px; }
-.ea-tache-w > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
+/* passe 22 (jury 21 n° 7) : l'action d'une tâche à droite, sur la ligne de son texte (jamais sur une ligne à elle au-dessus) */
+.b-tache > .ea-tache-l { align-items: center; }
+.ea-tache-l > .ea-tache-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-tache-tx > .b-tt { white-space: normal; }
+.ea-tache-l > .ea-tache-bs { flex-shrink: 0; margin-left: 12px; }
+.ea-tache-l > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
 /* passe 18 (jury 17, n° 3) : la version « valeur et contexte sur une ligne » écrasait la note de Fatigue à quelques lettres de large :
    elle passait sur six lignes et étirait les quatre tuiles (≈ 60 px vides sous « 68 11e/16 »). Retour en colonne : surtitre, valeur,
    puis la légende SOUS la valeur, à toute la largeur de la tuile ; la note prend sa propre ligne (deux au plus) au lieu d'être
@@ -687,9 +692,39 @@
 .compact .bureau .ea-j-ligne .ds-note { height: 26px; min-width: 40px; }
 /* Bureau (n° 4 : « À traiter » un seul sujet à 720p) : en compact, la phrase de résumé d'une tâche se retire (texte complet en
    infobulle de la tâche et dans le message) : deux sujets entiers au-dessus du pli, à la hauteur du Pouls */
-.compact .bureau .b-tache > .ea-tache-resume { display: none; }
+.compact .bureau .b-tache .ea-tache-resume { display: none; }
 /* passe 20 (jury 19, n° 6 : ≈ 50 px vides en bas de la colonne gauche des Réglages, Affichage) : dans la carte étirée de la
    colonne la plus courte, les lignes se partagent la hauteur en trop (contenu centré verticalement) au lieu de laisser un trou en bas */
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .opt-l { flex-grow: 1; align-items: center; }
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .ea-opt-sous-cat { flex-grow: 2; }
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .ea-opt-sous-cat > .opt-l { flex-grow: 1; align-items: center; }
+
+/* passe 21 (jury 20 : Bureau 720p, Lynek et Lumux sous le fondu) : mise en page 720p dédiée du Pouls. Les 4 tuiles deviennent une
+   bande d'une ligne (libellé, valeur, flèche ; contexte en infobulle), séparée par des filets ; les trois titulaires tiennent au pli */
+.ea-pouls-bande { flex-direction: row; flex-wrap: wrap; align-items: center; min-height: 40px; padding: 4px 0; margin: 0 0 2px 0;
+    border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); }
+.ea-pb { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 0; padding: 0 10px; border-left-width: 1px; border-color: var(--line); min-height: 32px; }
+.ea-pouls-bande > .ea-pb.ea-pb-1 { border-left-width: 0; padding-left: 2px; }
+.ea-pb-l { margin: 0 6px 0 0; padding: 0; white-space: nowrap; }
+.ea-pb-v { font-size: var(--t-titre); margin: 0; padding: 0; color: var(--ink); white-space: nowrap; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ea-pb-d { font-size: var(--t-legende); margin: 0 0 0 4px; padding: 0; }
+.ea-pb.ea-pal-warn, .ea-pb.ea-pal-bad, .ea-pb.ea-pal-ok { border-left-width: 1px; border-left-color: var(--line); }
+.ea-pb.ea-pal-warn > .ea-pb-v { color: var(--warn); }
+.ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
+.bureau .ds-auto-2 .ea-actu-bloc { display: none; }
+.carte.pr-vide { padding: 8px 16px; } /* passe 21 : l'état vide commun porte sa propre marge */
+
+/* ===== passe 23 (jury 22) ===== */
+/* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,
+   fraîcheur, note 24 px ; rôle et libellé « Niveau » en infobulle), marges de 3 px : ≈ 93 px pour les trois, sans défiler ;
+   la bande de 4 puces ne se replie plus sur deux rangées : libellé au-dessus de la valeur quand la colonne est étroite */
+.compact .bureau .ea-pouls-j > .b-joueur.ea-j-ligne { padding: 1px 8px; margin: 3px 0 0 0; min-height: 28px; }
+.compact .bureau .ea-j-ligne > .ea-j-nom { flex-direction: row; align-items: center; }
+.compact .bureau .ea-j-ligne > .ea-j-nom > .gras { padding: 0; margin: 0; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb > .kv { margin: 0 0 0 12px; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-l, .compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-n { padding: 0; margin-top: 0; margin-bottom: 0; }
+.compact .bureau .ea-j-ligne .ds-note { height: 24px; min-width: 40px; }
+.compact .bureau .ea-pouls-j { margin-top: 0; }
+.ea-pouls-bande.ea-pouls-bande-2l { flex-wrap: nowrap; min-height: 0; padding: 2px 0; }
+.ea-pouls-bande-2l > .ea-pb { flex-direction: row; flex-wrap: wrap; align-items: center; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; padding: 0 8px; min-height: 0; }
+.ea-pouls-bande-2l > .ea-pb > .ea-pb-l { margin: 0; flex-basis: 100%; white-space: normal; }

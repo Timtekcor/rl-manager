@@ -30,6 +30,22 @@ namespace Kickdrive.Ecrans
     ///   var sv = Composants.Defilement(parent);                                        // zone qui défile : fondu haut/bas + barre fine (auto sur toute ScrollView)
     ///   Composants.Segmente(parent, new[] { "Tout", "Mon club" }, actif, i => ...);    // bouton segmenté, sélection à l'accent
     ///   var r = Composants.Rangee(parent); El(r, "carte"); El(r, "carte", "ds-x2");   // cartes de même hauteur et largeur, alignées en haut
+    ///
+    /// MOUVEMENT ET HÉROS (passe 21, objectif 10/10 ; état final TOUJOURS atteint en moins de 600 ms, tout est coupé par « Animations
+    /// réduites » : l'état final est alors posé tout de suite ; aucun de ces appels ne change une donnée) :
+    ///   Composants.Cascade(ligne1, ligne2, …);                                        // entrée en cascade de lignes NON .carte (les cartes l'ont
+    ///                                                                                  //   déjà, Regie.Cascade) : 200 ms, 40 ms de pas, 6 pas au plus
+    ///   Composants.CascadeEnfants(liste);                                              // idem sur les enfants directs d'un conteneur
+    ///   Composants.Jauge(parent, 72, Regie.Bon, "Moral");                              // barre 0-100 qui se remplit (scale, 400 ms), infobulle
+    ///   parent.Add(new CourbeTracee(valeurs, min: 0, max: 100, couleur: Dessin.Bleu, hauteur: 64, reference: 50)); // courbe qui se trace
+    ///   Composants.Animer(el, 0.45f, k => { … k de 0 à 1 … });                          // moteur sûr pour un dessin progressif maison
+    ///   Composants.Heros(parent, "Saison 3", "1er", unite: null, contexte: "▲ 2 places", icone: "comp");  // bloc héros d'écran de gestion
+    ///     (720p : une ligne ; contexteCourt: pour la version 720p ; zero: new Composants.HerosZero { Valeur = "7", Unite = "buts",
+    ///     Contexte = "…", Progression = .7, Action = "…", Quoi = … } met la prochaine étape en vedette quand le chiffre vaut 0)
+    ///   Composants.EtatVide(...) est illustré (pictogramme dans une plaque à halo) ; Composants.EtatVideLigne(parent, "vide", "phrase")
+    ///   en version basse (une ligne, 44 px) pour une carte étroite.
+    /// Focus : l'anneau (accent orange 3 px, filet sombre dedans) suit tout élément focusable ; une ligne qui se clique passe par
+    /// Composants.Cliquable pour être focusable (jamais RegisterCallback&lt;ClickEvent&gt; seul).
     /// Profondeur (élévation 1 à 3), anneau de focus et infobulles sont posés automatiquement (Ui.El, Anim.Entree) : rien à appeler.
     /// Densité automatique (passe 13, Densite dans Defilement.cs) : la ScrollView « .ecran » de chaque écran se serre seule quand son
     /// contenu dépasse (.ds-auto-1 puis .ds-auto-2, puis rangée coupée repoussée sous le pli) : ajouter dans SON USS des règles
@@ -198,7 +214,11 @@ namespace Kickdrive.Ecrans
         public static VisualElement EtatVide(VisualElement parent, string icone, string phrase, string action = null, Action quoi = null)
         {
             var e = El("ds-vide");
-            var ic = new Icone(string.IsNullOrEmpty(icone) ? "vide" : icone, 48); ic.AddToClassList("ds-vide-i"); e.Add(ic);
+            // passe 21 (état vide illustré) : le pictogramme dans une plaque ronde à halo (anneau, disque teinté), qui entre en douceur
+            var pl = El(e, "ds-vide-plaque"); pl.pickingMode = PickingMode.Ignore;
+            El(pl, "ds-vide-halo").pickingMode = PickingMode.Ignore;
+            var ic = new Icone(string.IsNullOrEmpty(icone) ? "vide" : icone, 48); ic.AddToClassList("ds-vide-i"); pl.Add(ic);
+            Cascade(pl);
             var l = new Label(Typo(phrase ?? "")); l.AddToClassList("t-corps"); l.AddToClassList("ds-vide-t"); e.Add(l);
             if (!string.IsNullOrEmpty(action) && quoi != null) B(e, action, quoi, "btn", "s", "ds-vide-b");
             parent?.Add(e);
@@ -400,6 +420,253 @@ namespace Kickdrive.Ecrans
             return r;
         }
 
+        /* ---------- mouvement (passe 21 : micro-animations visibles, sûres) ---------- */
+
+        /// <summary>Durée d'une entrée en cascade (ms), pas entre deux éléments, nombre de pas au plus : 200 + 5 × 40 = 400 ms au total.</summary>
+        public const int CASC_DUREE = 200, CASC_PAS = 40, CASC_MAX = 5;
+
+        /// <summary>
+        /// Entrée en cascade de lignes ou de blocs qui ne sont pas des cartes (les .carte ont déjà la leur, Regie.Cascade) : fondu et
+        /// montée de 8 px, 200 ms ease-out-cubic, 40 ms de pas, 6 pas au plus (les suivants arrivent avec le 6e). Sûr : sans panneau ou
+        /// avec les animations réduites, rien ne bouge ; un élément déjà en cascade est ignoré ; à 600 ms la classe est retirée (état
+        /// normal garanti même si la transition ne part pas).
+        /// </summary>
+        public static void Cascade(params VisualElement[] elements) => Cascade((IEnumerable<VisualElement>)elements);
+
+        public static void Cascade(IEnumerable<VisualElement> elements)
+        {
+            if (elements == null || FondArene.Reduit) return;
+            int k = 0;
+            foreach (var e in elements)
+            {
+                if (e == null || e.ClassListContains("cascade") || e.ClassListContains("ds-casc")) continue;
+                e.AddToClassList("ds-casc");
+                int d = 16 + CASC_PAS * Math.Min(k++, CASC_MAX);
+                var x = e;
+                x.schedule.Execute(() => x.AddToClassList("vu")).StartingIn(d);
+                // passe 22 (jury 21, n° 1) : l'état final est garanti par trois filets indépendants : « ds-casc-fin » (opacité 1,
+                // translate 0, sans transition) à 450 ms, retrait de la classe à 600 ms, et retrait immédiat si l'élément quitte son
+                // panneau avant (un élément reconstruit ou déplacé ne revient jamais à opacité 0)
+                x.schedule.Execute(() => x.AddToClassList("ds-casc-fin")).StartingIn(450);
+                x.schedule.Execute(() => { x.RemoveFromClassList("ds-casc"); x.RemoveFromClassList("ds-casc-fin"); }).StartingIn(600);
+                x.RegisterCallback<DetachFromPanelEvent>(_ => { x.RemoveFromClassList("ds-casc"); x.RemoveFromClassList("ds-casc-fin"); });
+            }
+        }
+
+        /// <summary>Cascade sur les enfants directs d'un conteneur (liste de lignes).</summary>
+        public static void CascadeEnfants(VisualElement conteneur)
+        {
+            if (conteneur == null) return;
+            var l = new List<VisualElement>(); foreach (var c in conteneur.Children()) l.Add(c);
+            Cascade(l);
+        }
+
+        /// <summary>
+        /// Moteur d'un dessin progressif : appelle <paramref name="pas"/> avec k de 0 à 1 (ease-out-cubic) pendant <paramref name="duree"/>
+        /// secondes (au plus 0,55 s), puis une dernière fois avec 1 exactement. Animations réduites : pas(1) tout de suite.
+        /// </summary>
+        public static void Animer(VisualElement porteur, float duree, Action<float> pas)
+        {
+            if (pas == null) return;
+            if (porteur == null || FondArene.Reduit) { pas(1); return; }
+            duree = Mathf.Clamp(duree, .05f, .55f);
+            pas(0);
+            float t0 = -1; bool fini = false;
+            porteur.schedule.Execute(() =>
+            {
+                if (fini) return;
+                if (t0 < 0) t0 = Time.unscaledTime;
+                float q = Mathf.Clamp01((Time.unscaledTime - t0) / duree);
+                if (q >= 1) { fini = true; pas(1); return; }
+                pas(1 - Mathf.Pow(1 - q, 3));
+            }).Every(16).Until(() => fini);
+            // filet de sécurité : l'état final est posé même si l'horloge s'arrête (capture, pause)
+            porteur.schedule.Execute(() => { if (!fini) { fini = true; pas(1); } }).StartingIn((long)(duree * 1000) + 120);
+        }
+
+        /// <summary>
+        /// Jauge 0-100 qui se remplit (piste --s4 de 6 px, remplissage à la couleur donnée, en scale depuis la gauche : 400 ms, pas de
+        /// mise en page). <paramref name="info"/> : infobulle (« Moral 72/100 »). Rend la piste (classe ds-jauge2 ; le remplissage :
+        /// ds-jauge2-r).
+        /// </summary>
+        public static VisualElement Jauge(VisualElement parent, double valeur, Color? couleur = null, string info = null)
+        {
+            var p = El("ds-jauge2"); p.pickingMode = string.IsNullOrEmpty(info) ? PickingMode.Ignore : PickingMode.Position;
+            if (!string.IsNullOrEmpty(info)) p.tooltip = Typo(info);
+            float v = Mathf.Clamp((float)valeur, 0, 100);
+            var r = El(p, "ds-jauge2-r"); r.pickingMode = PickingMode.Ignore;
+            r.style.width = Length.Percent(v);
+            r.style.backgroundColor = couleur ?? Regie.Bon;
+            Remplir(r);
+            parent?.Add(p);
+            return p;
+        }
+
+        /// <summary>Fait se remplir un élément (barre) en scale horizontal, 400 ms ; rien avec les animations réduites.</summary>
+        public static void Remplir(VisualElement remplissage)
+        {
+            if (remplissage == null || FondArene.Reduit) return;
+            remplissage.AddToClassList("ds-jauge-r");
+            remplissage.schedule.Execute(() => remplissage.AddToClassList("vu")).StartingIn(60);
+            remplissage.schedule.Execute(() => remplissage.AddToClassList("vu")).StartingIn(500);
+        }
+
+        /* ---------- héros d'écran de gestion (passe 21, au niveau du Bilan de série) ---------- */
+
+        /// <summary>
+        /// Mode « zéro » d'un héros (passe 22, jury 21 n° 5 : « 0 record du monde », « 0 / 20 » en grand ne disent rien) : quand le
+        /// chiffre du héros vaut 0, l'appelant met en vedette À LA PLACE la prochaine étape, avec de vraies données :
+        /// <list type="bullet">
+        /// <item><see cref="Valeur"/> : le grand chiffre de remplacement (« 7 », « 3 / 5 ») ; <see cref="Unite"/> : son unité (« buts ») ;</item>
+        /// <item><see cref="Surtitre"/> : surtitre de remplacement (« Prochain record à portée ») ; null garde celui du héros ;</item>
+        /// <item><see cref="Contexte"/> : la phrase (« record du monde : 9 buts en une manche ») ; <see cref="ContexteCourt"/> : sa version
+        ///   720p (une ligne) ;</item>
+        /// <item><see cref="Progression"/> : 0 à 1, jauge vers le premier palier (null : pas de jauge) ;</item>
+        /// <item><see cref="Action"/> + <see cref="Quoi"/> : bouton de la prochaine action, à droite (facultatif).</item>
+        /// </list>
+        /// Le héros porte alors la classe « ds-heros-zero » ; le zéro lui-même passe dans l'infobulle du héros (<see cref="Bulle"/>).
+        /// </summary>
+        public sealed class HerosZero
+        {
+            public string Valeur, Unite, Surtitre, Contexte, ContexteCourt, Action, Bulle;
+            public double? Progression;
+            public System.Action Quoi;
+        }
+
+        /// <summary>
+        /// Bloc héros en tête d'un écran de gestion : un pictogramme de 48 px dans un disque à halo (ou <paramref name="visuel"/>),
+        /// un surtitre, UN grand chiffre (--t-affiche, compteur qui défile si <paramref name="cleCompteur"/> et une valeur numérique),
+        /// son unité, une ligne de contexte (▲▼ ou phrase) et, à droite, des éléments libres (rend le conteneur « ds-heros-d »
+        /// via <c>heros.Q("ds-heros-d")</c>). Carte de niveau 2, fond légèrement teinté par <paramref name="accent"/>.
+        /// Compact (720p, passe 22, jury 21 n° 4) : UNE ligne de 56 px au plus : pictogramme 36 px, surtitre, chiffre en --t-titre, unité,
+        /// puis <paramref name="contexteCourt"/> (ou le contexte) sur la même ligne ; le contexte complet passe en infobulle.
+        /// <paramref name="zero"/> : mode « zéro » (voir <see cref="HerosZero"/>), appliqué quand le chiffre vaut 0
+        /// (<paramref name="nombre"/> == 0, ou <paramref name="valeur"/> « 0 » / « 0 / n »).
+        /// </summary>
+        public static VisualElement Heros(VisualElement parent, string surtitre, string valeur, string unite = null, string contexte = null,
+            string icone = null, Color? accent = null, VisualElement visuel = null, double? nombre = null, string cleCompteur = null,
+            Func<double, string> format = null, string classeContexte = null, HerosZero zero = null, string contexteCourt = null)
+        {
+            var h = El("carte", "verre", "ds-heros");
+            var ac = accent ?? Dessin.Club;
+            h.style.borderLeftColor = ac;
+            bool compact = Compact;
+            bool estZero = zero != null && !string.IsNullOrEmpty(zero.Valeur) && (nombre.HasValue ? Math.Abs(nombre.Value) < 1e-9 : EstZero(valeur));
+            if (estZero)
+            {
+                h.AddToClassList("ds-heros-zero");
+                if (!string.IsNullOrEmpty(zero.Bulle)) h.tooltip = Typo(zero.Bulle);
+                if (zero.Surtitre != null) surtitre = zero.Surtitre;
+                valeur = zero.Valeur; unite = zero.Unite; contexte = zero.Contexte; contexteCourt = zero.ContexteCourt;
+                nombre = null; classeContexte = null;
+            }
+            var vis = El(h, "ds-heros-vis");
+            if (visuel != null) vis.Add(visuel);
+            else
+            {
+                var disque = El(vis, "ds-heros-disque"); disque.style.borderTopColor = disque.style.borderBottomColor = disque.style.borderLeftColor = disque.style.borderRightColor = Dessin.A(ac, .55f);
+                disque.style.backgroundColor = Dessin.A(ac, .14f);
+                var ic = new Icone(string.IsNullOrEmpty(icone) ? "info" : icone, compact ? 24 : 48); ic.AddToClassList("ds-heros-ic"); ic.style.color = ac; disque.Add(ic);
+            }
+            var t = El(h, "col", "ds-heros-t");
+            if (!string.IsNullOrEmpty(surtitre)) { var s = new Label(Typo(surtitre).ToUpperInvariant()); s.AddToClassList("t-surtitre"); s.AddToClassList("ds-heros-s"); t.Add(s); }
+            var lv = El(t, "ds-heros-ligne");
+            Label v;
+            if (nombre.HasValue && cleCompteur != null) { v = new Compteur(cleCompteur, nombre.Value, format) { enableRichText = true }; }
+            else v = LabelTab(Langue.Affiche(valeur ?? "—"));
+            v.AddToClassList("t-affiche"); v.AddToClassList("ds-heros-v"); lv.Add(v);
+            if (!string.IsNullOrEmpty(unite)) { var u = new Label(Typo(unite)); u.AddToClassList("ds-heros-u"); lv.Add(u); }
+            string ctx = compact && !string.IsNullOrEmpty(contexteCourt) ? contexteCourt : contexte;
+            if (!string.IsNullOrEmpty(ctx))
+            {
+                var c = new Label(Typo(ctx)) { enableRichText = true }; c.AddToClassList("t-corps"); c.AddToClassList("ds-heros-c");
+                if (!string.IsNullOrEmpty(classeContexte)) c.AddToClassList(classeContexte);
+                if (compact && ctx != contexte && !string.IsNullOrEmpty(contexte)) c.tooltip = SansBalises(Typo(contexte));
+                t.Add(c);
+            }
+            if (estZero && zero.Progression.HasValue)
+            {
+                var j = Jauge(t, Mathf.Clamp01((float)zero.Progression.Value) * 100, ac);
+                j.AddToClassList("ds-heros-j");
+            }
+            var d = El(h, "ds-heros-d");
+            if (estZero && !string.IsNullOrEmpty(zero.Action) && zero.Quoi != null) B(d, zero.Action, zero.Quoi, "btn", "s", "ds-heros-b");
+            if (compact) HerosSansChevauchement(h, t);
+            parent?.Add(h);
+            return h;
+        }
+
+        /// <summary>
+        /// Passe 23 (jury 22 n° 1 et 2 : en 720p titre, grand chiffre et contexte superposés ou coupés en hauteur) : garantie STRUCTURELLE
+        /// du héros compact. Surtitre, chiffre (+ unité) et contexte sont des enfants flex d'une rangée (aucune position absolue, aucune
+        /// marge négative) ; le chiffre ne rétrécit jamais ; le surtitre peut passer sur deux lignes, jamais d'ellipse. Mesure après mise
+        /// en page (GeometryChangedEvent) : si le contexte ne tient pas en entier, ou s'il oblige le surtitre à se replier, il se retire
+        /// et passe en infobulle du héros ; il revient dès que la place le permet (8 px d'hystérésis, pas d'oscillation).
+        /// </summary>
+        static void HerosSansChevauchement(VisualElement h, VisualElement t)
+        {
+            var s = t.Q<Label>(className: "ds-heros-s");
+            var c = t.Q<Label>(className: "ds-heros-c");
+            if (c == null) return;
+            string bulleHeros = h.tooltip, bulleCtx = !string.IsNullOrEmpty(c.tooltip) ? c.tooltip : SansBalises(c.text);
+            bool retire = false;
+            float Naturelle(Label l) => l == null || string.IsNullOrEmpty(l.text) ? 0
+                : l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            float Large(VisualElement e) => e == null || e.resolvedStyle.display == DisplayStyle.None ? 0
+                : e.layout.width + e.resolvedStyle.marginLeft + e.resolvedStyle.marginRight;
+            void Retirer(bool oui)
+            {
+                if (oui == retire) return;
+                retire = oui;
+                c.style.display = oui ? DisplayStyle.None : StyleKeyword.Null;
+                h.EnableInClassList("ds-heros-sans-ctx", oui);
+                h.tooltip = oui ? (string.IsNullOrEmpty(bulleHeros) ? bulleCtx : bulleHeros + "\n" + bulleCtx) : bulleHeros;
+            }
+            t.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float lt = t.contentRect.width;
+                if (float.IsNaN(lt) || lt <= 1) return;
+                float ns = Naturelle(s), nc = Naturelle(c);
+                if (!retire)
+                {
+                    bool ctxCoupe = c.contentRect.width + 1 < nc;
+                    bool titrePlie = s != null && s.contentRect.width + 1 < ns;
+                    if (ctxCoupe || titrePlie) Retirer(true);
+                }
+                else
+                {
+                    // place libre si le contexte revenait : largeur du contenu moins le surtitre entier et les autres enfants visibles
+                    float autres = 0;
+                    foreach (var e in t.Children()) if (e != c && e != s) autres += Large(e);
+                    float ms = s == null ? 0 : s.resolvedStyle.marginLeft + s.resolvedStyle.marginRight;
+                    float libre = lt - ns - ms - autres - 16; // 16 : marge gauche du contexte compact
+                    if (nc + 8 <= libre) Retirer(false);
+                }
+            });
+        }
+
+        /// <summary>« 0 », « 0 / 20 », « 0 % » : le chiffre d'un héros vaut zéro.</summary>
+        static bool EstZero(string valeur)
+        {
+            var x = SansBalises(valeur ?? "").Trim();
+            if (x.Length == 0 || x[0] != '0') return false;
+            return x.Length == 1 || !char.IsDigit(x[1]) && x[1] != ',' && x[1] != '.';
+        }
+
+        /// <summary>
+        /// État vide en version basse (une ligne de 44 px : pictogramme 24 px dans sa pastille, phrase, action facultative) pour une
+        /// carte étroite ou une colonne où l'état vide complet (EtatVide, 48 px + phrase centrée) prendrait trop de hauteur.
+        /// </summary>
+        public static VisualElement EtatVideLigne(VisualElement parent, string icone, string phrase, string action = null, Action quoi = null)
+        {
+            var e = El("ds-vide-ligne");
+            var p = El(e, "ds-vide-ligne-p"); var ic = new Icone(string.IsNullOrEmpty(icone) ? "vide" : icone, 24); ic.pickingMode = PickingMode.Ignore; p.Add(ic);
+            var l = new Label(Typo(phrase ?? "")); l.AddToClassList("t-corps"); l.AddToClassList("ds-vide-ligne-t"); e.Add(l);
+            if (!string.IsNullOrEmpty(action) && quoi != null) B(e, action, quoi, "btn", "s", "ds-vide-ligne-b");
+            parent?.Add(e);
+            return e;
+        }
+
         /* ---------- états des contrôles ---------- */
 
         /// <summary>
@@ -589,7 +856,14 @@ namespace Kickdrive.Ecrans
         {
             if (anneau == null) return;
             var c = cible;
-            bool voir = c != null && c.panel != null && (clavier || Jeu.ManetteActive) && c.resolvedStyle.display != DisplayStyle.None && c.resolvedStyle.visibility == Visibility.Visible;
+            bool modeClavier = clavier || Jeu.ManetteActive;
+            // passe 21 : la racine dit si le focus vient du clavier ou de la manette (liseré d'accent USS sur l'élément focalisé, en plus
+            // de l'anneau) ; la couche de l'anneau repasse au premier plan si une fenêtre a été ajoutée par-dessus
+            var rac = anneau.parent?.parent;
+            var cal = Jeu.I?.Calque;
+            if (cal != null && cal.ClassListContains("ds-focus-clavier") != modeClavier) cal.EnableInClassList("ds-focus-clavier", modeClavier);
+            if (modeClavier && rac != null && anneau.parent.parent == rac && rac.IndexOf(anneau.parent) != rac.childCount - 1) anneau.parent.BringToFront();
+            bool voir = c != null && c.panel != null && modeClavier && c.resolvedStyle.display != DisplayStyle.None && c.resolvedStyle.visibility == Visibility.Visible;
             Rect wb = voir ? c.worldBound : default;
             if (voir && (float.IsNaN(wb.width) || wb.width < 2 || wb.height < 2)) voir = false;
             if (!voir) { if (anneau.style.display != DisplayStyle.None) anneau.style.display = DisplayStyle.None; return; }
@@ -687,7 +961,11 @@ namespace Kickdrive.Ecrans
             this.hausseBonne = hausseBonne;
             style.width = largeur; style.height = hauteur; style.flexShrink = 0;
             generateVisualContent += Dessiner;
+            // passe 21 : la tendance se trace (350 ms) ; l'état final est sûr (Composants.Animer)
+            Composants.Animer(this, .35f, x => { k = x; MarkDirtyRepaint(); });
         }
+
+        float k = 1;
 
         void Dessiner(MeshGenerationContext mgc)
         {
@@ -698,10 +976,69 @@ namespace Kickdrive.Ecrans
             Vector2 P(int i) => new Vector2(m + (r.width - 2 * m) * i / (v.Length - 1), r.height - m - (r.height - 2 * m) * (v[i] - mn) / (mx - mn));
             var p = mgc.painter2D;
             p.lineWidth = 1.5f; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round; p.strokeColor = new Color(0.66f, 0.71f, 0.78f, .85f);
-            p.BeginPath(); p.MoveTo(P(0)); for (int i = 1; i < v.Length; i++) p.LineTo(P(i)); p.Stroke();
+            float n = (v.Length - 1) * Mathf.Clamp01(k); int nE = Mathf.FloorToInt(n);
+            p.BeginPath(); p.MoveTo(P(0)); for (int i = 1; i <= nE; i++) p.LineTo(P(i));
+            if (nE < v.Length - 1) p.LineTo(Vector2.Lerp(P(nE), P(nE + 1), n - nE));
+            p.Stroke();
+            if (k < 1) return;
             float pente = v[v.Length - 1] - v[v.Length - 2];
             p.fillColor = pente == 0 ? new Color(0.66f, 0.71f, 0.78f) : (pente > 0) == hausseBonne ? Regie.Bon : Regie.Mauvais;
             p.BeginPath(); p.Arc(P(v.Length - 1), 2.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+        }
+    }
+
+    /// <summary>
+    /// Courbe qui se trace (passe 21, commun) : ligne de 2 px et aire à 14 %, ligne de référence pointillée facultative (moyenne,
+    /// objectif), points aux relevés, dernier point plus gros. Se trace de gauche à droite en 450 ms (Composants.Animer : état final
+    /// garanti, immédiat en animations réduites). <paramref name="largeur"/> ≤ 0 : toute la largeur du parent. Moins de deux valeurs :
+    /// un tiret centré (le parent doit alors dire pourquoi, ex. EtatVideLigne).
+    /// </summary>
+    public sealed class CourbeTracee : VisualElement
+    {
+        readonly float[] v; readonly float min, max; readonly Color col; readonly float? reference; float k = 1;
+
+        public CourbeTracee(IList<double> valeurs, double min, double max, Color couleur, float largeur = 0, float hauteur = 64, double? reference = null, float duree = .45f)
+        {
+            AddToClassList("ds-courbe"); pickingMode = PickingMode.Ignore;
+            v = new float[valeurs?.Count ?? 0];
+            for (int i = 0; i < v.Length; i++) v[i] = (float)valeurs[i];
+            this.min = (float)min; this.max = (float)Math.Max(min + 1e-3, max); col = couleur;
+            this.reference = reference.HasValue ? (float?)reference.Value : null;
+            if (largeur > 0) style.width = largeur; else style.alignSelf = Align.Stretch;
+            style.height = hauteur; style.flexShrink = 0;
+            generateVisualContent += Dessiner;
+            Composants.Animer(this, duree, x => { k = x; MarkDirtyRepaint(); });
+        }
+
+        void Dessiner(MeshGenerationContext mgc)
+        {
+            var r = contentRect; if (r.width < 8 || r.height < 8) return;
+            var p = mgc.painter2D; const float m = 4;
+            float Y(float x) => m + (r.height - 2 * m) * (1 - Mathf.Clamp01((x - min) / (max - min)));
+            if (reference.HasValue)
+            {
+                p.strokeColor = new Color(1, 1, 1, .22f); p.lineWidth = 1;
+                float y = Y(reference.Value);
+                for (float x = 0; x < r.width; x += 8) { p.BeginPath(); p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(Mathf.Min(r.width, x + 4), y)); p.Stroke(); }
+            }
+            if (v.Length < 2)
+            {
+                p.strokeColor = new Color(1, 1, 1, .25f); p.lineWidth = 2; p.lineCap = LineCap.Round;
+                p.BeginPath(); p.MoveTo(new Vector2(r.width * .4f, r.height / 2)); p.LineTo(new Vector2(r.width * .6f, r.height / 2)); p.Stroke();
+                return;
+            }
+            Vector2 Pt(int i) => new Vector2(m + (r.width - 2 * m) * i / (v.Length - 1), Y(v[i]));
+            float n = (v.Length - 1) * Mathf.Clamp01(k); int nE = Mathf.FloorToInt(n);
+            var pts = new List<Vector2>();
+            for (int i = 0; i <= nE; i++) pts.Add(Pt(i));
+            if (nE < v.Length - 1) pts.Add(Vector2.Lerp(Pt(nE), Pt(nE + 1), n - nE));
+            if (pts.Count < 2) return;
+            p.fillColor = Dessin.A(col, .14f);
+            p.BeginPath(); p.MoveTo(new Vector2(pts[0].x, r.height)); foreach (var q in pts) p.LineTo(q); p.LineTo(new Vector2(pts[pts.Count - 1].x, r.height)); p.ClosePath(); p.Fill();
+            p.strokeColor = col; p.lineWidth = 2; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
+            p.BeginPath(); p.MoveTo(pts[0]); for (int i = 1; i < pts.Count; i++) p.LineTo(pts[i]); p.Stroke();
+            p.fillColor = col;
+            for (int i = 0; i <= nE; i++) { p.BeginPath(); p.Arc(Pt(i), i == v.Length - 1 ? 4.5f : 2.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
         }
     }
 }
