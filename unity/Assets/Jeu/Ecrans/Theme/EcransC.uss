@@ -1227,8 +1227,17 @@
    voisins ne partagent jamais une ligne : chacun dispose de deux largeurs de jalon) ; les semaines passent en retrait (infobulle du
    jalon), seule celle du prochain jalon reste écrite */
 .panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 26px; }
-.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: none; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { display: flex; }
+
+/* passe 27 (jury 26 : semaines absentes sous la frise Compétition-720) : la semaine courte (« S8 », gris) revient sous CHAQUE jalon,
+   en quinconce : impair = semaine dans la ligne vide au-dessus de son nom (le nom ne descend plus que de sa propre marge). Même
+   hauteur, même largeur de frise ; la semaine, étroite, tient dans sa colonne */
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; color: var(--mute); }
+.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 8px; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 0; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
+.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.8; }
+.compact .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
+.ec-cx-ecran .ds-auto-2 .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
 
 /* Boutique 1280×720 (jury 25 : « Lakeshore Comets », boîte de 40 px pour un texte de 43 px sur deux lignes) : la boîte du nom prend
    la hauteur de son texte (au moins deux lignes réservées : les vignettes restent alignées), nom à la taille des légendes en 720p */
@@ -1236,3 +1245,39 @@
 .ec-sk-ecran .ec-sk-n { padding-top: 0; padding-bottom: 0; }
 .compact .ec-sk-ecran .ec-sk-n { font-size: var(--t-legende); }
 .compact .ec-sk-ecran .ec-sk-nl { min-height: 44px; }
+
+/* ==========================================================================================================================
+   passe 27 (jury 26) : Commercial 1600×900 de 9,0 au niveau de Finances (9,5). Point focal unique : le revenu des marques
+   (afficheur du héros) ; une seule source par chiffre : l'attrait n'est écrit qu'au héros (la carte « Attrait » garde son échelle et
+   ses facteurs, sans redire « −3 % » ni sa phrase) ; une seule couleur d'accent par bloc : les pastilles du héros en encre neutre
+   (la couleur du signe reste dans la carte, sur l'échelle et les parts) ; aide en infobulle (agence, détail des facteurs) ;
+   gouttières 8 / 16 / 24. Le 720p (9,5) garde sa forme : chaque règle est rendue en .compact
+   ========================================================================================================================== */
+.ec-com-ecran .ec-com-heros { margin: 16px 0 24px 0; padding: 20px 24px; }
+.ec-com-ecran .ec-com-heros .ds-kpi { padding: 16px 20px; }
+.ec-com-ecran .ec-com-heros .ds-kpi-ctx { margin-top: 8px; }
+.ec-com-ecran .ec-com-heros .ds-kpi-v.bad, .ec-com-ecran .ec-com-heros .ds-kpi-v.good { color: var(--ink); }
+.ec-com-ecran .ec-com-heros-g > .t-affiche { margin: 8px 0 8px 0; }
+.ec-com-ecran .ec-att-tete { display: none; }
+.ec-com-ecran .ec-att-echelle { margin: 8px 8px 0 8px; }
+.ec-com-ecran .ec-att-facteurs { margin-top: 8px; }
+.ec-com-ecran .ec-att-f { padding: 8px 0; }
+.ec-com-ecran .ec-att-f-d { display: none; }
+.ec-com-ecran .ec-com-ag-d { display: none; }
+.ec-com-ecran .ec-com-duo-a { margin-right: 16px; }
+.ec-com-ecran .ds-auto-1 .ec-com-heros { margin: 8px 0 16px 0; padding: 16px 20px; }
+.ec-com-ecran .ds-auto-1 .ec-com-heros .ds-kpi { padding: 10px 16px; }
+.ec-com-ecran .ds-auto-1 .ec-att-f { padding: 4px 0; }
+.compact .ec-com-ecran .ec-com-heros { margin: 8px 0 12px 0; padding: 12px 18px; }
+.compact .ec-com-ecran .ec-com-heros .ds-kpi { padding: 10px 14px; }
+.compact .ec-com-ecran .ec-com-heros .ds-kpi-ctx { margin-top: 6px; }
+.compact .ec-com-ecran .ec-com-heros .ds-kpi-v.bad { color: var(--bad); }
+.compact .ec-com-ecran .ec-com-heros .ds-kpi-v.good { color: var(--good); }
+.compact .ec-com-ecran .ec-com-heros-g > .t-affiche { margin: 4px 0 2px 0; }
+.compact .ec-com-ecran .ec-att-tete { display: flex; }
+.compact .ec-com-ecran .ec-att-echelle { margin: 6px 6px 4px 6px; }
+.compact .ec-com-ecran .ec-att-facteurs { margin-top: 6px; }
+.compact .ec-com-ecran .ec-att-f { padding: 3px 0; }
+.compact .ec-com-ecran .ec-att-f-d { display: flex; }
+.compact .ec-com-ecran .ds-auto-2 .ec-att-f-d { display: none; }
+.compact .ec-com-ecran .ec-com-ag-d { display: flex; }
