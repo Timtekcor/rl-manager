@@ -729,12 +729,11 @@ namespace Kickdrive.Ecrans
     public sealed class EtoilesEb : VisualElement
     {
         readonly double mn, mx; readonly float t;
-        static readonly Color OR = new Color32(0xff, 0xc5, 0x3d, 0xff);
-
+        
         public EtoilesEb(EstimationPotentiel e, float taille = 16)
         {
-            mn = e?.EtoilesMin ?? 0; mx = e?.EtoilesMax ?? 0; t = taille;
-            style.width = 5 * (taille + 2); style.height = taille; style.flexShrink = 0;
+            mn = e?.EtoilesMin ?? 0; mx = e?.EtoilesMax ?? 0; t = Mathf.Max(16, taille);
+            style.width = 5 * (t + 2); style.height = t; style.flexShrink = 0;
             pickingMode = PickingMode.Position;
             tooltip = LotC.Etoiles(e);
             generateVisualContent += Dessiner;
@@ -747,10 +746,12 @@ namespace Kickdrive.Ecrans
             {
                 var c = new Vector2(i * (t + 2) + t / 2, t / 2);
                 double sur = Math.Max(0, Math.Min(1, mn - i)), possible = Math.Max(0, Math.Min(1, mx - i));
-                Remplir(p, c, 1, new Color(1, 1, 1, .12f));
+                Remplir(p, c, 1, new Color(1, 1, 1, .10f));
                 // jury 12 : l'or pâle se lisait comme des étoiles pleines : la part seulement possible est un CONTOUR or
-                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .10f), OR);
-                if (sur > 0) Remplir(p, c, (float)sur, OR);
+                // jury 19 (n° 5) : à 14 px le contour fin se confondait avec le plein : bas de fourchette en couleur d'accent pleine,
+                // haut de fourchette en accent atténué net (aplat à 38 %, liseré à 70 %), étoiles de 16 px au moins
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(Dessin.Club, .38f), Dessin.A(Dessin.Club, .7f));
+                if (sur > 0) Remplir(p, c, (float)sur, Dessin.Club);
             }
         }
 
@@ -815,7 +816,8 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed class RadarEb : VisualElement
     {
-        const float ECART = 12, LIB_H = 22;
+        // jury 19 (n° 1) : « Frappe », « Lecture du jeu » rognés en bas : boîte du libellé = texte (17) + 9 px
+        const float ECART = 12, LIB_H = 26;
         readonly double[] v; readonly Color col; float taille, marge; float k;
         readonly List<Label> libs = new List<Label>();
 
@@ -828,7 +830,7 @@ namespace Kickdrive.Ecrans
             foreach (var ax in axes)
             {
                 var l = new Label(ax); l.AddToClassList("radar-l"); l.AddToClassList("eb-radar-l"); l.pickingMode = PickingMode.Ignore;
-                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap;
+                l.style.position = Position.Absolute; l.style.height = LIB_H; l.style.whiteSpace = WhiteSpace.NoWrap; l.style.overflow = Overflow.Visible;
                 libs.Add(l); Add(l);
             }
             Taille(taille, margeLaterale);

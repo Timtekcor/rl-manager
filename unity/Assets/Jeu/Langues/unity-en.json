@@ -4561,5 +4561,7 @@
   "u.ec.fin.couv": "Income covers {p}% of expenses",
   "u.ec.cx.th.s": "Tournament in progress",
   "u.ec.cx.th.adv": "your opponent · team level",
-  "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest."
+  "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest.",
+  "u.eb.rec.clause.c": "Clause {e}",
+  "u.eb.rec.clause.non": "No clause"
 }

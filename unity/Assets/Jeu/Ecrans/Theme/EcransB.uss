@@ -938,3 +938,18 @@
 .eb-rx .rx-ap > .eb-rx-goz { margin-top: 10px; }
 .eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
 .eb-rx .rx-ap > .rx-fz { margin-top: 8px; }
+
+/* ===================== passe 20 (jury 19) ===================== */
+/* Garage (n° 1) : jambages de « Frappe », « Lecture du jeu » entiers : toute boîte de texte des attributs = taille + 8 px au moins
+   (17 + 8 = 25), aucun overflow: hidden sur les libellés ; barres de repli du radar en rangées de 26 px, nom entier */
+.gx-db > .kv.attr, .gx-db > .kv.attr > .attr-n, .gx-db > .kv.attr > .kv-n, .gx-db > .kv.attr > .eb-attr-slot { height: 25px; overflow: visible; }
+.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 25px; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr { height: 31px; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { font-size: var(--t-legende); }
+.gx-db > .kv.attr > .attr-n.eb-gar-an { padding: 0; margin-top: 0; margin-bottom: 0; overflow: visible; }
+.eb-gc-bl { height: 26px; overflow: visible; }
+.eb-gc-bn, .eb-compact .eb-gc-bn { height: 25px; padding: 0; margin-top: 0; margin-bottom: 0; -unity-text-align: middle-left; white-space: nowrap; overflow: visible; }
+.eb-gc-bv { height: 25px; -unity-text-align: middle-right; }
+.eb-radar-l { overflow: visible; }
+/* Recrutement (n° 4) : la clause libératoire en tête de fiche, sur la ligne du club */
+.eb-rx-clause { margin-left: 10px; flex-shrink: 0; white-space: nowrap; }
