@@ -71,7 +71,10 @@ namespace Kickdrive.Ecrans
                 var sr = hf.Skip(Math.Max(0, hf.Count - 8)).ToList();
                 double v0 = Math.Max(1, sr[0]), pc = (sr[sr.Count - 1] - v0) / v0 * 100;
                 var tl = El("ligne", "ec-com-tend");
-                var sp = new Sparkline(sr, 120, 32, true); tl.Add(sp);
+                // passe 13 (jury 12, n° 17) : la courbe (160 × 40, point final marqué) à droite du chiffre, sur sa ligne, et non plus
+                // en 100 × 20 sous la note
+                var sp = new Sparkline(sr, 160, 40, true); sp.AddToClassList("ec-com-spark");
+                if (ka.Q(className: "ds-kpi-ligne") is VisualElement lv) lv.Add(sp); else tl.Add(sp);
                 L(tl, T("u.ec.com.tend", ("v", (pc >= 0 ? "+" : "−") + Math.Abs(pc).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo(Langue.Code == "en" ? "en-US" : "fr-FR")) + " %"), ("n", sr.Count)), "t-legende", "ec-com-tend-t");
                 ctxa.Add(tl);
             }
@@ -85,9 +88,14 @@ namespace Kickdrive.Ecrans
 
             var rx = El(ec, "ligne-haut", "lc-duo");
             var gc = El(rx, "col", "lc-g");
-            var g = LotC.Carte(gc, T("u.com.vos"));
-            foreach (var c in actifs.OrderBy(x => x.Place == "maillot" ? 0 : 1)) Contrat(g, C, c);
-            if (actifs.Count == 0) L(g, T("u.com.vos.vide"), "petit", "mute");
+            // passe 13 (jury 12, n° 16) : « Vos sponsors » n'avait que le contrat de la ligue sur une ligne de 1 150 px (carte vide aux
+            // deux tiers), redite de la case maillot (« La ligue verse… en attendant ») et du KPI : la carte ne vient qu'avec une
+            // vraie marque signée ; sinon les emplacements montent en tête de colonne
+            if (actifs.Any(x => !x.Ligue))
+            {
+                var g = LotC.Carte(gc, T("u.com.vos"));
+                foreach (var c in actifs.Where(x => !x.Ligue).OrderBy(x => x.Place == "maillot" ? 0 : 1)) Contrat(g, C, c);
+            }
             // passe AAA 2 : sous « Vos sponsors », plus de vide : les emplacements du maillot (pris ou libres) et l'attrait qui fait venir les marques
             Emplacements(gc, C, actifs, offres.Count);
             Attrait(gc, C);

@@ -676,3 +676,10 @@
 .ec-in-eff { min-height: 92px; align-items: stretch; }
 .ec-in-eff > .in-e { justify-content: center; padding-top: 6px; padding-bottom: 6px; }
 .ec-in-act { justify-content: center; }
+
+/* ---------- passe 13 (jury 12, n° 17-18) : Commercial, courbe d'attrait à droite du chiffre ; propositions repliées sur deux lignes
+   (marque et montant, puis les boutons), badge « Exclusif » à 14 px ---------- */
+.ds-kpi-ligne > .ec-com-spark { margin: 0 0 4px auto; align-self: center; }
+.lc-offre-sp .tag { font-size: var(--t-etiq); min-height: 20px; padding: 1px 6px; letter-spacing: 1px; }
+.lc-offre-sp.ec-com-replie .ec-com-cat { display: none; }
+.lc-offre-sp.ec-com-replie { padding-top: 8px; padding-bottom: 8px; }
