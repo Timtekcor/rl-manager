@@ -4469,5 +4469,7 @@
   "u.a13.mg.annotn": "{n} évènements, {d} au total",
   "u.a13.ms.role": "rôle {r}",
   "u.a13.pr.ton.decu": "Déçu",
-  "u.a13.pr.fans.delta": "Écart avec le relevé de la semaine précédente (sur 100)"
+  "u.a13.pr.fans.delta": "Écart avec le relevé de la semaine précédente (sur 100)",
+  "u.a13.hi.ancien": "Ancien record",
+  "u.a13.hi.premier": "Premier record établi"
 }
