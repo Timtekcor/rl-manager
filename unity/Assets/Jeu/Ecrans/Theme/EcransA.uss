@@ -443,3 +443,5 @@
 .ea-pf-cell { width: 19.9%; }
 .pf-b.ea-pf-b { height: 76px; padding: 4px; }
 .fen-profil .pf-l { margin-top: 10px; margin-bottom: 6px; }
+/* passe 13 (jury 12, n° 68) : Défis : marge basse de 40 px réels (30 + 16 de la dernière rangée = 46 logiques), comme les côtés */
+.df { padding-bottom: 30px; }
