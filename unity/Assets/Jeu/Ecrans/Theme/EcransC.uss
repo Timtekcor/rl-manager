@@ -1208,12 +1208,12 @@
 .ec-fin-ecran .ec-fin-kpis > .ds-kpi { padding: 16px 20px; }
 .ec-fin-ecran .ec-fin-kpis .ds-kpi-ctx { margin-top: 8px; }
 .ec-fin-ecran .ec-fin-ops > .tr-ligne > .t-legende { color: var(--mute); }
+.ec-fin-ecran .ds-auto-1 .ec-fin-tete { margin: 8px 0 16px 0; }
+.ec-fin-ecran .ds-auto-1 .ec-fin-kpis > .ds-kpi { padding: 10px 16px; }
 .compact .ec-fin-ecran .ec-fin-tete { margin: 4px 0 8px 0; }
 .compact .ec-fin-ecran .ec-fin-tete > .ec-fin-heros { width: 28%; padding: 10px 16px; }
 .compact .ec-fin-ecran .ec-fin-kpis > .ds-kpi { padding: 10px 14px; }
 .compact .ec-fin-ecran .ec-fin-kpis .ds-kpi-ctx { margin-top: 6px; }
-.ec-fin-ecran .ds-auto-1 .ec-fin-tete { margin: 8px 0 16px 0; }
-.ec-fin-ecran .ds-auto-1 .ec-fin-kpis > .ds-kpi { padding: 10px 16px; }
 
 /* Commercial 1600×900 : même hiérarchie. Le revenu des marques est le seul afficheur ; les trois pastilles du bandeau en retrait
    (valeur au titre) ; la phrase d'aide de l'écran et la marche à suivre des emplacements passent en infobulle (titre, carte) */
