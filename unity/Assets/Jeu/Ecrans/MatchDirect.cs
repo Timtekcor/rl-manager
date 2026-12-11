@@ -200,14 +200,16 @@ namespace Kickdrive.Ecrans
             var bug = El(plaque, "ligne", "md-bug-r");
             L(bug, u.Short, "md-bt", "b");
             var sc = etape == "live" && d.G != null ? ScoreAvantRejeu(d.G.Sc) : etape == "post" && d.Last != null ? d.Last.Sc : new[] { 0, 0 };
-            scA = L(bug, sc[0].ToString(), "md-bs");
+            // passe 25 (jury 24, diag) : le chiffre du score (48 px de texte) était mesuré dans une boîte de 38 px : le fond passe à un
+            // cadre (même taille, même couleur) et le chiffre y garde sa hauteur réelle, centré ; rendu identique
+            scA = L(El(bug, "col", "ec-bs-fond"), sc[0].ToString(), "md-bs", "ec-bs-in");
             var bc = El(bug, "col", "md-bc");
             // l'écran se reconstruit en pleine manche (moment clé, temps mort, changement de vue) : l'horloge reprend le temps de jeu,
             // celui d'avant le but rejoué s'il y en a un (comme le score), et non 5:00
             double tj = etape == "live" && d.G != null ? (Rejeu.Count > 0 ? Rejeu.Peek().T : d.G.T) : 0;
             horloge = L(bc, etape == "post" ? T("u.md.fin") : tj > 300 ? "+" + Temps(tj - 300) : Temps(300 - tj), "md-clk");
             horlogeS = L(bc, etape == "live" ? (d.G != null && d.G.Ot && tj > 300 ? T("u.md.prol") : "") : T("u.md.mancheN", ("n", nm)).ToUpperInvariant(), "md-clks");
-            scB = L(bug, sc[1].ToString(), "md-bs");
+            scB = L(El(bug, "col", "ec-bs-fond"), sc[1].ToString(), "md-bs", "ec-bs-in");
             L(bug, o.Short, "md-bt", "o");
             // jury 3 : en direct, la série et la manche sont dans le score TV (points des manches gagnées de chaque côté), plus
             // dans l'en-tête : une seule barre de score de diffusion
