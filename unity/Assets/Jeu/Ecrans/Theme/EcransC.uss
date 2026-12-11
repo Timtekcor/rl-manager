@@ -1227,8 +1227,17 @@
    voisins ne partagent jamais une ligne : chacun dispose de deux largeurs de jalon) ; les semaines passent en retrait (infobulle du
    jalon), seule celle du prochain jalon reste écrite */
 .panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 26px; }
-.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: none; }
-.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { display: flex; }
+
+/* passe 27 (jury 26 : semaines absentes sous la frise Compétition-720) : la semaine courte (« S8 », gris) revient sous CHAQUE jalon,
+   en quinconce : impair = semaine dans la ligne vide au-dessus de son nom (le nom ne descend plus que de sa propre marge). Même
+   hauteur, même largeur de frise ; la semaine, étroite, tient dans sa colonne */
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; color: var(--mute); }
+.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 8px; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 0; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); }
+.panneau-etroit .ec-cx-ecran .cx-jalon.passe > .ec-cx-js-c { opacity: 0.8; }
+.compact .ec-cx-ecran .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
+.ec-cx-ecran .ds-auto-2 .cx-jalon.ec-cx-impair > .ec-cx-js-c { margin-top: 4px; }
 
 /* Boutique 1280×720 (jury 25 : « Lakeshore Comets », boîte de 40 px pour un texte de 43 px sur deux lignes) : la boîte du nom prend
    la hauteur de son texte (au moins deux lignes réservées : les vignettes restent alignées), nom à la taille des légendes en 720p */
