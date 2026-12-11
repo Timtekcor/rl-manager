@@ -157,6 +157,8 @@ namespace Kickdrive.Ecrans
         static void Contexte(VisualElement z, Carriere C, string type)
         {
             var S = C.S;
+            // passe 16 (jury 15, n° 15 : « Pour décider » sous le pli) : la carte d'offre et « Pour décider » côte à côte (EcransA.uss)
+            z.AddToClassList("ea-ms-duo");
             var c = El(z, "col", "lc-msg-ctx");
             L(c, T("u.lc.ctx.t"), "t-surtitre", "ea-ms-ctx-t");
             if (type == "mgrOffre")

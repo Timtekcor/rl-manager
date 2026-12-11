@@ -322,7 +322,7 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class Densite
     {
-        const float MARGE = 2, VIDE_MAX = 140, BANDE = 56, ATOME = 160; // passe 16 : bande de 56 px = fondu minimal (40) + 16 px d'air
+        const float MARGE = 2, VIDE_MAX = 140, VIDE_MAX_FIL = 230, BANDE = 56, ATOME = 160; // passe 16 : bande de 56 px = fondu minimal (40) + 16 px d'air
         static readonly Dictionary<string, int> retenus = new Dictionary<string, int>();
 
         /// <summary>Haut de <paramref name="e"/> dans le contenu <paramref name="cc"/>, d'après la mise en page (sans les translate).</summary>
@@ -451,7 +451,10 @@ namespace Kickdrive.Ecrans
                     {
                         if (x.Q(className: "ds-sous-pli") != null) return false; // déjà repoussé dedans (reprise) : pas deux marges
                         float vide = vue - Y(x, cc);
-                        if (vide <= 0 || vide - BANDE > VIDE_MAX || x.layout.height >= vue * .8f) return false;
+                        // passe 16 (jury 15, n° 15 : dernier post du Flux coupé) : un post d'un fil (.pr-post) ou une ligne marquée
+                        // « ds-pli-large » peut laisser jusqu'à 230 px : sous un fil qui continue, le vide se lit comme la suite à défiler
+                        float max = x.ClassListContains("pr-post") || x.ClassListContains("ds-pli-large") ? VIDE_MAX_FIL : VIDE_MAX;
+                        if (vide <= 0 || vide - BANDE > max || x.layout.height >= vue * .8f) return false;
                     }
                     foreach (var x in u) if (!choisis.Contains(x)) choisis.Add(x);
                     return true;

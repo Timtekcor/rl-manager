@@ -588,3 +588,8 @@
 .unity-scroll-view.ecran.ds-auto-1 .ea-cred .opt-l, .unity-scroll-view.ecran.ds-auto-2 .ea-cred .opt-l { padding: 4px 0; }
 /* Réglages, Affichage (n° 15) : interrupteur et volume sur la même ligne (Son, Interface) */
 .ea-opt-seg-vol { width: 260px; margin-left: 12px; }
+/* Messages (n° 15) : offre et « Pour décider » côte à côte, toute la décision au-dessus du pli */
+.ms-lect .lc-msg.ea-ms-duo { flex-direction: row; align-items: flex-start; }
+.ms-lect .lc-msg.ea-ms-duo > * { flex-grow: 1; flex-basis: 0; flex-shrink: 1; min-width: 0; margin-bottom: 0; }
+.ms-lect .lc-msg.ea-ms-duo > .lc-msg-ctx { margin: 0 0 0 16px; max-width: none; }
+.ms-lect .lc-msg.ea-ms-duo .lc-msg-ctx .lc-kv > .gras { min-width: 0; }
