@@ -713,3 +713,18 @@
 .ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
 .bureau .ds-auto-2 .ea-actu-bloc { display: none; }
 .carte.pr-vide { padding: 8px 16px; } /* passe 21 : l'état vide commun porte sa propre marge */
+
+/* ===== passe 23 (jury 22) ===== */
+/* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,
+   fraîcheur, note 24 px ; rôle et libellé « Niveau » en infobulle), marges de 3 px : ≈ 93 px pour les trois, sans défiler ;
+   la bande de 4 puces ne se replie plus sur deux rangées : libellé au-dessus de la valeur quand la colonne est étroite */
+.compact .bureau .ea-pouls-j > .b-joueur.ea-j-ligne { padding: 1px 8px; margin: 3px 0 0 0; min-height: 28px; }
+.compact .bureau .ea-j-ligne > .ea-j-nom { flex-direction: row; align-items: center; }
+.compact .bureau .ea-j-ligne > .ea-j-nom > .gras { padding: 0; margin: 0; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb > .kv { margin: 0 0 0 12px; }
+.compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-l, .compact .bureau .ea-pouls-j > .ea-j-ligne > .ea-jb .kv-n { padding: 0; margin-top: 0; margin-bottom: 0; }
+.compact .bureau .ea-j-ligne .ds-note { height: 24px; min-width: 40px; }
+.compact .bureau .ea-pouls-j { margin-top: 0; }
+.ea-pouls-bande.ea-pouls-bande-2l { flex-wrap: nowrap; min-height: 0; padding: 2px 0; }
+.ea-pouls-bande-2l > .ea-pb { flex-direction: row; flex-wrap: wrap; align-items: center; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; padding: 0 8px; min-height: 0; }
+.ea-pouls-bande-2l > .ea-pb > .ea-pb-l { margin: 0; flex-basis: 100%; white-space: normal; }

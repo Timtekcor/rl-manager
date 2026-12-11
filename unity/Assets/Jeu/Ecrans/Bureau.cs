@@ -417,6 +417,15 @@ namespace Kickdrive.Ecrans
                 Puce(k, Math.Round((double)C.M.TrioSyn(u)), T("u.ea.bur.k.synergie"), Serie(h, "s"), true, null, null);
                 Puce(k, mor, T("u.ea.bur.k.moral"), Serie(h, "m"), true, null, mor < 40 ? T("u.ea.bur.moral.bas") : null);
                 Puce(k, fat, T("u.ea.bur.k.fatigue"), Serie(h, "f"), false, null, noteFat).AddToClassList(palier);
+                // passe 23 (jury 22 n° 7 : seul Keven entier) : si la bande passe sur deux rangées (colonne étroite, anglais), chaque puce
+                // met son libellé AU-DESSUS de sa valeur (4 colonnes, une seule rangée de ≈ 48 px au lieu de ≈ 80) ; une fois pour toutes
+                // (pas d'aller-retour : en colonnes, la bande ne se replie plus)
+                k.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    if (k.ClassListContains("ea-pouls-bande-2l") || k.childCount < 2) return;
+                    float y0 = k[0].layout.y, yn = k[k.childCount - 1].layout.y;
+                    if (!float.IsNaN(yn) && yn > y0 + 4) k.AddToClassList("ea-pouls-bande-2l");
+                });
             }
             else
             {
@@ -442,7 +451,7 @@ namespace Kickdrive.Ecrans
                 var e = El(tj, "b-joueur", "ds-pli");
                 if (ligne) e.AddToClassList("ea-j-ligne");
                 var pid = id; Composants.Cliquable(e, () => { Garage.Sel = pid; Regie.Ouvrir("squad"); }); // passe 21 : focusable (anneau)
-                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], ligne ? 26 : 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
+                e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], ligne ? 24 : 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col", "ea-j-nom");
                 L(n, p.Nom, "gras");
                 L(n, Regie.Role(r), "tiny", "ea-j-role");
