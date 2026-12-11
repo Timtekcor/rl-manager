@@ -646,9 +646,12 @@
 .ea-df-prochain .ea-df-pr-l { margin-bottom: 6px; }
 /* Bureau 720p (jury 16) : deux tâches et deux joueurs avant le pli : action de la tâche sur la ligne de sa catégorie ; en densité 2,
    les quatre tuiles du Pouls mettent valeur et contexte sur une même ligne */
-.b-tache > .ligne.ea-tache-w { flex-wrap: wrap; align-items: center; }
-.ea-tache-w > .ea-tache-bs { flex-shrink: 0; margin-left: 8px; }
-.ea-tache-w > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
+/* passe 22 (jury 21 n° 7) : l'action d'une tâche à droite, sur la ligne de son texte (jamais sur une ligne à elle au-dessus) */
+.b-tache > .ea-tache-l { align-items: center; }
+.ea-tache-l > .ea-tache-tx { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ea-tache-tx > .b-tt { white-space: normal; }
+.ea-tache-l > .ea-tache-bs { flex-shrink: 0; margin-left: 12px; }
+.ea-tache-l > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
 /* passe 18 (jury 17, n° 3) : la version « valeur et contexte sur une ligne » écrasait la note de Fatigue à quelques lettres de large :
    elle passait sur six lignes et étirait les quatre tuiles (≈ 60 px vides sous « 68 11e/16 »). Retour en colonne : surtitre, valeur,
    puis la légende SOUS la valeur, à toute la largeur de la tuile ; la note prend sa propre ligne (deux au plus) au lieu d'être
@@ -689,7 +692,7 @@
 .compact .bureau .ea-j-ligne .ds-note { height: 26px; min-width: 40px; }
 /* Bureau (n° 4 : « À traiter » un seul sujet à 720p) : en compact, la phrase de résumé d'une tâche se retire (texte complet en
    infobulle de la tâche et dans le message) : deux sujets entiers au-dessus du pli, à la hauteur du Pouls */
-.compact .bureau .b-tache > .ea-tache-resume { display: none; }
+.compact .bureau .b-tache .ea-tache-resume { display: none; }
 /* passe 20 (jury 19, n° 6 : ≈ 50 px vides en bas de la colonne gauche des Réglages, Affichage) : dans la carte étirée de la
    colonne la plus courte, les lignes se partagent la hauteur en trop (contenu centré verticalement) au lieu de laisser un trou en bas */
 .ea-opt-cols-egales > .ea-col > .ea-opt-fin > .opt-l { flex-grow: 1; align-items: center; }

@@ -278,7 +278,11 @@ namespace Kickdrive.Ecrans
                 var w = El(e, "ligne");
                 var cat = L(w, MsgCatNom(x.cat), "b-cat"); cat.style.color = x.couleur;
                 L(w, MsgDeNom(x.de), "tiny").style.marginLeft = 8;
-                L(e, x.titre, "b-tt");
+                // passe 22 (jury 21 n° 7 : en 720p « Ouvrir les contrats » / « Répondre » passaient sur leur propre ligne, au-dessus du
+                // texte qu'ils commandent) : titre et résumé dans une colonne, l'action à droite sur la même ligne qu'eux
+                var lt = El(e, "ligne", "ea-tache-l");
+                var tx = El(lt, "col", "ea-tache-tx");
+                L(tx, x.titre, "b-tt");
                 // jury 9 (n° 32) : plus d'ellipse (« préparez son dép… ») : le résumé passe à la ligne en entier ; un message long garde
                 // ses premières phrases entières (texte complet en infobulle)
                 // jury 10 (n° 32) : la proposition Lyrion était coupée au milieu de sa phrase : carte compacte (titre + action) ; la
@@ -287,11 +291,11 @@ namespace Kickdrive.Ecrans
                 {
                     e.tooltip = x.texte;
                     var court = PhraseCourte(x.texte);
-                    if (court != null) L(e, court, "mute", "petit", "ea-tache-resume");
+                    if (court != null) L(tx, court, "mute", "petit", "ea-tache-resume");
                 }
                 // passe 17 (jury 16 : à 720p, une seule tâche avant le pli) : l'action monte sur la ligne de la catégorie, à droite
                 // (une rangée de moins par tâche) ; la ligne passe à la ligne d'elle-même si la place manque
-                if (x.boutons != null) { w.AddToClassList("ea-tache-w"); Sp(w); var bs = El(w, "ligne", "ea-tache-bs"); x.boutons(bs); }
+                if (x.boutons != null) { var bs = El(lt, "ligne", "ea-tache-bs"); x.boutons(bs); }
             }
             if (lst.Count <= 1) AVenir(c, S);
         }

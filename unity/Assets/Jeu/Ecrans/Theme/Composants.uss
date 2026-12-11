@@ -278,6 +278,9 @@
 .eb-th-tri > .eb-th-n { margin: 0; padding: 0; flex-shrink: 0; white-space: nowrap; overflow: visible; -unity-text-align: middle-left; }
 .eb-th-tri > .eb-th-fl { margin: 0 4px 0 0; padding: 0; flex-shrink: 0; color: var(--club); }
 .eb-th-tri > .eb-th-fl.eb-th-fl-d { margin: 0 0 0 6px; }
+/* passe 22 (jury 21 n° 10 : « en-têtes de colonnes 12–13 px ») : en-têtes communs (Eb.EnTete) en --t-corps (18 px logiques, 15,5 px
+   réels à 1600×900 comme à 1280×720) : Barlow 600 à 17 px se lisait sous le plancher de 14 px réels */
+.eb-th > .eb-th-l, .eb-th > .eb-th-b, .eb-th-b > .eb-th-n { font-size: var(--t-corps); }
 
 /* passe 19 (jury 18, n° 8 : « légendes de graphiques et sous-titres de tuiles KPI lus à 12–13 px »). Tailles réelles vérifiées : le
    panneau est plafonné à l'échelle 0,86 sous 1920×1080 (Jeu.Accessibilite) : --t-legende (17) = 14,6 px réels à 1600×900 ET à
