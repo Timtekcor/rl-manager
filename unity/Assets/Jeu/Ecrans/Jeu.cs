@@ -1046,6 +1046,9 @@ namespace Kickdrive.Ecrans
                 while ((Screen.width != taille.x || Screen.height != taille.y) && Time.realtimeSinceStartup < limTaille) yield return null;
                 yield return new WaitForSecondsRealtime(.5f); // mise en page refaite à la nouvelle taille
             }
+            // passe 27 : -mouvement dossier : 8 images de l'entrée rejouée de l'écran capturé (CaptureMouvement, EcransC.cs)
+            var dosMvt = CaptureMouvement.Dossier(fichier);
+            if (dosMvt != null) yield return CaptureMouvement.Sequence(dosMvt, courant == null || courant is MatchDirect || Fenetre.Ouverte ? null : (Action)(() => Afficher(courant)));
             yield return new WaitForEndOfFrame();
             if (Drapeau("-imagecle") && Spectacle.Stade3D.I != null)
                 Accueil.Diag.EcrireImage(Spectacle.Stade3D.I.Rt, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fichier)) ?? "", "carriere-cle.png"));
