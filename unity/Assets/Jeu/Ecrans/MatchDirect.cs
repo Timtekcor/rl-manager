@@ -1427,10 +1427,12 @@ namespace Kickdrive.Ecrans
                 {
                     vueSerie = serie; vueC.Clear();
                     bS.EnableInClassList("on", serie); bM.EnableInClassList("on", !serie);
-                    if (serie) ApresSerie(vueC, d); else ApresManche(vueC, d, g, x0);
+                    if (serie) ApresSerie(vueC, d); else ApresManche(vueC, d, g, x0, true);
                 }
                 bS = B(segV, T("u.md.vue.serie"), () => Montrer(true), "seg-b");
-                bM = B(segV, T("u.md.mancheN", ("n", d.Games.Count)), () => Montrer(false), "seg-b");
+                // passe 18 (jury 17, n° 7 : bloc EMB/CYC sous le fondu de l'onglet Manche) : le score de la manche passe dans l'onglet,
+                // le titre « MANCHE 3 : 0 – 5 » (redite de l'onglet) quitte le panneau : une ligne de plus pour le tableau et les barres
+                bM = B(segV, T("u.md.mancheN", ("n", d.Games.Count)) + " · " + g.Sc[0] + " – " + g.Sc[1] + (g.Ot ? " " + T("u.md.ot") : ""), () => Montrer(false), "seg-b");
                 Montrer(vueSerie);
             }
             else ApresManche(cote, d, g, x0);
@@ -1509,14 +1511,23 @@ namespace Kickdrive.Ecrans
         internal static bool VueSerie { set => vueSerie = value; }
 
         /// <summary>Après une manche : titre, chiffres, pourquoi gagné ou perdu, décisions et tableau des joueurs de cette manche.</summary>
-        static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0)
+        static void ApresManche(VisualElement cote, SerieDirecte d, Manche g, MancheJouee x0, bool onglet = false)
         {
-            Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
+            if (!onglet) Regie.Titre(cote, T("u.md.mancheres", ("n", d.Games.Count), ("a", g.Sc[0]), ("b", g.Sc[1])) + (g.Ot ? " " + T("u.md.ot") : ""));
             // passe 11 (jury 10, n° 38) : « Pourquoi vous avez perdu » restait sous le pli sur les trois captures : la cause en tête
             // du panneau, puis les chiffres et le tableau des joueurs
             var pq = El(cote, "col", "md-pq", "ec-pq-haut");
-            L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
+            var pqT = L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
             BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac, court: true);
+            // passe 18 (jury 17, n° 7 : « Boost moyen » dans le fondu en fin de manche) : les deux premières raisons dans le panneau,
+            // la suivante en infobulle du titre (toutes restent dans le bilan de la série) : le tableau et les barres tiennent au-dessus du pli
+            var rs = pq.Query(className: "pq-r").ToList();
+            for (int i = 2; i < rs.Count; i++)
+            {
+                var tx = rs[i].Query<Label>(className: "rx-txt").ToList().Select(x => x.text).FirstOrDefault();
+                if (!string.IsNullOrEmpty(tx)) pqT.tooltip = (string.IsNullOrEmpty(pqT.tooltip) ? "" : pqT.tooltip + "\n") + tx;
+                rs[i].style.display = DisplayStyle.None;
+            }
             // passe 16 (jury 15, n° 15 : ligne Lumux coupée sous l'onglet « Manche 3 », tableau Cyclone sous le pli en fin de manche) :
             // le tableau des joueurs passe AVANT les barres comparées, il tient en entier à 1600 × 900 ; les barres suivent, chaque
             // ligne « ds-pli » (le pli tombe entre deux lignes entières)
@@ -1629,8 +1640,11 @@ namespace Kickdrive.Ecrans
             var t = El(c, "col", "md-stats"); t.style.marginTop = compact ? 8 : 12;
             if (compact) t.AddToClassList("ec-md-compact");
             // passe 16 : légende des colonnes au-dessus du tableau (comme la vue Série), plus dans le fondu du bas
-            L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols");
+            // passe 18 (jury 17, n° 7) : panneau de fin de manche (compact) : la légende passe en infobulle de la ligne d'en-tête
+            // (chaque lettre a aussi la sienne) : une ligne de plus au-dessus du pli
+            if (!compact) L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols");
             var en = El(t, "ligne", "md-sl", "md-se");
+            if (compact) en.tooltip = T("u.ec.md.cols");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
             L(en, T("u.md.note"), "tiny", "md-num", "md-note");
