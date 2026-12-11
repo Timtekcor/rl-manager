@@ -278,3 +278,12 @@
 .eb-th-tri > .eb-th-n { margin: 0; padding: 0; flex-shrink: 0; white-space: nowrap; overflow: visible; -unity-text-align: middle-left; }
 .eb-th-tri > .eb-th-fl { margin: 0 4px 0 0; padding: 0; flex-shrink: 0; color: var(--club); }
 .eb-th-tri > .eb-th-fl.eb-th-fl-d { margin: 0 0 0 6px; }
+
+/* passe 19 (jury 18, n° 8 : « légendes de graphiques et sous-titres de tuiles KPI lus à 12–13 px »). Tailles réelles vérifiées : le
+   panneau est plafonné à l'échelle 0,86 sous 1920×1080 (Jeu.Accessibilite) : --t-legende (17) = 14,6 px réels à 1600×900 ET à
+   1280×720, rien sous 14 px dans les feuilles. Mais la Barlow 600 a un petit œil (x ≈ 7 px à 14,6 px) : ces textes secondaires lus
+   seuls passent au corps (--t-corps, 18 = 15,5 px réels), sans nouvelle taille : contexte des tuiles KPI (variation, rang, note) et
+   textes des graphiques (légendes, axes, graduations, valeurs) */
+:root .ds-kpi-ctx > .ds-delta, :root .ds-kpi-ctx > .ds-kpi-rang, :root .ds-kpi-ctx > .ds-kpi-note { font-size: var(--t-corps); }
+:root .ec-courbe-lg > .t-legende, :root .ec-axe-x, :root .eb-trn-leg > .t-legende, :root .eb-cmp-leg .t-legende, :root .an-legende > .tiny,
+:root .ea-mg-c-grad, :root .ea-mg-c-pal, :root .ea-mg-c-val, :root .ea-mg-c-axe, :root .ea-mg-courbe-bas > .t-legende { font-size: var(--t-corps); }
