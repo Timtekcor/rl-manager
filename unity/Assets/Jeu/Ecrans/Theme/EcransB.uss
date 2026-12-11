@@ -1119,3 +1119,9 @@
 .compact .eb-trn-eq-z > .eb-trn-eq-lc { display: flex; white-space: nowrap; }
 .compact .eb-trn-eq-t > .t-surtitre { white-space: nowrap; }
 .compact .eb-trn-eq-t { width: auto; }
+
+/* jury 23 : pastilles « Ancre défensive » du Garage en ellipse de quelques pixels (colonne de la liste plus étroite que le
+   texte à 720p) : plus jamais d'ellipse ; espacement des lettres et retrait réduits pour tenir, à deux lignes au pire */
+.eb-gl-meta > .eb-gl-role, .eb-gar-role { text-overflow: clip; overflow: visible; flex-shrink: 0; max-width: none; }
+.eb-compact .eb-gl-meta > .eb-gl-role, .eb-compact .eb-gar-role { letter-spacing: 0.5px; padding: 1px 5px; }
+.eb-gl-meta > .eb-gl-role { white-space: normal; -unity-text-align: middle-left; }
