@@ -708,3 +708,4 @@
 .ea-pb.ea-pal-warn, .ea-pb.ea-pal-bad, .ea-pb.ea-pal-ok { border-left-width: 1px; border-left-color: var(--line); }
 .ea-pb.ea-pal-warn > .ea-pb-v { color: var(--warn); }
 .ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
+.bureau .ds-auto-2 .ea-actu-bloc { display: none; }

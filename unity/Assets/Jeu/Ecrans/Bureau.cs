@@ -672,6 +672,10 @@ namespace Kickdrive.Ecrans
         static void Actu(VisualElement ec, Carriere C)
         {
             var S = C.S; var j = Jeu.I;
+            // passe 21 (objectif 10 : tout tient sans défiler) : l'actu reprend les messages (onglet Messages, compteur de non-lus dans la
+            // sous-navigation) ; en 720p elle n'est pas construite, et à 1600×900 la densité de niveau 2 la retire (.ea-actu-bloc)
+            if (Composants.Compact) return;
+            ec = El(ec, "ea-actu-bloc");
             var st = El(ec, "ligne"); st.style.marginTop = 24; st.style.marginBottom = 10;
             L(st, T("bur.actu").ToUpperInvariant(), "b-surtitre");
             Sp(st);
@@ -679,7 +683,7 @@ namespace Kickdrive.Ecrans
             B(st, T("bur.boite") + (nl > 0 ? " " + T("bur.nonlus", ("n", nl)) : ""), () => Regie.Ouvrir("msg"), "lien");
             var g = El(ec, "b-actus");
             var lst = S.Inbox.Take(4).ToList();
-            if (lst.Count == 0) L(g, T("bur.aucunmsg"), "mute");
+            if (lst.Count == 0) Composants.EtatVideLigne(g, "msg", T("bur.aucunmsg"));
             foreach (var m in lst)
             {
                 var w = MsgWho(m); var mm = m;
@@ -692,7 +696,7 @@ namespace Kickdrive.Ecrans
                 L(e, Composants.Elision(Langue.Coeur(m.Title)), "b-tt");
                 L(e, Composants.Elision(Langue.Coeur(m.Body)), "mute", "petit", "b-ab");
                 if (m.Act != null && m.Act.Type == "offer" && m.Act.Done != true) L(e, T("bur.reponse"), "tag", "on").style.alignSelf = Align.FlexStart;
-                e.RegisterCallback<ClickEvent>(_ => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } });
+                Composants.Cliquable(e, () => { if (!mm.Read) { mm.Read = true; j.Sauver(); j.Afficher(new Bureau(), false); } }); // passe 21 : focusable
             }
         }
 
