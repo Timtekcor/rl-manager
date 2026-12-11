@@ -680,3 +680,6 @@
 .compact .bureau .ea-pouls-j .ea-jb .kv-l { width: auto; min-width: 0; flex-grow: 0; flex-shrink: 1; margin-right: 6px; }
 .compact .bureau .ea-pouls-j .ea-jb .kv-n { width: 30px; }
 .compact .bureau .ea-pouls-j .ea-jb .jauge { min-width: 16px; }
+/* Bureau (n° 4 : « À traiter » un seul sujet à 720p) : en compact, la phrase de résumé d'une tâche se retire (texte complet en
+   infobulle de la tâche et dans le message) : deux sujets entiers au-dessus du pli, à la hauteur du Pouls */
+.compact .bureau .b-tache > .ea-tache-resume { display: none; }
