@@ -260,7 +260,7 @@ namespace Kickdrive.Ecrans
             Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, 200);
             Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Values).ToList(), FRole, v => FRole = v, 190);
             var ages = new[] { 17, 19, 21, 23, 25, 30 };
-            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), 135);
+            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), 150); // jury 16 : « ≤ 30 ans » touchait la flèche
             var tris = new[] { "ovr", "know", "age", "val" };
             Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), FTri, v => FTri = v, 220);
             // jury 5 : « Agents libres » et « Bien connus » sans état actif visible : des pastilles de filtre avec le nombre de résultats
@@ -331,10 +331,12 @@ namespace Kickdrive.Ecrans
             FourchetteVue(c, C, p);
             // jury 11 : « Connaissance des recruteurs » était coupée sous le fondu : elle suit le niveau estimé, le radar vient après
             var kz = El(c, "col", "ds-pli"); // jury 13 : le bloc connaissance passe entier sous le pli plutôt que coupé
-            var kh = El(kz, "ligne"); kh.style.marginTop = 12;
+            var kh = El(kz, "ligne"); kh.style.marginTop = 10;
             L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
             Eb.Jauge(kz, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));
-            L(kz, T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien"), "t-legende").style.whiteSpace = WhiteSpace.Normal;
+            // jury 16 (n° 4) : la phrase « Encore mal connu… » finissait dans le fondu à 1600×900 : elle redisait la largeur de la
+            // fourchette dessinée juste au-dessus ; elle passe en infobulle du bloc (le chiffre et la jauge restent)
+            kz.tooltip = T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien") + "\n" + T("u.eb.rec.seuil30");
 
             // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
             if (k >= 40)
@@ -479,9 +481,12 @@ namespace Kickdrive.Ecrans
             var t = El(z, "ligne"); L(t, T("u.rec.fourchette").ToUpperInvariant(), "tiny"); Sp(t);
             L(t, TexteNiveau(lo, hi), "petit", "gras").tooltip = BulleNiveau(lo, hi);
             var col = lo == hi ? (lo >= 85 ? Regie.Bon : lo >= 72 ? Dessin.Club : Dessin.Bleu) : Dessin.Bleu;
-            z.Add(new BarreFourchette(lo, hi, col, 16));
-            var g = El(z, "ligne", "rx-fz-g");
-            foreach (var v in new[] { "40", "60", "80", "99" }) { L(g, v, "tiny"); if (v != "99") Sp(g); }
+            // jury 16 (n° 4) : fiche finie dans le fondu à 1600×900 : les bornes de l'échelle (40 et 99) de part et d'autre de la
+            // piste, sur sa ligne (une ligne de graduations de moins ; les crans 60 et 80 restent dessinés sur la piste)
+            var g = El(z, "ligne", "rx-fz-g", "eb-rx-fzl");
+            L(g, "40", "tiny");
+            var bf = new BarreFourchette(lo, hi, col, 16); bf.AddToClassList("eb-rx-fzb"); g.Add(bf);
+            L(g, "99", "tiny");
         }
 
         /// <summary>

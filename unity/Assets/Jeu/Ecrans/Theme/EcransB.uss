@@ -881,3 +881,17 @@
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { min-width: 0; flex-grow: 1; flex-shrink: 1; margin-right: 6px; font-size: var(--t-legende); }
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { position: absolute; left: 8px; right: 36px; bottom: 2px; height: 3px; min-width: 0; margin: 0; }
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { width: 26px; flex-shrink: 0; font-size: var(--t-corps); }
+/* Recrutement (n° 4) : fiche de droite entière à 1600×900 (bornes de l'échelle sur la ligne de la piste, phrase de connaissance
+   en infobulle, cartes et marges plus serrées) ; « ≤ 30 ans » ne touche plus la flèche de sa liste */
+.eb-rx .rx-ap { padding: 14px 18px; }
+.eb-rx .rx-ap > .rx-fz { padding: 8px 12px; }
+.eb-rx .rx-fz > .ligne { margin-bottom: 2px; }
+.eb-rx .rx-fz > .eb-rx-fzl { margin: 2px 0 0 0; align-items: center; }
+.eb-rx-fzl > .eb-rx-fzb { margin: 0 10px; min-width: 0; }
+.eb-rx-fzl > .tiny { flex-shrink: 0; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding: 8px 12px; }
+.eb-rx .rx-ap .eb-kpi-verrou .eb-verrou { margin: 0; }
+.eb-rx .rx-ap > .rx-radar-v { margin-top: 8px; }
+.eb-rx .rx-ap > .mc-ap { margin-top: 8px; }
+.eb-rx .rx-f .unity-base-popup-field__text { flex-shrink: 1; min-width: 0; margin-right: 0; padding-right: 0; }
+.eb-rx .rx-f .unity-base-popup-field__arrow { flex-shrink: 0; margin-left: 10px; }
