@@ -609,3 +609,7 @@
 .fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding: 0; margin-top: 8px; }
 .fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { font-size: var(--t-legende); white-space: nowrap; margin: 0 6px 6px 0; padding: 1px 8px; letter-spacing: 0; }
 .fen-pr-conf .pr-q-vise { margin-top: 4px; }
+/* Flux (n° 5) : rôle et club sur la ligne du nom (le post perd une rangée) ; Crédits (n° 5) : bloc Images rempli (portraits, image
+   d'accueil) */
+.pr-post-h > .pr-post-r.ea-pr-post-r { margin: 0 0 0 10px; align-items: center; flex-shrink: 1; min-width: 0; }
+.pr-fil .pr-post .pr-texte { margin: 6px 0 6px 0; }

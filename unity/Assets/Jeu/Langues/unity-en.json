@@ -4541,5 +4541,8 @@
   "u.ec.tac.court.style.long": "Long",
   "u.ec.cx.fav.zero": "Region favourites by team level out of 100: no points before {e} (week {s}).",
   "u.ec.cx.fav.zero.c": "Region favourites by team level out of 100: no points scored yet.",
-  "u.ec.sk.autres": "The other finishes"
+  "u.ec.sk.autres": "The other finishes",
+  "u.ea.cred.portraits.d": "FLUX.1 schnell model (Black Forest Labs) · Apache 2.0 licence",
+  "u.ea.cred.accueil": "Title screen image",
+  "u.ea.cred.accueil.d": "Rendered in the game’s 3D stadium, with no gamertag or brand · Owned by the game"
 }

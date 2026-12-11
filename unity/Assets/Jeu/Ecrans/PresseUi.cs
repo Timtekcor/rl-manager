@@ -631,9 +631,9 @@ namespace Kickdrive.Ecrans
             L(h, p.Nom, "gras", "pr-nom");
             if (p.Certifie) { var ce = L(h, "✓", "pr-certif"); ce.tooltip = T("presse.certifie"); }
             L(h, p.Handle, "tiny", "pr-handle");
-            Sp(h);
-            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
-            var r = El(col, "ligne", "pr-post-r");
+            // passe 17 (jury 16, n° 5 : ~150 px vides sous le 3e post, le 4e repoussé sous le pli) : le rôle et le club passent sur la
+            // ligne du nom (une rangée de moins par post) : un post de plus tient entier au-dessus du pli
+            var r = El(h, "ligne", "pr-post-r", "ea-pr-post-r");
             L(r, T("presse.auteur." + p.Auteur), "tag", "pr-auteur", "a-" + p.Auteur);
             // jury 11 (n° 62) : un caster ou un média n'appartient à aucun club : l'écusson du club cité restait dans son identité,
             // comme s'il en était ; il n'est plus montré que pour un fan ou un joueur
@@ -642,6 +642,8 @@ namespace Kickdrive.Ecrans
                 r.Add(PresseUi.Ecu(C, e.Id, 16) );
                 L(r, e.Name, "tiny").style.marginLeft = 5;
             }
+            Sp(h);
+            L(h, T("u.pr.quand", ("s", p.S), ("n", p.W + 1)), "tiny");
             L(col, PresseUi.Rendu(p.Cle, p.Vals), "pr-texte");
             var f = El(col, "ligne", "pr-post-f");
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));

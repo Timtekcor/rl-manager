@@ -419,6 +419,10 @@ namespace Kickdrive.Ecrans
             }
             var im = Carte(gC, "photo", T("cred.images"));
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
+            // passe 17 (jury 16, n° 5 : bloc Images à moitié vide) : les deux autres sources d'images du jeu, avec leur licence
+            // (Resources/Visages/CREDITS.md ; image d'accueil rendue par -imagecle dans le stade du jeu)
+            Ligne(im, T("cred.portraits"), T("u.ea.cred.portraits.d"), g => { });
+            Ligne(im, T("u.ea.cred.accueil"), T("u.ea.cred.accueil.d"), g => { });
             // passe 16 (jury 15, n° 10 : ~70 px vides à gauche) : la vie privée passe sous les matières (colonnes équilibrées) et la
             // dernière carte de chaque colonne s'étire jusqu'au bas de l'autre (EcransA.uss, .ea-cred-cols)
             var v = Carte(cc0Txt != null ? dC : gC, "oeil-barre", T("cred.vie"));
