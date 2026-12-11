@@ -682,7 +682,7 @@
 .gx-db > .kv.attr > .barre { margin: 0 10px 0 0; align-self: center; }
 .gx-db > .kv.attr > .kv-n { margin: 0; padding: 0; height: 24px; -unity-text-align: middle-right; }
 .gx-db > .kv.attr > .eb-attr-slot { height: 24px; }
-.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 22px; }
+.eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 23px; } /* jury 18 (n° 3) : texte 17 + 6 px, jambages entiers */
 /* Colonnes tenues au pli (Eb.TenirAuPli / Eb.ColonneDefilante) : Tactique ; la rangée a la hauteur visible, ses colonnes
    la remplissent et défilent dedans (fondu commun en bas) */
 .eb-tac-rangee { align-items: stretch; }
