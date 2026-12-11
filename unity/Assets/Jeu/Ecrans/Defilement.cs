@@ -273,4 +273,95 @@ namespace Kickdrive.Ecrans
             m.SetNextIndex(0); m.SetNextIndex(2); m.SetNextIndex(3);
         }
     }
+
+    /// <summary>
+    /// Densité automatique (passe 13, jury 12 défaut n° 3 : « l'information sous le pli sur une quinzaine d'écrans à 1600×900 »).
+    /// Règle AAA : une page de gestion tient dans l'écran sans défilement, ou le dernier élément visible est entier.
+    /// Posée par Jeu.Afficher sur la ScrollView « .ecran » de chaque écran (rien à faire dans un écran) ; à la main pour une autre zone
+    /// (fenêtre, tiroir) : Densite.Sur(scrollView, "cle").
+    /// Après la mise en page, si le contenu dépasse la zone visible :
+    ///   1. classe « ds-auto-1 » sur la ScrollView : marges, rembourrages et interlignes serrés (Theme/Composants.uss) ;
+    ///   2. s'il dépasse encore : « ds-auto-2 » : afficheurs (.t-affiche) ramenés au titre d'écran, rangées et cartes plus serrées ;
+    ///   3. s'il dépasse encore : PLI PROPRE : la première rangée coupée par le bas de la zone visible (enfant direct du contenu) est
+    ///      repoussée sous le pli quand le vide ainsi créé reste sous 140 px ; on voit des cartes entières, puis le fondu et son chevron.
+    /// Les classes ne sont jamais retirées tant que l'écran est affiché (pas d'oscillation) ; le niveau atteint est retenu par écran
+    /// et par taille de panneau, et reposé dès la construction suivante (Rafraichir) : pas de saut d'une image.
+    /// Un écran ajoute ses propres règles « .ds-auto-1 .son-ecran … » dans son fichier USS ; « ds-auto-non » sur la ScrollView refuse.
+    /// </summary>
+    public static class Densite
+    {
+        const float MARGE = 2, VIDE_MAX = 140;
+        static readonly Dictionary<string, int> retenus = new Dictionary<string, int>();
+
+        /// <summary>Pose la densité automatique sur la ScrollView « .ecran » de l'écran affiché.</summary>
+        public static void Poser(VisualElement racine, object ecran)
+        {
+            if (racine == null) return;
+            string cle = ecran?.GetType().Name ?? "ecran";
+            racine.Query<ScrollView>(className: "ecran").ForEach(sv => Sur(sv, cle));
+        }
+
+        static string Cle(string cle, ScrollView sv)
+        {
+            var t = sv.panel?.visualTree?.layout.size ?? Vector2.zero;
+            return cle + "|" + (Regie.Actif ?? "") + "|" + Mathf.RoundToInt(t.x / 8) + "x" + Mathf.RoundToInt(t.y / 8);
+        }
+
+        static void Niveau(ScrollView sv, int n)
+        {
+            sv.EnableInClassList("ds-auto-1", n >= 1);
+            sv.EnableInClassList("ds-auto-2", n >= 2);
+        }
+
+        /// <summary>Densité automatique sur une zone qui défile (une seule fois par zone).</summary>
+        public static void Sur(ScrollView sv, string cle)
+        {
+            if (sv == null || sv.mode != ScrollViewMode.Vertical || sv.ClassListContains("ds-auto") || sv.ClassListContains("ds-auto-non")) return;
+            sv.AddToClassList("ds-auto");
+            int niveau = 0; VisualElement repoussee = null; float marge0 = 0; bool prevu = false;
+            void Retenir() { if (sv.panel != null) retenus[Cle(cle, sv)] = niveau; }
+            void Mesurer()
+            {
+                prevu = false;
+                if (sv.panel == null) return;
+                float vue = sv.contentViewport.layout.height, contenu = sv.contentContainer.layout.height;
+                if (float.IsNaN(vue) || float.IsNaN(contenu) || vue < 200) return;
+                if (contenu <= vue + MARGE) return;
+                if (niveau < 2) { niveau++; Niveau(sv, niveau); Retenir(); return; } // nouvelle mesure après la mise en page
+                if (repoussee == null) PliPropre(vue);
+            }
+            void PliPropre(float vue)
+            {
+                // les rangées : enfants directs du contenu (on descend tant qu'il n'y a qu'un enfant, l'écran ayant pu tout envelopper)
+                VisualElement c = sv.contentContainer;
+                while (c.childCount == 1) c = c[0];
+                float decal = c.worldBound.y - sv.contentContainer.worldBound.y;
+                foreach (var r in c.Children())
+                {
+                    if (r.resolvedStyle.display == DisplayStyle.None || r.resolvedStyle.position == Position.Absolute) continue;
+                    float haut = decal + r.layout.y, bas = haut + r.layout.height;
+                    // bas visible : au-dessus de la bande pleine du fondu (≈ 40 px), où une ligne n'est plus lisible
+                    if (bas <= vue - 40) continue;
+                    // la première rangée qui passe le bas : repoussée sous le pli si elle est entamée de peu, sinon rien (elle défile)
+                    float vide = vue - haut;
+                    if (vide > 0 && vide - 40 <= VIDE_MAX && r.layout.height < vue * .8f)
+                    {
+                        repoussee = r; marge0 = r.resolvedStyle.marginTop;
+                        r.style.marginTop = marge0 + vide + 8;
+                        r.AddToClassList("ds-sous-pli");
+                    }
+                    return;
+                }
+            }
+            void Prevoir() { if (prevu) return; prevu = true; sv.schedule.Execute(Mesurer).StartingIn(30); }
+            sv.RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                if (retenus.TryGetValue(Cle(cle, sv), out var n) && n > niveau) { niveau = n; Niveau(sv, n); }
+                Prevoir();
+            });
+            if (sv.panel != null) { if (retenus.TryGetValue(Cle(cle, sv), out var n0)) { niveau = n0; Niveau(sv, n0); } Prevoir(); }
+            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (repoussee == null) Prevoir(); });
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (repoussee == null) Prevoir(); });
+        }
+    }
 }

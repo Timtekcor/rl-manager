@@ -214,3 +214,32 @@
 .compact .ds-dense .ds-kpi-ctx { margin-top: 2px; min-height: 18px; }
 .compact .ds-dense .ds-rangee { margin-bottom: 12px; }
 .compact .ds-dense .t-affiche { font-size: var(--t-ecran); }
+
+/* ---------- densité automatique (passe 13, jury 12 défaut n° 3 : contenu coupé par le pli à 1600×900) ----------
+   Densite (Defilement.cs), posée par Jeu.Afficher sur la ScrollView « .ecran » de chaque écran : si le contenu dépasse la zone
+   visible après la mise en page, la ScrollView reçoit .ds-auto-1, puis .ds-auto-2 s'il dépasse encore, puis la première rangée
+   coupée est repoussée sous le pli (.ds-sous-pli) quand le vide créé reste sous 140 px. Rien à faire dans un écran.
+   Un écran serre ses propres blocs avec « .ds-auto-1 .son-bloc { … } » (niveau 1 : marges et rembourrages ; niveau 2 :
+   tailles d'afficheur, hauteurs de lignes) dans SON fichier USS ; « ds-auto-non » sur sa ScrollView le refuse.
+   Les sélecteurs commencent par .unity-scroll-view.ecran pour passer devant .aere / .panneau-court. */
+.unity-scroll-view.ecran.ds-auto-1, .aere .unity-scroll-view.ecran.ds-auto-1 { padding-top: 14px; }
+.unity-scroll-view.ecran.ds-auto-1 > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container,
+.unity-scroll-view.ecran.ds-auto-1 > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding-bottom: 12px; }
+.unity-scroll-view.ecran.ds-auto-1 .carte { padding: 12px 16px; }
+.unity-scroll-view.ecran.ds-auto-1 .ch { margin-bottom: 8px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-section { margin-bottom: 8px; min-height: 24px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-kpi { padding: 10px 16px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-kpi-l { margin-bottom: 2px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-rangee { margin-bottom: 12px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-onglets { margin-bottom: 10px; }
+.unity-scroll-view.ecran.ds-auto-1 .titre { margin-bottom: 2px; }
+.unity-scroll-view.ecran.ds-auto-1 .ds-vide { padding: 12px 12px; }
+.unity-scroll-view.ecran.ds-auto-2 .carte { padding: 10px 14px; }
+.unity-scroll-view.ecran.ds-auto-2 .ch { margin-bottom: 6px; }
+.unity-scroll-view.ecran.ds-auto-2 .ds-section { margin-bottom: 6px; }
+.unity-scroll-view.ecran.ds-auto-2 .ds-kpi { padding: 8px 14px; }
+.unity-scroll-view.ecran.ds-auto-2 .ds-kpi-l { margin-bottom: 0; }
+.unity-scroll-view.ecran.ds-auto-2 .ds-kpi-ctx { margin-top: 2px; }
+.unity-scroll-view.ecran.ds-auto-2 .ds-rangee { margin-bottom: 10px; }
+.unity-scroll-view.ecran.ds-auto-2 .t-affiche { font-size: var(--t-ecran); }
+.unity-scroll-view.ecran.ds-auto-2 .titre { font-size: var(--t-titre); }
