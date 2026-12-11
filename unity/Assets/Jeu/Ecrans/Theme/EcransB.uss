@@ -991,3 +991,7 @@
 .eb-vide-m-i { color: var(--mute); opacity: 0.8; margin-right: 12px; flex-shrink: 0; }
 .eb-vide-m-t { color: var(--mute); flex-grow: 1; flex-shrink: 1; padding: 0; margin: 0; }
 .eb-vide-m-b { margin: 0 0 0 12px; flex-shrink: 0; }
+.eb-heros-bas { align-items: center; justify-content: flex-end; }
+.eb-heros-bas > .eb-heros-ctx { margin-left: 12px; }
+.eb-compact .eb-heros-bas > .eb-heros-ctx, .compact .eb-heros-bas > .eb-heros-ctx { margin-left: 0; }
+.eb-heros-n { margin: -8px 0 -6px 0; }

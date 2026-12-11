@@ -790,8 +790,10 @@ namespace Kickdrive.Ecrans
             var lv = El(ch, "ligne", "eb-heros-v");
             var n = Chiffre(lv, "eb-heros." + cle, v, fmt, "t-affiche", "t-num", "eb-heros-n");
             if (!string.IsNullOrEmpty(unite)) L(lv, unite, "eb-heros-u");
-            L(ch, libelle.ToUpperInvariant(), "t-surtitre", "eb-heros-l");
-            var ctx = El(ch, "ligne", "eb-heros-ctx");
+            // libellé et contexte sur UNE ligne sous le chiffre : le héros ne dépasse pas ~96 px à 1600×900
+            var bas = El(ch, "ligne", "eb-heros-bas");
+            L(bas, libelle.ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            var ctx = El(bas, "ligne", "eb-heros-ctx");
             var vis = El(h, "col", "eb-heros-vis");
             var act = El(h, "ligne", "eb-heros-act");
             return new HerosEb { Racine = h, Id = id, Phrase = lp, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act };
