@@ -750,13 +750,15 @@ namespace Kickdrive.Ecrans
                 // jury 12 : l'or pâle se lisait comme des étoiles pleines : la part seulement possible est un CONTOUR or
                 // jury 19 (n° 5) : à 14 px le contour fin se confondait avec le plein : bas de fourchette en couleur d'accent pleine,
                 // haut de fourchette en accent atténué net (aplat à 38 %, liseré à 70 %), étoiles de 16 px au moins
-                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(Dessin.Club, .38f), Dessin.A(Dessin.Club, .7f));
+                // jury 20 : écart encore trop faible : comme les fourchettes de Football Manager, le sûr est un plein orange VIF
+                // (sans transparence), le possible une teinte très claire (16 %) cernée d'un contour net à pleine couleur
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(Dessin.Club, .16f), Dessin.Club, 1.6f);
                 if (sur > 0) Remplir(p, c, (float)sur, Dessin.Club);
             }
         }
 
         /// <summary>Étoile remplie sur la fraction gauche <paramref name="part"/> (découpe verticale exacte, Sutherland-Hodgman).</summary>
-        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null)
+        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null, float epaisseur = 1.2f)
         {
             var pts = new List<Vector2>();
             for (int k = 0; k < 10; k++)
@@ -778,7 +780,7 @@ namespace Kickdrive.Ecrans
             }
             if (pts.Count < 3) return;
             p.fillColor = col; p.BeginPath(); p.MoveTo(pts[0]); for (int k = 1; k < pts.Count; k++) p.LineTo(pts[k]); p.ClosePath(); p.Fill();
-            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = 1.2f; p.lineJoin = LineJoin.Round; p.Stroke(); }
+            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = epaisseur; p.lineJoin = LineJoin.Round; p.Stroke(); }
         }
     }
 

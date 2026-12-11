@@ -4563,5 +4563,6 @@
   "u.ec.cx.th.adv": "your opponent · team level",
   "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest.",
   "u.eb.rec.clause.c": "Clause {e}",
-  "u.eb.rec.clause.non": "No clause"
+  "u.eb.rec.clause.non": "No clause",
+  "u.eb.rec.clause.inc": "Clause unknown"
 }

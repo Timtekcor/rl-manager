@@ -303,7 +303,7 @@ namespace Kickdrive.Ecrans
                 // ligne du club (à la ligne si la place manque) ; la ligne du bas de fiche disparaît (une seule source)
                 cl.style.flexWrap = Wrap.Wrap;
                 var cv = C.ClauseDe(p);
-                var lcv = L(cl, k < 20 ? T("u.eb.rec.clause.c", ("e", "—")) : cv != null ? T("u.eb.rec.clause.c", ("e", Carriere.Keur(cv.Value))) : T("u.eb.rec.clause.non"), "t-legende", "eb-rx-clause");
+                var lcv = L(cl, k < 20 ? T("u.eb.rec.clause.inc") : cv != null ? T("u.eb.rec.clause.c", ("e", Carriere.Keur(cv.Value))) : T("u.eb.rec.clause.non"), "t-legende", "eb-rx-clause");
                 lcv.tooltip = k < 20 ? T("u.mc.clauselib") + " : " + T("u.eb.rec.val.inc") : cv != null ? T("u.mc.clause", ("e", Carriere.Eur(cv.Value))) : T("u.mc.pasclause");
             }
             else L(cl, T("rec.libre"), "petit", "good");
