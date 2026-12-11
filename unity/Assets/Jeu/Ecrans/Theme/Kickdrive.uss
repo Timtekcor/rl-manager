@@ -1645,6 +1645,8 @@ Label.pr-eff.pr-eff-t { margin-left: 0; }
 .tuile .tu-vitrine { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 700ms; transition-timing-function: ease-out; }
 /* jury 4 : la vitrine se pose sur le dessin du stade (toujours dessous) en fondu, seulement une fois vérifiée claire */
 .tuile .tu-vitrine.vu { opacity: 1; }
+/* passe 28 : garde de la vitrine, une image refusée disparaît tout de suite (pas de fondu de sortie) */
+.tuile .tu-vitrine.coupe { transition-duration: 0ms; }
 /* badges des petites tuiles en haut à droite : en 720p celui des Défis (NOUVEAU) tombait sur le pictogramme, en haut à gauche */
 .tuile .tu-badge { left: auto; right: 20px; }
 .tuile.big .tu-badge { left: 40px; right: auto; }

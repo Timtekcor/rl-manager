@@ -222,8 +222,8 @@ namespace Kickdrive.Ecrans
         /// </summary>
         /// <summary>Capture -vitrine : la vitrine 3D en direct remplace l'image clé fixe (et l'image clé n'est pas posée dessous).</summary>
         public static bool SansImageCle;
-        /// <summary>Capture -vitrinedessus : la vitrine 3D tourne au-dessus de l'image clé (montrée seulement si plausible).</summary>
-        public static bool VitrineDessus;
+        /// <summary>Capture -sansvitrine : image clé seule, la vitrine 3D n'est pas lancée (passe 28 : sinon elle tourne par défaut en Moyen et Haut).</summary>
+        public static bool SansVitrine;
 
         static void Vitrine3D(VisualElement racine, Button big, Equipe u)
         {
@@ -237,9 +237,10 @@ namespace Kickdrive.Ecrans
             if (seule != null)
             {
                 ImageCle(big, seule);
-                // jury 26 : la vitrine 3D posée au-dessus restait noire (exposition auto −2,57, 95 % de noirs) et masquait l'image clé
-                // à l'accueil : retour à l'image clé seule ; la vitrine au-dessus ne tourne plus qu'avec le drapeau de capture -vitrinedessus
-                if (!VitrineDessus || Kickdrive.Spectacle.Qualite.Niveau == Kickdrive.Spectacle.Qualite.Bas) return;
+                // jury 26 : la vitrine 3D posée au-dessus restait noire et masquait l'image clé ; passe 27 : stade éclairé (19 % de noirs,
+                // plausible). Passe 28 : vitrine par défaut en Moyen et Haut, derrière la garde incassable ci-dessous (l'image clé reste
+                // dessous, seule visible au moindre doute) ; en Bas, ou avec le drapeau de capture -sansvitrine : image clé seule
+                if (SansVitrine || Kickdrive.Spectacle.Qualite.Niveau == Kickdrive.Spectacle.Qualite.Bas) return;
             }
             else Diag.ImageCle = null;
             Diag.Lue = false; Diag.Vitrine = true;
@@ -273,17 +274,25 @@ namespace Kickdrive.Ecrans
             // - l'accueil affiche sa propre copie résolue (sans MSAA) de la vitrine, et c'est cette copie, réduite à 32 × 18 et lue en
             //   flottants (RGBAFloat quand la carte le permet), qu'il contrôle : NaN ou infini, noir dominant (plus de 55 % de pixels
             //   à 0) ou image trop sombre = image refusée ;
-            // - pour s'afficher : deux lectures plausibles de suite ; affichée, elle est relue 4 fois par seconde et repart au premier
-            //   NaN ou infini, ou après 1,2 s de lectures refusées (le fondu au noir entre deux plans de la vitrine dure moins) ;
             // - erreur de lecture, pas de lecture GPU possible, texture absente : la vitrine ne s'affiche pas (le dessin reste).
+            // passe 28 (jury 26 : « vue True + plausible False », la vitrine restait affichée sur un contrôle refusé) : garde incassable.
+            // - la vue n'est visible QUE si la DERNIÈRE lecture est plausible : une seule lecture refusée (noire, sombre, NaN, infini,
+            //   erreur) la cache sur-le-champ, sans fondu (classe « coupe ») ; a fortiori deux lectures refusées de suite (≈ 0,5 s) ;
+            // - pour (re)paraître : deux lectures plausibles de suite ; affichée, elle est relue 4 fois par seconde ;
+            // - aucune lecture plausible aboutie depuis 1 s (lecture GPU perdue, callback jamais rappelé) : cachée ;
+            // - au moindre doute (exception, lecture GPU indisponible, texture nulle ou changée) : cachée, l'image clé reste seule.
             RenderTexture copie = null, mini = null;
-            bool vue = false, enLecture = false; int bonnes = 0; float prete = -1, prochaine = 0, mauvaiseDepuis = -1;
+            bool vue = false, enLecture = false; int bonnes = 0; float prete = -1, prochaine = 0, derniereBonne = -1, lectureDepuis = -1;
             bool flottant = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat);
             void Montrer(bool on)
             {
+                if (!on) bonnes = 0;
                 if (vue == on) return;
-                vue = on; bonnes = 0; mauvaiseDepuis = -1;
+                vue = on;
+                // cacher : tout de suite (pas de fondu de 700 ms pendant lequel une image refusée resterait visible) ; montrer : en fondu
+                img.EnableInClassList("coupe", !on); voile.EnableInClassList("coupe", !on);
                 img.EnableInClassList("vu", on); voile.EnableInClassList("vu", on);
+                Diag.Vue = vue;
             }
             void Liberer()
             {
@@ -294,16 +303,20 @@ namespace Kickdrive.Ecrans
             img.RegisterCallback<DetachFromPanelEvent>(_ => { Montrer(false); Liberer(); prete = -1; Diag.Copie = null; });
             img.schedule.Execute(() =>
             {
-                Texture t = null;
-                try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { }
                 float now = Time.unscaledTime;
-                Diag.Vue = vue;
+                Texture t = null;
+                try { t = Kickdrive.Spectacle.Vitrine.Image; } catch (System.Exception) { t = null; }
                 if (t == null || !SystemInfo.supportsAsyncGPUReadback) { prete = -1; Montrer(false); return; }
+                // plus de lecture plausible depuis 1 s alors que la vue est montrée : on ne sait plus ce qu'elle affiche
+                if (vue && (derniereBonne < 0 || now - derniereBonne > 1f)) Montrer(false);
+                // lecture GPU jamais revenue (2 s) : on la considère perdue et on en relance une
+                if (enLecture && now - lectureDepuis > 2f) { enLecture = false; Montrer(false); }
                 if (prete < 0) { prete = now; prochaine = now + .8f; }
                 try
                 {
                     if (copie == null || copie.width != t.width || copie.height != t.height)
                     {
+                        Montrer(false); // nouvelle copie : rien n'en a encore été contrôlé
                         if (copie != null) { copie.Release(); Object.Destroy(copie); }
                         copie = new RenderTexture(t.width, t.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Vitrine de l'accueil" };
                         copie.Create();
@@ -321,27 +334,23 @@ namespace Kickdrive.Ecrans
                             mini.Create();
                         }
                         Graphics.Blit(copie, mini);
-                        enLecture = true;
+                        enLecture = true; lectureDepuis = now;
                         UnityEngine.Rendering.AsyncGPUReadback.Request(mini, 0, flottant ? TextureFormat.RGBAFloat : TextureFormat.RGBA32, req =>
                         {
                             enLecture = false;
                             float ici = Time.unscaledTime;
                             prochaine = ici + (vue ? .25f : .3f);
                             if (img.panel == null) return; // accueil quitté entre-temps
-                            var a = req.hasError ? Analyse.Erreur : flottant ? Analyser(req.GetData<Color>()) : Analyser(req.GetData<Color32>());
+                            Analyse a;
+                            try { a = req.hasError ? Analyse.Erreur : flottant ? Analyser(req.GetData<Color>()) : Analyser(req.GetData<Color32>()); }
+                            catch (System.Exception) { a = Analyse.Erreur; }
                             Diag.Derniere = a; Diag.Lue = true;
                             if (a.Plausible)
                             {
-                                mauvaiseDepuis = -1;
+                                derniereBonne = ici;
                                 if (!vue && ++bonnes >= 2) Montrer(true);
                             }
-                            else
-                            {
-                                bonnes = 0;
-                                if (mauvaiseDepuis < 0) mauvaiseDepuis = ici;
-                                // NaN, infini ou erreur : tout de suite ; noir ou sombre : seulement s'il dure (fondu entre deux plans)
-                                if (!vue || a.Nan + a.Inf > 0 || req.hasError || ici - mauvaiseDepuis >= 1.2f) Montrer(false);
-                            }
+                            else Montrer(false); // la dernière lecture n'est pas plausible : jamais visible
                         });
                     }
                 }
@@ -430,7 +439,7 @@ namespace Kickdrive.Ecrans
                     txt.AppendLine("gpu " + SystemInfo.graphicsDeviceName + " | api " + SystemInfo.graphicsDeviceType + " | lecture GPU " + SystemInfo.supportsAsyncGPUReadback
                         + " | ARGBFloat " + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat));
                     if (ImageCle != null)
-                        txt.AppendLine("accueil : image cle fixe dessous (Resources/Accueil/" + ImageCle + ") | vitrine 3D " + (Vitrine ? "lancee au-dessus, montree seulement si plausible" : "non lancee (sans -vitrinedessus, ou qualite Bas)"));
+                        txt.AppendLine("accueil : image cle fixe dessous (Resources/Accueil/" + ImageCle + ") | vitrine 3D " + (Vitrine ? "lancee au-dessus, montree seulement si plausible" : "non lancee (-sansvitrine, ou qualite Bas)"));
                     if (Vitrine)
                         txt.AppendLine("vitrine affichee (vue) " + Vue + " | dernier controle : " + (Lue ? Derniere.ToString() : "aucun (pas encore de lecture)"));
                     if (st != null)
