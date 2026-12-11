@@ -927,6 +927,17 @@ namespace Kickdrive.Ecrans
         static float Larg(VisualElement e) => e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.width) ? 0
             : e.layout.width + e.resolvedStyle.marginLeft + e.resolvedStyle.marginRight;
 
+        /// <summary>Largeur naturelle d'une question de sous-navigation (texte entier, marges, retrait et liseré compris).</summary>
+        static float LargQuestion(VisualElement c)
+        {
+            if (c.resolvedStyle.display == DisplayStyle.None) return 0;
+            float t = c is TextElement te && !string.IsNullOrEmpty(te.text)
+                ? te.MeasureTextSize(te.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x : Larg(c);
+            if (float.IsNaN(t)) t = Larg(c);
+            var r = c.resolvedStyle;
+            return t + r.paddingLeft + r.paddingRight + r.borderLeftWidth + r.borderRightWidth + r.marginLeft + r.marginRight + 2;
+        }
+
         /// <summary>Ligne de sous-navigation de l'écran (Regie.Entete : fil d'Ariane, question, sous-onglets), s'il y en a une.</summary>
         VisualElement Sous()
         {
@@ -978,7 +989,14 @@ namespace Kickdrive.Ecrans
                     if (sous != null && !float.IsNaN(sous.layout.width))
                     {
                         libre = sous.layout.width - sous.resolvedStyle.paddingLeft - sous.resolvedStyle.paddingRight;
-                        foreach (var c in sous.Children()) if (!c.ClassListContains("question") && !c.ClassListContains("sp")) libre -= Larg(c);
+                        foreach (var c in sous.Children())
+                        {
+                            if (c.ClassListContains("sp")) continue;
+                            // jury 23 (n° 4) : la question cédait sa place aux bascules (« Quels jeun… » à 720p) : elle compte pour
+                            // sa largeur ENTIÈRE (texte non coupé) ; sans place pour les deux, les bascules vont en seconde rangée
+                            if (c.ClassListContains("question")) { libre -= LargQuestion(c); continue; }
+                            libre -= Larg(c);
+                        }
                     }
                     if (libre >= Actions.layout.width + 24)
                     {
