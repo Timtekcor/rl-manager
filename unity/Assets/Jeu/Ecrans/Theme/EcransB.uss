@@ -1144,7 +1144,7 @@
 .eb-gst-l > .ovr.mini { min-height: 28px; height: 28px; padding: 0 4px; }
 /* Recrutement-720 (n° 7) : rien de coupé en largeur : pastille de rôle et région en forme courte mesurée (Eb.FormeAjustee),
    niveau et fourchette à la largeur de leur texte */
-.eb-rx-regn { overflow: visible; text-overflow: clip; flex-shrink: 0; min-width: auto; }
+.eb-rx-regn { overflow: visible; text-overflow: clip; flex-shrink: 0; }
 .eb-rx-niv { flex-shrink: 0; overflow: visible; }
 .eb-tr > .eb-td.eb-droite > .eb-rx-niv { flex-grow: 0; flex-shrink: 0; }
 .rx-fourchette.eb-rx-badge { flex-shrink: 0; width: auto; min-width: 44px; padding: 0 8px; overflow: visible; }
@@ -1154,3 +1154,12 @@
 /* Garage-liste et Tactique (n° 5) : « 55 / 100 » (71 px) dans une colonne de 60 : colonne des chiffres à la largeur du texte,
    84 px au moins pour garder l'alignement à droite des parts du calcul */
 .eb-syn-l > .eb-syn-lv, .eb-tac .eb-syn-large .eb-syn-l > .eb-syn-lv { width: auto; min-width: 84px; padding: 0; margin-left: 8px; flex-shrink: 0; overflow: visible; }
+/* Tactique-720 (n° 6) : légende des rôles compacte (noms courts serrés, conseil en infobulle de la légende) : elle tient au-dessus du fondu */
+.eb-tac-leg-c { display: none; }
+.eb-compact .eb-tac-leg-e > .eb-tac-leg-l, .compact .eb-tac-leg-e > .eb-tac-leg-l { display: none; }
+.eb-compact .eb-tac-leg-e > .eb-tac-leg-c, .compact .eb-tac-leg-e > .eb-tac-leg-c { display: flex; }
+.eb-compact .eb-tac-leg, .compact .eb-tac-leg { margin-top: 6px; padding-top: 4px; }
+.eb-compact .eb-tac-leg-e, .compact .eb-tac-leg-e { margin: 0 8px 0 0; }
+.eb-compact .eb-tac-leg-s, .compact .eb-tac-leg-s { margin-right: 3px; }
+.eb-compact .eb-tac-conseil, .compact .eb-tac-conseil { display: none; }
+.eb-compact.eb-tac .tx-ligne.eb-txl, .compact .eb-tac .tx-ligne.eb-txl { padding-top: 4px; padding-bottom: 4px; margin-bottom: 4px; }
