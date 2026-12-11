@@ -677,6 +677,8 @@ namespace Kickdrive.Ecrans
             var r = image3D.worldBound; float k = Screen.width / Mathf.Max(1, image3D.panel.visualTree.layout.width);
             int w = Mathf.RoundToInt(r.width * k), h = Mathf.RoundToInt(r.height * k);
             if (w < 64 || h < 64) return;
+            // passe 16 : capture -imagecle : la texture du stade à 1920 × 1080 (image clé de l'accueil), quelle que soit la fenêtre
+            if (Stade3D.Jaquette) { w = Stade3D.JAQUETTE_L; h = Stade3D.JAQUETTE_H; }
             if (st.L != lec)
             {
                 // livrée achetée et équipée en Boutique sur les voitures du club (g3Livery) ; inversée si l'adversaire est le club de la livrée

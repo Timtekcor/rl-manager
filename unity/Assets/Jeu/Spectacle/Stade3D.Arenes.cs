@@ -761,6 +761,8 @@ namespace Kickdrive.Spectacle
         void MasquerEcrans()
         {
             var d = decor; if (d == null || cam == null) return;
+            // passe 16 : plan de jaquette (-imagecle) : aucun écran géant (ni score ni texte dans l'image clé)
+            if (Jaquette) { foreach (var r in d.Ecrans) if (r.enabled) r.enabled = false; return; }
             bool zone = ZoneScore.width > 0 && ZoneScore.height > 0;
             for (int k = 0; k < d.Ecrans.Count; k++)
             {

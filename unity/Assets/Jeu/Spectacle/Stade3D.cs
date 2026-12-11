@@ -121,6 +121,7 @@ namespace Kickdrive.Spectacle
             LivreeClub = false;
             if (L != null) { L.Demo -= SurDemo; L.But -= SurBut; }
             L = l; L.Demo += SurDemo; L.But += SurBut;
+            if (Jaquette) { Remplissage = 1; Ferveur = 1; } // jaquette : Grand Dôme plein, public debout
             ActiverArene(clubA, clubB);
             Etalonner();
             // livrée après l'arène et son étalonnage : la peinture compense l'étalonnage de l'arène choisie (PeintureCompensee)
@@ -931,23 +932,36 @@ namespace Kickdrive.Spectacle
             if (!Pret || L == null || !racine.activeSelf) return;
             float now = Lecture.Maintenant, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             var bw = Monde(L.Balle.x, L.Balle.y, BR + L.Z * 46);
-            balle.gameObject.SetActive(!L.CacheBalle);
+            if (Jaquette) bw = J_BALLE; // passe 16 : plan de jaquette (-imagecle, Stade3D.Jaquette.cs), présentation seulement
+            bool balleVue = !L.CacheBalle || Jaquette;
+            balle.gameObject.SetActive(balleVue);
             var dep = Vector3.zero;
-            if (!L.CacheBalle)
+            if (balleVue)
             {
                 var avant = balle.localPosition;
                 balle.localPosition = bw;
                 dep = bw - avant;
                 if (dep.sqrMagnitude > .0001f) balle.Rotate(Vector3.Cross(Vector3.up, dep).normalized, dep.magnitude / BR * Mathf.Rad2Deg, Space.World);
             }
-            MajTraineeBalle(dep, !L.CacheBalle, dt, now);   // selon la vitesse : Stade3D.Ballon.cs
+            MajTraineeBalle(dep, balleVue, dt, now);   // selon la vitesse : Stade3D.Ballon.cs
 
             for (int i = 0; i < 6; i++)
             {
                 var c = L.V[i]; var t = voitures[i];
                 bool on = c.vis && !c.absent;
+                Vector3 jp = default, jc = default;
+                if (Jaquette) on = JaquetteVoiture(i, out jp, out jc);
                 if (t.gameObject.activeSelf != on) { t.gameObject.SetActive(on); trainees[i].Clear(); }
                 if (!on) continue;
+                if (Jaquette)
+                {
+                    // plan de jaquette : la voiture à sa place du plan, boost allumé (flammes sans ruban), roues immobiles
+                    hauteur[i] = jp.y;
+                    Poser(i, t, jp, jc, jp.y > .5f, dt);
+                    MajModele(i, c);
+                    Boost(i, true, now, dt, false);
+                    continue;
+                }
                 // saut vers le ballon quand il est en l'air et tout près
                 float dbx = c.x - L.Balle.x, dby = c.y - L.Balle.y;
                 bool saute = !L.CacheBalle && L.Z > .07f && dbx * dbx + dby * dby < .012f;
@@ -975,7 +989,8 @@ namespace Kickdrive.Spectacle
             MajArene(now, dt);
 
             // caméra : entrée des équipes et ralenti multi-angles (P16, Stade3D.Realisation.cs), sinon la caméra du match
-            if (!Realiser(now, dt, bw)) CameraDuMatch(dt, bw);
+            if (Jaquette) CameraJaquette(dt);
+            else if (!Realiser(now, dt, bw)) CameraDuMatch(dt, bw);
             // après toutes les caméras (match, entrée, ralenti) : l'écran géant ne passe jamais sous le bandeau du score TV
             MasquerEcrans();
             MajHaloBalle(dt);

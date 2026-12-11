@@ -394,6 +394,10 @@ namespace Kickdrive.Ecrans
             if (Arg("-langue") is string l) Langue.Choisir(l);
             // P25 : -arene studio|pleinair|finale (ou lan|exterieur|mondial) impose l'arène du match 3D
             Spectacle.Stade3D.AreneForcee = Kickdrive.Coeur.Carriere.Arenes.Normaliser(Arg("-arene"));
+            // passe 16 (jury 15, image clé) : -imagecle pose le plan de « jaquette » (Stade3D.Jaquette.cs) dans le Grand Dôme plein,
+            // sauf arène demandée ; l'image 3D seule (1920 × 1080) est écrite en carriere-cle.png à côté de la capture
+            Spectacle.Stade3D.Jaquette = Drapeau("-imagecle");
+            if (Spectacle.Stade3D.Jaquette && Spectacle.Stade3D.AreneForcee == null) Spectacle.Stade3D.AreneForcee = Kickdrive.Coeur.Carriere.Arenes.Finale;
             NouveauMonde(graine);
             string ecran = Arg("-ecran") ?? "accueil";
             if (ecran == "creation")
