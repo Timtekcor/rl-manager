@@ -4466,5 +4466,6 @@
   "u.a13.rep.delta": "{d} since the start of the season.",
   "u.a13.rep.stable": "Unchanged since the start of the season.",
   "u.a13.mg.annot1": "{r} {d}",
-  "u.a13.mg.annotn": "{n} events, {d} in total"
+  "u.a13.mg.annotn": "{n} events, {d} in total",
+  "u.a13.ms.role": "role: {r}"
 }

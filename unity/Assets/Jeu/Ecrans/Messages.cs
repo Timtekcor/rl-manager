@@ -36,15 +36,20 @@ namespace Kickdrive.Ecrans
         static string FNom(string k) => k == "tous" ? T("msg.f.tous") : k == "nl" ? T("msg.f.nl") : k == "Offre" ? T("msg.f.offres") : k == "Actu" ? T("msg.f.actu") : k == "autres" ? T("u.ea.ms.autres") : Casse(Bureau.MsgCatNom(k));
         static string Casse(string s) => s.Length == 0 ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
         static bool Offre(Message m) => m.Act != null && m.Act.Type == "offer" && m.Act.Done != true;
-        static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Dans(m, Filtre))).ToList();
+        /// <summary>Le message attend une réponse du joueur (offre, vestiaire, presse, messages du lot C).</summary>
+        static bool Attend(Carriere C, Message x) => Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x);
+        static List<Message> Liste(Partie S) => S.Inbox.Where(m => Filtre == "tous" || (Filtre == "nl" ? !m.Read : Dans(m, Filtre)))
+            .Select((x, i) => (x, i)).OrderBy(y => Jeu.I?.C != null && Attend(Jeu.I.C, y.x) ? 0 : !y.x.Read || lusIci.Contains(y.x.Id) ? 1 : 2).ThenBy(y => y.i).Select(y => y.x).ToList();
         static string[] Liens(string c) => c == "Mercato" ? new[] { "rec", "squad" } : c == "Offre" ? new[] { "squad" } : c == "Compétition" ? new[] { "comp" } : c == "Équipe" ? new[] { "train", "squad" } : c == "Vestiaire" ? new[] { "squad" } : c == "Presse" ? new[] { "flux" } : c == "Finances" ? new[] { "fin" } : c == "Actu" ? new[] { "world" }
             : MessagesLotC.Onglet(c) is string lc ? new[] { lc } : new string[0];
 
         static void Ouvrir(Partie S, string id)
         {
             var m = S.Inbox.FirstOrDefault(x => x.Id == id); if (m == null) return;
-            Sel = id; if (!m.Read) { m.Read = true; Jeu.I.Sauver(); }
+            Sel = id; if (!m.Read) { m.Read = true; lusIci.Add(id); Jeu.I.Sauver(); }
         }
+        /// <summary>Messages lus pendant cette visite : ils restent à leur place (groupe des non lus) jusqu'à la sortie de l'écran.</summary>
+        static readonly HashSet<string> lusIci = new HashSet<string>();
 
         public override VisualElement Construire()
         {
@@ -53,6 +58,7 @@ namespace Kickdrive.Ecrans
             if (!L0.Any(m => m.Id == Sel) && L0.Count > 0) Ouvrir(S, L0[0].Id);
             var racine = El("col", "bureau");
             racine.focusable = true;
+            racine.RegisterCallback<DetachFromPanelEvent>(_ => { if (!(Jeu.I?.Courant is Messages)) lusIci.Clear(); });
             Regie.Entete(racine, C, u, "msg");
             var ec = El(racine, "ecran", "col"); ec.style.overflow = Overflow.Hidden;
 
@@ -74,6 +80,8 @@ namespace Kickdrive.Ecrans
                 L(b, FNom(k)); L(b, c.ToString(), "ms-n");
             }
 
+            // passe 13 (jury 12, n° 36) : « Qui attend une réponse ? » : les messages à répondre en tête, puis les non lus, puis les lus
+            // (tri stable : l'ordre d'arrivée est gardé dans chaque groupe)
             var L1 = Liste(S);
             var boite = El(ec, "ligne-haut", "ms-boite");
             var liste = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; liste.AddToClassList("ms-liste"); liste.AddToClassList("carte"); boite.Add(liste);
@@ -131,7 +139,7 @@ namespace Kickdrive.Ecrans
                 if (string.Equals(dc?.Trim(), Bureau.MsgCatNom(w.cat)?.Trim(), StringComparison.OrdinalIgnoreCase)) cat.tooltip = Bureau.MsgDeNom(w.de);
                 else { var de = Composants.Ellipse(L(bas, dc, "tiny", "ea-ms-de")); de.tooltip = Bureau.MsgDeNom(w.de); }
                 // « réponse attendue » ne se coupe plus en bout de ligne (« réponse atte ») : une étiquette courte qui garde sa largeur
-                if (Offre(x) || VestiaireUi.Attend(x) || PresseUi.Attend(C, x) || MessagesLotC.Attend(C, x))
+                if (Attend(C, x))
                     L(bas, T("u.ea.ms.arep"), "tiny", "ea-ms-arep").tooltip = T("msg.reponse");
                 Sp(bas);
                 var dl = L(bas, DateRel(S, x), "t-legende", "ea-ms-date"); dl.tooltip = T("msg.datelong", ("s", x.S), ("n", x.W + 1));
@@ -194,7 +202,8 @@ namespace Kickdrive.Ecrans
                     b.Add(pj.Team != null && pj.Team != S.User ? Medaillon.AvecClub(Medaillon.Joueur(pj.Id, 34), pj.Team, 34) : Medaillon.Joueur(pj.Id, 34));   // jury 3 : 34 px (écussons lisibles)
                     var tx = El(b, "col"); tx.style.marginLeft = 8;
                     L(tx, pj.Nom, "petit", "gras");
-                    L(tx, (pj.Team != null ? C.Team(pj.Team)?.Name : T("rec.libre")) + " · " + Regie.Role(pj.Role), "tiny");
+                    // passe 13 (jury 12, n° 38) : « Cobalt RC · Électron libre » se lisait comme un statut de contrat : le rôle est nommé
+                    L(tx, (pj.Team != null ? C.Team(pj.Team)?.Name : T("rec.libre")) + " · " + T("u.a13.ms.role", ("r", Regie.Role(pj.Role))), "tiny");
                 }
                 foreach (var eq in cs.Take(3))
                 {
@@ -335,6 +344,8 @@ namespace Kickdrive.Ecrans
         /// </summary>
         static void Visage(VisualElement p, Carriere C, Message m, (string de, Color couleur, string cat) w, float t)
         {
+            // passe 13 (jury 12, n° 37) : un message de la rédaction porte son logo dans la liste comme dans la lecture
+            if (w.de == "Rédaction" && PresseUi.MediaDe(C, m) == null) { LogoRedaction(p, t); return; }
             if (PresseUi.MediaDe(C, m) is string media) { p.Add(new LogoMedia(media, t)); return; }
             var j = m.Act?.Pid != null ? C.Pl(m.Act.Pid) : null;
             if (j != null) { var v = Medaillon.Joueur(j.Id, t); p.Add(m.Act.From != null && m.Act.From != C.S.User ? Medaillon.AvecClub(v, m.Act.From, t) : v); return; }
