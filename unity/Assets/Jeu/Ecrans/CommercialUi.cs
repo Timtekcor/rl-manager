@@ -174,7 +174,11 @@ namespace Kickdrive.Ecrans
             }
             if (g.childCount > 0) g[g.childCount - 1].style.marginRight = 0;
             if (g.Query(className: "libre").ToList().Count > 0)
-                L(c, offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence"), "t-legende", "ec-com-aide");
+            {
+                // passe 25 : en compact la marche à suivre passe en infobulle de la carte (une ligne de moins au-dessus du pli)
+                string aide = offres > 0 ? T("u.com.libre.offre") : T("u.com.libre.agence");
+                L(c, aide, "t-legende", "ec-com-aide"); c.tooltip = aide;
+            }
         }
 
         static VisualElement Case(VisualElement g, Carriere C, ContratSponsor s, string place, int offres, bool grand)
@@ -373,6 +377,9 @@ namespace Kickdrive.Ecrans
         {
             var l = El(parent, "col", "lc-sponsor", "lc-offre-sp", "ec-com-of");
             if (replie) l.AddToClassList("ec-com-replie");
+            // passe 25 (jury 24, n° 7 : carte Lyrion sous le fondu en 1280×720) : la proposition dépliée l'est seulement hors compact ;
+            // en compact (classe posée après la construction : les deux formes existent, EcransC.uss choisit) elle se replie aussi
+            else l.AddToClassList("ec-com-replie-c");
             string cat = T("p20.place." + o.Place) + " · " + T("coeur.p20.cat." + o.Cat);
             l.tooltip = cat + (o.Excl ? " · " + T("u.com.exclusif") : "");
             var id = o.Id;
@@ -390,11 +397,10 @@ namespace Kickdrive.Ecrans
             L(tx, T("u.ec.com.of.sem", ("v", Carriere.Keur(o.Fixe))), "t-legende", "ec-com-of-m2");
             var dr = El(h, "col", "lc-sp-montant", "ec-com-of-m");
             L(dr, Carriere.Keur(o.Fixe), "chiffre"); L(dr, T("u.com.parsem"), "tiny", "ec-com-of-ps");
-            if (replie)
             {
                 var hs = El(h, "ligne", "ec-com-of-hact");
                 B(hs, T("u.com.signer"), Signer, "go", "s");
-                var dp = B(hs, "▾", () => l.RemoveFromClassList("ec-com-replie"), "btn", "g", "s", "ec-com-of-dep");
+                var dp = B(hs, "▾", () => { l.RemoveFromClassList("ec-com-replie"); l.RemoveFromClassList("ec-com-replie-c"); }, "btn", "g", "s", "ec-com-of-dep");
                 dp.tooltip = T("u.ec.com.details");
             }
             var k = El(l, "ligne", "lc-sp-l", "ec-com-det", "ec-com-of-k");

@@ -117,7 +117,10 @@ namespace Kickdrive.Ecrans
             El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
             var crb = new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) });
             // passe 23 (jury 22, n° 6) : en 1280×720 la courbe passait sous le pli : plus basse (150 px, axes compris)
-            if (Composants.Compact) crb.style.height = 150;
+            // passe 25 : Composants.Compact peut être faux pendant la construction (classe posée au premier calcul de géométrie) :
+            // la hauteur suit l'état réel à chaque calcul de géométrie
+            void HauteurCourbe() { float hv = Composants.Compact ? 150 : 210; if (Mathf.Abs(crb.style.height.value.value - hv) > .5f) crb.style.height = hv; }
+            HauteurCourbe(); crb.RegisterCallback<GeometryChangedEvent>(_ => HauteurCourbe());
             ev.Add(crb);
             // passe 11 (jury 10, transversal 1) : « Dernières opérations » était entièrement sous le pli : elles passent à côté de la
             // courbe (les six dernières), le bilan de la saison dessous
@@ -129,25 +132,32 @@ namespace Kickdrive.Ecrans
             // passe 12 (jury 11, n° 57) : les opérations arrondies au k€ (« −1,1 k€ » pour −1 074 €) ne totalisaient plus le bilan
             // affiché (−565 € contre −539 €) : montants à l'euro près, et une ligne de total qui dit ce qu'elle additionne
             // passe 21 (mise en page 1280×720 dédiée) : quatre opérations en fenêtre basse (le total dit combien il additionne)
-            int nOps = Composants.Compact ? 4 : 6;
-            var vus = S.Fin.Log.Take(nOps).ToList();
-            foreach (var x in vus)
+            // passe 25 : les deux formes sont construites (Composants.Compact peut être faux à la construction) : six opérations,
+            // les deux dernières masquées en compact (EcransC.uss), et un total / un « n autres » pour chaque forme
+            const int N_LARGE = 6, N_COMPACT = 4;
+            var vus = S.Fin.Log.Take(N_LARGE).ToList();
+            for (int i = 0; i < vus.Count; i++)
             {
-                var l = El(ops, "tr-ligne");
+                var x = vus[i];
+                var l = El(ops, "tr-ligne"); if (i >= N_COMPACT) l.AddToClassList("ec-fin-op-x");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
                 var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
                 Explique(l, x.Label);
-                L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good");
+                L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", "ec-fin-op-v", x.Amt < 0 ? "bad" : "good");
             }
-            if (vus.Count > 0)
+            void Total(List<LigneFinance> vs, string forme)
             {
-                double tot = vus.Sum(x => Math.Round(x.Amt));
-                var lt = El(ops, "tr-ligne", "ec-fin-ops-tot");
-                bool memeSem = vus.All(x => x.S == vus[0].S && x.W == vus[0].W) && S.Fin.Log.Count(x => x.S == vus[0].S && x.W == vus[0].W) == vus.Count;
-                var nt = L(lt, memeSem ? T("u.ec.fin.ops.totsem", ("n", vus[0].W + 1)) : T("u.ec.fin.ops.tot", ("n", vus.Count)), "t-corps", "t-fort"); nt.style.flexGrow = 1;
-                L(lt, Composants.Tab(Euros(tot)), "t-num", "gras", tot < 0 ? "bad" : "good");
+                double tot = vs.Sum(x => Math.Round(x.Amt));
+                var lt = El(ops, "tr-ligne", "ec-fin-ops-tot"); if (forme != null) lt.AddToClassList(forme);
+                bool memeSem = vs.All(x => x.S == vs[0].S && x.W == vs[0].W) && S.Fin.Log.Count(x => x.S == vs[0].S && x.W == vs[0].W) == vs.Count;
+                var nt = L(lt, memeSem ? T("u.ec.fin.ops.totsem", ("n", vs[0].W + 1)) : T("u.ec.fin.ops.tot", ("n", vs.Count)), "t-corps", "t-fort"); nt.style.flexGrow = 1;
+                L(lt, Composants.Tab(Euros(tot)), "t-num", "gras", "ec-fin-op-v", tot < 0 ? "bad" : "good");
             }
-            if (S.Fin.Log.Count > nOps) L(ops, T("u.ec.fin.ops.n", ("n", S.Fin.Log.Count - nOps)), "t-legende", "mute", "ec-fin-ops-n");
+            if (vus.Count > N_COMPACT) { Total(vus, "ec-fin-forme-l"); Total(vus.Take(N_COMPACT).ToList(), "ec-fin-forme-c"); }
+            else if (vus.Count > 0) Total(vus, null);
+            int nLog = S.Fin.Log.Count;
+            if (nLog > N_LARGE) L(ops, T("u.ec.fin.ops.n", ("n", nLog - N_LARGE)), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-l");
+            if (nLog > N_COMPACT) L(ops, T("u.ec.fin.ops.n", ("n", nLog - N_COMPACT)), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-c");
             Regie.Cascade(racine);
             return racine;
         }

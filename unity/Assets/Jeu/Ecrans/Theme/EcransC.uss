@@ -1171,3 +1171,18 @@
    inchangé), libellé à sa hauteur réelle, centré */
 .md-scene > .md-ctl-direct > .md-capture, .md-scene > .md-ctl-direct > .md-tiroir-b { padding-top: 0; padding-bottom: 0; align-items: center; }
 .md-capture > .md-capture-t, .md-tiroir-b > .md-tiroir-t { min-height: 26px; padding: 0; margin-top: 0; margin-bottom: 0; flex-shrink: 0; -unity-text-align: middle-left; }
+/* n° 7 : Commercial 1280×720, carte Lyrion sous le fondu : en compact toutes les propositions sont repliées sur une ligne (la
+   première aussi : Signer et ▾ dans sa ligne), la marche à suivre des emplacements passe en infobulle, héros plus bas */
+.compact .lc-offre-sp.ec-com-replie-c .ec-com-det, .compact .lc-offre-sp.ec-com-replie-c .ec-com-cat { display: none; }
+.compact .lc-offre-sp.ec-com-of.ec-com-replie-c { padding-top: 8px; padding-bottom: 8px; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-hact { display: flex; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-ex, .compact .ec-com-of.ec-com-replie-c .ec-com-of-ps, .compact .ec-com-of.ec-com-replie-c .ec-com-of-m { display: none; }
+.compact .ec-com-of.ec-com-replie-c .ec-com-of-m2 { display: flex; }
+.compact .ec-com-aide { display: none; }
+.compact .ec-com-heros { padding: 10px 16px; margin: 6px 0 10px 0; }
+.compact .ec-com-heros .ds-kpi { padding: 8px 12px; }
+.compact .ec-com-heros-g > .t-affiche { font-size: var(--t-ecran); }
+/* Finances : les deux formes des dernières opérations (six hors compact, quatre en compact) ; la feuille choisit */
+.ec-fin-ops > .ec-fin-forme-c { display: none; }
+.compact .ec-fin-ops > .ec-fin-op-x, .compact .ec-fin-ops > .ec-fin-forme-l { display: none; }
+.compact .ec-fin-ops > .ec-fin-forme-c { display: flex; }
