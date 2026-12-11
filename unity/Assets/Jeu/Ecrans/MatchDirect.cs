@@ -1362,6 +1362,9 @@ namespace Kickdrive.Ecrans
                 Montrer(vueSerie);
             }
             else ApresManche(cote, d, g, x0);
+            // passe 15 (jury 13, n° 1) : le panneau d'après-manche se termine sur une ligne entière du tableau (pli propre : la ligne
+            // coupée par le fondu passe sous le pli, rendue au défilement)
+            if (cote is ScrollView csv) Densite.Sur(csv, "md-apres");
             if (!fini)
             {
                 consJ = El(cote, "col"); consJ.style.marginTop = 18; ConsJoueurs(d);
@@ -1457,12 +1460,11 @@ namespace Kickdrive.Ecrans
             Comparer(cote, d, st);
             // le carton de l'homme du match et ce tableau viennent des mêmes manches
             var hdm = Diffusion.Elire(manches.Select(m => m.G).ToList(), d.Wa > d.Wb ? 0 : 1);
-            var t = El(cote, "col", "md-stats"); t.style.marginTop = 16;
-            L(t, T("u.md.cumul", ("n", manches.Count)), "tiny", "mute");
-            // passe 13 (jury 12, n° 5) : légende des colonnes B P A T D et du badge HDM au-dessus du tableau (sous le tableau, elle
-            // tombait dans le fondu du bas du panneau, à moitié lisible)
-            L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 4;
-            L(t, T("u.md.hdm.legende"), "tiny", "mute", "ec-md-cols").style.marginTop = 2;
+            var t = El(cote, "col", "md-stats", "ec-md-serie"); t.style.marginTop = 12;
+            // passe 13 (jury 12, n° 5) : légende des colonnes B P A T D au-dessus du tableau (sous le tableau, elle tombait dans le fondu)
+            // passe 15 (jury 13, n° 1) : lignes Cyclone rognées et badge « ★ HDM » à moitié sous le pli : le cumul (déjà dans le titre
+            // « n manches ») et la légende du badge (en infobulle du badge) quittent le haut du tableau, une ligne de légende reste
+            L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").tooltip = T("u.md.cumul", ("n", manches.Count)) + " · " + T("u.md.hdm.legende");
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
@@ -1485,7 +1487,7 @@ namespace Kickdrive.Ecrans
                 foreach (var id in ordre)
                 {
                     var c = cumul[id];
-                    var l = El(t, "ligne", "md-sl");
+                    var l = El(t, "ligne", "md-sl", "ds-pli");
                     // jury 3 : badges (HDM, MVP) sous le nom, dans sa colonne : le nom garde toute la largeur libre (plus de « Ke… »)
                     var n = El(l, "col", "md-sl-n"); n.style.flexGrow = 1; n.style.flexShrink = 1;
                     L(n, c.p.Nom, "petit", "gras", "md-sl-nom");
@@ -1548,7 +1550,7 @@ namespace Kickdrive.Ecrans
                 EquipeTitre(t, d, i);
                 foreach (var x in sd.Pl.Concat(sd.Sortis))
                 {
-                    var l = El(t, "ligne", "md-sl");
+                    var l = El(t, "ligne", "md-sl", "ds-pli");
                     var n = El(l, "col", "md-sl-n"); n.style.flexGrow = 1; n.style.flexShrink = 1;
                     L(n, x.P.Nom, "petit", "gras", "md-sl-nom");
                     var bd = El(n, "ligne", "md-badges");
