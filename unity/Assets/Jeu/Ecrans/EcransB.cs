@@ -154,7 +154,8 @@ namespace Kickdrive.Ecrans
         public static (string v, string u) Unite(string montant)
         {
             if (string.IsNullOrEmpty(montant)) return ("—", null);
-            int i = montant.LastIndexOf(' ');
+            // Carriere.Keur sépare le chiffre et l'unité par une espace insécable (jury 16 : « 2,4 k€ {s}/mois » quand on ne cherchait que ' ')
+            int i = montant.LastIndexOfAny(new[] { ' ', '\u00A0', '\u202F' });
             return i > 0 ? (montant.Substring(0, i), montant.Substring(i + 1)) : (montant, null);
         }
 
