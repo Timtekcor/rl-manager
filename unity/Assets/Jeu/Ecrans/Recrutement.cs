@@ -43,12 +43,26 @@ namespace Kickdrive.Ecrans
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); ec.AddToClassList("eb-defile"); racine.Add(ec);
 
-            var ph = El(ec, "ligne"); ph.style.marginBottom = 14;
-            var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T(Vue == "contrats" ? "onglet.ctr" : "onglet.rec"), "titre");
-            sousTitre = L(pt, "", "mute", "petit");
+            // passe 21 (jury 20) : héros en tête : joueurs bien observés (connaissance ≥ 30 %, le filtre « connus ») et suivis ;
+            // sur Contrats, les contrats de l'effectif qui finissent cette saison ; la fenêtre de transferts en visuel, les vues à droite
+            HerosEb hr;
+            if (Vue == "contrats")
+            {
+                int fin = u.Roster.Select(C.Pl).Count(p => p?.Ct != null && p.Ct.End <= S.Season);
+                hr = Eb.Heros(ec, u, T("onglet.ctr"), "", "ctr-fin", fin, null, null, T("u.eb.h.ctr"));
+                Eb.Contexte(hr, fin > 0 ? T("u.eb.h.ctr.prol") : T("u.eb.h.ctr.ok"), fin > 0 ? "bad" : "good");
+            }
+            else
+            {
+                int obs = S.Players.Valeurs().Count(p => p.Team != S.User && C.Know(p.Id) >= 30);
+                hr = Eb.Heros(ec, u, T("onglet.rec"), "", "rec-obs", obs, null, null, T("u.eb.h.rec"));
+                if (Vue != "suivis") Eb.Contexte(hr, T("rec.nsuivis", ("n", S.Watch.Count)));
+            }
+            sousTitre = hr.Phrase;
             // P13 : état de la fenêtre de transferts (compte à rebours jusqu'à la clôture)
-            MercatoUi.Decompte(pt, C).style.alignSelf = Align.FlexStart;
+            L(hr.Visuel, T("u.eb.h.mercato").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
+            MercatoUi.Decompte(hr.Visuel, C).style.alignSelf = Align.FlexStart;
+            var ph = hr.Actions;
             // « Contrats » n'est plus qu'au sous-onglet de la rubrique (il était aussi ici, en double) ; sur Contrats, pas de vues du recrutement
             var seg = El(ph, "seg", "mc-vues");
             if (Vue == "contrats") seg.style.display = DisplayStyle.None;
@@ -62,6 +76,8 @@ namespace Kickdrive.Ecrans
                 if (c > 0) L(b, Composants.Tab(c.ToString()), "ms-n");
                 if (Vue == k) b.AddToClassList("on");
             }
+            hr.Fin();
+            if (Vue == "contrats") hr.Actions.style.display = DisplayStyle.None;
 
             if (Vue == "reseau") { sousTitre.text = T("rec.vosrec"); Reseau(ec, C, u); }
             else if (Vue == "contrats") Contrats(ec, C, u);

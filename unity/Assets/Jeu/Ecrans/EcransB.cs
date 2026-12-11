@@ -784,7 +784,8 @@ namespace Kickdrive.Ecrans
             h.Add(new FondBandeau(u?.Col?.Length > 0 ? u.Col[0] : "#3b4659", u?.Col?.Length > 1 ? u.Col[1] : "#8e9bb1", .5f));
             var id = El(h, "col", "eb-heros-id");
             var lt = L(id, titre, "titre", "eb-heros-t");
-            if (!string.IsNullOrEmpty(phrase)) { var lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; lt.tooltip = phrase; }
+            Label lp = null;
+            if (phrase != null) { lp = L(id, phrase, "mute", "petit", "eb-heros-ph"); lp.style.whiteSpace = WhiteSpace.Normal; if (phrase != "") lt.tooltip = phrase; }
             var ch = El(h, "col", "eb-heros-ch");
             var lv = El(ch, "ligne", "eb-heros-v");
             var n = Chiffre(lv, "eb-heros." + cle, v, fmt, "t-affiche", "t-num", "eb-heros-n");
@@ -793,7 +794,7 @@ namespace Kickdrive.Ecrans
             var ctx = El(ch, "ligne", "eb-heros-ctx");
             var vis = El(h, "col", "eb-heros-vis");
             var act = El(h, "ligne", "eb-heros-act");
-            return new HerosEb { Racine = h, Id = id, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act };
+            return new HerosEb { Racine = h, Id = id, Phrase = lp, Chiffre = n, Contexte = ctx, Visuel = vis, Actions = act };
         }
 
         /// <summary>Note d'une équipe : moyenne des notes de ses titulaires dans leur rôle (0 sans titulaire). Affichage seulement.</summary>
@@ -835,7 +836,7 @@ namespace Kickdrive.Ecrans
     /// <summary>Parties d'un héros d'écran (Eb.Heros) que l'écran remplit : chiffre, contexte, visuel, bascules.</summary>
     public sealed class HerosEb
     {
-        public VisualElement Racine, Id, Contexte, Visuel, Actions; public Compteur Chiffre;
+        public VisualElement Racine, Id, Contexte, Visuel, Actions; public Compteur Chiffre; public Label Phrase;
 
         /// <summary>À appeler une fois l'héros rempli : les emplacements restés vides ne prennent pas de place (USS n'a pas :empty).</summary>
         public void Fin()
