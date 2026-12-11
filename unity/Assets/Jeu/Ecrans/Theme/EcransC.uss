@@ -413,7 +413,7 @@
 /* finances : axe des semaines sous la courbe */
 .ec-axe-x { color: var(--mute); margin: 0; padding: 0; white-space: nowrap; }
 /* commercial : propositions dans une liste qui défile (fondu), cartes d'offre plus serrées, emplacements de 120 px */
-.ec-com-offres { max-height: 420px; flex-shrink: 0; }
+.ec-com-offres { max-height: 380px; flex-shrink: 0; }
 .ec-com-offres .lc-offre-sp { margin-right: 8px; }
 .lc-offre-sp { padding: 10px 12px; margin-bottom: 8px; }
 .lc-offre-sp .lc-sp-l { margin-top: 6px; }
@@ -748,3 +748,28 @@
 .ec-att-borne { margin-top: 6px; white-space: normal; }
 .ds-auto-1 .ec-att-f { padding: 3px 0; }
 .ds-auto-2 .ec-att-f-d { display: none; }
+.ds-auto-1 .ec-com-offres { max-height: 330px; }
+
+/* ---------- passe 15 (jury 13, n° 13) : Compétition, jalons du parcours lisibles (ils s'écrasaient en ovales de 6–8 px : la piste
+   de 90 px était plus basse que son contenu et le point rétrécissait), rivaux et classement plus bas ---------- */
+.cx-jalon > * { flex-shrink: 0; }
+.cx-piste { height: 104px; }
+.cx-piste-l { top: 37px; height: 4px; }
+.cx-piste-f { height: 4px; }
+.cx-jalon-p { height: 22px; margin: 0 0 6px 0; }
+.cx-point { width: 18px; height: 18px; border-width: 3px; border-color: rgba(255, 255, 255, 0.45); background-color: var(--s3); }
+.cx-jalon.passe > .cx-point { opacity: 1; }
+.cx-jalon.on > .cx-point { width: 26px; height: 26px; margin: -4px 0; border-width: 5px; }
+.cx-jalon.lan > .cx-point { border-radius: 3px; }
+.cx-jalon.gros > .cx-point { width: 22px; height: 22px; margin: -2px 0; border-width: 3px; }
+.cx-jalon.gros.on > .cx-point { width: 26px; height: 26px; margin: -4px 0; border-width: 5px; }
+.cx-jalon-n { margin-top: 8px; }
+.cx-riv { padding: 6px 4px; }
+.cx-mcl { padding: 4px 8px; }
+.ds-auto-1 .cx-piste { height: 96px; }
+.ds-auto-1 .cx-riv { padding: 4px 4px; }
+.ds-auto-1 .cx-mcl { padding: 3px 8px; }
+.ds-auto-1 .cx-next { padding: 14px 24px 12px 24px; }
+.ds-auto-2 .cx-piste { height: 76px; }
+.ds-auto-2 .cx-jalon-s { display: none; }
+.ds-auto-2 .cx-jalon.on > .cx-jalon-s { display: flex; }
