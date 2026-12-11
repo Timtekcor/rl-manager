@@ -204,7 +204,7 @@
   "u.pq.bst.contre": "Moins de boost que l’adversaire ({a} contre {b} en moyenne) : vos joueurs arrivaient à sec dans les duels.",
   "u.pq.bst.c.voleur": "Le boost « Voleur » coûte cher : essayez « Économe » ou « Équilibré ».",
   "u.pq.bst.c.econome": "Travaillez la gestion du boost à l’entraînement.",
-  "u.pq.bst.c": "Le réglage « Économe » consomme moins.",
+  "u.pq.bst.c": "Conseil : passer le boost en « Économe », qui en consomme moins.",
   "u.pq.due.pour": "Duels gagnés : {a} ballons récupérés contre {b}.",
   "u.pq.due.contre": "Duels perdus : l’adversaire a récupéré {b} ballons contre {a} pour vous.",
   "u.pq.due.c.basse": "Une pression « Moyenne » vous ferait reprendre le ballon plus haut.",

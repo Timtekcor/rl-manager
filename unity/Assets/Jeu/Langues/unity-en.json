@@ -204,7 +204,7 @@
   "u.pq.bst.contre": "Less boost than the opponent ({a} vs {b} on average): your players arrived empty in duels.",
   "u.pq.bst.c.voleur": "“Thief” boost is costly: try “Thrifty” or “Balanced”.",
   "u.pq.bst.c.econome": "Work on boost management in training.",
-  "u.pq.bst.c": "The “Thrifty” setting uses less.",
+  "u.pq.bst.c": "Tip: switch boost to “Thrifty”, which uses less.",
   "u.pq.due.pour": "Duels won: {a} balls recovered to {b}.",
   "u.pq.due.contre": "Duels lost: the opponent recovered {b} balls to your {a}.",
   "u.pq.due.c.basse": "“Medium” pressure would win the ball back higher up.",
