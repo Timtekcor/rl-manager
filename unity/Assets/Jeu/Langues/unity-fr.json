@@ -4554,5 +4554,6 @@
   "u.ec.cx.duel.qin": "d’avance sur le premier club hors des {n} places qualificatives",
   "u.ec.cx.duel.qout": "sur la dernière des {n} places qualificatives",
   "u.ec.cx.duel.avance": "d’avance sur {e}, 2e",
-  "u.ec.cx.duel.tete": "sur {e}, en tête du classement"
+  "u.ec.cx.duel.tete": "sur {e}, en tête du classement",
+  "u.ec.fin.couv": "Les recettes couvrent {p} % des dépenses"
 }

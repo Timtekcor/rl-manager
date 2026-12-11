@@ -38,12 +38,24 @@ namespace Kickdrive.Ecrans
             var tete = El(ec, "ligne-haut", "ec-fin-tete");
             // héros : le solde mensuel
             var h = El(tete, "carte", "col", "ec-fin-heros");
+            // passe 19 (« pour 10 » : héros visuel) : bandeau aux couleurs du club derrière le grand chiffre, et la jauge de couverture
+            // des dépenses par les recettes (mêmes montants que les KPI « Recettes / mois » et « Dépenses / mois »)
+            h.Add(new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .7f));
             L(h, T("u.ec.fin.resmens").ToUpperInvariant(), "t-surtitre"); // passe 11 (jury 10, n° 72) : plus deux cartes « Solde » côte à côte
             var cv = new Compteur("fin-mens", mens, x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))));
             cv.AddToClassList("t-affiche"); cv.AddToClassList(mens >= 0 ? "good" : "bad"); h.Add(cv);
             var hl = El(h, "ligne", "ec-fin-heros-ctx");
             Composants.Delta(hl, mens, T(mens >= 0 ? "u.ec.fin.excedent" : "u.ec.fin.deficit"), true);
             L(hl, T("u.ec.fin.parsem", ("v", Signe(hebdo))), "t-legende").style.marginLeft = 12;
+            double rec = sp + stream * 4.33, dep = wages + sw + fr;
+            if (dep > 0)
+            {
+                double cov = rec / dep * 100;
+                var jg = El(h, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
+                jf.style.width = Length.Percent((float)Math.Min(100, Math.Max(2, cov)));
+                jf.style.backgroundColor = cov >= 100 ? Regie.Bon : Regie.Mauvais;
+                L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
+            }
             // contexte
             var kp = El(tete, "ligne", "ec-fin-kpis");
             // passe 8 (jury 7, n° 66) : le solde a toujours un contexte, l'écart depuis le premier relevé de la saison (sinon depuis
@@ -58,7 +70,6 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, Carriere.Keur(Math.Round(budget)), T("fin.solde"),
                 delta: dSai ?? dSem, deltaTexte: dSai.HasValue ? T("u.ec.fin.depuis", ("v", Signe(dSai.Value)), ("n", S.Season)) : dSem.HasValue ? T("u.ec.fin.sem", ("v", Signe(dSem.Value))) : null,
                 serie: hist.Count >= 2 ? hist.Skip(Math.Max(0, hist.Count - 8)).ToList() : null, note: (dSai ?? dSem).HasValue ? null : T("u.ec.fin.debut"));
-            double rec = sp + stream * 4.33, dep = wages + sw + fr;
             Composants.Kpi(kp, Carriere.Keur(Math.Round(rec)), T("u.ec.fin.rec"), note: T(Carriere.AIDE(u.Rep) > 0 ? "u.ec.fin.rec.d.aide" : "u.ec.fin.rec.d", ("s", Carriere.Keur(Math.Round(stream * 4.33)))));
             // passe 8 (jury 7, n° 67) : la part des salaires en ligne de contexte ordinaire (même style que les autres)
             Composants.Kpi(kp, Carriere.Keur(Math.Round(dep)), T("u.ec.fin.dep"),
