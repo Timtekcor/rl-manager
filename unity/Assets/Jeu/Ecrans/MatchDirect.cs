@@ -66,7 +66,7 @@ namespace Kickdrive.Ecrans
         float HauteurNom(int i) { float h = noms3D[i].resolvedStyle.height; return h > 4 && !float.IsNaN(h) ? h : 22f; }
         /// <summary>Jury 3 : zones (coordonnées du panneau) des couches d'interface posées sur l'image, où aucun pseudo ne doit passer.</summary>
         readonly Rect[] caches = new Rect[12];
-        static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip", "ec-dx-reg" };
+        static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip", "ec-dx-reg", "md-cast" }; // passe 18 (jury 17, n° 8) : le bandeau du commentaire aussi
         /// <summary>Passe 15 : la plaque centrée en (x, y), de largeur w et hauteur h, ne touche aucune plaque déjà posée (indices &lt; a).</summary>
         bool NomLibre(int a, float x, float y, float w, float h)
         {
