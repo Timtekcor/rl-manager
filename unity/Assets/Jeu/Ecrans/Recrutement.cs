@@ -338,14 +338,9 @@ namespace Kickdrive.Ecrans
             // fourchette dessinée juste au-dessus ; elle passe en infobulle du bloc (le chiffre et la jauge restent)
             kz.tooltip = T(k < 30 ? "rec.k.mal" : k < 70 ? "rec.k.assez" : "rec.k.bien") + "\n" + T("u.eb.rec.seuil30");
 
-            // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
-            if (k >= 40)
-            {
-                var rd = El(c, "ligne", "rx-radar", "ds-pli");
-                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, Eb.EstCompact ? 140 : 160));
-            }
-            else L(c, T("u.eb.rec.radar.court"), "t-legende", "rx-radar-v", "ds-pli").style.whiteSpace = WhiteSpace.Normal;
             // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet
+            // jury 17 (n° 7) : la ligne Agent finissait dans le fondu à 1600×900 : agent et clause passent AVANT le radar (qui, lui,
+            // part entier sous le pli s'il ne tient pas) ; les rumeurs suivent le radar
             var ag = C.AgentDe(p.Id);
             var mz = El(c, "col", "mc-ap", "ds-pli");
             var al = El(mz, "ligne");
@@ -363,7 +358,18 @@ namespace Kickdrive.Ecrans
                 var cv = C.ClauseDe(p);
                 var lcv = L(lc, k < 20 ? "—" : cv != null ? Carriere.Keur(cv.Value) : T("fen.neg.aucune"), "petit"); lcv.tooltip = k < 20 ? T("u.eb.rec.val.inc") : cv != null ? Carriere.Eur(cv.Value) : null;
             }
-            foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(mz, C, ru, true);
+            // radar d'attributs (le profil de la fiche) dès que les recruteurs le connaissent assez pour qu'il ait un sens
+            if (k >= 40)
+            {
+                var rd = El(c, "ligne", "rx-radar", "ds-pli");
+                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, Eb.EstCompact ? 140 : 160));
+            }
+            else L(c, T("u.eb.rec.radar.court"), "t-legende", "rx-radar-v", "ds-pli").style.whiteSpace = WhiteSpace.Normal;
+            if (C.RumeursSurJoueur(p.Id).Any())
+            {
+                var rz = El(c, "col", "mc-ap", "eb-rx-rum", "ds-pli");
+                foreach (var ru in C.RumeursSurJoueur(p.Id).Take(2)) MercatoUi.LigneRumeur(rz, C, ru, true);
+            }
 
         }
 

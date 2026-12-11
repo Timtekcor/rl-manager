@@ -195,17 +195,29 @@ namespace Kickdrive.Ecrans
                 }
                 else cell = L(en, c.Nom, "eb-th-l");
                 if (c.Droite) cell.AddToClassList("eb-droite");
+                cell.style.marginLeft = 0; cell.style.marginRight = 0; // jury 17 (n° 9) : aucune marge de bouton ne décale l'en-tête de sa colonne
                 if (c.L <= 0) { cell.style.flexGrow = 1; cell.style.flexShrink = 1; cell.style.flexBasis = 0; }
                 else { cell.style.width = c.L; cell.style.flexShrink = 0; }
             }
             return en;
         }
 
+        /// <summary>
+        /// Jury 17 (n° 1) : « Nive… » : l'en-tête trié perdait sa fin derrière la flèche. Largeur d'une colonne fixe qui garde TOUJOURS
+        /// la place de la flèche de tri (« ▼ » + espace) et du texte entier (estimation large de la police des en-têtes, --t-legende
+        /// 17 px : 9,5 px par lettre), quelle que soit la langue ; jamais moins que la largeur voulue.
+        /// </summary>
+        public static float LargeurCol(string nom, float voulue, bool triable = true, float retrait = 4)
+        {
+            float t = (nom?.Length ?? 0) * 9.5f + (triable ? 24 : 0) + 4 + retrait;
+            return Mathf.Max(voulue, Mathf.Ceil(t));
+        }
+
         /// <summary>Cellule de largeur fixe d'une ligne de tableau (alignée à droite pour les chiffres).</summary>
         public static VisualElement Cellule(VisualElement ligne, float l, bool droite = false)
         {
             var c = El(ligne, "eb-td"); c.style.width = l; c.style.flexShrink = 0;
-            if (droite) c.AddToClassList("eb-droite");
+            if (droite) { c.AddToClassList("eb-droite"); c.style.justifyContent = Justify.FlexEnd; } // chiffre collé au bord droit (jury 17, n° 9)
             return c;
         }
 

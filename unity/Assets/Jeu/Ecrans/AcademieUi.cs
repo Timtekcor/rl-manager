@@ -85,6 +85,7 @@ namespace Kickdrive.Ecrans
             {
                 if (!jeunes.Any(x => x.J.Id == Sel)) Sel = jeunes[0].J.Id;
                 var en = El(g, "ligne", "lc-en");
+                en.style.paddingLeft = 13; en.style.paddingRight = 11; // = marge (10) + liseré (3 / 1) d'une ligne : mêmes bords que les cellules
                 // jury 10 : en-têtes en casse normale, le style des autres tableaux du jeu (eb-th-l)
                 L(en, T("stf.nom"), "eb-th-l").style.flexGrow = 1;
                 // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
@@ -92,10 +93,10 @@ namespace Kickdrive.Ecrans
                 // jury 16 (n° 11) : vraie cause des colonnes « centrées » : le chiffre de la note était centré dans sa pastille de 44 px
                 // (min-width de .ovr) et les en-têtes finissaient à 8 px du bord, Note moy. à 16 : trois retraits différents. Un seul
                 // retrait de 14 px pour les en-têtes et les chiffres (pastille serrée sur son chiffre, aligné à droite), USS eb-ac-*
-                foreach (var (tx, w) in new[] { (T("u.eb.ac.h.note"), 70f), (T("u.eb.ac.h.prog"), 96f) }) { var hc = Col(en, tx, w); hc.AddToClassList("eb-ac-hd"); hc.style.paddingRight = AC_DROITE; } Col(en, T("gar.potentiel"), 110).style.paddingLeft = 16;
+                foreach (var (tx, w) in new[] { (T("u.eb.ac.h.note"), 70f), (T("u.eb.ac.h.prog"), 96f) }) { var hc = Col(en, tx, w); hc.AddToClassList("eb-ac-hd"); ADroite(hc); } Col(en, T("gar.potentiel"), 110).style.paddingLeft = 16;
                 // jury 12 : la colonne « Forme » affichait « note moy. 4,1 » : elle s'appelle Note moy. (chiffre aligné à droite) ;
                 // la tendance, quand elle est connue, passe en pastille sous le nom
-                var hm = L(en, T("u.eb.ac.h.notemoy"), "eb-th-l", "lc-col", "eb-ac-nm"); hm.style.width = 110; hm.style.flexShrink = 0; hm.tooltip = T("u.eb.ac.h.notemoy.d");
+                var hm = L(en, T("u.eb.ac.h.notemoy"), "eb-th-l", "lc-col", "eb-ac-nm"); hm.style.width = 110; hm.style.flexShrink = 0; ADroite(hm); hm.tooltip = T("u.eb.ac.h.notemoy.d");
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
                 var esp = El(g, "eb-ac-esp"); esp.style.flexGrow = 1;
                 var pl = El(g, "ligne", "eb-ac-places");
@@ -169,6 +170,14 @@ namespace Kickdrive.Ecrans
 
         static Label Col(VisualElement en, string t, float w) { var l = L(en, t, "eb-th-l", "lc-col"); l.style.width = w; l.style.flexShrink = 0; l.style.paddingRight = 8; return l; }
 
+        /// <summary>Chiffre ou en-tête collé au bord droit de sa colonne, au retrait commun AC_DROITE (styles directs, jury 17 n° 9).</summary>
+        static Label ADroite(Label l)
+        {
+            l.style.marginLeft = 0; l.style.marginRight = 0; l.style.paddingLeft = 0; l.style.paddingRight = AC_DROITE;
+            l.style.unityTextAlign = TextAnchor.MiddleRight;
+            return l;
+        }
+
         void LigneJeune(VisualElement g, Carriere C, Equipe u, JeuneAcademie y)
         {
             var id = y.J.Id; var p = y.J;
@@ -186,12 +195,17 @@ namespace Kickdrive.Ecrans
             int o = MoteurMatch.Ovr(p);
             // jury 13 : pastilles de note centrées dans une colonne de 70 px : la pastille se cale à droite, sous son en-tête
             var oc = El(b, "ligne", "eb-ac-nc"); oc.style.width = 70; oc.style.flexShrink = 0;
-            L(oc, o.ToString(), "ovr", Obc(o));
+            // jury 17 (n° 9, 3e jury) : styles directs (aucune règle de thème ne peut les défaire) : la pastille est collée au bord
+            // droit de sa cellule (marge gauche automatique), serrée sur son chiffre ; 8 (cellule) + 6 (marge interne) = AC_DROITE
+            oc.style.justifyContent = Justify.FlexEnd; oc.style.paddingLeft = 0; oc.style.paddingRight = AC_DROITE - 6; oc.style.marginLeft = 0; oc.style.marginRight = 0;
+            var ov = L(oc, o.ToString(), "ovr", Obc(o));
+            ov.style.marginLeft = StyleKeyword.Auto; ov.style.marginRight = 0; ov.style.minWidth = 0; ov.style.flexGrow = 0;
+            ov.style.paddingLeft = 6; ov.style.paddingRight = 6; ov.style.unityTextAlign = TextAnchor.MiddleRight;
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
-            var pr = L(b, Composants.Tab((dp > 0 ? "+" : "") + dp), "t-num", "eb-ac-pc", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96; pr.style.flexShrink = 0;
+            var pr = L(b, Composants.Tab((dp > 0 ? "+" : "") + dp), "t-num", "eb-ac-pc", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96; pr.style.flexShrink = 0; ADroite(pr);
             var et = El(b, "ligne"); et.style.width = 110; et.style.flexShrink = 0; et.style.paddingLeft = 16; // sous son en-tête (décalé de 16) et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
             // jury 10 : « 4,0 » et non « 4 » ; jury 12 : chiffre aligné à droite, en chasse fixe
-            var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110;
+            var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110; fo.style.flexShrink = 0; ADroite(fo);
             if (y.Mj > 0) fo.tooltip = T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) + " · " + T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes));
         }
 

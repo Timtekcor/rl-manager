@@ -384,6 +384,13 @@ namespace Kickdrive.Ecrans
             else focus = Issue(d, C, p);
             // la dernière carte de droite s'étire jusqu'au bas de la colonne de gauche (même bas des deux côtés)
             if (d.contentContainer.childCount > 0) d.contentContainer[d.contentContainer.childCount - 1].style.flexGrow = 1;
+            // jury 17 (n° 6) : ~90 px vides entre la carte de demande et les boutons : le « min-height: 100% » du contenu ne prend
+            // pas dans une ScrollView ; le contenu reçoit la hauteur visible, la dernière carte descend jusqu'au pied des boutons
+            d.contentViewport.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float vh = d.contentViewport.layout.height; if (float.IsNaN(vh) || vh <= 0) return;
+                if (Mathf.Abs(d.contentContainer.style.minHeight.value.value - vh) > 1) d.contentContainer.style.minHeight = vh;
+            });
             if (pied.childCount == 0) pied.style.display = DisplayStyle.None;
             PresseUi.Focus(box, focus);
         }
@@ -560,7 +567,9 @@ namespace Kickdrive.Ecrans
             }
             else L(cc, T("u.mc.pasclause"), "tiny", "mute", "pr-txt");
 
-            L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 14;
+            // l'offre se cale en bas de la carte, juste au-dessus des boutons : la place libre sépare la demande de l'offre
+            var esp = El(c, "eb-mc-esp"); esp.style.flexGrow = 1; esp.style.minHeight = 14;
+            L(c, T("u.mc.votre.fee"), "champ-l").style.marginTop = 0;
             Label mot = null, ecart = null; Button go = null;
             double pas = Math.Max(500, Arr(nego.FeeDemande * .03, 500));
             void Maj()
@@ -638,6 +647,7 @@ namespace Kickdrive.Ecrans
             Rang(c, T("u.mc.role"), r => Seg(r, new[] { "titulaire", "rotation", "remplacant" }.Select(k => (k, T("u.mc.role." + k))).ToList(), () => brouillon.Role, x => brouillon.Role = x, Maj), T("u.mc.role.d"));
 
             // convaincu ou pas : ce que l'agent pense de votre offre (sans chiffre)
+            var esp = El(c, "eb-mc-esp"); esp.style.flexGrow = 1; // jury 17 (n° 6) : le verdict et le coût se calent au-dessus des boutons
             var cv = El(c, "col", "mc-conv");
             var ch = El(cv, "ligne"); L(ch, T("u.mc.conv").ToUpperInvariant(), "tiny"); Sp(ch); mot = L(ch, "", "gras", "petit");
             var jz = El(cv, "jauge", "mc-conv-j"); jauge = El(jz, "jauge-i");
