@@ -67,6 +67,18 @@ namespace Kickdrive.Ecrans
         /// <summary>Jury 3 : zones (coordonnées du panneau) des couches d'interface posées sur l'image, où aucun pseudo ne doit passer.</summary>
         readonly Rect[] caches = new Rect[12];
         static readonly string[] COUCHES = { "md-bug", "md-tiroir", "tv-duo", "md-boosts", "md-ctl-direct", "tv-live", "md-ban", "md-clip", "ec-dx-reg" };
+        /// <summary>Passe 15 : la plaque centrée en (x, y), de largeur w et hauteur h, ne touche aucune plaque déjà posée (indices &lt; a).</summary>
+        bool NomLibre(int a, float x, float y, float w, float h)
+        {
+            for (int b = 0; b < a; b++)
+            {
+                if (posNoms[b].y < -9000) continue;
+                float wb = LargeurNom(posNoms[b].i), hb = HauteurNom(posNoms[b].i);
+                if (Mathf.Abs(posNoms[b].x - x) < (w + wb) / 2 + 6 && Mathf.Abs(posNoms[b].y - y) < (h + hb) / 2 + 3) return false;
+            }
+            return true;
+        }
+
         int Caches()
         {
             int n = 0;
@@ -842,6 +854,24 @@ namespace Kickdrive.Ecrans
                         y = posNoms[k].y - (ha + HauteurNom(posNoms[k].i)) / 2 - 3;
                         if (y0 - y > 2 * ha + 8) { trop = true; break; }
                     }
+                    // passe 15 (jury 13, n° 12 : une voiture bleue sans étiquette) : dans une mêlée de trois voitures, la troisième plaque
+                    // qui devait monter de plus de deux crans était CACHÉE. Avant de la cacher, on cherche une place libre près de sa
+                    // voiture : de côté (jusqu'à une fois et demie sa largeur, des deux côtés), à sa hauteur puis un cran au-dessus
+                    if (trop)
+                    {
+                        float x0 = Mathf.Clamp(posNoms[a].x, wa / 2 + 4, Mathf.Max(wa / 2 + 4, r.width - wa / 2 - 4));
+                        foreach (float hy in new[] { y0, y0 - ha - 3 })
+                        {
+                            foreach (float f in new[] { .6f, -.6f, 1f, -1f, 1.5f, -1.5f })
+                            {
+                                float xc = x0 + f * (wa + 8);
+                                if (xc - wa / 2 < 4 || xc + wa / 2 > r.width - 4 || hy - ha < 0) continue;
+                                if (!NomLibre(a, xc, hy, wa, ha)) continue;
+                                x = xc; y = hy; trop = false; break;
+                            }
+                            if (!trop) break;
+                        }
+                    }
                     if (trop)
                     {
                         posNoms[a] = (i, x, -10000);
@@ -851,7 +881,20 @@ namespace Kickdrive.Ecrans
                     posNoms[a] = (i, x, y);
                     var l = noms3D[i];
                     // jury 3 : une plaque qui passerait sous un panneau de l'interface (tiroir, score, bandeau, jauges, barre) est cachée
-                    if (SousPanneau(new Rect(ib.x + x - wa / 2, ib.y + y - ha, wa, ha), nCaches)) { if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
+                    // passe 15 (jury 13, n° 12) : une voiture au bord d'un panneau (jauges de boost, bandeau) perdait son étiquette : la
+                    // plaque glisse d'abord de côté, hors du panneau (au plus une fois et demie sa largeur), avant d'être cachée
+                    if (SousPanneau(new Rect(ib.x + x - wa / 2, ib.y + y - ha, wa, ha), nCaches))
+                    {
+                        bool place = false;
+                        foreach (float f in new[] { .6f, -.6f, 1f, -1f, 1.5f, -1.5f })
+                        {
+                            float xc = x + f * (wa + 8);
+                            if (xc - wa / 2 < 4 || xc + wa / 2 > r.width - 4) continue;
+                            if (SousPanneau(new Rect(ib.x + xc - wa / 2, ib.y + y - ha, wa, ha), nCaches) || !NomLibre(a, xc, y, wa, ha)) continue;
+                            x = xc; posNoms[a] = (i, x, y); place = true; break;
+                        }
+                        if (!place) { posNoms[a] = (i, x, -10000); if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None; continue; }
+                    }
                     l.style.left = x; l.style.top = y;
                     l.style.opacity = nomsA[i];
                     if (l.style.display != DisplayStyle.Flex) l.style.display = DisplayStyle.Flex;
