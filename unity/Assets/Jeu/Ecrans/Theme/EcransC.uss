@@ -1289,3 +1289,9 @@
 .ds-cliquable.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); translate: 0 -2px; }
 .ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.16); }
 .anim-reduites .ds-cliquable.mv-survol { translate: 0 0; }
+
+/* passe 28 (mouvement) : les survols propres aux écrans C changeaient d'un coup ; même transition sobre que le système (180 ms,
+   décélérée, sans glissement : ce sont de petits éléments en grille) ; rien avec « Animations réduites » */
+.ec-filtre { transition-property: background-color, color, border-color; transition-duration: 180ms; transition-timing-function: ease-out; }
+.ec-sk-au-e, .ec-sk-coll-e { transition-property: border-color, opacity; transition-duration: 180ms; transition-timing-function: ease-out; }
+.anim-reduites .ec-filtre, .anim-reduites .ec-sk-au-e, .anim-reduites .ec-sk-coll-e { transition-duration: 0s; }
