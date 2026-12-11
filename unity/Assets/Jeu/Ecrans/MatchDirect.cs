@@ -505,7 +505,9 @@ namespace Kickdrive.Ecrans
                 foreach (var v in vals)
                 {
                     var vv = v; Button b = null;
-                    b = BoutonIcone(seg, PictoConsigne(k, v), T($"tac.o.{k}.{v}"), () => { Tactique.Fixer(u.Tac, k, vv); foreach (var x in bs) x.EnableInClassList("on", x == b); Aide(vv, false); Jeu.I.Sauver(); });
+                    // passe 16 (jury 15, n° 8) : « Jeu / individ / uel » coupé en plein mot dans le tiroir : libellé court (« Solo »), nom entier en infobulle
+                    string nomOpt = compact && Langue.Existe($"u.ec.tac.court.{k}.{v}") ? T($"u.ec.tac.court.{k}.{v}") : T($"tac.o.{k}.{v}");
+                    b = BoutonIcone(seg, PictoConsigne(k, v), nomOpt, () => { Tactique.Fixer(u.Tac, k, vv); foreach (var x in bs) x.EnableInClassList("on", x == b); Aide(vv, false); Jeu.I.Sauver(); });
                     if (Tactique.Valeur(u.Tac, k) == v) b.AddToClassList("on");
                     b.RegisterCallback<PointerEnterEvent>(_ => { if (Tactique.Valeur(u.Tac, k) != vv) Aide(vv, true); });
                     b.RegisterCallback<PointerLeaveEvent>(_ => Aide(Tactique.Valeur(u.Tac, k), false));

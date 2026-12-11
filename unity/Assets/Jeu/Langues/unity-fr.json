@@ -4529,5 +4529,10 @@
   "u.eb.trn.eq.ajout": "fatigue ajoutée",
   "u.eb.trn.eq.recup": "récupération",
   "u.eb.trn.eq.nette": "fatigue nette moyenne",
-  "u.eb.ac.complet": "Académie complète"
+  "u.eb.ac.complet": "Académie complète",
+  "u.ec.tac.court.style.pass": "Passes",
+  "u.ec.tac.court.style.solo": "Solo",
+  "u.ec.tac.court.style.mix": "Mixte",
+  "u.ec.tac.court.style.aer": "Aérien",
+  "u.ec.tac.court.style.long": "De loin"
 }
