@@ -1073,3 +1073,6 @@
 .compact .ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
 .compact .ec-sk-ac > .ec-sk-pq { margin: 2px 0 0 0; padding: 6px 10px; }
 .compact .ec-sk-portee { display: none; }
+/* n° 3 : la rangée des onglets de finition et les autres finitions ne rétrécissent jamais sous la grille (plus d'onglet rogné) */
+.ec-sk-filtres, .ec-sk-seg, .ec-sk-autres { flex-shrink: 0; }
+.ec-sk-filtres { min-height: 44px; overflow: visible; }
