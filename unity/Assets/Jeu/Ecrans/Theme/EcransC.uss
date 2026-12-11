@@ -1278,3 +1278,14 @@
 .compact .ec-com-ecran .ec-att-f-d { display: flex; }
 .compact .ec-com-ecran .ds-auto-2 .ec-att-f-d { display: none; }
 .compact .ec-com-ecran .ec-com-ag-d { display: flex; }
+
+/* passe 28 : capture -mouvement-survol (CaptureMouvement, EcransC.cs). Classe posée par la capture SEULEMENT, jamais en jeu : copie des
+   règles :hover communes (Kickdrive.uss, Composants.uss), utilisée si l'état :hover interne n'est pas joignable. Mêmes valeurs ;
+   les transitions restent celles des classes de base (120 à 200 ms) */
+.btn.mv-survol { background-color: var(--s4); border-color: var(--mute); }
+.go.mv-survol { translate: 0 -2px; }
+.tuile.mv-survol { translate: 0 -4px; border-color: rgba(255, 255, 255, 0.28); }
+.tuile.mv-survol .tu-cta-f { translate: 4px 0; }
+.ds-cliquable.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.18); translate: 0 -2px; }
+.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.16); }
+.anim-reduites .ds-cliquable.mv-survol { translate: 0 0; }
