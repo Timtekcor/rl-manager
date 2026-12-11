@@ -149,14 +149,11 @@ namespace Kickdrive.Ecrans
             var po = new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id); po.style.flexShrink = 0; b.Add(po);
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
-            // passe 27 (leçon 26) : une règle de thème figeait le nom (flex-shrink 0) : un nom long poussait le visage d'humeur hors de
-            // la colonne (overflow hidden). Styles directs : le nom peut rétrécir (après l'âge, poids 1 contre 100), jamais le visage
+            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age));
+            // jury 27 : à 1600×900 l'âge à côté du nom rognait encore le nom (« Lum… ») : la ligne du nom ne porte plus que le nom et le
+            // visage d'humeur, à toutes les tailles ; l'âge reste dans l'infobulle du nom, dans le héros du centre et dans la fiche.
+            // Leçon 26 : le nom peut rétrécir en dernier recours (styles directs), jamais le visage (flex-shrink 0)
             nm.style.flexShrink = 1; nm.style.minWidth = 0;
-            // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
-            // jury 26 bis : l'âge rétrécit (et peut s'effacer) avant le visage d'humeur, qui n'est plus jamais rogné par la colonne
-            var ag = L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
-            ag.style.flexShrink = 100; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
             var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.marginRight = 4; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
@@ -590,46 +587,41 @@ namespace Kickdrive.Ecrans
                     Eb.NomAttrAjuste(e, k, "attr-n", "eb-gar-an"); // jury 24 (n° 2) : forme courte plutôt que collée à la note
                     e.Add(new Barre(sel.A[k] * 5, Dessin.Club));
                     var v = L(e, Math.Round(sel.A[k]).ToString(), "kv-n"); v.style.color = Vc(sel.A[k]);
+                    HauteurAttr(e, Eb.EstCompact); // jury 27 : hauteur fixée dès la construction (plus de saut pendant l'entrée)
                 }
             }
         }
 
         /// <summary>
-        /// Jury 13 : « attributs Mental coupés sous le pli » (1600×900 et 720p). Les 18 lignes se partagent la hauteur visible de la
-        /// carte : hauteur de ligne de 24 px au plus, 17 au moins (chiffres en 16 sous 21 px) ; recalculée quand la carte change de taille.
+        /// Jury 13 : « attributs Mental coupés sous le pli » (1600×900 et 720p) : les 18 lignes tiennent dans la carte.
+        /// Jury 27 : la hauteur était recalculée à chaque mesure de la carte : entre 240 et 320 ms de l'entrée, quand la forme
+        /// courte d'un nom (« Méca. avancées ») était appliquée, les rangées changeaient de hauteur et « Adaptabilité » et
+        /// « Constance » passaient sous le pli. La hauteur de chaque rangée est désormais FIXE dès la construction : 24 px en une
+        /// colonne (texte en légende, la plus basse qui garde les jambages entiers, celle qui tenait toujours au pli), 31 px en deux
+        /// colonnes (compact) ; la forme du nom change sans toucher à la hauteur. Seul le passage une/deux colonnes (changement de
+        /// taille de la fenêtre) la réapplique.
         /// </summary>
+        const float H_ATTR_1COL = 24, H_ATTR_2COL = 31;
+
+        static void HauteurAttr(VisualElement l, bool deux)
+        {
+            float h = deux ? H_ATTR_2COL : H_ATTR_1COL;
+            l.style.height = h; l.style.minHeight = h; l.style.maxHeight = h; l.style.flexShrink = 0;
+            l.EnableInClassList("eb-attr-serre", h < 25);
+            foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 6 : h;
+        }
+
         static void TenirAttributs(VisualElement corps)
         {
-            var sv = corps.GetFirstAncestorOfType<ScrollView>(); if (sv == null) return;
             var lignes = corps.Query(className: "eb-attr").ToList(); if (lignes.Count == 0) return;
-            float h = 24; bool deuxAvant = false;
-            void Ajuster()
+            bool deuxAvant = Eb.EstCompact;
+            corps.RegisterCallback<GeometryChangedEvent>(_ =>
             {
-                float vue = sv.contentViewport.layout.height, tout = sv.contentContainer.layout.height;
-                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120) return;
-                // jury 16 (n° 6) : en compact les attributs passent sur deux colonnes (USS) : 9 rangées au lieu de 18, plus hautes
                 bool deux = corps.resolvedStyle.flexDirection == FlexDirection.Row;
-                int rangs = deux ? (lignes.Count + 1) / 2 : lignes.Count;
-                float fixe = tout - rangs * (h + 1);
-                // jury 17 (n° 2) : en deux colonnes la barre passait SOUS le nom comme un soulignement qui barrait les jambages
-                // (« Frappe », « Méca. avancées ») : le nom et le chiffre occupent le haut de la rangée (h − 8), la barre court sur toute
-                // la cellule 3 px plus bas, nettement séparée ; rangées de 26 à 32 px
-                // jury 18 (n° 3) : à 720p les jambages (« Frappe », « Lecture du jeu ») restaient coupés dans une boîte de 18 px pour un
-                // texte de 17 : aucune boîte n'est plus basse que le texte + 6 px (17 + 6 = 23 ; nom en deux colonnes h − 6 ≥ 23)
-                // jury 19 (n° 1) : boîte de texte ≥ taille + 8 px (17 + 8 = 25 ; en deux colonnes h − 6 ≥ 25)
-                // passe 22 (jury 21, n° 9 : section Mentale sous le pli à 1600×900) : en une colonne, rangées de 24 px quand la place
-                // manque (texte 17 px, libellés sans rognage depuis la passe 20 : overflow visible), les 18 lignes tiennent
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 31 : 24, deux ? 34 : 26);
-                if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
-                h = nh; deuxAvant = deux;
-                foreach (var l in lignes)
-                {
-                    l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 25);
-                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 6 : h;
-                }
-            }
-            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
-            sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+                if (deux == deuxAvant) return;
+                deuxAvant = deux;
+                foreach (var l in lignes) HauteurAttr(l, deux);
+            });
         }
 
         static void Saison(VisualElement corps, Joueur sel)
