@@ -202,6 +202,19 @@ namespace Kickdrive.Ecrans
             e.schedule.Execute(() => e.style.width = Length.Percent(pct)).StartingIn(30 + Math.Min(160, Math.Max(0, delai)));
         }
 
+        /// <summary>Barres comparées (ds-cmp-b) de <paramref name="racine"/> qui se remplissent jusqu'à leur largeur posée (en %).</summary>
+        public static void RemplirBarres(VisualElement racine)
+        {
+            if (racine == null) return;
+            int i = 0;
+            foreach (var b in racine.Query(className: "ds-cmp-b").ToList())
+            {
+                var w = b.style.width;
+                if (w.keyword != StyleKeyword.Undefined || w.value.unit != LengthUnit.Percent) continue;
+                Remplir(b, w.value.value, 40 * (i++ / 2));
+            }
+        }
+
         /// <summary>
         /// Entrée en cascade des enfants directs de <paramref name="parent"/> (au plus 6, 40 ms d'écart, 200 ms chacun : moins de
         /// 600 ms en tout) : fondu et petite montée (classes « ec-casc » puis « vu »). Rien avec les animations réduites.
