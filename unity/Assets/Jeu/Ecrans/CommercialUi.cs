@@ -115,7 +115,7 @@ namespace Kickdrive.Ecrans
                 FonduDefilement.Sur(sv);
                 Densite.Sur(sv, "com-offres");
             }
-            Equilibrer(ec, rx);
+            if (ec is ScrollView pe) Equilibrer(pe, rx);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             var ag = LotC.Carte(gc, T("u.com.agence"), null, "ec-com-ag");
             var agl = El(ag, "ligne", "ec-com-ag-l");

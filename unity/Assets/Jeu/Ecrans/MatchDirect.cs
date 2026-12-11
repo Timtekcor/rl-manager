@@ -79,6 +79,25 @@ namespace Kickdrive.Ecrans
             return true;
         }
 
+        /// <summary>
+        /// Passe 17 (jury 16, n° 8) : abscisse de la plaque i (centre x, bas y) décalée de côté juste assez pour ne plus toucher le disque
+        /// du ballon (centre bx, by, rayon rb, pixels du panneau) ; inchangée si elle ne le touche pas.
+        /// </summary>
+        float HorsBallon(int i, float x, float y, float bx, float by, float rb, float largeur)
+        {
+            float wa = LargeurNom(i), ha = HauteurNom(i);
+            // demi-corde du disque dans la bande verticale de la plaque (y - ha .. y)
+            float dy = by < y - ha ? (y - ha) - by : by > y ? by - y : 0;
+            if (dy >= rb) return x;
+            float corde = Mathf.Sqrt(rb * rb - dy * dy), ecart = wa / 2 + corde + 4;
+            if (Mathf.Abs(x - bx) >= ecart) return x;
+            float sens = x >= bx ? 1 : -1;
+            float xs = bx + sens * ecart;
+            if (xs - wa / 2 < 4 || xs + wa / 2 > largeur - 4) xs = bx - sens * ecart;
+            if (xs - wa / 2 < 4 || xs + wa / 2 > largeur - 4) return x; // aucun côté libre : la plaque reste au-dessus du toit, devant le ballon
+            return xs;
+        }
+
         int Caches()
         {
             int n = 0;
@@ -785,7 +804,7 @@ namespace Kickdrive.Ecrans
             {
                 var r = image3D.contentRect;
                 // passe AAA 3 : pseudos sur une petite plaque à la couleur du camp, au-dessus du toit des voitures ; coupés pendant
-                // le ralenti (image propre), posés au bord du ballon quand la voiture passe derrière lui (passe 16), en fondu avec la distance ; deux
+                // le ralenti (image propre), décalés de côté hors du ballon quand il passe devant la voiture (passe 17), en fondu avec la distance ; deux
                 // plaques qui se chevauchent sont écartées à l'écran (de côté d'abord, puis vers le haut), la plus basse restant
                 // collée à sa voiture
                 // jury 3 : coupés aussi pendant l'entrée des équipes et le bandeau « BUT » (le nom du buteur est déjà écrit en grand)
@@ -796,7 +815,7 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < 6; i++)
                 {
                     var l = noms3D[i]; var c = lec.V[i];
-                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var cache) && !cache && !string.IsNullOrEmpty(c.nom))
+                    if (!coupe && st3.EcranNom(i, out var p, out var dist, out var bd) && !string.IsNullOrEmpty(c.nom))
                     {
                         if (l.text != c.nom) l.text = c.nom;
                         // jury 3 : pleine opacité jusqu'à 35 m, atténuée au-delà de 60 m (les pseudos lointains n'encombrent plus l'image)
@@ -810,7 +829,11 @@ namespace Kickdrive.Ecrans
                         // priorité : la voiture suivie, puis la plus proche du ballon (c'est elle qu'on regarde)
                         float bx = c.x - lec.Balle.x, by = c.y - lec.Balle.y;
                         nomsP[i] = suivie ? -1f : bx * bx + by * by;
-                        posNoms[n++] = (i, p.x * r.width, p.y * r.height - 14);
+                        float nx = p.x * r.width, ny = p.y * r.height - 14;
+                        // passe 17 (jury 16, n° 8) : ballon devant la voiture : la plaque reste à la hauteur du toit et glisse de côté
+                        // hors du disque du ballon (du côté de sa voiture, de l'autre si le bord de l'image l'empêche)
+                        if (bd.z > 0) nx = HorsBallon(i, nx, ny, bd.x * r.width, bd.y * r.height, bd.z * r.width, r.width);
+                        posNoms[n++] = (i, nx, ny);
                     }
                     else if (l.style.display != DisplayStyle.None) l.style.display = DisplayStyle.None;
                 }
