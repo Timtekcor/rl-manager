@@ -850,3 +850,5 @@
 .ec-com-of.ec-com-replie .ec-com-of-m { justify-content: center; }
 .ec-com-offres > .ec-com-of.dernier { margin-bottom: 0; }
 .ds-auto-1 .ec-com-of { margin-bottom: 6px; }
+/* ---------- passe 18 (jury 17, n° 6) : Compétition, classement et rivaux à la même hauteur, finis au pli (RemplirAuPli) ---------- */
+.ec-cx-g2 { align-items: stretch; }

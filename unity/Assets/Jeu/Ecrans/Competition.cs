@@ -129,9 +129,13 @@ namespace Kickdrive.Ecrans
             for (int i = lf.Count; i < 5; i++) L(fm, "–", "fm", "ec-fm-vide").tooltip = T("u.ec.cx.forme0");
             L(fl, lf.Count > 0 ? Bilan(S.Form) : T("u.ec.cx.forme0"), lf.Count > 0 ? "t-corps" : "t-legende", lf.Count > 0 ? "t-fort" : "mute").style.marginLeft = 10;
             Parcours(ec, C);
-            var g2 = El(ec, "ligne-haut"); g2.style.marginTop = 16;
+            // passe 18 (jury 17, n° 6) : ~80 px vides sous les rivaux : les deux cartes ont la même hauteur (rangée étirée) et
+            // préparent quelques lignes de plus (« ec-cx-opt ») ; celles qui passeraient sous le pli sont retirées (RemplirAuPli) :
+            // la rangée finit sur une ligne entière juste au-dessus du fondu, sans vide ni ligne coupée
+            var g2 = El(ec, "ligne-haut", "ec-cx-g2"); g2.style.marginTop = 16;
             MiniClassement(El(g2, "carte", "cx-g2"), C, u);
             Rivaux(El(g2, "carte", "cx-d1"), C, u);
+            if (ec is ScrollView sv) RemplirAuPli(sv, g2);
             if (S.LastEvent != null)
             {
                 var c = El(ec, "carte"); c.style.marginTop = 16;
@@ -196,7 +200,7 @@ namespace Kickdrive.Ecrans
             int q = ls.Count(x => x.Qualifie);
             var moi = ls.FirstOrDefault(x => x.EstJoueur);
             // passe 15 (jury 13, n° 1 et 13) : classement coupé par le fondu : les 5 premiers et vous, chaque ligne « ds-pli » (pli propre)
-            var vus = ls.Take(5).ToList();
+            var vus = ls.Take(8).ToList();
             if (moi != null && !vus.Contains(moi)) vus.Add(moi);
             double max = Math.Max(1, ls.Max(x => split ? x.PtsSplit : x.PtsCircuit));
             // jury 4 : en début de saison, six barres vides et des « 0 » faisaient un écran mort : sans aucun point, pas de barres,
@@ -214,12 +218,13 @@ namespace Kickdrive.Ecrans
                 // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
                 int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : EcC.Niveau(C, t); } // passe 10 : niveau public (EcC.Niveau)
                 var fav = ls.OrderByDescending(Niv).ToList();
-                vus = fav.Take(4).ToList();
+                vus = fav.Take(8).ToList();
                 if (moi != null && !vus.Contains(moi)) vus.Add(moi);
                 foreach (var x in vus)
                 {
                     var tm = C.Team(x.Equipe); int nv = Niv(x);
                     var l = El(c, "ligne", "cx-mcl", "ds-pli"); if (x.EstJoueur) l.AddToClassList("me");
+                    if (!x.EstJoueur && fav.IndexOf(x) >= 4) l.AddToClassList("ec-cx-opt");
                     // passe 10 (jury 9, n° 34) : rang écrit comme au Bureau (« 1er, 2e, 2e » : ex-aequo au même rang, Bureau.RangNiveau)
                     L(l, tm != null ? Bureau.Place(Bureau.RangNiveau(C, tm).rang) : (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
@@ -236,6 +241,7 @@ namespace Kickdrive.Ecrans
                 if (avant != null && x.Rang > avant.Rang + 1) L(c, "···", "tiny", "mute").style.unityTextAlign = TextAnchor.MiddleCenter;
                 var tm = C.Team(x.Equipe);
                 var l = El(c, "ligne", "cx-mcl", "ds-pli"); if (x.EstJoueur) l.AddToClassList("me"); if (x.Qualifie) l.AddToClassList("qualif");
+                if (!x.EstJoueur && x.Rang > 5) l.AddToClassList("ec-cx-opt");
                 L(l, x.Rang.ToString(), "gras", "cx-mcl-r");
                 if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
                 var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
@@ -250,6 +256,47 @@ namespace Kickdrive.Ecrans
                 if (x.Rang == q && q < ls.Count) { var ql = El(c, "ligne", "cx-qline"); El(ql, "cx-qline-t"); L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l"); El(ql, "cx-qline-t"); }
                 avant = x;
             }
+        }
+
+        /// <summary>
+        /// Passe 18 (jury 17, n° 6) : la rangée classement / rivaux finit au pli. La place disponible est la hauteur visible de la page
+        /// (moins la bande du fondu, 56 px) sous la rangée ; dans chaque carte, les lignes facultatives (« ec-cx-opt ») qui la feraient
+        /// dépasser sont retirées, de la dernière vers la première (avec la ligne de qualification qui les suit). On ne fait que
+        /// retirer (jamais remettre) : pas d'oscillation. Page défilée ou trop basse (720p serré) : rien ne change.
+        /// </summary>
+        static void RemplirAuPli(ScrollView ec, VisualElement rangee)
+        {
+            const float BANDE = 56, MIN = 180;
+            float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != ec.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Ajuster()
+            {
+                if (ec.panel == null || ec.scrollOffset.y > 1) return;
+                float vh = ec.contentViewport.layout.height;
+                if (float.IsNaN(vh) || vh < 200 || float.IsNaN(rangee.layout.y)) return;
+                float dispo = vh - BANDE - Y(rangee);
+                if (dispo < MIN) return;
+                foreach (var carte in rangee.Children())
+                {
+                    // hauteur naturelle de la carte (la rangée étirée lui donne celle de sa voisine)
+                    VisualElement der = null;
+                    foreach (var k in carte.Children()) if (k.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(k.layout.height)) der = k;
+                    if (der == null) continue;
+                    float nat = der.layout.yMax + der.resolvedStyle.marginBottom + carte.resolvedStyle.paddingBottom + carte.resolvedStyle.borderBottomWidth;
+                    float trop = nat - dispo;
+                    if (trop <= 1) continue;
+                    var opts = carte.Children().Where(k => k.ClassListContains("ec-cx-opt") && k.resolvedStyle.display != DisplayStyle.None).ToList();
+                    for (int i = opts.Count - 1; i >= 0 && trop > 1; i--)
+                    {
+                        var o = opts[i];
+                        trop -= o.layout.height + o.resolvedStyle.marginTop + o.resolvedStyle.marginBottom;
+                        o.style.display = DisplayStyle.None;
+                        int ix = carte.IndexOf(o);
+                        if (ix >= 0 && ix + 1 < carte.childCount && carte[ix + 1].ClassListContains("cx-qline")) carte[ix + 1].style.display = DisplayStyle.None;
+                    }
+                }
+            }
+            ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
         /// <summary>
@@ -271,20 +318,23 @@ namespace Kickdrive.Ecrans
             if (sansPts)
             {
                 int Ecart(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? int.MaxValue : Math.Abs(EcC.Niveau(C, t) - nous); }
-                rv.AddRange(ls.Where(x => !x.EstJoueur && C.Team(x.Equipe) != null).OrderBy(Ecart).Take(4));
+                rv.AddRange(ls.Where(x => !x.EstJoueur && C.Team(x.Equipe) != null).OrderBy(Ecart).Take(6));
             }
             else if (i >= 0)
             {
-                int deb = Math.Max(0, Math.Min(i - 2, ls.Count - 5));
-                for (int k = deb; k < Math.Min(ls.Count, deb + 5); k++) if (k != i) rv.Add(ls[k]);
+                // passe 18 : fenêtre de sept rangs (six rivaux), les deux derniers retirés s'ils passent sous le pli
+                int deb = Math.Max(0, Math.Min(i - 3, ls.Count - 7));
+                for (int k = deb; k < Math.Min(ls.Count, deb + 7); k++) if (k != i) rv.Add(ls[k]);
             }
-            else rv.AddRange(ls.Take(4));
+            else rv.AddRange(ls.Take(6));
             if (rv.Count == 0) { L(c, T("bur.aucunmatch"), "mute"); return; }
+            int nr = 0;
             foreach (var x in rv)
             {
                 var tm = C.Team(x.Equipe); if (tm == null) continue;
                 // passe 15 (jury 13, n° 13) : rivaux coupés par le fondu : écusson de 36, ligne plus basse, « ds-pli » (pli propre)
                 var l = El(c, "ligne", "cx-riv", "ds-pli");
+                if (nr++ >= 4) l.AddToClassList("ec-cx-opt");
                 l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 36));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
