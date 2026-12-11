@@ -487,7 +487,7 @@ namespace Kickdrive.Ecrans
                 // jury 12 : « ES / DK / IT » sans légende : le pays en toutes lettres (code en infobulle)
                 var pn = L(n, LotC.Pays(p.Nat) + (u.Starters.Contains(p.Id) ? " · " + T("gar.titulaire.min") : ""), "t-legende"); pn.style.marginLeft = 8; pn.tooltip = p.Nat;
                 Composants.Ellipse(pn);
-                L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
+                L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r, "eb-gar-role"); // jury 23 : jamais d'ellipse (USS)
                 Chiffre(Eb.Cellule(b, wAge, true), Composants.Tab(p.Age.ToString()));
                 var nc = Eb.Cellule(b, wNiv, true); nc.AddToClassList("eb-td-pastille");
                 var pn2 = Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))); pn2.tooltip = T("u.eb.note.regle");
