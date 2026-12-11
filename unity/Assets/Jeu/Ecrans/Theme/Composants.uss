@@ -260,8 +260,12 @@
 
 /* passe 16 (jury 15 : « libellés 12–13 px », « focus clavier peu visible ») ---------- */
 /* chiffres dans de petites boîtes de taille fixe : taille de compteur (la hausse de --t-etiq les ferait déborder) */
-:root .eb-attr-slot > .eb-attr-cle, :root .md-sl-n > .md-badges > .tag { font-size: var(--t-compteur); }
+:root .eb-attr-slot > .eb-attr-cle { font-size: var(--t-compteur); }
+/* passe 17 (plancher 14 px) : les badges « ★ HDM », « ★ MVP ×2 » du direct ne sont pas des boîtes fixes : retour à --t-etiq */
+:root .md-sl-n > .md-badges > .tag { font-size: var(--t-etiq); letter-spacing: 0.5px; min-height: 20px; }
 /* anneau de focus : accent 3 px, filet sombre de 1 px à l'intérieur, halo d'accent à 25 % de 3 px à l'extérieur */
-.ds-anneau { border-width: 3px; border-color: var(--club); }
-.ds-anneau > .ds-anneau-i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 1px; border-color: rgba(5, 7, 12, 0.85); }
-.ds-anneau > .ds-anneau-halo { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; border-width: 3px; border-color: rgba(255, 138, 31, 0.25); }
+/* passe 17 (jury 16 : « focus clavier peu visible ») : anneau BLANC de 3 px (il se voit aussi sur le bouton orange principal), filet
+   sombre de 2 px à l'intérieur et halo d'accent franc (55 %, 4 px) à l'extérieur : trois bandes de contraste, lisibles sur tout fond */
+.ds-anneau { border-width: 3px; border-color: #ffffff; }
+.ds-anneau > .ds-anneau-i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-width: 2px; border-color: rgba(5, 7, 12, 0.9); }
+.ds-anneau > .ds-anneau-halo { position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px; border-width: 4px; border-color: rgba(255, 138, 31, 0.55); }
