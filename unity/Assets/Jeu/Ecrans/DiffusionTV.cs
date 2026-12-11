@@ -46,7 +46,7 @@ namespace Kickdrive.Ecrans
         readonly Lecture lec;
         readonly SerieDirecte d;
         readonly Carriere C;
-        VisualElement entree, entreeCorps, duoB, volet, ralB;
+        VisualElement entree, entreeCorps, duoB, volet, ralB, angSegs, entreeProg;
         Label duoNom, duoRole, duoTxt, angleL;
         Button passerRal, passerE;
         int planVu = -1;
@@ -182,6 +182,10 @@ namespace Kickdrive.Ecrans
             var ralT = scene.Q(className: "md-ral");
             ralB = El(bandeBas ?? scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
             angleL = ralT != null ? L(ralT, "", "tv-ral-a", "dans") : L(ralB, "", "tv-ral-a");
+            // passe 21 (pour 10 : diffusion AAA) : trois crans d'angle à côté de « Angle 1/3 » (celui à l'antenne allumé, les vus
+            // pleins) : la progression du ralenti se lit d'un coup d'œil, même sur une image fixe
+            angSegs = El(angleL.parent, "ligne", "ec-ral-angles"); angSegs.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < 3; i++) El(angSegs, "ec-ral-ang").pickingMode = PickingMode.Ignore;
             // fond opaque (bouton plein, pas « g ») : le texte blanc restait illisible sur l'image claire de la caméra du but (5e vérification)
             passerRal = B(ralB, "", () => lec.SauterRalenti(Lecture.Maintenant), "btn", "s", "tv-passer");
             L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
@@ -196,6 +200,7 @@ namespace Kickdrive.Ecrans
                 AngleRalenti = a;
                 if (a < 0) { ralB.style.display = DisplayStyle.None; passerRal.Blur(); return; }
                 angleL.text = T("u.tv.angle", ("n", a + 1), ("t", 3)).ToUpperInvariant() + " · " + T("u.tv.angle." + a);
+                for (int i = 0; i < angSegs.childCount; i++) { angSegs[i].EnableInClassList("vu", i < a); angSegs[i].EnableInClassList("on", i == a); }
                 if (ralB.style.display != DisplayStyle.Flex) { ralB.style.display = DisplayStyle.Flex; passerRal.schedule.Execute(() => passerRal.Focus()).StartingIn(30); }
             };
         }
@@ -290,6 +295,9 @@ namespace Kickdrive.Ecrans
             var haut = El(entree, "ligne", "tv-e-haut");
             // jury 5 : même plaque que « EN DIRECT » (pastille, fond opaque) au lieu d'un texte orange de 11 px
             var pl = El(haut, "ligne", "tv-live", "ec-e-plaque"); El(pl, "tv-live-p"); L(pl, T("u.tv.entree").ToUpperInvariant(), "tv-live-t");
+            // passe 21 : quatre crans du programme de l'entrée (lieu, équipe bleue, équipe orange, face-à-face) près de la plaque
+            entreeProg = El(haut, "ligne", "ec-e-prog"); entreeProg.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < PLANS.Length; i++) El(entreeProg, "ec-e-prog-s").pickingMode = PickingMode.Ignore;
             Sp(haut);
             // classe à part : le « Passer » du ralenti (caché, mais présent) porte aussi tv-passer
             var passer = passerE = B(haut, "", FinEntree, "btn", "s", "tv-passer", "tv-passer-e");   // fond opaque : lisible sur les bandes rayées de la finale
@@ -305,6 +313,7 @@ namespace Kickdrive.Ecrans
             planVu = plan; PlanEntree = plan;
             Stade3D.I?.Entree(plan, duo.Lan);
             entreeCorps.Clear();
+            if (entreeProg != null) for (int i = 0; i < entreeProg.childCount; i++) { entreeProg[i].EnableInClassList("vu", i < plan); entreeProg[i].EnableInClassList("on", i == plan); }
             var c = El(entreeCorps, "col", "tv-carte");
             // passe 10 (jury 9, n° 67) : bande noire de 150 px sous le face-à-face (le mur proche du stade, sans lumière) : le
             // panneau du face-à-face est ancré en bas de l'image, sur un sol en dégradé plus haut (EcransC.uss, .ec-faa-on)
@@ -331,6 +340,11 @@ namespace Kickdrive.Ecrans
             var n = El(tete, "col"); n.style.marginLeft = 14;
             L(n, t.Name.ToUpperInvariant(), "tv-e-titre", "eq");
             EcC.PuceCamp(n, cote).style.alignSelf = Align.FlexStart;
+            // passe 21 (pour 10) : le niveau public de l'équipe à droite du nom (même chiffre qu'au face-à-face et au Bureau),
+            // et une lumière de la couleur du camp derrière le carton (classe ec-e-camp, EcransC.uss)
+            var nv = El(tete, "col", "ec-e-niv");
+            L(nv, T("u.tv.niveau").ToUpperInvariant(), "tv-e-sur", "ec-e-niv-l");
+            Composants.PastilleNote(nv, Niveau(C, t), true);
             var cartes = El(c, "ligne", "tv-e-joueurs");
             foreach (var id in t.Starters)
             {

@@ -984,3 +984,39 @@
 .compact .ec-sk-autres { margin-top: 4px; padding-top: 6px; }
 .compact .ec-sk-au-l { margin-top: 4px; }
 .compact .ec-sk-au-e { width: 40px; height: 40px; }
+
+/* ================= MATCH (passe 21, objectif 10/10 : diffusion esport AAA, affichage seulement) ================= */
+/* ralenti : trois crans d'angle à côté de « ANGLE 1/3 » (vus pleins, celui à l'antenne allumé en rose RALENTI) */
+.ec-ral-angles { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 0 0 12px; }
+.ec-ral-ang { width: 22px; height: 6px; margin-right: 4px; border-radius: 1px; background-color: rgba(255, 255, 255, 0.18); }
+.ec-ral-ang.vu { background-color: rgba(255, 255, 255, 0.6); }
+.ec-ral-ang.on { width: 34px; background-color: #ff4b6e; }
+/* ralenti : bande du bas en tiers inférieur de diffusion (filet de lumière en haut, buteur sur une plaque de la couleur de son camp) */
+.md-lb-bas { border-top-width: 2px; border-color: rgba(255, 255, 255, 0.14); }
+.md-lb-bas > .ec-ral-but { padding: 2px 14px 2px 12px; margin-right: 14px; border-radius: 2px; color: #ffffff; }
+.md-lb-bas.b > .ec-ral-but { background-color: #1c56c4; }
+.md-lb-bas.o > .ec-ral-but { background-color: #c86210; }
+.md-lb-bas.b { border-color: #3d8cff; }
+.md-lb-bas.o { border-color: #ff9233; }
+.ec-ral-plaque { border-bottom-width: 3px; }
+
+/* carton de but : le score après le but sur la plaque, le chiffre du camp qui marque allumé */
+.ec-but-score { flex-direction: row; align-items: center; margin: 0 0 0 26px; padding: 0 0 0 22px; border-left-width: 2px; border-color: rgba(255, 255, 255, 0.35); }
+.ec-but-sc { font-size: var(--t-affiche); color: rgba(255, 255, 255, 0.55); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; margin: 0; padding: 0; }
+.ec-but-sc.on { color: #ffffff; }
+.ec-but-sc-t { font-size: var(--t-titre); color: rgba(255, 255, 255, 0.55); margin: 0 10px; padding: 0; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-but.petit .ec-but-score { display: none; }
+.panneau-etroit .ec-but-sc { font-size: var(--t-ecran); }
+/* le nom du buteur en blanc pur, la ligne de détail en capitales espacées : trois niveaux (BUT, buteur, détail) */
+.ec-but-nom { color: #ffffff; letter-spacing: 1px; }
+
+/* entrée des équipes : programme en quatre crans, niveau sur le carton d'équipe */
+.ec-e-prog { flex-direction: row; align-items: center; margin-left: 14px; padding: 8px 10px; border-radius: 2px; background-color: rgba(5, 7, 12, 0.78); }
+.ec-e-prog-s { width: 26px; height: 5px; margin-right: 4px; border-radius: 1px; background-color: rgba(255, 255, 255, 0.2); }
+.ec-e-prog-s.vu { background-color: rgba(255, 255, 255, 0.6); }
+.ec-e-prog-s.on { width: 40px; background-color: var(--club); }
+.ec-e-niv { align-items: center; margin-left: 28px; padding-left: 24px; border-left-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
+.ec-e-niv-l { margin: 0 0 4px 0; color: var(--mute); letter-spacing: 1.5px; }
+.tv-carte.b .tv-joueur { border-top-width: 3px; border-color: #3d8cff; }
+.tv-carte.o .tv-joueur { border-top-width: 3px; border-color: #ff9233; }
+.tv-carte.b .tv-e-titre.eq { color: #ffffff; }
