@@ -197,7 +197,13 @@ namespace Kickdrive.Ecrans
                 l.Add(new IconePq(ra.F.Icone, ra.Bon));
                 var tx = El(l, "col"); tx.style.flexShrink = 1; tx.style.flexGrow = 1; tx.style.marginLeft = 12;
                 if (ra.Bon != gagne) L(tx, (ra.Bon ? T("u.pq.positif") : T("u.pq.corriger")).ToUpperInvariant(), "pq-k", ra.Bon ? "good" : "bad");
-                L(tx, Texte(ra, r.Tac), "petit", "rx-txt");
+                // passe 14 (jury 12, n° 63) : la troisième raison tombait sous le pli à 1600×900. Le texte entier, et le constat seul
+                // (deux lignes) que la densité automatique montre à son 2e niveau (.ds-auto-2, EcransC.uss) ; le texte entier reste
+                // en infobulle de la ligne
+                string tout = Texte(ra, r.Tac), court = Texte(ra, r.Tac, true);
+                L(tx, tout, "petit", "rx-txt", "ec-pq-long");
+                if (court != tout) { L(tx, court, "petit", "rx-txt", "ec-pq-court"); l.tooltip = tout; }
+                else tx.Q<Label>(className: "ec-pq-long").RemoveFromClassList("ec-pq-long");
             }
         }
 

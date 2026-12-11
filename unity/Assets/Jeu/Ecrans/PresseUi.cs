@@ -25,6 +25,47 @@ namespace Kickdrive.Ecrans
             l.AddToClassList("pr-logo-t"); l.style.fontSize = Mathf.Max(9, taille * .38f); Add(l);
             pickingMode = PickingMode.Ignore;
             tooltip = Carriere.MediaNom(media);
+            // jury 12 (n° 65) : plus d'initiales sur aplat, un emblème maison par média (formes simples inventées, dessinées), à la
+            // couleur que prenait le monogramme ; le monogramme reste pour un média inconnu
+            if (Embleme(null, media, Color.clear, Rect.zero))
+            {
+                l.style.visibility = Visibility.Hidden;
+                generateVisualContent += mgc => Embleme(mgc.painter2D, media, l.resolvedStyle.color, contentRect);
+            }
+        }
+
+        /// <summary>
+        /// Emblème inventé d'un média (aucune marque réelle) : Kickoff Daily ballon lancé, Le Cercle Turbo anneau et cœur, Boost Hebdo
+        /// double chevron, Overtime Report horloge, Plein Boost éclair, Aerial Weekly aile delta, Midfield Pulse terrain, Tribune Nitro
+        /// gradins. Renvoie faux pour un média sans emblème (et ne dessine rien avec un peintre nul).
+        /// </summary>
+        static bool Embleme(Painter2D p, string media, Color c, Rect r)
+        {
+            switch (media) { case "kickoff": case "cercle": case "boosthebdo": case "overtime": case "pleinboost": case "aerial": case "midfield": case "tribune": break; default: return false; }
+            if (p == null || r.width < 4) return true;
+            float u = Mathf.Min(r.width, r.height) * .3f;
+            var o = r.center;
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * u;
+            p.fillColor = c; p.strokeColor = c; p.lineWidth = Mathf.Max(1.5f, u * .2f); p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
+            void Rond(float x, float y, float rr) { p.BeginPath(); p.Arc(P(x, y), rr * u, Angle.Degrees(0), Angle.Degrees(360)); p.ClosePath(); p.Fill(); }
+            void Anneau(float rr) { p.BeginPath(); p.Arc(o, rr * u, Angle.Degrees(0), Angle.Degrees(360)); p.ClosePath(); p.Stroke(); }
+            void Trait(params float[] xy) { p.BeginPath(); p.MoveTo(P(xy[0], xy[1])); for (int i = 2; i + 1 < xy.Length; i += 2) p.LineTo(P(xy[i], xy[i + 1])); p.Stroke(); }
+            void Forme(params float[] xy) { p.BeginPath(); p.MoveTo(P(xy[0], xy[1])); for (int i = 2; i + 1 < xy.Length; i += 2) p.LineTo(P(xy[i], xy[i + 1])); p.ClosePath(); p.Fill(); }
+            switch (media)
+            {
+                case "kickoff": Rond(.3f, 0, .6f); Trait(-1, -.35f, -.45f, -.35f); Trait(-1.1f, .05f, -.4f, .05f); Trait(-.9f, .45f, -.45f, .45f); break;
+                case "cercle": Anneau(.9f); Rond(0, 0, .35f); break;
+                case "boosthebdo": p.lineWidth = Mathf.Max(2f, u * .26f); Trait(-.7f, .1f, 0, -.55f, .7f, .1f); Trait(-.7f, .75f, 0, .1f, .7f, .75f); break;
+                case "overtime": Anneau(.9f); Trait(0, -.55f, 0, 0, .4f, .25f); break;
+                case "pleinboost": Forme(.25f, -1, -.55f, .15f, -.05f, .15f, -.25f, 1, .55f, -.2f, .05f, -.2f); break;
+                case "aerial": Forme(0, -.95f, .9f, .7f, 0, .35f, -.9f, .7f); break;
+                case "midfield":
+                    p.lineWidth = Mathf.Max(1.5f, u * .15f);
+                    p.BeginPath(); p.MoveTo(P(-1, -.65f)); p.LineTo(P(1, -.65f)); p.LineTo(P(1, .65f)); p.LineTo(P(-1, .65f)); p.ClosePath(); p.Stroke();
+                    Trait(0, -.65f, 0, .65f); Anneau(.3f); break;
+                case "tribune": Forme(-.95f, .8f, -.4f, .8f, -.4f, .2f, -.95f, .2f); Forme(-.28f, .8f, .28f, .8f, .28f, -.3f, -.28f, -.3f); Forme(.4f, .8f, .95f, .8f, .95f, -.8f, .4f, -.8f); break;
+            }
+            return true;
         }
 
         /// <summary>« Kickoff Daily » → KD, « Le Cercle Turbo » → CT : initiales des deux premiers mots en majuscule.</summary>
@@ -571,7 +612,11 @@ namespace Kickdrive.Ecrans
         static void Post(VisualElement parent, Carriere C, PostFlux p, int rang)
         {
             var joueur = p.Pid != null ? C.Pl(p.Pid) : null;
-            var b = B(parent, "", joueur != null ? () => FicheJoueur.Ouvrir(joueur.Id) : (Action)null, "pr-post", "ton-" + (p.Ton ?? "neu"));
+            // passe 13 (jury 12, n° 52) : « Critique » et liseré rouge pour « Cyclone méritait. Rien à dire… » : le ton négatif d'un fan
+            // ou d'un joueur est une déception (orange, « Déçu ») ; « Critique » reste aux médias, journalistes et casters
+            string ton = p.Ton ?? "neu";
+            if (ton == "neg" && (p.Auteur == "fan" || p.Auteur == "joueur" || p.Auteur == "club")) ton = "decu";
+            var b = B(parent, "", joueur != null ? () => FicheJoueur.Ouvrir(joueur.Id) : (Action)null, "pr-post", "ton-" + ton);
             if (p.Club != null && p.Club == C.S.User) b.AddToClassList("me");
             b.Add(Avatar(C, p, joueur, 48));
             var col = El(b, "col", "pr-post-c");
@@ -595,7 +640,7 @@ namespace Kickdrive.Ecrans
             var lj = El(f, "ligne", "pr-stat"); lj.Add(new Icone("jaime", 16)); L(lj, PresseUi.Compte(p.Jaime), "pr-stat-n"); lj.tooltip = T("presse.jaime", ("n", p.Jaime));
             var lp = El(f, "ligne", "pr-stat"); lp.Add(new Icone("partage", 16)); L(lp, PresseUi.Compte(p.Partages), "pr-stat-n"); lp.tooltip = T("presse.partages", ("n", p.Partages));
             Sp(f);
-            L(f, T("u.pr.ton." + (p.Ton ?? "neu")), "tag", "pr-ton");
+            L(f, ton == "decu" ? T("u.a13.pr.ton.decu") : T("u.pr.ton." + ton), "tag", "pr-ton");
             if (rang < 8) VestiaireUi.Apparaitre(b, 40 + 40 * rang);
         }
 
@@ -644,6 +689,14 @@ namespace Kickdrive.Ecrans
             var t1 = El(c1, "ligne"); L(t1, T("presse.fans"), "tiny"); Sp(t1); L(t1, T(C.HumeurFansCle()), "gras");
             // la valeur chiffrée de l'humeur, sur 100 (jury 5)
             L(t1, Composants.Tab(Math.Round(P.Fans) + "/100"), "t-legende", "t-num").style.marginLeft = 8;
+            // passe 13 (jury 12, Flux) : « Partagés 41/100 » sans tendance : écart avec le relevé de la semaine précédente (Bureau.Releve)
+            var u = C.U();
+            var sf = u != null ? Bureau.Serie(Bureau.Releve(C, u), "fa") : new List<double>();
+            if (sf.Count >= 2)
+            {
+                double d = sf[sf.Count - 1] - sf[sf.Count - 2];
+                var dl = Composants.Delta(t1, d, d == 0 ? "=" : LotC.Signe(d)); dl.style.marginLeft = 8; dl.tooltip = T("u.a13.pr.fans.delta");
+            }
             c1.Add(new Barre(P.Fans, Humeur.Couleur(nivFans)));
             var l2 = El(c, "ligne", "pr-jauge");
             var crans = El(l2, "pr-att"); int na = C.AttentesCle()[C.AttentesCle().Length - 1] - '0';

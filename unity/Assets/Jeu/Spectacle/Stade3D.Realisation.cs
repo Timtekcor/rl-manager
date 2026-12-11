@@ -34,7 +34,7 @@ namespace Kickdrive.Spectacle
         public void Entree(int phase, bool lan)
         {
             if (!Pret || (phase == PlanEntree && lan == entreeLan)) return;
-            PlanEntree = phase; entreeLan = lan; planDebut = Time.unscaledTime; prochainJet = 0;
+            PlanEntree = phase; entreeLan = lan; planDebut = Lecture.Maintenant; prochainJet = 0;
             // chaque plan de l'entrée, et le retour au match, repartent d'un noir (coupe au noir, jamais de saut)
             CoupeAuNoir();
             bool fx = phase >= 0 && Effets;
@@ -329,7 +329,7 @@ namespace Kickdrive.Spectacle
         void CamRalenti(Vector3 bw, out Vector3 pos, out Vector3 voulu, out float fov)
         {
             float sgn = L.ButCote == 0 ? 1 : L.ButCote == 1 ? -1 : (bw.x >= 0 ? 1 : -1);
-            float t = AnimReduites ? 0 : Mathf.Clamp(Time.unscaledTime - angleDebut, 0, 6);
+            float t = AnimReduites ? 0 : Mathf.Clamp(Lecture.Maintenant - angleDebut, 0, 6);
             switch (L.RalentiAngle)
             {
                 case 1:

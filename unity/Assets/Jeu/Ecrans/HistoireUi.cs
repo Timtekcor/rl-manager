@@ -111,7 +111,7 @@ namespace Kickdrive.Ecrans
 
         static void Record(VisualElement c, Carriere C, RecordLegende r)
         {
-            var l = El(c, "ligne", "lc-record");
+            var l = El(c, "ligne", "lc-record", "ds-pli"); // passe 13 : ligne entière au pli (Densite)
             l.Add(Visage(C, r, 44)); l[0].style.marginRight = 16;
             // jury 9 (n° 54) : 500 px vides entre le libellé et le chiffre : le texte prend ~55 % de la ligne, le chiffre suit dans sa
             // colonne (calée à gauche), l'état reste à droite
@@ -122,11 +122,6 @@ namespace Kickdrive.Ecrans
             // record d'un club (ou sans club) : le nom une seule fois, pas « Ember Collective (Ember Collective) »
             bool seul = r.NomClub == null || r.NomClub == r.Nom;
             string qui = seul ? T("u.hi.detenteur.seul", ("j", Nom(r.Nom)), ("s", r.S)) : T("leg.detenteur", ("j", Nom(r.Nom)), ("c", r.NomClub), ("s", r.S));
-            if (r.PrecNom != null)
-            {
-                var anc = T("leg.ancien", ("v", Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec)))), ("j", Nom(r.PrecNom)));
-                qui += " · " + char.ToLowerInvariant(anc[0]) + anc.Substring(1);
-            }
             L(tx, qui, "tiny", "lc-wrap");
             var vc = El(l, "col", "lc-record-vc", "ea-rec-vc");
             L(vc, Valeur(r), "lc-record-v");
@@ -135,6 +130,17 @@ namespace Kickdrive.Ecrans
             // celles de la saison) ; on dit au moins ce qu'il cumule
             if (gp == "" && r.Cle != null && r.Cle.EndsWith("_carriere")) gp = T("u.ea.hi.cumul");
             if (gp != "") L(vc, gp, "tiny", "mute", "lc-record-gp");
+            // passe 13 (jury 12, n° 44) : 300 px vides entre la valeur et l'état : l'ancien record a sa colonne (valeur et détenteur),
+            // ou « premier record » quand il n'y en avait pas
+            var ac = El(l, "col", "a13-rec-anc");
+            L(ac, T("u.a13.hi.ancien"), "t-legende", "mute");
+            if (r.PrecNom != null)
+            {
+                var al = El(ac, "ligne", "a13-rec-anc-l");
+                L(al, Langue.Tx("leg.u." + r.Unite, ("v", r.Unite == "eur" ? Carriere.Keur(r.Prec) : r.Unite == "public" ? Carriere.Milliers((long)r.Prec) : LotC.Dec(r.Prec))), "t-corps", "t-fort");
+                Composants.Ellipse(L(al, Nom(r.PrecNom), "t-legende", "a13-rec-anc-n"));
+            }
+            else L(ac, T("u.a13.hi.premier"), "t-corps", "mute");
             // passe 7 (jury 6 : valeurs décalées selon qu'il y a « battu n fois » ou non) : colonne d'état de largeur fixe, toujours là
             var meta = El(l, "col", "ea-rec-meta");
             if (r.S == C.S.Season) { l.AddToClassList("frais"); L(meta, T("u.hi.saison"), "tag", "on"); }

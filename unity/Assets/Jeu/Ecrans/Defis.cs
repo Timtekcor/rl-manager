@@ -181,10 +181,12 @@ namespace Kickdrive.Ecrans
             var racine = El("plein");
             racine.Add(new FondArene());
             // passe interface 6 (jury : « supprimer le grand vide et le filigrane DÉFIS ») : plus de mot géant ; la grille remplit la hauteur
-            var zone = El(racine, "df");
             // jury 11 (n° 70) : l'en-tête maison (petit logo + titre) ne ressemblait à aucun autre écran : même en-tête que les
-            // Paramètres hors carrière (fil d'Ariane, question, actions à droite sur la ligne), puis le titre de l'écran
-            var sous = El(zone, "sous", "ea-df-sous");
+            // Paramètres hors carrière (fil d'Ariane, question, actions à droite sur la ligne), puis le titre de l'écran.
+            // passe 14 : la ligne d'en-tête est posée hors de la zone de contenu, comme aux Paramètres (filet sur toute la largeur,
+            // mêmes marges de 28 et même hauteur), et la zone garde ses marges d'écran de 40 px réels
+            var sous = El(racine, "sous", "ea-df-sous");
+            var zone = El(racine, "df");
             var ar = El(sous, "ligne", "ariane");
             L(ar, T("u.crea.menu").ToUpperInvariant(), "ariane-r");
             L(ar, " · " + T("u.ea.df.ariane").ToUpperInvariant(), "ariane-o");
@@ -251,7 +253,7 @@ namespace Kickdrive.Ecrans
             Regie.Titre(cc, T("u.df.code.t"));
             L(cc, T("u.df.code.d"), "mute", "petit");
             var champ = new TextField { value = saisie, maxLength = 14 }; champ.AddToClassList("champ"); champ.style.marginTop = 10;
-            champ.textEdition.placeholder = "KD-XXXX-XXXX"; cc.Add(champ);
+            Composants.Exemple(champ, "KD-XXXX-XXXX"); cc.Add(champ);
             champ.RegisterValueChangedCallback(e => saisie = e.newValue ?? "");
             var lancer = B(cc, T("u.df.code.btn"), () =>
             {

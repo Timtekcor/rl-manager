@@ -3,14 +3,14 @@
 
 /* écussons autour du score, pastille « en direct » */
 .tv-ecu { margin: 0 10px; align-self: center; }
-.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 12px; min-height: 28px; border-radius: 6px; background-color: #05070c; }
+.tv-live { position: absolute; top: 16px; left: 16px; align-items: center; padding: 4px 12px; min-height: 28px; border-radius: 4px; background-color: #05070c; }
 .tv-live-p { width: 8px; height: 8px; border-radius: 4px; background-color: var(--bad); margin-right: 8px; }
 .tv-live-t { font-size: var(--t-etiq); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 
 /* bandeau du duo de casters (tiers inférieur) */
-.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 10px 20px 12px 20px; border-radius: 10px; background-color: #05070c; border-left-width: 4px; border-color: var(--club); border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.10); }
+.tv-duo { position: absolute; left: 206px; right: 206px; bottom: 18px; padding: 10px 20px 12px 20px; border-radius: 8px; background-color: #05070c; border-left-width: 4px; border-color: var(--club); border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.10); }
 .tv-duo.an { border-color: var(--blue); }
-.tv-duo-h { align-items: center; margin-bottom: 3px; }
+.tv-duo-h { align-items: center; margin-bottom: 4px; }
 .tv-duo-n { font-size: var(--t-legende); letter-spacing: 1.5px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .tv-duo.an .tv-duo-n { color: #9cc6ff; }
 .tv-duo-r { font-size: var(--t-legende); color: var(--mute); margin-left: 8px; }
@@ -18,7 +18,7 @@
 
 /* ralenti : angle et bouton Passer, sous le bandeau « Ralenti » */
 .tv-ral { position: absolute; top: 144px; left: 0; right: 0; justify-content: center; align-items: center; }
-.tv-ral-a { padding: 5px 12px; border-radius: 6px; background-color: rgba(8, 11, 17, 0.82); font-size: var(--t-legende); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
+.tv-ral-a { padding: 4px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.82); font-size: var(--t-legende); letter-spacing: 2px; color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); -unity-font-style: normal; }
 .tv-passer { margin-left: 10px; flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-width: 116px; }
 .tv-passer-t { white-space: nowrap; flex-shrink: 0; -unity-text-align: middle-left; }
 .tv-passer > .cer-kbd { position: relative; margin-left: 10px; flex-shrink: 0; }
@@ -38,7 +38,7 @@
 .tv-e-sur { font-size: var(--t-legende); letter-spacing: 3px; color: var(--club); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .tv-e-corps { flex-grow: 1; justify-content: flex-end; align-items: center; padding-bottom: 10px; }
 /* cartons, stats et homme du match opaques : la ligne médiane, le rond central et les bandeaux LED du stade ne doivent pas traverser le texte */
-.tv-carte { padding: 16px 22px; border-radius: 12px; background-color: #0b0f17; border-top-width: 3px; border-color: var(--club); align-items: center; }
+.tv-carte { padding: 16px 22px; border-radius: 8px; background-color: #0b0f17; border-top-width: 3px; border-color: var(--club); align-items: center; }
 .tv-carte.b { border-color: #3d8cff; }
 .tv-carte.o { border-color: #ff9233; }
 .tv-entree.studio .tv-carte.lieu { border-color: var(--blue); }
@@ -48,7 +48,7 @@
 .tv-e-ep { font-size: var(--t-legende); color: var(--mute); margin-top: 6px; }
 .tv-e-eq { align-items: center; margin-bottom: 12px; }
 .tv-e-joueurs { justify-content: center; }
-.tv-joueur { width: 150px; margin: 0 8px; padding: 12px 8px; border-radius: 10px; background-color: var(--s2); align-items: center; }
+.tv-joueur { width: 150px; margin: 0 8px; padding: 12px 8px; border-radius: 8px; background-color: var(--s2); align-items: center; }
 .tv-j-nom { margin-top: 8px; font-size: var(--t-corps); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .tv-j-note { margin-top: 6px; }
 .tv-faa { align-items: center; margin-top: 10px; }
@@ -66,7 +66,7 @@
 .tv-rev.vu { opacity: 1; translate: 0 0; }
 
 /* stats façon télé et homme du match */
-.tv-stats { position: absolute; bottom: 16px; left: 26%; right: 26%; padding: 12px 18px; border-radius: 12px; background-color: #0b0f17; border-top-width: 3px; border-color: var(--club); }
+.tv-stats { position: absolute; bottom: 16px; left: 26%; right: 26%; padding: 12px 18px; border-radius: 8px; background-color: #0b0f17; border-top-width: 3px; border-color: var(--club); }
 .tv-stats.serie { left: auto; right: 16px; width: 300px; bottom: 16px; }
 .tv-stats-h { align-items: center; margin-bottom: 6px; }
 .tv-st { margin-top: 6px; }
@@ -74,17 +74,17 @@
 .tv-st-v { font-size: var(--t-corps); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .tv-st-v.b { color: #9cc6ff; }
 .tv-st-v.o { color: #ffcf9a; }
-.tv-st-b { height: 5px; margin-top: 3px; border-radius: 3px; overflow: hidden; background-color: var(--s3); }
+.tv-st-b { height: 5px; margin-top: 4px; border-radius: 2px; overflow: hidden; background-color: var(--s3); }
 .tv-st-ba { background-color: #3d8cff; }
 .tv-st-bb { background-color: #ff9233; }
-.tv-hdm { position: absolute; bottom: 16px; left: 16px; right: 336px; padding: 14px 18px; border-radius: 12px; background-color: #0b0f17; border-left-width: 4px; border-color: var(--club); align-items: center; }
+.tv-hdm { position: absolute; bottom: 16px; left: 16px; right: 336px; padding: 14px 18px; border-radius: 8px; background-color: #0b0f17; border-left-width: 4px; border-color: var(--club); align-items: center; }
 .tv-hdm.b { border-color: #3d8cff; }
 .tv-hdm.o { border-color: #ff9233; }
 .tv-hdm-c { margin-left: 18px; flex-grow: 1; flex-shrink: 1; }
 .tv-hdm-n { font-size: var(--t-ecran); color: var(--ink); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .tv-hdm-eq { align-items: center; margin-top: 2px; }
 .tv-hdm-ch { margin-top: 10px; }
-.tv-hdm-x { min-width: 64px; align-items: center; padding: 4px 6px; margin-right: 6px; border-radius: 6px; background-color: var(--s2); }
+.tv-hdm-x { min-width: 64px; align-items: center; padding: 4px 6px; margin-right: 6px; border-radius: 4px; background-color: var(--s2); }
 .tv-hdm-nt { align-items: center; margin-top: 8px; }
 
 /* pendant l'entrée des équipes : l'habillage du match laisse la place aux cartons (le titre ne chevauche plus la pastille « en direct ») */

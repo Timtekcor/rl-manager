@@ -133,7 +133,16 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
-        const float LNOM = 300, LAPPORT = 240;
+        const float LNOM = 300, LAPPORT = 240, LRANG = 150, LMASSE = 150;
+
+        /// <summary>Masse salariale mensuelle du staff (postes et recruteurs) : la même que la carte « 1 recruteur sur 3 ».</summary>
+        static double MasseStaff(Carriere C, Equipe u)
+        {
+            double masse = 0;
+            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
+            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            return masse;
+        }
 
         static VisualElement LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi, bool fixe = false)
         {
@@ -169,22 +178,34 @@ namespace Kickdrive.Ecrans
             var c = El(ec, "carte", "eb-tab", "eb-sx-cand");
             Composants.Section(c, T("u.eb.stf.cand"), T("u.eb.stf.v.marche", ("n", libres.Count)), () => { Vue = "marche"; Filtre = "tous"; j.Afficher(new Encadrement(), false); });
             var top = libres.Where(s => Gain(C, s) > 0 && (s.Role != "scout" || u.Staff.Scouts.Count < 3))
-                .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(4).ToList();
+                .OrderByDescending(s => Gain(C, s)).ThenBy(s => s.Sal).Take(Composants.Compact ? 4 : 5).ToList(); // passe 14 : 80 px vides sous 4 lignes à 1600×900
             if (top.Count == 0) { Composants.EtatVide(c, "staff", T("u.eb.stf.cand.vide")).AddToClassList("eb-vide-c"); return; }
             // jury 11 : 350 px vides entre Nom et Rôle, 400 entre Apport et Note : colonnes de largeur fixe, Note juste après Apport,
             // et la place restante sert à l'action de la ligne (Embaucher, comme au pied du marché)
             var cols = new List<Eb.Colonne> { new Eb.Colonne(T("stf.nom"), LNOM), new Eb.Colonne(T("gar.role"), 190), new Eb.Colonne(T("u.eb.stf.apport"), LAPPORT), new Eb.Colonne(T("u.eb.stf.note"), 140, null, true),
-                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true), new Eb.Colonne("", 0) };
+                new Eb.Colonne(T("u.eb.stf.gain"), 124, null, true), new Eb.Colonne(T("gar.salaire"), 100, null, true), new Eb.Colonne(T("trn.c.age"), 64, null, true),
+                // jury 12 : 360 px vides entre Âge et Embaucher : le rang du candidat à son poste et la masse du staff après embauche
+                new Eb.Colonne(T("u.eb.stf.c.rang"), LRANG, null, true), new Eb.Colonne(T("u.eb.stf.c.masse"), LMASSE, null, true), new Eb.Colonne("", 0) };
             var ent = Eb.EnTete(c, cols, null, false, null);
+            double masse = MasseStaff(C, u);
+            if (ent.childCount > 8) { ent[7].AddToClassList("eb-sx-plus"); ent[8].AddToClassList("eb-sx-plus"); }
             if (ent.childCount > 2) ent[2].AddToClassList("eb-sx-apport");
             foreach (var s in top)
             {
                 var id = s.Id; var r = s.Role;
                 var l = LigneMarche(c, C, s, false, () => { Vue = "marche"; Filtre = r; Sel = id; j.Afficher(new Encadrement(), false); }, false, true);
+                var meme = libres.Where(x => x.Role == r).Select(x => (double)NotePoste(x)).ToList();
+                var rk = Eb.Cellule(l, LRANG, true); rk.AddToClassList("eb-sx-rk"); rk.AddToClassList("eb-sx-plus");
+                var rkl = L(rk, T(Eb.ExAequo(meme, NotePoste(s)) ? "u.eb.stf.rangc.eg" : "u.eb.stf.rangc", ("r", Eb.Rang(meme, NotePoste(s))), ("n", meme.Count)), "t-legende", "t-num");
+                rkl.tooltip = T("u.eb.stf.rangm2", ("r", Eb.Rang(meme, NotePoste(s))), ("e", Eb.ExAequo(meme, NotePoste(s)) ? T("u.eb.exaequo") : ""), ("n", meme.Count), ("p", RoleNom(r).ToLowerInvariant()));
+                var mc = Eb.Cellule(l, LMASSE, true); mc.AddToClassList("eb-sx-plus");
+                var ml = L(mc, Composants.Tab(Carriere.Keur(masse + s.Sal)), "t-num"); ml.tooltip = T("u.eb.stf.c.masse.d", ("a", Carriere.Keur(masse)), ("b", Carriere.Keur(masse + s.Sal)));
                 var ac = El(l, "eb-td", "eb-td-souple", "eb-sx-act");
                 var b = Eb.Fixe(B(ac, T("stf.embaucher"), () => Embaucher(C, u, id), "btn", "s"));
                 if (r == "scout" && u.Staff.Scouts.Count >= 3) Eb.Off(b, T("stf.3rec"));
             }
+            // passe 14 : la légende des colonnes Écart et « Nouveau poste » ferme le tableau (elle n'était qu'en infobulle)
+            var lg = L(c, T("u.eb.stf.cand.leg"), "t-legende", "eb-sx-cand-leg"); lg.style.whiteSpace = WhiteSpace.Normal;
         }
 
         /// <summary>Bilan du service de recrutement, posé dans la place libre de la rangée des recruteurs (jury 7 : « 1 recruteur sur 3 possibles »).</summary>
@@ -203,9 +224,7 @@ namespace Kickdrive.Ecrans
                 var pr = L(regs, on ? rg.Cle + " · " + jg + "/20" : rg.Cle, "tag", on ? "eb-sx-reg-on" : "eb-sx-reg-off");
                 pr.tooltip = on ? T("u.eb.stf.reg.on", ("r", LotC.Region(rg.Cle)), ("n", jg)) : T("u.eb.stf.reg.off", ("r", LotC.Region(rg.Cle)));
             }
-            double masse = 0;
-            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
-            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
+            double masse = MasseStaff(C, u);
             Sp(c);
             var m = El(c, "ligne", "eb-sx-masse");
             L(m, T("u.eb.stf.masse"), "t-legende");
@@ -315,7 +334,12 @@ namespace Kickdrive.Ecrans
                 // jury 10 : « Compétence 17/20 contre 8/20 » pour des recruteurs, que la fiche et le Staff ne notent qu'au Jugement
                 if (sel.Role == "scout") Composants.BarreComparaison(z, T("stf.jugement"), sel.Judge, refS.Judge, sel.Judge + "/20", refS.Judge + "/20", true, cA);
                 else Composants.BarreComparaison(z, T("stf.competence"), sel.Skill, refS.Skill, sel.Skill + "/20", refS.Skill + "/20", true, cA);
-                Composants.BarreComparaison(z, T("u.eb.stf.salmois"), sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cA);
+                // jury 12 : la barre du salaire avait la couleur du jugement, sans dire si c'est bien ou mal : rouge si plus cher,
+                // vert si moins cher, et l'écart chiffré dans le libellé
+                double ds = sel.Sal - refS.Sal;
+                Color cs = ds > 0 ? Regie.Mauvais : ds < 0 ? Regie.Bon : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
+                string lsal = T("u.eb.stf.salmois") + (Math.Abs(ds) >= 1 ? " (" + (ds > 0 ? "+" : "−") + Carriere.Keur(Math.Abs(ds)) + ")" : "");
+                Composants.BarreComparaison(z, lsal, sel.Sal, refS.Sal, Carriere.Keur(sel.Sal), Carriere.Keur(refS.Sal), false, cs);
                 var la = El(z, "ligne", "eb-sx-age");
                 L(la, T("trn.c.age"), "t-legende"); Sp(la);
                 L(la, T("u.eb.stf.ages", ("a", sel.Age), ("b", refS.Age), ("j", refS.Name)), "t-legende", "t-fort");

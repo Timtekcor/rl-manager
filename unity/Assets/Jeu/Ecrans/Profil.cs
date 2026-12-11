@@ -128,7 +128,7 @@ namespace Kickdrive.Ecrans
             var ps = new TextField { maxLength = 16, value = Ps }; ps.AddToClassList("champ"); ps.AddToClassList("pf-ps");
             pc.Add(ps);
             // champ vide : une indication en gris dans le champ, et le focus dessus pour taper tout de suite
-            ps.textEdition.placeholder = T("u.ea.pf.ps.ph");
+            Composants.Exemple(ps, T("u.ea.pf.ps.ph"));
             if (string.IsNullOrEmpty(Ps)) ps.schedule.Execute(() => ps.Focus()).StartingIn(60);
             L(pc, T("u.ea.pf.ps.aide"), "t-legende", "t-retour").style.marginTop = 4;
             ps.RegisterCallback<FocusOutEvent>(_ => ValiderPseudo(ps));

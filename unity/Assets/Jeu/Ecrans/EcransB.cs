@@ -539,6 +539,43 @@ namespace Kickdrive.Ecrans
             });
         }
 
+        /* ---------- passe 13 (jury 12) : rien de coupé par le pli ---------- */
+
+        /// <summary>
+        /// La rangée <paramref name="rangee"/> prend exactement la hauteur visible de la page <paramref name="ec"/> sous sa position
+        /// (moins <paramref name="bas"/> px, la bande pleine du fondu), jamais moins de <paramref name="min"/> px : ses colonnes
+        /// défilent dans cette hauteur au lieu de passer sous le pli. Recalculé à chaque changement de taille.
+        /// </summary>
+        /// <remarks>Passe 14 : la rangée tenue au pli et la densité commune (Densite) cherchaient toutes deux à faire tenir la page : la densité
+        /// serrait marges et titres en vain (ce qui dépasse est voulu sous le pli, la rangée se recalait ensuite). La page tenue au pli
+        /// refuse la densité de page (« ds-auto-non ») ; le pli propre commun s'applique dans chaque colonne (ColonneDefilante).</remarks>
+        public static void TenirAuPli(ScrollView ec, VisualElement rangee, float bas = 44, float min = 470)
+        {
+            if (ec == null || rangee == null) return;
+            ec.AddToClassList("ds-auto-non");
+            void Ajuster()
+            {
+                float vh = ec.contentViewport.layout.height;
+                if (float.IsNaN(vh) || vh <= 0 || float.IsNaN(rangee.layout.y)) return;
+                float h = Mathf.Max(min, vh - rangee.layout.y - bas);
+                if (Mathf.Abs(rangee.layout.height - h) > 1) rangee.style.height = h;
+            }
+            ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+        }
+
+        /// <summary>Colonne défilante d'une rangée tenue au pli (TenirAuPli) : hauteur de la rangée, fondu commun en bas.</summary>
+        public static ScrollView ColonneDefilante(VisualElement rangee, params string[] classes)
+        {
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            foreach (var c in classes) sv.AddToClassList(c);
+            sv.AddToClassList("eb-col-defil");
+            rangee.Add(sv);
+            FonduDefilement.Sur(sv);
+            Densite.Sur(sv, "eb-col-" + rangee.childCount); // passe 14 : carte coupée au bas de la colonne repoussée sous son pli (commun)
+            return sv;
+        }
+
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
         public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);
 
@@ -606,7 +643,7 @@ namespace Kickdrive.Ecrans
 
     /// <summary>
     /// Fourchette d'étoiles des écrans d'équipe (jury 9 : « 0,5 à 2,5 étoiles » se dessinait comme 3 étoiles dorées) :
-    /// le minimum sûr en or plein (demi-étoile vraiment coupée en deux), la part seulement possible en or pâle sans contour,
+    /// le minimum sûr en or plein (demi-étoile vraiment coupée en deux), la part seulement possible en contour or (jury 12),
     /// le reste en gris. La fourchette en mots reste en infobulle.
     /// </summary>
     public sealed class EtoilesEb : VisualElement
@@ -631,13 +668,14 @@ namespace Kickdrive.Ecrans
                 var c = new Vector2(i * (t + 2) + t / 2, t / 2);
                 double sur = Math.Max(0, Math.Min(1, mn - i)), possible = Math.Max(0, Math.Min(1, mx - i));
                 Remplir(p, c, 1, new Color(1, 1, 1, .12f));
-                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .32f));
+                // jury 12 : l'or pâle se lisait comme des étoiles pleines : la part seulement possible est un CONTOUR or
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .10f), OR);
                 if (sur > 0) Remplir(p, c, (float)sur, OR);
             }
         }
 
         /// <summary>Étoile remplie sur la fraction gauche <paramref name="part"/> (découpe verticale exacte, Sutherland-Hodgman).</summary>
-        void Remplir(Painter2D p, Vector2 c, float part, Color col)
+        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null)
         {
             var pts = new List<Vector2>();
             for (int k = 0; k < 10; k++)
@@ -659,6 +697,7 @@ namespace Kickdrive.Ecrans
             }
             if (pts.Count < 3) return;
             p.fillColor = col; p.BeginPath(); p.MoveTo(pts[0]); for (int k = 1; k < pts.Count; k++) p.LineTo(pts[k]); p.ClosePath(); p.Fill();
+            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = 1.2f; p.lineJoin = LineJoin.Round; p.Stroke(); }
         }
     }
 

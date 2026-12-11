@@ -437,7 +437,7 @@ namespace Kickdrive.Spectacle
             if (on)
             {
                 EffetBut(0, new Vector3(FX + 2, GH * .95f, 0));
-                Demolition(0, Time.unscaledTime);
+                Demolition(0, Lecture.Maintenant);
                 Etincelles(transform.TransformPoint(new Vector3(0, 1, 0)), 8, 6);
                 if (boostPs != null) { emis.position = transform.TransformPoint(new Vector3(4, 1, 0)); emis.startLifetime = .5f; emis.startSize = .3f; boostPs.Emit(emis, 4); }
                 return;
@@ -555,7 +555,7 @@ namespace Kickdrive.Spectacle
             t.localPosition = new Vector3(p.x, .05f + k * .002f, p.z);
             t.localRotation = rot * Quaternion.Euler(90, 0, 0);
             t.localScale = new Vector3(taille.x, taille.y, 1);
-            traceT[k] = Time.unscaledTime; traceA[k] = opacite;
+            traceT[k] = Lecture.Maintenant; traceA[k] = opacite;
             t.gameObject.SetActive(true);
         }
 
@@ -595,7 +595,7 @@ namespace Kickdrive.Spectacle
         void EffetBut(int cote, Vector3 p, bool rejeu = false)
         {
             if (confettisOr == null || cote < 0 || cote > 1) return;
-            butT = Time.unscaledTime; butCouleur = EQ[cote]; butCentre = p;
+            butT = Lecture.Maintenant; butCouleur = EQ[cote]; butCentre = p;
             float sx = Mathf.Sign(p.x);
             boule.localPosition = p; onde.localPosition = new Vector3(p.x - sx * 2, .12f, p.z); ondeBut.localPosition = new Vector3(sx * (FX + .4f), GH * .5f, 0);
             onde.localRotation = Quaternion.identity; ondeBut.localRotation = Quaternion.Euler(0, 0, 90);
@@ -633,7 +633,7 @@ namespace Kickdrive.Spectacle
                 fumeeBut.Emit(emis, 1);
             }
             emis.ResetRotation();
-            if (!rejeu) { gerbeA = Time.unscaledTime + 1.3f; gerbeSalve = 0; gerbeCote = cote; DernierBut = Time.unscaledTime; }
+            if (!rejeu) { gerbeA = Lecture.Maintenant + 1.3f; gerbeSalve = 0; gerbeCote = cote; DernierBut = Lecture.Maintenant; }
             eclairBut.transform.localPosition = new Vector3(p.x - sx * 5, Mathf.Max(6, p.y + 2), p.z); eclairBut.color = Color.Lerp(butCouleur, Color.white, .45f);
             // passe AAA 4 : aussi en Bas (une seule lumière, 1,6 s : rien pour un GPU intégré), c'est elle qui fait lire le but
             eclairBut.enabled = true;

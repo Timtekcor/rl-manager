@@ -98,21 +98,34 @@ namespace Kickdrive.Ecrans
         {
             var e = C.Mgr(); var S = C.S;
             var rx = El(ec, "ligne-haut", "lc-duo", "lc-etire"); // jury 7 (n° 16) : les deux colonnes finissent à la même hauteur
-            var gc = El(rx, "col", "lc-g"); // colonne gauche : courbe puis journal (jury 6 : plus de quart vide en bas à gauche)
+            // passe 13 (jury 12, n° 34 et 35) : courbe de trois points sur 1 100 px, presque plate, et « Ce qui la fait monter » sous
+            // le pli : la courbe et le journal côte à côte (trois colonnes de même hauteur avec le contrat), courbe annotée
+            var gc = El(rx, "ligne", "lc-g", "a13-mg-g");
             var g = LotC.Carte(gc, T("u.mg.courbe"));
             var pts = e?.Courbe.Select(x => x.Rep).ToList() ?? new List<double>();
             pts.Add(C.ReputationManager());
             // échelle resserrée autour des valeurs (par dizaines, au moins 20 points d'écart) : une réputation de 9 ne se lit plus
             // comme « 0 » au pied d'une échelle de 0 à 100 ; le même chiffre que l'anneau du bandeau
             double mn = pts.Count > 0 ? pts.Min() : 0, mx = pts.Count > 0 ? pts.Max() : 0;
-            double yb = Math.Max(0, Math.Floor((mn - 5) / 10) * 10), yh = Math.Min(100, Math.Ceiling((mx + 5) / 10) * 10);
-            if (yh - yb < 20) { if (yb + 20 <= 100) yh = yb + 20; else yb = 80; }
+            // passe 13 : échelle de 10 points au moins (par cinq) : un point perdu se voit (10 % de la hauteur, plus 5 %)
+            double yb = Math.Max(0, Math.Floor((mn - 3) / 5) * 5), yh = Math.Min(100, Math.Ceiling((mx + 3) / 5) * 5);
+            if (yh - yb < 10) { if (yb + 10 <= 100) yh = yb + 10; else yb = 90; }
             // jury 8 (n° 12 et 14) : une ligne plate « vers 10,5 » sous un anneau « 9 », et des paliers posés sous l'axe sans repère :
             // un point ÉTIQUETÉ par relevé (prise de fonctions, fin de chaque saison, aujourd'hui = la valeur de l'anneau), sans aire,
             // et les paliers dessinés en bandes horizontales dans le graphique
             var etq = new List<string>();
-            foreach (var x in e?.Courbe ?? new List<PointRep>()) etq.Add(etq.Count == 0 ? T("u.ea.mg.c.debut", ("s", x.S)) : T("u.ea.mg.c.fin", ("s", x.S)));
-            etq.Add(T("u.ea.mg.c.auj"));
+            // passe 13 (jury 12, n° 34) : chaque point de fin de saison et « Aujourd'hui » disent ce qui a fait bouger la réputation
+            // (raison du journal la plus forte de la saison, et le total de la saison)
+            var journal = e?.Journal ?? new List<LigneRep>();
+            string Annot(int s)
+            {
+                var js = journal.Where(x => x.S == s && x.D != 0).ToList(); if (js.Count == 0) return "";
+                var m = js.OrderByDescending(x => Math.Abs(x.D)).First(); string tot = LotC.Signe(js.Sum(x => x.D));
+                return "\n" + (js.Count == 1 ? T("u.a13.mg.annot1", ("r", Langue.Existe(m.Cle) ? T(m.Cle) : m.Cle), ("d", tot)) : T("u.a13.mg.annotn", ("n", js.Count), ("d", tot)));
+            }
+            foreach (var x in e?.Courbe ?? new List<PointRep>()) etq.Add(etq.Count == 0 ? T("u.ea.mg.c.debut", ("s", x.S)) : T("u.ea.mg.c.fin", ("s", x.S)) + Annot(x.S));
+            bool finVue = e != null && e.Courbe.Count > 1 && e.Courbe[e.Courbe.Count - 1].S == S.Season;
+            etq.Add(T("u.ea.mg.c.auj") + (finVue ? "" : Annot(S.Season)));
             g.Add(new CourbeReputation(pts, etq, yb, yh, C.ReputationManagerCle()));
             // jury 7 (n° 11) : la légende dit l'échelle réellement dessinée (avant : « sur 100 » sous un axe de 0 à 20)
             var bas = El(g, "ligne", "ea-mg-courbe-bas");
@@ -168,7 +181,7 @@ namespace Kickdrive.Ecrans
             else dem.tooltip = T("u.mg.demission.d"); // passe 11 : la mise en garde passe en infobulle, la carte tient au-dessus du pli
 
             ct.AddToClassList("ea-etire");
-            var jr = LotC.Carte(gc, T("u.mg.journal")); jr.AddToClassList("ea-etire");
+            var jr = LotC.Carte(gc, T("u.mg.journal")); jr.AddToClassList("ea-etire"); jr.AddToClassList("a13-mg-journal");
             var lignes = e?.Journal.Take(10).ToList() ?? new List<LigneRep>();
             if (lignes.Count == 0) L(jr, T("u.mg.journal.vide"), "petit", "mute");
             foreach (var x in lignes)
@@ -499,7 +512,7 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public sealed class CourbeReputation : VisualElement
     {
-        const float G = 44, H = 184, BAS = 26, HAUT = 22; // passe 11 : 184 (journal au-dessus du pli à 1600×900) // marge gauche (graduations), hauteur, place des étiquettes en bas et en haut
+        const float G = 44, H = 196, BAS = 48, HAUT = 22; // passe 11 : 184 (journal au-dessus du pli à 1600×900) // marge gauche (graduations), hauteur, place des étiquettes en bas et en haut
         readonly IList<double> v; readonly IList<string> etq; readonly double yb, yh; readonly string palier;
         readonly List<(Label l, int i)> valeurs = new List<(Label, int)>();
         readonly List<(Label l, int i)> axes = new List<(Label, int)>();
@@ -560,8 +573,9 @@ namespace Kickdrive.Ecrans
             foreach (var (l, i) in axes)
             {
                 bool prem = i == 0 && v.Count > 1, der = i == v.Count - 1 && v.Count > 1;
-                l.style.width = 160; l.style.bottom = 0; l.style.right = StyleKeyword.Auto;
-                l.style.left = prem ? X(i) - 8 : der ? X(i) + 8 - 160 : X(i) - 80;
+                // passe 13 : deux lignes (relevé, puis ce qui l'a fait bouger), 190 px de large
+                l.style.width = 190; l.style.bottom = StyleKeyword.Auto; l.style.top = layout.height - BAS + 2; l.style.right = StyleKeyword.Auto; l.style.whiteSpace = WhiteSpace.Normal;
+                l.style.left = prem ? X(i) - 8 : der ? X(i) + 8 - 190 : X(i) - 95;
                 l.style.unityTextAlign = prem ? TextAnchor.MiddleLeft : der ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
             }
         }

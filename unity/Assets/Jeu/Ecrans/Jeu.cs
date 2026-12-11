@@ -321,6 +321,7 @@ namespace Kickdrive.Ecrans
             v.style.flexGrow = 1;
             scene.Add(v);
             FonduDefilement.Poser(v);   // passe AAA 3 : plus de bouton coupé net au bas d'une zone qui défile
+            Densite.Poser(v, e);         // passe 13 : densité automatique quand le contenu dépasse (Defilement.cs)
             // Premiers pas du Bureau : l'étape de cet écran est faite
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
@@ -819,6 +820,8 @@ namespace Kickdrive.Ecrans
                 // pour que la construction de la capture (monde, carrière, semaines jouées) ne compte pas comme une image du jeu
                 if (o == "live" && Drapeau("-entree") && Arg("-mesure") != null) clicMesure = MatchDirect.Regarder;
                 else if (o == "live") MatchDirect.Regarder();
+                // passe 14 (jury 12, n° 6) : direct en capture (sans entrée, ralenti ni mesure) à heure fixe du direct, pas au temps réel
+                if (o == "live" && !Drapeau("-entree") && !Drapeau("-ralenti") && Arg("-mesure") == null) CaptureFigee();
                 if (Drapeau("-entree") && int.TryParse(Arg("-plan"), out var plan)) captureQuand = () => DiffusionTV.PlanEntree == plan;
                 if (o == "live" && Drapeau("-ralenti") && dd?.G != null)
                 {
@@ -863,6 +866,7 @@ namespace Kickdrive.Ecrans
                     if (Drapeau("-moment")) dd.Bord.ForcerMoment(Arg("-sens") ?? "contre");
                     else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
                     Afficher(new MatchDirect(), false);
+                    if (Arg("-mesure") == null) CaptureFigee(); // passe 14 (jury 12, n° 6) : direct-plein et direct-tiroir au même instant
                 }
             }
             else if (ecran == "defis")
@@ -936,6 +940,18 @@ namespace Kickdrive.Ecrans
             // -diagvitrine : après l'attente, l'état de la vitrine de l'accueil est écrit à côté de la capture (Accueil.Diag), puis capture (-apres s)
             if (Drapeau("-diagvitrine")) { float dv = Time.realtimeSinceStartup + attente; bool fait = false; captureQuand = () => fait || (Time.realtimeSinceStartup >= dv && (fait = Accueil.Diag.Ecrire(Partage.DossierForce))); }
             StartCoroutine(Capturer(fichier, attente));
+        }
+
+        /// <summary>
+        /// Passe 14 (jury 12, n° 6) : le direct d'une capture avance à l'horloge fixe de la lecture (un pas par tour de sa boucle)
+        /// et se fige après -attente secondes de direct (2,5 par défaut) ; la capture part quand il est figé (-apres s ensuite, pour
+        /// que la caméra se pose). Deux captures du même direct (tiroir ouvert ou fermé) montrent ainsi le même instant.
+        /// </summary>
+        void CaptureFigee()
+        {
+            float s = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
+            Kickdrive.Spectacle.Lecture.HorlogeFixe(Mathf.Max(.1f, s));
+            captureQuand = () => Kickdrive.Spectacle.Lecture.Figee;
         }
 
         System.Collections.IEnumerator Capturer(string fichier, float attente)
@@ -1024,8 +1040,33 @@ namespace Kickdrive.Ecrans
             }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(fichier);
-            yield return new WaitForSecondsRealtime(1f);
-            Application.Quit();
+            // passe 13 : la capture « -ecran creation » écrivait son image mais le jeu restait ouvert (tué par le script après 240 s).
+            // On attend que l'image soit sur le disque (5 s au plus), puis on quitte proprement (QuitterCapture) avec un filet.
+            float limImage = Time.realtimeSinceStartup + 5f;
+            yield return new WaitForSecondsRealtime(.5f);
+            while (!File.Exists(fichier) && Time.realtimeSinceStartup < limImage) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            QuitterCapture();
+        }
+
+        /// <summary>
+        /// Fin d'une capture. Passe 13 : à la Création, le champ du nom de manager peut garder le focus clavier (focus rendu par le clavier
+        /// à l'écran, IME ou clavier tactile de Windows ouverts sur le champ) et le lecteur ne se fermait plus après Application.Quit.
+        /// On rend la main proprement (clavier à l'écran fermé, focus retiré, écran vidé), puis un filet sur un fil d'arrière-plan termine
+        /// le processus s'il tourne encore 6 s après : une capture ne doit jamais bloquer la série de captures.
+        /// </summary>
+        void QuitterCapture(int code = 0)
+        {
+            try { ClavierEcran.Fermer(false); } catch (Exception) { }
+            try { racine?.panel?.focusController?.focusedElement?.Blur(); } catch (Exception) { }
+            try { courant = null; racine?.Clear(); } catch (Exception) { }
+            var filet = new System.Threading.Thread(() =>
+            {
+                System.Threading.Thread.Sleep(6000);
+                try { System.Diagnostics.Process.GetCurrentProcess().Kill(); } catch (Exception) { Environment.Exit(code); }
+            }) { IsBackground = true, Name = "fin de capture" };
+            filet.Start();
+            Application.Quit(code);
         }
 
         /// <summary>Captures : un joueur avec qui une négociation s'ouvre (laissée ouverte) : club, agent, libre ou prolong ; null sinon.</summary>

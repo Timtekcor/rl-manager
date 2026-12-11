@@ -189,7 +189,7 @@
 .ea-acc-rangee > .tu-cta { margin-top: 0; align-self: flex-end; }
 .ea-acc-kpis-bas { margin: 0; align-items: stretch; padding: 6px; border-radius: 8px; flex-shrink: 0;
     background-color: var(--s2); border-width: 1px; border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.14); }
-.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 3px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
+.ea-acc-kpis-bas > .ea-acc-kpi { margin: 0 4px; background-color: rgba(0, 0, 0, 0); border-width: 0; justify-content: flex-end; }
 .ea-acc-fm.vide { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: rgba(255, 255, 255, 0.28); }
 
 /* ---------- Création (passe 7) : cadre fermé en bas, colonnes de même hauteur, chevrons dessinés ---------- */
@@ -282,10 +282,9 @@
 .ea-opt-droite > .ds-onglets { margin-bottom: 0; align-self: flex-start; }
 .ea-opt-droite > .ea-opt-retour { align-self: flex-start; margin-top: 4px; margin-bottom: 0; min-height: 36px; height: 36px; }
 /* Défis : en-tête standard (fil d'Ariane et question sous la barre du logo) */
-.sous.ea-df-sous { margin: 0 0 12px 0; padding: 0 0 10px 0; }
+.plein > .sous.ea-df-sous { flex-shrink: 0; } /* passe 14 : même ligne d'en-tête que les Paramètres (marges et filet de .sous) */
 .ea-df-sous .ea-opt-retour { min-height: 36px; height: 36px; margin-top: 0; margin-bottom: 0; }
 .ea-df-h1 { margin: 0 0 12px 0; }
-.ea-df-sous > .question { margin-left: 16px; }
 .df-titre { margin: 0 0 0 24px; }
 .lc-record { min-height: 72px; } /* jury 11 (n° 42) : deux lignes de texte, 6 records au-dessus du pli */
 /* jury 9 (n° 54) : la valeur du record suit le libellé (colonne à ~55 %), plus 500 px de vide entre les deux */
@@ -322,7 +321,7 @@
 .b-tendance.t-retour { white-space: normal; }
 /* passe 9 (jury 8, n° 61) : relevé des écritures sous les KPI de la partie en cours */
 .ea-sv-infos { margin-top: 14px; padding: 10px 12px; border-radius: 4px; background-color: rgba(8, 11, 17, 0.45); }
-.ea-sv-info { align-items: center; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
+.ea-sv-info { align-items: center; padding: 4px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.06); }
 /* passe 9 (jury 8, n° 79) : numéros des scénarios lisibles (≥ 3:1), colonne de droite au bas de la grille */
 .ea-df-num { color: rgba(255, 255, 255, 0.62); }
 .ea-df-pr-b { margin-top: 6px; }
@@ -340,7 +339,7 @@
    resserrées, pour que les trois effets tiennent au-dessus du bas de la fenêtre à 1600×900 ---------- */
 .fen-pr-conf .pr-salle.ea-pr-salle { padding: 6px 24px 8px 24px; }
 .fen-pr-conf .ea-pr-media { padding: 4px 4px; }
-.fen-pr-conf .ea-pr-media > .t-legende { margin-top: 3px; }
+.fen-pr-conf .ea-pr-media > .t-legende { margin-top: 4px; }
 .fen-pr-conf .ea-pr-pupitre { margin-top: 2px; }
 .fen-pr-conf .pr-conf-tete { padding: 14px 24px 10px 24px; }
 .fen-pr-conf .pr-conf-pr { margin-bottom: 6px; }
@@ -397,7 +396,7 @@
 /* jury 11 (n° 41, 66) : Création, l'écart avec le Bureau écrit sous les favoris ; lignes de la licence resserrées et bouton final
    à 40 px du bas du cadre */
 .ea-lic-merc { margin-top: 6px; color: var(--mute); white-space: normal; }
-.ea-licence .cc-l { padding: 5px 0; }
+.ea-licence .cc-l { padding: 4px 0; }
 .ea-lic-fav { margin-top: 12px; }
 .ea-lic-fav-l { padding: 4px 0; }
 .crea-box .crea-nav { margin-bottom: 18px; }
@@ -423,4 +422,68 @@
 .fen-pr-conf .pr-apercu.ea-pr-apercu { padding: 0 4px; }
 
 /* jury 11 (n° 65) : Accueil, l'écusson du club était coupé par les chevrons orange et bleus du décor : plaque sombre derrière lui */
-.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 16px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+.tuile .tu-ecu.tu-club { padding: 10px 12px 12px 12px; border-radius: 8px; background-color: rgba(6, 8, 12, 0.78); border-width: 1px; border-color: rgba(255, 255, 255, 0.08); }
+/* passe 13 (jury 12, n° 34 et 35) : Carrière : courbe et journal côte à côte, à côté du contrat (trois colonnes de même hauteur) */
+.lc-duo > .lc-g.a13-mg-g, .aere .lc-duo > .lc-g.a13-mg-g { flex-direction: row; align-items: stretch; }
+.lc-duo > .lc-g.a13-mg-g > .carte, .aere .lc-duo > .lc-g.a13-mg-g > .carte { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; margin-bottom: 0; }
+.lc-duo > .lc-g.a13-mg-g > .a13-mg-journal, .aere .lc-duo > .lc-g.a13-mg-g > .a13-mg-journal { margin-right: 0; }
+.aere .lc-duo > .lc-d > .carte.ea-etire { margin-bottom: 0; }
+/* passe 13 (jury 12, n° 52) : ton « Déçu » d'un fan ou d'un joueur : orange (--warn), plus le rouge de la critique */
+.pr-post.ton-decu { border-left-color: var(--warn); }
+.pr-post.ton-decu .tag.pr-ton { background-color: rgba(255, 197, 61, 0.16); color: var(--warn); }
+.pr-fil .pr-post.ton-decu { background-color: var(--s2); }
+/* passe 13 (jury 12, n° 44 et 45) : Histoire : colonne « ancien record » dans l'ancien vide, valeur à largeur fixe, lignes plus basses */
+.lc-record-vc.ea-rec-vc { flex-grow: 0; width: 240px; }
+.a13-rec-anc { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-left: 16px; justify-content: center; }
+.a13-rec-anc-l { align-items: flex-end; margin-top: 2px; }
+.a13-rec-anc-n { margin-left: 8px; flex-shrink: 1; }
+.lc-record { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+/* passe 13 (jury 12, n° 48 et 49) : Profil : cinq colonnes sur toute la largeur (20 % arrondi faisait tomber la 5e case), cases plus basses */
+.ea-pf-cell { width: 19.9%; }
+.pf-b.ea-pf-b { height: 76px; padding: 4px; }
+.fen-profil .pf-l { margin-top: 10px; margin-bottom: 6px; }
+/* passe 13 (jury 12, n° 68) : Défis : marge basse de 40 px réels (30 + 16 de la dernière rangée = 46 logiques), comme les côtés */
+.df { padding-bottom: 30px; }
+/* passe 13 (jury 12, n° 56) : Création : cadre à 40 px réels du haut et du bas (46 logiques), bouton au bas du cadre sans vide dessous :
+   marges verticales resserrées (étapes, « Ensuite », barre du bouton) */
+.crea { padding-top: 46px; padding-bottom: 46px; }
+.crea-et { margin: 12px 0 12px 0; }
+.crea-et > .et { padding: 6px 12px; }
+.ea-crea-suite { margin-top: 14px; padding: 10px 16px; }
+.crea-box .crea-nav { margin-top: 12px; margin-bottom: 0; }
+.crea-box.verre { padding-top: 18px; padding-bottom: 18px; }
+/* passe 13 (jury 12, n° 67) : Paramètres : Son et Vie privée sous le pli : avec la densité automatique, lignes plus basses, puis
+   description sur une ligne (texte complet en infobulle de la description) */
+.unity-scroll-view.ecran.ds-auto-1 .opt-l { padding: 10px 0; }
+.unity-scroll-view.ecran.ds-auto-1 .ea-opt-carte { margin-bottom: 12px; }
+.unity-scroll-view.ecran.ds-auto-2 .opt-l { padding: 8px 0; }
+.unity-scroll-view.ecran.ds-auto-2 .opt-l .t-legende { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* passe 13 (jury 12, n° 65) : Conférence : « Groupe −3 » renvoyé à la ligne et pastilles sous 14 px : une pastille par ligne, entière,
+   au corps de texte */
+.fen-pr-conf .pr-apercu.ea-pr-apercu { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.fen-pr-conf .ea-pr-apercu > .pr-puce.ea-pr-puce { font-size: var(--t-corps); white-space: nowrap; margin: 0 0 4px 0; padding: 1px 8px; }
+/* passe 13 (jury 12, n° 20) : Bureau à 1600×900 : la densité automatique (niveau 2) reprend la mise en page compacte du 720p
+   (héros de semaine sur une rangée, Premiers pas sur une ligne, lignes serrées) ; tâches, joueurs et rangs entiers au pli (ds-pli) */
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine { flex-direction: row; align-items: center; min-height: 0; padding: 12px 20px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut { flex-grow: 1; flex-shrink: 1; min-width: 0; align-items: center; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut > .col { flex-shrink: 1; min-width: 0; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .b-geant { font-size: var(--t-ecran); margin: 0; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .b-decompte { font-size: var(--t-corps); }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine .ea-band-fav { margin-top: 4px; }
+.bureau .ds-auto-2 .ea-band-phrase { white-space: normal; font-size: var(--t-legende); max-width: 520px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ligne-haut > .ea-band-cd { flex-shrink: 0; margin-left: 16px; }
+.bureau .ds-auto-2 .b-bandeau.ea-band-semaine > .ea-band-bas { margin: 0 0 0 24px; flex-shrink: 0; }
+.bureau .ds-auto-2 .ea-band-ecu { display: none; }
+.bureau .ds-auto-2 .ea-band-bas > .col { margin-left: 0; }
+.bureau .ds-auto-2 .b-bandeau .b-go { font-size: var(--t-corps); padding: 8px 20px; }
+.bureau .ds-auto-2 .b-guide.ea-guide { min-height: 0; padding: 6px 16px; margin-top: 10px; }
+.bureau .ds-auto-2 .b-grille { margin-top: 10px; }
+.bureau .ds-auto-2 .b-tendance { display: none; }
+.bureau .ds-auto-2 .b-joueur { padding: 4px 8px; margin-top: 6px; }
+.bureau .ds-auto-2 .b-tache { padding: 8px 12px; margin-bottom: 8px; }
+.bureau .ds-auto-2 .b-rang { padding: 4px 8px; }
+.bureau .ds-auto-2 .ea-fav-t { margin: 2px 0 2px 8px; }
+.bureau .ds-auto-2 .ea-saut { margin: 2px 0; }
+.bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
+.bureau .ds-auto-2 .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
+.bureau .ds-auto-1 .b-guide.ea-guide { min-height: 0; padding-top: 6px; padding-bottom: 6px; }

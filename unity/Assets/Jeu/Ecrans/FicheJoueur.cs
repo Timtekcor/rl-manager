@@ -96,7 +96,7 @@ namespace Kickdrive.Ecrans
                 var kv = Composants.Kpi(kp, vv, T("fen.valeur"), unite: vu,
                     delta: Eb.Ecart(sv0), deltaTexte: Eb.Ecart(sv0) is double dv ? (dv >= 0 ? "+" : "−") + Carriere.Keur(Math.Abs(dv)) : null, serie: sv0 != null && sv0.Count >= 2 ? sv0 : null,
                     note: sv0 == null || sv0.Count < 2 ? (mine ? T("u.eb.fi.valeur.n") : T("u.eb.fi.valeur.est", ("k", Math.Round(k)))) : null);
-                kv.tooltip = Carriere.Eur(Carriere.Value(p));
+                kv.tooltip = Carriere.Eur(Carriere.Value(p)) + (mine && (sv0 == null || sv0.Count < 2) ? " · " + T("u.eb.fi.valeur.n.d") : "");
             }
             else Composants.Kpi(kp, "—", T("fen.valeur"), note: T("u.eb.fi.valeur.inc"));
             if (p.Ct != null)
@@ -122,7 +122,16 @@ namespace Kickdrive.Ecrans
 
             // stats (statsHtml)
             var st = El(corps, "carte", "fi-st");
-            L(st, T("fen.stats").ToUpperInvariant(), "t-surtitre").style.marginBottom = 8;
+            // jury 12 : la citation du caractère passait sous le pli : le prochain palier monte sur la ligne du titre (une ligne de moins)
+            var sth = El(st, "ligne", "eb-fi-sth"); sth.style.marginBottom = 8; sth.style.alignItems = Align.Center;
+            L(sth, T("fen.stats").ToUpperInvariant(), "t-surtitre");
+            if (mine)
+            {
+                Sp(sth);
+                double up0 = C.UpgCost(p);
+                var pl = L(sth, up0 > 0 ? T("u.eb.fi.palier.court", ("n", Carriere.UPG_NOTE), ("c", Carriere.Keur(up0))) : T("fen.palier.max"), "t-legende", "mute");
+                pl.tooltip = up0 > 0 ? T("fen.palier", ("c", Carriere.Keur(up0)), ("n", Carriere.UPG_NOTE)) : null;
+            }
             var v3 = !mine && k < 40 ? null : Stats3(p, mine ? u.RoleDe(id) : null);
             for (int i = 0; i < STATS.Length; i++)
             {
@@ -133,11 +142,6 @@ namespace Kickdrive.Ecrans
                 if (e != null && e.Value.k == STATS[i].k) { var tg = L(l, Entrainement.Reste(C, e.Value), "tag"); tg.tooltip = T("trn.encours"); tg.style.marginRight = 8; }
                 var b = new Barre(v3 != null ? v3[i] : 0, STATS[i].c); b.AddToClassList("fi-st3-b"); l.Add(b);
                 var lv3 = L(l, v3 != null ? v3[i].ToString() : "—", "fi-st3-v"); if (v3 == null) lv3.tooltip = T("u.eb.fi.attr.inc");
-            }
-            if (mine)
-            {
-                double up = C.UpgCost(p);
-                L(st, up > 0 ? T("fen.palier", ("c", Carriere.Keur(up)), ("n", Carriere.UPG_NOTE)) : T("fen.palier.max"), "tiny", "mute").style.marginTop = 8;
             }
 
             // jury 8 : STATS était coupée en bas du tiroir : elle passe au-dessus du caractère (P11) : en mots ; pour nos joueurs,

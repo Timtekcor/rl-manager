@@ -33,10 +33,10 @@
 .lc-kpis > .kpi { min-width: 128px; margin-bottom: 8px; }
 .lc-accent { border-left-width: 3px; border-left-color: var(--club); }
 .lc-en { padding: 0 10px 4px 10px; border-bottom-width: 1px; border-color: var(--line); margin-bottom: 4px; }
-.lc-row { padding: 7px 4px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
+.lc-row { padding: 8px 4px; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.04); }
 .lc-row.me { background-color: rgba(255, 138, 31, 0.10); border-radius: 8px; border-bottom-width: 0; }
 .lc-rang { width: 30px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
-.lc-kv { margin: 3px 0; }
+.lc-kv { margin: 4px 0; }
 .lc-kv > Label { white-space: normal; }
 .lc-actions { margin-top: 12px; flex-wrap: wrap; }
 .lc-actions > .btn, .lc-actions > .go { margin-bottom: 6px; }
@@ -47,7 +47,7 @@
 
 /* état vide : pastille d'icône, phrase, aide, bouton */
 .lc-vide { align-items: center; padding: 26px 12px; }
-.lc-vide-ic { width: 58px; height: 58px; border-radius: 29px; background-color: var(--s3); border-width: 1px; border-color: var(--line); align-items: center; justify-content: center; color: var(--mute); margin-bottom: 10px; }
+.lc-vide-ic { width: 58px; height: 58px; border-radius: 999px; background-color: var(--s3); border-width: 1px; border-color: var(--line); align-items: center; justify-content: center; color: var(--mute); margin-bottom: 10px; }
 .lc-vide-t { font-size: var(--t-corps); -unity-text-align: middle-center; white-space: normal; }
 .lc-vide-a { max-width: 460px; -unity-text-align: middle-center; margin-top: 4px; }
 
@@ -62,7 +62,7 @@
 .lc-nego-l { margin-top: 10px; }
 .lc-nego-v { width: 160px; -unity-text-align: middle-center; font-size: var(--t-corps); }
 .btn.lc-pas { width: 44px; padding: 0; -unity-text-align: middle-center; font-size: var(--t-titre); }
-.lc-nego-rep { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background-color: var(--s3); border-left-width: 3px; border-left-color: var(--warn); white-space: normal; }
+.lc-nego-rep { margin: 6px 0; padding: 10px 12px; border-radius: 8px; background-color: var(--s3); border-left-width: 3px; border-left-color: var(--warn); white-space: normal; }
 .lc-fiche-info { margin-top: 12px; }
 .fi-attrs.lc-attrs, .lc-attrs { margin-top: 12px; flex-grow: 0; flex-basis: auto; flex-shrink: 0; }
 .lc-attrs > .fi-col { flex-basis: 0; flex-grow: 1; min-width: 0; }
@@ -94,17 +94,17 @@
 .lc-hero-k { flex-shrink: 0; }
 .lc-palier { margin-left: 6px; color: rgba(142, 155, 177, 0.55); }
 .lc-palier.on { color: var(--club); }
-.lc-offre { padding: 14px; margin-bottom: 12px; border-radius: 12px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
+.lc-offre { padding: 14px; margin-bottom: 12px; border-radius: 8px; background-color: var(--s3); border-width: 1px; border-color: var(--line); }
 .lc-etapes { margin: 10px 0; }
-.lc-etape { font-size: var(--t-etiq); letter-spacing: 1px; padding: 3px 10px; margin-right: 6px; border-radius: 10px; color: var(--mute); background-color: rgba(255, 255, 255, 0.04); }
+.lc-etape { font-size: var(--t-etiq); letter-spacing: 1px; padding: 4px 10px; margin-right: 6px; border-radius: 8px; color: var(--mute); background-color: rgba(255, 255, 255, 0.04); }
 .lc-etape.fait { color: var(--ink); }
 .lc-etape.on { color: #10131a; background-color: var(--club); }
-.lc-nat { width: 52px; height: 32px; border-radius: 6px; background-color: var(--s4); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-corps); }
+.lc-nat { width: 52px; height: 32px; border-radius: 4px; background-color: var(--s4); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; font-size: var(--t-corps); }
 .lc-nat.petit-nat { width: 40px; height: 24px;
  font-size: var(--t-legende); }
 .lc-sel-h { margin-bottom: 12px; }
 .gx-l.lc-coche { padding: 6px 10px; }
-.lc-coche-c { width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; border-width: 1px; border-color: var(--line); -unity-text-align: middle-center; color: var(--club); }
+.lc-coche-c { width: 22px; height: 22px; margin-right: 8px; border-radius: 4px; border-width: 1px; border-color: var(--line); -unity-text-align: middle-center; color: var(--club); }
 .gx-l.lc-coche.on .lc-coche-c { border-color: var(--club); }
 .lc-tableau { margin-top: 12px; }
 .lc-tour { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
@@ -115,7 +115,7 @@
 
 /* ---------- club commercial ---------- */
 .lc-sponsor { padding: 12px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
-.lc-offre-sp { padding: 12px; margin-bottom: 10px; border-radius: 12px; background-color: var(--s3); border-bottom-width: 0; }
+.lc-offre-sp { padding: 12px; margin-bottom: 10px; border-radius: 8px; background-color: var(--s3); border-bottom-width: 0; }
 .lc-sp-l { margin-top: 6px; flex-wrap: wrap; }
 .lc-sp-l > .jauge { max-width: 220px; }
 .lc-marque { align-items: center; justify-content: center; background-color: var(--s4); }
@@ -130,7 +130,7 @@
 .lc-marque.c-assurance { background-color: #3f7d8f; }
 .lc-marque.c-ligue { background-color: var(--s4); border-width: 1px; border-color: var(--line); }
 .lc-crea { padding: 14px 8px; margin-bottom: 6px; align-items: flex-start; }
-.lc-crea-av { width: 40px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; background-color: var(--s4); flex-shrink: 0; }
+.lc-crea-av { width: 40px; height: 40px; border-radius: 999px; align-items: center; justify-content: center; background-color: var(--s4); flex-shrink: 0; }
 .lc-crea-av.s-humour { background-color: #b07a2c; }
 .lc-crea-av.s-analyse { background-color: #1f6a8a; }
 .lc-crea-av.s-freestyle { background-color: #7a3fb0; }
@@ -152,7 +152,7 @@
 .lc-promo { margin: 8px 0 10px 0; }
 .lc-hof { flex-wrap: wrap; }
 .lc-leg { width: 360px; margin: 0 16px 16px 0; }
-.lc-leg-note { align-items: center; padding: 6px 10px; border-radius: 10px; background-color: rgba(255, 197, 61, 0.12); }
+.lc-leg-note { align-items: center; padding: 6px 10px; border-radius: 8px; background-color: rgba(255, 197, 61, 0.12); }
 .lc-leg-note > .chiffre { color: var(--warn); }
 .lc-part { margin-top: 4px; }
 .lc-citation { margin-top: 8px; color: var(--mute); -unity-font-style: italic; white-space: normal; font-size: var(--t-legende); }
@@ -163,7 +163,7 @@
 .lc-or { color: var(--warn); font-size: var(--t-corps); }
 .lc-arch { min-width: 0; }
 .lc-msg { margin-top: 12px; }
-.lc-msg-ctx { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background-color: rgba(0, 0, 0, 0.18); border-width: 1px; border-color: var(--line); max-width: 640px; }
+.lc-msg-ctx { margin-top: 14px; padding: 12px 16px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.18); border-width: 1px; border-color: var(--line); max-width: 640px; }
 
 /* ---------- 1280×720 et texte grand ---------- */
 .texte-grand .lc-d { width: 360px; }
@@ -175,13 +175,13 @@
 .lc-sp-montant > .tiny { white-space: nowrap; -unity-text-align: middle-right; }
 /* Commercial › Sponsors (passe AAA 2) : emplacements du maillot et attrait pour les marques sous « Vos sponsors » */
 .com-empl { align-items: stretch; }
-.com-case { flex-grow: 1; flex-basis: 0; align-items: center; margin-right: 12px; padding: 14px 10px; border-radius: 12px; border-width: 1px; border-color: var(--line); background-color: var(--s2); min-height: 150px; }
+.com-case { flex-grow: 1; flex-basis: 0; align-items: center; margin-right: 12px; padding: 14px 10px; border-radius: 8px; border-width: 1px; border-color: var(--line); background-color: var(--s2); min-height: 150px; }
 .com-case.grand { flex-grow: 1.4; }
 .com-case.libre { background-color: rgba(255, 255, 255, 0.02); border-color: rgba(255, 255, 255, 0.16); }
 .com-case-p { letter-spacing: 1.5px; margin-bottom: 10px; }
 .com-case-n { margin-top: 8px; -unity-text-align: middle-center; }
 .com-case > .tiny { -unity-text-align: middle-center; }
-.com-case-plus { width: 44px; height: 44px; border-radius: 22px; border-width: 1px; border-color: rgba(255, 255, 255, 0.22); font-size: var(--t-titre); color: var(--mute); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
+.com-case-plus { width: 44px; height: 44px; border-radius: 999px; border-width: 1px; border-color: rgba(255, 255, 255, 0.22); font-size: var(--t-titre); color: var(--mute); -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-500.ttf"); }
 .com-attrait { align-items: center; }
 
 /* jury 3 : boutons d'une offre à la même hauteur (40 px), la hiérarchie ne passe que par la couleur */

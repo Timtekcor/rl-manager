@@ -70,7 +70,7 @@ namespace Kickdrive.Spectacle
             if (balleCacheePrec && !L.CacheBalle && !bascule) CoupeAuNoir();
             balleCacheePrec = L.CacheBalle;
             // après un but, une fois le ralenti passé (ou sans ralenti) : plan du buteur, caméra basse devant sa voiture (diffusion seulement)
-            float now = Time.unscaledTime;
+            float now = Lecture.Maintenant;
             bool apresBut = L.CacheBalle && L.ButCote >= 0;
             if (!apresBut) butVu = -1; else if (butVu < 0) butVu = now;
             int bt = L.Buteur;
@@ -121,7 +121,7 @@ namespace Kickdrive.Spectacle
             var vie = Vector3.zero;
             if (!voiture && !planButeur && !AnimReduites)
             {
-                float u = Time.unscaledTime * .35f;
+                float u = Lecture.Maintenant * .35f;
                 vie = new Vector3(Mathf.PerlinNoise(u, 3.1f) - .5f, Mathf.PerlinNoise(7.3f, u) - .5f, 0) * .5f;
             }
             cam.transform.localPosition = camPos + sh;
@@ -145,7 +145,7 @@ namespace Kickdrive.Spectacle
         Vector3 Tremblement(float amplitude)
         {
             if (secousse <= 0) return Vector3.zero;
-            float tt = Time.unscaledTime * 22, a2 = secousse * secousse * amplitude;
+            float tt = Lecture.Maintenant * 22, a2 = secousse * secousse * amplitude;
             return new Vector3(Mathf.PerlinNoise(tt, 1.3f) - .5f, Mathf.PerlinNoise(4.7f, tt) - .5f, Mathf.PerlinNoise(tt, 9.1f) - .5f) * 2 * a2;
         }
 

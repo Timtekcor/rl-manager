@@ -136,7 +136,7 @@ namespace Kickdrive.Ecrans
             L(g, T("u.crea.qui"), "titre");
             L(g, T("u.crea.qui.d"), "mute");
             L(g, T("u.crea.nom"), "champ-l").style.marginTop = 18;
-            var champ = new TextField { value = man, maxLength = 24 }; champ.AddToClassList("champ"); champ.textEdition.placeholder = T("u.crea.nom.ph"); g.Add(champ);
+            var champ = new TextField { value = man, maxLength = 24 }; champ.AddToClassList("champ"); Composants.Exemple(champ, T("u.crea.nom.ph")); g.Add(champ);
             L(g, T("u.crea.region"), "champ-l").style.marginTop = 18;
             var seg = El(g, "seg");
             foreach (var r in new[] { "EU", "NA" })
@@ -268,7 +268,7 @@ namespace Kickdrive.Ecrans
                 i++;
             }
             L(p, T("u.crea.renommer"), "champ-l").style.marginTop = 6;
-            var champ = new TextField { value = nom, maxLength = 28 }; champ.AddToClassList("champ"); champ.textEdition.placeholder = T("u.crea.garder", ("n", sel.Name)); p.Add(champ);
+            var champ = new TextField { value = nom, maxLength = 28 }; champ.AddToClassList("champ"); Composants.Exemple(champ, T("u.crea.garder", ("n", sel.Name))); p.Add(champ);
             champ.RegisterValueChangedCallback(e => nom = e.newValue);
             Nav(p, 1, 3, T("u.crea.president"));
             // sans souris : haut dans le champ du nom remonte au club choisi (#385)

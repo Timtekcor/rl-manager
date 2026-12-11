@@ -180,8 +180,11 @@ namespace Kickdrive.Ecrans
             var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
             if (ro.Count > 0)
             {
-                double load = S.Plan.Sum(d => Carriere.ACT[d].F), pond = ro.Average(x => ChargePonderee(C, x));
-                var pj = L(c, T("u.eb.trn.proj", ("c", Signe(load)), ("p", Signe(pond)), ("r", RECUP), ("n", Signe(pond - RECUP))), "t-legende", "eb-trn-proj");
+                // jury 12 : « +17 à 40 % (≈ +6) » ne tombait pas juste (17 × 0,4 = 6,8) et « récupération −6 » se confondait avec le
+                // repos du dimanche (−16, déjà dans +17) : le calcul est écrit en entier, chaque chiffre est celui qu'on obtient
+                double load = S.Plan.Sum(d => Carriere.ACT[d].F), coef = ro.Average(x => Modulation(C, x)), ev = Tournoi(C);
+                coef = Math.Round(coef, 2); double pond = (load * coef + ev) * .4;
+                var pj = L(c, T(ev > 0 ? "u.eb.trn.proj3.ev" : "u.eb.trn.proj3", ("c", Signe(load)), ("k", Dec2(coef)), ("e", ev), ("p", Signe1(pond)), ("r", RECUP), ("n", Signe1(pond - RECUP))), "t-legende", "eb-trn-proj");
                 pj.style.whiteSpace = WhiteSpace.Normal;
             }
             var pied = El(c, "ligne", "eb-trn-pied");
@@ -286,9 +289,16 @@ namespace Kickdrive.Ecrans
         static double ChargePonderee(Carriere C, Joueur p)
         {
             var S = C.S; double f = 0; foreach (var d in S.Plan) f += Carriere.ACT[d].F;
-            f = f * (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - C.SkillOf("psy") / 20.0 * .3) + (Carriere.Wk(Math.Min(S.Week, Carriere.CAL.Length - 1)).Ev != null ? 6 : 0);
+            f = f * Modulation(C, p) + Tournoi(C);
             return f * .4;
         }
+        /// <summary>Coefficient d'endurance et de psychologue appliqué à la charge (Carriere.Weekly).</summary>
+        static double Modulation(Carriere C, Joueur p) => (1.25 - p.A[Attr.End] / 20 * .5) * (1.1 - C.SkillOf("psy") / 20.0 * .3);
+        /// <summary>Charge ajoutée une semaine de tournoi (+6), sinon 0.</summary>
+        static double Tournoi(Carriere C) => Carriere.Wk(Math.Min(C.S.Week, Carriere.CAL.Length - 1)).Ev != null ? 6 : 0;
+        static string Dec2(double v) { var s = v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); return Langue.Code == "fr" ? s.Replace('.', ',') : s; }
+        /// <summary>« +6,3 », « −0,5 », « ±0 » : une décimale, pour que le calcul écrit tombe juste.</summary>
+        static string Signe1(double v) { var r = Math.Round(v, 1); var s = Math.Abs(r).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); if (Langue.Code == "fr") s = s.Replace('.', ','); return (r > 0 ? "+" : r < 0 ? "−" : "±") + s; }
         const double RECUP = 6;
 
         /// <summary>« +1 », « −2 », « ±0 » (fatigue nette de la semaine).</summary>
@@ -307,7 +317,7 @@ namespace Kickdrive.Ecrans
             v.style.color = colr;
             // jury 11 : « +17 fatigue » se lisait comme 17 points de fraîcheur perdus : c'est la charge, la fatigue nette est à côté
             var ro = u.Roster.Select(C.Pl).Where(x => x != null).ToList();
-            var ch = L(hv, Composants.Tab((load >= 0 ? "+" : "−") + Math.Abs(load)) + " " + T("u.eb.trn.decharge") + (ro.Count > 0 ? " · " + T("u.eb.trn.nette", ("n", Signe(ro.Average(x => ChargePonderee(C, x)) - RECUP))) : ""), "t-legende", "t-num");
+            var ch = L(hv, Composants.Tab((load >= 0 ? "+" : "−") + Math.Abs(load)) + " " + T("u.eb.trn.decharge") + (ro.Count > 0 ? " · " + T("u.eb.trn.nette", ("n", Signe1((load * Math.Round(ro.Average(x => Modulation(C, x)), 2) + Tournoi(C)) * .4 - RECUP))) : ""), "t-legende", "t-num");
             ch.style.marginLeft = 12; ch.style.flexShrink = 1; ch.style.whiteSpace = WhiteSpace.Normal;
             // jury 5 : la charge redevient une jauge, avec le repère du seuil où elle devient « haute »
             Eb.Jauge(c, load + 20, 70, colr, 30 + 20, T("u.eb.trn.seuil"));
@@ -316,7 +326,10 @@ namespace Kickdrive.Ecrans
             if (al.Count > 0) { var a = L(c, "! " + T(al.Count > 1 ? "trn.burnout.n" : "trn.burnout.1", ("j", string.Join(", ", al.Select(p => p.Nom)))), "t-legende", "bad"); a.style.marginTop = 8; a.style.whiteSpace = WhiteSpace.Normal; }
             // jury 8 : 200 px de vide sous le texte : la fatigue ajoutée (▲) ou reprise (▼) jour par jour, autour d'un axe zéro
             Composants.Section(c, T("u.eb.trn.parjour")).style.marginTop = 16;
-            double fmax = Math.Max(1, S.Plan.Max(a => Math.Abs(Carriere.ACT[a].F)));
+            // jury 12 : barres de 6 à 15 px (une moitié haute et une moitié basse de même taille pour un seul jour négatif) :
+            // une seule échelle en px par point, la moitié basse n'a que la place du jour le plus reposant
+            double pmax = Math.Max(0, S.Plan.Max(a => Carriere.ACT[a].F)), nmax = Math.Max(0, -S.Plan.Min(a => Carriere.ACT[a].F));
+            float ech = (float)Math.Min(6, 100 / Math.Max(1, pmax + nmax));
             var gj = El(c, "ligne", "eb-trn-gj");
             for (int i = 0; i < S.Plan.Count; i++)
             {
@@ -324,8 +337,9 @@ namespace Kickdrive.Ecrans
                 var k = El(gj, "col", "eb-trn-gj-c");
                 L(k, f == 0 ? "=" : (f > 0 ? "+" : "−") + Math.Abs(f), "t-legende", "t-num", "eb-trn-gj-v").style.color = f > 0 ? Regie.Moyen : f < 0 ? Regie.Bon : (Color)new Color32(0xa9, 0xb4, 0xc8, 0xff);
                 var haut = El(k, "eb-trn-gj-h"); var bas = El(k, "eb-trn-gj-b");
+                haut.style.height = (float)pmax * ech; bas.style.height = (float)nmax * ech;
                 var barre = El(f >= 0 ? haut : bas, "eb-trn-gj-i");
-                barre.style.height = Length.Percent((float)(Math.Abs(f) / fmax * 100)); barre.style.backgroundColor = f > 0 ? Regie.Moyen : Regie.Bon;
+                barre.style.height = f == 0 ? 0 : Math.Max(3, (float)Math.Abs(f) * ech); barre.style.backgroundColor = f > 0 ? Regie.Moyen : Regie.Bon;
                 var jn = T("u.jour." + i);
                 L(k, jn.Length > 3 ? jn.Substring(0, 3).ToUpperInvariant() : jn.ToUpperInvariant(), "t-legende", "eb-trn-gj-j");
                 k.tooltip = (Langue.Existe("u.eb.trn.court." + S.Plan[i]) ? T("u.eb.trn.court." + S.Plan[i]) : T("u.act." + S.Plan[i])) + " · " + (f > 0 ? "+" : f < 0 ? "−" : "") + Math.Abs(f) + " " + T("msg.cat.fatigue").ToLowerInvariant();

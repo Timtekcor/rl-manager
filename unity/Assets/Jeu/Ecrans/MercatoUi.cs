@@ -197,7 +197,7 @@ namespace Kickdrive.Ecrans
                 cl.Add(PresseUi.Ecu(C, x.De, 22)); L(cl, C.Team(x.De)?.Name ?? T("rec.libre"), "tiny", "mc-j-club");
                 L(cl, "→", "mute").style.marginLeft = 6;
                 var e2 = PresseUi.Ecu(C, x.Vers, 22); e2.style.marginLeft = 6; cl.Add(e2); L(cl, C.Team(x.Vers)?.Name ?? T("rec.libre"), "tiny", "mc-j-club");
-                L(li, x.Fee > 0 ? Carriere.Keur(x.Fee) : T("p13.annonce.libre"), "mc-j-fee");
+                L(li, x.Fee > 0 ? Carriere.Keur(x.Fee) : T("p13.annonce.libre"), "mc-j-fee").style.whiteSpace = WhiteSpace.Normal; // passe 14 : « Free transfer » (EN) passe à la ligne au lieu de déborder
                 var tags = El(li, "ligne", "mc-j-tags");
                 if (x.Derniere) L(tags, T("u.mc.j.dj"), "tag", "etat-warn");
                 var a = annonces.FirstOrDefault(y => y.Pid == x.Pid && y.S == x.S && y.W == x.W && y.Club == x.Vers);
@@ -433,8 +433,8 @@ namespace Kickdrive.Ecrans
             double? off = der == null ? (double?)null : club ? der.Fee : der.Sal;
             void Ligne(string n, double v, string cl = null)
             {
-                var l = El(c, "ligne", "eb-mc-rep-l"); L(l, n, "t-legende"); Sp(l);
-                var m = Eb.Montant(l, v, "t-fort"); if (cl != null) m.AddToClassList(cl);
+                var l = El(c, "ligne", "eb-mc-rep-l"); var ln = Composants.Ellipse(L(l, n, "t-legende")); ln.style.flexShrink = 1; ln.style.minWidth = 0; Sp(l); // passe 14 : « Club's asking price » (EN) ne pousse plus le montant hors de la carte
+                var m = Eb.Montant(l, v, "t-fort"); m.style.flexShrink = 0; m.style.marginLeft = 8; if (cl != null) m.AddToClassList(cl);
             }
             Ligne(club ? T("u.eb.mc.demande.club") : T("u.eb.mc.demande.sal"), dem);
             Ligne(T("fen.valeur"), Carriere.Value(p));

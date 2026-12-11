@@ -31,6 +31,10 @@ namespace Kickdrive.Ecrans
     ///   Composants.Segmente(parent, new[] { "Tout", "Mon club" }, actif, i => ...);    // bouton segmenté, sélection à l'accent
     ///   var r = Composants.Rangee(parent); El(r, "carte"); El(r, "carte", "ds-x2");   // cartes de même hauteur et largeur, alignées en haut
     /// Profondeur (élévation 1 à 3), anneau de focus et infobulles sont posés automatiquement (Ui.El, Anim.Entree) : rien à appeler.
+    /// Densité automatique (passe 13, Densite dans Defilement.cs) : la ScrollView « .ecran » de chaque écran se serre seule quand son
+    /// contenu dépasse (.ds-auto-1 puis .ds-auto-2, puis rangée coupée repoussée sous le pli) : ajouter dans SON USS des règles
+    /// « .ds-auto-1 .mon-bloc { … } » pour ses blocs hauts (héros, graphiques, lignes de tableau) ; Densite.Sur(sv, "cle") pour une
+    /// fenêtre ou un tiroir qui défile ; classe « ds-auto-non » sur la ScrollView pour refuser.
     /// </summary>
     public static class Composants
     {
@@ -202,6 +206,19 @@ namespace Kickdrive.Ecrans
         }
 
         /* ---------- en-tête de section ---------- */
+
+        /// <summary>
+        /// Exemple (placeholder) d'un champ de texte, toujours en gris (passe 13, jury 12 n° 25 et 50 : « Tapez votre pseudo » blanc
+        /// comme une valeur saisie) : la classe « ds-champ-vide » suit la valeur, quel que soit le nom de classe interne d'Unity.
+        /// </summary>
+        public static TextField Exemple(TextField tf, string texte)
+        {
+            if (tf == null) return null;
+            tf.textEdition.placeholder = texte;
+            void Maj() => tf.EnableInClassList("ds-champ-vide", string.IsNullOrEmpty(tf.value));
+            Maj(); tf.RegisterValueChangedCallback(_ => Maj());
+            return tf;
+        }
 
         /// <summary>En-tête de section ou de carte : surtitre (16, capitales espacées, gris), filet, et une action discrète à droite.</summary>
         public static VisualElement Section(VisualElement parent, string titre, string action = null, Action quoi = null)

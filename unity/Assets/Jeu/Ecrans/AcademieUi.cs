@@ -33,11 +33,12 @@ namespace Kickdrive.Ecrans
 
             int nr = C.Rapports().Count(r => !r.Lu);
             LotC.Tete(ec, T("p18.nom.academie", ("c", u.Name)), T("u.ac.d"),
-                new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("formes", T("u.ac.v.formes")) },
+                new[] { ("effectif", T("u.ac.v.effectif") + (e.Candidats.Count > 0 ? " (" + e.Candidats.Count + ")" : "")), ("detection", T("u.ac.v.detection") + (nr > 0 ? " (" + nr + ")" : "")), ("circuit", T("u.ac.ligue")), ("formes", T("u.ac.v.formes")) },
                 Vue, v => { Vue = v; Rafraichir(); });
 
             if (Vue == "detection") Detection(ec, C, u);
             else if (Vue == "formes") Formes(ec, C, u);
+            else if (Vue == "circuit") Circuit(ec, C, u);
             else Effectif(ec, C, u);
             Regie.Cascade(racine);
             LotC.FocusEcran(this, racine);
@@ -59,8 +60,11 @@ namespace Kickdrive.Ecrans
             Composants.Kpi(kp, Math.Round(C.QualiteFormation() * 100).ToString(), T("u.ac.k.qualite"), unite: "%", note: QualiteCourte(C)).tooltip = QualiteNote(C);
             Composants.Kpi(kp, T("p18.prog." + C.Programme), T("u.ac.k.programme"), note: T("u.eb.ac.prog.court")).AddToClassList("eb-ac-mot");
             var cl = C.ClassementAmateur(); int rang = cl.FindIndex(x => x.Club) + 1;
-            if (rang > 0) Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)));
-            else Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
+            var kc = rang > 0 ? Composants.Kpi(kp, Eb.RangTexte(rang, cl.Count), T("u.ac.k.circuit"), note: T("u.ac.pts", ("n", cl[rang - 1].Pts)))
+                : Composants.Kpi(kp, "—", T("u.ac.k.circuit"), note: T("u.ac.ligue.vide"));
+            // jury 12 : la carte du circuit amateur restait coupée sous le pli : elle a son onglet, la tuile y mène
+            kc.AddToClassList("eb-ac-lien"); kc.tooltip = T("u.eb.ac.circuit.voir");
+            kc.RegisterCallback<ClickEvent>(_ => { Vue = "circuit"; Rafraichir(); });
 
             // promotion annuelle à décider
             if (e.Candidats.Count > 0)
@@ -84,7 +88,9 @@ namespace Kickdrive.Ecrans
                 // jury 11 : « NOTE », « PROGRÈS », « TENDANCE » en capitales à côté de « Potentiel » : même casse partout ; « Tendance »
                 // montrait une note moyenne du circuit : la colonne s'appelle Forme (tendance quand elle est connue, sinon note du circuit)
                 Col(en, T("u.eb.ac.h.note"), 70); Col(en, T("u.eb.ac.h.prog"), 96); Col(en, T("gar.potentiel"), 110);
-                Col(en, T("u.eb.ac.h.forme"), 120); en[en.childCount - 1].tooltip = T("u.eb.ac.h.forme.d");
+                // jury 12 : la colonne « Forme » affichait « note moy. 4,1 » : elle s'appelle Note moy. (chiffre aligné à droite) ;
+                // la tendance, quand elle est connue, passe en pastille sous le nom
+                var hm = L(en, T("u.eb.ac.h.notemoy"), "eb-th-l", "lc-col", "eb-ac-nm"); hm.style.width = 110; hm.style.flexShrink = 0; hm.tooltip = T("u.eb.ac.h.notemoy.d");
                 foreach (var y in jeunes) LigneJeune(g, C, u, y);
             }
             var d = El(rx, "col", "lc-d");
@@ -92,7 +98,13 @@ namespace Kickdrive.Ecrans
             if (sel != null) Apercu(d, C, u, sel);
             Programme(d, C);
 
-            // circuit amateur de l'académie
+        }
+
+        /* ---------- circuit amateur (classement et derniers matchs) ---------- */
+
+        void Circuit(VisualElement ec, Carriere C, Equipe u)
+        {
+            var cl = C.ClassementAmateur();
             var bas = El(ec, "ligne-haut", "lc-duo");
             var ca = LotC.Carte(bas, T("u.ac.ligue"), T("u.ac.ligue.d"), "lc-g");
             if (cl.Count == 0) LotC.Vide(ca, "comp", T("u.ac.ligue.vide"), T("u.ac.ligue.vide.d"));
@@ -115,7 +127,7 @@ namespace Kickdrive.Ecrans
                 LotC.Etat(l, m.Pour > m.Contre ? T("u.ac.v") : T("u.ac.d1"), m.Pour > m.Contre ? 1 : -1).style.marginRight = 8;
                 var tx = El(l, "col"); tx.style.flexGrow = 1; tx.style.flexShrink = 1;
                 L(tx, T("u.ac.contre", ("a", m.Adv)) + "  " + m.Pour + "–" + m.Contre, "petit");
-                if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny");
+                if (m.Meilleur != null) L(tx, T("u.ac.meilleur", ("j", m.Meilleur)) + " · " + T("msg.date", ("s", m.S), ("n", m.W + 1)), "tiny").style.whiteSpace = WhiteSpace.Normal; // passe 14 : « Player of the match » (EN)
             }
         }
 
@@ -152,14 +164,15 @@ namespace Kickdrive.Ecrans
             L(s, T("fen.ans", ("n", p.Age)) + " · ", "tiny");
             L(s, Regie.Role(p.Role), "tiny");
             if (y.Pret != null) L(s, " · " + T("u.ac.prete"), "tiny");
+            if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(s, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1).style.marginLeft = 8;
             int o = MoteurMatch.Ovr(p);
             var ov = L(b, o.ToString(), "ovr", Obc(o)); ov.style.width = 70;
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
             var pr = L(b, (dp > 0 ? "+" : "") + dp, "gras", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96;
             var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
-            var fo = El(b, "ligne"); fo.style.width = 120;
-            if (!string.IsNullOrEmpty(y.Tendance)) LotC.Etat(fo, T("p18.tend." + y.Tendance), y.Tendance == "eclot" ? 1 : y.Tendance == "stagne" ? 0 : -1);
-            else L(fo, y.Mj > 0 ? T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) : "—", "petit", "mute"); // jury 10 : « 4,0 » et non « 4 »
+            // jury 10 : « 4,0 » et non « 4 » ; jury 12 : chiffre aligné à droite, en chasse fixe
+            var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110;
+            if (y.Mj > 0) fo.tooltip = T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) + " · " + T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes));
         }
 
         /// <summary>Note à une décimale constante (« 4,0 », « 4,1 ») : les notes d'une même colonne se lisent ensemble.</summary>

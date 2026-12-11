@@ -929,7 +929,7 @@ namespace Kickdrive.Spectacle
         void LateUpdate()
         {
             if (!Pret || L == null || !racine.activeSelf) return;
-            float now = Time.unscaledTime, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+            float now = Lecture.Maintenant, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             var bw = Monde(L.Balle.x, L.Balle.y, BR + L.Z * 46);
             balle.gameObject.SetActive(!L.CacheBalle);
             var dep = Vector3.zero;
@@ -963,6 +963,7 @@ namespace Kickdrive.Spectacle
                 foreach (var w in roues[i]) w.Rotate(axeRoue, c.s * FX * dt / .52f * Mathf.Rad2Deg, Space.Self);
             }
 
+            DiagVoitures(now);
             MajOmbresContact();
             EffetsVoitures(now, dt);
             // sonde de reflets : rendue une fois, quelques images après l'activation (voitures et public en place)
@@ -983,6 +984,65 @@ namespace Kickdrive.Spectacle
         }
 
         // CameraDuMatch et DansLesCoins : Stade3D.Camera.cs
+
+        /* ---------- contrôle de non-régression : voitures qui se traversent (passe 13, jury 12 n° 1 à 4) ---------- */
+        static System.IO.StreamWriter diag;
+        static bool diagLu;
+        static int diagImages, diagFautes;
+        static float diagMinV = float.MaxValue, diagMinC = float.MaxValue, diagMinM = float.MaxValue;
+
+        /// <summary>
+        /// Option de la ligne de commande <c>-diagvoitures [fichier]</c> (mode capture, défaut diag-voitures.csv dans le dossier de
+        /// travail) : à chaque image du match, écrit l'écart le plus petit entre deux voitures posées (mètres, rectangles du gabarit
+        /// réel, négatif = recouvrement), la distance la plus petite entre deux centres (au moins <see cref="Lecture.LONGUEUR"/>) et
+        /// l'écart le plus petit aux montants des buts, puis la marge la plus petite entre un toit et la barre transversale.
+        /// Une ligne « FAUTE » marque chaque image hors règle ; la dernière ligne (« BILAN ») est réécrite toutes les 60 images.
+        /// </summary>
+        void DiagVoitures(float now)
+        {
+            if (!diagLu)
+            {
+                diagLu = true;
+                var args = System.Environment.GetCommandLineArgs();
+                for (int i = 0; i < args.Length; i++)
+                    if (args[i] == "-diagvoitures")
+                    {
+                        string f = i + 1 < args.Length && !args[i + 1].StartsWith("-") ? args[i + 1] : "diag-voitures.csv";
+                        try { diag = new System.IO.StreamWriter(f, false); diag.WriteLine("image;t;ralenti;angle;ecart_voitures_m;centres_m;montants_m;barre_m;etat"); }
+                        catch (System.Exception e) { Debug.LogWarning("diagvoitures : " + e.Message); }
+                    }
+            }
+            if (diag == null) return;
+            L.Ecarts(out var ev, out var ec, out var em);
+            // barre : marge entre le toit le plus haut (sol + caisse 1,9 m + nez cabré 0,85 m) et le dessous de la barre, pour les
+            // voitures dont la caisse passe la ligne d'un but dans sa largeur
+            float barre = float.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                var c = L.V[i]; if (!c.vis || c.absent) continue;
+                if (Lecture.HauteurMax(c.x, c.y) < float.MaxValue) barre = Mathf.Min(barre, GH - .19f - (hauteur[i] + 1.9f + .85f));
+            }
+            bool faute = ev < -.02f || ec < Lecture.LONGUEUR - .05f || em < -.02f || barre < -.02f;
+            diagImages++; if (faute) diagFautes++;
+            if (ev < float.MaxValue) diagMinV = Mathf.Min(diagMinV, ev);
+            if (ec < float.MaxValue) diagMinC = Mathf.Min(diagMinC, ec);
+            if (em < float.MaxValue) diagMinM = Mathf.Min(diagMinM, em);
+            string F(float v) => v == float.MaxValue ? "" : v.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            diag.WriteLine($"{Time.frameCount};{F(now)};{(L.Ralenti ? 1 : 0)};{L.RalentiAngle};{F(ev)};{F(ec)};{F(em)};{F(barre)};{(faute ? "FAUTE" : "ok")}");
+            if (diagImages % 60 == 0)
+            {
+                diag.WriteLine($"BILAN;{diagImages} images;{diagFautes} fautes;ecart min {F(diagMinV)} m;centres min {F(diagMinC)} m (longueur {F(Lecture.LONGUEUR)});montants min {F(diagMinM)} m");
+                diag.Flush();
+            }
+        }
+
+        void OnApplicationQuit()
+        {
+            if (diag == null) return;
+            string F(float v) => v == float.MaxValue ? "" : v.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+            diag.WriteLine($"BILAN;{diagImages} images;{diagFautes} fautes;ecart min {F(diagMinV)} m;centres min {F(diagMinC)} m (longueur {F(Lecture.LONGUEUR)});montants min {F(diagMinM)} m");
+            diag.Dispose(); diag = null;
+        }
 
         void OnDestroy() { Qualite.Change -= AppliquerQualite; Qualite.Change -= QualiteArene; Qualite.Change -= QualiteLumiere; if (Rt != null) Rt.Release(); }
     }

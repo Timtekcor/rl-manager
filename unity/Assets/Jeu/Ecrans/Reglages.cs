@@ -136,7 +136,7 @@ namespace Kickdrive.Ecrans
             {
                 L(ap, T("u.ea.sv.code.p"), "t-legende", "t-retour").style.marginTop = 16;
                 var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 8; code.style.height = 110;
-                code.textEdition.placeholder = T("acc.code.ph"); ap.Add(code);
+                Composants.Exemple(code, T("acc.code.ph")); ap.Add(code);
                 Gros(ap, T("acc.code.btn"), () =>
                 {
                     var p = Coeur.Carriere.Sauvegarde.Lire(code.value ?? "");

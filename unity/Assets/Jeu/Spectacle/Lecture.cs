@@ -82,6 +82,26 @@ namespace Kickdrive.Spectacle
         /// <summary>Vrai tant qu'un ralenti est prévu ou en cours : le match attend avant le pas suivant.</summary>
         public bool RalentiPrevu(float now) => rpA >= 0 && now < rpA + rpLen;
 
+        /* ---------- passe 14 (jury 12, n° 6) : horloge du direct ----------
+           Le direct avançait au temps réel (Time.unscaledTime) et la lecture par pas plafonnés à 50 ms ; la capture partait après
+           un temps réel fixe. Une image plus lente (tiroir des consignes ouvert, construction plus longue) décalait donc le début
+           de la manche et la lecture : direct-plein et direct-tiroir montraient deux instants différents au même chrono. En capture,
+           l'horloge avance d'un pas fixe à chaque tour de la boucle du direct et s'arrête à Fige secondes : la même image quel que
+           soit le coût de l'interface. Hors capture, Maintenant est le temps réel, comme avant. */
+        /// <summary>Captures seulement : instant du direct (secondes de l'horloge fixe) où le direct se fige ; négatif : temps réel.</summary>
+        public static float Fige { get; private set; } = -1;
+        static float horlogeBase, horloge;
+        /// <summary>Pas de l'horloge fixe des captures (un tour de la boucle du direct).</summary>
+        public const float PAS_CAPTURE = 1f / 30f;
+        /// <summary>L'heure du direct : temps réel, ou horloge fixe des captures. Toute heure comparée à la lecture la prend ici.</summary>
+        public static float Maintenant => Fige < 0 ? Time.unscaledTime : horlogeBase + horloge;
+        /// <summary>Captures : l'horloge fixe a atteint <see cref="Fige"/> (le direct ne bouge plus).</summary>
+        public static bool Figee => Fige >= 0 && horloge >= Fige - 1e-4f;
+        /// <summary>Captures : le direct avance d'un pas fixe à chaque tour de sa boucle, jusqu'à <paramref name="s"/> secondes.</summary>
+        public static void HorlogeFixe(float s) { Fige = s; horlogeBase = Time.unscaledTime; horloge = 0; }
+        /// <summary>Un tour de la boucle du direct : un pas de l'horloge fixe (rien hors capture).</summary>
+        public static void PasHorloge() { if (Fige >= 0) horloge = Mathf.Min(Fige, horloge + PAS_CAPTURE); }
+
         public Lecture()
         {
             for (int i = 0; i < 6; i++) V[i] = new Voiture { absent = true, vis = false, team = i < 3 ? 0 : 1 };
@@ -113,6 +133,9 @@ namespace Kickdrive.Spectacle
                 c.a = Mathf.Atan2(-c.y, -c.x);
             }
             Balle = b0 = b1 = Vector2.zero; Z = 0; bh = 0; ButA = -1; CacheBalle = false; reset = false; premier = true; Kind = "";
+            // passe 13 : séparées dès la première image (avant, une capture prise juste après une remise en place montrait deux
+            // voitures l'une dans l'autre : la séparation attendait l'image suivante)
+            Separer(0);
             recN = 0; rpA = -1; Buteur = -1; TirConnu = false; if (Ralenti) { Ralenti = false; RalentiAngle = -1; RalentiChange?.Invoke(false); AngleChange?.Invoke(-1); }
         }
 
@@ -251,109 +274,240 @@ namespace Kickdrive.Spectacle
         /* ---------- séparation visuelle des voitures (jury AAA n°3 : « les voitures se traversent ») ---------- */
         /// <summary>Demi-longueur et demi-largeur du terrain en mètres (Stade3D.FX et FZ) : la séparation se calcule en mètres.</summary>
         const float MX = 51.2f, MY = 41f;
-        /// <summary>Chaque voiture = deux cercles de rayon RC, à ±DC mètres de son centre le long de son cap (≈ 4,7 × 2,4 m) ;
-        /// ballon de rayon RB (Stade3D.BR) ; hauteur sous laquelle le ballon touche les voitures (m, centre au-dessus du rayon).</summary>
-        // passe 12 (jury 11, n° 45 et 48) : « voiture orange et voiture bleue l'une dans l'autre » au but et au ralenti : rayon de
-        // collision visuel élargi au gabarit réel des modèles (aileron et pare-chocs compris, ≈ 5,2 × 2,8 m), correction entière à
-        // chaque passe (plus seulement 30 % par image : à vitesse ×2 les caisses se croisaient avant d'être séparées), une passe
-        // de plus et un décalage permis plus grand
-        const float RC = 1.4f, DC = 1.25f, RB = 1.45f, H_CONTACT = 1.5f, DECAL_MAX = 9f;
-        /// <summary>Demi-largeur de la bouche du but (Stade3D.GW) et marge autour des montants (rayon du poteau et du nez de la voiture).</summary>
-        const float GW = 8.9f, MARGE_POTEAU = 1.5f;
+        /// <summary>
+        /// Passe 13 (jury 12, n° 1 à 4) : gabarit réel des modèles (outils/blender/voitures.py : coque de 4,7 m au plus, voie
+        /// 0,98 m + demi-pneu 0,23 m, × 1,08 pour l'échelle et × 1,05 pour la voie dans Stade3D.Voitures) : 5,1 × 2,75 m, plus une
+        /// marge de 5 cm. Chaque voiture est un rectangle orienté de demi-longueur <see cref="DEMI_L"/> et de demi-largeur
+        /// <see cref="DEMI_W"/>. L'ancien modèle (deux cercles de 1,4 m) avait une « taille de guêpe » de 0,63 m au milieu des flancs
+        /// et laissait sortir les coins de 0,5 m : un nez entrait dans le flanc d'une autre voiture sans être vu.
+        /// Deux règles, toutes deux tenues après chaque image (direct, ralenti, après une remise en place) :
+        /// 1. centres à une longueur de voiture au moins (<see cref="LONGUEUR"/>) ;
+        /// 2. rectangles disjoints (axes séparateurs : un coin ne mord plus jamais un flanc).
+        /// </summary>
+        public const float DEMI_L = 2.6f, DEMI_W = 1.42f, LONGUEUR = 2 * DEMI_L;
+        /// <summary>Ballon de rayon RB (Stade3D.BR) ; hauteur sous laquelle le ballon touche les voitures ; décalage d'affichage permis.</summary>
+        const float RB = 1.45f, H_CONTACT = 1.5f, DECAL_MAX = 12f;
+        /// <summary>Demi-largeur de la bouche du but (Stade3D.GW), rayon d'un montant (Stade3D : poteaux de 0,19 m) et marge.</summary>
+        public const float GW = 8.9f, R_POTEAU = .19f, MARGE_POTEAU = .25f;
+        const int PASSES = 64;
 
         /// <summary>
-        /// Répulsion douce entre les voitures affichées, et des voitures avec le ballon bas : un décalage (ox, oy) qui pousse les
-        /// caisses hors l'une de l'autre en quelques images et revient doucement à zéro quand elles s'écartent. Purement visuel : les
-        /// places, le ballon, les événements et le score du moteur ne changent pas ; la conduite vers la place du moteur l'ignore.
-        /// Calculé avant l'enregistrement : le ralenti rejoue des voitures déjà séparées.
+        /// Répulsion entre les voitures affichées, et des voitures avec le ballon bas et les buts : un décalage (ox, oy) qui sort les
+        /// caisses l'une de l'autre dès l'image où elles se touchent et revient doucement à zéro quand elles s'écartent. Purement
+        /// visuel : les places, le ballon, les événements et le score du moteur ne changent pas ; la conduite vers la place du moteur
+        /// l'ignore. Appelé après toute interpolation (conduite, image du ralenti) : ce que Stade3D pose est ce qui sort d'ici.
+        /// <paramref name="dt"/> nul (capture figée, remise en place) : pas de retour vers zéro, mais la séparation est faite quand même.
         /// </summary>
         void Separer(float dt)
         {
-            if (dt <= 0) return;
-            float dec = Mathf.Exp(-dt * 1.2f), f = 1;
-            foreach (var c in V)
+            if (dt > 0)
             {
-                float nx = c.ox * dec, ny = c.oy * dec;
-                c.x += nx - c.ox; c.y += ny - c.oy; c.ox = nx; c.oy = ny;
+                float dec = Mathf.Exp(-dt * 1.2f);
+                foreach (var c in V)
+                {
+                    float nx = c.ox * dec, ny = c.oy * dec;
+                    c.x += nx - c.ox; c.y += ny - c.oy; c.ox = nx; c.oy = ny;
+                }
             }
             bool ballon = !CacheBalle && Z * 46 < H_CONTACT;
             float bxm = Balle.x * MX, bym = Balle.y * MY;
-            for (int it = 0; it < 4; it++)
+            for (int it = 0; it < PASSES; it++)
             {
+                bool calme = true;
+                // le ballon d'abord, les paires de voitures ensuite : quand le ballon est coincé entre deux caisses, ce sont les
+                // voitures qui ne doivent jamais se traverser (le ballon peut frôler une caisse)
+                if (ballon) for (int i = 0; i < 6; i++) { var c = V[i]; if (c.vis && !c.absent && !Ballon(c, bxm, bym)) calme = false; }
                 for (int i = 0; i < 6; i++)
                 {
                     var a = V[i]; if (!a.vis || a.absent) continue;
-                    float ca = Mathf.Cos(a.a) * DC, sa = Mathf.Sin(a.a) * DC, ax = a.x * MX, ay = a.y * MY;
                     for (int j = i + 1; j < 6; j++)
                     {
                         var b = V[j]; if (!b.vis || b.absent) continue;
-                        float bx = b.x * MX, by = b.y * MY;
-                        if ((ax - bx) * (ax - bx) + (ay - by) * (ay - by) > 36) continue;
-                        float cb = Mathf.Cos(b.a) * DC, sb = Mathf.Sin(b.a) * DC;
-                        // paire de cercles la plus proche (avant/arrière de chaque voiture)
-                        float best = float.MaxValue, dx = 0, dy = 0;
-                        for (int u = -1; u <= 1; u += 2)
-                            for (int w = -1; w <= 1; w += 2)
-                            {
-                                float ex = ax + u * ca - (bx + w * cb), ey = ay + u * sa - (by + w * sb), d2 = ex * ex + ey * ey;
-                                if (d2 < best) { best = d2; dx = ex; dy = ey; }
-                            }
-                        if (best >= 4 * RC * RC) continue;
-                        float d = Mathf.Sqrt(best);
-                        if (d < 1e-3f) { dx = ax - bx; dy = ay - by; d = Mathf.Sqrt(dx * dx + dy * dy); if (d < 1e-3f) { dx = i - j; dy = .5f; d = Mathf.Sqrt(dx * dx + dy * dy); } }
-                        float p = (2 * RC - Mathf.Min(d, 2 * RC)) * .5f * f / d;
-                        Decaler(a, dx * p, dy * p); Decaler(b, -dx * p, -dy * p);
-                        ax = a.x * MX; ay = a.y * MY;
+                        if (!Pousser(a, b, i, j)) calme = false;
                     }
-                    if (!ballon) continue;
-                    // ballon bas : la voiture s'arrête contre lui au lieu de le traverser (le ballon garde son trajet)
-                    float best2 = float.MaxValue, gx = 0, gy = 0;
-                    for (int u = -1; u <= 1; u += 2)
-                    {
-                        float ex = ax + u * ca - bxm, ey = ay + u * sa - bym, d2 = ex * ex + ey * ey;
-                        if (d2 < best2) { best2 = d2; gx = ex; gy = ey; }
-                    }
-                    float rr = RC + RB * .9f;
-                    if (best2 >= rr * rr) continue;
-                    float dd = Mathf.Sqrt(best2);
-                    if (dd < 1e-3f) { gx = -Mathf.Cos(a.a); gy = -Mathf.Sin(a.a); dd = 1; }
-                    float q = (rr - Mathf.Min(dd, rr)) * f / dd;
-                    Decaler(a, gx * q, gy * q);
                 }
+                for (int i = 0; i < 6; i++) { var c = V[i]; if (c.vis && !c.absent && !Buts(c)) calme = false; }
+                if (calme) break;
             }
-            // passe 12 (jury 11, n° 46) : une voiture hors de la bouche du but ne traverse ni le mur du fond ni les montants : son
-            // nez (centre + DC + RC le long de x) reste avant la ligne de but ; dans la bouche, elle peut y entrer comme avant
-            foreach (var c in V)
+        }
+
+        /// <summary>Axes du rectangle d'une voiture (mètres) : avant (fx, fy) et côté (sx, sy).</summary>
+        static void Axes(Voiture c, out float fx, out float fy, out float sx, out float sy)
+        {
+            fx = Mathf.Cos(c.a); fy = Mathf.Sin(c.a); sx = -fy; sy = fx;
+        }
+
+        /// <summary>Demi-étendue du rectangle d'une voiture projeté sur l'axe (nx, ny).</summary>
+        static float Etendue(Voiture c, float nx, float ny)
+        {
+            Axes(c, out var fx, out var fy, out var sx, out var sy);
+            return DEMI_L * Mathf.Abs(fx * nx + fy * ny) + DEMI_W * Mathf.Abs(sx * nx + sy * ny);
+        }
+
+        /// <summary>
+        /// Écart entre deux voitures (mètres, négatif = recouvrement) par les axes séparateurs, et la direction (de b vers a) qui les
+        /// sépare au plus court.
+        /// </summary>
+        public static float Ecart(Voiture a, Voiture b, out float nx, out float ny)
+        {
+            float dx = (a.x - b.x) * MX, dy = (a.y - b.y) * MY;
+            float best = float.MaxValue; nx = 1; ny = 0;
+            for (int k = 0; k < 4; k++)
             {
-                if (!c.vis || c.absent) continue;
-                float xm = c.x * MX, ym = Mathf.Abs(c.y * MY);
-                if (ym < GW - MARGE_POTEAU) continue;
-                float nez = Mathf.Abs(Mathf.Cos(c.a)) * (DC + RC) + Mathf.Abs(Mathf.Sin(c.a)) * RC, lim = MX - nez;
-                if (Mathf.Abs(xm) <= lim) continue;
-                // contre le mur du fond ou un montant : recul jusqu'à la ligne (décalage d'affichage seulement)
-                Decaler(c, (Mathf.Sign(xm) * lim - xm), 0);
+                var c = k < 2 ? a : b;
+                Axes(c, out var fx, out var fy, out var sx, out var sy);
+                float ux = k % 2 == 0 ? fx : sx, uy = k % 2 == 0 ? fy : sy;
+                float p = dx * ux + dy * uy, e = Etendue(a, ux, uy) + Etendue(b, ux, uy), g = Mathf.Abs(p) - e;
+                // l'axe le plus séparé donne l'écart (si positif) ; sinon le recouvrement le plus faible donne la poussée
+                if (best == float.MaxValue || g > best) { best = g; float s = p < 0 ? -1 : 1; nx = ux * s; ny = uy * s; }
+            }
+            if (best >= 0) return best;
+            // recouvrement : la plus petite pénétration parmi les quatre axes
+            float pen = float.MaxValue;
+            for (int k = 0; k < 4; k++)
+            {
+                var c = k < 2 ? a : b;
+                Axes(c, out var fx, out var fy, out var sx, out var sy);
+                float ux = k % 2 == 0 ? fx : sx, uy = k % 2 == 0 ? fy : sy;
+                float p = dx * ux + dy * uy, e = Etendue(a, ux, uy) + Etendue(b, ux, uy), r = e - Mathf.Abs(p);
+                if (r < pen) { pen = r; float s = p < 0 ? -1 : 1; nx = ux * s; ny = uy * s; }
+            }
+            return -pen;
+        }
+
+        /// <summary>Distance des centres de deux voitures (mètres).</summary>
+        public static float Centres(Voiture a, Voiture b)
+        {
+            float dx = (a.x - b.x) * MX, dy = (a.y - b.y) * MY;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>Sépare une paire : centres à une longueur au moins, puis rectangles disjoints. Vrai si rien n'a bougé.</summary>
+        static bool Pousser(Voiture a, Voiture b, int i, int j)
+        {
+            bool ok = true;
+            float dx = (a.x - b.x) * MX, dy = (a.y - b.y) * MY, d = Mathf.Sqrt(dx * dx + dy * dy);
+            if (d < LONGUEUR + 1e-3f)
+            {
+                if (d < 1e-3f) { dx = i - j; dy = .5f; d = Mathf.Sqrt(dx * dx + dy * dy); }
+                float p = (LONGUEUR + .01f - d) * .5f / d;
+                Ecarter(a, b, dx * p, dy * p); ok = false;
+            }
+            float g = Ecart(a, b, out var nx, out var ny);
+            if (g < 0)
+            {
+                float p = (-g + .01f) * .5f;
+                Ecarter(a, b, nx * p, ny * p); ok = false;
+            }
+            return ok;
+        }
+
+        /// <summary>Ballon bas : la voiture s'arrête contre lui au lieu de le traverser (le ballon garde son trajet). Vrai si rien n'a bougé.</summary>
+        static bool Ballon(Voiture c, float bxm, float bym)
+        {
+            Axes(c, out var fx, out var fy, out var sx, out var sy);
+            float dx = bxm - c.x * MX, dy = bym - c.y * MY;
+            float lf = Mathf.Clamp(dx * fx + dy * fy, -DEMI_L, DEMI_L), ls = Mathf.Clamp(dx * sx + dy * sy, -DEMI_W, DEMI_W);
+            // point de la caisse le plus proche du centre du ballon
+            float px = c.x * MX + fx * lf + sx * ls, py = c.y * MY + fy * lf + sy * ls;
+            float gx = px - bxm, gy = py - bym, d = Mathf.Sqrt(gx * gx + gy * gy), rr = RB * .95f;
+            if (d >= rr) return true;
+            if (d < 1e-3f) { gx = -fx; gy = -fy; d = 1; }
+            float q = (rr - d) / d;
+            Decaler(c, gx * q, gy * q);
+            return false;
+        }
+
+        /// <summary>Demi-étendues (mètres) du rectangle d'une voiture le long de x et de y du terrain.</summary>
+        static void Boite(Voiture c, out float ex, out float ey)
+        {
+            float ca = Mathf.Abs(Mathf.Cos(c.a)), sa = Mathf.Abs(Mathf.Sin(c.a));
+            ex = ca * DEMI_L + sa * DEMI_W; ey = sa * DEMI_L + ca * DEMI_W;
+        }
+
+        /// <summary>
+        /// Buts (jury 12, n° 4) : une voiture qui passe la ligne de but doit être entière dans la bouche, entre les montants (avec leur
+        /// rayon) ; sinon elle recule jusqu'à la ligne. Le fond et les filets sont plus loin que la ligne (8,8 m), et le centre d'une
+        /// voiture ne passe jamais x = ±0,97 : les filets ne sont jamais touchés. Vrai si rien n'a bougé.
+        /// </summary>
+        static bool Buts(Voiture c)
+        {
+            Boite(c, out var ex, out var ey);
+            float xm = c.x * MX, ym = Mathf.Abs(c.y * MY), lim = MX - ex;
+            if (Mathf.Abs(xm) <= lim) return true;
+            if (ym + ey <= GW - R_POTEAU - MARGE_POTEAU) return true;
+            Decaler(c, Mathf.Sign(xm) * (lim - .01f) - xm, 0);
+            return false;
+        }
+
+        /// <summary>
+        /// Hauteur d'affichage maximale d'une voiture (mètres, sous son châssis) à la position <paramref name="x"/>, <paramref name="y"/>
+        /// du terrain : quand sa caisse passe la ligne d'un but (dans sa largeur), le toit reste sous la barre transversale (Stade3D.GH,
+        /// moins le rayon de la barre, la hauteur de la caisse et ce que le nez cabré d'un saut ajoute) ; ailleurs, pas de limite.
+        /// Passe 13 (jury 12, n° 4) : la caisse comptait 1,6 m alors que les cabines montent à 1,86 m et qu'un saut lève le nez de 0,8 m.
+        /// </summary>
+        public static float HauteurMax(float x, float y)
+        {
+            const float GH = 6.6f, RP = .19f, CAISSE = 1.9f, CABRE = .85f, MARGE = .2f;
+            float xm = Mathf.Abs(x * MX), ym = Mathf.Abs(y * MY);
+            // la voiture la plus longue (de face) touche la ligne à MX − DEMI_L ; marge de 1 m pour l'assiette
+            if (xm < MX - DEMI_L - 1f || ym > GW + DEMI_L) return float.MaxValue;
+            return GH - RP - CAISSE - CABRE - MARGE;
+        }
+
+        /// <summary>
+        /// Contrôle de non-régression (-diagvoitures) : plus petit écart entre deux voitures affichées (mètres, négatif = recouvrement),
+        /// plus petite distance entre deux centres, et plus petit écart entre une voiture et un montant de but (même règle que
+        /// <see cref="Buts"/> : négatif = une caisse dans un montant). float.MaxValue quand il n'y a pas de paire.
+        /// </summary>
+        public void Ecarts(out float voitures, out float centres, out float montants)
+        {
+            voitures = centres = montants = float.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                var a = V[i]; if (!a.vis || a.absent) continue;
+                for (int j = i + 1; j < 6; j++)
+                {
+                    var b = V[j]; if (!b.vis || b.absent) continue;
+                    voitures = Mathf.Min(voitures, Ecart(a, b, out _, out _));
+                    centres = Mathf.Min(centres, Centres(a, b));
+                }
+                Boite(a, out var ex, out var ey);
+                float xm = Mathf.Abs(a.x * MX), ym = Mathf.Abs(a.y * MY);
+                // distance au plan de la ligne (positif : avant la ligne) ; dans la bouche, distance aux montants
+                float ligne = MX - (xm + ex), cote = GW - R_POTEAU - (ym + ey);
+                float m = ligne >= -.005f ? Mathf.Max(Mathf.Max(ligne, 0), ym - ey - GW - R_POTEAU) : cote;
+                if (ym - ey > GW + R_POTEAU) m = Mathf.Max(m, 0);
+                montants = Mathf.Min(montants, m);
             }
         }
 
         /// <summary>
-        /// Passe 12 (jury 11, n° 46) : hauteur d'affichage maximale d'une voiture (mètres, sous son châssis) à la position <paramref name="x"/>,
-        /// <paramref name="y"/> du terrain : près d'un but et dans sa largeur, le toit reste sous la barre transversale (Stade3D.GH, moins le
-        /// rayon de la barre et la hauteur de la caisse) ; ailleurs, pas de limite. Purement visuel.
+        /// Ajoute un décalage en mètres à une voiture (borné, toujours dans le terrain) et rend le déplacement vraiment fait (mètres).
+        /// Passe 14 (jury 12, n° 1 à 4) : une poussée ne fait plus passer la ligne de but hors de la bouche (règle de <see cref="Buts"/>) :
+        /// contre un but, la voiture poussée vers la ligne la reprenait à l'image suivante et sa voisine restait dans sa caisse.
         /// </summary>
-        public static float HauteurMax(float x, float y)
-        {
-            const float GH = 6.6f, RP = .19f, CAISSE = 1.6f, PRES = 7f;
-            float xm = Mathf.Abs(x * MX), ym = Mathf.Abs(y * MY);
-            if (xm < MX - PRES || ym > GW + 2.5f) return float.MaxValue;
-            return GH - RP - CAISSE;
-        }
-
-        /// <summary>Ajoute un décalage en mètres à une voiture (borné, toujours dans le terrain).</summary>
-        static void Decaler(Voiture c, float mx, float my)
+        static Vector2 Decaler(Voiture c, float mx, float my)
         {
             float nx = Mathf.Clamp(c.ox + mx / MX, -DECAL_MAX / MX, DECAL_MAX / MX), ny = Mathf.Clamp(c.oy + my / MY, -DECAL_MAX / MY, DECAL_MAX / MY);
             float x = Mathf.Clamp(c.x - c.ox + nx, -.97f, .97f), y = Mathf.Clamp(c.y - c.oy + ny, -.95f, .95f);
+            Boite(c, out var ex, out var ey);
+            float lim = (MX - ex - .01f) / MX;
+            if (Mathf.Abs(x) > lim && Mathf.Abs(x) > Mathf.Abs(c.x) && Mathf.Abs(y * MY) + ey > GW - R_POTEAU - MARGE_POTEAU)
+                x = Mathf.Sign(x) * Mathf.Max(lim, Mathf.Abs(c.x));
+            var fait = new Vector2((x - c.x) * MX, (y - c.y) * MY);
             c.ox += x - c.x; c.oy += y - c.y; c.x = x; c.y = y;
+            return fait;
+        }
+
+        /// <summary>Passe 14 : pousse deux voitures en sens opposés ; ce que l'une ne peut pas faire (bord, ligne de but, borne du
+        /// décalage), l'autre le fait.</summary>
+        static void Ecarter(Voiture a, Voiture b, float mx, float my)
+        {
+            var fa = Decaler(a, mx, my); var fb = Decaler(b, -mx, -my);
+            float ra = mx - fa.x, rya = my - fa.y, rb = -mx - fb.x, ryb = -my - fb.y;
+            if (ra * ra + rya * rya > 1e-6f) Decaler(b, -ra, -rya);
+            if (rb * rb + ryb * ryb > 1e-6f) Decaler(a, -rb, -ryb);
         }
 
         /// <summary>Le joueur saute le ralenti (A / Entrée) : il finit à l'image suivante, après un dernier volet.</summary>
