@@ -638,7 +638,7 @@ namespace Kickdrive.Ecrans
 
     /// <summary>
     /// Fourchette d'étoiles des écrans d'équipe (jury 9 : « 0,5 à 2,5 étoiles » se dessinait comme 3 étoiles dorées) :
-    /// le minimum sûr en or plein (demi-étoile vraiment coupée en deux), la part seulement possible en or pâle sans contour,
+    /// le minimum sûr en or plein (demi-étoile vraiment coupée en deux), la part seulement possible en contour or (jury 12),
     /// le reste en gris. La fourchette en mots reste en infobulle.
     /// </summary>
     public sealed class EtoilesEb : VisualElement
@@ -663,13 +663,14 @@ namespace Kickdrive.Ecrans
                 var c = new Vector2(i * (t + 2) + t / 2, t / 2);
                 double sur = Math.Max(0, Math.Min(1, mn - i)), possible = Math.Max(0, Math.Min(1, mx - i));
                 Remplir(p, c, 1, new Color(1, 1, 1, .12f));
-                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .32f));
+                // jury 12 : l'or pâle se lisait comme des étoiles pleines : la part seulement possible est un CONTOUR or
+                if (possible > sur) Remplir(p, c, (float)possible, Dessin.A(OR, .10f), OR);
                 if (sur > 0) Remplir(p, c, (float)sur, OR);
             }
         }
 
         /// <summary>Étoile remplie sur la fraction gauche <paramref name="part"/> (découpe verticale exacte, Sutherland-Hodgman).</summary>
-        void Remplir(Painter2D p, Vector2 c, float part, Color col)
+        void Remplir(Painter2D p, Vector2 c, float part, Color col, Color? contour = null)
         {
             var pts = new List<Vector2>();
             for (int k = 0; k < 10; k++)
@@ -691,6 +692,7 @@ namespace Kickdrive.Ecrans
             }
             if (pts.Count < 3) return;
             p.fillColor = col; p.BeginPath(); p.MoveTo(pts[0]); for (int k = 1; k < pts.Count; k++) p.LineTo(pts[k]); p.ClosePath(); p.Fill();
+            if (contour is Color cc) { p.strokeColor = cc; p.lineWidth = 1.2f; p.lineJoin = LineJoin.Round; p.Stroke(); }
         }
     }
 
