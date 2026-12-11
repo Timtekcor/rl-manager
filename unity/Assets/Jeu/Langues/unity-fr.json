@@ -4243,6 +4243,7 @@
   "u.eb.stf.gain.rec2": "Jugement gagné (ou perdu) par rapport à votre meilleur recruteur",
   "u.eb.stf.cand": "Meilleures recrues possibles",
   "u.eb.stf.cand.vide": "Personne sur le marché ne ferait mieux que votre staff actuel.",
+  "u.eb.stf.cand.leg": "Écart : note gagnée par rapport au titulaire du poste (jugement face à votre meilleur recruteur pour un recruteur) · « Nouveau poste » : le poste est vacant, il comble un manque.",
   "u.eb.stf.rec.t2": "{n} {n|recruteur|recruteurs} sur 3 possibles",
   "u.eb.forme.aucun": "Pas encore de match",
   "u.eb.fi.fin2": "Jusqu’en saison {s}",

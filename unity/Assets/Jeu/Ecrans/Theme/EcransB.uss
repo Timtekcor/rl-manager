@@ -695,3 +695,4 @@
    (min-height en % ne prenait pas), la dernière carte s'étire jusqu'au pied ; un peu d'air sous l'encadré Repères */
 .mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-grow: 1; }
 .fen-box.fen-mc-nego { padding-bottom: 28px; }
+.eb-sx-cand-leg { margin-top: 10px; color: var(--mute); }

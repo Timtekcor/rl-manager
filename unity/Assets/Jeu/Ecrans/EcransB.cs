@@ -546,9 +546,13 @@ namespace Kickdrive.Ecrans
         /// (moins <paramref name="bas"/> px, la bande pleine du fondu), jamais moins de <paramref name="min"/> px : ses colonnes
         /// défilent dans cette hauteur au lieu de passer sous le pli. Recalculé à chaque changement de taille.
         /// </summary>
+        /// <remarks>Passe 14 : la rangée tenue au pli et la densité commune (Densite) cherchaient toutes deux à faire tenir la page : la densité
+        /// serrait marges et titres en vain (ce qui dépasse est voulu sous le pli, la rangée se recalait ensuite). La page tenue au pli
+        /// refuse la densité de page (« ds-auto-non ») ; le pli propre commun s'applique dans chaque colonne (ColonneDefilante).</remarks>
         public static void TenirAuPli(ScrollView ec, VisualElement rangee, float bas = 44, float min = 470)
         {
             if (ec == null || rangee == null) return;
+            ec.AddToClassList("ds-auto-non");
             void Ajuster()
             {
                 float vh = ec.contentViewport.layout.height;
@@ -568,6 +572,7 @@ namespace Kickdrive.Ecrans
             sv.AddToClassList("eb-col-defil");
             rangee.Add(sv);
             FonduDefilement.Sur(sv);
+            Densite.Sur(sv, "eb-col-" + rangee.childCount); // passe 14 : carte coupée au bas de la colonne repoussée sous son pli (commun)
             return sv;
         }
 

@@ -374,6 +374,9 @@ namespace Kickdrive.Ecrans
             }
         }
 
+        /// <summary>Largeur maximale de la colonne Joueur de la vue Liste (portrait, pseudo, pays en toutes lettres, « titulaire »).</summary>
+        const float NOM_MAX = 340;
+
         static void Liste(VisualElement ec, Carriere C, Equipe u, List<Joueur> ps)
         {
             var S = C.S;
@@ -396,6 +399,9 @@ namespace Kickdrive.Ecrans
             });
             var en = Eb.EnTete(c, cols, Tri, TriDesc, k => { if (Tri == k) TriDesc = !TriDesc; else { Tri = k; TriDesc = k != "nom" && k != "age" && k != "fat" && k != "fin"; } Jeu.I.Afficher(new Garage(), false); });
             if (en.childCount > 0) en[en.childCount - 1].AddToClassList("eb-col-sep"); // « Fin » et « Amélioration » ne se collent plus
+            // passe 14 : 170 px vides entre le joueur et son rôle : la colonne Joueur s'arrête à sa largeur utile (pseudo, pays,
+            // « titulaire »), la place restante va à Amélioration, en fin de ligne
+            if (en.childCount > 0) en[0].style.maxWidth = NOM_MAX;
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -403,7 +409,7 @@ namespace Kickdrive.Ecrans
                 var id = p.Id; var r = u.RoleDe(p.Id) ?? p.Role;
                 var b = B(c, "", () => FicheJoueur.Ouvrir(id), "eb-tr", "gx-trb");
                 if (id == Sel) Composants.Choisir(b, true);
-                var n = El(b, "ligne", "eb-td-nom");
+                var n = El(b, "ligne", "eb-td-nom"); n.style.maxWidth = NOM_MAX;
                 n.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.S, p.Id));
                 Composants.Ellipse(L(n, p.Nom, "gras")).style.marginLeft = 10;
                 // jury 12 : « ES / DK / IT » sans légende : le pays en toutes lettres (code en infobulle)
@@ -433,11 +439,12 @@ namespace Kickdrive.Ecrans
             var bt = L(c, T("gar.budget") + " <b><color=" + ((S.Budget ?? 0) >= 0 ? "#2fd17c" : "#ff4d6a") + ">" + Carriere.Keur(S.Budget ?? 0) + "</color></b>. " + T("gar.paliers", ("n", Carriere.UPG_NOTE)), "t-legende");
             bt.enableRichText = true; bt.style.marginTop = 12;
             L(c, T("u.eb.note.regle"), "t-legende", "eb-note-regle"); // jury 7 : la case grise (sous 65) a une règle écrite
-            BilanEffectif(ec, C, u, ps);
             // jury 7 : 250 px de vide sous les chiffres : la synergie du trio et le staff, comme sous les cartes
+            // passe 14 : la synergie passait sous le pli derrière le bilan : elle suit le tableau, le bilan (rappel des chiffres) ferme la page
             var bas = El(ec, "ligne-haut", "eb-gl-bas2");
             Synergie(El(bas, "carte", "gx-syn"), C, u, u.Starters.Select(C.Pl).Where(x => x != null).ToList());
             Staff(El(bas, "carte", "gx-staff"), C);
+            BilanEffectif(ec, C, u, ps);
         }
 
         /// <summary>
