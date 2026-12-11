@@ -397,24 +397,27 @@ namespace Kickdrive.Ecrans
         /// ententes = moyenne des 3 paires × 0,75 ; rôles = +12 / +4 / −10 ; communication = moyenne × 1,1 ; −7 sans ancre ni polyvalent.
         /// Jury 9 : « 55 » à côté de paires à 41, 58 et 51 ; la carte dit maintenant d'où vient chaque point. Affichage seulement.
         /// </summary>
-        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, ComMoy; public bool Plafond; public List<(string a, string b, int v)> Paires; public List<string> RolesJoues; }
+        public struct SynDetail { public int Total, Ententes, Roles, Com, Malus, NbRoles; public double Moyenne, MoyenneAff, ComMoy; public bool Plafond; public List<(string a, string b, double v)> Paires; public List<string> RolesJoues; }
 
         public static SynDetail Synergie(Carriere C, Equipe u)
         {
-            var d = new SynDetail { Paires = new List<(string, string, int)>(), RolesJoues = new List<string>() };
+            var d = new SynDetail { Paires = new List<(string, string, double)>(), RolesJoues = new List<string>() };
             var ids = u?.Starters; if (ids == null || ids.Count < 3) return d;
             var js = ids.Take(3).Select(id => C.M.Jr(u, id)).ToList(); if (js.Any(x => x == null)) return d;
             double somme = 0;
             foreach (var (a, b) in new[] { (0, 1), (0, 2), (1, 2) })
             {
                 double ch = js[a].Chem.TryGetValue(ids[b], out var x) ? x : 15; somme += ch;
-                d.Paires.Add((js[a].Nom, js[b].Nom, (int)Outils.RoundJs(ch)));
+                // jury 13 : 41, 58, 51 affichés pour une moyenne de 50,3 : les ententes au dixième, la moyenne écrite = moyenne des
+                // valeurs AFFICHÉES (le calcul visible tombe juste) ; le total reste celui du moteur
+                d.Paires.Add((js[a].Nom, js[b].Nom, Math.Round(ch, 1)));
             }
             d.Moyenne = somme / 3;
+            d.MoyenneAff = Math.Round(d.Paires.Sum(p => p.v) / 3, 1);
             d.RolesJoues = ids.Take(3).Select((id, i) => u.RoleDe(id) ?? js[i].Role).ToList();
             int nd = d.RolesJoues.Distinct().Count(); d.NbRoles = nd;
             d.Total = C.M.TrioSyn(u);
-            d.Ententes = (int)Outils.RoundJs(d.Moyenne * .75);
+            d.Ententes = (int)Outils.RoundJs(d.MoyenneAff * .75); // sur la moyenne écrite : « 50,3 × 0,75 → 38 » se vérifie à l'œil
             d.Roles = nd == 3 ? 12 : nd == 2 ? 4 : -10;
             d.Malus = !d.RolesJoues.Contains("AN") && !d.RolesJoues.Contains("PO") ? -7 : 0;
             d.ComMoy = js.Average(p => p.A[Attr.Com]);
@@ -450,18 +453,18 @@ namespace Kickdrive.Ecrans
                 foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
                 Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
                 var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-syn-b"); pl.Add(bp);
-                L(pl, Composants.Tab(ch.ToString()), "t-num", "eb-syn-v");
+                L(pl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-syn-v");
             }
             // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
             var dz = El(z, "col", "eb-syn-dz");
             L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.Moyenne, 1))), d.Ententes.ToString());
+            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
             SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
             SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
             if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
             var tl = SynLigne(dz, T("u.eb.syn.l.total"), d.Plafond ? T("u.eb.syn.plafond") : null, d.Total + " / 100");
             tl.AddToClassList("eb-syn-tot");
-            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.Moyenne, 1)));
+            z.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
             return z;
         }
 
@@ -483,7 +486,7 @@ namespace Kickdrive.Ecrans
             if (d.Plafond) s += " " + T("u.eb.syn.plafond");
             var l = L(parent, s, "t-legende", "eb-syn-formule");
             l.style.whiteSpace = WhiteSpace.Normal;
-            l.tooltip = T("u.eb.syn.formule.d", ("m", Math.Round(d.Moyenne)));
+            l.tooltip = T("u.eb.syn.formule.d", ("m", Langue.Nombre(d.MoyenneAff, 1)));
             return l;
         }
 

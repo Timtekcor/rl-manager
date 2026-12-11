@@ -4484,5 +4484,10 @@
   "u.a13.pr.ton.decu": "Disappointed",
   "u.a13.pr.fans.delta": "Change since last week's reading (out of 100)",
   "u.a13.hi.ancien": "Previous record",
-  "u.a13.hi.premier": "First record set"
+  "u.a13.hi.premier": "First record set",
+  "u.eb.gst.note": "Staff rating out of 20",
+  "u.eb.gst.vac": "{n} {n|vacancy|vacancies}",
+  "u.eb.gar.vide.c": "No substitute yet.",
+  "u.eb.gar.recruter.c": "Recruit",
+  "u.eb.gar.cles.c": "Weigh most in the {r} rating."
 }

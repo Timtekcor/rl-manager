@@ -4484,5 +4484,10 @@
   "u.a13.pr.ton.decu": "Déçu",
   "u.a13.pr.fans.delta": "Écart avec le relevé de la semaine précédente (sur 100)",
   "u.a13.hi.ancien": "Ancien record",
-  "u.a13.hi.premier": "Premier record établi"
+  "u.a13.hi.premier": "Premier record établi",
+  "u.eb.gst.note": "Note du membre sur 20",
+  "u.eb.gst.vac": "{n} {n|poste vacant|postes vacants}",
+  "u.eb.gar.vide.c": "Aucun remplaçant pour l'instant.",
+  "u.eb.gar.recruter.c": "Recruter",
+  "u.eb.gar.cles.c": "Pèsent le plus pour la note de {r}."
 }

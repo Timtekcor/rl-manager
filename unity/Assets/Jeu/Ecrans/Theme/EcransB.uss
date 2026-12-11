@@ -696,3 +696,35 @@
 .mc-droite-sv > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-grow: 1; }
 .fen-box.fen-mc-nego { padding-bottom: 28px; }
 .eb-sx-cand-leg { margin-top: 10px; color: var(--mute); }
+
+/* ===================== passe 15 (jury 13) ===================== */
+/* Garage · synergie : ententes au dixième (« 41,3 ») */
+.eb-syn-v { width: 48px; }
+/* Garage · cartes : radar de repli en barres (deux colonnes de trois axes) quand la place manque (720p) */
+.eb-gc-barres { align-self: stretch; padding: 4px 24px 0 24px; }
+.eb-gc-bcol { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 16px; }
+.eb-gc-bl { align-items: center; height: 24px; }
+.eb-gc-bn { width: 112px; flex-shrink: 0; color: var(--mute); }
+.eb-gc-bb { flex-grow: 1; flex-shrink: 1; min-width: 24px; margin: 0 8px; }
+.eb-gc-bv { width: 24px; flex-shrink: 0; }
+.eb-compact .eb-gc-barres { padding: 2px 16px 0 16px; }
+.eb-compact .eb-gc-bn { width: 96px; }
+/* Garage · cartes : lignes d'attributs serrées par Garage.TenirAttributs (sous 21 px : libellé et chiffre en 16) */
+.gx-db > .kv.attr.eb-attr-serre > .attr-n, .gx-db > .kv.attr.eb-attr-serre > .kv-n { font-size: var(--t-legende); }
+/* Garage · cartes à 720p : la tendance de forme s'efface de la liste (le badge de rôle garde sa place entière, plus de ligne
+   qui déborde jusqu'au bord gauche de la carte) ; état vide du banc en une ligne */
+.eb-gl { justify-content: flex-start; }
+.eb-compact .eb-gl-tend { display: none; }
+.eb-vide-l { display: none; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background-color: var(--s1); }
+.eb-compact .eb-vide-c { display: none; }
+.eb-compact .eb-vide-l { display: flex; }
+/* Garage · carte Staff : poste et apport sur deux lignes, nom et note à droite, masse et lien en pied (plus de vide dessous) */
+.eb-gst { justify-content: flex-start; }
+.gx-sl.eb-gst-l { align-items: center; min-height: 52px; padding: 6px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.eb-gst-g { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.eb-gst-r { color: var(--ink); }
+.eb-gst-imp { color: var(--mute); margin-top: 2px; }
+.eb-gst-nom { flex-shrink: 1; min-width: 0; margin-left: 12px; -unity-text-align: middle-right; }
+.eb-gst-vac { color: var(--mute); margin-left: 12px; -unity-font-style: italic; }
+.eb-gst-pied { align-items: center; margin-top: 12px; }
+.lien.eb-gst-lien { margin-left: 12px; }
