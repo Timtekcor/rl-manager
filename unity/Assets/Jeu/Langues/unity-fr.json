@@ -4588,5 +4588,12 @@
   "u.eb.h.rec": "Joueurs bien observés",
   "u.eb.h.mercato": "Mercato",
   "u.eb.h.ac.top": "Meilleur potentiel",
-  "u.eb.vide.tout": "Tout afficher"
+  "u.eb.vide.tout": "Tout afficher",
+  "u.ec.in.z.t": "Prochain chantier recommandé",
+  "u.ec.in.z.t2": "Premier chantier",
+  "u.ec.in.z.n": "Niveau 1 · {c} · {f} / {t} niveaux construits",
+  "u.ec.sk.z.t": "Première livrée · à votre portée",
+  "u.ec.sk.z.t2": "Première livrée",
+  "u.ec.sk.z.ok": "{e} ou {c} : achetable maintenant",
+  "u.ec.sk.z.p": "du prix d’une livrée déjà réunis · il manque {m}"
 }

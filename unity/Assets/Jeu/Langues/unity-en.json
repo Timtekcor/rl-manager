@@ -4588,5 +4588,12 @@
   "u.eb.h.rec": "Well-scouted players",
   "u.eb.h.mercato": "Transfer window",
   "u.eb.h.ac.top": "Best potential",
-  "u.eb.vide.tout": "Show all"
+  "u.eb.vide.tout": "Show all",
+  "u.ec.in.z.t": "Next recommended build",
+  "u.ec.in.z.t2": "First build",
+  "u.ec.in.z.n": "Level 1 · {c} · {f} / {t} levels built",
+  "u.ec.sk.z.t": "First livery · within reach",
+  "u.ec.sk.z.t2": "First livery",
+  "u.ec.sk.z.ok": "{e} or {c}: you can buy it now",
+  "u.ec.sk.z.p": "of a livery's price already raised · {m} to go"
 }

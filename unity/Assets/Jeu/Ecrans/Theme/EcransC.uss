@@ -1023,3 +1023,53 @@
 .ds-auto-2 .ec-in-heros .t-affiche, .ds-auto-2 .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
 .ds-auto-2 .ec-in-heros-u, .ds-auto-2 .ec-sk-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
 .ds-auto-2 .ec-in-heros-n { margin-bottom: 6px; }
+
+/* ================= passe 22 (jury 21) ================= */
+/* n° 5 : héros à zéro : le nom du prochain chantier / de la livrée en vedette, la phrase à côté */
+.ec-in-heros-nom, .ec-sk-heros-nom { margin: 0; padding: 0; white-space: nowrap; color: #ffffff; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-in-heros-zero .ec-in-heros-n { margin-bottom: 6px; }
+.ec-sk-heros-zero .ec-sk-heros-v { align-items: center; }
+/* n° 4 : en 1280×720, héros sur UNE ligne de 56 px au plus (surtitre, grand chiffre, phrase ; pastilles en ligne, notes en infobulle) */
+.compact .unity-scroll-view.ecran .carte.ec-in-heros, .compact .unity-scroll-view.ecran .carte.ec-sk-heros { padding: 6px 16px; margin: 0 0 8px 0; max-height: 56px; align-items: center; }
+.compact .ec-in-heros-g, .compact .ec-sk-heros-g { flex-direction: row; align-items: center; width: auto; flex-shrink: 1; min-width: 0; margin: 0 16px 0 0; }
+.compact .ec-in-heros-g > .b-surtitre, .compact .ec-sk-heros-g > .b-surtitre { margin: 0 12px 0 0; flex-shrink: 0; }
+.compact .ec-in-heros-v, .compact .ec-sk-heros-v { margin: 0; align-items: center; flex-shrink: 1; min-width: 0; }
+.compact .unity-scroll-view.ecran .ec-in-heros .t-affiche, .compact .unity-scroll-view.ecran .ec-sk-heros .t-affiche { font-size: var(--t-ecran); }
+.compact .ec-in-heros-u, .compact .ec-sk-heros-u { margin: 0 0 0 6px; }
+.compact .ec-in-heros-nom, .compact .ec-sk-heros-nom { font-size: var(--t-titre); }
+.compact .ec-in-heros-n, .compact .ec-in-heros-zero .ec-in-heros-n { margin: 0 0 0 12px; max-width: 300px; }
+.compact .ec-in-heros-g > .ec-in-crans { margin: 0 0 0 16px; width: 176px; flex-shrink: 0; }
+.compact .ec-in-heros-zero .ec-in-crans { display: none; }
+.compact .ec-sk-heros-n { display: none; }
+.compact .ec-sk-heros-zero .ec-sk-heros-n { display: flex; margin: 0 0 0 12px; max-width: 300px; flex-shrink: 1; }
+.compact .ec-sk-heros-zero .ec-sk-coll { display: none; }
+.compact .ec-sk-coll { max-width: 270px; margin: 0 0 0 16px; }
+.compact .ec-sk-coll-e { width: 20px; height: 20px; margin: 0 2px 2px 0; }
+.compact .ec-sk-coll-e > * { scale: 0.8 0.8; }
+.compact .ec-in-heros > .ec-in-kpis, .compact .ec-sk-heros > .ec-sk-kpis, .compact .ec-sk-heros > .ec-sk-kpis.ligne { align-items: center; }
+.compact .unity-scroll-view.ecran .ec-in-heros .ds-kpi, .compact .unity-scroll-view.ecran .ec-sk-heros .ds-kpi { flex-direction: row; align-items: center; padding: 4px 12px; }
+.compact .unity-scroll-view.ecran .ec-in-heros .ds-kpi-l, .compact .unity-scroll-view.ecran .ec-sk-heros .ds-kpi-l { margin: 0 10px 0 0; flex-shrink: 1; min-width: 0; }
+.compact .ec-in-heros .ds-kpi-v, .compact .ec-sk-heros .ds-kpi-v { font-size: var(--t-titre); }
+.compact .ec-in-heros .ds-kpi-ctx, .compact .ec-sk-heros .ds-kpi-ctx { display: none; }
+/* n° 1 : Installations en 1280×720 : cartes plus basses (entretien en infobulle) : les quatre bâtiments tiennent au-dessus du pli */
+.compact .ec-in-tete { margin-bottom: 4px; }
+.compact .ec-in-ic { width: 36px; height: 36px; margin-right: 10px; }
+.compact .ec-in-eff { min-height: 0; }
+.compact .ec-in-act > .ec-in-ent { display: none; }
+.compact .ec-in-bt, .compact .ec-in-bt.go { min-height: 40px; height: 40px; }
+/* n° 3 : Boutique : titre de vignette à hauteur fixe (deux lignes) : un nom long ne décale plus sa carte ; prix sans débordement */
+.ec-sk-nl { height: 44px; overflow: hidden; align-items: flex-start; }
+.ec-sk-pxl { white-space: normal; flex-shrink: 1; min-width: 0; }
+.compact .ec-sk-et { min-height: 42px; align-items: flex-start; }
+/* n° 3 : les autres finitions côte à côte, sur une rangée (plus de « Satin · 5 » rogné sous les cartes) */
+.ec-sk-au-r { flex-wrap: wrap; align-items: center; }
+.ec-sk-au-r > .ec-sk-au-l { margin: 6px 28px 0 0; }
+.ec-sk-au-r .ec-sk-au-n { width: auto; margin: 0 10px 0 0; }
+.ec-sk-au-r .ec-sk-au-e, .compact .ec-sk-au-r .ec-sk-au-e { width: 34px; height: 34px; margin: 0 4px 0 0; }
+/* n° 3 : vitrine en 1280×720 : aperçu plus bas, « Acheter » au-dessus du pli (ce qui manque dessous, portée en infobulle) */
+.compact .sk-ap.rx-ap { padding: 14px 16px; }
+.compact .sk-ap .rx-h { margin-bottom: 4px; }
+.compact .sk-ap .sk-v.ec-sk-v3d { height: 120px; margin: 2px 0 6px 0; }
+.compact .ec-sk-ac > .ec-sk-b { min-height: 40px; margin: 0 0 6px 0; }
+.compact .ec-sk-ac > .ec-sk-pq { margin: 2px 0 0 0; padding: 6px 10px; }
+.compact .ec-sk-portee { display: none; }
