@@ -59,7 +59,13 @@ namespace Kickdrive.Ecrans
                 // se lit comme une progression (« 0 / 3 ») et le contexte met en vedette la prochaine action, chiffrée par la règle
                 // du passage de semaine (Semaine.cs : +8 + 0,9 × jugement + 3 × niveau d'analyse par semaine pour un joueur suivi)
                 hr = Eb.Heros(ec, u, T("onglet.rec"), "", "rec-obs", obs, null, obs < PALIER_OBS ? "/ " + PALIER_OBS : null, T("u.eb.h.rec"));
-                if (obs < PALIER_OBS) Eb.Contexte(hr, ProchaineObs(C, obs), "eb-heros-next").AddToClassList("t-fort");
+                // jury 23 : à 720p la consigne ne restait qu'en infobulle : sa forme courte (« Suivez 3 joueurs ») reste visible
+                if (obs < PALIER_OBS)
+                {
+                    var (lg, ct) = ProchaineObs(C, obs);
+                    Eb.Contexte(hr, lg, ct, "eb-heros-next");
+                    foreach (var l in hr.Contexte.Query<Label>().ToList()) l.AddToClassList("t-fort");
+                }
                 else if (Vue != "suivis") Eb.Contexte(hr, T("rec.nsuivis", ("n", S.Watch.Count)));
             }
             sousTitre = hr.Phrase;
@@ -126,15 +132,20 @@ namespace Kickdrive.Ecrans
         /// Prochaine action du héros sous le palier : sans joueur suivi, « Suivez 3 joueurs · bien observés en 3 sem. » ; sinon le suivi
         /// le plus avancé encore sous 30 % et le nombre de semaines qu'il lui faut (même gain hebdomadaire que le Cœur).
         /// </summary>
-        static string ProchaineObs(Carriere C, int obs)
+        static (string longue, string courte) ProchaineObs(Carriere C, int obs)
         {
             var S = C.S;
             double gain = Math.Max(1, 8 + C.ScoutJudge() * .9 + C.InstNiv("ana") * 3);
             var suivis = S.Watch.Select(C.Pl).Where(p => p != null && C.Know(p.Id) < 30).OrderByDescending(p => C.Know(p.Id)).ToList();
             int n = Math.Max(1, PALIER_OBS - obs);
-            if (suivis.Count == 0) return T(n > 1 ? "u.eb.h.rec.next.n" : "u.eb.h.rec.next.1", ("n", n), ("w", (int)Math.Ceiling(30 / gain)));
+            if (suivis.Count == 0)
+            {
+                string c = n > 1 ? "u.eb.h.rec.next.n" : "u.eb.h.rec.next.1";
+                return (T(c, ("n", n), ("w", (int)Math.Ceiling(30 / gain))), T(c + ".c", ("n", n)));
+            }
             var b = suivis[0]; double k = C.Know(b.Id);
-            return T("u.eb.h.rec.prog", ("j", b.Nom), ("k", Math.Round(k)), ("w", Math.Max(1, (int)Math.Ceiling((30 - k) / gain))));
+            return (T("u.eb.h.rec.prog", ("j", b.Nom), ("k", Math.Round(k)), ("w", Math.Max(1, (int)Math.Ceiling((30 - k) / gain)))),
+                T("u.eb.h.rec.prog.c", ("j", b.Nom), ("k", Math.Round(k))));
         }
 
         /* ---------- recherche et suivis ---------- */
