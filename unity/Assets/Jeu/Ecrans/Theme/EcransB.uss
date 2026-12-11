@@ -743,7 +743,7 @@
 .fen-fiche .vs-citation { margin: 2px 0 6px 0; }
 .fen-fiche .vs-fac, .fen-fiche .vs-kv { padding: 2px 0; }
 /* Tactique (jury 13) : un seul défilement (la page) ; colonnes compactées pour tenir à 1600×900 */
-.eb-tac .tx-terrain { height: 236px; }
+.eb-tac .tx-terrain { height: 250px; }
 .eb-tac .tx-ligne.eb-txl { padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
 .eb-tac .tx-ligne.eb-txl > .tx-roles { margin-top: 4px; }
 .eb-tac .eb-tac-role { margin-top: 2px; }
