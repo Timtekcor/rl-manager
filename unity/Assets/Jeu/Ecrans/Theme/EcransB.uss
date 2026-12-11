@@ -1148,3 +1148,6 @@
 .eb-rx-niv { flex-shrink: 0; overflow: visible; }
 .eb-tr > .eb-td.eb-droite > .eb-rx-niv { flex-grow: 0; flex-shrink: 0; }
 .rx-fourchette.eb-rx-badge { flex-shrink: 0; width: auto; min-width: 44px; padding: 0 8px; overflow: visible; }
+/* Académie (n° 5) : le rang et les noms d'attributs prennent leur forme courte mesurée au lieu d'une ellipse */
+.eb-ac-fiche .fi-l-n { overflow: visible; text-overflow: clip; white-space: nowrap; flex-shrink: 1; min-width: 0; }
+.eb-ac-knote .ds-kpi-rang { white-space: nowrap; overflow: visible; text-overflow: clip; flex-shrink: 0; }
