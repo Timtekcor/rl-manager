@@ -114,6 +114,7 @@ namespace Kickdrive.Ecrans
             {
                 var ag = LotC.Carte(ca, T("u.com.agence"), null, "ec-com-ag");
                 L(ag, T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), "petit", "mute", "ec-com-ag-d");
+                ag.tooltip = T("u.com.agence.d", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))); // passe 27 : à 1600×900 la phrase passe en infobulle (EcransC.uss)
                 var b = B(ag, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
                 if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
             }
@@ -259,6 +260,7 @@ namespace Kickdrive.Ecrans
             var tx = El(l, "col", "ec-att-f-tx");
             L(tx, nom, "t-corps", "t-fort");
             L(tx, detail, "t-legende", "ec-att-f-d");
+            l.tooltip = nom + " · " + detail; // passe 27 : le détail chiffré en infobulle à 1600×900 (ligne en retrait, EcransC.uss)
             var b = El(l, "ec-att-f-barre");
             El(b, "ec-att-f-zero");
             if (Math.Abs(part) >= .0005)
