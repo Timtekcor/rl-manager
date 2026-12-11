@@ -658,3 +658,6 @@
 /* passe 18 (jury 17, n° 5) : voile local sous le bloc d'identité de la jaquette (Accueil.VoileBloc) : il déborde du bloc de tous côtés */
 .tuile.big.ea-acc-jaq .ea-acc-id { position: relative; align-self: flex-start; max-width: 100%; }
 .tuile.big.ea-acc-jaq .ea-acc-voile-id { position: absolute; left: -96px; top: -72px; right: -160px; bottom: -64px; }
+/* passe 18 (jury 17, n° 6) : Réglages, Affichage : colonnes de même hauteur, la dernière carte de chaque colonne s'étire (plus de vide sous Interface) */
+.ea-opt-cols.ea-opt-cols-egales { align-items: stretch; }
+.ea-opt-cols-egales > .ea-col > .ea-opt-fin { flex-grow: 1; }

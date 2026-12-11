@@ -288,7 +288,6 @@ namespace Kickdrive.Ecrans
             });
             Ligne(ca, T("u.opt.daltonien"), T("u.opt.daltonien.d"), g => Interrupteur(g, Regie.Daltonien, v => { Regie.Daltonien = v; PlayerPrefs.SetInt("daltonien", v ? 1 : 0); j.Accessibilite(); j.Afficher(this, false); }));
             Ligne(ca, T("u.opt.secousse"), T("u.opt.secousse.d"), g => Interrupteur(g, Spectacle.Stade3D.SansSecousse, v => { Spectacle.Stade3D.SansSecousse = v; PlayerPrefs.SetInt("sans-secousse", v ? 1 : 0); j.Afficher(this, false); }));
-            Ligne(ca, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
             if (j.C != null && Conseils.Possible(j.C))
                 Ligne(ca, T("u.tuto.revoir"), T("u.tuto.revoir.d"), g => B(g, T("u.tuto.revoir.b"), () => { Conseils.Revoir(j.C); j.Toast(T("u.tuto.revoir.ok")); }, "btn", "s"));
             // son (U4c) : tout couper, volume, sons d'interface
@@ -334,8 +333,12 @@ namespace Kickdrive.Ecrans
                     if (off) Composants.Desactiver(b, T("u.ea.opt.volui.off"));
                 }
             });
+            // passe 18 (jury 17, n° 6 : ≈ 90 px vides sous Interface, à gauche) : « Clavier et manette » (aide sans commande) quitte
+            // Accessibilité pour la catégorie Interface ; les deux colonnes finissent à la même hauteur (dernière carte étirée)
+            Ligne(ci, T("u.opt.touches"), T("u.opt.touches.d"), g => { });
+            cols.AddToClassList("ea-opt-cols-egales"); cs.AddToClassList("ea-opt-fin");
             // P23 : images et clips à partager (fichiers locaux seulement)
-            var cp = Carte(dC, "partage", T("u.ea.opt.partage"));
+            var cp = Carte(dC, "partage", T("u.ea.opt.partage")); cp.AddToClassList("ea-opt-fin");
             // chemin raccourci (jury 6 : le chemin Windows complet de l'utilisateur s'affichait) ; le chemin complet en infobulle
             // jury 7 (n° 83) : le chemin affiché est celui du jeu (jamais le dossier de travail forcé par une capture)
             var force = Partage.DossierForce; Partage.DossierForce = null; string dossierJeu = Partage.Dossier; Partage.DossierForce = force;
