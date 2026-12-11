@@ -664,3 +664,14 @@
 .fen-voile.eb-tiroir.eb-voile-leger { background-color: rgba(8, 11, 17, 0.60); }
 .eb-ac-nm { -unity-text-align: middle-right; padding-right: 16px; }
 .ds-kpi.eb-ac-lien:hover { border-color: var(--org); }
+/* Recrutement (jury 12) : panneau joueur plus large (le tableau n'a plus 260 px vides), région en toutes lettres,
+   exemple du champ de recherche en gris avec la loupe devant */
+.eb-rx .rx-d { width: 520px; }
+.eb-rx-regn { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+.rx-q { width: 240px; }
+.rx-q .unity-base-text-field__input { padding-left: 34px; }
+.rx-q .unity-base-text-field__input.unity-base-text-field__input--placeholder,
+.rx-q .unity-base-text-field__input--placeholder > TextElement,
+.rx-q .unity-base-text-field__input--placeholder .unity-text-element { color: rgba(238, 243, 250, 0.55); -unity-font-style: normal; }
+.eb-rx-loupe { position: absolute; left: 10px; top: 9px; opacity: 0.7; }
+.eb-compact.eb-rx .rx-d { width: 420px; }
