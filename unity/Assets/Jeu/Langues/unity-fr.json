@@ -4493,7 +4493,7 @@
   "u.ec.pq.f.fin": "Arrêts",
   "u.ec.pq.f.pos": "Possession",
   "u.ec.md.finir.d": "Disponible dans {n} s : la manche se regarde au moins 30 secondes avant d’être finie d’un clic.",
-  "u.ec.md.cols": "B buts · P passes décisives · A arrêts · T tirs · D démos",
+  "u.ec.md.cols": "B buts · P passes · A arrêts · T tirs · D démos",
   "u.a13.rep.bulle": "Réputation du club, sur 100 : {r} en {g}.",
   "u.a13.rep.delta": "{d} depuis le début de la saison.",
   "u.a13.rep.stable": "Stable depuis le début de la saison.",
@@ -4546,5 +4546,7 @@
   "u.ea.cred.accueil": "Image d’accueil",
   "u.ea.cred.accueil.d": "Rendue dans le stade 3D du jeu, sans pseudo ni marque · Propriété du jeu",
   "u.ea.opt.qualite.d": "Ombres, lumière et netteté du match 3D. Conseillé ici : {n}.",
-  "u.ea.opt.vsync.d": "Cale les images sur l’écran : pas de déchirure, moins de chaleur."
+  "u.ea.opt.vsync.d": "Cale les images sur l’écran : pas de déchirure, moins de chaleur.",
+  "u.ec.cx.riv.niv": "{p} de la région au niveau d’équipe",
+  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs."
 }

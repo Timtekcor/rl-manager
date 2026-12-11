@@ -4546,5 +4546,7 @@
   "u.ea.cred.accueil": "Title screen image",
   "u.ea.cred.accueil.d": "Rendered in the game’s 3D stadium, with no gamertag or brand · Owned by the game",
   "u.ea.opt.qualite.d": "3D match shadows, lighting and sharpness. Recommended: {n}.",
-  "u.ea.opt.vsync.d": "Locks frames to your display: no tearing, less heat."
+  "u.ea.opt.vsync.d": "Locks frames to your display: no tearing, less heat.",
+  "u.ec.cx.riv.niv": "{p} in the region by team level",
+  "u.ec.cx.rivaux.d0": "Before the first points: the clubs closest to your level. Hover a club for your scouts’ estimate."
 }
