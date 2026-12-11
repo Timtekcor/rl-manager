@@ -263,6 +263,7 @@ namespace Kickdrive.Ecrans
             if (lst.Count == 0)
             {
                 var v = El(c, "b-vide"); v.Add(new Etoiles(1, 1, 26)); L(v, T("bur.rien"), "mute");
+                AVenir(c, S);
                 return;
             }
             // jury 8 (n° 32) : la 2e proposition était coupée au milieu du texte : 2 tâches au plus, un résumé de 2 lignes au plus
@@ -287,6 +288,29 @@ namespace Kickdrive.Ecrans
                     if (court != null) L(e, court, "mute", "petit", "ea-tache-resume");
                 }
                 if (x.boutons != null) { var bs = El(e, "ligne"); bs.style.marginTop = 8; x.boutons(bs); }
+            }
+            if (lst.Count <= 1) AVenir(c, S);
+        }
+
+        /// <summary>
+        /// passe 16 (jury 15, n° 2) : avec une seule tâche, la carte laissait ~110 px vides à 720p : les trois semaines suivantes du
+        /// calendrier (vraies données de Carriere.CAL), une ligne chacune, entières au pli (ds-pli).
+        /// </summary>
+        static void AVenir(VisualElement c, Partie S)
+        {
+            int n0 = S.Week + 1, fin = Math.Min(Coeur.Carriere.Carriere.CAL.Length, n0 + 3);
+            if (n0 >= fin) return;
+            var z = El(c, "col", "ea-avenir");
+            L(z, T("u.ea.bur.avenir").ToUpperInvariant(), "t-surtitre", "ea-avenir-t");
+            for (int w = n0; w < fin; w++)
+            {
+                var i = Coeur.Carriere.Carriere.Wk(w); int d = w - S.Week;
+                var e = El(z, "ligne", "ea-avenir-l", "ds-pli");
+                if (i.Ev != null) e.AddToClassList("ea-avenir-ev");
+                L(e, T("u.ea.bur.avenir.sem", ("n", w + 1)), "t-legende", "t-num", "ea-avenir-n");
+                L(e, Regie.Semaine(i.L), "t-corps", i.Ev != null ? "t-fort" : "mute", "ea-avenir-e");
+                Sp(e);
+                L(e, d == 1 ? T("u.bur.dans.1") : T("u.bur.dans.n", ("n", d)), "t-legende", "ea-avenir-d");
             }
         }
 
@@ -509,6 +533,9 @@ namespace Kickdrive.Ecrans
             int moi = rows.FindIndex(t => t.Id == S.User);
             // jury 4 : avant le premier point, une colonne de « 0 » ne dit rien : « — » et une phrase sur le premier tournoi
             bool vide = rows.All(t => t.Pts.Ss <= 0);
+            // passe 16 (jury 15, n° 2 : carte propriétaire au ras du pli à 1600×900) : en densité 2 la phrase cède (EcransA.uss) et
+            // reste en infobulle du titre
+            if (vide) { var nx = NextInfo(S); c[0].tooltip = nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"); }
             if (vide) { var nx = NextInfo(S); L(c, nx != null ? T("u.ea.bur.cx0", ("e", Regie.Semaine(nx.Value.i.L)), ("s", nx.Value.w + 1)) : T("u.cx.zero.court"), "tiny", "mute", "cx-zero"); } // jury 8 : phrase courte (3 lignes à 720p)
             if (vide) { Favoris(c, C, rows, u); return; }
             for (int i = 0; i < Math.Min(6, rows.Count); i++) Ligne(c, rows[i], i, u, vide);

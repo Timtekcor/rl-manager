@@ -4530,5 +4530,7 @@
   "u.eb.trn.eq.recup": "recovery",
   "u.eb.trn.eq.nette": "average net fatigue",
   "u.eb.ac.complet": "Academy full",
-  "u.ea.ent.court": "S{s} · wk {w}"
+  "u.ea.ent.court": "S{s} · wk {w}",
+  "u.ea.bur.avenir": "Weeks ahead",
+  "u.ea.bur.avenir.sem": "Wk {n}"
 }

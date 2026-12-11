@@ -546,3 +546,23 @@
 .ea-rec-battu { margin-left: 10px; padding: 0; white-space: nowrap; }
 .ea-rec-vc > .lc-record-gp { white-space: nowrap; }
 .lc-record { min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- passe 16 (jury 15) ---------- */
+/* Bureau (n° 2) : « À traiter » avec une seule tâche : les trois semaines à venir au lieu de ~110 px vides */
+.ea-avenir { margin-top: 10px; padding-top: 8px; border-top-width: 1px; border-color: var(--line); }
+.ea-avenir-t { margin-bottom: 4px; }
+.ea-avenir-l { align-items: center; min-height: 30px; padding: 2px 0; border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.ea-avenir-n { width: 64px; flex-shrink: 0; -unity-text-align: middle-left; padding: 0; }
+.ea-avenir-e { flex-shrink: 1; min-width: 0; padding: 0; white-space: normal; }
+.ea-avenir-d { flex-shrink: 0; margin-left: 8px; padding: 0; -unity-text-align: middle-right; }
+.ea-avenir-ev > .ea-avenir-n { color: var(--ink); }
+/* Bureau 720p (n° 2) : « 59 » chevauchait « Fraîcheur » (deux jauges côte à côte dans ~190 px) : à 720p et en densité 2, les
+   jauges Moral et Fraîcheur s'empilent (libellé 84 px, barre, valeur 34 px), la ligne reste à ~48 px */
+.compact .bureau .b-joueur .ea-jb, .bureau .ds-auto-2 .b-joueur .ea-jb { flex-direction: column; align-items: stretch; }
+.compact .bureau .b-joueur .ea-jb > .kv, .bureau .ds-auto-2 .b-joueur .ea-jb > .kv { flex-grow: 0; flex-basis: auto; margin: 0; min-height: 20px; }
+.compact .bureau .b-joueur .ea-jb .kv-l, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-l { width: 84px; flex-shrink: 0; margin-right: 6px; padding: 0; }
+.compact .bureau .b-joueur .ea-jb .kv-n, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-n { width: 34px; flex-shrink: 0; padding: 0; }
+.compact .bureau .b-joueur .ea-jb .jauge, .bureau .ds-auto-2 .b-joueur .ea-jb .jauge { flex-grow: 1; flex-shrink: 1; min-width: 24px; }
+/* Bureau 1600×900 (n° 2 : carte propriétaire au ras du pli) : en densité 2, la phrase « pas encore de point » cède (infobulle du titre) */
+.bureau .ds-auto-2 .cx-zero { display: none; }
+.bureau .ds-auto-2 .ea-obj-conf { width: 84px; }

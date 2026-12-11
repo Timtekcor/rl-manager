@@ -322,7 +322,7 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class Densite
     {
-        const float MARGE = 2, VIDE_MAX = 140, BANDE = 48, ATOME = 160;
+        const float MARGE = 2, VIDE_MAX = 140, BANDE = 56, ATOME = 160; // passe 16 : bande de 56 px = fondu minimal (40) + 16 px d'air
         static readonly Dictionary<string, int> retenus = new Dictionary<string, int>();
 
         /// <summary>Haut de <paramref name="e"/> dans le contenu <paramref name="cc"/>, d'après la mise en page (sans les translate).</summary>
@@ -359,7 +359,7 @@ namespace Kickdrive.Ecrans
                 foreach (var c in e.Children()) Feuilles(c);
             }
             foreach (var c in cc.Children()) Feuilles(c);
-            if (!coupe && bas > 0) FonduDefilement.Plafond(sv, bas + 8);
+            if (!coupe && bas > 0) FonduDefilement.Plafond(sv, bas + 16); // passe 16 (jury 15, « carte au ras du pli ») : 16 px d'air avant le fondu
         }
 
         /// <summary>Pose la densité automatique sur la ScrollView « .ecran » de l'écran affiché.</summary>
