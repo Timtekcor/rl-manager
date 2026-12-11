@@ -1130,7 +1130,7 @@
 /* Garage (n° 1) : pastille de rôle sur UNE ligne, largeur auto ; le sigle (« AN », nom en infobulle) quand le nom ne tient pas
    (Eb.PastilleRole) : toutes les cartes de la liste gardent la même hauteur */
 .eb-gl-meta > .eb-gl-role, .eb-gar-role, .tag.eb-role { white-space: nowrap; text-overflow: clip; overflow: visible; flex-shrink: 0; flex-grow: 0; width: auto; max-width: none; -unity-text-align: middle-center; }
-.tag.eb-role.eb-court { letter-spacing: 1px; min-width: 32px; }
+.tag.eb-role.eb-min { letter-spacing: 1px; min-width: 32px; }
 /* Garage-720 (n° 2) : 8 px au moins entre le nom d'attribut (forme courte si besoin, Eb.NomAttrAjuste) et sa note */
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { margin-right: 8px; }
 .gx-db > .kv.attr > .attr-n.eb-gar-an { margin-right: 10px; }
