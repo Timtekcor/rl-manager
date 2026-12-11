@@ -634,7 +634,7 @@
 /* Tactique : deux jetons du même rôle à 30 % et 70 % ; une étiquette « AN · aile gauche » ; celles du jeton du haut au-dessus
    du portrait (plus d'empilement entre les deux, plus rien de coupé par le bord) ; noms sur fond plein (ligne du rond central) */
 .eb-tac .tx-tok-n { background-color: rgba(8, 11, 17, 0.94); }
-.eb-tac-aile2 { margin-top: 2px; white-space: nowrap; }
+.eb-tac-aile2 { margin-top: 2px; white-space: nowrap; width: auto; min-width: 0; max-width: none; padding: 1px 8px; flex-shrink: 0; align-self: center; }
 .tx-tok.eb-tok-haut { flex-direction: column-reverse; margin-top: -78px; }
 .tx-tok.eb-tok-haut > .tx-tok-n { margin: 2px 0 6px 0; }
 .tx-tok.eb-tok-haut > .eb-tac-aile2 { margin: 0; }
@@ -1119,3 +1119,9 @@
 .compact .eb-trn-eq-z > .eb-trn-eq-lc { display: flex; white-space: nowrap; }
 .compact .eb-trn-eq-t > .t-surtitre { white-space: nowrap; }
 .compact .eb-trn-eq-t { width: auto; }
+
+/* jury 23 : pastilles « Ancre défensive » du Garage en ellipse de quelques pixels (colonne de la liste plus étroite que le
+   texte à 720p) : plus jamais d'ellipse ; espacement des lettres et retrait réduits pour tenir, à deux lignes au pire */
+.eb-gl-meta > .eb-gl-role, .eb-gar-role { text-overflow: clip; overflow: visible; flex-shrink: 0; max-width: none; }
+.eb-compact .eb-gl-meta > .eb-gl-role, .eb-compact .eb-gar-role { letter-spacing: 0.5px; padding: 1px 5px; }
+.eb-gl-meta > .eb-gl-role { white-space: normal; -unity-text-align: middle-left; }

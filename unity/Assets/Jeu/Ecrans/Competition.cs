@@ -419,17 +419,20 @@ namespace Kickdrive.Ecrans
                 if (nr == 1) l.AddToClassList("ec-cx-opt3"); else if (nr >= 2) l.AddToClassList("ec-cx-opt");
                 nr++;
                 l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 36));
-                var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
-                L(n, tm.Name, "gras");
+                // passe 24 (jury 23, n° 1) : en 1280×720 le contexte (« 10e/16 de la région au niveau d'équipe ») recouvrait « de votre
+                // niveau » sous le chiffre : bloc nom/contexte qui rétrécit et coupe ce qui dépasse (ec-cx-riv-n), contexte sur sa
+                // propre ligne avec retour à la ligne (ec-cx-riv-ctx), colonne du chiffre fixe (ec-cx-riv-nv) : aucun recouvrement
+                var n = El(l, "col", "ec-cx-riv-n"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
+                L(n, tm.Name, "gras", "ec-cx-riv-nom");
                 // passe 12 (jury 11, n° 5) : « Rang 13 · 0 pts » alors que personne n'a de point : rang sans base, on le tait
                 // passe 17 : sans point, « Aucun point avant le premier tournoi » répété quatre fois : le rang au niveau d'équipe dans
                 // la région (même mesure que la colonne de gauche, Bureau.RangNiveau)
-                L(n, sansPts ? T("u.ec.cx.riv.niv", ("p", Bureau.Place(Bureau.RangNiveau(C, tm).rang, Bureau.RangNiveau(C, tm).total))) : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny");
+                L(n, sansPts ? T("u.ec.cx.riv.niv", ("p", Bureau.Place(Bureau.RangNiveau(C, tm).rang, Bureau.RangNiveau(C, tm).total))) : T("u.cx.rang", ("n", x.Rang), ("p", Math.Round(split ? x.PtsSplit : x.PtsCircuit))), "tiny", "ec-cx-riv-ctx");
                 // passe 10 (jury 9, n° 2) : niveau public (EcC.Niveau, même chiffre qu'au Bureau et au bilan), l'estimation de vos
                 // recruteurs en complément
                 int e = EcC.Niveau(C, tm);
-                var nv = El(l, "col", "cx-riv-nv");
-                L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
+                var nv = El(l, "col", "cx-riv-nv", "ec-cx-riv-nv");
+                L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny", "ec-cx-riv-cmp");
                 EcC.LigneEstimation(n, C, tm);
             }
             Duel(c, C, u, ls, split, sansPts);

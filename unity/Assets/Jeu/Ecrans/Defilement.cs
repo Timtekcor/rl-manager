@@ -556,7 +556,9 @@ namespace Kickdrive.Ecrans
     /// <item><c>coupe-largeur</c> / <c>coupe-hauteur</c> : texte plus large (sans retour à la ligne) ou plus haut (avec retour) que sa
     ///   boîte de plus de 2 px ; <c>ellipse</c> : texte raccourci par « … ».</item>
     /// </list>
-    /// Coordonnées en px du panneau (x, y, largeur, hauteur). Une ligne « # » résume chaque passage. Sans le drapeau : rien.
+    /// Coordonnées en px du panneau (x, y, largeur, hauteur). Une ligne « # » ouvre chaque passage avec le total des vrais défauts.
+    /// Passe 24 (jury 23, faux positifs) : fenêtre ouverte = seuls ses textes ; sigles d'écussons (boîte &lt; 6 px, Ecusson, classes
+    /// d'écusson) ignorés ; hauteur mesurée à la largeur réelle de la boîte. Sans le drapeau : rien.
     /// </summary>
     public static class DiagChevauche
     {
@@ -638,28 +640,70 @@ namespace Kickdrive.Ecrans
             return new Rect(x, y, w, h);
         }
 
+        /// <summary>Sigle d'écusson (Ecusson de Dessins.cs, classe « ecu » ou classe d'écusson d'un écran) : dessin, pas un texte à lire.</summary>
+        static bool EstSigle(VisualElement e)
+        {
+            for (var x = e; x != null; x = x.hierarchy.parent)
+            {
+                if (x is Kickdrive.Ecrans.Ecusson) return true;
+                foreach (var c in x.GetClasses())
+                    if (c == "ecu" || c.EndsWith("-ecu") || c.Contains("ecusson") || c.Contains("-ecu-")) return true;
+            }
+            return false;
+        }
+
+        static bool Dans(VisualElement e, VisualElement p) { for (var x = e; x != null; x = x.hierarchy.parent) if (x == p) return true; return false; }
+
+        /// <summary>Voile modal du dessus (dernière « fen-voile » affichée dans l'ordre de dessin), ou null.</summary>
+        static VisualElement VoileDessus(VisualElement arbre)
+        {
+            VisualElement r = null;
+            arbre.Query(className: "fen-voile").ForEach(v =>
+            {
+                if (v.panel == null || v.worldBound.width < 1) return;
+                for (var x = v; x != null; x = x.hierarchy.parent) if (x.resolvedStyle.display == DisplayStyle.None) return;
+                r = v; // Query parcourt en profondeur dans l'ordre des enfants : le dernier trouvé est dessiné au-dessus
+            });
+            return r;
+        }
+
+        /// <summary>Hauteur du texte À LA LARGEUR RÉELLE de sa boîte (jury 23 : les libellés d'une ligne mesurés à 43 px sans
+        /// contrainte) : une ligne s'il tient sur la largeur (à l'arrondi près), sinon mesure à largeur imposée (mode Exactly).</summary>
+        static Vector2 Mesure(TextElement te, string t, Rect cr, bool retour)
+        {
+            var un = te.MeasureTextSize(t, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            if (!retour || un.x <= cr.width + SEUIL) return un;
+            var m = te.MeasureTextSize(t, cr.width + 1, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined);
+            return new Vector2(Mathf.Min(un.x, cr.width), m.y);
+        }
+
         public static void Controler(VisualElement arbre, string ecran)
         {
             if (arbre == null || Fichier == null) return;
             var lignes = new List<string>();
             var textes = new List<Texte>();
             var panneau = arbre.worldBound;
+            // jury 23 : une fenêtre ouverte : seuls ses textes comptent (l'écran grisé dessous n'est pas lisible)
+            var voile = VoileDessus(arbre);
+            int sousVoile = 0, sigles = 0, nChev = 0, nLarg = 0, nHaut = 0, nEll = 0;
             foreach (var te in arbre.Query<TextElement>().ToList())
             {
                 string t = te.text;
                 if (string.IsNullOrWhiteSpace(Composants.SansBalises(t ?? ""))) continue;
                 var cr = te.contentRect;
                 if (float.IsNaN(cr.width) || cr.width < 1 || cr.height < 1) continue;
+                if (voile != null && !Dans(te, voile)) { sousVoile++; continue; }
+                if (cr.height < 6 || EstSigle(te)) { sigles++; continue; }
                 var clip = panneau;
                 if (!Visible(te, ref clip)) continue;
                 var rs = te.resolvedStyle;
                 bool retour = rs.whiteSpace != WhiteSpace.NoWrap, ellipse = rs.textOverflow == TextOverflow.Ellipsis;
-                var m = te.MeasureTextSize(t, retour ? cr.width : 0, retour ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                var m = Mesure(te, t, cr, retour);
                 var boite = te.LocalToWorld(cr);
                 if (Inter(boite, clip).width <= SEUIL) continue;
                 string nom = "« " + Court(t) + " »";
-                if (!retour && m.x > cr.width + SEUIL) lignes.Add($"{ecran} | {(ellipse ? "ellipse" : "coupe-largeur")} | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}");
-                else if (m.y > cr.height + SEUIL) lignes.Add($"{ecran} | coupe-hauteur | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}");
+                if (!retour && m.x > cr.width + SEUIL) { if (ellipse) nEll++; else nLarg++; lignes.Add($"{ecran} | {(ellipse ? "ellipse" : "coupe-largeur")} | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
+                else if (m.y > cr.height + SEUIL) { nHaut++; lignes.Add($"{ecran} | coupe-hauteur | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}"); }
                 var r = Inter(te.LocalToWorld(RectTexte(te, m, ellipse)), clip);
                 if (r.width > SEUIL && r.height > SEUIL) textes.Add(new Texte { e = te, t = nom, r = r });
             }
@@ -669,10 +713,12 @@ namespace Kickdrive.Ecrans
                     var a = textes[i]; var b = textes[j];
                     var x = Inter(a.r, b.r);
                     if (x.width <= SEUIL || x.height <= SEUIL || Parente(a.e, b.e)) continue;
+                    nChev++;
                     lignes.Add($"{ecran} | chevauche | {a.t} {R(a.r)} | {b.t} {R(b.r)} | recouvrement {x.width:0}x{x.height:0}");
                 }
             var neuves = lignes.Where(l => deja.Add(l)).ToList();
-            neuves.Insert(0, $"# {ecran} | {Screen.width}x{Screen.height} | {textes.Count} textes | {lignes.Count} défauts");
+            neuves.Insert(0, $"# {ecran} | {Screen.width}x{Screen.height} | vrais défauts : {lignes.Count} (chevauche {nChev}, coupe-largeur {nLarg}, coupe-hauteur {nHaut}, ellipse {nEll}) | {textes.Count} textes" +
+                $"{(voile != null ? " | fenêtre ouverte : " + sousVoile + " textes dessous ignorés" : "")} | {sigles} sigles ignorés");
             try { System.IO.File.AppendAllLines(Fichier, neuves, new System.Text.UTF8Encoding(false)); }
             catch (System.Exception ex) { Debug.LogWarning("diagchevauche : écriture impossible (" + ex.Message + ")"); }
             foreach (var l in neuves) Debug.Log("[diagchevauche] " + l);

@@ -176,6 +176,12 @@ namespace Kickdrive.Ecrans
                     T("u.ins.manque", ("c", Carriere.Keur(Math.Round(cout - (S.Budget ?? 0))))), reco == it.K ? "go" : "btn", "ec-in-bt");
                 // passe 8 (jury 7, n° 62) : le bouton principal est réservé au palier recommandé ; le secondaire dit pourquoi
                 var bt = bas[bas.childCount - 1];
+                // passe 24 (jury 23, n° 7) : en 1280×720 « Construire le niveau 1 · 30 k€ » touchait les bords du bouton : forme
+                // courte (« Niveau 1 · 30 k€ ») posée à côté, la feuille n'affiche que la bonne selon « compact » (classe posée
+                // après la construction : choix en USS, pas en C#)
+                bt.Q<Label>(className: "ec-bt-t")?.AddToClassList("ec-in-bt-l");
+                var lc = new Label(Typo(T("u.ec.in.bt.court", ("n", l + 1), ("c", Carriere.Keur(cout))))) { pickingMode = PickingMode.Ignore };
+                lc.AddToClassList("ec-bt-t"); lc.AddToClassList("ec-in-bt-c"); bt.Insert(1, lc);
                 if (ok && reco != null && reco != it.K) bt.tooltip = T("u.ec.in.pasreco", ("n", T("u.ins." + reco + ".n")));
                 else if (ok && reco == it.K) bt.tooltip = T("u.ec.in.reco.d");
             }
