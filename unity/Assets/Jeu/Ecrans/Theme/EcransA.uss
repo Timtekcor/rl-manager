@@ -728,3 +728,20 @@
 .ea-pouls-bande.ea-pouls-bande-2l { flex-wrap: nowrap; min-height: 0; padding: 2px 0; }
 .ea-pouls-bande-2l > .ea-pb { flex-direction: row; flex-wrap: wrap; align-items: center; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; padding: 0 8px; min-height: 0; }
 .ea-pouls-bande-2l > .ea-pb > .ea-pb-l { margin: 0; flex-basis: 100%; white-space: normal; }
+
+/* ---------- passe 24 (jury 23) ---------- */
+/* Bureau 720p (n° 3) : semaine de match, le duel (écussons de 110 px, cote en 72 px) repoussait le Pouls sous le pli : duel compact
+   d'environ 100 px (écusson de 56 px à gauche du nom, cote en --t-ecran, rangée de boutons resserrée) */
+.compact .bureau .b-bandeau .b-vs { margin: 4px 0; }
+.compact .bureau .b-camp.ea-camp-c { flex-direction: row; align-items: center; justify-content: center; }
+.compact .bureau .ea-camp-c-t { margin-left: 12px; flex-shrink: 1; min-width: 0; align-items: flex-start; }
+.compact .bureau .ea-camp-c-t > .b-equipe { margin: 0; -unity-text-align: middle-left; }
+.compact .bureau .ea-camp-c-t > .ec-est { justify-content: flex-start; }
+.compact .bureau .b-bandeau .b-pct { font-size: var(--t-ecran); margin: 0 0 2px 0; }
+.compact .bureau .b-bandeau .b-cote > .jauge.large { width: 200px; }
+.compact .bureau .b-bandeau .b-cote > .tiny { margin-top: 2px; }
+/* Pouls compact (n° 3) : si les trois titulaires ne tiennent pas au-dessus du pli, la bande des puces passe SOUS eux (Bureau.Tenir)
+   et la phrase du bandeau cède (infobulle) */
+.bureau.ea-bur-serre .ea-band-phrase { display: none; }
+.bureau.ea-bur-serre .b-bandeau { padding-top: 8px; padding-bottom: 8px; }
+.ea-pouls-j.ea-pouls-j-haut { margin-bottom: 6px; }
