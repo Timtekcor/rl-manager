@@ -33,6 +33,8 @@ namespace Kickdrive.Spectacle
         static readonly int[] VITRINE_ORDRE = { 0, 2, 3, 1 };
         // centre du sujet (les deux voitures et le ballon)
         static readonly Vector3 VITRINE_S = new Vector3(0, .9f, .5f);
+        // passe 27 : exposition fixe de la vitrine, au-dessus de la base de l'arène (EV), et part de la lumière principale gardée
+        const float VITRINE_EXPO = .25f, VITRINE_SOLEIL = .8f;
 
         /// <summary>
         /// Démarre la vitrine (rendu en w × h, avant l'échelle de qualité) aux couleurs du club. Faux si le stade est pris par un match
@@ -162,8 +164,9 @@ namespace Kickdrive.Spectacle
                 projVitrine.enabled = on;
                 projVitrine.shadows = Qualite.Niveau == Qualite.Haut ? LightShadows.Soft : LightShadows.None;
             }
-            // lumière principale à 55 % : la tache du projecteur se détache (rendue par la prochaine activation, QualiteArene)
-            if (on && soleil != null) soleil.intensity *= .55f;
+            // lumière principale à 80 % (55 % avant la passe 27 : le Dôme sortait noir, 0,57) : la tache du projecteur se détache encore
+            // (rendue par la prochaine activation, QualiteArene)
+            if (on && soleil != null) soleil.intensity *= VITRINE_SOLEIL;
         }
 
         /// <summary>Caméra de la vitrine, à chaque image (à la place de celle du match) ; quatre plans en boucle, fondu au noir entre eux.</summary>
@@ -176,11 +179,12 @@ namespace Kickdrive.Spectacle
             if (plan != vitrinePlan)
             {
                 if (vitrinePlan >= 0) couper = true;
-                vitrinePlan = plan; noirCible = 0; coupeImage = Time.frameCount;
+                vitrinePlan = plan; coupeImage = Time.frameCount;
             }
-            // fondu au noir dans la dernière demi-seconde du plan (pas avec les animations réduites : un seul plan fixe)
-            if (!AnimReduites && t > VITRINE_PLAN - .45f) noirCible = 1;
-            MajNoir(dt);
+            // passe 27 (jury 26 : vitrine noire, « expo −2,57, noir 0,56 → cible 0 ») : le fondu au noir entre deux plans passait par
+            // l'exposition (−9 EV × noir²) ; le contrôle de l'accueil et la capture tombaient dans ce creux (plan 2 à peine commencé) et
+            // la vitrine était refusée. Plus de fondu dans la vitrine : coupe franche entre les plans, noir toujours à 0, exposition fixe.
+            noir = noirCible = 0;
             float u = t / VITRINE_PLAN; u = .7f * u + .3f * u * u * (3 - 2 * u);
             PlanVitrine(plan, u, out var pos, out var voulu, out var fov);
             couper = false;
@@ -189,7 +193,8 @@ namespace Kickdrive.Spectacle
             cam.transform.LookAt(transform.TransformPoint(voulu));
             cam.fieldOfView = fov;
             if (faisceaux != null && faisceaux.activeSelf && !AnimReduites) faisceaux.transform.localRotation = Quaternion.Euler(0, now * 7f, 0);
-            reglage.postExposure.value = expoBase - .15f + ExpoNoir;
+            // exposition FIXE pendant la vitrine (base de l'arène + 0,25 EV : le Dôme est dans la nuit, seule la tache du projecteur éclaire)
+            reglage.postExposure.value = expoBase + VITRINE_EXPO;
             // profondeur de champ sur les voitures (bokeh en Haut, gaussien en Moyen), comme l'entrée des équipes
             MajObjectif(dt, 4, Vector3.Distance(pos, VITRINE_S));
             // passe 26 (vitrine 100 % noire, aucun NaN lu) : les effets qui passent APRÈS le filtre anti-NaN d'URP (stopNaN) sont coupés ou
@@ -239,6 +244,7 @@ namespace Kickdrive.Spectacle
                 reglage != null ? reglage.postExposure.value : float.NaN, expoBase, noir, noirCible,
                 pdc != null && pdc.active, pdc != null ? pdc.mode.value.ToString() : "-", flou != null && flou.active, flou != null ? flou.intensity.value : 0,
                 bloom != null ? bloom.intensity.value : 0, bloom != null ? bloom.threshold.value : 0);
+            sb.AppendFormat(inv, "vitrine (passe 27) : exposition fixe = base + {0:0.00} EV, sans fondu au noir entre les plans (noir force a 0) | soleil x {1:0.00}\n", VITRINE_EXPO, VITRINE_SOLEIL);
             sb.AppendFormat(inv, "lumieres : soleil {0:0.00} | projecteur vitrine {1} {2:0} | ambiance {3}\n",
                 soleil != null ? soleil.intensity : 0, projVitrine != null && projVitrine.enabled, projVitrine != null ? projVitrine.intensity : 0, RenderSettings.ambientMode);
             // rendus de la couche du stade : actifs, dans le champ de la caméra (pyramide de vue), vus par une caméra à la dernière image
