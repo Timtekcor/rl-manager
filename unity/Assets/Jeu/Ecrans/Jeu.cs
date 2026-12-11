@@ -1024,8 +1024,33 @@ namespace Kickdrive.Ecrans
             }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(fichier);
-            yield return new WaitForSecondsRealtime(1f);
-            Application.Quit();
+            // passe 13 : la capture « -ecran creation » écrivait son image mais le jeu restait ouvert (tué par le script après 240 s).
+            // On attend que l'image soit sur le disque (5 s au plus), puis on quitte proprement (QuitterCapture) avec un filet.
+            float limImage = Time.realtimeSinceStartup + 5f;
+            yield return new WaitForSecondsRealtime(.5f);
+            while (!File.Exists(fichier) && Time.realtimeSinceStartup < limImage) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            QuitterCapture();
+        }
+
+        /// <summary>
+        /// Fin d'une capture. Passe 13 : à la Création, le champ du nom de manager peut garder le focus clavier (focus rendu par le clavier
+        /// à l'écran, IME ou clavier tactile de Windows ouverts sur le champ) et le lecteur ne se fermait plus après Application.Quit.
+        /// On rend la main proprement (clavier à l'écran fermé, focus retiré, écran vidé), puis un filet sur un fil d'arrière-plan termine
+        /// le processus s'il tourne encore 6 s après : une capture ne doit jamais bloquer la série de captures.
+        /// </summary>
+        void QuitterCapture(int code = 0)
+        {
+            try { ClavierEcran.Fermer(false); } catch (Exception) { }
+            try { racine?.panel?.focusController?.focusedElement?.Blur(); } catch (Exception) { }
+            try { courant = null; racine?.Clear(); } catch (Exception) { }
+            var filet = new System.Threading.Thread(() =>
+            {
+                System.Threading.Thread.Sleep(6000);
+                try { System.Diagnostics.Process.GetCurrentProcess().Kill(); } catch (Exception) { Environment.Exit(code); }
+            }) { IsBackground = true, Name = "fin de capture" };
+            filet.Start();
+            Application.Quit(code);
         }
 
         /// <summary>Captures : un joueur avec qui une négociation s'ouvre (laissée ouverte) : club, agent, libre ou prolong ; null sinon.</summary>
