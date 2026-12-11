@@ -471,6 +471,9 @@ namespace Kickdrive.Ecrans
                 // passe 12 (jury 11, n° 49) : dans le tiroir, la ligne « Boost » était coupée sous le chevron : chaque réglage tient
                 // sur UNE ligne (nom à gauche, choix à droite), le plan de jeu entier entre dans la hauteur du tiroir
                 if (compact) grp.AddToClassList("ec-cgrp-c");
+                // passe 15 (jury 13, n° 1) : « Style d'attaque » (5 choix) passait sur trois rangées et sortait du tiroir : titre au-dessus,
+                // cinq choix sur une rangée pleine largeur, libellés sur deux lignes au besoin
+                if (compact && vals.Length > 3) grp.AddToClassList("ec-cgrp-large");
                 L(grp, T("tac.n." + k), "tiny", "md-cgrp-t");
                 var seg = El(grp, "seg", "md-seg", "md-seg-ic"); if (!compact) seg.style.marginTop = 4;
                 var bs = new List<Button>();

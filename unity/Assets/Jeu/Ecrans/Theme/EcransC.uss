@@ -780,3 +780,14 @@
 .ec-sk-fd { flex-shrink: 1; min-width: 0; white-space: normal; }
 .ec-sk-plat { flex-shrink: 0; }
 .ec-sk-plat > .ec-sk-grille { margin-bottom: 0; }
+
+/* ---------- passe 15 (jury 13, n° 1) : tiroir des consignes du direct, le plan de jeu entier tient (bas de « Style d'attaque » coupé) ---------- */
+.md-tiroir .dx-cj { padding: 6px 10px 6px 10px; margin-top: 6px; }
+.md-tiroir .dx-cj > .md-seg-ic > .seg-b.seg-ic { min-height: 40px; padding: 2px 4px 2px 4px; }
+.md-tiroir .md-cgrp.ec-cgrp-c { padding-top: 4px; padding-bottom: 4px; margin-top: 6px; margin-bottom: 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c > .md-seg-ic > .seg-b.seg-ic { min-height: 40px; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large { flex-direction: column; align-items: stretch; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-cgrp-t { width: auto; margin: 2px 0 4px 0; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg { flex-wrap: nowrap; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg-ic > .seg-b.seg-ic { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; padding: 4px 2px 4px 2px; }
+.md-tiroir .md-cgrp.ec-cgrp-c.ec-cgrp-large > .md-seg-ic > .seg-b.seg-ic > .seg-ic-t { white-space: normal; }
