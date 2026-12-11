@@ -79,7 +79,11 @@ namespace Kickdrive.Ecrans
             if (ctxh != null) { var bh = L(T(hu >= 60 ? "u.ec.com.hum.bon.b" : hu >= 40 ? "u.ec.com.hum.moy.b" : "u.ec.com.hum.bas.b"), "tag", hu >= 60 ? "etat-good" : hu >= 40 ? "etat-neutre" : "etat-bad", "ec-com-hum"); ctxh.Insert(0, bh); }
             kh.AddToClassList("dernier");
 
-            var rx = El(ec, "ligne-haut", "lc-duo");
+            // passe 17 (jury 16, n° 5) : ~110 px vides sous la colonne de gauche pendant que les propositions finissaient dans le
+            // fondu : la colonne Propositions est posée sur la hauteur de la rangée (position absolue, « ec-com-d ») et sa liste défile
+            // dedans (pli propre : propositions entières, puis le fondu) ; la rangée descend jusqu'au pli de la page (Equilibrer) et la
+            // colonne de gauche s'étire avec elle : les deux colonnes finissent sur la même ligne, au-dessus du fondu
+            var rx = El(ec, "ligne-haut", "lc-duo", "ec-com-rx");
             var gc = El(rx, "col", "lc-g");
             // passe 13 (jury 12, n° 16) : « Vos sponsors » n'avait que le contrat de la ligue sur une ligne de 1 150 px (carte vide aux
             // deux tiers), redite de la case maillot (« La ligue verse… en attendant ») et du KPI : la carte ne vient qu'avec une
@@ -95,24 +99,23 @@ namespace Kickdrive.Ecrans
             Emplacements(duo, C, actifs, offres.Count);
             Attrait(duo, C);
 
-            var d = El(rx, "col", "lc-d");
+            var d = El(rx, "col", "lc-d", "ec-com-d");
             var oc = LotC.Carte(d, T("u.com.offres"), offres.Count.ToString());
             if (offres.Count == 0) LotC.Vide(oc, "com", T("u.com.offres.vide"), T("u.com.offres.vide.d"));
-            // passe 9 (jury 8, n° 47) : « 3 propositions » annoncées, deux visibles et la deuxième coupée : la liste défile dans sa
-            // carte (fondu bas et barre fine automatiques, FonduDefilement), sa hauteur tient dans l'écran
-            VisualElement lo = oc;
-            // passe 16 (jury 15, n° 10) : la troisième proposition était coupée par le fondu de la liste interne et la colonne de
-            // gauche finissait ~200 px plus haut : jusqu'à trois propositions, plus de liste interne (cartes entières, « ds-pli »),
-            // et la carte de l'agence passe sous les emplacements, à gauche
-            if (offres.Count > 3)
+            else
             {
+                // passe 9 (jury 8, n° 47) puis 17 : la liste défile dans sa carte (fondu bas et barre fine, FonduDefilement) ; pli
+                // propre (Densite) : chaque proposition « ds-pli » est entière ou sous le fondu, jamais coupée
                 var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-                sv.AddToClassList("ec-com-offres"); oc.Add(sv); lo = sv;
+                sv.AddToClassList("ec-com-offres"); oc.Add(sv);
+                // passe 12 (jury 11, n° 25) : la première est dépliée, les autres repliées (logo, nom, montant, Signer) et se
+                // déplient d'un clic sur « Détails »
+                for (int i = 0; i < offres.Count; i++) Offre(sv, C, offres[i], Rafraichir, i > 0);
+                foreach (var x in sv.Query(className: "lc-offre-sp").ToList()) x.AddToClassList("ds-pli");
+                FonduDefilement.Sur(sv);
+                Densite.Sur(sv, "com-offres");
             }
-            // passe 12 (jury 11, n° 25) : la deuxième proposition était coupée dans le fondu : la première est dépliée, les autres
-            // repliées (logo, nom, montant, Signer) et se déplient d'un clic sur « Détails »
-            for (int i = 0; i < offres.Count; i++) Offre(lo, C, offres[i], Rafraichir, i > 0);
-            if (offres.Count <= 3) foreach (var x in lo.Query(className: "lc-offre-sp").ToList()) x.AddToClassList("ds-pli");
+            Equilibrer(ec, rx);
             int reste = e.DerRecherche + Carriere.RECHERCHE_ECART - C.SemAbs;
             var ag = LotC.Carte(gc, T("u.com.agence"), null, "ec-com-ag");
             var agl = El(ag, "ligne", "ec-com-ag-l");
@@ -120,6 +123,25 @@ namespace Kickdrive.Ecrans
             var b = B(agl, T("u.com.agence.b", ("f", Carriere.Keur(Carriere.RECHERCHE_COUT))), () => LotC.Res(C.ChercherSponsors(), Rafraichir), offres.Count == 0 ? "go" : "btn", "s", "lc-chercher"); // une seule action pleine (UI-AUDIT) : l'agence l'est seulement sans offre à signer
             b.style.flexShrink = 0;
             if (reste > 0) Composants.Desactiver(b, T("p20.sp.recherche.attente", ("n", reste)));
+        }
+
+        /// <summary>
+        /// Passe 17 (jury 16, n° 5) : la rangée sponsors descend jusqu'au pli de la page (hauteur visible moins la bande du fondu), la
+        /// page en haut ; jamais moins que sa colonne de gauche (à 720p, la page défile comme avant). Recalculé à chaque mise en page.
+        /// </summary>
+        static void Equilibrer(ScrollView ec, VisualElement rx)
+        {
+            void Ajuster()
+            {
+                if (ec.panel == null || ec.scrollOffset.y > 1) return;
+                float vh = ec.contentViewport.layout.height, y = rx.layout.y;
+                if (float.IsNaN(vh) || float.IsNaN(y) || vh < 200) return;
+                float h = Mathf.Max(0, vh - y - 56 - rx.resolvedStyle.marginBottom);
+                float avant = rx.resolvedStyle.minHeight.value;
+                if (Mathf.Abs(avant - h) > 1) rx.style.minHeight = h;
+            }
+            ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            rx.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
         /// <summary>

@@ -4541,5 +4541,7 @@
   "u.ec.tac.court.style.long": "De loin",
   "u.ec.cx.fav.zero": "Favoris de la région par niveau d’équipe sur 100 : aucun point avant {e} (semaine {s}).",
   "u.ec.cx.fav.zero.c": "Favoris de la région par niveau d’équipe sur 100 : aucun point marqué pour l’instant.",
-  "u.ec.sk.autres": "Les autres finitions"
+  "u.ec.sk.autres": "Les autres finitions",
+  "u.ec.cx.riv.niv": "{p} de la région au niveau d’équipe",
+  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs."
 }
