@@ -4551,5 +4551,15 @@
   "u.ea.opt.qualite.d": "3D match shadows, lighting and sharpness. Recommended: {n}.",
   "u.ea.opt.vsync.d": "Locks frames to your display: no tearing, less heat.",
   "u.ec.cx.riv.niv": "{p} in the region by team level",
-  "u.ec.cx.rivaux.d0": "Before the first points: the clubs closest to your level. Hover a club for your scouts’ estimate."
+  "u.ec.cx.rivaux.d0": "Before the first points: the clubs closest to your level. Hover a club for your scouts’ estimate.",
+  "u.ec.cx.duel.rang": "your rank by team level",
+  "u.ec.cx.duel.fav": "level gap to {e}, the favourite",
+  "u.ec.cx.duel.qin": "ahead of the first club outside the {n} qualifying places",
+  "u.ec.cx.duel.qout": "vs the last of the {n} qualifying places",
+  "u.ec.cx.duel.avance": "ahead of {e}, 2nd",
+  "u.ec.cx.duel.tete": "vs {e}, top of the table",
+  "u.ec.fin.couv": "Income covers {p}% of expenses",
+  "u.ec.cx.th.s": "Tournament in progress",
+  "u.ec.cx.th.adv": "your opponent · team level",
+  "u.ec.cx.th.sans": "No match for you to play in this round: simulate the rest."
 }
