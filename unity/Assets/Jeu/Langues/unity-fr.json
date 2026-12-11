@@ -4641,5 +4641,7 @@
   "u.ec.fin.dans.c": "{v} d’ici sem. {f}",
   "u.ec.in.bt.court": "Niveau {n} · {c}",
   "u.ec.com.ag.court": "Agence · {f}",
-  "u.ec.com.of.sem": "{v} / sem."
+  "u.ec.com.of.sem": "{v} / sem.",
+  "u.ea.crea.niveau.mercato.c": "Niveaux d’avant le mercato de l’intersaison.",
+  "u.ea.hi.rec.def.c": "Scène internationale : Majors et Mondial, en 3c3."
 }

@@ -191,10 +191,13 @@ namespace Kickdrive.Spectacle
             // texture à la taille de l'image affichée : la résolution réduite de Bas et Moyen est faite par URP (renderScale + FSR 1,
             // AppliquerQualite), plus par un agrandissement bilinéaire de l'interface
             w = Mathf.Clamp(w, 64, 3840); h = Mathf.Clamp(h, 64, 2160);
-            if (!force && Rt != null && Rt.width == w && Rt.height == h) return;
+            // passe 26 (vitrine noire) : la vitrine de l'accueil rend dans une texture SANS MSAA (lissage par le SMAA de la caméra) ; une
+            // texture MSAA copiée par Graphics.Blit puis relue n'est pas résolue sur toutes les cartes (image à 0). Le match garde son MSAA.
+            int aa = lecVitrine != null && L == lecVitrine ? 1 : Qualite.Msaa;
+            if (!force && Rt != null && Rt.width == w && Rt.height == h && Rt.antiAliasing == aa) return;
             using var _m = Mesure.Section("stade.rendertexture");
             if (Rt != null) { cam.targetTexture = null; Rt.Release(); Destroy(Rt); }
-            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stade", antiAliasing = Qualite.Msaa };
+            Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = L != null && L == lecVitrine ? "Stade (vitrine)" : "Stade", antiAliasing = aa };
             Rt.Create();
             cam.targetTexture = Rt;
         }

@@ -32,7 +32,7 @@ namespace Kickdrive.Ecrans
             var j = Jeu.I;
             bool car = j.CarriereEnCours;
             if (!car && Onglet == "sauvegarde") Onglet = "affichage";
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "rg-ecran");
             if (car) Regie.Entete(racine, j.C, j.C.U(), null);
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; ec.AddToClassList("ecran"); racine.Add(ec);
 
@@ -65,8 +65,9 @@ namespace Kickdrive.Ecrans
             // (redit par le fil d'Ariane « PARAMÈTRES · AFFICHAGE ») cède sa place aux cartes
             if (Onglet == "affichage") ph.AddToClassList("ea-opt-tete-aff");
             var pt = El(ph, "col"); pt.style.flexGrow = 1; pt.style.flexShrink = 1;
-            L(pt, T("acc.parametres"), "titre");
-            L(pt, T("u.ea.opt.d"), "t-legende");
+            // passe 26 (jury 25 : « dense, peu de hiérarchie ») : le titre nomme l'onglet ouvert (le fil d'Ariane dit déjà « Paramètres ») ;
+            // la phrase d'aide passe en infobulle du titre
+            L(pt, noms[io], "titre").tooltip = T("u.ea.opt.d");
 
             if (Onglet == "credits") Credits(ec);
             else if (Onglet == "sauvegarde") Sauvegarde(ec);
@@ -118,8 +119,9 @@ namespace Kickdrive.Ecrans
                 Info(inf, T("u.ea.sv.i.taille"), fc != null ? EcransA.Taille(fc.Length) : "—");
                 Info(inf, T("u.ea.sv.i.prochaine"), T("u.ea.sv.i.prochaine.v", ("w", Regie.NumSemaine(S) + 1)));
                 Info(inf, T("u.sv.sec"), fs == null ? T("u.ea.sv.absent") : fc != null && Math.Abs((fs.LastWriteTime - fc.LastWriteTime).TotalMinutes) < 1 ? T("u.ea.sv.memeecr") : EcransA.IlYA(fs.LastWriteTime));
-                L(ap, T("u.sv.auto"), "t-legende", "t-retour").style.marginTop = 16;
-                Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); j.Afficher(this, false); }, true);
+                // passe 26 : la phrase sur l'écriture automatique (redite par « Prochaine écriture automatique ») passe en infobulle du bouton
+                var gs = Gros(ap, T("u.sv.maintenant"), () => { j.Sauver(); j.Toast(T("u.sauve")); j.Afficher(this, false); }, true);
+                if (gs != null) gs.tooltip = T("u.sv.auto");
                 Gros(ap, T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')), false);
             }
             else if (svSel == "sec")

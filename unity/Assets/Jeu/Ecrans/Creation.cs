@@ -192,7 +192,9 @@ namespace Kickdrive.Ecrans
                     Composants.PastilleNote(r, C.M.TeamOvr(x)); r.tooltip = T("u.ea.crea.niveau.bulle");
                 }
                 // jury 11 (n° 41) : 81 ici et 86 au Bureau restait contradictoire avec la seule infobulle : l'écart est écrit sous la liste
-                L(fv, T("u.ea.crea.niveau.mercato"), "t-legende", "t-retour", "ea-lic-merc");
+                // passe 26 : une ligne courte (la phrase complète en infobulle de la liste)
+                L(fv, T("u.ea.crea.niveau.mercato.c"), "t-legende", "t-retour", "ea-lic-merc").tooltip = T("u.ea.crea.niveau.mercato");
+                fv.tooltip = T("u.ea.crea.niveau.mercato");
             }
             Nav(p, 0, 2, T("u.crea.choisir"));
         }

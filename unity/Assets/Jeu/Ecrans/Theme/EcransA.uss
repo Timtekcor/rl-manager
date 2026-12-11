@@ -770,3 +770,17 @@
 :root .crea-et > .et > .et-n { font-size: var(--t-corps); }
 :root .ea-crea-suite-l > .t-legende { font-size: var(--t-corps); color: #c3cddd; }
 :root .ea-crea-suite-n { width: 26px; height: 26px; font-size: var(--t-corps); }
+
+/* ---------- passe 26 (jury 25 : à 1600×900, Bureau, Messages, Histoire, Réglages « propres mais denses, peu de hiérarchie ») ----------
+   Gouttières régulières de 24 px entre les blocs principaux (16 px, comme avant, en compact : le 720p ne bouge pas) ; textes d'aide en
+   infobulle (voir les .cs). Toutes les règles sont préfixées par la classe racine de l'écran (b-ecran, ms-ecran, hi-ecran, rg-ecran). */
+.b-ecran .b-grille > .b-c1, .b-ecran .b-grille > .b-c2 { margin-right: 24px; }
+.compact .b-ecran .b-grille > .b-c1, .compact .b-ecran .b-grille > .b-c2 { margin-right: 16px; }
+.b-ecran .b-tendance { display: none; }
+.ms-ecran .ms-boite > .ms-liste { margin-right: 24px; }
+.compact .ms-ecran .ms-boite > .ms-liste { margin-right: 16px; }
+.hi-ecran .lc-duo > .lc-g { margin-right: 24px; }
+.compact .hi-ecran .lc-duo > .lc-g { margin-right: 22px; }
+.hi-ecran .hi-def { margin-top: 8px; }
+.rg-ecran .ea-opt-cols > .ea-opt-g { margin-right: 24px; }
+.compact .rg-ecran .ea-opt-cols > .ea-opt-g { margin-right: 16px; }

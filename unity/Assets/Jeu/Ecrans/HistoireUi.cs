@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau", "aere"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
+            var racine = El("col", "bureau", "aere", "hi-ecran"); // 5e vérification : écran dense, aéré (Theme/Interface.uss)
             Regie.Entete(racine, C, u, "hist");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -122,7 +122,8 @@ namespace Kickdrive.Ecrans
             if (recs.Count == 0) LotC.Vide(c, "comp", T("u.hi.rec.vide"), T("leg.vide"));
             foreach (var r in recs) Record(c, C, r);
             // ce que les records comptent (périmètre)
-            L(g, T("u.hi.rec.def"), "tiny", "mute", "rx-txt").style.marginTop = 8;
+            // passe 26 (jury 25 : trop de texte d'aide) : la définition complète (5 lignes) passe en infobulle ; une ligne courte reste
+            var def = L(g, T("u.ea.hi.rec.def.c"), "t-legende", "mute", "t-retour", "hi-def"); def.tooltip = T("u.hi.rec.def"); c.tooltip = T("u.hi.rec.def");
             // derniers records tombés : une frise par saison (jury 5 : la colonne répétait la liste de gauche), chaque record avec le visage
             // ou l'écusson de son détenteur et sa valeur en grand
             var d = LotC.Carte(rx, T("u.hi.recents"), null, "lc-d");
