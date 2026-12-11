@@ -4532,5 +4532,6 @@
   "u.eb.ac.complet": "Académie complète",
   "u.ea.ent.court": "S{s} · sem. {w}",
   "u.ea.bur.avenir": "Semaines à venir",
-  "u.ea.bur.avenir.sem": "Sem. {n}"
+  "u.ea.bur.avenir.sem": "Sem. {n}",
+  "u.eb.gst.masse.rec": "Quatre postes et {n} {n|recruteur|recruteurs} : la même masse qu'aux Finances."
 }

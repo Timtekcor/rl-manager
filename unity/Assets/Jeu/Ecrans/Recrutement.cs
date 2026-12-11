@@ -292,7 +292,8 @@ namespace Kickdrive.Ecrans
             c.Add(new FondBandeau(t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 0f)); // jury 8 : plus de rayures sur « 24 ans · CA » ni sur « Fiche complète »
             var h = El(c, "ligne", "rx-h");
             // le visage du joueur, comme dans la liste (la silhouette « ZE » ne disait pas qui c'était)
-            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", 110, p.Id));
+            // jury 15 (n° 15) : fiche coupée en bas : portrait plus petit (84, 72 en compact), radar plus bas, cartes plus serrées
+            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", Eb.EstCompact ? 72 : 84, p.Id));
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.flexShrink = 1; hn.style.marginLeft = 12;
             var cl = El(hn, "ligne");
             if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6; }
@@ -339,7 +340,7 @@ namespace Kickdrive.Ecrans
             if (k >= 40)
             {
                 var rd = El(c, "ligne", "rx-radar", "ds-pli");
-                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, 190));
+                rd.Add(new Radar(FicheJoueur.ProfVals(C, p), Enumerable.Range(0, 6).Select(i => T("u.prof." + i)).ToArray(), Dessin.Bleu, Eb.EstCompact ? 140 : 160));
             }
             else L(c, T("u.eb.rec.radar.court"), "t-legende", "rx-radar-v", "ds-pli").style.whiteSpace = WhiteSpace.Normal;
             // P13 : l'agent du joueur, sa clause libératoire, les rumeurs à son sujet

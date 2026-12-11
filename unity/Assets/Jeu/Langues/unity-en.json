@@ -4532,5 +4532,6 @@
   "u.eb.ac.complet": "Academy full",
   "u.ea.ent.court": "S{s} · wk {w}",
   "u.ea.bur.avenir": "Weeks ahead",
-  "u.ea.bur.avenir.sem": "Wk {n}"
+  "u.ea.bur.avenir.sem": "Wk {n}",
+  "u.eb.gst.masse.rec": "Four roles and {n} {n|scout|scouts}: the same wage bill as in Finances."
 }

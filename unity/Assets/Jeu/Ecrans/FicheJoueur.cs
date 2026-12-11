@@ -108,9 +108,10 @@ namespace Kickdrive.Ecrans
                 if (t != null) { var sal = t.Roster.Select(C.Pl).Where(x => x?.Ct != null).Select(x => x.Ct.Sal).ToList(); if (sal.Count > 1) rs = T("u.eb.fi.salrang", ("r", Eb.RangDe(sal, p.Ct.Sal))); }
                 var (sv1, su) = Eb.Unite(Carriere.Keur(p.Ct.Sal));
                 // jury 7 : un seul contexte d'une ligne par carte ; le rang du salaire passe en infobulle
-                Composants.Kpi(kp, sv1, T("u.eb.fi.salaire"), unite: su, note: T("u.eb.fi.fin2", ("s", p.Ct.End))).tooltip = Carriere.Eur(p.Ct.Sal) + (rs != null ? " · " + rs : "");
+                // jury 15 (n° 7) : « SALAIRE MENSU… » : le titre court du Garage (« Salaire »), le mois passe dans l'unité (« k€/mois »)
+                Composants.Kpi(kp, sv1, T("gar.salaire"), unite: T("u.mc.parmois", ("s", su)), note: T("u.eb.fi.fin2", ("s", p.Ct.End))).tooltip = Carriere.Eur(p.Ct.Sal) + (rs != null ? " · " + rs : "");
             }
-            else Composants.Kpi(kp, "—", T("u.eb.fi.salaire"), note: T("fen.sanscontrat"));
+            else Composants.Kpi(kp, "—", T("gar.salaire"), note: T("fen.sanscontrat"));
             if (mine)
             {
                 var sm = Eb.Serie(C, id, "m");

@@ -794,3 +794,57 @@
 .lc-col.eb-ac-hd { -unity-text-align: middle-right; }
 .eb-ac-fkpis > .ds-kpi.eb-ac-knote { flex-grow: 1.6; }
 .eb-ac-knote .ds-kpi-rang { white-space: nowrap; }
+/* Passe 16 (jury 15, n° 1 et 4) : synergie. Côte à côte seulement si la largeur mesurée tient les deux minimums
+   (Eb.SYN_LARGE_MIN = 260 + 20 + 300), sinon le calcul passe sous les ententes ; aucune colonne sous sa largeur minimale.
+   Libellé du calcul assez large pour « Communication » et séparé de son détail (plus de « Communicationmoyenne »). */
+.eb-syn-trio.eb-syn-large { flex-direction: row; align-items: flex-start; }
+.eb-syn-large > .eb-syn-pz, .eb-tac .eb-syn-large > .eb-syn-pz { flex-grow: 1; flex-basis: 0; min-width: 260px; margin-right: 20px; }
+.eb-syn-large > .eb-syn-dz { flex-grow: 1; flex-basis: 0; min-width: 300px; margin-top: 0; }
+.eb-syn-ln, .eb-tac .eb-syn-large .eb-syn-ln { width: 128px; margin-right: 8px; white-space: nowrap; }
+.eb-syn-ld { min-width: 96px; }
+.eb-syn-lv, .eb-tac .eb-syn-large .eb-syn-lv { width: 64px; margin-left: 8px; }
+.eb-syn-n, .eb-tac .eb-syn-large .eb-syn-n { width: auto; flex-grow: 0; flex-shrink: 1; min-width: 104px; margin-right: 4px; }
+.eb-syn-b { flex-grow: 1; flex-shrink: 1; min-width: 56px; margin: 0 10px; }
+/* Staff (jury 15, n° 4) : le rang au poste ne touche plus l'âge (cellule élargie, marge à gauche) */
+.eb-td.eb-sx-rk { padding-left: 20px; }
+/* Garage liste et Académie (jury 15, n° 13) : chiffres et pastilles vraiment à droite, sous le bord droit de leur en-tête :
+   marges par défaut des libellés remises à zéro, même retrait à droite pour l'en-tête et la cellule, en-tête aligné sur
+   le contenu de la ligne (bordure gauche de 3 px + 1 px) */
+.eb-tr > .eb-td.eb-droite > Label { margin: 0; flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-right; }
+.eb-tr > .eb-td.eb-droite > .ds-note, .eb-tr > .eb-td.eb-droite > .ovr, .eb-tr > .eb-td.eb-droite > .tag { flex-grow: 0; margin: 0; }
+.eb-th > .eb-th-b.eb-droite, .eb-th > .eb-th-l.eb-droite { margin: 0; padding-right: 4px; -unity-text-align: middle-right; }
+.eb-ac .lc-en { padding-left: 14px; padding-right: 11px; }
+.eb-ac .lc-en > .lc-col { margin: 0; }
+.eb-ac .lc-en > .lc-col.eb-ac-hd { padding-right: 8px; -unity-text-align: middle-right; }
+.eb-ac .lc-jeune > .eb-ac-nc { margin: 0; padding: 0 8px 0 0; justify-content: flex-end; }
+.eb-ac .lc-jeune > .eb-ac-nc > .ovr { margin: 0; }
+.eb-ac .lc-jeune > .eb-ac-pc { margin: 0; padding: 0 8px 0 0; -unity-text-align: middle-right; }
+.eb-ac .lc-en > .eb-ac-nm, .eb-ac .lc-jeune > .eb-ac-nm { margin: 0; padding: 0 16px 0 0; flex-shrink: 0; -unity-text-align: middle-right; }
+.eb-gl-rec { margin-top: 10px; align-items: center; }
+/* Garage · cartes (jury 15, n° 7) : l'âge n'est plus jamais réduit à « 20 a… » (la promesse passe à côté du badge de rôle,
+   à la ligne si la place manque) ; libellés des barres de repli du radar à leur largeur entière ; en compact les mini-jauges
+   s'effacent (moral et fraîcheur en infobulle de la ligne) pour que le badge « Ancre défensive » tienne sans toucher le bord */
+.eb-gl-age2 { flex-shrink: 0; overflow: visible; }
+.eb-gl-meta { flex-wrap: wrap; }
+.eb-gl-meta > .eb-gl-prom { flex-shrink: 0; margin-left: 6px; }
+.eb-gl-id { min-width: 120px; }
+.eb-gc-bn, .eb-compact .eb-gc-bn { width: auto; min-width: 124px; flex-shrink: 0; margin-right: 4px; }
+.eb-compact .eb-gl > .gx-m { display: none; }
+.gx-db > .kv.attr > .attr-n.eb-gar-an { width: auto; min-width: 116px; flex-shrink: 0; margin-right: 10px; white-space: nowrap; }
+.gx-db > .kv.attr > .barre, .gx-db > .kv.attr > .jauge { flex-grow: 1; flex-shrink: 1; min-width: 32px; }
+/* Staff · marché (jury 15, n° 14) : la fiche de droite ne défile plus ; elle prend la hauteur de son contenu, le pied en bas */
+.eb-sx-apsv.eb-sx-plein { flex-grow: 0; flex-shrink: 0; flex-basis: auto; min-height: 0; overflow: visible; }
+.eb-sx-ressort { flex-grow: 1; min-height: 0; }
+.eb-sx-marche > .rx-d { min-height: 0; }
+.eb-sx-marche > .rx-d > .eb-sx-ap { flex-shrink: 0; overflow: visible; }
+.eb-sx-age > Label { white-space: normal; flex-shrink: 1; }
+.eb-sx-age > Label.t-fort { -unity-text-align: middle-right; margin-left: 12px; }
+/* Recrutement (jury 15, n° 15) : fiche de droite plus courte pour finir sur un bloc entier avant le fondu */
+.eb-rx .rx-ap { padding: 16px 20px; }
+.eb-rx .rx-ap > .rx-h { margin-bottom: 4px; }
+.eb-rx .rx-ap > .eb-sx-kpis { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding: 10px 12px; }
+.eb-rx .rx-ap > .eb-rx-goz { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
+.eb-rx .rx-ap > .rx-fz { margin-top: 10px; }
+.eb-rx .rx-ap > .rx-radar { margin-top: 6px; }
