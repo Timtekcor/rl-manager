@@ -55,5 +55,20 @@ namespace Kickdrive.Coeur.Tests
                 Assert.IsTrue(ms == 0 || (ms >= 150 && ms <= 250), $"Interface.uss : {m.Value} hors de 150–250 ms");
             }
         }
+
+        /// <summary>P26 (non-régression passe 25) : .eb-role est partagée par le Garage (pastilles .tag) et le sélecteur de la Tactique (.tx-role) ;
+        /// une règle de EcransB.uss ne la stylise jamais seule (« .eb-role {… » ou « , .eb-role {… ») mais toujours précédée d'une autre classe (.tag.eb-role, .tx-role.eb-role).</summary>
+        [Test]
+        public void LaClassePartageeEbRoleEstToujoursPrefixee()
+        {
+            var dossier = Theme();
+            if (dossier == null) Assert.Ignore("dossier du thème introuvable depuis le dossier des tests");
+            var s = Regex.Replace(File.ReadAllText(Path.Combine(dossier, "EcransB.uss")), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            foreach (Match regle in Regex.Matches(s, @"([^{}]+)\{"))
+                foreach (var sel in regle.Groups[1].Value.Split(','))
+                    // refusé : le sélecteur commence par .eb-role (« .eb-role {… », « , .eb-role:hover {… ») ; accepté : « .tag.eb-role », « .eb-garage .eb-role »
+                    Assert.IsFalse(Regex.IsMatch(sel.Trim(), @"^\.eb-role(?![\w-])"),
+                        $"EcransB.uss : « {sel.Trim()} » stylise .eb-role sans classe devant (classe partagée Garage/Tactique) : écris .tag.eb-role ou .tx-role.eb-role");
+        }
     }
 }
