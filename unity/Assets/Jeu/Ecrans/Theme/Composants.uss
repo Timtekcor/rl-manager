@@ -342,6 +342,19 @@
 .compact .ds-heros-u { margin: 0 0 0 6px; font-size: var(--t-corps); }
 .compact .ds-heros-c { margin: 0 0 0 16px; flex-shrink: 1; min-width: 0; }
 .compact .ds-heros-j { margin: 0 0 0 16px; max-width: 160px; }
+/* passe 23 (jury 22 n° 1 et 2 : « 24 % » et le titre superposés, « 0 » sur « Recrutement », contexte coupé en hauteur) : garantie
+   structurelle. Rangée flex sans position absolue ni marge négative ; plus de hauteur maximale (elle rognait le grand chiffre) : la
+   ligne fait au moins 56 px et le chiffre au moins sa taille + 8 px ; le chiffre ne rétrécit jamais ; le surtitre peut se replier
+   sur deux lignes (jamais d'ellipse) ; le contexte, sur une ligne, rétrécit en premier puis passe en infobulle s'il ne tient pas
+   en entier (Composants.HerosSansChevauchement, mesure après mise en page) */
+.compact .ds-heros { max-height: none; min-height: 56px; overflow: visible; }
+.compact .ds-heros-t { flex-wrap: nowrap; overflow: visible; }
+.compact .ds-heros-s { flex-shrink: 1; min-width: 48px; white-space: normal; text-overflow: clip; overflow: visible; }
+.compact .ds-heros-ligne { flex-shrink: 0; flex-grow: 0; min-width: 0; }
+.compact .ds-heros-v { min-height: 44px; -unity-text-align: middle-left; flex-shrink: 0; overflow: visible; }
+.compact .ds-heros-u { flex-shrink: 0; white-space: nowrap; }
+.compact .ds-heros-c { flex-shrink: 100; flex-grow: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.compact .ds-heros-j { flex-shrink: 0; }
 /* mode zéro (Composants.HerosZero) : la prochaine étape en vedette, jauge vers le premier palier, action à droite */
 .ds-heros-j { margin-top: 8px; max-width: 320px; }
 .ds-heros-b { margin-left: 8px; }

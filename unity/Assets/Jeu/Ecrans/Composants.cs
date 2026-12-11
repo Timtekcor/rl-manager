@@ -591,8 +591,58 @@ namespace Kickdrive.Ecrans
             }
             var d = El(h, "ds-heros-d");
             if (estZero && !string.IsNullOrEmpty(zero.Action) && zero.Quoi != null) B(d, zero.Action, zero.Quoi, "btn", "s", "ds-heros-b");
+            if (compact) HerosSansChevauchement(h, t);
             parent?.Add(h);
             return h;
+        }
+
+        /// <summary>
+        /// Passe 23 (jury 22 n° 1 et 2 : en 720p titre, grand chiffre et contexte superposés ou coupés en hauteur) : garantie STRUCTURELLE
+        /// du héros compact. Surtitre, chiffre (+ unité) et contexte sont des enfants flex d'une rangée (aucune position absolue, aucune
+        /// marge négative) ; le chiffre ne rétrécit jamais ; le surtitre peut passer sur deux lignes, jamais d'ellipse. Mesure après mise
+        /// en page (GeometryChangedEvent) : si le contexte ne tient pas en entier, ou s'il oblige le surtitre à se replier, il se retire
+        /// et passe en infobulle du héros ; il revient dès que la place le permet (8 px d'hystérésis, pas d'oscillation).
+        /// </summary>
+        static void HerosSansChevauchement(VisualElement h, VisualElement t)
+        {
+            var s = t.Q<Label>(className: "ds-heros-s");
+            var c = t.Q<Label>(className: "ds-heros-c");
+            if (c == null) return;
+            string bulleHeros = h.tooltip, bulleCtx = !string.IsNullOrEmpty(c.tooltip) ? c.tooltip : SansBalises(c.text);
+            bool retire = false;
+            float Naturelle(Label l) => l == null || string.IsNullOrEmpty(l.text) ? 0
+                : l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            float Large(VisualElement e) => e == null || e.resolvedStyle.display == DisplayStyle.None ? 0
+                : e.layout.width + e.resolvedStyle.marginLeft + e.resolvedStyle.marginRight;
+            void Retirer(bool oui)
+            {
+                if (oui == retire) return;
+                retire = oui;
+                c.style.display = oui ? DisplayStyle.None : StyleKeyword.Null;
+                h.EnableInClassList("ds-heros-sans-ctx", oui);
+                h.tooltip = oui ? (string.IsNullOrEmpty(bulleHeros) ? bulleCtx : bulleHeros + "\n" + bulleCtx) : bulleHeros;
+            }
+            t.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float lt = t.contentRect.width;
+                if (float.IsNaN(lt) || lt <= 1) return;
+                float ns = Naturelle(s), nc = Naturelle(c);
+                if (!retire)
+                {
+                    bool ctxCoupe = c.contentRect.width + 1 < nc;
+                    bool titrePlie = s != null && s.contentRect.width + 1 < ns;
+                    if (ctxCoupe || titrePlie) Retirer(true);
+                }
+                else
+                {
+                    // place libre si le contexte revenait : largeur du contenu moins le surtitre entier et les autres enfants visibles
+                    float autres = 0;
+                    foreach (var e in t.Children()) if (e != c && e != s) autres += Large(e);
+                    float ms = s == null ? 0 : s.resolvedStyle.marginLeft + s.resolvedStyle.marginRight;
+                    float libre = lt - ns - ms - autres - 16; // 16 : marge gauche du contexte compact
+                    if (nc + 8 <= libre) Retirer(false);
+                }
+            });
         }
 
         /// <summary>« 0 », « 0 / 20 », « 0 % » : le chiffre d'un héros vaut zéro.</summary>
