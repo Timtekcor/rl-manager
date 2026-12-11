@@ -201,7 +201,8 @@ namespace Kickdrive.Ecrans
                 // moteur (MoteurMatch.TrioSyn) décomposé ligne à ligne avec sa pondération, les paires libellées comme des ententes
                 // jury 13 : synergie coupée sous le pli : à 1600×900 ententes et calcul côte à côte (comme au Garage), l'un sous
                 // l'autre seulement en compact (colonne trop étroite)
-                var tz = Eb.SynergieTrio(c, C, u, !Eb.EstCompact); if (tz != null) tz.style.marginTop = 12;
+                // jury 15 (n° 1) : la largeur réelle décide (Eb.SYN_LARGE_MIN), plus l'état compact mémorisé de l'écran précédent
+                var tz = Eb.SynergieTrio(c, C, u, true); if (tz != null) tz.style.marginTop = 12;
             }
         }
 

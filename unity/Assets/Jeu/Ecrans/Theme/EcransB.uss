@@ -794,3 +794,14 @@
 .lc-col.eb-ac-hd { -unity-text-align: middle-right; }
 .eb-ac-fkpis > .ds-kpi.eb-ac-knote { flex-grow: 1.6; }
 .eb-ac-knote .ds-kpi-rang { white-space: nowrap; }
+/* Passe 16 (jury 15, n° 1 et 4) : synergie. Côte à côte seulement si la largeur mesurée tient les deux minimums
+   (Eb.SYN_LARGE_MIN = 260 + 20 + 300), sinon le calcul passe sous les ententes ; aucune colonne sous sa largeur minimale.
+   Libellé du calcul assez large pour « Communication » et séparé de son détail (plus de « Communicationmoyenne »). */
+.eb-syn-trio.eb-syn-large { flex-direction: row; align-items: flex-start; }
+.eb-syn-large > .eb-syn-pz, .eb-tac .eb-syn-large > .eb-syn-pz { flex-grow: 1; flex-basis: 0; min-width: 260px; margin-right: 20px; }
+.eb-syn-large > .eb-syn-dz { flex-grow: 1; flex-basis: 0; min-width: 300px; margin-top: 0; }
+.eb-syn-ln, .eb-tac .eb-syn-large .eb-syn-ln { width: 128px; margin-right: 8px; white-space: nowrap; }
+.eb-syn-ld { min-width: 96px; }
+.eb-syn-lv, .eb-tac .eb-syn-large .eb-syn-lv { width: 64px; margin-left: 8px; }
+.eb-syn-n, .eb-tac .eb-syn-large .eb-syn-n { width: auto; flex-grow: 0; flex-shrink: 1; min-width: 104px; margin-right: 4px; }
+.eb-syn-b { flex-grow: 1; flex-shrink: 1; min-width: 56px; margin: 0 10px; }

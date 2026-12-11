@@ -435,12 +435,23 @@ namespace Kickdrive.Ecrans
         /// et les paires sont libellées comme des ententes sur 100 (plus de « Moyenne 50 » qui semblait contredire « ententes 38 »).
         /// <paramref name="large"/> : paires et calcul côte à côte (Garage) ; sinon l'un sous l'autre (Tactique).
         /// </summary>
+        /// <summary>Largeur sous laquelle ententes et calcul de la synergie passent l'un sous l'autre (min-width USS : paires 260 + marge 20 + calcul 300).</summary>
+        public const float SYN_LARGE_MIN = 580;
+
         public static VisualElement SynergieTrio(VisualElement parent, Carriere C, Equipe u, bool large)
         {
             var d = Synergie(C, u);
             if (d.Paires == null || d.Paires.Count == 0) return null;
-            var z = El(parent, large ? "ligne-haut" : "col", "eb-syn-trio");
+            var z = El(parent, "col", "eb-syn-trio"); // côte à côte : classe eb-syn-large (USS), selon la largeur mesurée
             if (large) z.AddToClassList("eb-syn-large");
+            // jury 15 (n° 1) : à 1280×720 la colonne du calcul tombait à ~15 px (une lettre par ligne) : côte à côte seulement si la
+            // zone a la largeur des deux colonnes à leur largeur minimale (SYN_LARGE_MIN), sinon le calcul passe sous les ententes
+            if (large) z.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float w = e.newRect.width; if (float.IsNaN(w) || w <= 0) return;
+                bool cote = w >= SYN_LARGE_MIN;
+                if (cote != z.ClassListContains("eb-syn-large")) z.EnableInClassList("eb-syn-large", cote);
+            });
             // ententes par paire (sur 100)
             var pz = El(z, "col", "eb-syn-pz");
             L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
