@@ -916,3 +916,5 @@
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { -unity-text-align: middle-left; }
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { -unity-text-align: middle-right; }
 .eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { left: 8px; right: 8px; bottom: 2px; height: 3px; }
+/* Recrutement (jury 17, n° 7) : agent et clause remontent avant le radar ; bloc plus serré pour finir au-dessus du fondu */
+.eb-rx .rx-ap > .mc-ap { margin-top: 6px; padding-top: 6px; }
