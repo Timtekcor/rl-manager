@@ -289,7 +289,7 @@ namespace Kickdrive.Spectacle
         const float RB = 1.45f, H_CONTACT = 1.5f, DECAL_MAX = 12f;
         /// <summary>Demi-largeur de la bouche du but (Stade3D.GW), rayon d'un montant (Stade3D : poteaux de 0,19 m) et marge.</summary>
         public const float GW = 8.9f, R_POTEAU = .19f, MARGE_POTEAU = .25f;
-        const int PASSES = 24;
+        const int PASSES = 64;
 
         /// <summary>
         /// Répulsion entre les voitures affichées, et des voitures avec le ballon bas et les buts : un décalage (ox, oy) qui sort les
@@ -391,13 +391,13 @@ namespace Kickdrive.Spectacle
             {
                 if (d < 1e-3f) { dx = i - j; dy = .5f; d = Mathf.Sqrt(dx * dx + dy * dy); }
                 float p = (LONGUEUR + .01f - d) * .5f / d;
-                Decaler(a, dx * p, dy * p); Decaler(b, -dx * p, -dy * p); ok = false;
+                Ecarter(a, b, dx * p, dy * p); ok = false;
             }
             float g = Ecart(a, b, out var nx, out var ny);
             if (g < 0)
             {
                 float p = (-g + .01f) * .5f;
-                Decaler(a, nx * p, ny * p); Decaler(b, -nx * p, -ny * p); ok = false;
+                Ecarter(a, b, nx * p, ny * p); ok = false;
             }
             return ok;
         }
@@ -482,12 +482,32 @@ namespace Kickdrive.Spectacle
             }
         }
 
-        /// <summary>Ajoute un décalage en mètres à une voiture (borné, toujours dans le terrain).</summary>
-        static void Decaler(Voiture c, float mx, float my)
+        /// <summary>
+        /// Ajoute un décalage en mètres à une voiture (borné, toujours dans le terrain) et rend le déplacement vraiment fait (mètres).
+        /// Passe 14 (jury 12, n° 1 à 4) : une poussée ne fait plus passer la ligne de but hors de la bouche (règle de <see cref="Buts"/>) :
+        /// contre un but, la voiture poussée vers la ligne la reprenait à l'image suivante et sa voisine restait dans sa caisse.
+        /// </summary>
+        static Vector2 Decaler(Voiture c, float mx, float my)
         {
             float nx = Mathf.Clamp(c.ox + mx / MX, -DECAL_MAX / MX, DECAL_MAX / MX), ny = Mathf.Clamp(c.oy + my / MY, -DECAL_MAX / MY, DECAL_MAX / MY);
             float x = Mathf.Clamp(c.x - c.ox + nx, -.97f, .97f), y = Mathf.Clamp(c.y - c.oy + ny, -.95f, .95f);
+            Boite(c, out var ex, out var ey);
+            float lim = (MX - ex - .01f) / MX;
+            if (Mathf.Abs(x) > lim && Mathf.Abs(x) > Mathf.Abs(c.x) && Mathf.Abs(y * MY) + ey > GW - R_POTEAU - MARGE_POTEAU)
+                x = Mathf.Sign(x) * Mathf.Max(lim, Mathf.Abs(c.x));
+            var fait = new Vector2((x - c.x) * MX, (y - c.y) * MY);
             c.ox += x - c.x; c.oy += y - c.y; c.x = x; c.y = y;
+            return fait;
+        }
+
+        /// <summary>Passe 14 : pousse deux voitures en sens opposés ; ce que l'une ne peut pas faire (bord, ligne de but, borne du
+        /// décalage), l'autre le fait.</summary>
+        static void Ecarter(Voiture a, Voiture b, float mx, float my)
+        {
+            var fa = Decaler(a, mx, my); var fb = Decaler(b, -mx, -my);
+            float ra = mx - fa.x, rya = my - fa.y, rb = -mx - fb.x, ryb = -my - fb.y;
+            if (ra * ra + rya * rya > 1e-6f) Decaler(b, -ra, -rya);
+            if (rb * rb + ryb * ryb > 1e-6f) Decaler(a, -rb, -ryb);
         }
 
         /// <summary>Le joueur saute le ralenti (A / Entrée) : il finit à l'image suivante, après un dernier volet.</summary>
