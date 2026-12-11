@@ -374,6 +374,7 @@ namespace Kickdrive.Ecrans
             if (racine == null) return;
             string cle = ecran?.GetType().Name ?? "ecran";
             racine.Query<ScrollView>(className: "ecran").ForEach(sv => Sur(sv, cle));
+            DiagChevauche.Planifier(racine, cle); // passe 23 : contrôle des chevauchements en capture (-diagchevauche fichier)
         }
 
         static string Cle(string cle, ScrollView sv)
@@ -541,6 +542,140 @@ namespace Kickdrive.Ecrans
             }
             sv.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); else Reprendre(); });
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => { if (!fait) Prevoir(); else Reprendre(); });
+        }
+    }
+
+    /// <summary>
+    /// Passe 23 (jury 22, « pour 10 : contrôle automatique des chevauchements en 720p sur toutes les vues ») : lancé avec
+    /// <c>-diagchevauche fichier.txt</c> (lu ici dans la ligne de commande, rien dans Jeu.cs), 1 s après l'affichage de chaque écran
+    /// (Densite.Poser, donc après sa mise en page et ses cascades), parcourt TOUS les textes visibles du panneau (Label, boutons :
+    /// TextElement ; fenêtres comprises) et AJOUTE au fichier une ligne par défaut :
+    /// <list type="bullet">
+    /// <item><c>chevauche</c> : deux textes (hors parent/enfant) dont les rectangles du TEXTE dessiné (mesuré, placé selon
+    ///   l'alignement, rogné par les zones qui défilent) se recouvrent de plus de 2 px dans les deux sens ;</item>
+    /// <item><c>coupe-largeur</c> / <c>coupe-hauteur</c> : texte plus large (sans retour à la ligne) ou plus haut (avec retour) que sa
+    ///   boîte de plus de 2 px ; <c>ellipse</c> : texte raccourci par « … ».</item>
+    /// </list>
+    /// Coordonnées en px du panneau (x, y, largeur, hauteur). Une ligne « # » résume chaque passage. Sans le drapeau : rien.
+    /// </summary>
+    public static class DiagChevauche
+    {
+        static bool lu;
+        static string fichier;
+        static readonly HashSet<string> deja = new HashSet<string>();
+        const float SEUIL = 2;
+
+        /// <summary>Fichier de sortie (argument suivant -diagchevauche), ou null.</summary>
+        public static string Fichier
+        {
+            get
+            {
+                if (lu) return fichier;
+                lu = true;
+                var a = System.Environment.GetCommandLineArgs();
+                int i = System.Array.IndexOf(a, "-diagchevauche");
+                if (i >= 0 && i + 1 < a.Length && !a[i + 1].StartsWith("-")) fichier = a[i + 1];
+                else if (i >= 0) fichier = "diag-chevauche.txt";
+                return fichier;
+            }
+        }
+
+        /// <summary>Contrôle 1 s après l'affichage de l'écran (rien si l'écran a été remplacé entre-temps).</summary>
+        public static void Planifier(VisualElement racine, string ecran)
+        {
+            if (Fichier == null || racine == null) return;
+            racine.schedule.Execute(() =>
+            {
+                if (racine.panel == null) return;
+                try { Controler(racine.panel.visualTree, ecran + (string.IsNullOrEmpty(Regie.Actif) ? "" : "/" + Regie.Actif)); }
+                catch (System.Exception ex) { Debug.LogWarning("diagchevauche : " + ex.Message); }
+            }).StartingIn(1000);
+        }
+
+        struct Texte { public TextElement e; public string t; public Rect r; }
+
+        static string Court(string s) { s = Composants.SansBalises(s ?? "").Replace("\n", " ").Trim(); return s.Length > 48 ? s.Substring(0, 48) + "…" : s; }
+        static string R(Rect r) => string.Format(System.Globalization.CultureInfo.InvariantCulture, "[{0:0},{1:0},{2:0},{3:0}]", r.x, r.y, r.width, r.height);
+
+        /// <summary>Visible : ni masqué, ni transparent, ni dans le calque des infobulles et de l'anneau, ni dans un fondu ; rect
+        /// <paramref name="clip"/> = intersection des zones visibles des ScrollView ancêtres (panneau entier sinon).</summary>
+        static bool Visible(VisualElement e, ref Rect clip)
+        {
+            float op = 1;
+            for (var x = e; x != null; x = x.hierarchy.parent)
+            {
+                var rs = x.resolvedStyle;
+                if (rs.display == DisplayStyle.None || rs.visibility == Visibility.Hidden) return false;
+                op *= rs.opacity;
+                if (x is FonduDefilement || x.ClassListContains("ds-couche")) return false;
+                if (x is ScrollView sv && x != e) clip = Inter(clip, sv.contentViewport.worldBound);
+            }
+            return op > .1f && clip.width > SEUIL && clip.height > SEUIL;
+        }
+
+        static Rect Inter(Rect a, Rect b)
+        {
+            float x0 = Mathf.Max(a.xMin, b.xMin), y0 = Mathf.Max(a.yMin, b.yMin), x1 = Mathf.Min(a.xMax, b.xMax), y1 = Mathf.Min(a.yMax, b.yMax);
+            return x1 > x0 && y1 > y0 ? Rect.MinMaxRect(x0, y0, x1, y1) : Rect.zero;
+        }
+
+        static bool Parente(VisualElement a, VisualElement b)
+        {
+            for (var x = a.hierarchy.parent; x != null; x = x.hierarchy.parent) if (x == b) return true;
+            for (var x = b.hierarchy.parent; x != null; x = x.hierarchy.parent) if (x == a) return true;
+            return false;
+        }
+
+        /// <summary>Rectangle du texte dessiné dans le repère local : taille mesurée, placée selon -unity-text-align dans la boîte.</summary>
+        static Rect RectTexte(TextElement te, Vector2 m, bool rogne)
+        {
+            var cr = te.contentRect;
+            float w = rogne ? Mathf.Min(m.x, cr.width) : m.x, h = m.y;
+            var al = te.resolvedStyle.unityTextAlign;
+            int col = (int)al % 3, lig = (int)al / 3; // TextAnchor : Upper/Middle/Lower × Left/Center/Right
+            float x = col == 0 ? cr.x : col == 1 ? cr.x + (cr.width - w) / 2 : cr.xMax - w;
+            float y = lig == 0 ? cr.y : lig == 1 ? cr.y + (cr.height - h) / 2 : cr.yMax - h;
+            return new Rect(x, y, w, h);
+        }
+
+        public static void Controler(VisualElement arbre, string ecran)
+        {
+            if (arbre == null || Fichier == null) return;
+            var lignes = new List<string>();
+            var textes = new List<Texte>();
+            var panneau = arbre.worldBound;
+            foreach (var te in arbre.Query<TextElement>().ToList())
+            {
+                string t = te.text;
+                if (string.IsNullOrWhiteSpace(Composants.SansBalises(t ?? ""))) continue;
+                var cr = te.contentRect;
+                if (float.IsNaN(cr.width) || cr.width < 1 || cr.height < 1) continue;
+                var clip = panneau;
+                if (!Visible(te, ref clip)) continue;
+                var rs = te.resolvedStyle;
+                bool retour = rs.whiteSpace != WhiteSpace.NoWrap, ellipse = rs.textOverflow == TextOverflow.Ellipsis;
+                var m = te.MeasureTextSize(t, retour ? cr.width : 0, retour ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                var boite = te.LocalToWorld(cr);
+                if (Inter(boite, clip).width <= SEUIL) continue;
+                string nom = "« " + Court(t) + " »";
+                if (!retour && m.x > cr.width + SEUIL) lignes.Add($"{ecran} | {(ellipse ? "ellipse" : "coupe-largeur")} | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}");
+                else if (m.y > cr.height + SEUIL) lignes.Add($"{ecran} | coupe-hauteur | {nom} | boite {R(boite)} | texte {m.x:0}x{m.y:0}");
+                var r = Inter(te.LocalToWorld(RectTexte(te, m, ellipse)), clip);
+                if (r.width > SEUIL && r.height > SEUIL) textes.Add(new Texte { e = te, t = nom, r = r });
+            }
+            for (int i = 0; i < textes.Count; i++)
+                for (int j = i + 1; j < textes.Count; j++)
+                {
+                    var a = textes[i]; var b = textes[j];
+                    var x = Inter(a.r, b.r);
+                    if (x.width <= SEUIL || x.height <= SEUIL || Parente(a.e, b.e)) continue;
+                    lignes.Add($"{ecran} | chevauche | {a.t} {R(a.r)} | {b.t} {R(b.r)} | recouvrement {x.width:0}x{x.height:0}");
+                }
+            var neuves = lignes.Where(l => deja.Add(l)).ToList();
+            neuves.Insert(0, $"# {ecran} | {Screen.width}x{Screen.height} | {textes.Count} textes | {lignes.Count} défauts");
+            try { System.IO.File.AppendAllLines(Fichier, neuves, new System.Text.UTF8Encoding(false)); }
+            catch (System.Exception ex) { Debug.LogWarning("diagchevauche : écriture impossible (" + ex.Message + ")"); }
+            foreach (var l in neuves) Debug.Log("[diagchevauche] " + l);
         }
     }
 }
