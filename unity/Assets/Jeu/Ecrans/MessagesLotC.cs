@@ -181,7 +181,7 @@ namespace Kickdrive.Ecrans
                 LotC.Kv(c, T("u.ea.ms.ctx.places"), marques.Count(x => x.Place == "partenaire") + " / " + Carriere.PARTENAIRES_MAX, "t-num");
                 LotC.Kv(c, T("u.lc.ctx.parsem"), Carriere.Keur(marques.Sum(C.FixeDe)) + " " + T("u.com.parsem"), "t-num");
                 if (ligue != null) LotC.Kv(c, T("p20.ligue"), Carriere.Keur(C.FixeDe(ligue)) + " " + T("u.com.parsem"), "t-num");
-                LotC.Kv(c, T("u.lc.ctx.attrait"), Math.Round(C.Attrait() * 100) + " %", "t-num");
+                LotC.Kv(c, T("u.lc.ctx.attrait"), CommercialEcran.AttraitTexte(C.Attrait()), "t-num");
             }
         }
 

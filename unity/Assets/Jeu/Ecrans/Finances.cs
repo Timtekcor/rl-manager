@@ -113,6 +113,7 @@ namespace Kickdrive.Ecrans
                 var l = El(ops, "tr-ligne");
                 L(l, T("msg.date", ("s", x.S), ("n", x.W + 1)), "t-legende").style.width = 110;
                 var n = L(l, Langue.Coeur(x.Label), "t-corps"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.whiteSpace = WhiteSpace.Normal;
+                Explique(l, x.Label);
                 L(l, Composants.Tab(Euros(x.Amt)), "t-num", "gras", x.Amt < 0 ? "bad" : "good");
             }
             if (vus.Count > 0)
@@ -140,6 +141,16 @@ namespace Kickdrive.Ecrans
         /// <summary>Montant signé toujours en k€ à une décimale (« −0,8 k€ », « +1,1 k€ ») : une seule unité dans une même liste.</summary>
         static string SigneK(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+")
             + Math.Round((decimal)Math.Abs(v) / 1000m, 1, MidpointRounding.AwayFromZero).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " k€";
+
+        /// <summary>
+        /// Passe 15 (jury 13, n° 2) : « Sponsors +602 € » et « Aide de la ligue +660 € » sont deux revenus distincts que le Commercial
+        /// nommait autrement (« la ligue verse 602 € ») : chaque ligne dit en infobulle ce qu'elle contient, avec les mots du Commercial.
+        /// </summary>
+        static void Explique(VisualElement l, string libelle)
+        {
+            if (libelle == "Sponsors") l.tooltip = T("u.ec.fin.tip.spons");
+            else if (libelle == "Aide de la ligue") l.tooltip = T("u.ec.fin.tip.aide");
+        }
 
         /// <summary>finStreamSem : streams et produits dérivés moyens par semaine depuis le début de saison.</summary>
         static double StreamSem(Partie S)
@@ -176,6 +187,7 @@ namespace Kickdrive.Ecrans
                     var l = El(col, "fn-l");
                     var h = El(l, "ligne");
                     var n = L(h, Langue.Coeur(k), "petit"); n.style.flexGrow = 1; n.style.flexShrink = 1;
+                    Explique(l, k);
                     L(h, Composants.Tab(SigneK(v)), "gras", "t-num", v < 0 ? "bad" : "good"); // passe 10 (jury 9, n° 43) : une seule unité (k€) par liste
                     l.Add(new Barre(Math.Max(2, Math.Abs(v) / max * 100), v < 0 ? Regie.Mauvais : Regie.Bon));
                 }

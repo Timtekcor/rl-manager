@@ -195,7 +195,8 @@ namespace Kickdrive.Ecrans
             if (ls.Count == 0) { Composants.EtatVide(c, "comp", T("u.ec.cx.vide")); return; }
             int q = ls.Count(x => x.Qualifie);
             var moi = ls.FirstOrDefault(x => x.EstJoueur);
-            var vus = ls.Take(6).ToList();
+            // passe 15 (jury 13, n° 1 et 13) : classement coupé par le fondu : les 5 premiers et vous, chaque ligne « ds-pli » (pli propre)
+            var vus = ls.Take(5).ToList();
             if (moi != null && !vus.Contains(moi)) vus.Add(moi);
             double max = Math.Max(1, ls.Max(x => split ? x.PtsSplit : x.PtsCircuit));
             // jury 4 : en début de saison, six barres vides et des « 0 » faisaient un écran mort : sans aucun point, pas de barres,
@@ -212,12 +213,12 @@ namespace Kickdrive.Ecrans
                 // classement par niveau du Bureau : un club a le même chiffre sur les deux écrans. Barre sur une échelle de 0 à 100.
                 int Niv(LigneCircuit x) { var t = C.Team(x.Equipe); return t == null ? 0 : EcC.Niveau(C, t); } // passe 10 : niveau public (EcC.Niveau)
                 var fav = ls.OrderByDescending(Niv).ToList();
-                vus = fav.Take(5).ToList();
+                vus = fav.Take(4).ToList();
                 if (moi != null && !vus.Contains(moi)) vus.Add(moi);
                 foreach (var x in vus)
                 {
                     var tm = C.Team(x.Equipe); int nv = Niv(x);
-                    var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me");
+                    var l = El(c, "ligne", "cx-mcl", "ds-pli"); if (x.EstJoueur) l.AddToClassList("me");
                     // passe 10 (jury 9, n° 34) : rang écrit comme au Bureau (« 1er, 2e, 2e » : ex-aequo au même rang, Bureau.RangNiveau)
                     L(l, tm != null ? Bureau.Place(Bureau.RangNiveau(C, tm).rang) : (fav.IndexOf(x) + 1).ToString(), "gras", "cx-mcl-r", "mute").tooltip = T("u.ec.cx.rangniv");
                     if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
@@ -234,7 +235,7 @@ namespace Kickdrive.Ecrans
             {
                 if (avant != null && x.Rang > avant.Rang + 1) L(c, "···", "tiny", "mute").style.unityTextAlign = TextAnchor.MiddleCenter;
                 var tm = C.Team(x.Equipe);
-                var l = El(c, "ligne", "cx-mcl"); if (x.EstJoueur) l.AddToClassList("me"); if (x.Qualifie) l.AddToClassList("qualif");
+                var l = El(c, "ligne", "cx-mcl", "ds-pli"); if (x.EstJoueur) l.AddToClassList("me"); if (x.Qualifie) l.AddToClassList("qualif");
                 L(l, x.Rang.ToString(), "gras", "cx-mcl-r");
                 if (tm != null) l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 22));
                 var nm = L(l, x.Nom, "petit", "gras"); nm.style.marginLeft = 8; nm.style.width = 190; nm.style.flexShrink = 1; nm.style.overflow = Overflow.Hidden;
@@ -269,8 +270,9 @@ namespace Kickdrive.Ecrans
             foreach (var x in rv)
             {
                 var tm = C.Team(x.Equipe); if (tm == null) continue;
-                var l = El(c, "ligne", "cx-riv");
-                l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 44));
+                // passe 15 (jury 13, n° 13) : rivaux coupés par le fondu : écusson de 36, ligne plus basse, « ds-pli » (pli propre)
+                var l = El(c, "ligne", "cx-riv", "ds-pli");
+                l.Add(new Ecusson(tm.Col[0], tm.Col[1], tm.Short, 36));
                 var n = El(l, "col"); n.style.flexGrow = 1; n.style.flexShrink = 1; n.style.marginLeft = 12;
                 L(n, tm.Name, "gras");
                 // passe 12 (jury 11, n° 5) : « Rang 13 · 0 pts » alors que personne n'a de point : rang sans base, on le tait
