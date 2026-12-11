@@ -680,7 +680,7 @@
 /* ---------- passe 13 (jury 12, n° 17-18) : Commercial, courbe d'attrait à droite du chiffre ; propositions repliées sur deux lignes
    (marque et montant, puis les boutons), badge « Exclusif » à 14 px ---------- */
 .ds-kpi-ligne > .ec-com-spark { margin: 0 0 4px auto; align-self: center; }
-.lc-offre-sp .tag { font-size: var(--t-etiq); min-height: 20px; padding: 1px 6px; letter-spacing: 1px; }
+.lc-offre-sp .tag { font-size: var(--t-legende); min-height: 22px; padding: 1px 6px; letter-spacing: 0.5px; } /* passe 14 (jury 12, n° 18) : « Exclusif » à 14 px réels */
 .lc-offre-sp.ec-com-replie .ec-com-cat { display: none; }
 .lc-offre-sp.ec-com-replie { padding-top: 8px; padding-bottom: 8px; }
 
@@ -709,3 +709,11 @@
 .pq-hero .ec-pq-stats { margin-top: 2px; }
 .pq-hero .ec-pq-stats .ds-cmp { min-height: 24px; margin-bottom: 0; }
 .ec-pq-cause { padding: 10px 20px; }
+
+/* ---------- passe 14 (jury 12, n° 63) : Bilan de série, la troisième raison de chaque manche au-dessus du pli : au 2e niveau de la
+   densité automatique, le constat seul (le conseil en infobulle), lignes et marges des cartes de manche serrées ---------- */
+.ec-pq-court { display: none; }
+.ds-auto-2 .pq-manche .ec-pq-long { display: none; }
+.ds-auto-2 .pq-manche .ec-pq-court { display: flex; }
+.ds-auto-1 .pq-grille > .pq-manche > .pq-r { margin-top: 6px; padding-top: 6px; }
+.ds-auto-1 .pq-grille > .pq-manche > .ec-pq-rappel { margin-top: 6px; padding: 4px 10px; }

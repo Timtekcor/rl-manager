@@ -799,14 +799,14 @@ namespace Kickdrive.Spectacle
         public void Tableau(int a, int b) { scoreA = a; scoreB = b; }
 
         /// <summary>Grand moment (gros arrêt, démo, prolongation) : le public se lève un instant (force 0 à 1).</summary>
-        public void Moment(float force) { momentT = Time.unscaledTime; momentForce = Mathf.Clamp01(force); }
+        public void Moment(float force) { momentT = Lecture.Maintenant; momentForce = Mathf.Clamp01(force); }
 
         void SurDemoArene(Vector2 p, int i) => Moment(.5f);
 
         void SurButArene(int cote, Vector2 p)
         {
             if (cote < 0 || decor == null) return;
-            float now = Time.unscaledTime;
+            float now = Lecture.Maintenant;
             butEquipe = cote; areneButT = now;
             jetsFin = now + (decor.JetsType == 1 ? .5f : 1.4f); prochaineSalve = now;
             decor.Public.But(cote, now);

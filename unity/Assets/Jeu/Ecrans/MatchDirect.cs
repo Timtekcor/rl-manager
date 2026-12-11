@@ -392,7 +392,7 @@ namespace Kickdrive.Ecrans
         public void Clip()
         {
             if (clip == null) return;
-            if (!clip.Demander(Time.unscaledTime)) Jeu.I.Toast(T("partage.clip.aucun"));
+            if (!clip.Demander(Lecture.Maintenant)) Jeu.I.Toast(T("partage.clip.aucun"));
         }
 
         /* ---------- avant le match ---------- */
@@ -531,7 +531,7 @@ namespace Kickdrive.Ecrans
         static void Lancer(SerieDirecte d)
         {
             d.Commencer(); com.Nouvelle(); repl.Clear();
-            etape = "live"; ev = null; debloque = Time.unscaledTime + SKIP_LOCK;
+            etape = "live"; ev = null; debloque = Lecture.Maintenant + SKIP_LOCK;
             Jeu.I.Afficher(new MatchDirect(), false);
         }
 
@@ -601,14 +601,14 @@ namespace Kickdrive.Ecrans
             tiroirBtn = B(ctl, "", () => BasculerTiroir(), "btn", "g", "s", "md-tiroir-b");
             L(tiroirBtn, T("u.md.tiroir"), "md-tiroir-t"); tiroirBtn.Add(new Touche("Tab", "LS"));
             tiroirBtn.tooltip = T("u.md.tiroir.d");
-            finir = B(actH, T("u.md.finir"), () => { if (Time.unscaledTime < debloque) return; FinManche(d); }, "btn", "g", "s");
+            finir = B(actH, T("u.md.finir"), () => { if (Lecture.Maintenant < debloque) return; FinManche(d); }, "btn", "g", "s");
             B(actH, T("u.dx.instant"), () => { Fenetre.Fermer(); d.SimulerFin(); Fin(d); }, "btn", "g", "s").style.marginLeft = 8;
             // jury 4 : en direct, plus de barre d'application au-dessus du score TV (qui porte déjà clubs, série et manche) : le retour
             // au tournoi ouvre la barre de commandes, « Finir la manche » et « Résultat immédiat » la ferment (avant Capture et Consignes)
             var ret = B(ctl, "←", Quitter, "btn", "g", "s", "md-quitter"); ret.tooltip = T("u.md.tournoi");
             ctl.Insert(0, ret);
             ctl.Insert(ctl.IndexOf(cap), actH);
-            barreVue = Time.unscaledTime;
+            barreVue = Lecture.Maintenant;
             // colonne de droite : onglets « Consignes » (joueurs et plan de jeu) et « Fil du match » ; le commentaire reste aussi à l'antenne (bandeau du bas)
             var ong = El(cote, "ligne", "md-ong");
             var pCons = El(cote, "col", "md-ong-p"); var pFil = El(cote, "col", "md-ong-p");
@@ -718,6 +718,7 @@ namespace Kickdrive.Ecrans
             string cam = !vue3D || image3D == null ? T("u.md.haut")
                 : camVue == "voiture" && D?.G != null && camVoiture >= 0 && camVoiture < D.G.S[0].Pl.Count ? D.G.S[0].Pl[camVoiture].P.Nom : T("u.md.tv");
             regRes.text = Typo(v + " · " + (vue3D && image3D != null ? "3D · " : "") + cam);
+            regRes.tooltip = regRes.text; // passe 14 : valeur coupée en ellipse dans la barre étroite (Direct.uss)
         }
 
         /// <summary>Choix de la vue (3D ou de haut) et de la caméra du stade (diffusion, ou derrière un de vos joueurs).</summary>
@@ -746,8 +747,11 @@ namespace Kickdrive.Ecrans
 
         void Boucle()
         {
+            // passe 14 (jury 12, n° 6) : en capture, un pas fixe de l'horloge du direct par tour (Lecture.HorlogeFixe) : la même
+            // image au même instant, tiroir ouvert ou fermé ; hors capture, l'heure réelle
+            Lecture.PasHorloge();
             var d = D; if (d == null) return;
-            float now = Time.unscaledTime;
+            float now = Lecture.Maintenant;
             float dtl = avantTick < 0 ? 0 : Mathf.Min(.05f, now - avantTick); avantTick = now;
             lec.AvecRalenti = vitesse < 4;
             Fete(now);
@@ -859,6 +863,9 @@ namespace Kickdrive.Ecrans
                 finir.SetEnabled(r <= 0);
                 var ft = r > 0 ? T("u.md.finirN", ("n", r)) : T("u.md.finir");
                 if (finir.text != ft) finir.text = ft;
+                // passe 14 (jury 12, n° 70) : bouton grisé avec sa raison écrite (« disponible dans 19 s »)
+                var fd = r > 0 ? T("u.ec.md.finir.d", ("n", r)) : "";
+                if (finir.tooltip != fd) finir.tooltip = fd;
             }
             // jury 3 : « Finir la manche » et « Résultat immédiat » masqués pendant le ralenti et l'entrée des équipes (on ne
             // quitte pas le direct d'un clic perdu pendant un plan de diffusion) ; ils reviennent avec le jeu
@@ -961,7 +968,7 @@ namespace Kickdrive.Ecrans
             if (tv == null && !string.IsNullOrEmpty(cap) && (e.Kind == "goal" || e.Kind == "save" || e.Kind == "demo" || e.Ot))
             {
                 castL.text = Typo(cap); castB.style.display = DisplayStyle.Flex;
-                castFin = Time.unscaledTime + (e.Kind == "goal" ? 5f : 2.6f) / vitesse;
+                castFin = Lecture.Maintenant + (e.Kind == "goal" ? 5f : 2.6f) / vitesse;
             }
         }
 
@@ -1128,7 +1135,7 @@ namespace Kickdrive.Ecrans
             string nom = T("u.dx.ch." + cle, ("j", x.Nom ?? ""));
             banniere.text = Typo(T("u.dx.ban", ("t", T(type == "mc" ? "u.dx.mc.t" : "u.dx.tm.t").ToUpperInvariant()), ("c", nom)) + "\n" + T("u.dx.ban.r", ("r", T("u.dx.rea." + x.Reaction))));
             banniere.RemoveFromClassList("b"); banniere.RemoveFromClassList("o"); banniere.AddToClassList("n");
-            banniere.style.display = DisplayStyle.Flex; banFin = Time.unscaledTime + 2.2f;
+            banniere.style.display = DisplayStyle.Flex; banFin = Lecture.Maintenant + 2.2f;
             LigneDecision(x);
             MajTm(d); MajElan(d);
             if (cle == "replacer") ConsJoueurs(d);
@@ -1327,7 +1334,7 @@ namespace Kickdrive.Ecrans
             lec.Placer(Lecture.Engagement(g.S[0].Pl.Select(x => x.P.Nom).ToList(), g.S[1].Pl.Select(x => x.P.Nom).ToList()));
             // passe 11 (jury 10, n° 36) : plus de terrain vide derrière le résultat : les voitures du vainqueur font un tour d'honneur
             feteCamp = (fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1]) ? 0 : 1;
-            Fete(Time.unscaledTime, true);
+            Fete(Lecture.Maintenant, true);
             // passe 13 (jury 12, n° 5) : la fête du dernier but (lyres, bandeaux, écran à la couleur du buteur) s'arrête derrière le
             // résultat : la scène garde l'éclairage neutre, les deux couleurs d'équipe se lisent
             if (Stade3D.I != null) Stade3D.I.CalmerFete();
@@ -1456,7 +1463,7 @@ namespace Kickdrive.Ecrans
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
-            L(en, T("u.md.moy"), "tiny", "md-num", "md-note");
+            L(en, T("u.md.note"), "tiny", "md-num", "md-note"); // passe 14 (jury 12, n° 55) : un seul libellé « Note » sur les deux onglets (moyenne de la série, dite par la légende)
             for (int i = 0; i < 2; i++)
             {
                 EquipeTitre(t, d, i);

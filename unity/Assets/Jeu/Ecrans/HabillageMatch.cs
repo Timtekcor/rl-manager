@@ -141,7 +141,7 @@ namespace Kickdrive.Ecrans
             racine.BringToFront();
             // passe 7 : un seul bandeau à la fois : le commentaire s'efface tant que le carton est là (Theme/EcransC.uss, .ec-but-on)
             scene.AddToClassList("ec-but-on");
-            fin = Time.unscaledTime + duree;
+            fin = Kickdrive.Spectacle.Lecture.Maintenant + duree; // passe 14 : heure du direct (Lecture.Maintenant)
             if (reduit)
             {
                 racine.AddToClassList("vu"); bande.AddToClassList("vu"); foreach (var l in ls) l.AddToClassList("vu");

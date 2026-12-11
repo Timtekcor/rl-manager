@@ -90,7 +90,7 @@ namespace Kickdrive.Spectacle
                 if (d.sqrMagnitude < best) { best = d.sqrMagnitude; eq = i < 3 ? 0 : 1; }
             }
             if (eq >= 0) haloEquipe = eq;
-            if (L != null && L.Kind == "kick" && L.Avance(Time.unscaledTime) < .05f) haloEquipe = -1;
+            if (L != null && L.Kind == "kick" && L.Avance(Lecture.Maintenant) < .05f) haloEquipe = -1;
             var voulu = haloEquipe < 0 ? new Color(1, .93f, .8f) : Color.Lerp(EQ[haloEquipe], Color.white, .25f);
             haloCouleur = Color.Lerp(haloCouleur, voulu, 1 - Mathf.Exp(-dt * 8));
             var versCam = cam.transform.localPosition - b;

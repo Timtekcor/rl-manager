@@ -929,7 +929,7 @@ namespace Kickdrive.Spectacle
         void LateUpdate()
         {
             if (!Pret || L == null || !racine.activeSelf) return;
-            float now = Time.unscaledTime, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+            float now = Lecture.Maintenant, dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
             var bw = Monde(L.Balle.x, L.Balle.y, BR + L.Z * 46);
             balle.gameObject.SetActive(!L.CacheBalle);
             var dep = Vector3.zero;

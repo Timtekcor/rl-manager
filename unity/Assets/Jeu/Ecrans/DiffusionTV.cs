@@ -183,7 +183,7 @@ namespace Kickdrive.Ecrans
             ralB = El(bandeBas ?? scene, "ligne", "tv-ral"); ralB.style.display = DisplayStyle.None;
             angleL = ralT != null ? L(ralT, "", "tv-ral-a", "dans") : L(ralB, "", "tv-ral-a");
             // fond opaque (bouton plein, pas « g ») : le texte blanc restait illisible sur l'image claire de la caméra du but (5e vérification)
-            passerRal = B(ralB, "", () => lec.SauterRalenti(Time.unscaledTime), "btn", "s", "tv-passer");
+            passerRal = B(ralB, "", () => lec.SauterRalenti(Lecture.Maintenant), "btn", "s", "tv-passer");
             L(passerRal, T("u.tv.passer"), "tv-passer-t"); passerRal.Add(new GlypheA());
 
             volet = El(scene, "ligne", "tv-volet"); volet.pickingMode = PickingMode.Ignore;
