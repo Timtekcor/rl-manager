@@ -659,3 +659,8 @@
 /* Négociation : la fenêtre prend la hauteur disponible sous la navigation (l'encadré Repères n'est plus coupé en bas) */
 .fen-box.fen-mc-nego { max-height: 97%; }
 .eb-mc-rep { margin-bottom: 4px; }
+/* Passe 13 (jury 12) — Académie : le tiroir assombrit la liste comme la Fiche du Garage (voile à 60 %) ; colonne Note moy.
+   alignée à droite ; tuile Circuit amateur qui ouvre son onglet */
+.fen-voile.eb-tiroir.eb-voile-leger { background-color: rgba(8, 11, 17, 0.60); }
+.eb-ac-nm { -unity-text-align: middle-right; padding-right: 16px; }
+.ds-kpi.eb-ac-lien:hover { border-color: var(--org); }
