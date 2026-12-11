@@ -4534,5 +4534,7 @@
   "u.ec.tac.court.style.solo": "Solo",
   "u.ec.tac.court.style.mix": "Mixte",
   "u.ec.tac.court.style.aer": "Aérien",
-  "u.ec.tac.court.style.long": "De loin"
+  "u.ec.tac.court.style.long": "De loin",
+  "u.ec.cx.fav.zero": "Favoris de la région par niveau d’équipe sur 100 : aucun point avant {e} (semaine {s}).",
+  "u.ec.cx.fav.zero.c": "Favoris de la région par niveau d’équipe sur 100 : aucun point marqué pour l’instant."
 }
