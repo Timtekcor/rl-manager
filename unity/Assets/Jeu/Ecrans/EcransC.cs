@@ -1,4 +1,5 @@
 using System;
+using Kickdrive.Coeur.Commun;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Kickdrive.Ecrans.Ui;
@@ -203,6 +204,28 @@ namespace Kickdrive.Ecrans
             // passe 22 (jury 21, n° 1) : état final garanti. Si l'étape planifiée ne part pas (élément détaché puis rattaché, panneau
             // reconstruit), la largeur finale est posée au rattachement et de nouveau à 600 ms : jamais une barre bloquée à 0.
             Garantir(e, () => { e.RemoveFromClassList("ec-remplit"); e.style.width = Length.Percent(pct); });
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, WeakReference<object>> MONTES = new System.Collections.Generic.Dictionary<string, WeakReference<object>>();
+
+        /// <summary>
+        /// Passe 26 (mouvement) : compteur d'ENTRÉE. Le <see cref="Compteur"/> ne défile que si la valeur a changé depuis la dernière
+        /// visite ; sinon (première visite, valeur inchangée) le grand chiffre monte de 0 à sa valeur en 450 ms (Composants.Animer :
+        /// décélération, état final exact garanti, immédiat avec « Animations réduites »). <paramref name="fmt"/> : même formatage que
+        /// celui donné au compteur.
+        /// </summary>
+        public static void Monter(Label l, double v, Func<double, string> fmt, object ecran = null, string cle = null, float duree = .45f)
+        {
+            if (l == null || FondArene.Reduit || Math.Abs(v) < 1e-9) return;
+            // une fois par visite : un écran reconstruit sur place (choix d'une livrée, signature…) ne rejoue pas l'entrée
+            if (ecran != null && cle != null)
+            {
+                if (MONTES.TryGetValue(cle, out var w) && w.TryGetTarget(out var o) && ReferenceEquals(o, ecran)) return;
+                MONTES[cle] = new WeakReference<object>(ecran);
+            }
+            if (l.ClassListContains("monte") || l.ClassListContains("baisse")) return; // le compteur défile déjà depuis l'ancienne valeur
+            var f = fmt ?? (x => Math.Round(x).ToString());
+            Composants.Animer(l, Mathf.Min(duree, .5f), k => l.text = Langue.Affiche(f(k >= 1 ? v : v * k)));
         }
 
         /// <summary>

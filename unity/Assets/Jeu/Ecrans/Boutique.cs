@@ -61,7 +61,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ec-sk-ecran"); // passe 26 : classe racine propre (règles USS préfixées)
             // l'atelier 3D et ses vignettes restent le temps de la Boutique (elle se reconstruit à chaque choix) ; libérés en la quittant
             racine.RegisterCallback<DetachFromPanelEvent>(_ => { if (!(Jeu.I.Courant is Boutique)) Liberer(); });
             Regie.Entete(racine, C, u, "fin");
@@ -101,7 +101,7 @@ namespace Kickdrive.Ecrans
                     // passe 23 (jury 22, n° 4) : « 92 % » pour 46,5 / 50 k€ (0,93 en virgule flottante = 0,9299…, tronqué) : arrondi au plus
                     // proche comme partout ailleurs (Math.Round), plafonné à 99 % tant que le prix n'est pas réuni
                     int pct = Math.Min(99, (int)Math.Round(Math.Max(pe, pc) * 100, MidpointRounding.AwayFromZero));
-                    var cz = new Compteur("sk-pct", pct); cz.AddToClassList("t-affiche"); cz.AddToClassList("t-num"); hv.Add(cz);
+                    var cz = new Compteur("sk-pct", pct); cz.AddToClassList("t-affiche"); cz.AddToClassList("t-num"); hv.Add(cz); EcC.Monter(cz, pct, null, this, "sk-pct");
                     L(hv, "%", "ec-sk-heros-u");
                     zeroNote = T("u.ec.sk.z.p", ("m", pe >= pc ? Carriere.Keur(Math.Round(Carriere.SKEUR - cash)) : CrTxt(SKCR - cr)));
                 }
@@ -109,7 +109,7 @@ namespace Kickdrive.Ecrans
             else
             {
                 hg.Insert(0, L(T("u.shop.possedees").ToUpperInvariant(), "b-surtitre"));
-                var cpo = new Compteur("sk-own", own.Count); cpo.AddToClassList("t-affiche"); cpo.AddToClassList("t-num"); hv.Add(cpo);
+                var cpo = new Compteur("sk-own", own.Count); cpo.AddToClassList("t-affiche"); cpo.AddToClassList("t-num"); hv.Add(cpo); EcC.Monter(cpo, own.Count, null, this, "sk-own");
                 L(hv, "/ " + SKINS.Length, "ec-sk-heros-u");
             }
             // la vitrine des 23 écussons sur deux rangées, à droite du grand chiffre (pas de hauteur en plus) ; la livrée équipée dessous

@@ -15,7 +15,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ec-fin-ecran"); // passe 26 : classe racine propre (règles USS de l'écran préfixées)
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -42,8 +42,10 @@ namespace Kickdrive.Ecrans
             // des dépenses par les recettes (mêmes montants que les KPI « Recettes / mois » et « Dépenses / mois »)
             h.Add(new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .7f));
             L(h, T("u.ec.fin.resmens").ToUpperInvariant(), "t-surtitre"); // passe 11 (jury 10, n° 72) : plus deux cartes « Solde » côte à côte
-            var cv = new Compteur("fin-mens", mens, x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x))));
+            Func<double, string> fmtM = x => (x < 0 ? "−" : "+") + Carriere.Keur(Math.Abs(Math.Round(x)));
+            var cv = new Compteur("fin-mens", mens, fmtM);
             cv.AddToClassList("t-affiche"); cv.AddToClassList(mens >= 0 ? "good" : "bad"); h.Add(cv);
+            EcC.Monter(cv, mens, fmtM, this, "fin-mens"); // passe 26 (mouvement) : le point focal monte à l'entrée (450 ms)
             var hl = El(h, "ligne", "ec-fin-heros-ctx");
             Composants.Delta(hl, mens, T(mens >= 0 ? "u.ec.fin.excedent" : "u.ec.fin.deficit"), true);
             L(hl, T("u.ec.fin.parsem", ("v", Signe(hebdo))), "t-legende").style.marginLeft = 12;
@@ -300,7 +302,9 @@ namespace Kickdrive.Ecrans
             if (k < 1)
             {
                 float t0 = -1;
-                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / .8f); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+                schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / .45f); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+                // passe 26 (mouvement < 600 ms) : tracé en 450 ms au lieu de 800, état final garanti à 600 ms
+                schedule.Execute(() => { if (k < 1) { k = 1; MarkDirtyRepaint(); } }).StartingIn(600);
             }
         }
 

@@ -23,7 +23,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ec-cx-ecran"); // passe 26 : classe racine propre (règles USS préfixées)
             Regie.Entete(racine, C, u, "comp");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -197,12 +197,17 @@ namespace Kickdrive.Ecrans
             ligne.style.left = ligne.style.right = Length.Percent(50f / ets.Count);
             var faite = El(ligne, "cx-piste-f");
             int iProchain = ets.FindIndex(x => !x.Passee);
-            faite.style.width = Length.Percent(iProchain < 0 ? 100 : ets.Count <= 1 ? 0 : 100f * iProchain / (ets.Count - 1));
+            EcC.Remplir(faite, iProchain < 0 ? 100 : ets.Count <= 1 ? 0 : 100f * iProchain / (ets.Count - 1), 80); // passe 26 : le parcours fait se remplit
             var rang = El(piste, "cx-jalons");
             for (int i = 0; i < ets.Count; i++)
             {
                 var x = ets[i];
                 var j = El(rang, "cx-jalon");
+                // passe 26 (jury 25, n° 4 : frise serrée en 1280×720) : un jalon sur deux a son nom un cran plus bas (EcransC.uss,
+                // .panneau-etroit) : deux noms voisins ne sont jamais sur la même ligne ; la semaine passe en infobulle (celle du
+                // prochain jalon reste écrite)
+                if (i % 2 == 1) j.AddToClassList("ec-cx-impair");
+                j.tooltip = T(x.NomCle, ("n", x.N)) + " · " + T("sai.semaine", ("n", x.Semaine + 1));
                 if (x.Passee) j.AddToClassList("passe"); if (i == iProchain) j.AddToClassList("on"); if (x.Lan) j.AddToClassList("lan");
                 if (x.Ev == "major" || x.Ev == "worlds") j.AddToClassList("gros");
                 var mien = x.Passee ? S.Hist.FirstOrDefault(r => r.S == S.Season && r.Name == x.Nom) : null;
@@ -264,7 +269,7 @@ namespace Kickdrive.Ecrans
                     // passe 25 : nom en entier (retour à la ligne permis), jamais d'ellipse sur un nom de club
                     var nm = L(l, x.Nom, "t-corps", "gras", "ec-cx-mcl-n"); nm.style.marginLeft = 8; nm.style.flexGrow = 1; nm.style.flexShrink = 1;
                     if (x.EstJoueur) L(l, T("u.bur.vous"), "tag", "on").style.marginLeft = 6;
-                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); rf.style.width = Length.Percent(Mathf.Clamp(nv, 0, 100));
+                    var rb = El(l, "cx-mcl-b", "ec-cx-rep"); var rf = El(rb, "cx-mcl-bf"); EcC.Remplir(rf, Mathf.Clamp(nv, 0, 100), 30 * Math.Min(5, vus.IndexOf(x)));
                     var pn = Composants.PastilleNote(l, nv); pn.AddToClassList("ec-cx-niv"); pn.tooltip = T("u.ec.cx.niv.d");
                 }
                 return;
@@ -285,7 +290,7 @@ namespace Kickdrive.Ecrans
                 if (vide) { Sp(l); L(l, "—", "petit", "cx-mcl-v", "rx-inconnu"); }
                 else
                 {
-                    var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); f.style.width = Length.Percent((float)(100 * pts / max));
+                    var bar = El(l, "cx-mcl-b"); var f = El(bar, "cx-mcl-bf"); EcC.Remplir(f, (float)(100 * pts / max), 30 * Math.Min(5, vus.IndexOf(x))); // passe 26 : les barres se remplissent
                     L(l, Math.Round(pts).ToString(), "petit", "cx-mcl-v");
                 }
                 if (x.Rang == q && q < ls.Count) { var ql = El(c, "ligne", "cx-qline"); El(ql, "cx-qline-t"); L(ql, T("circuit.cl.ligne", ("n", q)).ToUpperInvariant(), "cx-qline-l"); El(ql, "cx-qline-t"); }

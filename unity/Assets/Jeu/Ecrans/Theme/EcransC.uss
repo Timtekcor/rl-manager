@@ -1193,3 +1193,46 @@
 .compact .ec-com-of.ec-com-replie .ec-com-of-ex2, .compact .ec-com-of.ec-com-replie-c .ec-com-of-ex2 { display: none; }
 /* Compétition : noms de club du mini-classement en entier (retour à la ligne), jamais d'ellipse */
 .cx-mcl > .ec-cx-mcl-n { white-space: normal; min-width: 0; overflow: visible; text-overflow: clip; }
+
+/* ==========================================================================================================================
+   passe 26 (jury 25) : de 9,2 à 9,5. Toutes les règles sont préfixées par la classe racine de l'écran (ec-fin-ecran,
+   ec-com-ecran, ec-cx-ecran, ec-sk-ecran) : aucune ne touche une classe partagée hors de son écran. Gouttières 8 / 16 / 24.
+   ========================================================================================================================== */
+/* Finances 1600×900 : « propre mais dense, peu de hiérarchie ». Point focal : le résultat mensuel (afficheur) dans un héros plus
+   large ; les quatre pastilles passent en retrait (valeur au titre, plus au titre d'écran) ; la phrase d'aide est en infobulle du
+   titre (comme en 720p) ; dates des opérations en gris. 720p : héros à sa largeur de la passe 23 */
+.ec-fin-ecran .ec-aide-720 { display: none; }
+.ec-fin-ecran .ec-fin-tete { margin: 16px 0 16px 0; }
+.ec-fin-ecran .ec-fin-tete > .ec-fin-heros { width: 34%; padding: 20px 24px; }
+.ec-fin-ecran .ec-fin-kpis .ds-kpi-v { font-size: var(--t-titre); }
+.ec-fin-ecran .ec-fin-kpis > .ds-kpi { padding: 16px 20px; }
+.ec-fin-ecran .ec-fin-kpis .ds-kpi-ctx { margin-top: 8px; }
+.ec-fin-ecran .ec-fin-ops > .tr-ligne > .t-legende { color: var(--mute); }
+.ec-fin-ecran .ds-auto-1 .ec-fin-tete { margin: 8px 0 16px 0; }
+.ec-fin-ecran .ds-auto-1 .ec-fin-kpis > .ds-kpi { padding: 10px 16px; }
+.compact .ec-fin-ecran .ec-fin-tete { margin: 4px 0 8px 0; }
+.compact .ec-fin-ecran .ec-fin-tete > .ec-fin-heros { width: 28%; padding: 10px 16px; }
+.compact .ec-fin-ecran .ec-fin-kpis > .ds-kpi { padding: 10px 14px; }
+.compact .ec-fin-ecran .ec-fin-kpis .ds-kpi-ctx { margin-top: 6px; }
+
+/* Commercial 1600×900 : même hiérarchie. Le revenu des marques est le seul afficheur ; les trois pastilles du bandeau en retrait
+   (valeur au titre) ; la phrase d'aide de l'écran et la marche à suivre des emplacements passent en infobulle (titre, carte) */
+.ec-com-ecran .ec-aide-720 { display: none; }
+.ec-com-ecran .ec-com-aide { display: none; }
+.ec-com-ecran .ec-com-heros .ds-kpi-v { font-size: var(--t-titre); }
+.ec-com-ecran .ec-com-heros-g { width: 32%; margin-right: 24px; }
+.compact .ec-com-ecran .ec-com-heros-g { width: 28%; margin-right: 20px; }
+
+/* Compétition 1280×720 (jury 25, n° 4 : frise serrée, « Major print. ») : un jalon sur deux a son nom un cran plus bas (deux noms
+   voisins ne partagent jamais une ligne : chacun dispose de deux largeurs de jalon) ; les semaines passent en retrait (infobulle du
+   jalon), seule celle du prochain jalon reste écrite */
+.panneau-etroit .ec-cx-ecran .cx-jalon.ec-cx-impair > .cx-jalon-n { margin-top: 26px; }
+.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: none; }
+.panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { display: flex; }
+
+/* Boutique 1280×720 (jury 25 : « Lakeshore Comets », boîte de 40 px pour un texte de 43 px sur deux lignes) : la boîte du nom prend
+   la hauteur de son texte (au moins deux lignes réservées : les vignettes restent alignées), nom à la taille des légendes en 720p */
+.ec-sk-ecran .ec-sk-nl { height: auto; min-height: 48px; overflow: visible; }
+.ec-sk-ecran .ec-sk-n { padding-top: 0; padding-bottom: 0; }
+.compact .ec-sk-ecran .ec-sk-n { font-size: var(--t-legende); }
+.compact .ec-sk-ecran .ec-sk-nl { min-height: 44px; }
