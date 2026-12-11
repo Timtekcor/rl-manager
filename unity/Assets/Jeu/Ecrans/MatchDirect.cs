@@ -1520,9 +1520,11 @@ namespace Kickdrive.Ecrans
             // passe 16 (jury 15, n° 15 : ligne Lumux coupée sous l'onglet « Manche 3 », tableau Cyclone sous le pli en fin de manche) :
             // le tableau des joueurs passe AVANT les barres comparées, il tient en entier à 1600 × 900 ; les barres suivent, chaque
             // ligne « ds-pli » (le pli tombe entre deux lignes entières)
-            Stats(cote, g, d);
-            var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
-            cmp.style.marginTop = 14;
+            Stats(cote, g, d, true);
+            // passe 17 (jury 16, n° 10 : barres EMB/CYC sous le pli) : barres compactes (une ligne de 20 px, écussons réduits), sans
+            // les chiffres à 0 des deux côtés (rien à comparer) ; tableau des joueurs resserré
+            var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }), true);
+            cmp.style.marginTop = 10;
             foreach (var x in cmp.Children()) x.AddToClassList("ds-pli");
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
@@ -1589,19 +1591,22 @@ namespace Kickdrive.Ecrans
         /// Jury 5 (fin de manche) : les chiffres d'équipe en barres comparées qui partent du centre (Composants.BarreComparaison),
         /// sigle de chaque club à sa couleur au-dessus de sa colonne, valeur gagnante en gras ; plus de « 8–36 » en tuile.
         /// </summary>
-        static VisualElement Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats)
+        static VisualElement Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats, bool compact = false)
         {
             var bloc = El(cote, "col", "ec-cmp"); bloc.style.marginTop = 8;
+            if (compact) bloc.AddToClassList("ec-cmp-compact");
+            int ecu = compact ? 20 : 24;
             var h = El(bloc, "ligne", "ec-cmp-h");
             // passe 7 : écusson du club tel quel, sigle et barres à la couleur du camp
-            var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, 24); ea.AddToClassList("ec-cmp-ecu"); h.Add(ea);
+            var ea = new Ecusson(d.U.Col[0], d.U.Col.Length > 1 ? d.U.Col[1] : null, d.U.Short, ecu); ea.AddToClassList("ec-cmp-ecu"); h.Add(ea);
             var a = L(h, d.U.Short, "ec-cmp-sig"); a.style.color = EcC.BleuT;
             Sp(h);
             var b = L(h, d.O.Short, "ec-cmp-sig"); b.style.color = EcC.OrangeT;
-            var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, 24); eb.AddToClassList("ec-cmp-ecu"); h.Add(eb);
+            var eb = new Ecusson(d.O.Col[0], d.O.Col.Length > 1 ? d.O.Col[1] : null, d.O.Short, ecu); eb.AddToClassList("ec-cmp-ecu"); h.Add(eb);
             foreach (var s in stats)
             {
                 if (s.Cle == "buts") continue; // le score est dans le titre
+                if (compact && s.A == 0 && s.B == 0) continue; // passe 17 : « 0 – 0 » n'a rien à comparer
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 EcC.Comparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent, s.Cle != "demos_subies"); // passe 10 : possession sur 0–100
             }
@@ -1619,9 +1624,10 @@ namespace Kickdrive.Ecrans
         /// <summary>En-tête d'une colonne du tableau des joueurs en toutes lettres (B, P, A, T, D).</summary>
         static string EnTete(string k) => T("u.tv.c." + (k == "b" ? "g" : k == "p" ? "as" : k == "a" ? "sv" : k == "t" ? "sh" : "dm"));
 
-        static void Stats(VisualElement c, Manche g, SerieDirecte d)
+        static void Stats(VisualElement c, Manche g, SerieDirecte d, bool compact = false)
         {
-            var t = El(c, "col", "md-stats"); t.style.marginTop = 12;
+            var t = El(c, "col", "md-stats"); t.style.marginTop = compact ? 8 : 12;
+            if (compact) t.AddToClassList("ec-md-compact");
             // passe 16 : légende des colonnes au-dessus du tableau (comme la vue Série), plus dans le fondu du bas
             L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols");
             var en = El(t, "ligne", "md-sl", "md-se");

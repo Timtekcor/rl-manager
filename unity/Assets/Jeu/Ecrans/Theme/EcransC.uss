@@ -833,3 +833,12 @@
 .aere .ec-com-rx > .lc-g > .carte.ec-com-ag { margin-bottom: 0; }
 /* passe 17 (jury 16, n° 5) : Compétition, légende des rivaux sur deux lignes au besoin */
 .ec-cx-riv-d { white-space: normal; }
+/* passe 17 (jury 16, n° 10) : fin de manche, tout le résultat au-dessus du pli à 1600×900 : barres comparées compactes (20 px par
+   ligne), tableau des joueurs resserré (les badges restent sous le nom : jamais de pseudo coupé) */
+.md-cote .ec-cmp.ec-cmp-compact { padding: 6px 10px 4px 10px; }
+.md-cote .ec-cmp.ec-cmp-compact > .ec-cmp-h { margin-bottom: 2px; }
+.md-cote .ec-cmp.ec-cmp-compact > .ds-cmp { min-height: 20px; margin-bottom: 0; }
+.md-cote .ec-cmp.ec-cmp-compact > .ds-cmp > Label { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; }
+.md-cote .md-stats.ec-md-compact .md-sl { padding: 2px 0; }
+.md-cote .md-stats.ec-md-compact .ec-eq-titre { margin-top: 4px; }
+.md-cote .md-pq.ec-pq-haut { margin: 4px 0 4px 0; }
