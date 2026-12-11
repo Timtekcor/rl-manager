@@ -539,6 +539,38 @@ namespace Kickdrive.Ecrans
             });
         }
 
+        /* ---------- passe 13 (jury 12) : rien de coupé par le pli ---------- */
+
+        /// <summary>
+        /// La rangée <paramref name="rangee"/> prend exactement la hauteur visible de la page <paramref name="ec"/> sous sa position
+        /// (moins <paramref name="bas"/> px, la bande pleine du fondu), jamais moins de <paramref name="min"/> px : ses colonnes
+        /// défilent dans cette hauteur au lieu de passer sous le pli. Recalculé à chaque changement de taille.
+        /// </summary>
+        public static void TenirAuPli(ScrollView ec, VisualElement rangee, float bas = 44, float min = 470)
+        {
+            if (ec == null || rangee == null) return;
+            void Ajuster()
+            {
+                float vh = ec.contentViewport.layout.height;
+                if (float.IsNaN(vh) || vh <= 0 || float.IsNaN(rangee.layout.y)) return;
+                float h = Mathf.Max(min, vh - rangee.layout.y - bas);
+                if (Mathf.Abs(rangee.layout.height - h) > 1) rangee.style.height = h;
+            }
+            ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+        }
+
+        /// <summary>Colonne défilante d'une rangée tenue au pli (TenirAuPli) : hauteur de la rangée, fondu commun en bas.</summary>
+        public static ScrollView ColonneDefilante(VisualElement rangee, params string[] classes)
+        {
+            var sv = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            foreach (var c in classes) sv.AddToClassList(c);
+            sv.AddToClassList("eb-col-defil");
+            rangee.Add(sv);
+            FonduDefilement.Sur(sv);
+            return sv;
+        }
+
         /// <summary>Ce qu'apporte un poste du staff (« Vidéo, rapports » : même mot que la carte Vidéo de l'Entraînement).</summary>
         public static string ImpStaff(string r) => Langue.Existe("u.eb.stf.imp." + r) ? T("u.eb.stf.imp." + r) : T("stf.imp." + r);
 

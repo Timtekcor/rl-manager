@@ -686,3 +686,8 @@
 .gx-db > .kv.attr > .kv-n { margin: 0; padding: 0; height: 24px; -unity-text-align: middle-right; }
 .gx-db > .kv.attr > .eb-attr-slot { height: 24px; }
 .eb-compact .gx-db > .kv.attr, .eb-compact .gx-db > .kv.attr > .attr-n, .eb-compact .gx-db > .kv.attr > .kv-n, .eb-compact .gx-db > .kv.attr > .eb-attr-slot { height: 22px; }
+/* Colonnes tenues au pli (Eb.TenirAuPli / Eb.ColonneDefilante) : Tactique ; la rangée a la hauteur visible, ses colonnes
+   la remplissent et défilent dedans (fondu commun en bas) */
+.eb-tac-rangee { align-items: stretch; }
+.eb-col-defil { align-self: stretch; min-height: 0; }
+.eb-col-defil > .unity-scroll-view__content-viewport { flex-grow: 1; }

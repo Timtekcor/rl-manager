@@ -38,14 +38,17 @@ namespace Kickdrive.Ecrans
             L(ph, T("onglet.tac"), "titre");
             L(ph, T("tac.d"), "mute", "petit");
 
-            var tx = El(ec, "ligne-haut");
-            var g = El(tx, "col", "tx-g");
+            // jury 12 : le bas des trois colonnes passait sous le pli (aide des rôles, Communication, Démos) : la rangée prend la
+            // hauteur visible et chaque colonne défile dedans, avec le fondu commun
+            var tx = El(ec, "ligne-haut", "eb-tac-rangee");
+            var g = Eb.ColonneDefilante(tx, "col", "tx-g");
             Effectif(g, C, u);
             // jury 7 : la carte 2c2 / 1c1 était coupée sous l'effectif : elle passe sous le terrain, en lignes compactes
-            var m = El(tx, "col", "tx-m");
+            var m = Eb.ColonneDefilante(tx, "col", "tx-m");
             Terrain(m, C, u);
             Formats(m, C, u);
-            Plan(El(tx, "col", "tx-d"), u);
+            Plan(Eb.ColonneDefilante(tx, "col", "tx-d"), u);
+            Eb.TenirAuPli(ec, tx);
             Regie.Cascade(racine);
             return racine;
         }
@@ -93,7 +96,9 @@ namespace Kickdrive.Ecrans
             foreach (var rr in RK) { var e = El(lg, "ligne", "eb-tac-leg-e"); L(e, rr, "eb-tac-leg-s"); L(e, Regie.Role(rr), "t-legende"); }
             // jury 9 : le conseil « trois rôles différents » restait muet quand deux titulaires jouent Ancre défensive : alerte écrite
             var al = Eb.AlerteRoles(c, Eb.Synergie(C, u)); if (al != null) al.style.marginTop = 10;
-            L(c, T("tac.conseil"), "tiny", "mute").style.marginTop = 8;
+            // jury 12 : le conseil redisait l'alerte et passait sous le pli : en infobulle de l'alerte quand elle est là
+            if (al != null) al.tooltip = T("tac.conseil");
+            else { var cs = L(c, T("tac.conseil"), "tiny", "mute"); cs.style.marginTop = 8; cs.style.whiteSpace = WhiteSpace.Normal; }
         }
 
         static void Titulaire(Carriere C, Equipe u, string id)
@@ -173,7 +178,7 @@ namespace Kickdrive.Ecrans
                 // jury 11 : « aile droite » coupée par le bord du terrain, étiquettes de Lynek et Lumux empilées : deux jetons du même
                 // rôle à 30 % et 70 % de la hauteur, le rôle court et l'aile sur UNE étiquette, et les étiquettes du jeton du haut
                 // passent AU-DESSUS de son portrait (plus rien entre les deux jetons, rien qui déborde en bas)
-                float x = pos.x, y = Mathf.Clamp(pos.y + cc * 40, 8, 92);
+                float x = pos.x, y = Mathf.Clamp(pos.y + cc * 30, 8, 92); // jury 12 : 35 % et 65 % : « AN · aile gauche » n'est plus sur la ligne de touche
                 var tok = El(terrain, "tx-tok");
                 tok.style.left = Length.Percent(x); tok.style.top = Length.Percent(y);
                 tok.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 54, p.Id));

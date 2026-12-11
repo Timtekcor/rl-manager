@@ -270,15 +270,7 @@ namespace Kickdrive.Ecrans
         /// </summary>
         void AjusterPli(ScrollView ec, VisualElement gx)
         {
-            void Ajuster()
-            {
-                float vh = ec.contentViewport.layout.height;
-                if (float.IsNaN(vh) || vh <= 0 || float.IsNaN(gx.layout.y)) return;
-                float h = Mathf.Max(GX_MIN, vh - gx.layout.y - GX_BAS);
-                if (Mathf.Abs(gx.layout.height - h) > 1) gx.style.height = h;
-            }
-            ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
-            gx.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            Eb.TenirAuPli(ec, gx, GX_BAS, GX_MIN);
             if (zoneRadar == null) return;
             zoneRadar.style.flexGrow = 1; zoneRadar.style.flexShrink = 1; zoneRadar.style.flexBasis = 0; zoneRadar.style.minHeight = 0; zoneRadar.style.overflow = Overflow.Hidden;
             var z = zoneRadar;
