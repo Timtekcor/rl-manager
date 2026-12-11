@@ -1492,8 +1492,13 @@ namespace Kickdrive.Ecrans
             var pq = El(cote, "col", "md-pq", "ec-pq-haut");
             L(pq, g.Sc[0] > g.Sc[1] ? T("u.pq.gagne") : T("u.pq.perdu"), "titre-2");
             BilanSerie.Raisons(pq, g, x0.Evs, d.U.Tac, court: true);
-            Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
+            // passe 16 (jury 15, n° 15 : ligne Lumux coupée sous l'onglet « Manche 3 », tableau Cyclone sous le pli en fin de manche) :
+            // le tableau des joueurs passe AVANT les barres comparées, il tient en entier à 1600 × 900 ; les barres suivent, chaque
+            // ligne « ds-pli » (le pli tombe entre deux lignes entières)
             Stats(cote, g, d);
+            var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }));
+            cmp.style.marginTop = 14;
+            foreach (var x in cmp.Children()) x.AddToClassList("ds-pli");
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
         }
@@ -1559,7 +1564,7 @@ namespace Kickdrive.Ecrans
         /// Jury 5 (fin de manche) : les chiffres d'équipe en barres comparées qui partent du centre (Composants.BarreComparaison),
         /// sigle de chaque club à sa couleur au-dessus de sa colonne, valeur gagnante en gras ; plus de « 8–36 » en tuile.
         /// </summary>
-        static void Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats)
+        static VisualElement Comparer(VisualElement cote, SerieDirecte d, List<StatTele> stats)
         {
             var bloc = El(cote, "col", "ec-cmp"); bloc.style.marginTop = 8;
             var h = El(bloc, "ligne", "ec-cmp-h");
@@ -1575,6 +1580,7 @@ namespace Kickdrive.Ecrans
                 string f(double v) => s.Pourcent ? v + " %" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 EcC.Comparaison(bloc, T("u.tv.st." + s.Cle), s.A, s.B, f(s.A), f(s.B), s.Pourcent, s.Cle != "demos_subies"); // passe 10 : possession sur 0–100
             }
+            return bloc;
         }
 
         /// <summary>Passe 8 : titre d'équipe du tableau des joueurs : écusson et filet du club, nom à la couleur du camp.</summary>
@@ -1590,7 +1596,9 @@ namespace Kickdrive.Ecrans
 
         static void Stats(VisualElement c, Manche g, SerieDirecte d)
         {
-            var t = El(c, "col", "md-stats"); t.style.marginTop = 16;
+            var t = El(c, "col", "md-stats"); t.style.marginTop = 12;
+            // passe 16 : légende des colonnes au-dessus du tableau (comme la vue Série), plus dans le fondu du bas
+            L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols");
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
@@ -1614,7 +1622,6 @@ namespace Kickdrive.Ecrans
                     NoteMatch(r, x.Rt);
                 }
             }
-            L(c, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 8; // passe 12 (jury 11, n° 51)
         }
 
         /// <summary>finishSeries, puis le bilan de la série.</summary>
