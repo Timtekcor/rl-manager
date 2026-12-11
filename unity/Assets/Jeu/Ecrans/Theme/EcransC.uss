@@ -855,11 +855,15 @@
 .md-cote .md-vue-seg { margin-bottom: 8px; } /* passe 18 (jury 17, n° 7) */
 
 /* passe 19 (jury 18, n° 6) : Compétition, bloc d'écarts sous les rivaux : il s'étire dans le reste de la carte (plus de vide) */
-.ec-cx-duel { flex-grow: 1; align-items: center; margin-top: 10px; padding: 10px 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.04); border-left-width: 2px; border-color: var(--club); }
+.ec-cx-duel { flex-grow: 0; flex-shrink: 0; align-items: center; margin-top: 10px; padding: 10px 14px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.04); border-left-width: 2px; border-color: var(--club); }
 .ec-cx-duel-k { flex-grow: 1; flex-basis: 0; min-width: 0; margin-right: 12px; }
 .ec-cx-duel-k > .t-titre { margin: 0; padding: 0; }
 .ec-cx-duel-l { margin: 2px 0 0 0; padding: 0; white-space: normal; }
 .ds-auto-1 .ec-cx-duel { padding: 6px 12px; margin-top: 8px; }
+/* passe 20 (jury 19, n° 3) : ~90 px vides sous les rivaux. La carte dépassait le pli (lignes obligatoires) et le pli propre repoussait
+   sa dernière ligne sous le fondu. Désormais elle est réduite au pli (Competition.RemplirAuPli) et le reste jusqu'au bas de sa voisine
+   (moins d'une ligne) se répartit entre les lignes de rivaux, filets continus : jamais de vide sous la dernière */
+.ec-cx-g2 > .cx-d1 > .cx-riv { flex-grow: 1; flex-shrink: 0; }
 /* passe 19 (jury 18, n° 6) : Commercial, ~60 px vides sous « Attrait » : les deux colonnes de gauche finissent à la même hauteur ;
    le reste est réparti entre les lignes de facteurs (plus hautes, filets continus), le bouton de l'agence se cale en bas */
 .ec-com-duo, .aere .ec-com-duo { align-items: stretch; }
