@@ -895,3 +895,14 @@
 .eb-rx .rx-ap > .mc-ap { margin-top: 8px; }
 .eb-rx .rx-f .unity-base-popup-field__text { flex-shrink: 1; min-width: 0; margin-right: 0; padding-right: 0; }
 .eb-rx .rx-f .unity-base-popup-field__arrow { flex-shrink: 0; margin-left: 10px; }
+/* Colonnes de chiffres (n° 11) : la vraie cause des colonnes « centrées » était double : (1) les notes sont des pastilles
+   (.ds-note / .ovr, min-width 44 px, texte CENTRÉ) : le chiffre flottait au milieu de sa colonne alors que l'en-tête finissait au
+   bord ; (2) le Label garde le padding par défaut de .unity-label et l'Académie avait trois retraits (8, 8, 16 px). Pastilles serrées
+   sur leur chiffre, texte à droite ; un seul retrait par tableau, en-tête et chiffre au même bord */
+.eb-tr > .eb-td.eb-droite > .t-num { padding: 0; }
+.eb-tr > .eb-td.eb-droite.eb-td-pastille > .ds-note { min-width: 0; padding: 0 6px; -unity-text-align: middle-right; }
+.eb-th > .eb-th-b.eb-droite.eb-th-pastille, .eb-th > .eb-th-l.eb-droite.eb-th-pastille { padding-right: 11px; }
+.eb-ac .lc-jeune > .eb-ac-nc { padding: 0 8px 0 0; }
+.eb-ac .lc-jeune > .eb-ac-nc > .ovr { min-width: 0; padding: 0 6px; -unity-text-align: middle-right; }
+.eb-ac .lc-jeune > .eb-ac-pc { padding: 0 14px 0 0; }
+.eb-ac .lc-en > .eb-ac-nm, .eb-ac .lc-jeune > .eb-ac-nm { padding: 0 14px 0 0; }

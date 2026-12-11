@@ -441,6 +441,9 @@ namespace Kickdrive.Ecrans
             // passe 14 : 170 px vides entre le joueur et son rôle : la colonne Joueur s'arrête à sa largeur utile (pseudo, pays,
             // « titulaire »), la place restante va à Amélioration, en fin de ligne
             if (en.childCount > 0) en[0].style.maxWidth = NOM_MAX;
+            // jury 16 (n° 11) : le niveau est une pastille dont le chiffre était centré (min-width 44) : pastille serrée sur son chiffre,
+            // calée à droite, et l'en-tête finit au bord du chiffre (retrait de la pastille, USS eb-th-pastille)
+            if (en.childCount > 3) en[3].AddToClassList("eb-th-pastille");
             var tries = Tri == "nom" ? (TriDesc ? ps.OrderByDescending(p => p.Nom, StringComparer.Ordinal) : ps.OrderBy(p => p.Nom, StringComparer.Ordinal)).ToList()
                 : (TriDesc ? ps.OrderByDescending(p => CleTri(C, u, p, Tri)) : ps.OrderBy(p => CleTri(C, u, p, Tri))).ThenBy(p => p.Nom, StringComparer.Ordinal).ToList();
             foreach (var p in tries)
@@ -456,7 +459,8 @@ namespace Kickdrive.Ecrans
                 Composants.Ellipse(pn);
                 L(Eb.Cellule(b, 170), Regie.Role(r), "tag", "r-" + r);
                 L(Eb.Cellule(b, COL_AGE, true), Composants.Tab(p.Age.ToString()), "t-num");
-                Composants.PastilleNote(Eb.Cellule(b, 84, true), MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
+                var nc = Eb.Cellule(b, 84, true); nc.AddToClassList("eb-td-pastille");
+                Composants.PastilleNote(nc, MoteurMatch.Ovr(p, u.RoleDe(p.Id))).tooltip = T("u.eb.note.regle");
                 if (forme) Eb.Tendance(Eb.Cellule(b, 76), Eb.Serie(C, p.Id, "o"));
                 var st = StarsEst(C, p);
                 L(Eb.Cellule(b, 110), st != null ? Etoiles(st) : "—", "etoiles", "t-legende");
