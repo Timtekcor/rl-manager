@@ -171,8 +171,10 @@ namespace Kickdrive.Ecrans
             var ps = Vue == "suivis" ? Liste(C) : tous.Take(60).ToList();
             if (Sel == null || C.Pl(Sel) == null || C.Pl(Sel).Team == S.User) Sel = ps.FirstOrDefault()?.Id;
             // jury 6 : l'intro passait sur deux lignes : l'explication des fourchettes passe en infobulle
-            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) + " · " + T("u.eb.rec.fleches") : T("rec.nsuivis", ("n", S.Watch.Count));
-            sousTitre.tooltip = Vue == "recherche" ? T("rec.fourchettes") : null;
+            // passe 26 (jury 25 : « dense ») : l'aide du clavier rejoint l'explication des fourchettes en infobulle ; le compte reste
+            sousTitre.text = Vue == "recherche" ? T("rec.njoueurs", ("n", tous.Count)) : T("rec.nsuivis", ("n", S.Watch.Count));
+            string fl = T("u.eb.rec.fleches"); if (fl.Length > 0) fl = char.ToUpperInvariant(fl[0]) + fl.Substring(1);
+            sousTitre.tooltip = Vue == "recherche" ? T("rec.fourchettes") + "\n" + fl : fl;
 
             zoneTable.Clear();
             // jury 5 (D12) : une colonne vide sur toutes les lignes est masquée (potentiel, valeur), la connaissance garde sa jauge
@@ -258,7 +260,7 @@ namespace Kickdrive.Ecrans
             Composants.Ellipse(L(nn, p.Nom, "gras"));
             var na = L(nn, p.Nat, "t-legende", "eb-rx-nat"); na.style.marginLeft = 6; na.tooltip = LotC.Pays(p.Nat); // jury 12 : code pays expliqué
             if (Vue != "suivis" && S.Watch.Contains(p.Id)) L(nn, T("rec.suivi"), "tag").style.marginLeft = 6;
-            L(Eb.Cellule(b, AGE_L, true), Composants.Tab(p.Age.ToString()), "t-num");
+            L(Eb.Cellule(b, AGE_L, true), Composants.Tab(p.Age.ToString()), "t-num", "eb-rx-age"); // passe 26 : en retrait (gris), le niveau en avant
             var rc = Eb.Cellule(b, ROLE_L); rc.AddToClassList("eb-col-sep"); RoleTag(rc, p.Role);
             // niveau : la valeur (ou la fourchette) en 15/700 et une barre de fourchette de 48 px
             var oc = Eb.Cellule(b, NIV_L, true);
