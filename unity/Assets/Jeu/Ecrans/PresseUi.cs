@@ -599,7 +599,9 @@ namespace Kickdrive.Ecrans
                 L(v, tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"), "mute");
             }
             int n = 0;
-            foreach (var p in ps.Take(nAff)) Post(fil, C, p, n++);
+            var vus = new List<VisualElement>();
+            foreach (var p in ps.Take(nAff)) vus.Add(Post(fil, C, p, n++));
+            Etaler(ec, vus);
             if (ps.Count > nAff) B(fil, T("u.pr.plus", ("n", ps.Count - nAff)), () => { nAff += 30; j.Afficher(new Flux(), false); }, "btn", "g", "pr-plus");
 
             var cote = El(g, "col", "pr-cote");
@@ -616,7 +618,43 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Un post : visage ou logo, nom, @pseudo, badge certifié, rôle de l'auteur, texte, j'aime, partages et ton (couleur + mot).</summary>
-        static void Post(VisualElement parent, Carriere C, PostFlux p, int rang)
+        /// <summary>
+        /// passe 19 (jury 18, n° 6 : ~120 px vides sous le dernier post, le suivant repoussé sous le pli par la densité) : les posts
+        /// entiers au-dessus du pli se partagent le vide qui reste, en espacement régulier (+ 28 px au plus par intervalle, le même pour
+        /// tout le fil) : le dernier post visible finit au bord du fondu. Calcul sur la mise en page à l'espacement de base (10 px),
+        /// donc stable d'une mesure à l'autre ; la page en haut seulement.
+        /// </summary>
+        static void Etaler(ScrollView sv, List<VisualElement> posts)
+        {
+            const float BASE = 10, MAXI = 28, BANDE = 56;
+            if (sv == null || posts.Count < 2) return;
+            float mCour = BASE;
+            float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != sv.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Mesurer()
+            {
+                if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                float vue = sv.contentViewport.layout.height;
+                if (float.IsNaN(vue) || vue < 200) return;
+                float vb = vue - BANDE, bas = -1; int n = 0;
+                for (int i = 0; i < posts.Count; i++)
+                {
+                    var e = posts[i];
+                    if (float.IsNaN(e.layout.height) || e.ClassListContains("ds-sous-pli")) break;
+                    float b = Y(e) - i * (mCour - BASE) + e.layout.height;
+                    if (b > vb) break;
+                    bas = b; n = i + 1;
+                }
+                if (n < 2 || n >= posts.Count) return;
+                float m = BASE + Mathf.Min(MAXI, Mathf.Max(0, vb - bas) / (n - 1));
+                if (Mathf.Abs(m - mCour) < 1) return;
+                mCour = m;
+                foreach (var e in posts) e.style.marginBottom = m;
+            }
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Mesurer());
+            if (posts.Count > 0) posts[0].parent?.RegisterCallback<GeometryChangedEvent>(_ => Mesurer());
+        }
+
+        static VisualElement Post(VisualElement parent, Carriere C, PostFlux p, int rang)
         {
             var joueur = p.Pid != null ? C.Pl(p.Pid) : null;
             // passe 13 (jury 12, n° 52) : « Critique » et liseré rouge pour « Cyclone méritait. Rien à dire… » : le ton négatif d'un fan
@@ -651,6 +689,7 @@ namespace Kickdrive.Ecrans
             Sp(f);
             L(f, ton == "decu" ? T("u.a13.pr.ton.decu") : T("u.pr.ton." + ton), "tag", "pr-ton");
             if (rang < 8) VestiaireUi.Apparaitre(b, 40 + 40 * rang);
+            return b;
         }
 
         /// <summary>Joueur : son visage ; média : son logo ; caster : initiales et badge Glint ; fan : initiales aux couleurs de son club.</summary>
