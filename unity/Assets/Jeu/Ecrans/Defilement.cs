@@ -322,7 +322,13 @@ namespace Kickdrive.Ecrans
     /// </summary>
     public static class Densite
     {
-        const float MARGE = 2, VIDE_MAX = 140, VIDE_MAX_FIL = 230, BANDE = 56, ATOME = 160; // passe 16 : bande de 56 px = fondu minimal (40) + 16 px d'air
+        const float MARGE = 2, VIDE_MAX_FIL = 230, BANDE = 56, ATOME = 160; // passe 16 : bande de 56 px = fondu minimal (40) + 16 px d'air
+        /// <summary>Passe 22 (jury 21, défaut n° 1 « lignes ABSENTES, place réservée » : Pouls 1 sur 3, Installations 2 sur 4, Histoire
+        /// 3 sur 6) : le trou laissé par un bloc repoussé ne doit jamais se voir. Avant, il pouvait atteindre 140 + 56 = 196 px, alors que
+        /// le fondu ne couvre que 96 px au plus : 70 à 150 px de noir au-dessus du fondu, lu comme des lignes manquantes. Maintenant le
+        /// trou tient sous le fondu (80 px au plus), et un bloc n'est pas repoussé quand une autre colonne continue plus bas (le trou
+        /// s'y verrait à côté d'elle) : il reste à sa place, sous le fondu normal, mais présent.</summary>
+        const float VIDE_TROU = 80, COLONNE = 24;
         static readonly Dictionary<string, int> retenus = new Dictionary<string, int>();
 
         /// <summary>Haut de <paramref name="e"/> dans le contenu <paramref name="cc"/>, d'après la mise en page (sans les translate).</summary>
@@ -453,8 +459,9 @@ namespace Kickdrive.Ecrans
                         float vide = vue - Y(x, cc);
                         // passe 16 (jury 15, n° 15 : dernier post du Flux coupé) : un post d'un fil (.pr-post) ou une ligne marquée
                         // « ds-pli-large » peut laisser jusqu'à 230 px : sous un fil qui continue, le vide se lit comme la suite à défiler
-                        float max = x.ClassListContains("pr-post") || x.ClassListContains("ds-pli-large") ? VIDE_MAX_FIL : VIDE_MAX;
-                        if (vide <= 0 || vide - BANDE > max || x.layout.height >= vue * .8f) return false;
+                        bool fil = x.ClassListContains("pr-post") || x.ClassListContains("ds-pli-large");
+                        if (vide <= 0 || x.layout.height >= vue * .8f) return false;
+                        if (fil ? vide - BANDE > VIDE_MAX_FIL : vide > VIDE_TROU) return false;
                     }
                     foreach (var x in u) if (!choisis.Contains(x)) choisis.Add(x);
                     return true;
@@ -473,6 +480,30 @@ namespace Kickdrive.Ecrans
                 foreach (var c in cc.Children()) Chercher(c);
                 // le bloc le plus intérieur l'emporte (le moins de vide créé)
                 choisis.RemoveAll(a => choisis.Any(z => z != a && a.Contains(z)));
+                // passe 22 : pas de trou visible à côté d'une autre colonne. Bas du contenu qui reste en place (atomes visibles, entiers,
+                // hors des blocs repoussés, au-dessus de la bande du fondu) : si ce bas descend sous le haut d'un bloc repoussé (hors fil), le trou se verrait ; le bloc
+                // reste à sa place (on recommence tant qu'on en retire un : le bas peut monter).
+                for (bool retire = true; retire && choisis.Count > 0;)
+                {
+                    retire = false;
+                    float basReste = 0;
+                    void Bas(VisualElement e)
+                    {
+                        if (!Visible(e) || choisis.Contains(e) || e.ClassListContains("ds-sous-pli")) return;
+                        float h = Y(e, cc), b = h + e.layout.height;
+                        if (h >= vue - 1 || b <= 0) return;
+                        // seuls les atomes entiers au-dessus de la bande comptent (ceux qui suivent un bloc repoussé descendent avec lui)
+                        if (Atome(e) || e is ScrollView) { if (b <= vb + 1) basReste = Mathf.Max(basReste, b); return; }
+                        foreach (var c in e.Children()) Bas(c);
+                    }
+                    foreach (var c in cc.Children()) Bas(c);
+                    for (int i = choisis.Count - 1; i >= 0; i--)
+                    {
+                        var e = choisis[i];
+                        if (e.ClassListContains("pr-post") || e.ClassListContains("ds-pli-large")) continue;
+                        if (basReste > Y(e, cc) + COLONNE) { choisis.RemoveAt(i); retire = true; }
+                    }
+                }
                 foreach (var e in choisis)
                 {
                     float vide = vue - Y(e, cc), b0 = e.resolvedStyle.marginTop;

@@ -442,8 +442,12 @@ namespace Kickdrive.Ecrans
                 int d = 16 + CASC_PAS * Math.Min(k++, CASC_MAX);
                 var x = e;
                 x.schedule.Execute(() => x.AddToClassList("vu")).StartingIn(d);
-                // à 600 ms la classe s'en va : l'élément retrouve ses styles normaux (transitions de survol comprises)
-                x.schedule.Execute(() => { x.RemoveFromClassList("ds-casc"); }).StartingIn(600);
+                // passe 22 (jury 21, n° 1) : l'état final est garanti par trois filets indépendants : « ds-casc-fin » (opacité 1,
+                // translate 0, sans transition) à 450 ms, retrait de la classe à 600 ms, et retrait immédiat si l'élément quitte son
+                // panneau avant (un élément reconstruit ou déplacé ne revient jamais à opacité 0)
+                x.schedule.Execute(() => x.AddToClassList("ds-casc-fin")).StartingIn(450);
+                x.schedule.Execute(() => { x.RemoveFromClassList("ds-casc"); x.RemoveFromClassList("ds-casc-fin"); }).StartingIn(600);
+                x.RegisterCallback<DetachFromPanelEvent>(_ => { x.RemoveFromClassList("ds-casc"); x.RemoveFromClassList("ds-casc-fin"); });
             }
         }
 
