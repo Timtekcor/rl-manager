@@ -325,11 +325,23 @@
 .ds-heros-c.bon { color: var(--good); }
 .ds-heros-c.mauvais { color: var(--bad); }
 .ds-heros-d { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 16px; }
-.compact .ds-heros { padding: 10px 16px; margin-bottom: 10px; }
-.compact .ds-heros-disque { width: 56px; height: 56px; }
-.compact .ds-heros-ic { width: 32px; height: 32px; }
+/* passe 22 (jury 21 n° 4 : héros de 70 à 115 px en 720p) : UNE ligne de 56 px au plus : disque 36 px, surtitre, chiffre, unité et
+   contexte court côte à côte (le contexte complet en infobulle, Composants.Heros contexteCourt) */
+.compact .ds-heros { padding: 4px 16px; margin-bottom: 10px; max-height: 56px; }
+.compact .ds-heros-vis { margin-right: 12px; }
+.compact .ds-heros-disque { width: 36px; height: 36px; }
+.compact .ds-heros-ic { width: 24px; height: 24px; }
+.compact .ds-heros-t { flex-direction: row; align-items: center; }
+.compact .ds-heros-s { margin: 0 12px 0 0; flex-shrink: 0; }
+.compact .ds-heros-ligne { align-items: center; flex-shrink: 0; }
 .compact .ds-heros-v, .unity-scroll-view.ecran.ds-auto-2 .ds-heros-v { font-size: var(--t-ecran); }
-.compact .ds-heros-u { margin-bottom: 4px; font-size: var(--t-corps); }
+.compact .ds-heros .ds-heros-ligne > .ds-heros-v { margin: 0; padding: 0; }
+.compact .ds-heros-u { margin: 0 0 0 6px; font-size: var(--t-corps); }
+.compact .ds-heros-c { margin: 0 0 0 16px; flex-shrink: 1; min-width: 0; }
+.compact .ds-heros-j { margin: 0 0 0 16px; max-width: 160px; }
+/* mode zéro (Composants.HerosZero) : la prochaine étape en vedette, jauge vers le premier palier, action à droite */
+.ds-heros-j { margin-top: 8px; max-width: 320px; }
+.ds-heros-b { margin-left: 8px; }
 .unity-scroll-view.ecran.ds-auto-1 .ds-heros { padding: 12px 20px; margin-bottom: 12px; }
 .anim-reduites .ds-casc, .anim-reduites .ds-jauge2-r { transition-duration: 0s; opacity: 1; translate: 0 0; scale: 1 1; }
 

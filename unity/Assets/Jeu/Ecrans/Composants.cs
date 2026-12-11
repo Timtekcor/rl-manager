@@ -40,6 +40,8 @@ namespace Kickdrive.Ecrans
     ///   parent.Add(new CourbeTracee(valeurs, min: 0, max: 100, couleur: Dessin.Bleu, hauteur: 64, reference: 50)); // courbe qui se trace
     ///   Composants.Animer(el, 0.45f, k => { … k de 0 à 1 … });                          // moteur sûr pour un dessin progressif maison
     ///   Composants.Heros(parent, "Saison 3", "1er", unite: null, contexte: "▲ 2 places", icone: "comp");  // bloc héros d'écran de gestion
+    ///     (720p : une ligne ; contexteCourt: pour la version 720p ; zero: new Composants.HerosZero { Valeur = "7", Unite = "buts",
+    ///     Contexte = "…", Progression = .7, Action = "…", Quoi = … } met la prochaine étape en vedette quand le chiffre vaut 0)
     ///   Composants.EtatVide(...) est illustré (pictogramme dans une plaque à halo) ; Composants.EtatVideLigne(parent, "vide", "phrase")
     ///   en version basse (une ligne, 44 px) pour une carte étroite.
     /// Focus : l'anneau (accent orange 3 px, filet sombre dedans) suit tout élément focusable ; une ligne qui se clique passe par
@@ -512,26 +514,59 @@ namespace Kickdrive.Ecrans
         /* ---------- héros d'écran de gestion (passe 21, au niveau du Bilan de série) ---------- */
 
         /// <summary>
+        /// Mode « zéro » d'un héros (passe 22, jury 21 n° 5 : « 0 record du monde », « 0 / 20 » en grand ne disent rien) : quand le
+        /// chiffre du héros vaut 0, l'appelant met en vedette À LA PLACE la prochaine étape, avec de vraies données :
+        /// <list type="bullet">
+        /// <item><see cref="Valeur"/> : le grand chiffre de remplacement (« 7 », « 3 / 5 ») ; <see cref="Unite"/> : son unité (« buts ») ;</item>
+        /// <item><see cref="Surtitre"/> : surtitre de remplacement (« Prochain record à portée ») ; null garde celui du héros ;</item>
+        /// <item><see cref="Contexte"/> : la phrase (« record du monde : 9 buts en une manche ») ; <see cref="ContexteCourt"/> : sa version
+        ///   720p (une ligne) ;</item>
+        /// <item><see cref="Progression"/> : 0 à 1, jauge vers le premier palier (null : pas de jauge) ;</item>
+        /// <item><see cref="Action"/> + <see cref="Quoi"/> : bouton de la prochaine action, à droite (facultatif).</item>
+        /// </list>
+        /// Le héros porte alors la classe « ds-heros-zero » ; le zéro lui-même passe dans l'infobulle du héros (<see cref="Bulle"/>).
+        /// </summary>
+        public sealed class HerosZero
+        {
+            public string Valeur, Unite, Surtitre, Contexte, ContexteCourt, Action, Bulle;
+            public double? Progression;
+            public System.Action Quoi;
+        }
+
+        /// <summary>
         /// Bloc héros en tête d'un écran de gestion : un pictogramme de 48 px dans un disque à halo (ou <paramref name="visuel"/>),
         /// un surtitre, UN grand chiffre (--t-affiche, compteur qui défile si <paramref name="cleCompteur"/> et une valeur numérique),
         /// son unité, une ligne de contexte (▲▼ ou phrase) et, à droite, des éléments libres (rend le conteneur « ds-heros-d »
-        /// via <c>heros.Q("ds-heros-d")</c>). Carte de niveau 2, fond légèrement teinté par <paramref name="accent"/>. Compact : en
-        /// 720p le chiffre passe à --t-ecran (Composants.uss).
+        /// via <c>heros.Q("ds-heros-d")</c>). Carte de niveau 2, fond légèrement teinté par <paramref name="accent"/>.
+        /// Compact (720p, passe 22, jury 21 n° 4) : UNE ligne de 56 px au plus : pictogramme 36 px, surtitre, chiffre en --t-titre, unité,
+        /// puis <paramref name="contexteCourt"/> (ou le contexte) sur la même ligne ; le contexte complet passe en infobulle.
+        /// <paramref name="zero"/> : mode « zéro » (voir <see cref="HerosZero"/>), appliqué quand le chiffre vaut 0
+        /// (<paramref name="nombre"/> == 0, ou <paramref name="valeur"/> « 0 » / « 0 / n »).
         /// </summary>
         public static VisualElement Heros(VisualElement parent, string surtitre, string valeur, string unite = null, string contexte = null,
             string icone = null, Color? accent = null, VisualElement visuel = null, double? nombre = null, string cleCompteur = null,
-            Func<double, string> format = null, string classeContexte = null)
+            Func<double, string> format = null, string classeContexte = null, HerosZero zero = null, string contexteCourt = null)
         {
             var h = El("carte", "verre", "ds-heros");
             var ac = accent ?? Dessin.Club;
             h.style.borderLeftColor = ac;
+            bool compact = Compact;
+            bool estZero = zero != null && !string.IsNullOrEmpty(zero.Valeur) && (nombre.HasValue ? Math.Abs(nombre.Value) < 1e-9 : EstZero(valeur));
+            if (estZero)
+            {
+                h.AddToClassList("ds-heros-zero");
+                if (!string.IsNullOrEmpty(zero.Bulle)) h.tooltip = Typo(zero.Bulle);
+                if (zero.Surtitre != null) surtitre = zero.Surtitre;
+                valeur = zero.Valeur; unite = zero.Unite; contexte = zero.Contexte; contexteCourt = zero.ContexteCourt;
+                nombre = null; classeContexte = null;
+            }
             var vis = El(h, "ds-heros-vis");
             if (visuel != null) vis.Add(visuel);
             else
             {
                 var disque = El(vis, "ds-heros-disque"); disque.style.borderTopColor = disque.style.borderBottomColor = disque.style.borderLeftColor = disque.style.borderRightColor = Dessin.A(ac, .55f);
                 disque.style.backgroundColor = Dessin.A(ac, .14f);
-                var ic = new Icone(string.IsNullOrEmpty(icone) ? "info" : icone, Compact ? 32 : 48); ic.AddToClassList("ds-heros-ic"); ic.style.color = ac; disque.Add(ic);
+                var ic = new Icone(string.IsNullOrEmpty(icone) ? "info" : icone, compact ? 24 : 48); ic.AddToClassList("ds-heros-ic"); ic.style.color = ac; disque.Add(ic);
             }
             var t = El(h, "col", "ds-heros-t");
             if (!string.IsNullOrEmpty(surtitre)) { var s = new Label(Typo(surtitre).ToUpperInvariant()); s.AddToClassList("t-surtitre"); s.AddToClassList("ds-heros-s"); t.Add(s); }
@@ -541,15 +576,31 @@ namespace Kickdrive.Ecrans
             else v = LabelTab(Langue.Affiche(valeur ?? "—"));
             v.AddToClassList("t-affiche"); v.AddToClassList("ds-heros-v"); lv.Add(v);
             if (!string.IsNullOrEmpty(unite)) { var u = new Label(Typo(unite)); u.AddToClassList("ds-heros-u"); lv.Add(u); }
-            if (!string.IsNullOrEmpty(contexte))
+            string ctx = compact && !string.IsNullOrEmpty(contexteCourt) ? contexteCourt : contexte;
+            if (!string.IsNullOrEmpty(ctx))
             {
-                var c = new Label(Typo(contexte)) { enableRichText = true }; c.AddToClassList("t-corps"); c.AddToClassList("ds-heros-c");
+                var c = new Label(Typo(ctx)) { enableRichText = true }; c.AddToClassList("t-corps"); c.AddToClassList("ds-heros-c");
                 if (!string.IsNullOrEmpty(classeContexte)) c.AddToClassList(classeContexte);
+                if (compact && ctx != contexte && !string.IsNullOrEmpty(contexte)) c.tooltip = SansBalises(Typo(contexte));
                 t.Add(c);
             }
-            El(h, "ds-heros-d");
+            if (estZero && zero.Progression.HasValue)
+            {
+                var j = Jauge(t, Mathf.Clamp01((float)zero.Progression.Value) * 100, ac);
+                j.AddToClassList("ds-heros-j");
+            }
+            var d = El(h, "ds-heros-d");
+            if (estZero && !string.IsNullOrEmpty(zero.Action) && zero.Quoi != null) B(d, zero.Action, zero.Quoi, "btn", "s", "ds-heros-b");
             parent?.Add(h);
             return h;
+        }
+
+        /// <summary>« 0 », « 0 / 20 », « 0 % » : le chiffre d'un héros vaut zéro.</summary>
+        static bool EstZero(string valeur)
+        {
+            var x = SansBalises(valeur ?? "").Trim();
+            if (x.Length == 0 || x[0] != '0') return false;
+            return x.Length == 1 || !char.IsDigit(x[1]) && x[1] != ',' && x[1] != '.';
         }
 
         /// <summary>

@@ -63,8 +63,50 @@ namespace Kickdrive.Ecrans
             }
             int club = C.Records("club").Count;
             string ctx = tot == 0 ? T("u.ea.hi.heros.vide") : T("u.ea.hi.heros.c", ("t", tot), ("c", club));
-            var h = Composants.Heros(ec, T("u.ea.hi.heros.s"), nous.ToString(), null, ctx, "hist", nombre: nous, cleCompteur: "ea-hi-heros");
+            var h = Composants.Heros(ec, T("u.ea.hi.heros.s"), nous.ToString(), null, ctx, "hist", nombre: nous, cleCompteur: "ea-hi-heros",
+                zero: nous == 0 ? Portee(C) : null, contexteCourt: tot == 0 ? T("u.ea.hi.heros.vide.c") : T("u.ea.hi.heros.c.c", ("t", tot)));
             h.AddToClassList("ea-hi-heros");
+        }
+
+        /// <summary>
+        /// Passe 22 (jury 21 n° 5 : « 0 record du monde » en grand) : le record du monde (joueur) le plus à portée d'un joueur du club,
+        /// d'après son carnet (scène internationale) : sa valeur en grand, le record en unité, la jauge de progression. Null s'il n'y en a
+        /// pas (aucun record établi, aucun joueur) : le héros garde alors son zéro et sa phrase.
+        /// </summary>
+        static Composants.HerosZero Portee(Carriere C)
+        {
+            var S = C.S; var L = C.Legendes();
+            var nos = S.Players.Valeurs().Where(p => p.Team == S.User).ToList();
+            if (nos.Count == 0) return null;
+            var mesures = new (string cle, Func<Carnet, Joueur, double> f)[]
+            {
+                ("j.buts_saison", (k, p) => k?.IG ?? 0), ("j.passes_saison", (k, p) => k?.IAs ?? 0), ("j.arrets_saison", (k, p) => k?.ISv ?? 0),
+                ("j.mvp_saison", (k, p) => k?.IMvp ?? 0), ("j.buts_carriere", (k, p) => k?.IGc ?? 0),
+                ("j.titres_carriere", (k, p) => (k?.Maj ?? 0) + (k?.Mon ?? 0)), ("j.note", (k, p) => MoteurMatch.Ovr(p)),
+            };
+            RecordLegende meilleur = null; Joueur qui = null; double val = 0, ratio = -1;
+            foreach (var (cle, f) in mesures)
+            {
+                var r = L.Records.Ou(cle);
+                if (r == null || r.Bas || r.Val <= 0 || r.Club == S.User) continue;
+                foreach (var p in nos)
+                {
+                    double v = f(L.Carnets.Ou(p.Id), p), q = v / r.Val;
+                    if (v > 0 && q < 1 && q > ratio) { ratio = q; meilleur = r; qui = p; val = v; }
+                }
+            }
+            if (meilleur == null) return null;
+            string nomRec = System.Text.RegularExpressions.Regex.Replace(Carriere.NomRecord(meilleur.Cle), @"\s*\([^)]*\)\s*$", "");
+            return new Composants.HerosZero
+            {
+                Surtitre = T("u.ea.hi.zero.s"),
+                Valeur = Langue.Nombre(val, 0),
+                Unite = T("u.ea.hi.zero.u", ("r", Valeur(meilleur))),
+                Contexte = T("u.ea.hi.zero.c", ("j", Nom(qui.Nom)), ("rec", nomRec), ("d", Nom(meilleur.Nom)), ("p", Mathf.RoundToInt((float)ratio * 100))),
+                ContexteCourt = T("u.ea.hi.zero.cc", ("j", Nom(qui.Nom)), ("rec", nomRec)),
+                Progression = ratio,
+                Bulle = T("u.ea.hi.zero.b"),
+            };
         }
 
         /* ---------- records ---------- */
