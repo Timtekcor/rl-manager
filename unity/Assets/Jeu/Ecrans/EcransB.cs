@@ -476,12 +476,16 @@ namespace Kickdrive.Ecrans
             });
             // ententes par paire (sur 100)
             var pz = El(z, "col", "eb-syn-pz");
-            L(pz, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            // passe 22 (jury 21, n° 6 : titre orphelin en bas de page) : chaque titre forme un bloc insécable (ds-pli) avec sa première
+            // ligne : le pli propre les garde ensemble au-dessus du pli, ou les repousse ensemble dessous
+            var tp = El(pz, "col", "ds-pli", "eb-syn-tete");
+            L(tp, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            bool premiere = true;
             var parNom = new Dictionary<string, Joueur>();
             foreach (var id in u.Starters) { var jp = C.Pl(id); if (jp != null && !parNom.ContainsKey(jp.Nom)) parNom[jp.Nom] = jp; }
             foreach (var (a, b, ch) in d.Paires)
             {
-                var pl = El(pz, "ligne", "eb-syn-p");
+                var pl = El(premiere ? tp : pz, "ligne", "eb-syn-p"); premiere = false;
                 var pp = El(pl, "ligne", "eb-syn-pp");
                 foreach (var nm in new[] { a, b }) if (parNom.TryGetValue(nm, out var jp)) { var po = new Portrait(jp.Nom, u.Col[0], u.Col[1], 28, jp.Id); po.AddToClassList("eb-syn-po"); pp.Add(po); }
                 Composants.Ellipse(L(pl, a + " – " + b, "t-legende", "t-fort", "eb-syn-n"));
@@ -490,8 +494,9 @@ namespace Kickdrive.Ecrans
             }
             // calcul du total : une ligne par part, chiffres alignés à droite, total souligné
             var dz = El(z, "col", "eb-syn-dz");
-            L(dz, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            SynLigne(dz, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
+            var td = El(dz, "col", "ds-pli", "eb-syn-tete");
+            L(td, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            SynLigne(td, T("u.eb.syn.l.ent"), T("u.eb.syn.l.ent.d", ("m", Langue.Nombre(d.MoyenneAff, 1))), d.Ententes.ToString());
             SynLigne(dz, T("u.eb.syn.l.roles"), T("u.eb.syn.l.roles." + Math.Max(1, Math.Min(3, d.NbRoles))), Signe(d.Roles));
             SynLigne(dz, T("u.eb.syn.l.com"), T("u.eb.syn.l.com.d", ("m", Langue.Nombre(d.ComMoy, 1))), "+" + d.Com);
             if (d.Malus != 0) SynLigne(dz, T("u.eb.syn.l.malus"), T("u.eb.syn.l.malus.d"), Signe(d.Malus));
@@ -512,8 +517,11 @@ namespace Kickdrive.Ecrans
             var d = Synergie(C, u);
             if (d.Paires == null || d.Paires.Count == 0) return null;
             var z = El(parent, "col", "eb-sync");
-            L(z, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
-            var pr = El(z, "ligne", "eb-sync-p");
+            // passe 22 (jury 21, n° 6) : « Calcul de la synergie » restait seul en bas à 720p : chaque titre et sa rangée forment un
+            // bloc insécable (ds-pli), visible en entier ou repoussé en entier sous le pli
+            var bp1 = El(z, "col", "ds-pli", "eb-syn-tete");
+            L(bp1, T("u.eb.syn.paires2").ToUpperInvariant(), "t-surtitre", "eb-syn-sur");
+            var pr = El(bp1, "ligne", "eb-sync-p");
             foreach (var (a, b, ch) in d.Paires)
             {
                 var c = El(pr, "col", "eb-sync-pc");
@@ -522,8 +530,9 @@ namespace Kickdrive.Ecrans
                 var bp = new Barre(ch, Dessin.Bleu); bp.AddToClassList("eb-sync-b"); vl.Add(bp);
                 L(vl, Composants.Tab(Langue.Nombre(ch, 1)), "t-num", "eb-sync-v");
             }
-            L(z, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
-            var eq = El(z, "ligne", "eb-sync-eq");
+            var bp2 = El(z, "col", "ds-pli", "eb-syn-tete");
+            L(bp2, T("u.eb.syn.calcul").ToUpperInvariant(), "t-surtitre", "eb-syn-sur", "eb-sync-sur2");
+            var eq = El(bp2, "ligne", "eb-sync-eq");
             void Terme(int v, string nom, string bulle, bool premier)
             {
                 if (!premier) L(eq, v < 0 ? "−" : "+", "eb-sync-op");
@@ -639,6 +648,9 @@ namespace Kickdrive.Ecrans
                 if (float.IsNaN(vh) || vh <= 0 || float.IsNaN(rangee.layout.y)) return;
                 float h = Mathf.Max(min, vh - rangee.layout.y - bas);
                 if (Mathf.Abs(rangee.layout.height - h) > 1) rangee.style.height = h;
+                // passe 22 (jury 21, n° 9 : radar du Garage coupé, 9e ligne du Recrutement sous le pli) : le fondu de la page (96 px)
+                // couvrait les 52 px du bas de la rangée : il commence maintenant juste sous elle (40 px, sa bande pleine), page en haut
+                if (rangee.layout.y + h <= vh) FonduDefilement.Plafond(ec, rangee.layout.y + h + 4);
             }
             ec.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
             rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
@@ -738,11 +750,40 @@ namespace Kickdrive.Ecrans
             float t0 = -1; bool fini = false;
             i.schedule.Execute(() =>
             {
+                if (fini) return;
                 if (t0 < 0) t0 = Time.unscaledTime;
                 float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
                 i.style.width = Length.Percent(pct * e);
                 if (q >= 1) fini = true;
             }).Every(16).Until(() => fini);
+            // passe 22 (jury 21, n° 1) : l'état final est garanti même si le pas animé ne tourne pas (horloge figée, image prise tôt)
+            Garantir(i, () => { if (fini) return; fini = true; i.style.width = Length.Percent(pct); });
+        }
+
+        /// <summary>Fin d'une animation d'entrée garantie : <paramref name="fin"/> est appliqué au plus tard <see cref="FIN_MS"/> ms après
+        /// la pose (et de nouveau à chaque rattachement au panneau), quel que soit le sort des pas animés.</summary>
+        public static void Garantir(VisualElement e, Action fin)
+        {
+            if (e == null || fin == null) return;
+            e.schedule.Execute(fin).StartingIn(FIN_MS);
+            e.RegisterCallback<AttachToPanelEvent>(_ => e.schedule.Execute(fin).StartingIn(FIN_MS));
+        }
+
+        /// <summary>Délai (ms) après lequel toute entrée animée d'un écran d'équipe est à son état final (cascade ≤ 215 ms + 220 ms).</summary>
+        public const int FIN_MS = 560;
+
+        /// <summary>
+        /// Passe 22 (jury 21, n° 1 : « zones réservées, lignes absentes ») : filet de sécurité de la cascade d'entrée (Regie.Cascade, carte
+        /// à opacité 0 jusqu'à sa classe « vu ») : à <see cref="FIN_MS"/> ms, à chaque rattachement et à chaque changement de taille
+        /// passé ce délai, toute carte encore en attente reçoit « vu ». Aucune carte ne peut rester invisible.
+        /// </summary>
+        public static void EtatFinal(VisualElement racine)
+        {
+            if (racine == null) return;
+            float t0 = Time.unscaledTime;
+            void Finir() { racine.Query(className: "cascade").ForEach(c => { if (!c.ClassListContains("vu")) c.AddToClassList("vu"); }); }
+            Garantir(racine, Finir);
+            racine.RegisterCallback<GeometryChangedEvent>(_ => { if (Time.unscaledTime - t0 > FIN_MS / 1000f) Finir(); });
         }
 
         static readonly HashSet<string> CHIFFRES_VUS = new HashSet<string>();
@@ -763,11 +804,13 @@ namespace Kickdrive.Ecrans
                 c.text = Langue.Affiche(brut(0));
                 c.schedule.Execute(() =>
                 {
+                    if (fini) return;
                     if (t0 < 0) t0 = Time.unscaledTime;
                     float q = Mathf.Min(1, (Time.unscaledTime - t0) / DUREE_ENTREE), e = 1 - Mathf.Pow(1 - q, 3);
                     c.text = Langue.Affiche(brut(q >= 1 ? v : v * e));
                     if (q >= 1) fini = true;
                 }).Every(16).Until(() => fini);
+                Garantir(c, () => { if (fini) return; fini = true; c.text = Langue.Affiche(brut(v)); });
             }
             return c;
         }
@@ -968,6 +1011,7 @@ namespace Kickdrive.Ecrans
             {
                 float t0 = -1;
                 schedule.Execute(() => { if (t0 < 0) t0 = Time.unscaledTime; float q = Mathf.Min(1, (Time.unscaledTime - t0) / Anim.DUREE); k = 1 - Mathf.Pow(1 - q, 3); MarkDirtyRepaint(); }).Every(16).Until(() => k >= 1);
+                Eb.Garantir(this, () => { k = 1; MarkDirtyRepaint(); }); // passe 22 : le radar finit toujours tracé
             }
         }
 
