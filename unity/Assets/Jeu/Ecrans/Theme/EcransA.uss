@@ -640,3 +640,11 @@
 .ea-df-pr-pied { align-items: center; margin-top: 8px; }
 .ea-df-pr-pied > .ea-df-pr-b { margin: 0 0 0 12px; align-self: center; }
 .ea-df-prochain .ea-df-pr-l { margin-bottom: 6px; }
+/* Bureau 720p (jury 16) : deux tâches et deux joueurs avant le pli : action de la tâche sur la ligne de sa catégorie ; en densité 2,
+   les quatre tuiles du Pouls mettent valeur et contexte sur une même ligne */
+.b-tache > .ligne.ea-tache-w { flex-wrap: wrap; align-items: center; }
+.ea-tache-w > .ea-tache-bs { flex-shrink: 0; margin-left: 8px; }
+.ea-tache-w > .ea-tache-bs .btn { margin-top: 0; margin-bottom: 0; }
+.bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi, .compact .bureau .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-l, .compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-l { width: 100%; }
+.bureau .ds-auto-2 .ea-pouls-k > .ds-kpi > .ds-kpi-ctx, .compact .bureau .ea-pouls-k > .ds-kpi > .ds-kpi-ctx { margin: 0 0 0 8px; flex-shrink: 1; min-width: 0; }
