@@ -531,7 +531,7 @@ namespace Kickdrive.Ecrans
             foreach (var g in new[] { "m", "j", "x" })
             {
                 // jury 5 : attributs sur 20, note sur 99 : l'échelle est écrite sur l'en-tête du groupe
-                var sg = Composants.Section(corps, T("u.grp." + g) + " · " + T("u.eb.sur20")); sg.style.marginTop = g == "m" ? 4 : 12; sg.style.marginBottom = 4;
+                var sg = Composants.Section(corps, T("u.grp." + g) + " · " + T("u.eb.sur20")); sg.AddToClassList(g == "m" ? "eb-attr-g1" : "eb-attr-g");
                 for (int k = 0; k < Attr.Nombre; k++)
                 {
                     if (Attr.Groupes[k] != g) continue;
@@ -556,7 +556,7 @@ namespace Kickdrive.Ecrans
         {
             var sv = corps.GetFirstAncestorOfType<ScrollView>(); if (sv == null) return;
             var lignes = corps.Query(className: "eb-attr").ToList(); if (lignes.Count == 0) return;
-            float h = 24;
+            float h = 24; bool deuxAvant = false;
             void Ajuster()
             {
                 float vue = sv.contentViewport.layout.height, tout = sv.contentContainer.layout.height;
@@ -565,13 +565,16 @@ namespace Kickdrive.Ecrans
                 bool deux = corps.resolvedStyle.flexDirection == FlexDirection.Row;
                 int rangs = deux ? (lignes.Count + 1) / 2 : lignes.Count;
                 float fixe = tout - rangs * (h + 1);
-                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 24 : 17, deux ? 30 : 24);
-                if (Mathf.Abs(nh - h) < .5f) return;
-                h = nh;
+                // jury 17 (n° 2) : en deux colonnes la barre passait SOUS le nom comme un soulignement qui barrait les jambages
+                // (« Frappe », « Méca. avancées ») : le nom et le chiffre occupent le haut de la rangée (h − 8), la barre court sur toute
+                // la cellule 3 px plus bas, nettement séparée ; rangées de 26 à 32 px
+                float nh = Mathf.Clamp(Mathf.Floor((vue - fixe - 4) / rangs) - 1, deux ? 26 : 17, deux ? 32 : 24);
+                if (Mathf.Abs(nh - h) < .5f && deux == deuxAvant) return;
+                h = nh; deuxAvant = deux;
                 foreach (var l in lignes)
                 {
                     l.style.height = h; l.EnableInClassList("eb-attr-serre", h < 21);
-                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = h;
+                    foreach (var e in l.Children()) if (!(e is Barre)) e.style.height = deux ? h - 8 : h;
                 }
             }
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());

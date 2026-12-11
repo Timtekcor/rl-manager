@@ -906,3 +906,13 @@
 .eb-ac .lc-jeune > .eb-ac-nc > .ovr { min-width: 0; padding: 0 6px; -unity-text-align: middle-right; }
 .eb-ac .lc-jeune > .eb-ac-pc { padding: 0 14px 0 0; }
 .eb-ac .lc-en > .eb-ac-nm, .eb-ac .lc-jeune > .eb-ac-nm { padding: 0 14px 0 0; }
+/* Garage 720p (jury 17, n° 2) : la barre d'attribut n'est plus un soulignement qui barre les jambages : en deux colonnes, nom et
+   chiffre en haut de la rangée (hauteur h − 8, Garage.TenirAttributs), barre de 3 px sur toute la cellule, 3 px plus bas ; en-têtes
+   de groupe resserrés pour que les 18 attributs tiennent sans défilement interne */
+.gx-db > .ds-section.eb-attr-g1 { margin: 4px 0 4px 0; }
+.gx-db > .ds-section.eb-attr-g { margin: 12px 0 4px 0; }
+.eb-compact .gx-db.eb-attr-db > .ds-section.eb-attr-g1, .eb-compact .gx-db.eb-attr-db > .ds-section.eb-attr-g { margin: 2px 0 0 0; min-height: 22px; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr { align-items: flex-start; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .attr-n.eb-gar-an { -unity-text-align: middle-left; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .kv-n { -unity-text-align: middle-right; }
+.eb-compact .gx-db.eb-attr-db > .kv.attr > .jauge { left: 8px; right: 8px; bottom: 2px; height: 3px; }
