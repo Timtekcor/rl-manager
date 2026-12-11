@@ -183,7 +183,7 @@ namespace Kickdrive.Ecrans
             L(oc, o.ToString(), "ovr", Obc(o));
             int dp = o - (y.OvrArrivee > 0 ? y.OvrArrivee : o);
             var pr = L(b, Composants.Tab((dp > 0 ? "+" : "") + dp), "t-num", "eb-ac-pc", dp > 0 ? "good" : dp < 0 ? "bad" : "mute"); pr.style.width = 96; pr.style.flexShrink = 0;
-            var et = El(b, "ligne"); et.style.width = 110; et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
+            var et = El(b, "ligne"); et.style.width = 110; et.style.flexShrink = 0; et.style.paddingLeft = 16; // sous son en-tête (décalé de 16) et.Add(new EtoilesEb(C.PotentielEstime(id), 15));
             // jury 10 : « 4,0 » et non « 4 » ; jury 12 : chiffre aligné à droite, en chasse fixe
             var fo = L(b, y.Mj > 0 ? Composants.Tab(Dec1(y.NoteMoy)) : "—", "t-num", "eb-ac-nm", y.Mj > 0 ? "gras" : "mute"); fo.style.width = 110;
             if (y.Mj > 0) fo.tooltip = T("u.ac.notemoy", ("n", Dec1(y.NoteMoy))) + " · " + T("u.ac.saisonam.v", ("m", y.Mj), ("v", y.V), ("b", y.Buts), ("p", y.Passes));

@@ -178,7 +178,10 @@ namespace Kickdrive.Ecrans
                 if (c.Tri != null && trier != null)
                 {
                     var k = c.Tri;
-                    var b = B(en, c.Nom + (tri == k ? (desc ? "  ▼" : "  ▲") : ""), () => trier(k), "eb-th-b");
+                    // jury 15 (n° 13) : la flèche de tri d'une colonne de chiffres se place AVANT le titre : le mot finit au bord droit
+                    // des chiffres (« ▼ Moral » au-dessus de « 59 »), au lieu d'être repoussé à gauche par la flèche
+                    string fl = tri == k ? (desc ? "▼" : "▲") : null;
+                    var b = B(en, fl == null ? c.Nom : c.Droite ? fl + " " + c.Nom : c.Nom + "  " + fl, () => trier(k), "eb-th-b");
                     if (tri == k) b.AddToClassList("on");
                     b.tooltip = T("u.eb.trier", ("c", c.Nom));
                     cell = b;

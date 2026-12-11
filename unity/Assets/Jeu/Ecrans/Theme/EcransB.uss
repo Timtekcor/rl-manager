@@ -807,3 +807,28 @@
 .eb-syn-b { flex-grow: 1; flex-shrink: 1; min-width: 56px; margin: 0 10px; }
 /* Staff (jury 15, n° 4) : le rang au poste ne touche plus l'âge (cellule élargie, marge à gauche) */
 .eb-td.eb-sx-rk { padding-left: 20px; }
+/* Garage liste et Académie (jury 15, n° 13) : chiffres et pastilles vraiment à droite, sous le bord droit de leur en-tête :
+   marges par défaut des libellés remises à zéro, même retrait à droite pour l'en-tête et la cellule, en-tête aligné sur
+   le contenu de la ligne (bordure gauche de 3 px + 1 px) */
+.eb-tr > .eb-td.eb-droite > Label { margin: 0; flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-right; }
+.eb-tr > .eb-td.eb-droite > .ds-note, .eb-tr > .eb-td.eb-droite > .ovr, .eb-tr > .eb-td.eb-droite > .tag { flex-grow: 0; margin: 0; }
+.eb-th > .eb-th-b.eb-droite, .eb-th > .eb-th-l.eb-droite { margin: 0; padding-right: 4px; -unity-text-align: middle-right; }
+.eb-ac .lc-en { padding-left: 14px; padding-right: 11px; }
+.eb-ac .lc-en > .lc-col { margin: 0; }
+.eb-ac .lc-en > .lc-col.eb-ac-hd { padding-right: 8px; -unity-text-align: middle-right; }
+.eb-ac .lc-jeune > .eb-ac-nc { margin: 0; padding: 0 8px 0 0; justify-content: flex-end; }
+.eb-ac .lc-jeune > .eb-ac-nc > .ovr { margin: 0; }
+.eb-ac .lc-jeune > .eb-ac-pc { margin: 0; padding: 0 8px 0 0; -unity-text-align: middle-right; }
+.eb-ac .lc-en > .eb-ac-nm, .eb-ac .lc-jeune > .eb-ac-nm { margin: 0; padding: 0 16px 0 0; flex-shrink: 0; -unity-text-align: middle-right; }
+.eb-gl-rec { margin-top: 10px; align-items: center; }
+/* Garage · cartes (jury 15, n° 7) : l'âge n'est plus jamais réduit à « 20 a… » (la promesse passe à côté du badge de rôle,
+   à la ligne si la place manque) ; libellés des barres de repli du radar à leur largeur entière ; en compact les mini-jauges
+   s'effacent (moral et fraîcheur en infobulle de la ligne) pour que le badge « Ancre défensive » tienne sans toucher le bord */
+.eb-gl-age2 { flex-shrink: 0; overflow: visible; }
+.eb-gl-meta { flex-wrap: wrap; }
+.eb-gl-meta > .eb-gl-prom { flex-shrink: 0; margin-left: 6px; }
+.eb-gl-id { min-width: 120px; }
+.eb-gc-bn, .eb-compact .eb-gc-bn { width: auto; min-width: 124px; flex-shrink: 0; margin-right: 4px; }
+.eb-compact .eb-gl > .gx-m { display: none; }
+.gx-db > .kv.attr > .attr-n.eb-gar-an { width: auto; min-width: 116px; flex-shrink: 0; margin-right: 10px; white-space: nowrap; }
+.gx-db > .kv.attr > .barre, .gx-db > .kv.attr > .jauge { flex-grow: 1; flex-shrink: 1; min-width: 32px; }
