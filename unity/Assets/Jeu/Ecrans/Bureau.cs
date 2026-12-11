@@ -389,8 +389,8 @@ namespace Kickdrive.Ecrans
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
                 var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
                 L(n, p.Nom, "gras");
-                L(n, Regie.Role(r), "tiny");
-                var jb = El(e, "col"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
+                L(n, Regie.Role(r), "tiny", "ea-j-role");
+                var jb = El(e, "col", "ea-jb"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
                 // P26 passe 2 : le moral du joueur sur les dernières semaines (relevé du Bureau)
@@ -398,8 +398,9 @@ namespace Kickdrive.Ecrans
                 var sj = Serie(h, "j." + id);
                 if (sj.Count >= 2) { var mc = new MiniCourbe(sj, 0, 100, Dessin.Bleu, 72, 30); mc.AddToClassList("b-j-courbe"); mc.tooltip = T("u.bur.moral.courbe"); e.Add(mc); }
                 var nv = El(e, "col", "ea-j-niv");
-                L(nv, T("u.ea.bur.k.niveau"), "t-legende");
+                L(nv, T("u.ea.bur.k.niveau"), "t-legende", "ea-j-niv-l");
                 Composants.PastilleNote(nv, MoteurMatch.Ovr(p, u.RoleDe(id)));
+                nv.tooltip = T("u.ea.bur.k.niveau");
             }
         }
 
@@ -572,17 +573,23 @@ namespace Kickdrive.Ecrans
             var t = Regie.Titre(c, T("bur.obj"));
             var (cls, sym, txt) = e.Ok ? ("good", "✓", T("bur.obj.atteint")) : e.N > 0 ? (e.Risque ? "bad" : "warn", "◷", T("bur.obj.encours")) : ("bad", "✕", T("bur.obj.manque"));
             L(t, sym + " " + txt, "tag", "etat-" + cls);
-            var r = El(c, "ligne-haut");
-            r.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais));
-            var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1;
+            // passe 15 (jury 13 : « carte Objectif rognée par le fondu, Confiance stable cette saison sous le pli ») : carte plus basse.
+            // L'anneau passe de 104 à 72 px et porte sous lui la confiance et sa tendance (« ▲ +3 », « = stable ») : une ligne de
+            // moins dans le texte ; la ligne du contrat (déjà au Profil) cède en densité 2 et à 720p.
+            var r = El(c, "ligne-haut", "ea-obj");
+            var ca = El(r, "col", "ea-obj-conf");
+            ca.Add(new Anneau(conf, conf > 55 ? Bon : conf > 30 ? Moyen : Mauvais, 72));
+            string phrase = T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable"));
+            ca.tooltip = phrase;
+            L(ca, T("bur.confiance"), "t-legende", "ea-obj-conf-l");
+            var tl = L(ca, tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + tr : T("u.ea.bur.conf.stable"), "t-legende", "ea-obj-conf-v");
+            tl.AddToClassList(tr > 0 ? "good" : tr < 0 ? "bad" : "mute");
+            var d = El(r, "col"); d.style.marginLeft = 16; d.style.flexShrink = 1; d.style.flexGrow = 1;
             L(d, Langue.Coeur(S.Board.Obj.Text), "gras", "para");
-            L(d, Langue.Coeur(e.Fait) + (e.Ok ? "" : " · " + Langue.Coeur(e.Txt)), "tiny", "mute");
-            var tl = L(d, T("bur.confiance") + " " + (tr != 0 ? (tr > 0 ? "▲ +" : "▼ ") + T("bur.cettesaison", ("n", tr)) : T("bur.stable")), "petit");
-            if (tr != 0) tl.AddToClassList(tr > 0 ? "good" : "bad");
-            tl.style.marginTop = 6;
+            L(d, Langue.Coeur(e.Fait) + (e.Ok ? "" : " · " + Langue.Coeur(e.Txt)), "tiny", "mute", "t-retour");
             if (e.Risque) L(d, e.Fin ? T("bur.risque.fin") : T("bur.risque.licencie"), "petit", "bad", "gras").style.marginTop = 4;
             var fin = C.ContratFin();
-            if (S.Contrat != null) L(d, T("bur.contrat", ("s", Coeur.Carriere.Carriere.NombreJs(S.Contrat.Sal).Replace('.', ','))) + ", " + (fin <= S.Season ? T("bur.contrat.fin") : T("bur.contrat.jusqua", ("n", fin))), "tiny", "mute").style.marginTop = 4;
+            if (S.Contrat != null) L(d, T("bur.contrat", ("s", Coeur.Carriere.Carriere.NombreJs(S.Contrat.Sal).Replace('.', ','))) + ", " + (fin <= S.Season ? T("bur.contrat.fin") : T("bur.contrat.jusqua", ("n", fin))), "tiny", "mute", "ea-obj-contrat").style.marginTop = 4;
             if (S.Troph.Count > 0) L(d, "★ " + T(S.Troph.Count > 1 ? "bur.titres" : "bur.titre", ("n", S.Troph.Count)), "petit").style.marginTop = 4;
         }
 

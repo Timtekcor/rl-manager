@@ -487,3 +487,19 @@
 .bureau .ds-auto-2 .b-kpis.ea-kpis.ea-pouls-k > .ds-kpi { padding: 8px 10px; margin-bottom: 6px; }
 .bureau .ds-auto-2 .ea-pouls-k .ds-kpi-v { font-size: var(--t-titre); }
 .bureau .ds-auto-1 .b-guide.ea-guide { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- passe 15 (jury 13) ---------- */
+/* Bureau : carte Objectif plus basse (anneau de 72 px qui porte la confiance et sa tendance) ; en densité 2 et à 720p, la ligne
+   du contrat (au Profil) cède ; à 720p chaque titulaire tient sur une ligne (jauges côte à côte, sans rôle ni libellé « Niveau ») :
+   les trois titulaires au-dessus du pli */
+.ea-obj { align-items: flex-start; }
+.ea-obj-conf { align-items: center; width: 96px; flex-shrink: 0; }
+.ea-obj-conf-l { margin-top: 4px; padding: 0; -unity-text-align: middle-center; }
+.ea-obj-conf-v { padding: 0; -unity-text-align: middle-center; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.bureau .ds-auto-2 .ea-obj-contrat, .compact .bureau .ea-obj-contrat { display: none; }
+.compact .bureau .b-joueur .ea-jb, .bureau .ds-auto-2 .b-joueur .ea-jb { flex-direction: row; align-items: center; }
+.compact .bureau .b-joueur .ea-jb > .kv, .bureau .ds-auto-2 .b-joueur .ea-jb > .kv { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 8px 0 0; }
+.compact .bureau .b-joueur .ea-jb .kv-l, .bureau .ds-auto-2 .b-joueur .ea-jb .kv-l { width: auto; margin-right: 6px; }
+.compact .bureau .b-joueur .ea-jb .jauge, .bureau .ds-auto-2 .b-joueur .ea-jb .jauge { flex-grow: 1; min-width: 24px; }
+.compact .bureau .ea-j-role { display: none; }
+.compact .bureau .ea-j-niv-l, .bureau .ds-auto-2 .ea-j-niv-l { display: none; }
