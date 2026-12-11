@@ -390,10 +390,12 @@ namespace Kickdrive.Ecrans
             // passe interface 6 : deux colonnes (le jeu et ses polices ; matières, images et vie privée), surtitres de cartes
             var cols = El(ec, "ligne-haut", "ea-opt-cols");
             var gC = El(cols, "col", "ea-col"); var dC = El(cols, "col", "ea-col", "ea-col-d");
-            var c = Carte(gC, "info", "Kickdrive Manager");
+            // passe 19 (jury 18, n° 7 : bas du bloc Images dans le fondu à 1600×900) : la colonne de gauche prend le pas de 44 px des
+            // matières (.ea-cred) : les trois cartes tiennent au-dessus du pli, à la hauteur de la colonne de droite
+            var c = Carte(gC, "info", "Kickdrive Manager"); c.AddToClassList("ea-cred");
             Ligne(c, "Kickdrive Manager · version " + Application.version, T("cred.equipe"), g => { });
             Ligne(c, T("cred.indep"), T("cred.indep.d"), g => { });
-            var f = Carte(gC, "ea-licence", T("cred.polices"));
+            var f = Carte(gC, "ea-licence", T("cred.polices")); f.AddToClassList("ea-cred");
             // passe 15 (jury 13, n° 6 : « github.com/m4rc1e/C… ») : mention courte (« © année auteurs · OFL 1.1 · source »), en entier
             foreach (var (n, a, cle, src) in new[] { ("Barlow", "© 2017 The Barlow Project Authors", "Barlow", "github.com/jpt/barlow"), ("Chakra Petch", "© 2018 The Chakra Petch Project Authors", "ChakraPetch", "github.com/m4rc1e/Chakra-Petch") })
             {
@@ -423,7 +425,7 @@ namespace Kickdrive.Ecrans
                     tx[tx.childCount - 1].tooltip = p[0].Trim() + " · " + p[1].Trim() + " · " + src;
                 }
             }
-            var im = Carte(gC, "photo", T("cred.images"));
+            var im = Carte(gC, "photo", T("cred.images")); im.AddToClassList("ea-cred");
             Ligne(im, T("cred.dessins"), T("cred.dessines") + " · " + T("cred.propriete"), g => { });
             // passe 17 (jury 16, n° 5 : bloc Images à moitié vide) : les deux autres sources d'images du jeu, avec leur licence
             // (Resources/Visages/CREDITS.md ; image d'accueil rendue par -imagecle dans le stade du jeu)
@@ -431,7 +433,7 @@ namespace Kickdrive.Ecrans
             Ligne(im, T("u.ea.cred.accueil"), T("u.ea.cred.accueil.d"), g => { });
             // passe 16 (jury 15, n° 10 : ~70 px vides à gauche) : la vie privée passe sous les matières (colonnes équilibrées) et la
             // dernière carte de chaque colonne s'étire jusqu'au bas de l'autre (EcransA.uss, .ea-cred-cols)
-            var v = Carte(cc0Txt != null ? dC : gC, "oeil-barre", T("cred.vie"));
+            var v = Carte(cc0Txt != null ? dC : gC, "oeil-barre", T("cred.vie")); v.AddToClassList("ea-cred");
             Ligne(v, T("cred.rien"), T("u.cred.rien.d"), g => { });
             cols.AddToClassList("ea-cred-cols");
             gC[gC.childCount - 1].AddToClassList("ea-cred-fin"); dC[dC.childCount - 1].AddToClassList("ea-cred-fin");

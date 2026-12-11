@@ -407,16 +407,20 @@ namespace Kickdrive.Ecrans
             int nrel = Serie(h, "m").Count;
             // jury 8 (n° 30) : à 720p la phrase sortait de la carte : phrase courte, retour à la ligne permis
             L(c, nrel >= 2 ? T("u.bur.tendance", ("n", nrel)) : T("u.ea.bur.tendance1", ("s", Regie.NumSemaine(C.S) + 1)), "t-legende", "t-retour", "b-tendance");
+            // passe 19 (jury 18, n° 4 : à 720p seul le 1er titulaire tenait, les deux autres partaient sous le fondu après une bande
+            // vide) : les titulaires dans un conteneur qui, en mise en page compacte (.compact), passe en rangée de trois cartes
+            // (nom et niveau en haut, moral et fraîcheur dessous) : ≈ 100 px au lieu de ≈ 180 px, les trois tiennent sans défiler
+            var tj = El(c, "ea-pouls-j");
             foreach (var id in u.Starters)
             {
                 var p = C.Pl(id); var r = u.RoleDe(id) ?? p.Role;
-                var e = El(c, "b-joueur", "ds-pli");
+                var e = El(tj, "b-joueur", "ds-pli");
                 var pid = id; e.RegisterCallback<ClickEvent>(_ => { Garage.Sel = pid; Regie.Ouvrir("squad"); });
                 e.Add(new Portrait(p.Nom, u.Col[0], u.Col[1], 36, p.Id)); // jury 11 (n° 17) : lignes compactes (≈ 56 px), les 3 titulaires au-dessus du pli
-                var n = El(e, "col"); n.style.marginLeft = 12; n.style.width = 150;
+                var n = El(e, "col", "ea-j-nom");
                 L(n, p.Nom, "gras");
                 L(n, Regie.Role(r), "tiny", "ea-j-role");
-                var jb = El(e, "col", "ea-jb"); jb.style.flexGrow = 1; jb.style.marginLeft = 8; jb.style.marginRight = 12;
+                var jb = El(e, "col", "ea-jb");
                 Jauge(jb, T("bur.moral"), "m" + id, p.Mor, Dessin.Bleu);
                 Jauge(jb, T("bur.fraicheur"), "f" + id, 100 - p.Fat, null);
                 // P26 passe 2 : le moral du joueur sur les dernières semaines (relevé du Bureau)

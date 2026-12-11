@@ -62,16 +62,40 @@ namespace Kickdrive.Ecrans
             {
                 var m = C.UserMatch();
                 var c = El(ec, "carte", "cx-tour");
-                var t = Regie.Titre(c, Regie.Epreuve(e.Name) + (e.Lan ? " · LAN" : ""));
+                // passe 19 (« pour 10 » : héros visuel sur chaque écran de gestion) : pendant un tournoi, l'écran n'avait qu'un titre de
+                // carte au-dessus du tableau. Bandeau aux couleurs du club : tour en cours et format, nom de l'épreuve en grand,
+                // l'adversaire (écusson, niveau public, EcC.Niveau) et les actions du match
+                var t = El(c, "ligne", "ec-cx-th");
+                t.Add(new FondBandeau(u.Col[0], u.Col.Length > 1 ? u.Col[1] : null, .55f));
+                var thg = El(t, "col", "ec-cx-th-g");
+                var br = e.Br;
+                int ir = m != null ? br.Rounds.FindIndex(r => r.Contains(m)) : -1;
+                if (ir < 0) ir = Math.Max(0, br.Rounds.Count - 1);
+                var noms = new[] { "huit", "quarts", "demies", "finale" }.Select(k => T("sai.tour." + k)).Skip(Math.Max(0, 4 - br.R)).ToArray();
+                L(thg, (T("u.ec.cx.th.s") + (ir < noms.Length ? " · " + noms[ir] : "") + " · BO" + Carriere.BoFor(br, ir)).ToUpperInvariant(), "b-surtitre");
+                L(thg, Regie.Epreuve(e.Name) + (e.Lan ? " · LAN" : ""), "t-ecran", "ec-cx-th-n");
+                VisualElement act;
                 if (m != null)
                 {
                     var o = C.Team(m.A == S.User ? m.B : m.A);
-                    L(t, T("sai.jouercontre", ("e", o.Name)), "tiny").style.marginRight = 12;
-                    B(t, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Competition(), "comp")), "btn", "g", "s").style.marginRight = 8;
-                    B(t, T("u.bur.simuler"), () => j.AvancerPuis(() => new Competition()), "btn", "g", "s").style.marginRight = 8;
-                    B(t, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "s");
+                    var ad = El(t, "ligne", "ec-cx-th-adv");
+                    ad.Add(new Ecusson(o.Col[0], o.Col.Length > 1 ? o.Col[1] : null, o.Short, 40));
+                    var at = El(ad, "col", "ec-cx-th-adv-t");
+                    L(at, o.Name, "t-corps", "t-fort");
+                    L(at, T("u.ec.cx.th.adv"), "t-legende", "mute");
+                    Composants.PastilleNote(ad, EcC.Niveau(C, o)).tooltip = T("u.ec.cx.niv.d");
+                    ad.tooltip = T("sai.jouercontre", ("e", o.Name));
+                    act = El(t, "ligne", "ec-cx-th-act");
+                    B(act, T("u.ra.bouton"), () => j.Afficher(new RapportAdversaire(() => new Competition(), "comp")), "btn", "g", "s").style.marginRight = 8;
+                    B(act, T("u.bur.simuler"), () => j.AvancerPuis(() => new Competition()), "btn", "g", "s").style.marginRight = 8;
+                    B(act, T("u.md.jouer") + "  →", () => j.Afficher(new MatchDirect()), "go", "s");
                 }
-                else B(t, T("sai.simuler"), () => { j.Avancer(); j.Afficher(new Competition(), false); }, "btn");
+                else
+                {
+                    L(thg, T("u.ec.cx.th.sans"), "t-legende", "ec-cx-th-sans");
+                    act = El(t, "ligne", "ec-cx-th-act");
+                    B(act, T("sai.simuler"), () => { j.Avancer(); j.Afficher(new Competition(), false); }, "btn");
+                }
                 Tableau(c, C, e.Br, m);
                 return;
             }
@@ -268,12 +292,24 @@ namespace Kickdrive.Ecrans
         {
             const float BANDE = 56, MIN = 180;
             float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != ec.contentContainer; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            // passe 19 (jury 18, n° 6) : les lignes étaient retirées à la PREMIÈRE mise en page, avant que la densité automatique
+            // (ds-auto-1/2) resserre le haut de la page : la rangée remontait ensuite, sans rien rendre (vide sous les cartes). Quand la
+            // place disponible grandit, les lignes retirées reviennent et le calcul se refait (la place ne dépend pas de ces lignes :
+            // pas d'oscillation)
+            var retirees = new List<VisualElement>(); float dispoPrec = float.NaN;
             void Ajuster()
             {
                 if (ec.panel == null || ec.scrollOffset.y > 1) return;
                 float vh = ec.contentViewport.layout.height;
                 if (float.IsNaN(vh) || vh < 200 || float.IsNaN(rangee.layout.y)) return;
                 float dispo = vh - BANDE - Y(rangee);
+                if (!float.IsNaN(dispoPrec) && dispo > dispoPrec + 4 && retirees.Count > 0)
+                {
+                    foreach (var r in retirees) r.style.display = StyleKeyword.Null;
+                    retirees.Clear(); dispoPrec = dispo;
+                    return; // la mise en page suivante rappelle Ajuster avec toutes les lignes
+                }
+                dispoPrec = dispo;
                 if (dispo < MIN) return;
                 foreach (var carte in rangee.Children())
                 {
@@ -284,14 +320,21 @@ namespace Kickdrive.Ecrans
                     float nat = der.layout.yMax + der.resolvedStyle.marginBottom + carte.resolvedStyle.paddingBottom + carte.resolvedStyle.borderBottomWidth;
                     float trop = nat - dispo;
                     if (trop <= 1) continue;
-                    var opts = carte.Children().Where(k => k.ClassListContains("ec-cx-opt") && k.resolvedStyle.display != DisplayStyle.None).ToList();
+                    // les lignes facultatives d'abord (de la dernière à la première), le bloc d'écarts (« ec-cx-opt2 ») en dernier ;
+                    // un bloc qui s'étire compte pour sa hauteur naturelle (son contenu), pas pour la place qu'il remplit
+                    var opts = carte.Children().Where(k => k.ClassListContains("ec-cx-opt2") && k.resolvedStyle.display != DisplayStyle.None).ToList();
+                    opts.AddRange(carte.Children().Where(k => k.ClassListContains("ec-cx-opt") && k.resolvedStyle.display != DisplayStyle.None));
+                    float etire = 0;
+                    foreach (var k in carte.Children())
+                        if (k.ClassListContains("ec-cx-opt2") && k.resolvedStyle.display != DisplayStyle.None) { float hn = 0; foreach (var z in k.Children()) hn = Mathf.Max(hn, z.layout.height); etire += Mathf.Max(0, k.layout.height - hn - k.resolvedStyle.paddingTop - k.resolvedStyle.paddingBottom); }
+                    trop -= etire;
                     for (int i = opts.Count - 1; i >= 0 && trop > 1; i--)
                     {
                         var o = opts[i];
                         trop -= o.layout.height + o.resolvedStyle.marginTop + o.resolvedStyle.marginBottom;
-                        o.style.display = DisplayStyle.None;
+                        o.style.display = DisplayStyle.None; retirees.Add(o);
                         int ix = carte.IndexOf(o);
-                        if (ix >= 0 && ix + 1 < carte.childCount && carte[ix + 1].ClassListContains("cx-qline")) carte[ix + 1].style.display = DisplayStyle.None;
+                        if (ix >= 0 && ix + 1 < carte.childCount && carte[ix + 1].ClassListContains("cx-qline")) { carte[ix + 1].style.display = DisplayStyle.None; retirees.Add(carte[ix + 1]); }
                     }
                 }
             }
@@ -349,7 +392,55 @@ namespace Kickdrive.Ecrans
                 L(nv, e.ToString(), "ovr", Obc(e)); L(nv, e > nous + 2 ? T("u.cx.plusfort") : e < nous - 2 ? T("u.cx.moinsfort") : T("u.cx.egal"), "tiny");
                 EcC.LigneEstimation(n, C, tm);
             }
+            Duel(c, C, u, ls, split, sansPts);
             L(c, T(sansPts ? "u.ec.cx.rivaux.d0" : "u.ec.cx.rivaux.d"), "tiny", "mute", "ec-cx-riv-d").style.marginTop = 10; // passe 10 : niveau public, estimation en complément
+        }
+
+        /// <summary>
+        /// Passe 19 (jury 18, n° 6) : ~90 px vides sous les rivaux. Cause : la rangée prend la hauteur de la carte la plus haute ; les
+        /// lignes de rivaux (~60 px) sont retirées une à une, donc la carte finit jusqu'à une ligne plus bas que sa voisine (lignes de
+        /// ~30 px). Ce bloc, qui s'étire (flex-grow), occupe ce reste avec ce qui compte face aux rivaux : l'écart à la ligne de
+        /// qualification et au premier (avec des points), ou votre rang et l'écart au favori au niveau d'équipe (sans point).
+        /// Dernier retiré si la place manque (« ec-cx-opt2 », après toutes les lignes facultatives).
+        /// </summary>
+        static void Duel(VisualElement c, Carriere C, Equipe u, List<LigneCircuit> ls, bool split, bool sansPts)
+        {
+            var moi = ls.FirstOrDefault(x => x.EstJoueur);
+            if (moi == null || ls.Count < 2) return;
+            var d = El(c, "ligne", "ec-cx-duel", "ec-cx-opt2", "ds-pli");
+            void Case(string v, string cl, string l, string tip)
+            {
+                var k = El(d, "col", "ec-cx-duel-k");
+                L(k, v, "t-titre", "t-num", cl); L(k, l, "t-legende", "mute", "ec-cx-duel-l"); k.tooltip = tip;
+            }
+            string Sg(double v) => (Math.Abs(v) < 0.5 ? "±" : v < 0 ? "−" : "+") + Math.Abs(Math.Round(v));
+            string Cl(double v) => Math.Abs(v) < 0.5 ? "mute" : v < 0 ? "bad" : "good";
+            if (sansPts)
+            {
+                var (rg, tot) = Bureau.RangNiveau(C, u);
+                int nous = EcC.Niveau(C, u);
+                Case(Bureau.Place(rg, tot), "", T("u.ec.cx.duel.rang"), T("u.ec.cx.niv.d"));
+                var fav = C.S.Teams.Valeurs().Where(t => t.Region == u.Region && t.Id != u.Id).OrderByDescending(t => EcC.Niveau(C, t)).FirstOrDefault();
+                if (fav != null) { double e = nous - EcC.Niveau(C, fav); Case(Sg(e), Cl(e), T("u.ec.cx.duel.fav", ("e", fav.Name)), T("u.ec.cx.niv.d")); }
+                return;
+            }
+            double P(LigneCircuit x) => split ? x.PtsSplit : x.PtsCircuit;
+            int q = ls.Count(x => x.Qualifie);
+            if (q > 0 && q < ls.Count)
+            {
+                // qualifié : avance sur le premier club hors des places ; sinon : retard sur le dernier qualifié
+                var cible = moi.Qualifie ? ls.Where(x => !x.Qualifie).OrderBy(x => x.Rang).First() : ls.Where(x => x.Qualifie).OrderByDescending(x => x.Rang).First();
+                double e = P(moi) - P(cible);
+                Case(T("u.ec.cx.pts", ("n", Sg(e))), Cl(e), T(moi.Qualifie ? "u.ec.cx.duel.qin" : "u.ec.cx.duel.qout", ("n", q)), cible.Nom);
+            }
+            var tete = ls.OrderBy(x => x.Rang).First();
+            if (tete.EstJoueur)
+            {
+                var deux = ls.Where(x => !x.EstJoueur).OrderBy(x => x.Rang).First();
+                double e = P(moi) - P(deux);
+                Case(T("u.ec.cx.pts", ("n", Sg(e))), Cl(e), T("u.ec.cx.duel.avance", ("e", deux.Nom)), deux.Nom);
+            }
+            else { double e = P(moi) - P(tete); Case(T("u.ec.cx.pts", ("n", Sg(e))), Cl(e), T("u.ec.cx.duel.tete", ("e", tete.Nom)), tete.Nom); }
         }
 
         /// <summary>bracketHtml : une colonne par tour, les tours pas encore joués « à déterminer ».</summary>

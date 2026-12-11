@@ -46,15 +46,22 @@ namespace Kickdrive.Ecrans
         {
             var actifs = C.SponsorsActifs(); var offres = C.OffresSponsors(); var e = C.Club();
             // passe interface 6 (jury 5, D4) : chaque KPI a son contexte (par mois, places libres, tendance des fans, palier d'humeur)
-            var kp = El(ec, "ligne", "ec-com-kpis");
+            // passe 19 (jury 18, « pour 10 » : un héros visuel sur chaque écran de gestion) : les KPI passent dans un bandeau aux
+            // couleurs du club ; le revenu des marques par semaine en devient le grand chiffre (compteur animé), les trois autres
+            // restent des pastilles à droite. Mêmes chiffres, même source, une rangée de hauteur voisine
+            var hero = El(ec, "carte", "ligne", "ec-com-heros");
+            var uc = C.U(); hero.Add(new FondBandeau(uc.Col[0], uc.Col.Length > 1 ? uc.Col[1] : null, .5f));
+            var hg = El(hero, "col", "ec-com-heros-g");
+            var kp = El(hero, "ligne", "ec-com-kpis");
             double ps = C.SponsorsParSemaine();
             // passe 15 (jury 13, n° 2) : les 602 €/semaine sans marque signée sont le CONTRAT MAILLOT DE LA LIGUE (FixeDe : SPONS de la
             // réputation, versé tant qu'aucune marque n'a le maillot), pas « 1 contrat » face à « Emplacements 0/4 » : un seul nom
             // partout (KPI, case maillot, Messages), et le nombre de MARQUES signées seulement
             int nm = actifs.Count(x => !x.Ligue); bool aBase = actifs.Any(x => x.Ligue);
             string mois = Carriere.Keur(Math.Round(ps * 4.33));
-            Composants.Kpi(kp, Carriere.Keur(ps), T("u.com.k.parsem"),
-                note: aBase ? (nm > 0 ? T("u.ec.com.mois.mixte", ("v", mois), ("n", nm)) : T("u.ec.com.mois.base", ("v", mois))) : T("u.ec.com.mois", ("v", mois), ("n", nm)));
+            L(hg, T("u.com.k.parsem").ToUpperInvariant(), "b-surtitre");
+            var cps = new Compteur("com-parsem", ps, x => Carriere.Keur(x)); cps.AddToClassList("t-affiche"); cps.AddToClassList("t-num"); hg.Add(cps);
+            L(hg, aBase ? (nm > 0 ? T("u.ec.com.mois.mixte", ("v", mois), ("n", nm)) : T("u.ec.com.mois.base", ("v", mois))) : T("u.ec.com.mois", ("v", mois), ("n", nm)), "t-legende", "ec-com-heros-n");
             // passe 8 (jury 7, n° 54) : le contrat de base de la ligue n'occupe AUCUN emplacement (il est versé en attendant une marque)
             int pris = Math.Min(actifs.Count(x => !x.Ligue), 1 + Carriere.PARTENAIRES_MAX), places = 1 + Carriere.PARTENAIRES_MAX;
             Composants.Kpi(kp, pris.ToString(), T("u.com.k.empl"), unite: "/ " + places,

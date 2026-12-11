@@ -4057,6 +4057,9 @@
   "u.eb.rec.seuil30": "À 30 %, le potentiel du joueur apparaît",
   "u.eb.mc.ecart": "{e} par rapport à la demande",
   "u.eb.mc.pas": "Pas : {p}",
+  "u.eb.mc.ech.dem": "Demande",
+  "u.eb.mc.ech.val": "Valeur estimée",
+  "u.eb.mc.ech.d": "Votre offre (barre) face à la valeur estimée et à la demande du club",
   "u.eb.mc.reperes": "Repères",
   "u.eb.mc.demande.club": "Demande du club",
   "u.eb.mc.demande.sal": "Salaire demandé",
@@ -4548,5 +4551,15 @@
   "u.ea.opt.qualite.d": "Ombres, lumière et netteté du match 3D. Conseillé ici : {n}.",
   "u.ea.opt.vsync.d": "Cale les images sur l’écran : pas de déchirure, moins de chaleur.",
   "u.ec.cx.riv.niv": "{p} de la région au niveau d’équipe",
-  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs."
+  "u.ec.cx.rivaux.d0": "Avant les premiers points : les clubs dont le niveau est le plus proche du vôtre. Survolez un club pour l’estimation de vos recruteurs.",
+  "u.ec.cx.duel.rang": "votre rang au niveau d’équipe",
+  "u.ec.cx.duel.fav": "d’écart de niveau avec {e}, le favori",
+  "u.ec.cx.duel.qin": "d’avance sur le premier club hors des {n} places qualificatives",
+  "u.ec.cx.duel.qout": "sur la dernière des {n} places qualificatives",
+  "u.ec.cx.duel.avance": "d’avance sur {e}, 2e",
+  "u.ec.cx.duel.tete": "sur {e}, en tête du classement",
+  "u.ec.fin.couv": "Les recettes couvrent {p} % des dépenses",
+  "u.ec.cx.th.s": "Tournoi en cours",
+  "u.ec.cx.th.adv": "votre adversaire · niveau d’équipe",
+  "u.ec.cx.th.sans": "Aucun match à jouer pour vous dans ce tour : la suite se simule."
 }

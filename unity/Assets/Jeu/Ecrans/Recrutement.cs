@@ -293,7 +293,7 @@ namespace Kickdrive.Ecrans
             var h = El(c, "ligne", "rx-h");
             // le visage du joueur, comme dans la liste (la silhouette « ZE » ne disait pas qui c'était)
             // jury 15 (n° 15) : fiche coupée en bas : portrait plus petit (84, 72 en compact), radar plus bas, cartes plus serrées
-            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", Eb.EstCompact ? 72 : 84, p.Id));
+            h.Add(new Portrait(p.Nom, t?.Col[0] ?? "#3b4659", t?.Col[1] ?? "#8e9bb1", Eb.EstCompact ? 72 : 76, p.Id)); // jury 18 (n° 7) : 76 = hauteur du bloc nom, 8 px rendus au bas de la fiche
             var hn = El(h, "col"); hn.style.flexGrow = 1; hn.style.flexShrink = 1; hn.style.marginLeft = 12;
             var cl = El(hn, "ligne");
             if (t != null) { cl.Add(new Ecusson(t.Col[0], t.Col[1], t.Short, 20)); L(cl, t.Name, "petit").style.marginLeft = 6; }
@@ -331,7 +331,7 @@ namespace Kickdrive.Ecrans
             FourchetteVue(c, C, p);
             // jury 11 : « Connaissance des recruteurs » était coupée sous le fondu : elle suit le niveau estimé, le radar vient après
             var kz = El(c, "col", "ds-pli"); // jury 13 : le bloc connaissance passe entier sous le pli plutôt que coupé
-            var kh = El(kz, "ligne"); kh.style.marginTop = 10;
+            var kh = El(kz, "ligne"); kh.style.marginTop = 6;
             L(kh, T("rec.connrec"), "t-legende"); Sp(kh); L(kh, k < 1 ? T("u.eb.rec.aobs") : Composants.Tab(Math.Round(k) + " %"), "t-legende", "t-num", "t-fort");
             Eb.Jauge(kz, k, 100, Dessin.Bleu, 30, T("u.eb.rec.seuil30"));
             // jury 16 (n° 4) : la phrase « Encore mal connu… » finissait dans le fondu à 1600×900 : elle redisait la largeur de la
@@ -353,7 +353,7 @@ namespace Kickdrive.Ecrans
             else L(al, T("p13.agent.aucun"), "petit");
             if (p.Team != null)
             {
-                var lc = El(mz, "ligne"); lc.style.marginTop = 4;
+                var lc = El(mz, "ligne"); lc.style.marginTop = 2;
                 Cle(lc, T("u.mc.clauselib").ToUpperInvariant());
                 var cv = C.ClauseDe(p);
                 var lcv = L(lc, k < 20 ? "—" : cv != null ? Carriere.Keur(cv.Value) : T("fen.neg.aucune"), "petit"); lcv.tooltip = k < 20 ? T("u.eb.rec.val.inc") : cv != null ? Carriere.Eur(cv.Value) : null;
