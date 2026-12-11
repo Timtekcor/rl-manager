@@ -3873,7 +3873,7 @@
   "u.md.moy": "Moy.",
   "u.md.hdm.court": "HDM",
   "u.md.mvpx": "MVP ×{n}",
-  "u.md.hdm.legende": "HDM : homme du match (note moyenne et MVP de manche). Moy. : note moyenne sur la série.",
+  "u.md.hdm.legende": "HDM : homme du match (note moyenne et MVP de manche). Note : moyenne des manches de la série.",
   "u.bur.tendance": "Courbes : {n} {n|dernière semaine relevée|dernières semaines relevées}",
   "u.bur.moral.courbe": "Moral des dernières semaines",
   "u.bur.vous": "VOUS",

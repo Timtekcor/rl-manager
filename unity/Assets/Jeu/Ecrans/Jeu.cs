@@ -820,6 +820,8 @@ namespace Kickdrive.Ecrans
                 // pour que la construction de la capture (monde, carrière, semaines jouées) ne compte pas comme une image du jeu
                 if (o == "live" && Drapeau("-entree") && Arg("-mesure") != null) clicMesure = MatchDirect.Regarder;
                 else if (o == "live") MatchDirect.Regarder();
+                // passe 14 (jury 12, n° 6) : direct en capture (sans entrée, ralenti ni mesure) à heure fixe du direct, pas au temps réel
+                if (o == "live" && !Drapeau("-entree") && !Drapeau("-ralenti") && Arg("-mesure") == null) CaptureFigee();
                 if (Drapeau("-entree") && int.TryParse(Arg("-plan"), out var plan)) captureQuand = () => DiffusionTV.PlanEntree == plan;
                 if (o == "live" && Drapeau("-ralenti") && dd?.G != null)
                 {
@@ -864,6 +866,7 @@ namespace Kickdrive.Ecrans
                     if (Drapeau("-moment")) dd.Bord.ForcerMoment(Arg("-sens") ?? "contre");
                     else if (Drapeau("-tm")) MatchDirect.TempsMortAuDebut = true;
                     Afficher(new MatchDirect(), false);
+                    if (Arg("-mesure") == null) CaptureFigee(); // passe 14 (jury 12, n° 6) : direct-plein et direct-tiroir au même instant
                 }
             }
             else if (ecran == "defis")
@@ -937,6 +940,18 @@ namespace Kickdrive.Ecrans
             // -diagvitrine : après l'attente, l'état de la vitrine de l'accueil est écrit à côté de la capture (Accueil.Diag), puis capture (-apres s)
             if (Drapeau("-diagvitrine")) { float dv = Time.realtimeSinceStartup + attente; bool fait = false; captureQuand = () => fait || (Time.realtimeSinceStartup >= dv && (fait = Accueil.Diag.Ecrire(Partage.DossierForce))); }
             StartCoroutine(Capturer(fichier, attente));
+        }
+
+        /// <summary>
+        /// Passe 14 (jury 12, n° 6) : le direct d'une capture avance à l'horloge fixe de la lecture (un pas par tour de sa boucle)
+        /// et se fige après -attente secondes de direct (2,5 par défaut) ; la capture part quand il est figé (-apres s ensuite, pour
+        /// que la caméra se pose). Deux captures du même direct (tiroir ouvert ou fermé) montrent ainsi le même instant.
+        /// </summary>
+        void CaptureFigee()
+        {
+            float s = float.TryParse(Arg("-attente"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var at) ? at : 2.5f;
+            Kickdrive.Spectacle.Lecture.HorlogeFixe(Mathf.Max(.1f, s));
+            captureQuand = () => Kickdrive.Spectacle.Lecture.Figee;
         }
 
         System.Collections.IEnumerator Capturer(string fichier, float attente)

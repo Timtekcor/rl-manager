@@ -82,6 +82,26 @@ namespace Kickdrive.Spectacle
         /// <summary>Vrai tant qu'un ralenti est prévu ou en cours : le match attend avant le pas suivant.</summary>
         public bool RalentiPrevu(float now) => rpA >= 0 && now < rpA + rpLen;
 
+        /* ---------- passe 14 (jury 12, n° 6) : horloge du direct ----------
+           Le direct avançait au temps réel (Time.unscaledTime) et la lecture par pas plafonnés à 50 ms ; la capture partait après
+           un temps réel fixe. Une image plus lente (tiroir des consignes ouvert, construction plus longue) décalait donc le début
+           de la manche et la lecture : direct-plein et direct-tiroir montraient deux instants différents au même chrono. En capture,
+           l'horloge avance d'un pas fixe à chaque tour de la boucle du direct et s'arrête à Fige secondes : la même image quel que
+           soit le coût de l'interface. Hors capture, Maintenant est le temps réel, comme avant. */
+        /// <summary>Captures seulement : instant du direct (secondes de l'horloge fixe) où le direct se fige ; négatif : temps réel.</summary>
+        public static float Fige { get; private set; } = -1;
+        static float horlogeBase, horloge;
+        /// <summary>Pas de l'horloge fixe des captures (un tour de la boucle du direct).</summary>
+        public const float PAS_CAPTURE = 1f / 30f;
+        /// <summary>L'heure du direct : temps réel, ou horloge fixe des captures. Toute heure comparée à la lecture la prend ici.</summary>
+        public static float Maintenant => Fige < 0 ? Time.unscaledTime : horlogeBase + horloge;
+        /// <summary>Captures : l'horloge fixe a atteint <see cref="Fige"/> (le direct ne bouge plus).</summary>
+        public static bool Figee => Fige >= 0 && horloge >= Fige - 1e-4f;
+        /// <summary>Captures : le direct avance d'un pas fixe à chaque tour de sa boucle, jusqu'à <paramref name="s"/> secondes.</summary>
+        public static void HorlogeFixe(float s) { Fige = s; horlogeBase = Time.unscaledTime; horloge = 0; }
+        /// <summary>Un tour de la boucle du direct : un pas de l'horloge fixe (rien hors capture).</summary>
+        public static void PasHorloge() { if (Fige >= 0) horloge = Mathf.Min(Fige, horloge + PAS_CAPTURE); }
+
         public Lecture()
         {
             for (int i = 0; i < 6; i++) V[i] = new Voiture { absent = true, vis = false, team = i < 3 ? 0 : 1 };
