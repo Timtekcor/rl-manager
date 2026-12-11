@@ -149,14 +149,11 @@ namespace Kickdrive.Ecrans
             var po = new Portrait(p.Nom, u.Col[0], u.Col[1], Medaillon.M, p.Id); po.style.flexShrink = 0; b.Add(po);
             var n = El(b, "col", "eb-gl-id");
             var nl = El(n, "ligne");
-            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
-            // passe 27 (leçon 26) : une règle de thème figeait le nom (flex-shrink 0) : un nom long poussait le visage d'humeur hors de
-            // la colonne (overflow hidden). Styles directs : le nom peut rétrécir (après l'âge, poids 1 contre 100), jamais le visage
+            var nm = Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")); nm.tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age));
+            // jury 27 : à 1600×900 l'âge à côté du nom rognait encore le nom (« Lum… ») : la ligne du nom ne porte plus que le nom et le
+            // visage d'humeur, à toutes les tailles ; l'âge reste dans l'infobulle du nom, dans le héros du centre et dans la fiche.
+            // Leçon 26 : le nom peut rétrécir en dernier recours (styles directs), jamais le visage (flex-shrink 0)
             nm.style.flexShrink = 1; nm.style.minWidth = 0;
-            // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
-            // jury 26 bis : l'âge rétrécit (et peut s'effacer) avant le visage d'humeur, qui n'est plus jamais rogné par la colonne
-            var ag = L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
-            ag.style.flexShrink = 100; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
             var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.marginRight = 4; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
