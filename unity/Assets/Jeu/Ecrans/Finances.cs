@@ -93,10 +93,11 @@ namespace Kickdrive.Ecrans
             if (reel.Count < 2 && netSai.HasValue && Math.Abs(netSai.Value) >= 0.5) reel = new List<double> { budget - netSai.Value, budget };
             if (Math.Abs(reel[reel.Count - 1] - budget) > 0.5) reel = reel.Concat(new[] { budget }).ToList();
             int sem0 = Math.Max(1, S.Week + 1 - (reel.Count - 1)); // un relevé par semaine, le dernier = la semaine en cours
-            ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
-            var lg = El(ev, "ligne", "ec-courbe-lg");
+            // passe 13 (jury 12, n° 59) : la légende passe au-dessus de la courbe, alignée à droite (sous la courbe, elle tombait sous le pli)
+            var lg = El(ev, "ligne", "ec-courbe-lg", "ec-courbe-lg-haut");
             El(lg, "ec-lg-plein"); L(lg, T("u.ec.fin.lg.reel"), "t-legende");
             El(lg, "ec-lg-tire"); L(lg, T("u.ec.fin.lg.proj", ("v", (finS < 0 ? "−" : "") + Carriere.Keur(Math.Abs(finS))), ("n", reste), ("f", Carriere.CAL.Length)), "t-legende");
+            ev.Add(new Courbe(reel, proj, new[] { T("u.ec.fin.axe.sem", ("n", sem0)), T("u.ec.fin.axe.now"), T("u.ec.fin.axe.fin", ("n", Carriere.CAL.Length)) }));
             // passe 11 (jury 10, transversal 1) : « Dernières opérations » était entièrement sous le pli : elles passent à côté de la
             // courbe (les six dernières), le bilan de la saison dessous
             var ops = El(l1, "carte", "fn-demi", "ec-fin-ops");
@@ -286,7 +287,10 @@ namespace Kickdrive.Ecrans
                 p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x0, bas)); p.Stroke();
             }
             // aire sous l'historique réel : bandes dont l'opacité baisse vers le bas
-            if (nr >= 2)
+            // passe 13 (jury 12, n° 58) : avec deux relevés seulement (début de saison et maintenant, à 30 px l'un de l'autre),
+            // l'aire faisait un aplat qui semblait partir avant « Sem. 1 » : elle ne vient qu'à partir de trois relevés ; chaque
+            // relevé a son point, le premier compris
+            if (nr >= 3)
                 for (int b = 0; b < 12; b++)
                 {
                     float f0 = b / 12f, f1 = (b + 1) / 12f;
@@ -313,6 +317,8 @@ namespace Kickdrive.Ecrans
                 p.fillColor = V(n - 1) < 0 ? Regie.Mauvais : new Color(.66f, .71f, .78f, 1);
                 p.BeginPath(); p.Arc(e, 3.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
             }
+            if (nr <= 16)
+                for (int i = 0; i < nr - 1; i++) { p.fillColor = club; p.BeginPath(); p.Arc(new Vector2(X(i), Yk(i)), 3f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
             // point courant : plein, avec un anneau
             var c = new Vector2(X(nr - 1), Yk(nr - 1));
             p.fillColor = new Color(club.r, club.g, club.b, .25f); p.BeginPath(); p.Arc(c, 9, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();

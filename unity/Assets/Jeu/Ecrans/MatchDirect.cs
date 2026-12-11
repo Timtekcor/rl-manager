@@ -1328,6 +1328,9 @@ namespace Kickdrive.Ecrans
             // passe 11 (jury 10, n° 36) : plus de terrain vide derrière le résultat : les voitures du vainqueur font un tour d'honneur
             feteCamp = (fini ? d.Wa > d.Wb : g.Sc[0] > g.Sc[1]) ? 0 : 1;
             Fete(Time.unscaledTime, true);
+            // passe 13 (jury 12, n° 5) : la fête du dernier but (lyres, bandeaux, écran à la couleur du buteur) s'arrête derrière le
+            // résultat : la scène garde l'éclairage neutre, les deux couleurs d'équipe se lisent
+            if (Stade3D.I != null) Stade3D.I.CalmerFete();
             TitrePost(d, g, fini);
 
             if (fini)
@@ -1376,23 +1379,40 @@ namespace Kickdrive.Ecrans
 
         /// <summary>
         /// Passe 11 (jury 10, n° 36) : scène vivante derrière le résultat. Les voitures du vainqueur tournent lentement autour du ballon
-        /// posé au rond central (tour d'honneur, une voiture tous les 120°), les autres restent à l'engagement. Affichage seul : la
+        /// posé au rond central (tour d'honneur, une voiture tous les 120°), les autres garés en rang au fond (passe 13). Affichage seul : la
         /// manche est finie, rien du résultat n'est lu ni changé. Animations réduites : voitures garées en étoile autour du ballon.
         /// </summary>
         void Fete(float now, bool placer = false)
         {
             if (etape != "post" || feteCamp < 0) return;
             float t = FondArene.Reduit ? 0 : now * .6f * (feteCamp == 0 ? 1 : -1);
-            int k = 0;
+            // passe 13 (jury 12, n° 5 et 7) : les deux équipes dans le cadre, au-dessus de la carte du bas. Le vainqueur tourne sur
+            // une ellipse plate derrière le ballon (repère du terrain : y négatif = loin de la caméra, haut de l'image) ; le perdant
+            // est garé en rang au fond, tourné vers le ballon (avant, il restait à l'engagement, hors champ : la scène était toute
+            // d'une couleur). La séparation de la Lecture garde chaque voiture hors des autres.
+            int perdants = 0;
+            for (int i = 0; i < 6; i++) { var c = lec.V[i]; if (c.team != feteCamp && c.vis && !c.absent) perdants++; }
+            int k = 0, r = 0;
             for (int i = 0; i < 6; i++)
             {
                 var c = lec.V[i];
-                if (c.team != feteCamp || !c.vis || c.absent) continue;
-                float a = t + k++ * 2.0944f;
-                c.tx = Mathf.Cos(a) * .2f; c.ty = Mathf.Sin(a) * .26f;
-                if (placer || FondArene.Reduit) { c.x = c.tx; c.y = c.ty; c.a = a + (feteCamp == 0 ? 1.5708f : -1.5708f); c.s = 0; }
+                if (!c.vis || c.absent) continue;
+                if (c.team == feteCamp)
+                {
+                    float a = t + k++ * 2.0944f;
+                    c.tx = Mathf.Cos(a) * .2f; c.ty = FETE_Y + Mathf.Sin(a) * .07f;
+                    if (placer || FondArene.Reduit) { c.x = c.tx; c.y = c.ty; c.a = a + (feteCamp == 0 ? 1.5708f : -1.5708f); c.s = 0; }
+                }
+                else
+                {
+                    c.tx = (r++ - (perdants - 1) * .5f) * .17f; c.ty = RANG_Y;
+                    if (placer) { c.x = c.tx; c.y = c.ty; c.a = Mathf.Atan2(-c.y, -c.x); c.s = 0; }
+                }
             }
         }
+
+        /// <summary>Centre (y) de l'ellipse du tour d'honneur et rang des perdants (repère du terrain, négatif = haut de l'image).</summary>
+        const float FETE_Y = -.15f, RANG_Y = -.35f;
 
         /// <summary>Vue de fin de série affichée (série par défaut ; le choix reste le temps de la session).</summary>
         static bool vueSerie = true;
@@ -1429,6 +1449,10 @@ namespace Kickdrive.Ecrans
             var hdm = Diffusion.Elire(manches.Select(m => m.G).ToList(), d.Wa > d.Wb ? 0 : 1);
             var t = El(cote, "col", "md-stats"); t.style.marginTop = 16;
             L(t, T("u.md.cumul", ("n", manches.Count)), "tiny", "mute");
+            // passe 13 (jury 12, n° 5) : légende des colonnes B P A T D et du badge HDM au-dessus du tableau (sous le tableau, elle
+            // tombait dans le fondu du bas du panneau, à moitié lisible)
+            L(t, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 4;
+            L(t, T("u.md.hdm.legende"), "tiny", "mute", "ec-md-cols").style.marginTop = 2;
             var en = El(t, "ligne", "md-sl", "md-se");
             var nn = L(en, T("u.md.joueur"), "tiny"); nn.style.flexGrow = 1;
             foreach (var k in new[] { "b", "p", "a", "t", "d" }) L(en, T("u.md.c." + k), "tiny", "md-num").tooltip = EnTete(k); // passe 7 : en-tête en toutes lettres en infobulle
@@ -1466,9 +1490,6 @@ namespace Kickdrive.Ecrans
                     NoteMatch(r, moy);
                 }
             }
-            // passe 12 (jury 11, n° 51) : légende des colonnes B P A T D sous le tableau
-            L(cote, T("u.ec.md.cols"), "tiny", "mute", "ec-md-cols").style.marginTop = 10;
-            L(cote, T("u.md.hdm.legende"), "tiny", "mute").style.marginTop = 4;
         }
 
         /// <summary>

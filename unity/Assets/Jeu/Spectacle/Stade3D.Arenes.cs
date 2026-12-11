@@ -792,6 +792,9 @@ namespace Kickdrive.Spectacle
 
         /* ---------- événements du match ---------- */
 
+        /// <summary>Fin de la fête d'un but (écran de résultat) : lyres, bandeaux, écran géant et jets reviennent au repos.</summary>
+        public void CalmerFete() { areneButT = -99; jetsFin = -1; }
+
         /// <summary>Score du tableau d'affichage (donné par l'écran du match à chaque événement).</summary>
         public void Tableau(int a, int b) { scoreA = a; scoreB = b; }
 
