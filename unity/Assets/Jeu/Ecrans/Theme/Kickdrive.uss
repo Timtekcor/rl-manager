@@ -32,7 +32,8 @@
        Valeurs logiques : à 1600×900 le panneau est à l'échelle 0,86 (Jeu.Accessibilite), à 1920×1080 à 1.
        Entre parenthèses, la taille réelle à 1600×900. Aucune autre taille de texte dans les feuilles : toujours une de ces variables. */
     --t-etiq: 14px;         /* (12) étiquette en CAPITALES espacées seulement (letter-spacing ≥ 1px) : badges, surtitres denses */
-    --t-legende: 16px;      /* (14) légende, métadonnée, unité, surtitre de carte : PLANCHER de tout texte lisible */
+    --t-legende: 17px;      /* (14,6) légende, métadonnée, unité, surtitre de carte : PLANCHER de tout texte lisible (passe 15, jury 13 n° 17 :
+                               16 px donnaient 13,8 px réels, lus « 12–13 px » ; 17 px tiennent le plancher de 14 px réels) */
     --t-corps: 18px;        /* (15,5) corps, cellule de tableau, bouton */
     --t-titre: 24px;        /* (20,5) sous-titre, nom en fiche, titre de fenêtre, chiffre de liste */
     --t-ecran: 36px;        /* (31) titre d'écran, KPI */
