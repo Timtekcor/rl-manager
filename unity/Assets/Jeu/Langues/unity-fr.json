@@ -4529,5 +4529,6 @@
   "u.eb.trn.eq.ajout": "fatigue ajoutée",
   "u.eb.trn.eq.recup": "récupération",
   "u.eb.trn.eq.nette": "fatigue nette moyenne",
-  "u.eb.ac.complet": "Académie complète"
+  "u.eb.ac.complet": "Académie complète",
+  "u.eb.gst.masse.rec": "Quatre postes et {n} {n|recruteur|recruteurs} : la même masse qu'aux Finances."
 }

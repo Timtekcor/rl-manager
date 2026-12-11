@@ -667,14 +667,17 @@ namespace Kickdrive.Ecrans
                 L(g, Regie.Staff(r), "t-fort", "eb-gst-r");
                 L(g, Eb.ImpStaff(r), "t-legende", "eb-gst-imp");
                 if (x == null) { vac++; L(l, T("gar.vacant"), "t-legende", "eb-gst-vac"); continue; }
-                masse += x.Sal;
                 Composants.Ellipse(L(l, x.Name, "eb-gst-nom"));
                 var n = L(l, x.Skill.ToString(), "ovr", "mini", x.Skill >= 15 ? "o1" : x.Skill >= 10 ? "o2" : "o3"); n.style.marginLeft = 8; n.style.flexShrink = 0;
                 n.tooltip = T("u.eb.gst.note");
             }
+            // jury 15 (n° 5) : « 1,3 k€ » sans la recruteuse : la masse vient de la même source que l'écran Staff et les Finances
+            // (Carriere.StaffList : quatre postes et recruteurs, celle que la semaine débite)
+            masse = C.StaffList().Sum(x => x.Sal);
             var pied = El(c, "ligne", "eb-gst-pied");
             var ms = L(pied, T("u.eb.stf.masse") + " " + T("base.parmois", ("s", Carriere.Keur(masse))), "t-legende");
             ms.style.flexShrink = 1; ms.style.whiteSpace = WhiteSpace.Normal;
+            int nrec = C.U().Staff.Scouts.Count; if (nrec > 0) ms.tooltip = T("u.eb.gst.masse.rec", ("n", nrec));
             Sp(pied);
             Eb.Fixe(B(pied, (vac > 0 ? T("u.eb.gst.vac", ("n", vac)) : T("onglet.staff")) + " →", () => Regie.Ouvrir("staff"), "lien", "eb-gst-lien"));
         }

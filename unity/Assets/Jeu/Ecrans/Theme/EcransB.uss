@@ -805,3 +805,5 @@
 .eb-syn-lv, .eb-tac .eb-syn-large .eb-syn-lv { width: 64px; margin-left: 8px; }
 .eb-syn-n, .eb-tac .eb-syn-large .eb-syn-n { width: auto; flex-grow: 0; flex-shrink: 1; min-width: 104px; margin-right: 4px; }
 .eb-syn-b { flex-grow: 1; flex-shrink: 1; min-width: 56px; margin: 0 10px; }
+/* Staff (jury 15, n° 4) : le rang au poste ne touche plus l'âge (cellule élargie, marge à gauche) */
+.eb-td.eb-sx-rk { padding-left: 20px; }

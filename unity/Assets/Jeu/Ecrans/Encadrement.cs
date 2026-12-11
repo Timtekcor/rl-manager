@@ -133,16 +133,11 @@ namespace Kickdrive.Ecrans
         }
 
         /// <summary>Une ligne du marché (tableau du marché et meilleurs candidats de la vue Votre staff).</summary>
-        const float LNOM = 300, LAPPORT = 240, LRANG = 150, LMASSE = 150;
+        const float LNOM = 300, LAPPORT = 240, LRANG = 184, LMASSE = 116; // jury 15 (n° 4) : « 50 » collé à « 1er ex æquo sur 6 » : rang plus large, masse plus étroite (même total)
 
         /// <summary>Masse salariale mensuelle du staff (postes et recruteurs) : la même que la carte « 1 recruteur sur 3 ».</summary>
-        static double MasseStaff(Carriere C, Equipe u)
-        {
-            double masse = 0;
-            foreach (var r in POSTES) masse += C.StaffOf(r)?.Sal ?? 0;
-            foreach (var id in u.Staff.Scouts) masse += C.S.Staff.Ou(id)?.Sal ?? 0;
-            return masse;
-        }
+        // jury 15 (n° 5) : une seule source pour la masse du staff (Garage, Staff, Finances) : Carriere.StaffList, celle que la semaine débite
+        static double MasseStaff(Carriere C, Equipe u) => C.StaffList().Sum(x => x.Sal);
 
         static VisualElement LigneMarche(VisualElement parent, Carriere C, Staff s, bool jug, Action clic, bool choisi, bool fixe = false)
         {

@@ -4529,5 +4529,6 @@
   "u.eb.trn.eq.ajout": "fatigue added",
   "u.eb.trn.eq.recup": "recovery",
   "u.eb.trn.eq.nette": "average net fatigue",
-  "u.eb.ac.complet": "Academy full"
+  "u.eb.ac.complet": "Academy full",
+  "u.eb.gst.masse.rec": "Four roles and {n} {n|scout|scouts}: the same wage bill as in Finances."
 }
