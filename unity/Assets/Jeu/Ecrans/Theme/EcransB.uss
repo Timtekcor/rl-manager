@@ -930,3 +930,11 @@
 .eb-mc-ech-h { top: 0; }
 .eb-mc-ech-b { top: 33px; }
 .eb-compact .eb-mc-ech { display: none; }
+
+/* Recrutement (jury 18, n° 7) : « Clause libératoire » finissait sous le fondu : ~24 px rendus par la fiche (cartes de chiffres
+   plus serrées, actions et fourchette rapprochées) ; la ligne Clause tient au-dessus du fondu avec sa marge */
+.eb-rx .rx-ap > .eb-sx-kpis { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-sx-kpis > .ds-kpi { padding-top: 8px; padding-bottom: 8px; }
+.eb-rx .rx-ap > .eb-rx-goz { margin-top: 10px; }
+.eb-rx .rx-ap > .eb-rx-act { margin-top: 6px; }
+.eb-rx .rx-ap > .rx-fz { margin-top: 8px; }
