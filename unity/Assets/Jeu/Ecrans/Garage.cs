@@ -151,9 +151,11 @@ namespace Kickdrive.Ecrans
             var nl = El(n, "ligne");
             Composants.Ellipse(L(nl, p.Nom, "gras", "eb-gl-nom")).tooltip = p.Nom + " · " + T("gar.ans", ("n", p.Age)); // l'âge s'efface en 720p
             // jury 7 : l'âge, réduit à un « … » orphelin après le badge de rôle, passe à côté du nom ; le badge reste seul sur sa ligne
-            L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
+            // jury 26 bis : l'âge rétrécit (et peut s'effacer) avant le visage d'humeur, qui n'est plus jamais rogné par la colonne
+            var ag = L(nl, T("gar.ans", ("n", p.Age)), "t-legende", "eb-gl-age2");
+            ag.style.flexShrink = 1; ag.style.minWidth = 0; ag.style.overflow = Overflow.Hidden; ag.style.textOverflow = TextOverflow.Clip;
             // jury 6 : le badge de rôle était réduit à « … » : l'humeur passe à côté du nom pour lui laisser la place
-            var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.flexShrink = 0; nl.Add(hu);
+            var hu = new Humeur(p.Mor, 16); hu.style.marginLeft = 6; hu.style.marginRight = 4; hu.style.flexShrink = 0; nl.Add(hu);
             // jury 5 : « Playmaker · 22 / ans » passait à la ligne : le rôle en badge, l'âge à part, sur une seule ligne
             var ml = El(n, "ligne", "eb-gl-meta");
             Eb.PastilleRole(ml, r, "eb-gl-role"); // jury 24 (n° 1) : une ligne, sigle « AN » si la place manque
