@@ -1543,8 +1543,39 @@ namespace Kickdrive.Ecrans
             var cmp = Comparer(cote, d, Diffusion.Stats(new[] { x0 }), true);
             cmp.style.marginTop = 10;
             foreach (var x in cmp.Children()) x.AddToClassList("ds-pli");
+            TenirBloc(cote, cmp, pqT, rs);
             var dm = d.Decisions.Where(x => x.Manche == d.Games.Count).ToList();
             if (dm.Count > 0) { Regie.Titre(cote, T("u.dx.bilan")).style.marginTop = 16; BilanSerie.Decisions(cote, dm, false); }
+        }
+
+        /// <summary>
+        /// Passe 29 (jury 28, « petites coupes 720p : HDM ») : sous l'onglet « Manche n », la ligne « Démos » des barres comparées
+        /// tombait sous le pli (repoussée par le pli propre : le bloc paraissait coupé en bas). À la première mise en page, tant que
+        /// le bas du bloc touche la bande du fondu (56 px), le panneau se resserre d'un cran : 1. lignes serrées (« ec-md-serre »,
+        /// EcransC.uss) ; 2. la deuxième raison passe en infobulle du titre (comme la troisième). Une fois par panneau, avant le pli
+        /// propre (Densite mesure après 30 ms et deux niveaux) : pas d'oscillation.
+        /// </summary>
+        static void TenirBloc(VisualElement cote, VisualElement bloc, Label pqT, List<VisualElement> raisons)
+        {
+            int cran = 0;
+            void Verifier(GeometryChangedEvent _)
+            {
+                var sv = bloc.GetFirstAncestorOfType<ScrollView>();
+                if (sv == null || cran >= 2 || bloc.panel == null) return;
+                float vue = sv.contentViewport.layout.height;
+                if (float.IsNaN(vue) || vue < 200 || float.IsNaN(bloc.layout.height)) return;
+                float y = 0; for (var x = (VisualElement)bloc; x != null && x != sv.contentContainer; x = x.hierarchy.parent) y += x.layout.y;
+                float ajout = 0; foreach (var r in bloc.Children()) if (r.ClassListContains("ds-sous-pli")) ajout += r.resolvedStyle.marginTop;
+                if (y + bloc.layout.height - ajout <= vue - 56) return;
+                cran++;
+                if (cran == 1) { sv.AddToClassList("ec-md-serre"); return; }
+                var vis = raisons.Where(r => r.resolvedStyle.display != DisplayStyle.None).ToList();
+                if (vis.Count < 2) return;
+                var tx = vis[1].Query<Label>(className: "rx-txt").ToList().Select(x => x.text).FirstOrDefault();
+                if (!string.IsNullOrEmpty(tx)) pqT.tooltip = tx + (string.IsNullOrEmpty(pqT.tooltip) ? "" : "\n" + pqT.tooltip);
+                vis[1].style.display = DisplayStyle.None;
+            }
+            bloc.RegisterCallback<GeometryChangedEvent>(Verifier);
         }
 
         /// <summary>

@@ -1315,3 +1315,16 @@
 /* barres : 2 px partout (la jauge de Finances était à 3 px, les crans de l'entrée des équipes à 1 px) */
 .ec-fin-heros .ec-fin-jauge, .ec-fin-heros .ec-fin-jauge-f { border-radius: 2px; }
 .ec-e-prog > .ec-e-prog-s { border-radius: 2px; }
+
+/* passe 29 (jury 28, « petites coupes 720p : HDM ») : onglet « Manche n » de la fin de série, la ligne « Démos » des barres comparées
+   tombait sous le pli. Premier cran de MatchDirect.TenirBloc (classe posée sur le panneau .md-cote seulement si le bloc touche le fondu) */
+.md-cote.ec-md-serre .md-pq.ec-pq-haut { margin: 2px 0 2px 0; }
+.md-cote.ec-md-serre .md-pq.ec-pq-haut .pq-r { margin-top: 4px; padding-top: 4px; }
+.md-cote.ec-md-serre .md-stats.ec-md-compact { margin-top: 4px; }
+.md-cote.ec-md-serre .md-stats.ec-md-compact .md-sl { padding: 1px 0; }
+.md-cote.ec-md-serre .md-stats.ec-md-compact .ec-eq-titre { margin-top: 2px; }
+.md-cote.ec-md-serre .ec-cmp.ec-cmp-compact { margin-top: 6px; padding: 4px 10px 6px 10px; }
+.md-cote.ec-md-serre .ec-cmp.ec-cmp-compact > .ds-cmp { min-height: 18px; }
+/* le bloc et ses lignes ne se tassent jamais (la dernière ligne restait dessinée sous le bord du bloc) */
+.md-cote .ec-cmp { flex-shrink: 0; }
+.md-cote .ec-cmp > .ds-cmp { flex-shrink: 0; }
