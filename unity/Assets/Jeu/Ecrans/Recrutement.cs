@@ -37,7 +37,7 @@ namespace Kickdrive.Ecrans
         {
             var j = Jeu.I; var C = j.C; var S = C.S; var u = C.U();
             var racine = El("col", "bureau", "eb-rx"); // jury 12 : panneau et colonne Région selon la taille ; passe 14 : colonnes refaites au changement
-            Eb.Compact(racine, _ => { if (zoneTable?.panel != null && zoneApercu != null) Remplir(); });
+            Eb.Compact(racine, _ => { foreach (var a in retitrer) a(); if (zoneTable?.panel != null && zoneApercu != null) Remplir(); });
             racine.focusable = true;
             Regie.Entete(racine, C, u, "rec");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -303,26 +303,37 @@ namespace Kickdrive.Ecrans
             else L(tc, T("rec.libre"), "t-legende", "good");
         }
 
+        /// <summary>Libellés des filtres à refaire quand l'écran passe en compact ou en sort (passe 30, jury 29 : libellés courts à 720p).</summary>
+        readonly List<Action> retitrer = new List<Action>();
+
         void Filtres(VisualElement c)
         {
             var j = Jeu.I;
             var f = El(c, "ligne", "rx-f");
-            var q = new TextField { value = FQ }; q.AddToClassList("rx-q"); Composants.Exemple(q, T("rec.pseudo")); q.textEdition.hidePlaceholderOnFocus = true;
+            var q = new TextField { value = FQ }; q.AddToClassList("rx-q"); Composants.Exemple(q, T(Eb.EstCompact ? "u.eb.rec.f.pseudo" : "rec.pseudo")); q.textEdition.hidePlaceholderOnFocus = true;
+            q.tooltip = T("rec.pseudo");
+            retitrer.Add(() => q.textEdition.placeholder = T(Eb.EstCompact ? "u.eb.rec.f.pseudo" : "rec.pseudo"));
             // jury 12 : l'exemple se lisait comme une valeur saisie : gris (exemple commun), avec la loupe devant
             var lp = new Icone("rec", 16); lp.AddToClassList("eb-rx-loupe"); lp.pickingMode = PickingMode.Ignore; q.Add(lp);
             q.RegisterValueChangedCallback(e => { FQ = e.newValue; Remplir(); });
             f.Add(q);
             // passe 29 (jury 28 : à 720p la ligne des filtres passait sur deux rangées) : les largeurs viennent de l'USS (classes
-            // eb-rx-dd-*), plus étroites en compact, où la liste du tri s'efface (les en-têtes du tableau trient la liste, même tri) :
-            // les filtres tiennent sur une rangée
-            Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, "eb-rx-dd-reg");
-            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Keys.Select(Regie.Role)).ToList(), FRole, v => FRole = v, "eb-rx-dd-role");
+            // eb-rx-dd-*), plus étroites en compact, où la liste du tri s'efface (les en-têtes du tableau trient la liste, même tri) ;
+            // passe 30 (jury 29 : « Toutes région… », « ≤ 30 an… », « Rechercher un pse… » coupés à 720p) : en compact, libellés courts
+            // (« Régions », « ≤ 30 », « Pseudo… », le libellé entier en infobulle), refaits au passage en compact ou à sa sortie
+            var regs = Carriere.REG.Select(r => r.Cle).ToList();
+            Choix(f, new[] { "" }.Concat(regs).ToList(), new[] { T("rec.toutesreg") }.Concat(regs).ToList(), new[] { T("u.eb.rec.f.reg") }.Concat(regs).ToList(),
+                FReg, v => FReg = v, "eb-rx-dd-reg", T("rec.toutesreg"));
+            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Keys.Select(Regie.Role)).ToList(), null, FRole, v => FRole = v, "eb-rx-dd-role");
             var ages = new[] { 17, 19, 21, 23, 25, 30 };
-            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), "eb-rx-dd-age"); // jury 16 : « ≤ 30 ans » touchait la flèche
+            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), ages.Select(x => T("u.eb.rec.f.age", ("n", x))).ToList(),
+                FAge.ToString(), v => FAge = int.Parse(v), "eb-rx-dd-age", T("u.eb.rec.f.age.t")); // jury 16 : « ≤ 30 ans » touchait la flèche
             var tris = new[] { "ovr", "know", "age", "val" };
-            Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), FTri, v => FTri = v, "eb-rx-dd-tri");
-            // jury 5 : « Agents libres » et « Bien connus » sans état actif visible : des pastilles de filtre avec le nombre de résultats
-            var f2 = El(c, "ligne", "ms-f", "eb-rx-pf");
+            Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), null, FTri, v => FTri = v, "eb-rx-dd-tri");
+            // jury 5 : « Agents libres » et « Bien connus » sans état actif visible : des pastilles de filtre avec le nombre de résultats ;
+            // passe 30 (jury 29) : les pastilles sont dans la rangée des filtres : à 1600×900 elles passent à la ligne (largeur 100 %,
+            // filet dessous), en compact elles suivent les listes sur la même rangée (USS eb-rx-pf)
+            var f2 = El(f, "ligne", "ms-f", "eb-rx-pf");
             Pastille(f2, T("rec.libres"), FLibres, () => { bool a = FLibres; FLibres = true; int n = Filtrer(Jeu.I.C).Count; FLibres = a; return n; }, v => FLibres = v);
             Pastille(f2, T("rec.bienconnus"), FConnus, () => { bool a = FConnus; FConnus = true; int n = Filtrer(Jeu.I.C).Count; FConnus = a; return n; }, v => FConnus = v);
         }
@@ -334,10 +345,20 @@ namespace Kickdrive.Ecrans
             L(b, (on ? "✓ " : "") + texte); L(b, Composants.Tab(compte().ToString()), "ms-n");
         }
 
-        void Choix(VisualElement f, List<string> cles, List<string> noms, string cur, Action<string> fixer, string classe)
+        /// <summary>Liste de filtre ; <paramref name="courts"/> (facultatif) : libellés affichés en compact, <paramref name="aide"/> en infobulle.</summary>
+        void Choix(VisualElement f, List<string> cles, List<string> noms, List<string> courts, string cur, Action<string> fixer, string classe, string aide = null)
         {
-            var dd = new DropdownField(noms, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.AddToClassList(classe); dd.style.marginRight = 8;
-            dd.RegisterValueChangedCallback(e => { fixer(cles[noms.IndexOf(e.newValue)]); Remplir(); });
+            string cle = cles.Contains(cur) ? cur : cles[0];
+            List<string> Noms() => courts != null && Eb.EstCompact ? courts : noms;
+            var dd = new DropdownField(Noms(), Math.Max(0, cles.IndexOf(cle))); dd.AddToClassList("tr-focus"); dd.AddToClassList(classe); dd.style.marginRight = 8;
+            if (aide != null) dd.tooltip = aide;
+            dd.RegisterValueChangedCallback(e =>
+            {
+                int i = Noms().IndexOf(e.newValue); if (i < 0) i = noms.IndexOf(e.newValue); if (i < 0 && courts != null) i = courts.IndexOf(e.newValue);
+                if (i < 0) return;
+                cle = cles[i]; fixer(cle); Remplir();
+            });
+            if (courts != null) retitrer.Add(() => { var n = Noms(); dd.choices = n; dd.SetValueWithoutNotify(n[Math.Max(0, cles.IndexOf(cle))]); });
             f.Add(dd);
         }
 
