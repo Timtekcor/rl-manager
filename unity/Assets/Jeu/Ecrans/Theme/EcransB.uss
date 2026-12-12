@@ -1240,3 +1240,9 @@
 .eb-compact.eb-rx .rx-f > .eb-rx-dd-role { width: 160px; }
 .eb-compact.eb-rx .rx-f > .eb-rx-dd-age { width: 104px; }
 .eb-compact.eb-rx .rx-f > .eb-rx-dd-tri { display: none; }
+/* Survol des cartes cliquables (passe 29, jury 28 « survol de carte lisible » : le contour seul ne se voyait pas) : fond éclairci
+   d'un cran et liseré clair, 160 ms (la transition est sur la classe de base) ; la carte choisie garde son fond et son liseré club */
+.eb-gar .gx-l, .eb-ac .gx-l { transition-property: border-color, background-color, translate; transition-duration: 160ms; transition-timing-function: ease-out; }
+.eb-gar .gx-l:hover, .eb-ac .gx-l:hover { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.20); border-left-color: rgba(255, 255, 255, 0.34); }
+.eb-gar .gx-l.on:hover, .eb-ac .gx-l.on:hover { background-color: rgb(46, 58, 80); border-color: rgba(255, 255, 255, 0.20); border-left-color: var(--club); }
+.eb-gar .eb-tr.gx-trb:hover { background-color: var(--s3); }
