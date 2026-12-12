@@ -1227,8 +1227,9 @@
    (« S8 ») sont sur une seule ligne juste sous les points, en retrait (police fine, gris atténué, même plancher de taille) ; les noms
    viennent dessous, en quinconce : le jalon impair porte une cale invisible de la hauteur d'un nom (Competition.cs), deux noms voisins
    ne partagent jamais une ligne. Hors panneau étroit : rien ne change (nom puis « Semaine 9 ») */
-.ec-cx-cale { display: none; visibility: hidden; }
-.panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-cale { display: flex; }
+/* passe 32 (jury 31, n° 4 : noms en zigzag de 8 px) : la quinconce est retirée (plus de cale) : tous les noms partent de la même ligne
+   de base, juste sous les semaines ; un nom trop large pour son jalon passe sur deux lignes centrées, jamais sur le voisin */
+.panneau-etroit .ec-cx-ecran .cx-jalon > .cx-jalon-n { white-space: normal; max-width: 100%; -unity-text-align: upper-center; padding: 0 2px; }
 .panneau-etroit .ec-cx-ecran .cx-jalon > .ec-cx-js-c { display: flex; -unity-text-align: upper-center; margin-top: 4px; color: var(--mute); opacity: 0.72; letter-spacing: 0.5px; -unity-font-definition: url("../../Polices/Barlow-500.ttf"); -unity-font-style: normal; }
 .panneau-etroit .ec-cx-ecran .cx-jalon > .cx-jalon-n { margin-top: 2px; }
 .panneau-etroit .ec-cx-ecran .cx-jalon.on > .ec-cx-js-c { color: var(--ink); opacity: 1; }
@@ -1390,3 +1391,20 @@
 .ec-sk-ecran .ec-sk-tuile.ds-choisi, .ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); border-top-color: var(--club); border-bottom-color: var(--club); border-left-color: var(--club); border-left-width: 3px; }
 .ec-sk-ecran .ec-sk-au-e:hover { border-color: rgba(255, 255, 255, 0.36); }
 .ec-sk-ecran .ec-sk-au-e.sel, .ec-sk-ecran .ec-sk-au-e.sel:hover { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); }
+
+/* passe 32 (jury 31, n° 5 : Boutique 1600, ~25 px vides sous les noms d'une ligne) : la deuxième ligne du nom n'est réservée que si un
+   nom de la grille passe à la ligne (Boutique.cs pose .ec-sk-1l après la première mise en page quand aucun nom n'en a besoin) */
+.ec-sk-ecran .ec-sk-grille.ec-sk-1l .ec-sk-nl { min-height: 0; }
+
+/* passe 32 (jury 31, n° 5 : HDM-manche, la voiture de droite collée au bord de l'image) : après la manche, l'image du stade est cadrée
+   avec le ballon à droite du centre (la carte de l'homme du match occupe le bas gauche) ; l'image 3D déborde à gauche de la scène
+   (rognée par son overflow) : la caméra garde son champ vertical, le cadrage glisse d'environ 15 % vers la gauche et les voitures
+   ont une marge comparable des deux côtés. Seul l'écran d'après-manche est concerné (.md-post), jamais le direct */
+.md.md-post .md-scene > .md-3d { left: -30%; }
+
+/* passe 32 (jury 31, n° 1 : pastilles de note du « Circuit · Europe » encore lues 86/68) : comme au Bureau (expert A), les petits chiffres
+   du classement et des rivaux sont en Barlow 600 dès la feuille (6 ouvert, 8 à deux boucles), sans attendre Composants.Chiffres :
+   pastille de note, rang, points, niveau des rivaux. La grande pastille (.ds-note-g) garde Chakra */
+.ec-cx-ecran .cx-mcl > .ds-note, .ec-cx-ecran .cx-mcl > .cx-mcl-r, .ec-cx-ecran .cx-mcl > .cx-mcl-v,
+.ec-cx-ecran .ec-cx-riv-nv > .ovr, .ec-cx-ecran .ds-note { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+.ec-cx-ecran .ds-note.ds-note-g { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
