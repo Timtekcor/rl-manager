@@ -193,6 +193,22 @@ namespace Kickdrive.Ecrans
                     }
                     foreach (var q in b.Query<VisualElement>().ToList()) if (q != b) q.pickingMode = PickingMode.Ignore;
                 }
+                // passe 32 (jury 31, n° 5 : ~25 px vides sous les noms en 1600×900) : la deuxième ligne du nom n'est réservée que si un nom
+                // de la grille en a besoin ; après la première mise en page, si aucun nom ne passe à la ligne, la boîte du nom se resserre
+                EventCallback<GeometryChangedEvent> une = null;
+                var grille = gr;
+                une = _ =>
+                {
+                    grille.UnregisterCallback(une);
+                    bool deux = false;
+                    grille.Query<Label>(className: "ec-sk-n").ForEach(n =>
+                    {
+                        float fs = n.resolvedStyle.fontSize;
+                        if (float.IsNaN(fs) || fs <= 0 || float.IsNaN(n.layout.height) || n.layout.height > fs * 1.7f) deux = true;
+                    });
+                    if (!deux) grille.AddToClassList("ec-sk-1l");
+                };
+                gr.RegisterCallback(une);
                 // passe 16 (jury 15, n° 10) : une finition d'une seule rangée (chrome 6, satin 5) laissait ~220 px vides sous la grille :
                 // vignettes plus hautes et, dessous, les livrées des deux autres finitions (écusson, nom en infobulle, état) : un clic
                 // choisit la livrée et passe à sa finition

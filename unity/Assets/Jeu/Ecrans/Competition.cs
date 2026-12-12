@@ -203,9 +203,8 @@ namespace Kickdrive.Ecrans
             {
                 var x = ets[i];
                 var j = El(rang, "cx-jalon");
-                // passe 26 (jury 25, n° 4 : frise serrée en 1280×720) : un jalon sur deux a son nom un cran plus bas (EcransC.uss,
-                // .panneau-etroit) : deux noms voisins ne sont jamais sur la même ligne ; semaine aussi en infobulle
-                if (i % 2 == 1) j.AddToClassList("ec-cx-impair");
+                // passe 32 (jury 31, n° 4 : noms en zigzag de 8 px en 1280×720) : plus de quinconce, tous les noms partent de la même
+                // ligne de base (forme courte, deux lignes centrées si besoin, EcransC.uss) ; semaine aussi en infobulle
                 j.tooltip = T(x.NomCle, ("n", x.N)) + " · " + T("sai.semaine", ("n", x.Semaine + 1));
                 if (x.Passee) j.AddToClassList("passe"); if (i == iProchain) j.AddToClassList("on"); if (x.Lan) j.AddToClassList("lan");
                 if (x.Ev == "major" || x.Ev == "worlds") j.AddToClassList("gros");
@@ -217,11 +216,9 @@ namespace Kickdrive.Ecrans
                 // l'USS choisit (EcransC.uss, .panneau-etroit) : aucune étiquette plus large que l'écart entre deux jalons
                 string nomL = T(x.NomCle, ("n", x.N));
                 string cleC = x.Ev == "worlds" ? "u.ec.cx.court.mondial" : x.Ev == "major" ? "u.ec.cx.court.major" + (x.N == 2 ? "2" : "1") : null;
-                // passe 28 (frise Compétition-720 « un peu chargée ») : dans le panneau étroit, TOUTES les semaines courtes (« S8 »,
-                // petites et grises) sont sur une même ligne juste sous les points ; les noms viennent dessous, en quinconce (jalon
-                // impair : une cale invisible de la hauteur d'un nom le descend d'une ligne, sans valeur en pixels à deviner)
+                // passe 28 : dans le panneau étroit, TOUTES les semaines courtes (« S8 », petites et grises) sont sur une même ligne
+                // juste sous les points ; les noms viennent dessous, tous sur une même ligne (passe 32)
                 L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
-                if (i % 2 == 1) { var cale = L(j, "\u00a0", "cx-jalon-n", "ec-cx-cale"); cale.pickingMode = PickingMode.Ignore; }
                 L(j, nomL, "cx-jalon-n", cleC != null ? "ec-cx-jn-l" : "");
                 if (cleC != null) L(j, T(cleC), "cx-jalon-n", "ec-cx-jn-c").tooltip = nomL;
                 L(j, T("sai.semaine", ("n", x.Semaine + 1)), "cx-jalon-s");
