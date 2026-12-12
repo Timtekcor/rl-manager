@@ -71,8 +71,16 @@ namespace Kickdrive.Ecrans
             var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
                 "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
             // passe 23 (jury 22, n° 8) : à 1280×720 plusieurs postes vacants se disent en forme courte (« 2 postes vacants »), noms en infobulle
-            if (vacants.Count > 0) Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", string.Join(", ", vacants.Select(RoleNom)))),
-                vacants.Count > 1 ? T("u.eb.h.stf.vac.c", ("n", vacants.Count)) : null, "bad");
+            // passe 29 (jury 28 : « 3 postes vacants » sous quatre cartes « Poste vacant ») : sans aucun recruteur, sa carte vide est un
+            // poste vacant elle aussi ; le contexte le compte à part, avec le même mot : « 3 postes vacants + 1 recruteur »
+            bool recVac = u.Staff.Scouts.Count == 0;
+            if (vacants.Count > 0)
+            {
+                string noms = string.Join(", ", vacants.Select(RoleNom));
+                if (recVac) Eb.Contexte(hr, T("u.eb.h.stf.vac.rec", ("r", noms)), T("u.eb.h.stf.vac.c.rec", ("n", vacants.Count)), "bad");
+                else Eb.Contexte(hr, T("u.eb.h.stf.vac", ("r", noms)), vacants.Count > 1 ? T("u.eb.h.stf.vac.c", ("n", vacants.Count)) : null, "bad");
+            }
+            else if (recVac) Eb.Contexte(hr, T("u.eb.h.stf.complet.rec"), "bad");
             else Eb.Contexte(hr, T("u.eb.h.stf.complet"), "good");
             L(hr.Visuel, T("u.eb.h.stf.postes").ToUpperInvariant(), "t-surtitre", "eb-heros-l");
             Eb.Progression(hr.Visuel, pourvus.Count, POSTES.Length).AddToClassList("eb-heros-jauge");
@@ -276,7 +284,10 @@ namespace Kickdrive.Ecrans
             h.AddToClassList("eb-sx-h");
             var n = El(h, "col"); n.style.marginLeft = 12; n.style.flexShrink = 1;
             L(n, RoleNom(r).ToUpperInvariant(), "t-surtitre", "eb-sx-role");
-            Composants.Ellipse(L(n, s != null ? s.Name : T("stf.vacant"), "gras", "sx-nom"));
+            // passe 29 : la place d'un 2e ou 3e recruteur n'est pas un poste vacant (le service tourne déjà) : « Place libre » ;
+            // « Poste vacant » reste le mot des postes que le contexte du héros compte
+            bool placeLibre = s == null && r == "scout" && u.Staff.Scouts.Count > 0;
+            Composants.Ellipse(L(n, s != null ? s.Name : placeLibre ? T("u.eb.stf.rec.libre") : T("stf.vacant"), "gras", "sx-nom"));
             L(n, s != null ? T("gar.ans", ("n", s.Age)) + " · " + Eb.ImpStaff(r) : Eb.ImpStaff(r), "t-legende", "eb-sx-desc").style.whiteSpace = WhiteSpace.Normal;
             var bas = El(c, "ligne", "eb-sx-bas"); bas.style.marginTop = 10;
             if (s != null)
