@@ -631,7 +631,7 @@ namespace Kickdrive.Ecrans
         /// glissé seul) : le fondu est plein dès la construction ; seul le CONTENU (.gx-db) monte en opacité, sous le masque. Et la
         /// colonne se termine sur une ligne entière (Eb.FinirSurLigne) : le chevron passe sous la dernière rangée visible.
         /// </summary>
-        static void FinirSurLigne(VisualElement corps) => Eb.FinirSurLigne(corps.GetFirstAncestorOfType<ScrollView>(), () => corps.Children());
+        static void FinirSurLigne(VisualElement corps) => Eb.FinirSurLigne(corps.GetFirstAncestorOfType<ScrollView>(), () => corps.Children(), corps); // passe 30 : contenu tenu jusqu'au masque
 
         static void Saison(VisualElement corps, Joueur sel)
         {

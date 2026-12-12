@@ -757,28 +757,52 @@ namespace Kickdrive.Ecrans
         /// <paramref name="lignes"/> visible en entier au-dessus de sa hauteur minimale (40 px) : la ligne suivante est dans le fondu,
         /// le chevron dans sa bande pleine, donc sous la dernière ligne lisible, jamais sur un texte. Annulé dès que le joueur défile.
         /// </summary>
-        public static void FinirSurLigne(ScrollView sv, Func<IEnumerable<VisualElement>> lignes)
+        /// <remarks>
+        /// Passe 30 (jury 29 : au Garage, dans le fondu enchaîné Finances → Garage, « Constance » et « Professionnalisme » lisibles sous
+        /// le chevron à 188 ms ; en entrée directe, une fine bande de « Professionnalisme » sous le masque à 237 ms). Deux causes :
+        /// (1) le plafond ne se pose qu'au GeometryChangedEvent qui suit la mise en page : dans un chemin où la mise en page finale
+        /// arrive plus tard (fondu enchaîné), le contenu s'affiche avant lui ; (2) le fondu commence 6 px sous la dernière ligne
+        /// entière : le haut de la ligne suivante et sa partie dans le dégradé restent lisibles. Avec <paramref name="tenir"/> :
+        /// le conteneur <paramref name="tenir"/> reste transparent (classe « eb-fin-attente ») jusqu'au premier ajustement fait sur une
+        /// vraie mise en page (filet : 500 ms), et chaque ligne qui ne tient pas en entier au-dessus du fondu reçoit « eb-sous-pli »
+        /// (transparente) jusqu'à ce que le joueur défile : rien n'est jamais lisible sous le masque, quel que soit le chemin d'entrée.
+        /// </remarks>
+        public static void FinirSurLigne(ScrollView sv, Func<IEnumerable<VisualElement>> lignes, VisualElement tenir = null)
         {
             if (sv == null || lignes == null) return;
             var cc = sv.contentContainer;
+            bool defile = false;
             float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != cc; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Liberer() { tenir?.RemoveFromClassList("eb-fin-attente"); }
+            void Montrer() { if (tenir == null) return; foreach (var e in lignes()) e.RemoveFromClassList("eb-sous-pli"); }
             void Ajuster()
             {
-                if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                if (sv.panel == null) return;
+                if (defile || sv.scrollOffset.y > 1) { Montrer(); Liberer(); return; }
                 float vue = sv.contentViewport.layout.height, tout = cc.layout.height;
-                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120 || tout <= vue + 4) return;
+                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 1) return;
+                if (vue < 120 || tout <= vue + 4) { Montrer(); Liberer(); return; }
                 float limite = vue - 40 - 6, bas = 0;
                 foreach (var e in lignes())
                 {
                     if (e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.height) || e.layout.height < 1) continue;
                     float b = Y(e) + e.layout.height;
                     if (b <= limite) bas = Mathf.Max(bas, b);
+                    if (tenir != null) e.EnableInClassList("eb-sous-pli", b > limite);
                 }
                 if (bas > 0) FonduDefilement.Plafond(sv, bas + 6);
+                Liberer();
             }
             FonduDefilement.Sur(sv); // masque posé dès la construction (pas au premier passage de la surveillance, 400 ms)
+            if (tenir != null)
+            {
+                tenir.AddToClassList("eb-fin-attente");
+                tenir.schedule.Execute(Liberer).StartingIn(500);
+                sv.verticalScroller.valueChanged += v => { if (v > 1 && !defile) { defile = true; Montrer(); } };
+            }
             sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
             cc.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            if (tenir != null) tenir.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
         /// <summary>Colonne défilante d'une rangée tenue au pli (TenirAuPli) : hauteur de la rangée, fondu commun en bas.</summary>
