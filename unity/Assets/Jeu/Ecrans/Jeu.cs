@@ -367,6 +367,26 @@ namespace Kickdrive.Ecrans
             ancienne.Query<VisualElement>().ForEach(x => { x.pickingMode = PickingMode.Ignore; x.focusable = false; });
             var st = ancienne.style;
             st.position = Position.Absolute; st.left = 0; st.top = 0; st.right = 0; st.bottom = 0;
+            // passe 29 (jury 28, « cadre fixe pendant le fondu ») : seul le CONTENU fond. Le cadre persistant (barre du haut, fil
+            // d'Ariane, question, sous-onglets : enfants directs « entete » et « sous ») de l'ancienne vue n'est pas dessiné : la vue
+            // fantôme est rognée sous ce cadre (boîte décalée vers le bas de la hauteur du cadre, même taille, enfants remontés d'autant,
+            // overflow caché), si bien que le cadre de la nouvelle vue bascule d'un coup, sans amas ni deux onglets surlignés
+            float cadre = 0;
+            foreach (var x in ancienne.Children())
+                if (x.ClassListContains("entete") || x.ClassListContains("sous"))
+                {
+                    x.style.visibility = Visibility.Hidden;
+                    if (!float.IsNaN(x.layout.yMax)) cadre = Mathf.Max(cadre, x.layout.yMax);
+                }
+            if (cadre > 0)
+            {
+                st.top = cadre; st.bottom = -cadre; st.overflow = Overflow.Hidden;
+                foreach (var x in ancienne.Children())
+                {
+                    float t0 = x.resolvedStyle.top;
+                    x.style.top = (float.IsNaN(t0) ? 0 : t0) - cadre;
+                }
+            }
             st.transitionProperty = new List<StylePropertyName> { "opacity" };
             st.transitionDuration = new List<TimeValue> { new TimeValue(FONDU_SORTIE, TimeUnit.Millisecond) };
             st.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOut) };

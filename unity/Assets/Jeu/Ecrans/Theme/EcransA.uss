@@ -822,3 +822,28 @@
 /* passe 28 (jury 27, Conférence) : la question en cours est le point focal (texte au cran titre), l'aide est en infobulle */
 .fen-pr-conf .pr-bulle.ea-pr-q-focal { padding: 12px 16px; }
 .fen-pr-conf .pr-bulle.ea-pr-q-focal > .pr-bulle-t { font-size: var(--t-titre); }
+/* passe 29 (jury 28, États) : boîte vide = un seul état vide, centré, sans le grand bloc gris de la carte de lecture */
+.ms-ecran .ms-lect.ms-lect-seul { background-color: rgba(0, 0, 0, 0); border-width: 0; align-items: center; justify-content: center; }
+.ms-ecran .ms-lect.ms-lect-seul > .ds-vide { flex-grow: 0; max-width: 520px; }
+.ms-ecran .ms-lect.ms-lect-seul .ds-vide-t { white-space: normal; }
+/* passe 29 (jury 28, États) : Charger une partie, hauteur fixe entre vide, chargement et erreur ; indicateur de lecture */
+.acc .ea-acc-charge-b { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; }
+.acc .ea-acc-etat { height: 72px; min-height: 72px; max-height: 72px; margin-top: 8px; justify-content: center; overflow: hidden; }
+.acc .ea-acc-etat > .ea-acc-err { margin-top: 0; }
+.acc .ea-acc-etat > .ds-vide-ligne { margin: 0; }
+.acc .ea-acc-releve { align-items: center; padding: 0 4px; }
+.acc .ea-acc-releve-i { color: var(--mute); margin-right: 8px; flex-shrink: 0; }
+.acc .ea-acc-releve-t { color: var(--mute); white-space: normal; flex-shrink: 1; min-width: 0; margin: 0; }
+.acc .ea-acc-lecture { padding: 0 4px; }
+.acc .ea-acc-lecture-t { color: var(--mute); margin: 0 0 8px 0; padding: 0; }
+.acc .ea-acc-piste { height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.acc .ea-acc-barre { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; border-radius: 3px; background-color: var(--club); }
+/* passe 29 (jury 28) : Conférence, surtitre sur une ligne ; pastilles d'effet sur UNE rangée dans les trois réponses */
+.fen-pr-conf .ea-pr-conf-sur.ea-pr-conf-sur1 { white-space: nowrap; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu.ea-pr-rangee { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: 0; margin-top: 8px; overflow: hidden; }
+.fen-pr-conf .ea-pr-rangee > .pr-puce.ea-pr-puce { margin: 0 4px 0 0; padding: 1px 6px; flex-shrink: 0; white-space: nowrap; letter-spacing: 0; }
+.fen-pr-conf .ea-pr-rangee > .ea-pr-puce-c { flex-direction: row; align-items: center; }
+.fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-i { flex-shrink: 0; margin-right: 4px; }
+.fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-v { margin: 0; padding: 0; white-space: nowrap; }
+/* passe 29 (jury 28) : pastille « En cours » dans le bloc d'identité de la tuile Carrière, hors de l'image */
+.tuile.big.ea-acc-jaq .ea-acc-idc > .tu-badge.ea-encours.ea-encours-bloc { position: relative; top: auto; left: auto; right: auto; align-self: flex-start; margin: 0 0 8px 0; flex-shrink: 0; }
