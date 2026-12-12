@@ -1355,3 +1355,11 @@
 .ec-fin-ecran .t-num.t-legende, .ec-cx-ecran .t-num.t-legende, .ec-in-ecran .t-num.t-legende, .ec-sk-ecran .t-num.t-legende, .ec-com-ecran .t-num.t-legende,
 .ec-bs-ecran .ds-cmp-v, .md-cote .ds-cmp-v, .md-cote .md-stats .md-sl > .md-num,
 .ec-hdm .ec-hdm-act-q, .ec-hdm .ec-hdm-act-sc, .ec-forts .ec-fort-t, .ec-forts .ec-fort-sc { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* passe 30 (jury 29) : Finances, la jauge du héros et sa légende courte (« 78 % couverts ») sur une ligne ; la forme courte n'est
+   affichée qu'en 1280×720, où la phrase entière passe en infobulle. La barre rétrécit, jamais la légende (nowrap, flex-shrink 0) */
+.ec-fin-ecran .ec-fin-jauge-r { align-items: center; margin: 10px 0 0 0; }
+.ec-fin-ecran .ec-fin-jauge-r > .ec-fin-jauge { flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0; }
+.ec-fin-ecran .ec-fin-jauge-c { display: none; flex-shrink: 0; white-space: nowrap; margin: 0 0 0 10px; padding: 0; color: var(--ink); }
+.compact .ec-fin-ecran .ec-fin-jauge-r { margin-top: 6px; }
+.compact .ec-fin-ecran .ec-fin-jauge-c { display: flex; }

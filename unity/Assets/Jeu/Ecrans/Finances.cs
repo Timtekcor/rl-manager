@@ -53,9 +53,13 @@ namespace Kickdrive.Ecrans
             if (dep > 0)
             {
                 double cov = rec / dep * 100;
-                var jg = El(h, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
+                // passe 30 (jury 29) : en 1280×720 la jauge avait perdu sa légende : forme courte (« 78 % couverts ») à droite de la barre,
+                // affichée seulement en compact (EcransC.uss) ; la phrase entière reste dessous en 1600×900 et en infobulle
+                var jr = El(h, "ligne", "ec-fin-jauge-r");
+                var jg = El(jr, "ec-fin-jauge"); var jf = El(jg, "ec-fin-jauge-f", cov >= 100 ? "good" : "bad");
                 EcC.Remplir(jf, (float)Math.Min(100, Math.Max(2, cov)), 80); // passe 21 : la jauge se remplit (380 ms)
                 jf.style.backgroundColor = cov >= 100 ? Regie.Bon : Regie.Mauvais;
+                L(jr, T("u.ec.fin.couv.c", ("p", Math.Round(cov))), "t-legende", "t-num", "ec-fin-jauge-c");
                 var jl = L(h, T("u.ec.fin.couv", ("p", Math.Round(cov))), "t-legende", "ec-fin-jauge-l");
                 h.tooltip = jl.text; // passe 23 : en 1280×720 la phrase de couverture passe en infobulle (la jauge reste)
             }
@@ -158,8 +162,17 @@ namespace Kickdrive.Ecrans
             if (vus.Count > N_COMPACT) { Total(vus, "ec-fin-forme-l"); Total(vus.Take(N_COMPACT).ToList(), "ec-fin-forme-c"); }
             else if (vus.Count > 0) Total(vus, null);
             int nLog = S.Fin.Log.Count;
-            if (nLog > N_LARGE) L(ops, T("u.ec.fin.ops.n", ("n", nLog - N_LARGE)), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-l");
-            if (nLog > N_COMPACT) L(ops, T("u.ec.fin.ops.n", ("n", nLog - N_COMPACT)), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-c");
+            // passe 30 (jury 29) : « … et 2 opérations plus anciennes » alors que les opérations masquées étaient de la même semaine que
+            // les visibles : si toutes les masquées sont de la semaine de la dernière ligne visible, le libellé nomme cette semaine
+            string Autres(int vis)
+            {
+                var cachees = S.Fin.Log.Skip(vis).ToList(); var der = S.Fin.Log[vis - 1];
+                return cachees.All(x => x.S == der.S && x.W == der.W)
+                    ? T("u.ec.fin.ops.nsem", ("n", cachees.Count), ("w", der.W + 1))
+                    : T("u.ec.fin.ops.n", ("n", cachees.Count));
+            }
+            if (nLog > N_LARGE) L(ops, Autres(N_LARGE), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-l");
+            if (nLog > N_COMPACT) L(ops, Autres(N_COMPACT), "t-legende", "mute", "ec-fin-ops-n", "ec-fin-forme-c");
             Regie.Cascade(racine);
             return racine;
         }
