@@ -717,6 +717,11 @@
 .ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
 .bureau .ds-auto-2 .ea-actu-bloc { display: none; }
 .carte.pr-vide { padding: 8px 16px; } /* passe 21 : l'état vide commun porte sa propre marge */
+/* passe 30 : aide sous le fil vide (ce qui le fait réagir), icône fixe, texte qui rétrécit */
+.pr-fil .pr-aide { margin-top: 16px; padding: 16px 24px; }
+.pr-fil .pr-aide .pr-aide-l { align-items: center; min-height: 44px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.pr-fil .pr-aide .pr-aide-i { flex-shrink: 0; margin-right: 16px; color: var(--mute); }
+.pr-fil .pr-aide .pr-aide-t { flex-shrink: 1; min-width: 0; white-space: normal; color: var(--ink); }
 
 /* ===== passe 23 (jury 22) ===== */
 /* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,

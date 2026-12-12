@@ -627,6 +627,15 @@ namespace Kickdrive.Ecrans
                 // passe 21 : état vide illustré commun (plaque à halo, phrase)
                 var v = El(fil, "carte", "pr-vide");
                 Composants.EtatVide(v, "flux", tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"));
+                // passe 30 (jury 29, « Flux vide : 400 px vides sous la carte ») : une aide utile sous l'état vide, ce qui fait réagir le fil
+                var aide = El(fil, "carte", "pr-aide");
+                Composants.Section(aide, T("u.pr.aide.t"));
+                foreach (var (ic, cle) in new[] { ("comp", "u.pr.aide.res"), ("rec", "u.pr.aide.transf"), ("micro", "u.pr.aide.conf"), ("duel", "u.pr.aide.riv") })
+                {
+                    var r = El(aide, "ligne", "pr-aide-l");
+                    var ico = new Icone(ic, 24); ico.AddToClassList("pr-aide-i"); r.Add(ico);
+                    L(r, T(cle), "t-corps", "pr-aide-t");
+                }
             }
             int n = 0;
             var vus = new List<VisualElement>();
