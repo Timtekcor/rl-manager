@@ -826,3 +826,15 @@
 .ms-ecran .ms-lect.ms-lect-seul { background-color: rgba(0, 0, 0, 0); border-width: 0; align-items: center; justify-content: center; }
 .ms-ecran .ms-lect.ms-lect-seul > .ds-vide { flex-grow: 0; max-width: 520px; }
 .ms-ecran .ms-lect.ms-lect-seul .ds-vide-t { white-space: normal; }
+/* passe 29 (jury 28, États) : Charger une partie, hauteur fixe entre vide, chargement et erreur ; indicateur de lecture */
+.acc .ea-acc-charge-b { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; }
+.acc .ea-acc-etat { height: 72px; min-height: 72px; max-height: 72px; margin-top: 8px; justify-content: center; overflow: hidden; }
+.acc .ea-acc-etat > .ea-acc-err { margin-top: 0; }
+.acc .ea-acc-etat > .ds-vide-ligne { margin: 0; }
+.acc .ea-acc-releve { align-items: center; padding: 0 4px; }
+.acc .ea-acc-releve-i { color: var(--mute); margin-right: 8px; flex-shrink: 0; }
+.acc .ea-acc-releve-t { color: var(--mute); white-space: normal; flex-shrink: 1; min-width: 0; margin: 0; }
+.acc .ea-acc-lecture { padding: 0 4px; }
+.acc .ea-acc-lecture-t { color: var(--mute); margin: 0 0 8px 0; padding: 0; }
+.acc .ea-acc-piste { height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.acc .ea-acc-barre { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; border-radius: 3px; background-color: var(--club); }

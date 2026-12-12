@@ -4656,5 +4656,6 @@
   "u.ea.df.code.d.c": "Share a code to compare medals.",
   "u.msg.vide": "Messages arrive as the weeks go by: sponsors, players, press and the board write to you here.",
   "u.msg.vide.b": "Go to the Office",
-  "u.msg.choisir": "Pick a message from the list to read it."
+  "u.msg.choisir": "Pick a message from the list to read it.",
+  "u.acc.lecture": "Reading the save file"
 }
