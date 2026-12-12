@@ -1229,3 +1229,14 @@
 .eb-gar .carte.gx-d.cascade { opacity: 1; }
 .eb-gar .carte.gx-d.cascade .gx-db { opacity: 0; transition-property: opacity; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
 .eb-gar .carte.gx-d.cascade.vu .gx-db { opacity: 1; }
+/* Recrutement (passe 29, jury 28 : filtres sur deux rangées à 720p) : largeurs des listes de filtres ; en compact, plus étroites et
+   sans la liste du tri (les en-têtes du tableau trient) : une seule rangée (190 + 150 + 160 + 104 px et les gouttières ≈ 640 px) */
+.eb-rx .rx-f > .eb-rx-dd-reg { width: 200px; }
+.eb-rx .rx-f > .eb-rx-dd-role { width: 190px; }
+.eb-rx .rx-f > .eb-rx-dd-age { width: 150px; }
+.eb-rx .rx-f > .eb-rx-dd-tri { width: 220px; }
+.eb-compact.eb-rx .rx-f > .rx-q { width: 190px; }
+.eb-compact.eb-rx .rx-f > .eb-rx-dd-reg { width: 150px; }
+.eb-compact.eb-rx .rx-f > .eb-rx-dd-role { width: 160px; }
+.eb-compact.eb-rx .rx-f > .eb-rx-dd-age { width: 104px; }
+.eb-compact.eb-rx .rx-f > .eb-rx-dd-tri { display: none; }
