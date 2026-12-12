@@ -1367,3 +1367,10 @@
    les textes) ; en 1280×720 les cases d'effet passent au corps de légende pour que « Ventes 250 € / sem. » tienne sur une ligne */
 .compact .ec-in-ecran .ec-in-eff > .in-e > .gras { font-size: var(--t-legende); }
 .compact .ec-in-ecran .ec-in-eff > .in-e { padding-left: 8px; padding-right: 8px; }
+/* passe 30 (jury 29, veuves 720p) : Boutique en 1280×720, le nom de la livrée tient sur UNE ligne sans ellipse : l'écusson de la
+   vignette s'efface (la voiture peinte au-dessus, la vitrine et la rangée des autres finitions le portent déjà), nom en légende
+   (Barlow 600, .t-fort) ; prix : euros puis crédits, chacun entier sur sa ligne */
+.compact .ec-sk-ecran .ec-sk-nl > .ec-sk-ecu { display: none; }
+.compact .ec-sk-ecran .ec-sk-n { margin: 0; white-space: nowrap; flex-shrink: 0; }
+.compact .ec-sk-ecran .ec-sk-nl { min-height: 0; margin-top: 4px; }
+.compact .ec-sk-ecran .ec-sk-pxl { white-space: nowrap; flex-shrink: 0; }
