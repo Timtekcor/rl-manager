@@ -160,12 +160,16 @@ namespace Kickdrive.Ecrans
                 if (L1.Count == 0)
                 {
                     lect.AddToClassList("ms-lect-seul");
-                    if (Filtre != "tous") Composants.EtatVide(lect, "msg", T("msg.aucun.filtre"), T("u.ea.ms.tous"), () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
+                    VisualElement ev;
+                    if (Filtre != "tous") ev = Composants.EtatVide(lect, "msg", T("msg.aucun.filtre"), T("u.ea.ms.tous"), () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
                     // passe 30 (jury 29) : « Aller au Bureau » pointait sur la rubrique courante : l'action utile est de passer une semaine
                     // (même appel que « Une semaine » du Bureau, seulement quand aucun match ni tournoi n'attend), retour ici ensuite
                     else if (C.UserMatch() == null && S.Event == null)
-                        Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.sem"), () => j.AvancerPuis(() => Ceremonie.Ou(() => new Messages())));
-                    else Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.b"), () => j.Afficher(new Bureau()));
+                        ev = Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.sem"), () => j.AvancerPuis(() => Ceremonie.Ou(() => new Messages())));
+                    else ev = Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.b"), () => j.Afficher(new Bureau()));
+                    // passe 31 (jury 30, n° 5) : la seule action de la boîte vide (« Passer une semaine ») est le bouton principal (orange plein)
+                    var evb = ev.Q<Button>(className: "ds-vide-b");
+                    if (evb != null) { evb.RemoveFromClassList("btn"); evb.RemoveFromClassList("s"); evb.AddToClassList("go"); }
                 }
                 // des messages, aucun ouvert : une invitation courte, sans redire l'état vide de la liste
                 else Composants.EtatVide(lect, "msg", T("u.msg.choisir"));

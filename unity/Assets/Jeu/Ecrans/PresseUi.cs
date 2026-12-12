@@ -628,6 +628,9 @@ namespace Kickdrive.Ecrans
                 var v = El(fil, "carte", "pr-vide");
                 Composants.EtatVide(v, "flux", tous.Count == 0 ? T("presse.vide") : T("u.pr.vide.filtre"));
                 // passe 30 (jury 29, « Flux vide : 400 px vides sous la carte ») : une aide utile sous l'état vide, ce qui fait réagir le fil
+                // passe 31 (jury 30, n° 5 : « Flux vide : ~175 px vides sous l'aide, bas des colonnes non alignés ») : en fil vide, la
+                // colonne de gauche s'étire à la hauteur de la colonne de droite et l'aide remplit le reste (lignes plus aérées, EcransA.uss)
+                g.AddToClassList("pr-grille-vide");
                 var aide = El(fil, "carte", "pr-aide");
                 Composants.Section(aide, T("u.pr.aide.t"));
                 foreach (var (ic, cle) in new[] { ("comp", "u.pr.aide.res"), ("rec", "u.pr.aide.transf"), ("micro", "u.pr.aide.conf"), ("duel", "u.pr.aide.riv") })

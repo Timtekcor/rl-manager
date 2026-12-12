@@ -346,8 +346,10 @@ namespace Kickdrive.Ecrans
 
         /// <summary>Vue de l'écran affiché (enfant de la scène) ; vue qui s'efface pendant un fondu enchaîné (null sinon).</summary>
         VisualElement vueCourante, vueSortante;
-        /// <summary>Durée du fondu de sortie de l'ancienne vue (ms).</summary>
-        const int FONDU_SORTIE = 150;
+        /// <summary>Durée du fondu de sortie de l'ancienne vue (ms). Passe 31 (jury 30 : « textes superposés 73 à 142 ms ») : 150 → 90 ms,
+        /// en sortie rapide (EaseOut : la moitié de l'opacité part dans le premier quart) : le sortant est presque effacé quand le
+        /// nouveau contenu entre ; il reste toujours à sa place.</summary>
+        const int FONDU_SORTIE = 90;
         /// <summary>Captures : vrai le temps de l'Afficher de -mouvement-vers (CaptureMouvement), le seul fondu enchaîné permis en capture.</summary>
         public static bool FonduCapture;
         /// <summary>Pas de fondu enchaîné sous -autopilote ou les tests (l'ancienne vue ne doit jamais être trouvée par un clic virtuel).</summary>
