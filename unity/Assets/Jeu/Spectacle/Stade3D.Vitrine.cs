@@ -35,6 +35,8 @@ namespace Kickdrive.Spectacle
         static readonly Vector3 VITRINE_S = new Vector3(0, .9f, .5f);
         // passe 27 : exposition fixe de la vitrine, au-dessus de la base de l'arène (EV), et part de la lumière principale gardée
         const float VITRINE_EXPO = .25f, VITRINE_SOLEIL = .8f;
+        /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.</summary>
+        static readonly Vector2 VITRINE_CADRE = new Vector2(.42f, .14f);
 
         /// <summary>
         /// Démarre la vitrine (rendu en w × h, avant l'échelle de qualité) aux couleurs du club. Faux si le stade est pris par un match
@@ -192,6 +194,14 @@ namespace Kickdrive.Spectacle
             cam.transform.localPosition = pos;
             cam.transform.LookAt(transform.TransformPoint(voulu));
             cam.fieldOfView = fov;
+            // passe 29 (jury 28 : « 40 % du haut est un mur bleu nuit vide, la voiture cachée par le titre et les chiffres ») : cadrage
+            // de l'accueil. Le bloc de texte occupe la gauche et le bas de la tuile : le sujet est posé dans le tiers droit, un peu
+            // au-dessus du centre (la caméra tourne vers la gauche et s'incline vers le bas d'autant), si bien que le haut de l'image
+            // montre le sujet et le sol éclairé plutôt que le mur de la salle
+            float tv = Mathf.Tan(fov * .5f * Mathf.Deg2Rad), th = tv * Mathf.Max(1f, cam.aspect);
+            float lacet = Mathf.Atan(VITRINE_CADRE.x * th) * Mathf.Rad2Deg, tangage = Mathf.Atan(VITRINE_CADRE.y * tv) * Mathf.Rad2Deg;
+            cam.transform.Rotate(tangage, 0, 0, Space.Self);
+            cam.transform.Rotate(0, -lacet, 0, Space.World);
             if (faisceaux != null && faisceaux.activeSelf && !AnimReduites) faisceaux.transform.localRotation = Quaternion.Euler(0, now * 7f, 0);
             // exposition FIXE pendant la vitrine (base de l'arène + 0,25 EV : le Dôme est dans la nuit, seule la tache du projecteur éclaire)
             reglage.postExposure.value = expoBase + VITRINE_EXPO;

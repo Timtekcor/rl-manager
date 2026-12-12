@@ -78,6 +78,9 @@ namespace Kickdrive.Ecrans
                     idc = new VisualElement { pickingMode = PickingMode.Ignore }; idc.AddToClassList("col"); idc.AddToClassList("ea-acc-idc"); id.Add(idc);
                     if (lb0.Q(className: "tu-t") is VisualElement tt0) idc.Add(tt0);
                     if (lb0.Q(className: "tu-s") is VisualElement ts0) idc.Add(ts0);
+                    // passe 29 (jury 28 : la pastille « En cours » chevauchait le tableau du stade, en haut à gauche de l'image) : elle
+                    // rejoint le bloc d'identité, au-dessus du titre, sur le plateau sombre ; l'image reste libre
+                    if (big.Q(className: "ea-encours") is VisualElement enc) { idc.Insert(0, enc); enc.AddToClassList("ea-encours-bloc"); }
                 }
                 var ecu = Profil.EcussonDe(j.C, u, jaq ? 84 : 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
                 try

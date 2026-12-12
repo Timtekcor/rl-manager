@@ -845,3 +845,5 @@
 .fen-pr-conf .ea-pr-rangee > .ea-pr-puce-c { flex-direction: row; align-items: center; }
 .fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-i { flex-shrink: 0; margin-right: 4px; }
 .fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-v { margin: 0; padding: 0; white-space: nowrap; }
+/* passe 29 (jury 28) : pastille « En cours » dans le bloc d'identité de la tuile Carrière, hors de l'image */
+.tuile.big.ea-acc-jaq .ea-acc-idc > .tu-badge.ea-encours.ea-encours-bloc { position: relative; top: auto; left: auto; right: auto; align-self: flex-start; margin: 0 0 8px 0; flex-shrink: 0; }
