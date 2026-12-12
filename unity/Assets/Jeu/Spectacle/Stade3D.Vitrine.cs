@@ -45,7 +45,8 @@ namespace Kickdrive.Spectacle
         /// vitrine seulement (le reflet rasant du projecteur et du Dôme dessinait un filet blanc sur les arêtes), livrée moins métallique,
         /// lueur des filets adoucie et bloom un cran plus sélectif (seuil +0,65 au lieu de +0,45). Exposition, projecteur et lumière
         /// principale inchangés : la clarté moyenne (~0,317) ne dépend que d'eux, les reflets n'en sont qu'une fraction de pour cent.</summary>
-        const float VITRINE_VERNIS = .74f, VITRINE_LIVREE_METAL = .18f, VITRINE_LIVREE_LISSE = .6f, VITRINE_LUEUR = 1.7f;
+        const float VITRINE_VALEUR_MAX = .8f;
+        const float VITRINE_VERNIS = .66f, VITRINE_LIVREE_METAL = .18f, VITRINE_LIVREE_LISSE = .6f, VITRINE_LUEUR = 1.7f;
         /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.
         /// Passe 30 (jury 29 : « tableau du stade rogné par le bord haut ») : 0,14 → 0,44 en hauteur : les écrans géants de la Finale
         /// (16 à 30 m de haut, au fond) sortent entièrement par le haut des plans bas (orbite, travelling), le sujet monte au tiers haut.</summary>
@@ -149,6 +150,9 @@ namespace Kickdrive.Spectacle
             var kc = Color.HSVToRGB(h, s, Mathf.Max(v, s > .25f ? .62f : .3f));
             // orange et rouges orangés : même correction que la peinture du match (le vert s'écrase dans le tonemapping, tout vire au rouge)
             if (s > .4f && h * 360 > 15 && h * 360 < 45) kc = Color.HSVToRGB(Mathf.Min(h + 8f / 360, 45f / 360), s * .92f, Mathf.Max(v, .9f));
+            // passe 33 (jury 32 : « aile avant pâle, presque crème ») : sous le soleil rasant de la vitrine, une teinte vive très claire sature
+            // dans le tonemapping et vire au blanc crème sur les faces tournées vers la lumière : la vitrine plafonne la valeur et garde la saturation
+            { Color.RGBToHSV(kc, out var hv, out var sv, out var vv); if (sv > .4f && vv > VITRINE_VALEUR_MAX) kc = Color.HSVToRGB(hv, Mathf.Min(1, sv * 1.05f), VITRINE_VALEUR_MAX); }
             Peindre(carrosserie[0], PeintureCompensee(kc), .18f, VITRINE_VERNIS, .16f);
             var k = LivreeNeutre(club, kc);
             livree[0]?.SetColor("_BaseColor", k);

@@ -1398,9 +1398,9 @@
 
 /* passe 32 (jury 31, n° 5 : HDM-manche, la voiture de droite collée au bord de l'image) : après la manche, l'image du stade est cadrée
    avec le ballon à droite du centre (la carte de l'homme du match occupe le bas gauche) ; l'image 3D déborde à gauche de la scène
-   (rognée par son overflow) : la caméra garde son champ vertical, le cadrage glisse d'environ 15 % vers la gauche et les voitures
-   ont une marge comparable des deux côtés. Seul l'écran d'après-manche est concerné (.md-post), jamais le direct */
-.md.md-post .md-scene > .md-3d { left: -30%; }
+   (rognée par son overflow) : la caméra garde son champ vertical, le cadrage glisse vers la gauche. Passe 33 (jury 32 : −30 % coupait la
+   voiture de gauche, tiers droit vide) : −10 %, centre décalé d'environ 5 %, même échelle (champ vertical inchangé). Seul l'écran d'après-manche est concerné (.md-post), jamais le direct */
+.md.md-post .md-scene > .md-3d { left: -10%; }
 
 /* passe 32 (jury 31, n° 1 : pastilles de note du « Circuit · Europe » encore lues 86/68) : comme au Bureau (expert A), les petits chiffres
    du classement et des rivaux sont en Barlow 600 dès la feuille (6 ouvert, 8 à deux boucles), sans attendre Composants.Chiffres :
@@ -1408,3 +1408,5 @@
 .ec-cx-ecran .cx-mcl > .ds-note, .ec-cx-ecran .cx-mcl > .cx-mcl-r, .ec-cx-ecran .cx-mcl > .cx-mcl-v,
 .ec-cx-ecran .ec-cx-riv-nv > .ovr, .ec-cx-ecran .ds-note { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .ec-cx-ecran .ds-note.ds-note-g { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+/* passe 33 (jury 32, n° 3 : marge courte, ~14 px, sous « 1 500 crédits ») : 6 px de plus sous le bloc du prix des vignettes */
+.ec-sk-ecran .ec-sk-et { padding-bottom: 6px; }
