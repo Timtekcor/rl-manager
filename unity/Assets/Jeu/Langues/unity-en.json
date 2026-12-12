@@ -129,6 +129,7 @@
   "u.sv.cur.sous": "CURRENT GAME · {m}",
   "u.sv.sec": "Backup copy",
   "u.sv.sec.d": "Go back to the previous save",
+  "u.sv.sec.d.absente": "None yet",
   "u.sv.code": "Save code",
   "u.sv.code.d": "Copy this game or load another one",
   "u.sv.new": "New career",

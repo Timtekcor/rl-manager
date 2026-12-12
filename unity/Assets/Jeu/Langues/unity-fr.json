@@ -129,6 +129,7 @@
   "u.sv.cur.sous": "PARTIE EN COURS · {m}",
   "u.sv.sec": "Copie de secours",
   "u.sv.sec.d": "Revenir à la sauvegarde d’avant",
+  "u.sv.sec.d.absente": "Absente pour l’instant",
   "u.sv.code": "Code de sauvegarde",
   "u.sv.code.d": "Copier la partie ou en charger une autre",
   "u.sv.new": "Nouvelle carrière",

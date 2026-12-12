@@ -22,6 +22,16 @@ namespace Kickdrive.Ecrans
         /// <summary>Capture -ecran reglages -etat vide (passe 28) : colonne « Copie de secours » ouverte et montrée sans copie.</summary>
         public static bool SecoursVideCapture { set { if (value) svSel = "sec"; secoursVide = value; } }
         static bool secoursVide;
+        /// <summary>
+        /// Passe 29 (jury 28, États : « la carte dit Aucune copie alors que la liste montre la copie ») : UNE source pour la copie de
+        /// secours, lue par la liste des fichiers, la carte d'action, le relevé de la partie et le panneau de droite. Nulle si le fichier
+        /// manque ou sous la capture -etat vide.
+        /// </summary>
+        static FileInfo Secours()
+        {
+            if (secoursVide) return null;
+            try { var f = new FileInfo(Jeu.Fichier + ".secours"); return f.Exists ? f : null; } catch { return null; }
+        }
         readonly Func<Ecran> retour;
         string arme;
 
@@ -94,11 +104,15 @@ namespace Kickdrive.Ecrans
             var l = El(rx, "col", "ea-opt-g");
             Composants.Section(l, T("u.sv.que"));
             var grille = El(l, "ea-grille2");
+            bool aSecours = Secours() != null;
             foreach (var (k, t, d) in SV)
             {
                 var kk = k;
                 string ic = k == "cur" ? "ea-disque" : k == "sec" ? "ea-secours" : k == "code" ? "ea-code" : "ea-nouveau";
-                EcransA.CarteAction(grille, ic, T(t), T(d), svSel == k, () => { svSel = kk; arme = null; j.Afficher(this, false); }, k == "new");
+                // sans copie de secours, l'action « Revenir à la sauvegarde d'avant » est désactivée et le dit (même source que la liste)
+                bool off = k == "sec" && !aSecours;
+                var ca = EcransA.CarteAction(grille, ic, T(t), off ? T("u.sv.sec.d.absente") : T(d), svSel == k, () => { svSel = kk; arme = null; j.Afficher(this, false); }, k == "new");
+                if (off) { ca.SetEnabled(false); ca.tooltip = T("u.sv.sec.aucune"); }
             }
             Fichiers(l);
 
@@ -117,7 +131,8 @@ namespace Kickdrive.Ecrans
                 // jury 8 (n° 61) : 270 px de vide sous la carte : le relevé des écritures (dernière, taille, prochaine, copie de secours)
                 var inf = El(ap, "col", "ea-sv-infos");
                 FileInfo fc = null, fs = null;
-                try { fc = new FileInfo(Jeu.Fichier); if (!fc.Exists) fc = null; fs = new FileInfo(Jeu.Fichier + ".secours"); if (!fs.Exists) fs = null; } catch { fc = fs = null; }
+                try { fc = new FileInfo(Jeu.Fichier); if (!fc.Exists) fc = null; } catch { fc = null; }
+                fs = Secours();
                 Info(inf, T("u.ea.sv.i.derniere"), fc != null ? EcransA.IlYA(fc.LastWriteTime) : T("u.ea.sv.i.pasencore"));
                 Info(inf, T("u.ea.sv.i.taille"), fc != null ? EcransA.Taille(fc.Length) : "—");
                 Info(inf, T("u.ea.sv.i.prochaine"), T("u.ea.sv.i.prochaine.v", ("w", Regie.NumSemaine(S) + 1)));
@@ -130,7 +145,7 @@ namespace Kickdrive.Ecrans
             else if (svSel == "sec")
             {
                 string f = Jeu.Fichier + ".secours"; Partie sec = null;
-                try { if (!secoursVide && File.Exists(f)) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
+                try { if (Secours() != null) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
                 if (sec == null) { Composants.EtatVide(ap, "ea-secours", T("u.sv.sec.aucune")); return; }
                 Stats(ap, sec, f);
                 L(ap, T("u.sv.sec.p"), "t-legende", "t-retour").style.marginTop = 16;
@@ -179,6 +194,8 @@ namespace Kickdrive.Ecrans
             else Composants.Section(c, T("u.ea.sv.fichiers"), T("u.sv.dossier"), () => Application.OpenURL("file:///" + Jeu.DossierSauvegarde.Replace('\\', '/')));
             foreach (var (f, nom, ic) in new[] { (Jeu.Fichier, T("u.sv.cur"), "ea-disque"), (Jeu.Fichier + ".secours", T("u.sv.sec"), "ea-secours"), (Jeu.Ancienne, T("u.ea.sv.ancienne"), "ea-dossier") })
             {
+                // la copie de secours absente (ou sous -etat vide) : ligne masquée, comme le dit la carte d'action (même source)
+                if (f == Jeu.Fichier + ".secours" && Secours() == null) continue;
                 var r = El(c, "ligne", "ea-fichier");
                 r.Add(new Icone(ic, 20));
                 var g = El(r, "col", "ea-fichier-n");
