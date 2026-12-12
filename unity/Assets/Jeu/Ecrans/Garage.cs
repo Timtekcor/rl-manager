@@ -114,7 +114,7 @@ namespace Kickdrive.Ecrans
                 var corps = El(Defile(det), "gx-db");
                 if (Onglet == "saison") Saison(corps, sel);
                 else if (Onglet == "contrat") Contrat(corps, C, u, sel);
-                else { Attributs(corps, u, sel); TenirAttributs(corps); }
+                else { Attributs(corps, u, sel); TenirAttributs(corps); FinirSurLigne(corps); }
             }
 
             AjusterPli(ec, gx);
@@ -623,6 +623,15 @@ namespace Kickdrive.Ecrans
                 foreach (var l in lignes) HauteurAttr(l, deux);
             });
         }
+
+        /// <summary>
+        /// Jury 28 (« masque du bas de liste posé avant l'animation ») : pendant l'entrée, la carte du détail montait en opacité avec
+        /// son fondu ; deux couches à moitié transparentes l'une sur l'autre laissaient lire « Constance » et « Professionnalisme »
+        /// sous le masque (155–237 ms), et le chevron passait sur eux. Le cadre de la carte ne fond plus (USS .eb-gar .gx-d.cascade :
+        /// glissé seul) : le fondu est plein dès la construction ; seul le CONTENU (.gx-db) monte en opacité, sous le masque. Et la
+        /// colonne se termine sur une ligne entière (Eb.FinirSurLigne) : le chevron passe sous la dernière rangée visible.
+        /// </summary>
+        static void FinirSurLigne(VisualElement corps) => Eb.FinirSurLigne(corps.GetFirstAncestorOfType<ScrollView>(), () => corps.Children());
 
         static void Saison(VisualElement corps, Joueur sel)
         {

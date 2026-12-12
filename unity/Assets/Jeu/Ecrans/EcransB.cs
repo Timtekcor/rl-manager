@@ -751,6 +751,36 @@ namespace Kickdrive.Ecrans
             rangee.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
+        /// <summary>
+        /// Passe 29 (jury 28 : chevron sur « Constance » au Garage, dernière ligne du Recrutement-720 coupée net) : une liste qui défile
+        /// dans sa carte se termine sur une ligne ENTIÈRE. La page en haut, le fondu commun commence 6 px sous la dernière ligne de
+        /// <paramref name="lignes"/> visible en entier au-dessus de sa hauteur minimale (40 px) : la ligne suivante est dans le fondu,
+        /// le chevron dans sa bande pleine, donc sous la dernière ligne lisible, jamais sur un texte. Annulé dès que le joueur défile.
+        /// </summary>
+        public static void FinirSurLigne(ScrollView sv, Func<IEnumerable<VisualElement>> lignes)
+        {
+            if (sv == null || lignes == null) return;
+            var cc = sv.contentContainer;
+            float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != cc; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Ajuster()
+            {
+                if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                float vue = sv.contentViewport.layout.height, tout = cc.layout.height;
+                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120 || tout <= vue + 4) return;
+                float limite = vue - 40 - 6, bas = 0;
+                foreach (var e in lignes())
+                {
+                    if (e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.height) || e.layout.height < 1) continue;
+                    float b = Y(e) + e.layout.height;
+                    if (b <= limite) bas = Mathf.Max(bas, b);
+                }
+                if (bas > 0) FonduDefilement.Plafond(sv, bas + 6);
+            }
+            FonduDefilement.Sur(sv); // masque posé dès la construction (pas au premier passage de la surveillance, 400 ms)
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            cc.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+        }
+
         /// <summary>Colonne défilante d'une rangée tenue au pli (TenirAuPli) : hauteur de la rangée, fondu commun en bas.</summary>
         public static ScrollView ColonneDefilante(VisualElement rangee, params string[] classes)
         {
