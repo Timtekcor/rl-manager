@@ -771,8 +771,13 @@ namespace Kickdrive.Ecrans
             foreach (char c in s) if (c >= '0' && c <= '9') { chiffre = true; break; }
             if (!chiffre) return false;
             if (t.ClassListContains("t-num") || t.ClassListContains("chiffre") || t.ClassListContains("ds-note") || t.ClassListContains("ds-cmp-v")) return true;
-            return NUMERIQUE.IsMatch(Composants.SansBalises(s));
+            // passe 31 (jury 30, n° 2 : « 11e/16 », « 1er », « 2e » gardaient le 6 de Chakra) : un rang ordinal compte comme un chiffre
+            return NUMERIQUE.IsMatch(ORDINAL.Replace(Composants.SansBalises(s), "$1"));
         }
+        static readonly Regex ORDINAL = new Regex(@"(\d)(?:ères?|ème|ers?|res?|es?|st|nd|rd|th|ᵉ)(?![A-Za-zÀ-ÿ])");
+
+        /// <summary>Police déjà au bon dessin : Barlow 600 (toute autre, Chakra ou Barlow 500, passe en Barlow 600 sous le seuil).</summary>
+        static bool EstBarlow600(TextElement t) => NomPolice(t.resolvedStyle.unityFontDefinition).IndexOf("Barlow-600", StringComparison.OrdinalIgnoreCase) >= 0;
 
         /// <summary>Un passage : chaque texte chiffré de petit corps en Chakra passe en Barlow 600 ; un texte marqué qui a grandi ou
         /// cessé d'être un chiffre retrouve la police de sa feuille.</summary>
@@ -787,14 +792,19 @@ namespace Kickdrive.Ecrans
                 float fs = t.resolvedStyle.fontSize;
                 if (marque)
                 {
-                    if (float.IsNaN(fs) || fs >= SEUIL || !EstChiffre(t)) { t.RemoveFromClassList(MARQUE); t.style.unityFontDefinition = StyleKeyword.Null; }
+                    if (float.IsNaN(fs) || fs >= SEUIL || !EstChiffre(t))
+                    { t.RemoveFromClassList(MARQUE); t.style.unityFontDefinition = StyleKeyword.Null; t.style.unityFontStyleAndWeight = StyleKeyword.Null; }
                     return;
                 }
                 if (float.IsNaN(fs) || fs <= 0 || fs >= SEUIL) return;
-                if (NomPolice(t.resolvedStyle.unityFontDefinition).IndexOf("Chakra", StringComparison.OrdinalIgnoreCase) < 0) return;
+                // passe 31 (jury 30, n° 2) : pastilles de note des classements et rangs « 11e/16 » : toute police autre que Barlow 600
+                // (Chakra, Barlow 500 du corps, graisse synthétique) passe au même dessin, en graisse normale
+                bool bon = EstBarlow600(t) && t.resolvedStyle.unityFontStyleAndWeight == FontStyle.Normal;
+                if (bon && !t.ClassListContains("ds-note")) return;
                 if (!EstChiffre(t)) return;
                 t.AddToClassList(MARQUE);
                 t.style.unityFontDefinition = b;
+                t.style.unityFontStyleAndWeight = FontStyle.Normal;
             });
         }
     }
