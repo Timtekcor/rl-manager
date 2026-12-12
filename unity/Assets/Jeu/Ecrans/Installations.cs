@@ -27,7 +27,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U();
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ec-in-ecran"); // passe 29 : classe racine propre (règles USS préfixées)
             Regie.Entete(racine, C, u, "fin");
             var ec = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             ec.AddToClassList("ecran"); racine.Add(ec);
@@ -91,7 +91,11 @@ namespace Kickdrive.Ecrans
                 L(hg, T(reco != null ? "u.ec.in.z.t" : "u.ec.in.z.t2").ToUpperInvariant(), "b-surtitre");
                 var hv = El(hg, "ligne", "ec-in-heros-v");
                 L(hv, T("u.ins." + cible.it.K + ".n"), "t-ecran", "ec-in-heros-nom");
-                L(hv, T("u.ec.in.z.n", ("c", Carriere.Keur(cible.cout)), ("f", faits), ("t", tot)), "t-legende", "ec-in-heros-n");
+                // passe 29 (jury 28) : en 1280×720 la phrase passait sur deux lignes en petit corps : forme courte (niveau et prix) sur
+                // une ligne, la phrase entière en infobulle ; la forme longue reste en 1600×900 (EcransC.uss, .compact)
+                string zn = T("u.ec.in.z.n", ("c", Carriere.Keur(cible.cout)), ("f", faits), ("t", tot));
+                L(hv, zn, "t-legende", "ec-in-heros-n", "ec-in-heros-n-l").tooltip = zn;
+                L(hv, T("u.ec.in.z.n.c", ("c", Carriere.Keur(cible.cout))), "t-legende", "ec-in-heros-n", "ec-in-heros-n-c").tooltip = zn;
                 if (reco == null) hv.tooltip = T("u.ec.in.manque", ("c", Carriere.Keur(Math.Round(cible.cout - budget))));
             }
             else

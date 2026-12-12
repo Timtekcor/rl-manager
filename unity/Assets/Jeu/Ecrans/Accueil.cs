@@ -78,6 +78,9 @@ namespace Kickdrive.Ecrans
                     idc = new VisualElement { pickingMode = PickingMode.Ignore }; idc.AddToClassList("col"); idc.AddToClassList("ea-acc-idc"); id.Add(idc);
                     if (lb0.Q(className: "tu-t") is VisualElement tt0) idc.Add(tt0);
                     if (lb0.Q(className: "tu-s") is VisualElement ts0) idc.Add(ts0);
+                    // passe 29 (jury 28 : la pastille « En cours » chevauchait le tableau du stade, en haut à gauche de l'image) : elle
+                    // rejoint le bloc d'identité, au-dessus du titre, sur le plateau sombre ; l'image reste libre
+                    if (big.Q(className: "ea-encours") is VisualElement enc) { idc.Insert(0, enc); enc.AddToClassList("ea-encours-bloc"); }
                 }
                 var ecu = Profil.EcussonDe(j.C, u, jaq ? 84 : 120); ecu.pickingMode = PickingMode.Ignore; bloc.Add(ecu);
                 try
@@ -634,43 +637,83 @@ namespace Kickdrive.Ecrans
                 var ok = etat == "chargement" || etat == "erreur" || (etat != "vide" && System.IO.File.Exists(Jeu.Fichier));
                 if (etat == "erreur" && erreur == null) erreur = "u.acc.illisible";
                 bool occupe = etat == "chargement";
-                Button r = null; VisualElement ez = null;
-                // la ligne d'erreur se pose sur place (sans reconstruire : le code collé reste dans le champ)
+                Button r = null, bc = null; VisualElement ez = null;
+                // passe 29 (jury 28, États) : la boîte garde la même hauteur dans les trois états (une case d'état de hauteur fixe sous le
+                // bouton : relevé du fichier, état vide, indicateur de lecture ou erreur) ; en erreur l'action utile passe devant :
+                // « Charger le code » devient le bouton principal orange, « Reprendre la sauvegarde » passe en secondaire
+                void Priorite(bool enErreur)
+                {
+                    r.EnableInClassList("go", !enErreur); r.EnableInClassList("btn", enErreur);
+                    bc.EnableInClassList("go", enErreur); bc.EnableInClassList("btn", !enErreur);
+                }
+                // case d'état : un seul contenu à la fois
+                void Releve()
+                {
+                    ez.Clear();
+                    if (!ok) { Composants.EtatVideLigne(ez, "ea-disque", T("u.acc.aucune")); return; }
+                    System.IO.FileInfo fi = null;
+                    try { fi = new System.IO.FileInfo(Jeu.Fichier); if (!fi.Exists) fi = null; } catch { fi = null; }
+                    var lg = El(ez, "ligne", "ea-acc-releve");
+                    var ic = new Icone("ea-disque", 20) { pickingMode = PickingMode.Ignore }; ic.AddToClassList("ea-acc-releve-i"); lg.Add(ic);
+                    L(lg, fi != null ? T("u.sv.cur") + " · " + T("u.ea.sv.ecrit", ("q", EcransA.IlYA(fi.LastWriteTime))) + " · " + EcransA.Taille(fi.Length) : T("u.sv.cur"), "t-corps", "ea-acc-releve-t");
+                }
                 void Erreur(string cle)
                 {
-                    erreur = cle; ez.Clear();
-                    if (cle == null) return;
+                    erreur = cle;
+                    Priorite(cle != null);
+                    if (cle == null) { Releve(); return; }
+                    ez.Clear();
                     var er = El(ez, "ligne", "ea-acc-err");
                     var ic = new Icone("info", 20) { pickingMode = PickingMode.Ignore }; ic.AddToClassList("ea-acc-err-i"); er.Add(ic);
                     L(er, T(cle), "t-corps", "ea-acc-err-t");
                 }
+                // indicateur de lecture : une barre qui va et vient (immobile, pleine, sous « Animations réduites »)
+                void Lecture()
+                {
+                    ez.Clear();
+                    var lg = El(ez, "col", "ea-acc-lecture");
+                    L(lg, T("u.acc.lecture"), "t-legende", "ea-acc-lecture-t");
+                    var piste = El(lg, "ea-acc-piste");
+                    var bar = El(piste, "ea-acc-barre");
+                    if (FondArene.Reduit) { bar.style.left = Length.Percent(0); bar.style.width = Length.Percent(100); bar.style.opacity = 0.6f; return; }
+                    float t0 = Time.unscaledTime;
+                    bar.schedule.Execute(() =>
+                    {
+                        float x = Mathf.PingPong((Time.unscaledTime - t0) * 0.9f, 1f);
+                        x = x * x * (3f - 2f * x);
+                        bar.style.left = Length.Percent(x * 70f);
+                    }).Every(16).Until(() => bar.panel == null);
+                }
                 r = B(box, occupe ? T("u.acc.chargement") : T("u.acc.reprendre"), () =>
                 {
                     if (occupe || EtatCapture != null) return;
-                    occupe = true; r.text = T("u.acc.chargement"); r.SetEnabled(false); r.AddToClassList("ea-acc-occupe");
-                    // une image pour que « Chargement… » s'affiche avant la lecture du fichier (synchrone)
+                    occupe = true; r.text = T("u.acc.chargement"); r.SetEnabled(false); r.AddToClassList("ea-acc-occupe"); Lecture();
+                    // une image pour que « Chargement… » et la barre s'affichent avant la lecture du fichier (synchrone)
                     r.schedule.Execute(() =>
                     {
                         if (j.ChargerPartie()) { erreur = null; j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau()); return; }
                         bool existe = System.IO.File.Exists(Jeu.Fichier);
                         occupe = false; r.text = T("u.acc.reprendre"); r.RemoveFromClassList("ea-acc-occupe"); r.SetEnabled(existe);
+                        if (!existe) ok = false;
                         Erreur(existe ? "u.acc.illisible" : null);
                         j.Toast(T(existe ? "u.acc.illisible" : "u.acc.aucune"));
                     }).StartingIn(30);
-                }, "go");
+                }, "go", "ea-acc-charge-b");
                 r.style.marginTop = 14; r.SetEnabled(ok && !occupe);
                 if (occupe) r.AddToClassList("ea-acc-occupe");
-                if (!ok) Composants.EtatVideLigne(box, "ea-disque", T("u.acc.aucune")).style.marginTop = 8;
-                ez = El(box, "col"); Erreur(erreur);
-                var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 16; code.style.height = 96;
+                ez = El(box, "col", "ea-acc-etat");
+                var code = new TextField { multiline = true }; code.AddToClassList("champ"); code.style.marginTop = 8; code.style.height = 96;
                 Composants.Exemple(code, T("acc.code.ph")); box.Add(code);
-                B(box, T("acc.code.btn"), () =>
+                bc = B(box, T("acc.code.btn"), () =>
                 {
                     if (EtatCapture != null) return;
                     var S = Sauvegarde.Lire(code.value ?? "");
                     if (S == null) { Erreur("u.acc.invalide"); j.Toast(T("u.acc.invalide")); return; }
                     erreur = null; j.Installer(S); j.Sauver(); j.Toast(T("u.acc.chargee")); j.Afficher(new Bureau());
-                }, "btn").style.marginTop = 10;
+                }, "btn", "ea-acc-charge-b");
+                bc.style.marginTop = 10;
+                if (occupe) { Priorite(false); Lecture(); }
+                else Erreur(erreur);
             }
             B(box, T("acc.retour"), () => { Menu = null; erreur = null; j.Afficher(this); }, "btn", "g").style.marginTop = 16;
         }

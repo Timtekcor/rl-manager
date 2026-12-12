@@ -212,6 +212,7 @@ namespace Kickdrive.Ecrans
             var sv = new ScrollView { verticalScrollerVisibility = ScrollerVisibility.Hidden }; sv.AddToClassList("rx-t"); zoneTable.Add(sv);
             foreach (var p in ps) Ligne(sv, C, p, pot, val, colConnu);
             Densite.Sur(sv, "rx-t");
+            Eb.FinirSurLigne(sv, () => sv.contentContainer.Children()); // passe 29 (jury 28) : fondu dès la construction, tableau fini sur une ligne entière
             if (ps.Count == 0)
             {
                 if (Vue == "suivis") Composants.EtatVide(sv, "oeil-barre", T("rec.aucunsuivi.d"), T("rec.v.recherche"), () => { Vue = "recherche"; Jeu.I.Afficher(new Recrutement(), false); });
@@ -311,12 +312,15 @@ namespace Kickdrive.Ecrans
             var lp = new Icone("rec", 16); lp.AddToClassList("eb-rx-loupe"); lp.pickingMode = PickingMode.Ignore; q.Add(lp);
             q.RegisterValueChangedCallback(e => { FQ = e.newValue; Remplir(); });
             f.Add(q);
-            Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, 200);
-            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Values).ToList(), FRole, v => FRole = v, 190);
+            // passe 29 (jury 28 : à 720p la ligne des filtres passait sur deux rangées) : les largeurs viennent de l'USS (classes
+            // eb-rx-dd-*), plus étroites en compact, où la liste du tri s'efface (les en-têtes du tableau trient la liste, même tri) :
+            // les filtres tiennent sur une rangée
+            Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, "eb-rx-dd-reg");
+            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Keys.Select(Regie.Role)).ToList(), FRole, v => FRole = v, "eb-rx-dd-role");
             var ages = new[] { 17, 19, 21, 23, 25, 30 };
-            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), 150); // jury 16 : « ≤ 30 ans » touchait la flèche
+            Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), "eb-rx-dd-age"); // jury 16 : « ≤ 30 ans » touchait la flèche
             var tris = new[] { "ovr", "know", "age", "val" };
-            Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), FTri, v => FTri = v, 220);
+            Choix(f, tris.ToList(), tris.Select(x => T("rec.tri." + x)).ToList(), FTri, v => FTri = v, "eb-rx-dd-tri");
             // jury 5 : « Agents libres » et « Bien connus » sans état actif visible : des pastilles de filtre avec le nombre de résultats
             var f2 = El(c, "ligne", "ms-f", "eb-rx-pf");
             Pastille(f2, T("rec.libres"), FLibres, () => { bool a = FLibres; FLibres = true; int n = Filtrer(Jeu.I.C).Count; FLibres = a; return n; }, v => FLibres = v);
@@ -330,9 +334,9 @@ namespace Kickdrive.Ecrans
             L(b, (on ? "✓ " : "") + texte); L(b, Composants.Tab(compte().ToString()), "ms-n");
         }
 
-        void Choix(VisualElement f, List<string> cles, List<string> noms, string cur, Action<string> fixer, float w)
+        void Choix(VisualElement f, List<string> cles, List<string> noms, string cur, Action<string> fixer, string classe)
         {
-            var dd = new DropdownField(noms, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.style.width = w; dd.style.marginRight = 8;
+            var dd = new DropdownField(noms, Math.Max(0, cles.IndexOf(cur))); dd.AddToClassList("tr-focus"); dd.AddToClassList(classe); dd.style.marginRight = 8;
             dd.RegisterValueChangedCallback(e => { fixer(cles[noms.IndexOf(e.newValue)]); Remplir(); });
             f.Add(dd);
         }

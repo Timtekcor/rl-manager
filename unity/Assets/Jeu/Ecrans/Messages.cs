@@ -146,15 +146,23 @@ namespace Kickdrive.Ecrans
                 Sp(bas);
                 var dl = L(bas, DateRel(S, x), "t-legende", "ea-ms-date"); dl.tooltip = T("msg.datelong", ("s", x.S), ("n", x.W + 1));
             }
-            if (L1.Count == 0) Composants.EtatVide(liste, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"),
-                Filtre != "tous" ? T("u.ea.ms.tous") : null, () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
+            // passe 29 (jury 28, États : « Aucun message. » en double, bloc gris vide, aucune aide) : liste vide = UN état vide illustré,
+            // centré dans la zone de lecture (icône, phrase utile, action) ; la liste vide ne s'affiche pas et la lecture perd son fond
+            if (L1.Count == 0) liste.style.display = DisplayStyle.None;
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
 
             var lect = El(boite, "carte", "ms-lect");
             if (m0 == null)
             {
                 lect.AddToClassList("vide");
-                Composants.EtatVide(lect, "msg", Filtre != "tous" ? T("msg.aucun.filtre") : T("msg.aucun"));
+                if (L1.Count == 0)
+                {
+                    lect.AddToClassList("ms-lect-seul");
+                    if (Filtre != "tous") Composants.EtatVide(lect, "msg", T("msg.aucun.filtre"), T("u.ea.ms.tous"), () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
+                    else Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.b"), () => j.Afficher(new Bureau()));
+                }
+                // des messages, aucun ouvert : une invitation courte, sans redire l'état vide de la liste
+                else Composants.EtatVide(lect, "msg", T("u.msg.choisir"));
             }
             else Lecture(lect, C, m0);
 
