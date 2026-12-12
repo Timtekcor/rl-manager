@@ -708,6 +708,94 @@ namespace Kickdrive.Ecrans
             racine.Add(couche);
             AnneauFocus.Installer(racine, couche);
             Infobulle.Installer(racine, couche);
+            Chiffres.Veiller(racine);   // passe 30 : petits chiffres en Barlow 600 partout (un seul dessin)
+        }
+    }
+
+    /// <summary>
+    /// Passe 30 (jury 29, « chiffres 6/8 : un seul dessin ») : en Chakra Petch 700, le 6 et le 8 ont la même boucle fermée et carrée à
+    /// petit corps (« +644 € » lu « +844 € »). RÈGLE COMMUNE : tout chiffre affiché à moins de 20 px réels (taille logique &lt; 23 px,
+    /// soit --t-etiq, --t-compteur, --t-legende, --t-corps) est dessiné en Barlow 600 (6 ouvert en haut, 8 à deux boucles rondes) ;
+    /// Chakra reste pour les grands chiffres (--t-titre et au-delà : titres, KPI, afficheurs). Un « chiffre » : un texte passé par
+    /// Composants.Tab (balise &lt;mspace&gt;), un élément .t-num / .chiffre / .ds-note / .ds-cmp-v, ou un texte fait seulement de chiffres et
+    /// de signes (montant, score, rang). La chasse fixe vient de &lt;mspace=0.58em&gt; (avance imposée, indépendante de la police) :
+    /// l'alignement tabulaire et à droite ne bouge pas. Posé d'office sur tout le panneau (Composants.Installer) et à chaque écran
+    /// (Jeu.Afficher) : rien à appeler dans un écran. Seul l'affichage change (style en ligne de la police, retiré si le corps grandit).
+    /// </summary>
+    public static class Chiffres
+    {
+        /// <summary>Taille logique sous laquelle un chiffre passe en Barlow 600 (24 px = --t-titre, 20,5 px réels à 1600×900, reste en Chakra).</summary>
+        public const float SEUIL = 23f;
+        const string MARQUE = "num-barlow";
+        static FontDefinition? barlow;
+        static readonly Regex NUMERIQUE = new Regex(@"^[\s\d+\-−–.,:/%€$£k×x#°'’()▲▼=]*\d[\s\d+\-−–.,:/%€$£k×x#°'’()▲▼=]*$");
+
+        /// <summary>Unifie tout de suite (après la première mise en page) les chiffres d'une vue.</summary>
+        public static void Poser(VisualElement v)
+        {
+            if (v == null) return;
+            EventCallback<GeometryChangedEvent> une = null;
+            une = _ => { v.UnregisterCallback(une); Unifier(v); };
+            v.RegisterCallback(une);
+        }
+
+        /// <summary>Veille sur tout le panneau (fenêtres, bandeaux, textes réécrits en place) : un passage toutes les 400 ms.</summary>
+        public static void Veiller(VisualElement racine)
+        {
+            if (racine == null) return;
+            racine.schedule.Execute(() => Unifier(racine)).Every(400);
+        }
+
+        static string NomPolice(FontDefinition fd)
+            => fd.font != null ? fd.font.name : fd.fontAsset != null ? fd.fontAsset.name : "";
+
+        /// <summary>Barlow 600 telle que la feuille de style la charge (prise sur un bouton ou une légende déjà affichés).</summary>
+        static bool TrouverBarlow(VisualElement racine)
+        {
+            if (barlow.HasValue) return true;
+            racine.Query<TextElement>().ForEach(t =>
+            {
+                if (barlow.HasValue) return;
+                var fd = t.resolvedStyle.unityFontDefinition;
+                if (NomPolice(fd).IndexOf("Barlow-600", StringComparison.OrdinalIgnoreCase) >= 0) barlow = fd;
+            });
+            return barlow.HasValue;
+        }
+
+        static bool EstChiffre(TextElement t)
+        {
+            string s = t.text;
+            if (string.IsNullOrEmpty(s)) return false;
+            if (s.IndexOf("<mspace", StringComparison.Ordinal) >= 0) return true;
+            bool chiffre = false;
+            foreach (char c in s) if (c >= '0' && c <= '9') { chiffre = true; break; }
+            if (!chiffre) return false;
+            if (t.ClassListContains("t-num") || t.ClassListContains("chiffre") || t.ClassListContains("ds-note") || t.ClassListContains("ds-cmp-v")) return true;
+            return NUMERIQUE.IsMatch(Composants.SansBalises(s));
+        }
+
+        /// <summary>Un passage : chaque texte chiffré de petit corps en Chakra passe en Barlow 600 ; un texte marqué qui a grandi ou
+        /// cessé d'être un chiffre retrouve la police de sa feuille.</summary>
+        public static void Unifier(VisualElement racine)
+        {
+            if (racine?.panel == null || !TrouverBarlow(racine)) return;
+            var b = barlow.Value;
+            racine.Query<TextElement>().ForEach(t =>
+            {
+                if (t is TextField || t.parent is TextField) return;
+                bool marque = t.ClassListContains(MARQUE);
+                float fs = t.resolvedStyle.fontSize;
+                if (marque)
+                {
+                    if (float.IsNaN(fs) || fs >= SEUIL || !EstChiffre(t)) { t.RemoveFromClassList(MARQUE); t.style.unityFontDefinition = StyleKeyword.Null; }
+                    return;
+                }
+                if (float.IsNaN(fs) || fs <= 0 || fs >= SEUIL) return;
+                if (NomPolice(t.resolvedStyle.unityFontDefinition).IndexOf("Chakra", StringComparison.OrdinalIgnoreCase) < 0) return;
+                if (!EstChiffre(t)) return;
+                t.AddToClassList(MARQUE);
+                t.style.unityFontDefinition = b;
+            });
         }
     }
 

@@ -335,6 +335,7 @@ namespace Kickdrive.Ecrans
             if (ancienne != null) FonduSortie(ancienne);
             FonduDefilement.Poser(v);   // passe AAA 3 : plus de bouton coupé net au bas d'une zone qui défile
             Densite.Poser(v, e);         // passe 13 : densité automatique quand le contenu dépasse (Defilement.cs)
+            Chiffres.Poser(v);           // passe 30 : chiffres de petit corps en Barlow 600, un seul dessin (Composants.cs)
             // Premiers pas du Bureau : l'étape de cet écran est faite
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
