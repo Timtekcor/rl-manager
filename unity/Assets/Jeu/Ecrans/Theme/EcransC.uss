@@ -1369,10 +1369,24 @@
    les textes) ; en 1280×720 les cases d'effet passent au corps de légende pour que « Ventes 250 € / sem. » tienne sur une ligne */
 .compact .ec-in-ecran .ec-in-eff > .in-e > .gras { font-size: var(--t-legende); }
 .compact .ec-in-ecran .ec-in-eff > .in-e { padding-left: 8px; padding-right: 8px; }
-/* passe 30 (jury 29, veuves 720p) : Boutique en 1280×720, le nom de la livrée tient sur UNE ligne sans ellipse : l'écusson de la
-   vignette s'efface (la voiture peinte au-dessus, la vitrine et la rangée des autres finitions le portent déjà), nom en légende
-   (Barlow 600, .t-fort) ; prix : euros puis crédits, chacun entier sur sa ligne */
-.compact .ec-sk-ecran .ec-sk-nl > .ec-sk-ecu { display: none; }
-.compact .ec-sk-ecran .ec-sk-n { margin: 0; white-space: nowrap; flex-shrink: 0; }
-.compact .ec-sk-ecran .ec-sk-nl { min-height: 0; margin-top: 4px; }
-.compact .ec-sk-ecran .ec-sk-pxl { white-space: nowrap; flex-shrink: 0; }
+/* passe 31 (jury 30, n° 1 : régression Boutique-720 de la passe 30) : l'écusson revient devant le nom (taille fixe, ne rétrécit jamais) ;
+   le nom rétrécit et se replie sur deux lignes (jamais coupé, jamais d'ellipse : « Lakeshore / Comets ») ; le prix est sur deux lignes à
+   toute taille (« 50 k€ » puis « 1 500 crédits », espaces insécables) : en 1280×720 une vignette fait 15,4 % de ~980 px de liste
+   (1490 logiques − 2×28 de marge − 400 d'aperçu − 16 de gouttière − rembourrage de la carte) ≈ 150 px, soit ~135 px de texte :
+   « 1 500 crédits » (~95 px) y tient, « 50 k€ · 1 500 crédits » (~151 px) non. Boîtes du nom et du prix à hauteur réservée de deux
+   lignes : toutes les vignettes de la grille ont la même hauteur, avec ou sans prix (« Possédée », « Équipée ») */
+.ec-sk-ecran .ec-sk-nl > .ec-sk-ecu { flex-shrink: 0; }
+.ec-sk-ecran .ec-sk-nl > .ec-sk-n { margin: 0 0 0 6px; white-space: normal; flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: visible; }
+.compact .ec-sk-ecran .ec-sk-nl { min-height: 44px; margin-top: 4px; }
+.ec-sk-ecran .ec-sk-et { min-height: 44px; align-items: flex-start; }
+.ec-sk-ecran .ec-sk-et > .ec-sk-pxl { flex-direction: column; flex-shrink: 1; min-width: 0; }
+.ec-sk-ecran .ec-sk-px-l { margin: 0; white-space: nowrap; flex-shrink: 0; }
+.ec-sk-ecran .ec-sk-px > .ec-sk-px-l { color: var(--ink); }
+.ec-sk-ecran .ec-sk-px-non > .ec-sk-px-l { color: var(--mute); }
+/* passe 31 (jury 30, n° 5 : « livrée affichée non marquée dans la grille ») : le fond de la vignette (.ec-sk-tuile, chargé après
+   Composants.uss) écrasait le fond et le filet de .ds-choisi. La livrée de l'aperçu porte le liseré CLUB plein sur les quatre bords
+   (barre gauche de 3 px comprise) sur un fond orangé ; le survol reste un liseré CLAIR (blanc 36 %) avec la montée de 2 px. Même règle
+   pour les écussons des autres finitions (.sel), dont le survol passe au clair (il prenait la couleur du club) */
+.ec-sk-ecran .ec-sk-tuile.ds-choisi, .ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); border-top-color: var(--club); border-bottom-color: var(--club); border-left-color: var(--club); border-left-width: 3px; }
+.ec-sk-ecran .ec-sk-au-e:hover { border-color: rgba(255, 255, 255, 0.36); }
+.ec-sk-ecran .ec-sk-au-e.sel, .ec-sk-ecran .ec-sk-au-e.sel:hover { border-color: var(--club); background-color: rgba(255, 138, 31, 0.12); }

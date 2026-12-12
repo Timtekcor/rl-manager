@@ -178,12 +178,19 @@ namespace Kickdrive.Ecrans
                     }
                     var nl = El(b, "ligne", "ec-sk-nl");
                     var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; ecu.AddToClassList("ec-sk-ecu"); nl.Add(ecu);
-                    var nn = L(nl, x.N, "t-corps", "t-fort", "ec-sk-n"); nn.pickingMode = PickingMode.Ignore; b.tooltip = x.N; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
+                    var nn = L(nl, x.N, "t-corps", "t-fort", "ec-sk-n"); nn.pickingMode = PickingMode.Ignore; b.tooltip = x.N; // passe 7 / 31 : nom sur deux lignes au plus, jamais coupé ni « Lakeshore Com… »
                     var et = El(b, "ligne", "ec-sk-et");
                     if (eq == x.Id) L(et, "✓ " + T("u.shop.equipee"), "tag", "etat-good");
                     else if (own.Contains(x.Id)) L(et, T("u.shop.possedee"), "tag");
                     // passe 22 (jury 21, n° 3) : en 1280×720 la vignette est étroite : le prix sur deux lignes (euros, puis crédits)
-                    else L(et, Carriere.Keur(Carriere.SKEUR) + (Composants.Compact ? "\n" : " · ") + CrTxt(SKCR), "t-legende", "ec-sk-pxl", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
+                    // passe 31 (jury 30, n° 1 : « 50 k€ · 1 500 crédits » débordait de la vignette en 720p) : deux libellés l'un sous l'autre,
+                    // à toute taille (« 50 k€ » puis « 1 500 crédits »), espaces insécables entre nombre et unité : jamais coupés, jamais rognés
+                    else
+                    {
+                        var px = El(et, "col", "ec-sk-pxl", cash >= Carriere.SKEUR || cr >= SKCR ? "ec-sk-px" : "ec-sk-px-non");
+                        L(px, Carriere.Keur(Carriere.SKEUR).Replace(' ', '\u00A0'), "t-legende", "ec-sk-px-l");
+                        L(px, CrTxt(SKCR).Replace(' ', '\u00A0'), "t-legende", "ec-sk-px-l");
+                    }
                     foreach (var q in b.Query<VisualElement>().ToList()) if (q != b) q.pickingMode = PickingMode.Ignore;
                 }
                 // passe 16 (jury 15, n° 10) : une finition d'une seule rangée (chrome 6, satin 5) laissait ~220 px vides sous la grille :
@@ -209,6 +216,7 @@ namespace Kickdrive.Ecrans
                             var pe = El(rg, "ec-sk-au-e");
                             pe.Add(new Ecusson(x.C0, x.C1, x.Sigle, 26));
                             if (eq == x.Id) pe.AddToClassList("eq"); else if (own.Contains(x.Id)) pe.AddToClassList("own");
+                            if (Sel == x.Id) pe.AddToClassList("sel"); // passe 31 (jury 30) : la livrée de l'aperçu reste marquée hors de sa finition
                             pe.tooltip = x.N + (eq == x.Id ? " · " + T("u.shop.equipee") : own.Contains(x.Id) ? " · " + T("u.shop.possedee") : "");
                             Composants.Cliquable(pe, () => { Sel = id; Filtre = tt; j.Afficher(this, false); });
                             foreach (var q in pe.Query<VisualElement>().ToList()) if (q != pe) q.pickingMode = PickingMode.Ignore;
