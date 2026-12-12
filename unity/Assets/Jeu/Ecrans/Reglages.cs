@@ -111,8 +111,14 @@ namespace Kickdrive.Ecrans
                 string ic = k == "cur" ? "ea-disque" : k == "sec" ? "ea-secours" : k == "code" ? "ea-code" : "ea-nouveau";
                 // sans copie de secours, l'action « Revenir à la sauvegarde d'avant » est désactivée et le dit (même source que la liste)
                 bool off = k == "sec" && !aSecours;
-                var ca = EcransA.CarteAction(grille, ic, T(t), off ? T("u.sv.sec.d.absente") : T(d), svSel == k, () => { svSel = kk; arme = null; j.Afficher(this, false); }, k == "new");
-                if (off) { ca.SetEnabled(false); ca.tooltip = T("u.sv.sec.aucune"); }
+                var ca = EcransA.CarteAction(grille, ic, T(t), off ? T("u.sv.sec.d.absente") : T(d), svSel == k && !off, () => { svSel = kk; arme = null; j.Afficher(this, false); }, k == "new");
+                // passe 30 (jury 29, « carte Copie de secours · Absente à griser ») : aspect désactivé franc : grisée, jamais choisie, sans
+                // survol (classe ds-cliquable retirée), hors du parcours du focus ; curseur normal (aucun curseur de clic posé)
+                if (off)
+                {
+                    ca.SetEnabled(false); ca.tooltip = T("u.sv.sec.aucune");
+                    ca.RemoveFromClassList("ds-cliquable"); ca.AddToClassList("ea-action-off"); ca.focusable = false;
+                }
             }
             Fichiers(l);
 

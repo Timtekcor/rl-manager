@@ -67,7 +67,11 @@ namespace Kickdrive.Ecrans
             // progression « 3/4 postes » et la bascule Votre staff / Marché
             var pourvus = POSTES.Select(C.StaffOf).Where(x => x != null).ToList();
             var vacants = POSTES.Where(r => C.StaffOf(r) == null).ToList();
-            double moy = pourvus.Count > 0 ? pourvus.Average(x => (double)x.Skill) : 0;
+            // passe 30 (jury 29 : « Note moyenne du staff 9/20 » calculée sur les quatre postes seuls, le recruteur à 6/20 exclu sans le
+            // dire) : la moyenne porte sur TOUS les membres affichés (postes pourvus et recruteurs), chacun avec la note de sa carte
+            // (compétence, jugement pour un recruteur : NotePoste) ; affichage seulement
+            var membres = pourvus.Concat(u.Staff.Scouts.Select(id => S.Staff.Ou(id)).Where(x => x != null)).ToList();
+            double moy = membres.Count > 0 ? membres.Average(x => (double)NotePoste(x)) : 0;
             var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
                 "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
             // passe 23 (jury 22, n° 8) : à 1280×720 plusieurs postes vacants se disent en forme courte (« 2 postes vacants »), noms en infobulle

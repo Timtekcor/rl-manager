@@ -177,8 +177,8 @@ namespace Kickdrive.Ecrans
                         var vo = new Voiture(Voiture.CarrosserieDeFinition(x.Tier), x.C0, x.C1, 150, x.Tier); vo.pickingMode = PickingMode.Ignore; vi.Add(vo);
                     }
                     var nl = El(b, "ligne", "ec-sk-nl");
-                    var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; nl.Add(ecu);
-                    L(nl, x.N, "t-corps", "t-fort", "ec-sk-n").pickingMode = PickingMode.Ignore; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
+                    var ecu = new Ecusson(x.C0, x.C1, x.Sigle, 22); ecu.pickingMode = PickingMode.Ignore; ecu.AddToClassList("ec-sk-ecu"); nl.Add(ecu);
+                    var nn = L(nl, x.N, "t-corps", "t-fort", "ec-sk-n"); nn.pickingMode = PickingMode.Ignore; b.tooltip = x.N; // passe 7 : nom sur deux lignes au plus, jamais « Lakeshore Com… »
                     var et = El(b, "ligne", "ec-sk-et");
                     if (eq == x.Id) L(et, "✓ " + T("u.shop.equipee"), "tag", "etat-good");
                     else if (own.Contains(x.Id)) L(et, T("u.shop.possedee"), "tag");

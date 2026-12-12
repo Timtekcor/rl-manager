@@ -335,6 +335,7 @@ namespace Kickdrive.Ecrans
             if (ancienne != null) FonduSortie(ancienne);
             FonduDefilement.Poser(v);   // passe AAA 3 : plus de bouton coupé net au bas d'une zone qui défile
             Densite.Poser(v, e);         // passe 13 : densité automatique quand le contenu dépasse (Defilement.cs)
+            Chiffres.Poser(v);           // passe 30 : chiffres de petit corps en Barlow 600, un seul dessin (Composants.cs)
             // Premiers pas du Bureau : l'étape de cet écran est faite
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
@@ -365,28 +366,28 @@ namespace Kickdrive.Ecrans
             if (foc != null && ancienne.Contains(foc)) foc.Blur();
             ancienne.pickingMode = PickingMode.Ignore; ancienne.focusable = false;
             ancienne.Query<VisualElement>().ForEach(x => { x.pickingMode = PickingMode.Ignore; x.focusable = false; });
+            // passe 30 (jury 29, « le contenu sortant descend de 143 px ») : la vue fantôme reste EXACTEMENT à sa place. Sa boîte est
+            // mesurée AVANT de la sortir du flux (layout : coordonnées dans la scène, hors translate d'une entrée encore en cours), puis
+            // posée en absolu sur ces mêmes left/top/width/height ; ses enfants ne bougent pas. Seul le cadre persistant (enfants directs
+            // « entete » et « sous » : barre du haut, fil d'Ariane, sous-onglets) est caché, sans changer la mise en page : le cadre de
+            // la nouvelle vue, dessous, bascule d'un coup, et le contenu de l'ancienne fond sur place.
+            var bo = ancienne.layout;
             var st = ancienne.style;
-            st.position = Position.Absolute; st.left = 0; st.top = 0; st.right = 0; st.bottom = 0;
-            // passe 29 (jury 28, « cadre fixe pendant le fondu ») : seul le CONTENU fond. Le cadre persistant (barre du haut, fil
-            // d'Ariane, question, sous-onglets : enfants directs « entete » et « sous ») de l'ancienne vue n'est pas dessiné : la vue
-            // fantôme est rognée sous ce cadre (boîte décalée vers le bas de la hauteur du cadre, même taille, enfants remontés d'autant,
-            // overflow caché), si bien que le cadre de la nouvelle vue bascule d'un coup, sans amas ni deux onglets surlignés
-            float cadre = 0;
-            foreach (var x in ancienne.Children())
-                if (x.ClassListContains("entete") || x.ClassListContains("sous"))
-                {
-                    x.style.visibility = Visibility.Hidden;
-                    if (!float.IsNaN(x.layout.yMax)) cadre = Mathf.Max(cadre, x.layout.yMax);
-                }
-            if (cadre > 0)
+            bool mesuree = !float.IsNaN(bo.width) && !float.IsNaN(bo.height) && bo.width > 0 && bo.height > 0;
+            st.position = Position.Absolute;
+            if (mesuree)
             {
-                st.top = cadre; st.bottom = -cadre; st.overflow = Overflow.Hidden;
-                foreach (var x in ancienne.Children())
-                {
-                    float t0 = x.resolvedStyle.top;
-                    x.style.top = (float.IsNaN(t0) ? 0 : t0) - cadre;
-                }
+                var rs = ancienne.resolvedStyle;
+                float ml = float.IsNaN(rs.marginLeft) ? 0 : rs.marginLeft, mt = float.IsNaN(rs.marginTop) ? 0 : rs.marginTop;
+                float bl = scene.resolvedStyle.borderLeftWidth, bt = scene.resolvedStyle.borderTopWidth;
+                st.left = bo.x - ml - (float.IsNaN(bl) ? 0 : bl); st.top = bo.y - mt - (float.IsNaN(bt) ? 0 : bt);
+                st.width = bo.width; st.height = bo.height;
+                st.right = StyleKeyword.Auto; st.bottom = StyleKeyword.Auto;
+                st.flexGrow = 0; st.flexShrink = 0;
             }
+            else { st.left = 0; st.top = 0; st.right = 0; st.bottom = 0; }
+            foreach (var x in ancienne.Children())
+                if (x.ClassListContains("entete") || x.ClassListContains("sous")) x.style.visibility = Visibility.Hidden;
             st.transitionProperty = new List<StylePropertyName> { "opacity" };
             st.transitionDuration = new List<TimeValue> { new TimeValue(FONDU_SORTIE, TimeUnit.Millisecond) };
             st.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOut) };

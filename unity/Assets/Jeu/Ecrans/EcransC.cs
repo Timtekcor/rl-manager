@@ -475,7 +475,9 @@ namespace Kickdrive.Ecrans
                 : classe == "carte" ? new[] { "ec-carte-clic", "tuile", "ds-cliquable" } : new[] { classe };
             foreach (var cl in classes)
             {
-                var e = racine.Query(className: cl).Where(Visible).First();
+                // passe 30 (jury 29) : une carte NON choisie d'abord : le survol de la carte choisie se confondait avec la sélection
+                var e = racine.Query(className: cl).Where(x => Visible(x) && !x.ClassListContains("ds-choisi")).First()
+                    ?? racine.Query(className: cl).Where(Visible).First();
                 if (e != null) return e;
             }
             return null;

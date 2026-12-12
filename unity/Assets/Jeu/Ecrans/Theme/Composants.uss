@@ -59,12 +59,13 @@
 
 /* ---------- pastille de note (sur 99) ---------- */
 .ds-note { min-width: 44px; height: 30px; padding: 0 8px; border-radius: 4px; -unity-text-align: middle-center; font-size: var(--t-corps);
-    -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; background-color: var(--s3); border-width: 1px; border-color: var(--line); flex-shrink: 0; }
+    -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; background-color: var(--s3); border-width: 1px; border-color: var(--line); flex-shrink: 0; }
 .ds-note-haut { color: var(--good); border-color: rgba(47, 209, 124, 0.45); }
 .ds-note-moy { color: var(--ink); }
 .ds-note-bas { color: var(--mute); }
 .daltonien .ds-note-haut { border-color: rgba(86, 180, 233, 0.45); }
-.ds-note-g { min-width: 72px; height: 56px; font-size: var(--t-ecran); border-radius: 8px; }
+.ds-note-g { min-width: 72px; height: 56px; font-size: var(--t-ecran); border-radius: 8px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+/* passe 30 : la pastille de note (corps 18 px) en Barlow 600 comme tout petit chiffre (Composants.Chiffres) ; la grande reste en Chakra */
 
 /* ---------- comparaison en miroir ---------- */
 .ds-cmp { flex-direction: row; align-items: center; min-height: 32px; margin-bottom: 4px; }
