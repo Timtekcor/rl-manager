@@ -1328,3 +1328,7 @@
 /* le bloc et ses lignes ne se tassent jamais (la dernière ligne restait dessinée sous le bord du bloc) */
 .md-cote .ec-cmp { flex-shrink: 0; }
 .md-cote .ec-cmp > .ds-cmp { flex-shrink: 0; }
+/* passe 29 (jury 28) : Installations en 1280×720, sous-titre du chantier recommandé en forme courte sur une ligne (phrase en infobulle) */
+.ec-in-ecran .ec-in-heros-n-c { display: none; white-space: nowrap; }
+.compact .ec-in-ecran .ec-in-heros-n-l { display: none; }
+.compact .ec-in-ecran .ec-in-heros-n-c { display: flex; }

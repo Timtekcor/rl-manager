@@ -4632,6 +4632,7 @@
   "u.ec.in.z.t": "Next recommended build",
   "u.ec.in.z.t2": "First build",
   "u.ec.in.z.n": "Level 1 · {c} · {f} / {t} levels built",
+  "u.ec.in.z.n.c": "Level 1 · {c}",
   "u.ec.sk.z.t": "First livery · within reach",
   "u.ec.sk.z.t2": "First livery",
   "u.ec.sk.z.ok": "{e} or {c}: you can buy it now",
