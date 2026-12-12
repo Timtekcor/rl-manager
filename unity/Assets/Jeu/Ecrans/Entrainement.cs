@@ -242,7 +242,7 @@ namespace Kickdrive.Ecrans
             var e = C.TrnOf(p);
             if (e != null)
             {
-                var t = L(l, T("u.st3." + e.Value.k) + " · " + Reste(C, e.Value), "tag");
+                var t = L(l, Composants.Tab(Typo(T("u.st3." + e.Value.k) + " · " + Reste(C, e.Value))), "tag"); // passe 32 : chiffres du badge en Barlow
                 t.tooltip = T("trn.findans", ("t", Reste(C, e.Value))); return;
             }
             var b = Eb.Fixe(B(l, T("trn.entrainer"), () => Choisir(C, u, p), "btn", "g", "s", "trn-b"));
@@ -302,7 +302,7 @@ namespace Kickdrive.Ecrans
             Eb.Progression(e, n, Carriere.UPG_COST.Length, T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length))).AddToClassList("eb-trn-prog");
             e.tooltip = T("bur.amelioration") + " · " + T("trn.palier", ("n", n), ("m", Carriere.UPG_COST.Length));
             if (c == 0) { L(e, T("trn.max"), "tag").style.marginLeft = 8; return; }
-            if (C.UpgAttente(p)) { var t = L(e, T("sai.saison", ("n", S.Season + 1)), "tag"); t.style.marginLeft = 8; t.tooltip = T("trn.unpalier"); return; }
+            if (C.UpgAttente(p)) { var t = L(e, Composants.Tab(Typo(T("sai.saison", ("n", S.Season + 1)))), "tag"); t.style.marginLeft = 8; t.tooltip = T("trn.unpalier"); return; }
             bool ok = (S.Budget ?? 0) >= c;
             var b = B(e, Carriere.Keur(c), () =>
             {

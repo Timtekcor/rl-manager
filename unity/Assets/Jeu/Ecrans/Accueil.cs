@@ -131,6 +131,21 @@ namespace Kickdrive.Ecrans
                 }
                 catch (System.Exception e) { Debug.LogException(e); }
             }
+            else
+            {
+                // passe 32 (jury 31, n° 5 : « Accueil sans carrière : 60 % bas du panneau = herbe vide ») : à la place des chiffres de la
+                // carrière, les chiffres du monde à conquérir (régions, clubs, défis), lus dans les données du jeu, sur la même plaque
+                try
+                {
+                    Sp(rangee).pickingMode = PickingMode.Ignore;
+                    var kp = El(rangee, "ligne", "ea-acc-kpis", "ea-acc-kpis-bas", "ea-acc-kpis-neuf"); kp.pickingMode = PickingMode.Ignore;
+                    int nClubs = 0; foreach (var r in Carriere.REG) nClubs += r.Teams;
+                    Chiffre(kp, Carriere.REG.Length.ToString(), T("u.ea.acc.neuf.reg"), null);
+                    Chiffre(kp, nClubs.ToString(), T("u.ea.acc.neuf.clubs"), null);
+                    Chiffre(kp, Carriere.SCENARIOS.Length.ToString(), T("u.ea.acc.neuf.defis"), null);
+                }
+                catch (System.Exception e) { Debug.LogException(e); }
+            }
             Vitrine3D(racine, big, u);
             var hebdo = Carriere.DefiDeLaSemaine(System.DateTime.UtcNow);
             Tuile(gauche, "", ArtTuile.Sujet.Defis, new Color32(0xff, 0xc5, 0x3d, 0xff), T("u.df.tuile"),

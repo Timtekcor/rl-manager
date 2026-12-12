@@ -72,7 +72,7 @@ namespace Kickdrive.Ecrans
                 return l;
             }
             if (n == 0) return L(parent, T("u.mc.dernierjour"), "tag", "etat-warn", "mc-decompte");
-            return L(parent, T(n > 1 ? "u.mc.cloture.n" : "u.mc.cloture.1", ("n", n)), "tag", "etat-good", "mc-decompte");
+            return L(parent, Composants.Tab(Typo(T(n > 1 ? "u.mc.cloture.n" : "u.mc.cloture.1", ("n", n)))), "tag", "etat-good", "mc-decompte"); // passe 32 : chiffre en Barlow
         }
 
         /* ---------- rumeurs ---------- */

@@ -3,8 +3,9 @@
    mots-clés d'easing seulement ; la classe racine « anim-reduites » coupe toutes les transitions. */
 
 /* ---------- entrée d'écran : de côté au changement d'onglet (sens de l'onglet), du bas sinon ---------- */
-.entree.entree-d { translate: 16px 0; }
-.entree.entree-g { translate: -16px 0; }
+/* passe 32 : plus de glissement latéral (position finale dès le départ, voir .entree dans Kickdrive.uss) */
+.entree.entree-d { translate: 0 0; }
+.entree.entree-g { translate: 0 0; }
 .entree.entree-d.vu, .entree.entree-g.vu { translate: 0 0; }
 
 /* ---------- fenêtres : fondu du voile, la boîte monte à peine (200 ms) ---------- */

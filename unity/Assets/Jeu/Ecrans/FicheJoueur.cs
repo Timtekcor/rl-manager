@@ -143,7 +143,7 @@ namespace Kickdrive.Ecrans
                 var sn = L(l, T("u.st3." + STATS[i].k), "fi-st3-n");
                 // entraînement individuel en cours sur cette stat : temps restant (statsHtml du navigateur)
                 var e = mine ? C.TrnOf(p) : null;
-                if (e != null && e.Value.k == STATS[i].k) { var tg = L(l, Entrainement.Reste(C, e.Value), "tag"); tg.tooltip = T("trn.encours"); tg.style.marginRight = 8; }
+                if (e != null && e.Value.k == STATS[i].k) { var tg = L(l, Composants.Tab(Typo(Entrainement.Reste(C, e.Value))), "tag"); tg.tooltip = T("trn.encours"); tg.style.marginRight = 8; } // passe 32 : chiffres du badge en Barlow (Tab → Chiffres)
                 var b = new Barre(v3 != null ? v3[i] : 0, STATS[i].c); b.AddToClassList("fi-st3-b"); l.Add(b);
                 var lv3 = L(l, v3 != null ? v3[i].ToString() : "—", "fi-st3-v"); if (v3 == null) lv3.tooltip = T("u.eb.fi.attr.inc");
             }

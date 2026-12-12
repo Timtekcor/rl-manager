@@ -352,7 +352,9 @@
 .conseil-d { margin-top: 4px; white-space: normal; }
 
 /* entrée des écrans : décélérée, 220 ms (P26 : 150 à 250 ms) ; de côté au changement de sous-onglet (Theme/Interface.uss) */
-.entree { opacity: 0; translate: 0 10px; transition-property: opacity, translate; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
+/* passe 32 (jury 31, n° 5 : « tassement de 3 px à la fin » du glissement ease-out-cubic) : l'écran et ses cartes sont à leur place
+   finale dès la première image ; seule l'opacité s'anime (aucun glissement, donc aucun tassement) */
+.entree { opacity: 0; translate: 0 0; transition-property: opacity; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
 .entree.vu { opacity: 1; translate: 0 0; }
 
 /* ---------- polices (docs/DIRECTION-ARTISTIQUE.md §3) : Chakra Petch pour titres, chiffres et onglets, Barlow pour le texte ---------- */
@@ -380,7 +382,7 @@
 .puce-v { font-size: var(--t-titre); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
 
 .bureau .carte { background-color: var(--s1); border-color: var(--line); border-top-color: rgba(255, 255, 255, 0.10); border-radius: 8px; padding: 20px 24px; }
-.cascade { opacity: 0; translate: 0 12px; transition-property: opacity, translate; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
+.cascade { opacity: 0; translate: 0 0; transition-property: opacity; transition-duration: 220ms; transition-timing-function: ease-out-cubic; }
 .cascade.vu { opacity: 1; translate: 0 0; }
 .ch { flex-direction: row; align-items: center; margin-bottom: 12px; }
 .ch-t { font-size: var(--t-corps); letter-spacing: 1px; color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
@@ -437,10 +439,11 @@
 
 .b-rang { flex-direction: row; align-items: center; padding: 8px 8px; border-radius: 8px; }
 .b-rang.moi { background-color: rgba(255, 138, 31, 0.12); border-left-width: 3px; border-color: var(--club); }
-.b-rn { width: 32px; font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.b-rn { width: 32px; font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .b-rnom { flex-grow: 1; margin-left: 10px; font-size: var(--t-legende); }
 .b-mv { width: 40px; font-size: var(--t-legende); -unity-text-align: middle-right; }
-.b-pts { width: 48px; -unity-text-align: middle-right; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); }
+.b-pts { width: 48px; -unity-text-align: middle-right; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+/* passe 32 (jury 31, n° 1) : rang et points du classement en Barlow 600 dès la feuille (6 et 8 distincts), sans attendre Composants.Chiffres */
 .good { color: var(--good); }
 .bad { color: var(--bad); }
 .warn { color: var(--warn); }

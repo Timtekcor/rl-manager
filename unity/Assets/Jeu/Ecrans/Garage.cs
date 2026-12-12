@@ -518,7 +518,7 @@ namespace Kickdrive.Ecrans
                 var up = El(b, "eb-td", "eb-td-souple", "eb-col-sep", "eb-gl-upg");
                 Eb.Progression(up, p.Upg ?? 0, Carriere.UPG_COST.Length).style.width = 96;
                 double cout = C.UpgCost(p);
-                L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? T("sai.saison", ("n", S.Season + 1)) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
+                L(up, cout == 0 ? T("trn.max") : C.UpgAttente(p) ? Composants.Tab(Typo(T("sai.saison", ("n", S.Season + 1)))) : Carriere.Keur(cout), "tag").style.marginLeft = 8;
             }
             // passe 26 (jury 25 : « propre mais dense ») : sous le tableau, le budget seul (la décision des paliers) ; la règle des
             // paliers et celle des pastilles de niveau (jury 7) passent en infobulle (en-têtes Amélioration et Niveau, et cette ligne)

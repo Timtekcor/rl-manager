@@ -336,6 +336,15 @@ namespace Kickdrive.Ecrans
             var f2 = El(f, "ligne", "ms-f", "eb-rx-pf");
             Pastille(f2, T("rec.libres"), FLibres, () => { bool a = FLibres; FLibres = true; int n = Filtrer(Jeu.I.C).Count; FLibres = a; return n; }, v => FLibres = v);
             Pastille(f2, T("rec.bienconnus"), FConnus, () => { bool a = FConnus; FConnus = true; int n = Filtrer(Jeu.I.C).Count; FConnus = a; return n; }, v => FConnus = v);
+            // passe 32 (jury 31, Recrutement-720 : pastilles ovales de ~24 px à côté de listes de ~30 px) : rectangles arrondis (USS
+            // eb-rx-pf, rayon des listes) à la hauteur MESURÉE du champ d'une liste de filtre (la hauteur écrite à la main, 30 px
+            // logiques, ne suivait pas celle des listes, ≈ 35 px logiques)
+            var dd0 = f.Q<DropdownField>()?.Q(className: "unity-base-popup-field__input");
+            if (dd0 != null) dd0.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                float hh = dd0.layout.height; if (float.IsNaN(hh) || hh < 20) return;
+                f2.Query(className: "ms-fb").ForEach(p => { if (Mathf.Abs(p.resolvedStyle.height - hh) < .5f) return; p.style.height = hh; p.style.minHeight = hh; p.style.maxHeight = hh; });
+            });
         }
 
         void Pastille(VisualElement f, string texte, bool on, Func<int> compte, Action<bool> fixer)

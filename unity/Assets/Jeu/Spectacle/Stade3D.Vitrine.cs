@@ -40,7 +40,12 @@ namespace Kickdrive.Spectacle
         const float VITRINE_EXPO = .38f, VITRINE_SOLEIL = .8f;
         /// <summary>Passe 31 (jury 30 : « halos sur la carrosserie ») : bloom de la vitrine plus sélectif (seuil relevé) et plus doux ;
         /// les réglages de l'arène sont rendus à la fin de la vitrine.</summary>
-        const float VITRINE_BLOOM_SEUIL = .45f, VITRINE_BLOOM_FORCE = .6f;
+        const float VITRINE_BLOOM_SEUIL = .65f, VITRINE_BLOOM_FORCE = .6f;
+        /// <summary>Passe 32 (jury 31 : « liseré clair sur le toit et les flancs, aileron avant trop pâle ») : vernis moins miroir dans la
+        /// vitrine seulement (le reflet rasant du projecteur et du Dôme dessinait un filet blanc sur les arêtes), livrée moins métallique,
+        /// lueur des filets adoucie et bloom un cran plus sélectif (seuil +0,65 au lieu de +0,45). Exposition, projecteur et lumière
+        /// principale inchangés : la clarté moyenne (~0,317) ne dépend que d'eux, les reflets n'en sont qu'une fraction de pour cent.</summary>
+        const float VITRINE_VERNIS = .74f, VITRINE_LIVREE_METAL = .18f, VITRINE_LIVREE_LISSE = .6f, VITRINE_LUEUR = 1.7f;
         /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.
         /// Passe 30 (jury 29 : « tableau du stade rogné par le bord haut ») : 0,14 → 0,44 en hauteur : les écrans géants de la Finale
         /// (16 à 30 m de haut, au fond) sortent entièrement par le haut des plans bas (orbite, travelling), le sujet monte au tiers haut.</summary>
@@ -144,12 +149,12 @@ namespace Kickdrive.Spectacle
             var kc = Color.HSVToRGB(h, s, Mathf.Max(v, s > .25f ? .62f : .3f));
             // orange et rouges orangés : même correction que la peinture du match (le vert s'écrase dans le tonemapping, tout vire au rouge)
             if (s > .4f && h * 360 > 15 && h * 360 < 45) kc = Color.HSVToRGB(Mathf.Min(h + 8f / 360, 45f / 360), s * .92f, Mathf.Max(v, .9f));
-            Peindre(carrosserie[0], PeintureCompensee(kc), .18f, .88f, .16f);
+            Peindre(carrosserie[0], PeintureCompensee(kc), .18f, VITRINE_VERNIS, .16f);
             var k = LivreeNeutre(club, kc);
             livree[0]?.SetColor("_BaseColor", k);
-            livree[0]?.SetFloat("_Metallic", .3f); livree[0]?.SetFloat("_Smoothness", .82f);
+            livree[0]?.SetFloat("_Metallic", VITRINE_LIVREE_METAL); livree[0]?.SetFloat("_Smoothness", VITRINE_LIVREE_LISSE);
             Color.RGBToHSV(kc, out var hl, out var sl, out _);
-            livreeLueur[0]?.SetColor("_EmissionColor", Color.HSVToRGB(hl, Mathf.Min(sl, .85f), 1) * 2.4f);
+            livreeLueur[0]?.SetColor("_EmissionColor", Color.HSVToRGB(hl, Mathf.Min(sl, .85f), 1) * VITRINE_LUEUR);
             // seconde couleur : sur l'écusson, éclaircie ou assombrie si elle se confond avec la carrosserie
             var k2 = club2;
             if (Ecart(kc, k2) < .35f) { Color.RGBToHSV(k2, out var h2, out var s2, out var v2); k2 = Color.HSVToRGB(h2, s2 * .6f, v2 > .5f ? v2 * .4f : Mathf.Min(1, v2 + .5f)); }

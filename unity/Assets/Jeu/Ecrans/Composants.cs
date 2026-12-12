@@ -759,6 +759,15 @@ namespace Kickdrive.Ecrans
                 var fd = t.resolvedStyle.unityFontDefinition;
                 if (NomPolice(fd).IndexOf("Barlow-600", StringComparison.OrdinalIgnoreCase) >= 0) barlow = fd;
             });
+            // passe 32 (jury 31, n° 1) : un écran sans légende ni texte en Barlow 600 laissait tout petit chiffre en Chakra : une sonde
+            // invisible (.t-fort, Barlow 600 par la feuille) est posée une fois ; le passage suivant (≤ 400 ms) la trouve
+            if (!barlow.HasValue && racine.Q(className: "num-sonde") == null)
+            {
+                var sonde = new Label("0") { pickingMode = PickingMode.Ignore };
+                sonde.AddToClassList("t-fort"); sonde.AddToClassList("num-sonde");
+                sonde.style.position = Position.Absolute; sonde.style.visibility = Visibility.Hidden; sonde.style.left = -9999;
+                racine.Add(sonde);
+            }
             return barlow.HasValue;
         }
 
