@@ -82,7 +82,7 @@
 .ec-cmp .ds-cmp-l { width: 120px; }
 .ec-cmp .ds-cmp-v { width: 52px; }
 /* tableau des joueurs : cellules en corps (15 px réels) */
-.md-stats .md-sl > .md-num { font-size: var(--t-corps); width: 34px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.md-stats .md-sl > .md-num { font-size: var(--t-corps); width: 34px; -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .md-stats .md-sl > .md-num.md-note { width: 60px; }
 .md-stats .md-sl-nom { font-size: var(--t-corps); }
 
@@ -210,7 +210,7 @@
 .ec-filtre:hover { background-color: var(--s3); color: var(--ink); }
 .ec-filtre.on { background-color: rgba(255, 138, 31, 0.12); border-color: var(--club); color: var(--ink); }
 .ec-filtre-t { margin: 0; font-size: var(--t-legende); }
-.ec-filtre-n { margin: 0 0 0 8px; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ec-filtre-n { margin: 0 0 0 8px; font-size: var(--t-legende); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .ec-filtre-n.g { color: var(--victoire); }
 .ec-filtre-n.p { color: var(--defaite); }
 .ec-an-cmp .ds-cmp-l { width: 200px; }
@@ -1339,7 +1339,9 @@
    « mv-survol » (capture -mouvement-survol carte) reprend exactement les mêmes valeurs. */
 .ec-sk-ecran .ec-carte-clic { transition-property: translate, scale, background-color, border-color; transition-duration: 160ms; transition-timing-function: ease-out; }
 .ec-sk-ecran .ec-carte-clic:hover, .ec-sk-ecran .ec-carte-clic.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.36); border-top-color: rgba(255, 255, 255, 0.44); translate: 0 -2px; }
-.ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.18); border-left-color: var(--club); }
+/* passe 30 (jury 29, « survol trop proche de la sélection ») : survoler la carte choisie n'ajoute plus d'orange (le fond reste celui de
+   la sélection, 12 %) : seuls le liseré clair et la montée de 2 px signalent le survol. L'orange reste le seul signe de la sélection. */
+.ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.12); border-left-color: var(--club); }
 .ec-sk-ecran .ec-carte-clic:active { scale: 0.98 0.98; translate: 0 0; transition-duration: 100ms; }
 .anim-reduites .ec-sk-ecran .ec-carte-clic { transition-duration: 0s; }
 .anim-reduites .ec-sk-ecran .ec-carte-clic:hover, .anim-reduites .ec-sk-ecran .ec-carte-clic.mv-survol { translate: 0 0; }
@@ -1348,8 +1350,29 @@
    se lisait « +844 € ». Les montants et chiffres de PETIT corps (corps et légende, < 16 px à l'écran) des écrans C passent en
    Barlow 600 (6 ouvert en haut, 8 à deux boucles rondes). La chasse fixe vient de la balise <mspace> (Composants.Tab), pas de la
    police : l'alignement tabulaire et à droite ne change pas. Chakra reste pour les titres et les afficheurs (≥ 20 px). */
+/* passe 30 : la règle commune (Kickdrive.uss : .t-num.t-legende, .t-num.t-corps, .t-etiq, .petit, .tiny en Barlow 600, et
+   Composants.Chiffres pour tout chiffre < 23 px logiques) couvre désormais les .t-num de légende et de corps : ces sélecteurs locaux
+   sont retirés ; restent ceux que la règle commune de la feuille ne nomme pas (même rendu). Les petits chiffres qui étaient en Chakra
+   dans cette feuille (.ec-filtre-n, .md-num) passent en Barlow 600 dans leur règle de base : plus de règle contradictoire. */
 .ec-fin-ecran .ec-fin-op-v, .ec-fin-ecran .fn-l .t-num,
-.ec-com-ecran .t-num.t-corps,
-.ec-fin-ecran .t-num.t-legende, .ec-cx-ecran .t-num.t-legende, .ec-in-ecran .t-num.t-legende, .ec-sk-ecran .t-num.t-legende, .ec-com-ecran .t-num.t-legende,
-.ec-bs-ecran .ds-cmp-v, .md-cote .ds-cmp-v, .md-cote .md-stats .md-sl > .md-num,
+.ec-bs-ecran .ds-cmp-v, .md-cote .ds-cmp-v,
 .ec-hdm .ec-hdm-act-q, .ec-hdm .ec-hdm-act-sc, .ec-forts .ec-fort-t, .ec-forts .ec-fort-sc { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+
+/* passe 30 (jury 29) : Finances, la jauge du héros et sa légende courte (« 78 % couverts ») sur une ligne ; la forme courte n'est
+   affichée qu'en 1280×720, où la phrase entière passe en infobulle. La barre rétrécit, jamais la légende (nowrap, flex-shrink 0) */
+.ec-fin-ecran .ec-fin-jauge-r { align-items: center; margin: 10px 0 0 0; }
+.ec-fin-ecran .ec-fin-jauge-r > .ec-fin-jauge { flex-grow: 1; flex-shrink: 1; min-width: 0; margin: 0; }
+.ec-fin-ecran .ec-fin-jauge-c { display: none; flex-shrink: 0; white-space: nowrap; margin: 0 0 0 10px; padding: 0; color: var(--ink); }
+.compact .ec-fin-ecran .ec-fin-jauge-r { margin-top: 6px; }
+.compact .ec-fin-ecran .ec-fin-jauge-c { display: flex; }
+/* passe 30 (jury 29, veuves 720p) : Installations, les effets gardent nombre, unité et « / sem. » ensemble (espaces insécables dans
+   les textes) ; en 1280×720 les cases d'effet passent au corps de légende pour que « Ventes 250 € / sem. » tienne sur une ligne */
+.compact .ec-in-ecran .ec-in-eff > .in-e > .gras { font-size: var(--t-legende); }
+.compact .ec-in-ecran .ec-in-eff > .in-e { padding-left: 8px; padding-right: 8px; }
+/* passe 30 (jury 29, veuves 720p) : Boutique en 1280×720, le nom de la livrée tient sur UNE ligne sans ellipse : l'écusson de la
+   vignette s'efface (la voiture peinte au-dessus, la vitrine et la rangée des autres finitions le portent déjà), nom en légende
+   (Barlow 600, .t-fort) ; prix : euros puis crédits, chacun entier sur sa ligne */
+.compact .ec-sk-ecran .ec-sk-nl > .ec-sk-ecu { display: none; }
+.compact .ec-sk-ecran .ec-sk-n { margin: 0; white-space: nowrap; flex-shrink: 0; }
+.compact .ec-sk-ecran .ec-sk-nl { min-height: 0; margin-top: 4px; }
+.compact .ec-sk-ecran .ec-sk-pxl { white-space: nowrap; flex-shrink: 0; }
