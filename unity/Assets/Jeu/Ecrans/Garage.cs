@@ -114,7 +114,7 @@ namespace Kickdrive.Ecrans
                 var corps = El(Defile(det), "gx-db");
                 if (Onglet == "saison") Saison(corps, sel);
                 else if (Onglet == "contrat") Contrat(corps, C, u, sel);
-                else { Attributs(corps, u, sel); TenirAttributs(corps); }
+                else { Attributs(corps, u, sel); TenirAttributs(corps); FinirSurLigne(corps); }
             }
 
             AjusterPli(ec, gx);
@@ -622,6 +622,38 @@ namespace Kickdrive.Ecrans
                 deuxAvant = deux;
                 foreach (var l in lignes) HauteurAttr(l, deux);
             });
+        }
+
+        /// <summary>
+        /// Jury 28 (« masque du bas de liste posé avant l'animation ») : pendant l'entrée, la carte du détail montait en opacité avec
+        /// son fondu ; deux couches à moitié transparentes l'une sur l'autre laissaient lire « Constance » et « Professionnalisme »
+        /// sous le masque (155–237 ms), et le chevron passait sur eux. Le cadre de la carte ne fond plus (USS .eb-gar .gx-d.cascade :
+        /// glissé seul) : le fondu est plein dès la construction ; seul le CONTENU (.gx-db) monte en opacité, sous le masque.
+        /// Et la colonne se termine sur une ligne ENTIÈRE : le fondu commence 6 px sous la dernière rangée visible en entier (le
+        /// chevron est dessiné dans sa bande pleine, donc sous cette rangée, jamais sur un nom). Annulé dès que le joueur défile.
+        /// </summary>
+        static void FinirSurLigne(VisualElement corps)
+        {
+            var sv = corps.GetFirstAncestorOfType<ScrollView>(); if (sv == null) return;
+            var cc = sv.contentContainer;
+            float Y(VisualElement e) { float y = 0; for (var x = e; x != null && x != cc; x = x.hierarchy.parent) y += x.layout.y; return y; }
+            void Ajuster()
+            {
+                if (sv.panel == null || sv.scrollOffset.y > 1) return;
+                float vue = sv.contentViewport.layout.height, tout = cc.layout.height;
+                if (float.IsNaN(vue) || float.IsNaN(tout) || vue < 120 || tout <= vue + 4) return;
+                // 40 px : hauteur minimale du fondu commun (sa bande pleine porte le chevron)
+                float limite = vue - 40 - 6, bas = 0;
+                foreach (var e in corps.Children())
+                {
+                    if (e.resolvedStyle.display == DisplayStyle.None || float.IsNaN(e.layout.height)) continue;
+                    float b = Y(e) + e.layout.height;
+                    if (b <= limite) bas = Mathf.Max(bas, b);
+                }
+                if (bas > 0) FonduDefilement.Plafond(sv, bas + 6);
+            }
+            sv.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
+            corps.RegisterCallback<GeometryChangedEvent>(_ => Ajuster());
         }
 
         static void Saison(VisualElement corps, Joueur sel)
