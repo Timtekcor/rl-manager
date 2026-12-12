@@ -1363,3 +1363,7 @@
 .ec-fin-ecran .ec-fin-jauge-c { display: none; flex-shrink: 0; white-space: nowrap; margin: 0 0 0 10px; padding: 0; color: var(--ink); }
 .compact .ec-fin-ecran .ec-fin-jauge-r { margin-top: 6px; }
 .compact .ec-fin-ecran .ec-fin-jauge-c { display: flex; }
+/* passe 30 (jury 29, veuves 720p) : Installations, les effets gardent nombre, unité et « / sem. » ensemble (espaces insécables dans
+   les textes) ; en 1280×720 les cases d'effet passent au corps de légende pour que « Ventes 250 € / sem. » tienne sur une ligne */
+.compact .ec-in-ecran .ec-in-eff > .in-e > .gras { font-size: var(--t-legende); }
+.compact .ec-in-ecran .ec-in-eff > .in-e { padding-left: 8px; padding-right: 8px; }
