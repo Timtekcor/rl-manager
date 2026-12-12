@@ -35,7 +35,12 @@ namespace Kickdrive.Spectacle
         static readonly Vector3 VITRINE_S = new Vector3(0, .9f, .5f);
         // passe 27 : exposition fixe de la vitrine, au-dessus de la base de l'arène (EV), et part de la lumière principale gardée
         // passe 30 (jury 29 : « scène plus sombre, clarté 0,25 contre 0,33 ») : +0,35 EV (0,25 → 0,6), toujours fixe
-        const float VITRINE_EXPO = .6f, VITRINE_SOLEIL = .8f;
+        // passe 31 (jury 30 : « trop clair, 0,486 pour ~0,33 ») : +0,38 EV (relevé : +0,25 EV → 0,251 ; +0,60 EV → 0,486 ; ~0,67 de
+        // clarté par EV entre les deux, donc ~0,34 attendu)
+        const float VITRINE_EXPO = .38f, VITRINE_SOLEIL = .8f;
+        /// <summary>Passe 31 (jury 30 : « halos sur la carrosserie ») : bloom de la vitrine plus sélectif (seuil relevé) et plus doux ;
+        /// les réglages de l'arène sont rendus à la fin de la vitrine.</summary>
+        const float VITRINE_BLOOM_SEUIL = .45f, VITRINE_BLOOM_FORCE = .6f;
         /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.
         /// Passe 30 (jury 29 : « tableau du stade rogné par le bord haut ») : 0,14 → 0,44 en hauteur : les écrans géants de la Finale
         /// (16 à 30 m de haut, au fond) sortent entièrement par le haut des plans bas (orbite, travelling), le sujet monte au tiers haut.</summary>
@@ -94,6 +99,8 @@ namespace Kickdrive.Spectacle
             if (!vitrine) return;
             vitrine = false; vitrinePlan = -1;
             AmbianceVitrine(false);
+            // passe 31 : bloom de l'arène rendu (la vitrine le rend plus sélectif, CamVitrine)
+            if (bloom != null) { bloomBut = false; bloom.intensity.Override(decor?.BloomForce ?? 1.15f); bloom.threshold.Override(decor?.BloomSeuil ?? 1.05f); }
             if (L == null || L == lecVitrine) { Arene = areneAvant ?? Arenes.Studio; Remplissage = remplAvant; Ferveur = fervAvant; ZoneScore = zoneAvant; }
             // la qualité Bas ne rend qu'une image sur deux pendant la vitrine : un match qui a pris le stade rend toutes ses images
             else if (cam != null) cam.enabled = true;
@@ -108,7 +115,11 @@ namespace Kickdrive.Spectacle
             // écartée à 7 m à droite et 2 m en avant : hors du champ des plans serrés (orbite, travelling), bien séparée dans la grue
             // large et la plongée (projections vérifiées : aucun recouvrement sur les quatre plans)
             p[0] = new Place { X = -3.3 / FX, Y = 0, Vis = true, Team = 0, Boost = 100 };
-            p[1] = new Place { X = 7.0 / FX, Y = 2.0 / FZ, Vis = true, Team = 0, Boost = 100 };
+            // passe 31 (jury 30 : « fragment de roue et d'aile jaunes coupé par le bord droit dans les 4 captures ») : à (7 m, −2 m) la
+            // voiture 1 restait au bord droit au début de l'orbite, du travelling et en fin de plongée. Placée à (−20 m, −26 m), DERRIÈRE
+            // les caméras de l'orbite et du travelling, hors du champ de la plongée (projections vérifiées, marge ≥ 4 largeurs d'image),
+            // et entière, petite, au bas du milieu de la grue large
+            p[1] = new Place { X = -20.0 / FX, Y = 26.0 / FZ, Vis = true, Team = 0, Boost = 100 };
             for (int i = 2; i < 6; i++) p[i] = new Place { X = 0, Y = 0, Vis = false, Absent = true, Team = i < 3 ? 0 : 1 };
             return p;
         }
@@ -211,8 +222,14 @@ namespace Kickdrive.Spectacle
             cam.transform.Rotate(tangage, 0, 0, Space.Self);
             cam.transform.Rotate(0, -lacet, 0, Space.World);
             if (faisceaux != null && faisceaux.activeSelf && !AnimReduites) faisceaux.transform.localRotation = Quaternion.Euler(0, now * 7f, 0);
-            // exposition FIXE pendant la vitrine (base de l'arène + 0,25 EV : le Dôme est dans la nuit, seule la tache du projecteur éclaire)
+            // exposition FIXE pendant la vitrine (base de l'arène + VITRINE_EXPO : le Dôme est dans la nuit, seule la tache du projecteur éclaire)
             reglage.postExposure.value = expoBase + VITRINE_EXPO;
+            // passe 31 : moins de halos sur la carrosserie vernie (reflets du projecteur au-dessus du seuil de l'arène)
+            if (bloom != null)
+            {
+                float bf = decor?.BloomForce ?? 1.15f, bs = decor?.BloomSeuil ?? 1.05f;
+                bloom.intensity.Override(bf * VITRINE_BLOOM_FORCE); bloom.threshold.Override(bs + VITRINE_BLOOM_SEUIL);
+            }
             // profondeur de champ sur les voitures (bokeh en Haut, gaussien en Moyen), comme l'entrée des équipes
             MajObjectif(dt, 4, Vector3.Distance(pos, VITRINE_S));
             // passe 26 (vitrine 100 % noire, aucun NaN lu) : les effets qui passent APRÈS le filtre anti-NaN d'URP (stopNaN) sont coupés ou
