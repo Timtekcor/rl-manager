@@ -151,7 +151,9 @@ namespace Kickdrive.Ecrans
             if (L1.Count == 0) liste.style.display = DisplayStyle.None;
             if (actif != null) liste.schedule.Execute(() => liste.ScrollTo(actif)).StartingIn(20);
 
-            var lect = El(boite, "carte", "ms-lect");
+            // passe 30 (jury 29, « bande grise orpheline ») : boîte vide = pas de carte du tout (la classe .carte posait l'ombre et le
+            // dégradé de lumière de Profondeur, dessinés sans fond ni cadre : une bande grise flottante) ; l'état vide est posé seul
+            var lect = L1.Count == 0 && m0 == null ? El(boite, "ms-lect") : El(boite, "carte", "ms-lect");
             if (m0 == null)
             {
                 lect.AddToClassList("vide");
@@ -159,6 +161,10 @@ namespace Kickdrive.Ecrans
                 {
                     lect.AddToClassList("ms-lect-seul");
                     if (Filtre != "tous") Composants.EtatVide(lect, "msg", T("msg.aucun.filtre"), T("u.ea.ms.tous"), () => { Filtre = "tous"; Sel = null; j.Afficher(new Messages(), false); });
+                    // passe 30 (jury 29) : « Aller au Bureau » pointait sur la rubrique courante : l'action utile est de passer une semaine
+                    // (même appel que « Une semaine » du Bureau, seulement quand aucun match ni tournoi n'attend), retour ici ensuite
+                    else if (C.UserMatch() == null && S.Event == null)
+                        Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.sem"), () => j.AvancerPuis(() => Ceremonie.Ou(() => new Messages())));
                     else Composants.EtatVide(lect, "msg", T("u.msg.vide"), T("u.msg.vide.b"), () => j.Afficher(new Bureau()));
                 }
                 // des messages, aucun ouvert : une invitation courte, sans redire l'état vide de la liste

@@ -74,6 +74,9 @@
 .t-affiche-xl { font-size: var(--t-affiche-xl); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; letter-spacing: 0; }
 /* chiffres : Chakra Petch, alignés à droite ; chasse fixe par Composants.Tab() (balise <mspace>) */
 .t-num { -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; -unity-text-align: middle-right; white-space: nowrap; }
+/* passe 30 (jury 29, « un seul dessin de chiffres ») : sous 20 px réels, Chakra 700 confond 6 et 8 ; tout chiffre de petit corps est en
+   Barlow 600 (règle commune : Composants.Chiffres l'applique aussi aux chiffres sans classe de taille). Chakra pour --t-titre et au-delà. */
+.t-num.t-legende, .t-num.t-corps, .t-num.t-etiq, .t-num.petit, .t-num.tiny { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
 .t-unite { color: var(--mute); }
 /* une ligne qui ne déborde jamais : ellipse (mettre le texte complet en infobulle : Composants.Ellipse) */
 .t-une-ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }

@@ -13,6 +13,10 @@
 .ea-action.ds-choisi .ea-action-ic { color: var(--club); border-color: rgba(255, 138, 31, 0.45); }
 .ea-action-t { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .ea-danger .ea-action-ic { color: var(--bad); }
+/* passe 30 : carte d'action indisponible (Réglages, copie de secours absente) : grisée, à plat, sans survol ni sélection */
+.ea-opt-sv .ea-action.ea-action-off, .ea-opt-sv .ea-action.ea-action-off:hover { background-color: var(--s1); border-color: var(--line); border-left-color: var(--line); translate: 0 0; scale: 1 1; }
+.ea-opt-sv .ea-action.ea-action-off .ea-action-ic, .ea-opt-sv .ea-action.ea-action-off .ea-action-t { opacity: 0.45; }
+.ea-opt-sv .ea-action.ea-action-off .ea-action-ic { color: var(--mute); border-color: var(--line); }
 .ea-btn-ic { flex-direction: row; align-items: center; flex-shrink: 0; }
 .ea-btn-ic > .icone { margin-right: 8px; }
 .ea-attention { color: var(--warn); white-space: normal; }
@@ -713,6 +717,11 @@
 .ea-pb.ea-pal-bad > .ea-pb-v { color: var(--bad); }
 .bureau .ds-auto-2 .ea-actu-bloc { display: none; }
 .carte.pr-vide { padding: 8px 16px; } /* passe 21 : l'état vide commun porte sa propre marge */
+/* passe 30 : aide sous le fil vide (ce qui le fait réagir), icône fixe, texte qui rétrécit */
+.pr-fil .pr-aide { margin-top: 16px; padding: 16px 24px; }
+.pr-fil .pr-aide .pr-aide-l { align-items: center; min-height: 44px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
+.pr-fil .pr-aide .pr-aide-i { flex-shrink: 0; margin-right: 16px; color: var(--mute); }
+.pr-fil .pr-aide .pr-aide-t { flex-shrink: 1; min-width: 0; white-space: normal; color: var(--ink); }
 
 /* ===== passe 23 (jury 22) ===== */
 /* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,
