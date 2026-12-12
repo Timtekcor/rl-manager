@@ -323,13 +323,29 @@ namespace Kickdrive.Ecrans
                 p.strokeColor = Regie.Mauvais;
                 for (float x = G; x < w - D; x += 8) { p.BeginPath(); p.MoveTo(new Vector2(x, Y(0))); p.LineTo(new Vector2(Mathf.Min(x + 4, w - D), Y(0))); p.Stroke(); }
             }
-            float Yk(int i) => Y(lo + (V(i) - lo) * k);
+            // passe 29 (jury 28) : l'entrée « montait » depuis le bas de l'axe (≈ 42 k€), ce qui suggérait une hausse inexistante :
+            // la courbe se révèle de gauche à droite (k = part de la largeur tracée), les valeurs restent exactes à toute image
+            float Yk(int i) => Y(V(i));
+            float xr = Mathf.Lerp(X(0), w - D, k) + .01f;
+            // points de la polyligne [i0, i1] coupée à xr (dernier point interpolé sur le segment en cours)
+            List<Vector2> Pts(int i0, int i1)
+            {
+                var r = new List<Vector2>();
+                for (int i = i0; i <= i1; i++)
+                {
+                    var q = new Vector2(X(i), Yk(i));
+                    if (q.x <= xr) { r.Add(q); continue; }
+                    if (r.Count > 0) { var a = r[r.Count - 1]; float t = (xr - a.x) / Mathf.Max(.001f, q.x - a.x); r.Add(Vector2.Lerp(a, q, Mathf.Clamp01(t))); }
+                    break;
+                }
+                return r;
+            }
             int nr = d.Count;
             float bas = Y(lo);
             // passe 9 (jury 8, n° 70) : la partie à venir (projection) sur une zone grisée, séparée du réel par un trait vertical
-            if (pr.Count > 0)
+            if (pr.Count > 0 && X(nr - 1) <= xr)
             {
-                float x0 = X(nr - 1), x1 = w - D;
+                float x0 = X(nr - 1), x1 = Mathf.Min(w - D, xr);
                 p.fillColor = new Color(1, 1, 1, .035f);
                 p.BeginPath(); p.MoveTo(new Vector2(x0, Y(hi))); p.LineTo(new Vector2(x1, Y(hi))); p.LineTo(new Vector2(x1, bas)); p.LineTo(new Vector2(x0, bas)); p.ClosePath(); p.Fill();
                 p.strokeColor = new Color(1, 1, 1, .18f); p.lineWidth = 1;
@@ -339,37 +355,43 @@ namespace Kickdrive.Ecrans
             // passe 13 (jury 12, n° 58) : avec deux relevés seulement (début de saison et maintenant, à 30 px l'un de l'autre),
             // l'aire faisait un aplat qui semblait partir avant « Sem. 1 » : elle ne vient qu'à partir de trois relevés ; chaque
             // relevé a son point, le premier compris
-            if (nr >= 3)
+            var reelPts = Pts(0, nr - 1);
+            if (nr >= 3 && reelPts.Count >= 2)
                 for (int b = 0; b < 12; b++)
                 {
                     float f0 = b / 12f, f1 = (b + 1) / 12f;
                     p.fillColor = new Color(club.r, club.g, club.b, .32f * (1 - f0));
                     p.BeginPath();
-                    p.MoveTo(new Vector2(X(0), Mathf.Lerp(Yk(0), bas, f0)));
-                    for (int i = 1; i < nr; i++) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f0)));
-                    for (int i = nr - 1; i >= 0; i--) p.LineTo(new Vector2(X(i), Mathf.Lerp(Yk(i), bas, f1)));
+                    p.MoveTo(new Vector2(reelPts[0].x, Mathf.Lerp(reelPts[0].y, bas, f0)));
+                    for (int i = 1; i < reelPts.Count; i++) p.LineTo(new Vector2(reelPts[i].x, Mathf.Lerp(reelPts[i].y, bas, f0)));
+                    for (int i = reelPts.Count - 1; i >= 0; i--) p.LineTo(new Vector2(reelPts[i].x, Mathf.Lerp(reelPts[i].y, bas, f1)));
                     p.ClosePath(); p.Fill();
                 }
             p.strokeColor = club; p.lineWidth = 2.5f; p.lineJoin = LineJoin.Round; p.lineCap = LineCap.Round;
-            if (nr >= 2) { p.BeginPath(); p.MoveTo(new Vector2(X(0), Yk(0))); for (int i = 1; i < nr; i++) p.LineTo(new Vector2(X(i), Yk(i))); p.Stroke(); }
+            if (reelPts.Count >= 2) { p.BeginPath(); p.MoveTo(reelPts[0]); for (int i = 1; i < reelPts.Count; i++) p.LineTo(reelPts[i]); p.Stroke(); }
             // projection en pointillé (tirets de 6 px), du point courant à la fin de saison, en gris clair
             if (pr.Count > 0)
             {
+                var pp = Pts(nr - 1, n - 1);
                 p.strokeColor = new Color(.66f, .71f, .78f, .9f); p.lineWidth = 2;
-                for (int i = nr - 1; i < n - 1; i++)
+                for (int i = 0; i < pp.Count - 1; i++)
                 {
-                    Vector2 a = new Vector2(X(i), Yk(i)), b = new Vector2(X(i + 1), Yk(i + 1));
+                    Vector2 a = pp[i], b = pp[i + 1];
                     float L = Vector2.Distance(a, b); if (L < .5f) continue;
                     for (float t = 0; t < L; t += 10) { p.BeginPath(); p.MoveTo(Vector2.Lerp(a, b, t / L)); p.LineTo(Vector2.Lerp(a, b, Mathf.Min(1, (t + 6) / L))); p.Stroke(); }
                 }
                 var e = new Vector2(X(n - 1), Yk(n - 1));
-                p.fillColor = V(n - 1) < 0 ? Regie.Mauvais : new Color(.66f, .71f, .78f, 1);
-                p.BeginPath(); p.Arc(e, 3.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                if (e.x <= xr)
+                {
+                    p.fillColor = V(n - 1) < 0 ? Regie.Mauvais : new Color(.66f, .71f, .78f, 1);
+                    p.BeginPath(); p.Arc(e, 3.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
+                }
             }
             if (nr <= 16)
-                for (int i = 0; i < nr - 1; i++) { p.fillColor = club; p.BeginPath(); p.Arc(new Vector2(X(i), Yk(i)), 3f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
+                for (int i = 0; i < nr - 1; i++) { if (X(i) > xr) break; p.fillColor = club; p.BeginPath(); p.Arc(new Vector2(X(i), Yk(i)), 3f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill(); }
             // point courant : plein, avec un anneau
             var c = new Vector2(X(nr - 1), Yk(nr - 1));
+            if (c.x > xr) return;
             p.fillColor = new Color(club.r, club.g, club.b, .25f); p.BeginPath(); p.Arc(c, 9, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
             p.fillColor = club; p.BeginPath(); p.Arc(c, 4.5f, Angle.Degrees(0), Angle.Degrees(360)); p.Fill();
         }

@@ -27,7 +27,7 @@ namespace Kickdrive.Ecrans
         public override VisualElement Construire()
         {
             var j = Jeu.I; var C = j.C; var u = C.U(); var o = r.Adv;
-            var racine = El("col", "bureau");
+            var racine = El("col", "bureau", "ec-bs-ecran"); // passe 29 : classe racine propre (règles USS préfixées)
             Regie.Entete(racine, C, u, Regie.Actif ?? "home");
             // passe 10 (jury 9, n° 24) : l'en-tête de la Régie posait « Que faut-il régler avant le prochain match ? » au-dessus d'un
             // bilan : fil d'Ariane « Bilan » et question propre au résultat (le fichier commun Regie.cs n'est pas touché)

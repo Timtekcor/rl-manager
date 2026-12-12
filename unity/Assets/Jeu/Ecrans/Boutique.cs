@@ -163,7 +163,7 @@ namespace Kickdrive.Ecrans
                 foreach (var x in SKINS.Where(s2 => s2.Tier == ti))
                 {
                     var id = x.Id;
-                    var b = El(gr, "col", "ec-sk-tuile");
+                    var b = El(gr, "col", "ec-sk-tuile", "ec-carte-clic"); // passe 29 : survol de carte lisible (EcransC.uss)
                     Composants.Cliquable(b, () => { Sel = id; j.Afficher(this, false); });
                     Composants.Choisir(b, x.Id == Sel);
                     var vi = El(b, "ec-sk-vi");
