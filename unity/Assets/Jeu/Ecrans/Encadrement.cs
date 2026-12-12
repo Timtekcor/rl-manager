@@ -74,6 +74,10 @@ namespace Kickdrive.Ecrans
             double moy = membres.Count > 0 ? membres.Average(x => (double)NotePoste(x)) : 0;
             var hr = Eb.Heros(ec, u, T("onglet.staff"), Vue == "marche" ? T("u.eb.stf.marche.d", ("n", libres.Count)) : T("stf.d") + ".",
                 "stf-moy", moy, x => Kickdrive.Coeur.Commun.Langue.Nombre(x, 1), "/20", T("u.eb.h.stf"));
+            // passe 31 (jury 30 : « Staff 7,5 /20 » sans libellé à 1280×720, le libellé du héros y est masqué) : forme courte
+            // « de moyenne » collée à l'unité, visible seulement en compact (USS .eb-sx .eb-sx-moy-c)
+            var rv = hr.Bloc.Q(className: "eb-heros-v");
+            if (rv != null) L(rv, T("u.eb.h.stf.c"), "eb-heros-u", "eb-sx-moy-c");
             // passe 23 (jury 22, n° 8) : à 1280×720 plusieurs postes vacants se disent en forme courte (« 2 postes vacants »), noms en infobulle
             // passe 29 (jury 28 : « 3 postes vacants » sous quatre cartes « Poste vacant ») : sans aucun recruteur, sa carte vide est un
             // poste vacant elle aussi ; le contexte le compte à part, avec le même mot : « 3 postes vacants + 1 recruteur »
