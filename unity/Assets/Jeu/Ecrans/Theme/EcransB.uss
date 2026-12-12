@@ -1248,8 +1248,12 @@
 /* Survol des cartes cliquables (passe 29, jury 28 « survol de carte lisible » : le contour seul ne se voyait pas) : fond éclairci
    d'un cran et liseré clair, 160 ms (la transition est sur la classe de base) ; la carte choisie garde son fond et son liseré club */
 .eb-gar .gx-l, .eb-ac .gx-l { transition-property: border-color, background-color, translate; transition-duration: 160ms; transition-timing-function: ease-out; }
-.eb-gar .gx-l:hover, .eb-ac .gx-l:hover { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.20); border-left-color: rgba(255, 255, 255, 0.34); }
-.eb-gar .gx-l.on:hover, .eb-ac .gx-l.on:hover { background-color: rgb(46, 58, 80); border-color: rgba(255, 255, 255, 0.20); border-left-color: var(--club); }
+/* passe 30 (jury 29 : « survol trop proche de la sélection ») : le survol est un liseré CLAIR uniforme (même teinte sur les quatre
+   bords, plus de barre gauche blanche qui imitait celle du club) sur un fond éclairci d'un cran ; la sélection est un liseré CLUB
+   plein sur les quatre bords (barre gauche de 3 px comprise) sur le fond --s4 */
+.eb-gar .gx-l:hover, .eb-ac .gx-l:hover { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.24); border-left-color: rgba(255, 255, 255, 0.24); }
+.eb-gar .gx-l.on, .eb-ac .gx-l.on { background-color: var(--s4); border-color: var(--club); border-left-color: var(--club); }
+.eb-gar .gx-l.on:hover, .eb-ac .gx-l.on:hover { background-color: rgb(46, 58, 80); border-color: var(--club); border-left-color: var(--club); }
 .eb-gar .eb-tr.gx-trb:hover { background-color: var(--s3); }
 /* Garage, attributs (passe 30, jury 29 : « Constance », « Professionnalisme » lisibles sous le chevron pendant le fondu enchaîné
    Finances → Garage, fine bande sous le masque en entrée directe) : le contenu reste transparent jusqu'au premier ajustement du pli
