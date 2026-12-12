@@ -1339,7 +1339,9 @@
    « mv-survol » (capture -mouvement-survol carte) reprend exactement les mêmes valeurs. */
 .ec-sk-ecran .ec-carte-clic { transition-property: translate, scale, background-color, border-color; transition-duration: 160ms; transition-timing-function: ease-out; }
 .ec-sk-ecran .ec-carte-clic:hover, .ec-sk-ecran .ec-carte-clic.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.36); border-top-color: rgba(255, 255, 255, 0.44); translate: 0 -2px; }
-.ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.18); border-left-color: var(--club); }
+/* passe 30 (jury 29, « survol trop proche de la sélection ») : survoler la carte choisie n'ajoute plus d'orange (le fond reste celui de
+   la sélection, 12 %) : seuls le liseré clair et la montée de 2 px signalent le survol. L'orange reste le seul signe de la sélection. */
+.ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.12); border-left-color: var(--club); }
 .ec-sk-ecran .ec-carte-clic:active { scale: 0.98 0.98; translate: 0 0; transition-duration: 100ms; }
 .anim-reduites .ec-sk-ecran .ec-carte-clic { transition-duration: 0s; }
 .anim-reduites .ec-sk-ecran .ec-carte-clic:hover, .anim-reduites .ec-sk-ecran .ec-carte-clic.mv-survol { translate: 0 0; }
