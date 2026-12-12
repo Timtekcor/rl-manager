@@ -317,7 +317,8 @@ namespace Kickdrive.Ecrans
     /// 140, 180, 230 et 320 ms (passe 28 : avec le fondu enchaîné, l'ancienne vue s'efface en 150 ms au-dessus). L'écran capturé est ensuite reconstruit (sans animation) avant l'image finale. Ni direct ni fenêtre.</item>
     /// <item><c>-mouvement-survol [classe]</c> : l'état survolé qui s'installe sur le bouton principal visible (« go », sinon
     /// « tuile », « ds-cliquable », « btn » ; ou la classe donnée) : <c>survol-01-000ms.png</c>… 6 images à 0, 30, 60, 100, 150 et
-    /// 220 ms. L'état :hover est posé par l'état interne de l'élément (les vraies règles :hover de toutes les feuilles), doublé de la
+    /// 220 ms. Passe 29 : <c>-mouvement-survol carte</c> vise une carte cliquable (« ec-carte-clic », sinon « tuile », « ds-cliquable »).
+    /// L'état :hover est posé par l'état interne de l'élément (les vraies règles :hover de toutes les feuilles), doublé de la
     /// classe « mv-survol » (EcransC.uss, mêmes valeurs) si cet état interne n'est pas joignable ; retiré après la séquence.</item>
     /// </list>
     /// </summary>
@@ -468,7 +469,11 @@ namespace Kickdrive.Ecrans
                 var r = e.worldBound;
                 return r.width > 8 && r.height > 8 && r.yMin >= racine.worldBound.yMin && r.yMax <= hb && r.xMin >= racine.worldBound.xMin && r.xMax <= racine.worldBound.xMax;
             }
-            foreach (var cl in classe != null ? new[] { classe } : new[] { "go", "tuile", "ds-cliquable", "btn" })
+            // passe 29 : « -mouvement-survol carte » vise une CARTE cliquable (survol de carte des écrans C, puis tuiles du bureau,
+            // puis toute carte cliquable du système), jamais un bouton
+            var classes = classe == null ? new[] { "go", "tuile", "ds-cliquable", "btn" }
+                : classe == "carte" ? new[] { "ec-carte-clic", "tuile", "ds-cliquable" } : new[] { classe };
+            foreach (var cl in classes)
             {
                 var e = racine.Query(className: cl).Where(Visible).First();
                 if (e != null) return e;
@@ -481,7 +486,7 @@ namespace Kickdrive.Ecrans
         {
             var racine = Jeu.I != null && Jeu.I.Courant != null ? Jeu.I.GetComponent<UIDocument>()?.rootVisualElement : null;
             var e = racine != null ? CibleSurvol(racine, classe) : null;
-            if (e == null) { Debug.LogWarning("mouvement-survol : aucun bouton ni carte visible (" + (classe ?? "go, tuile, ds-cliquable, btn") + ")"); yield break; }
+            if (e == null) { Debug.LogWarning("mouvement-survol : aucun bouton ni carte visible (" + (classe == "carte" ? "ec-carte-clic, tuile, ds-cliquable" : classe ?? "go, tuile, ds-cliquable, btn") + ")"); yield break; }
             bool interne = false;
             yield return Images(dossier, "survol", INSTANTS_SURVOL, txt, () => { interne = Hover(e, true); e.AddToClassList("mv-survol"); });
             txt.AppendFormat("# survol : {0} ({1}), état {2}\n", e.name ?? "", string.Join(" ", e.GetClasses()), interne ? ":hover interne" : "classe mv-survol");

@@ -1332,3 +1332,24 @@
 .ec-in-ecran .ec-in-heros-n-c { display: none; white-space: nowrap; }
 .compact .ec-in-ecran .ec-in-heros-n-l { display: none; }
 .compact .ec-in-ecran .ec-in-heros-n-c { display: flex; }
+
+/* passe 29 (jury 28, « survol de carte lisible ») : cartes cliquables des écrans C (« ec-carte-clic » : vignettes de la Boutique).
+   Le survol commun (Composants.uss : --s3 et liseré blanc 18 %) se lisait à peine sur une vignette : fond éclairci d'un cran (--s3) et
+   liseré net (blanc 36 %, haut 44 %), montée de 2 px, en 160 ms décélérée. La sélection garde son filet --club et son fond orangé.
+   « mv-survol » (capture -mouvement-survol carte) reprend exactement les mêmes valeurs. */
+.ec-sk-ecran .ec-carte-clic { transition-property: translate, scale, background-color, border-color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.ec-sk-ecran .ec-carte-clic:hover, .ec-sk-ecran .ec-carte-clic.mv-survol { background-color: var(--s3); border-color: rgba(255, 255, 255, 0.36); border-top-color: rgba(255, 255, 255, 0.44); translate: 0 -2px; }
+.ec-sk-ecran .ec-carte-clic.ds-choisi:hover, .ec-sk-ecran .ec-carte-clic.ds-choisi.mv-survol { background-color: rgba(255, 138, 31, 0.18); border-left-color: var(--club); }
+.ec-sk-ecran .ec-carte-clic:active { scale: 0.98 0.98; translate: 0 0; transition-duration: 100ms; }
+.anim-reduites .ec-sk-ecran .ec-carte-clic { transition-duration: 0s; }
+.anim-reduites .ec-sk-ecran .ec-carte-clic:hover, .anim-reduites .ec-sk-ecran .ec-carte-clic.mv-survol { translate: 0 0; }
+
+/* passe 29 (jury 28, « 6/8 distincts à 14 px ») : en Chakra Petch 700, le 6 et le 8 ont la même boucle fermée et carrée : « +644 € »
+   se lisait « +844 € ». Les montants et chiffres de PETIT corps (corps et légende, < 16 px à l'écran) des écrans C passent en
+   Barlow 600 (6 ouvert en haut, 8 à deux boucles rondes). La chasse fixe vient de la balise <mspace> (Composants.Tab), pas de la
+   police : l'alignement tabulaire et à droite ne change pas. Chakra reste pour les titres et les afficheurs (≥ 20 px). */
+.ec-fin-ecran .ec-fin-op-v, .ec-fin-ecran .fn-l .t-num,
+.ec-com-ecran .t-num.t-corps,
+.ec-fin-ecran .t-num.t-legende, .ec-cx-ecran .t-num.t-legende, .ec-in-ecran .t-num.t-legende, .ec-sk-ecran .t-num.t-legende, .ec-com-ecran .t-num.t-legende,
+.ec-bs-ecran .ds-cmp-v, .md-cote .ds-cmp-v, .md-cote .md-stats .md-sl > .md-num,
+.ec-hdm .ec-hdm-act-q, .ec-hdm .ec-hdm-act-sc, .ec-forts .ec-fort-t, .ec-forts .ec-fort-sc { -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
