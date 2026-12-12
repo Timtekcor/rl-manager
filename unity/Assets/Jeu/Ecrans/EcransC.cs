@@ -314,7 +314,7 @@ namespace Kickdrive.Ecrans
     /// <item><c>-mouvement-vers ecran</c> (bureau, garage, tactique, entrainement, recrutement, competition, finances, installations,
     /// boutique, commercial, messages, encadrement, academie, histoire, carriere, accueil) : passage RÉEL de l'écran capturé à l'écran
     /// donné (Jeu.Afficher avec l'entrée animée, sens de glissement compris) : <c>vers-01-avant.png</c> puis 7 images à 30, 60, 100,
-    /// 140, 180, 230 et 320 ms. L'écran capturé est ensuite reconstruit (sans animation) avant l'image finale. Ni direct ni fenêtre.</item>
+    /// 140, 180, 230 et 320 ms (passe 28 : avec le fondu enchaîné, l'ancienne vue s'efface en 150 ms au-dessus). L'écran capturé est ensuite reconstruit (sans animation) avant l'image finale. Ni direct ni fenêtre.</item>
     /// <item><c>-mouvement-survol [classe]</c> : l'état survolé qui s'installe sur le bouton principal visible (« go », sinon
     /// « tuile », « ds-cliquable », « btn » ; ou la classe donnée) : <c>survol-01-000ms.png</c>… 6 images à 0, 30, 60, 100, 150 et
     /// 220 ms. L'état :hover est posé par l'état interne de l'élément (les vraies règles :hover de toutes les feuilles), doublé de la
@@ -434,7 +434,7 @@ namespace Kickdrive.Ecrans
             Ecran cible = null;
             try { cible = EcranNomme(nom); } catch (Exception ex) { Debug.LogWarning("mouvement-vers : " + ex.Message); }
             if (cible == null) { Debug.LogWarning("mouvement-vers : écran inconnu « " + nom + " »"); yield break; }
-            yield return Images(dossier, "vers", INSTANTS_VERS, txt, () => { EcC.OublierMontes(); j.Afficher(cible); });
+            yield return Images(dossier, "vers", INSTANTS_VERS, txt, () => { EcC.OublierMontes(); Jeu.FonduCapture = true; try { j.Afficher(cible); } finally { Jeu.FonduCapture = false; } });
             yield return new WaitForSecondsRealtime(.35f);
             try { j.Afficher(depart, false); } catch (Exception ex) { Debug.LogWarning("mouvement-vers : " + ex.Message); }
             yield return new WaitForSecondsRealtime(.75f); // cascades et garanties (600 ms) de l'écran reconstruit
