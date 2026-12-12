@@ -340,7 +340,9 @@ namespace Kickdrive.Ecrans
             Conseils.Montrer(e, v);
             Bureau.GuideMarquer(C, e is Garage ? "squad" : e is Tactique ? "tac" : e is Entrainement ? "train" : e is Finances ? "fin" : e is MatchDirect ? "match" : null);
             // P26 : entrée de l'écran (le contenu sous l'en-tête de la carrière), cartes en cascade, puis les moments clés mis en scène
-            if (animer) { Anim.Entree(v, actifAvant, Regie.Actif); Regie.Cascade(v); }
+            // passe 32 (jury 31, n° 5 : « 1 image de chevauchement à 72 ms ») : pendant un fondu enchaîné, le contenu de la nouvelle vue
+            // n'apparaît qu'une fois l'ancienne retirée (FONDU_SORTIE + 20 ms) : jamais deux contenus visibles sur la même image
+            if (animer) { Anim.Entree(v, actifAvant, Regie.Actif, ancienne != null ? FONDU_SORTIE + 24 : 16); Regie.Cascade(v); }
             if (C?.S != null) MiseEnScene.Observer(C);
         }
 
@@ -349,7 +351,7 @@ namespace Kickdrive.Ecrans
         /// <summary>Durée du fondu de sortie de l'ancienne vue (ms). Passe 31 (jury 30 : « textes superposés 73 à 142 ms ») : 150 → 90 ms,
         /// en sortie rapide (EaseOut : la moitié de l'opacité part dans le premier quart) : le sortant est presque effacé quand le
         /// nouveau contenu entre ; il reste toujours à sa place.</summary>
-        const int FONDU_SORTIE = 90;
+        const int FONDU_SORTIE = 80;
         /// <summary>Captures : vrai le temps de l'Afficher de -mouvement-vers (CaptureMouvement), le seul fondu enchaîné permis en capture.</summary>
         public static bool FonduCapture;
         /// <summary>Pas de fondu enchaîné sous -autopilote ou les tests (l'ancienne vue ne doit jamais être trouvée par un clic virtuel).</summary>

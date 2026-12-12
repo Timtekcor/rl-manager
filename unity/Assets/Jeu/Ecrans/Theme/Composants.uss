@@ -36,7 +36,8 @@
 .ds-kpi-u { font-size: var(--t-titre); color: var(--mute); margin: 0 0 4px 6px; -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
 .ds-kpi-ctx { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 6px; min-height: 22px; }
 .ds-kpi-ctx > * { margin-right: 10px; }
-.ds-kpi-rang { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/ChakraPetch-700.ttf"); -unity-font-style: normal; }
+.ds-kpi-rang { font-size: var(--t-legende); color: var(--mute); -unity-font-definition: url("../../Polices/Barlow-600.ttf"); -unity-font-style: normal; }
+/* passe 32 (jury 31, n° 1 : « 11e/16 » sous Niveau gardait le 6 de Chakra) : le rang (corps 18 au plus) est en Barlow 600 dès la feuille */
 .ds-kpi-note { white-space: normal; flex-shrink: 1; }
 
 /* delta : la forme ET la couleur */

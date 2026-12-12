@@ -725,8 +725,12 @@
 /* passe 31 (jury 30, n° 5) : fil vide : colonnes alignées en bas (la gauche s'étire), l'aide prend la hauteur restante et ses quatre
    lignes s'aèrent (76 px au plus chacune, texte centré) ; ce qui reste au-delà tombe sous la dernière ligne */
 .pr-grille.pr-grille-vide { align-items: stretch; }
-.pr-grille-vide > .pr-fil > .pr-aide { flex-grow: 1; }
-.pr-grille-vide > .pr-fil > .pr-aide > .pr-aide-l { flex-grow: 1; max-height: 76px; }
+/* passe 32 (jury 31, n° 5 : « Flux vide : ~100 px vides dans la carte d'aide ») : l'aide reste serrée (quatre lignes de 52 px) ; c'est
+   l'état vide illustré, centré, qui prend la hauteur restante (son halo et sa phrase restent au milieu) : colonnes alignées en bas,
+   aucun vide en fin de carte */
+.pr-grille-vide > .pr-fil > .carte.pr-vide { flex-grow: 1; justify-content: center; }
+.pr-grille-vide > .pr-fil > .pr-aide { flex-grow: 0; flex-shrink: 0; }
+.pr-grille-vide > .pr-fil > .pr-aide > .pr-aide-l { flex-grow: 0; min-height: 52px; }
 
 /* ===== passe 23 (jury 22) ===== */
 /* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,

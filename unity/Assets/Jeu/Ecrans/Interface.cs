@@ -169,7 +169,7 @@ namespace Kickdrive.Ecrans
         /// Entrée d'un écran : fondu et léger glissement. Dans la carrière, l'en-tête (rubriques) ne bouge pas : seul le contenu entre,
         /// de côté quand on change de sous-onglet dans la même rubrique (vers la gauche si l'onglet est à droite), du bas sinon.
         /// </summary>
-        public static void Entree(VisualElement v, string avant, string apres)
+        public static void Entree(VisualElement v, string avant, string apres, int delai = 16)
         {
             Composants.Installer(v); // anneau de focus et infobulles, une fois par panneau
             if (FondArene.Reduit || v == null) return;
@@ -194,7 +194,7 @@ namespace Kickdrive.Ecrans
             foreach (var e in cibles)
             {
                 e.AddToClassList("entree"); if (sens != "entree") e.AddToClassList(sens);
-                var x = e; x.schedule.Execute(() => x.AddToClassList("vu")).StartingIn(16);
+                var x = e; x.schedule.Execute(() => x.AddToClassList("vu")).StartingIn(delai);
             }
         }
 
