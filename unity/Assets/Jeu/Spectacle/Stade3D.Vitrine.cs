@@ -34,9 +34,12 @@ namespace Kickdrive.Spectacle
         // centre du sujet (les deux voitures et le ballon)
         static readonly Vector3 VITRINE_S = new Vector3(0, .9f, .5f);
         // passe 27 : exposition fixe de la vitrine, au-dessus de la base de l'arène (EV), et part de la lumière principale gardée
-        const float VITRINE_EXPO = .25f, VITRINE_SOLEIL = .8f;
-        /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.</summary>
-        static readonly Vector2 VITRINE_CADRE = new Vector2(.42f, .14f);
+        // passe 30 (jury 29 : « scène plus sombre, clarté 0,25 contre 0,33 ») : +0,35 EV (0,25 → 0,6), toujours fixe
+        const float VITRINE_EXPO = .6f, VITRINE_SOLEIL = .8f;
+        /// <summary>Passe 29 : place du sujet dans l'image de la vitrine (coordonnées normalisées, −1..1) : tiers droit, un peu haut.
+        /// Passe 30 (jury 29 : « tableau du stade rogné par le bord haut ») : 0,14 → 0,44 en hauteur : les écrans géants de la Finale
+        /// (16 à 30 m de haut, au fond) sortent entièrement par le haut des plans bas (orbite, travelling), le sujet monte au tiers haut.</summary>
+        static readonly Vector2 VITRINE_CADRE = new Vector2(.42f, .44f);
 
         /// <summary>
         /// Démarre la vitrine (rendu en w × h, avant l'échelle de qualité) aux couleurs du club. Faux si le stade est pris par un match
@@ -53,7 +56,8 @@ namespace Kickdrive.Spectacle
                 lecVitrine.Placer(PlacesVitrine());
                 // voitures garées côte à côte, nez vers la caméra (côté −z du stade), la deuxième un peu de biais ; ballon posé devant à droite
                 lecVitrine.V[0].a = Mathf.PI / 2; lecVitrine.V[1].a = Mathf.PI / 2 + .28f;
-                lecVitrine.Balle = new Vector2(8.5f / FX, 3.6f / FZ);
+                // passe 30 : ballon entre les deux voitures, devant (la deuxième voiture est écartée à droite, voir PlacesVitrine)
+                lecVitrine.Balle = new Vector2(3f / FX, 3.5f / FZ);
                 if (!vitrine) { areneAvant = Arene; remplAvant = Remplissage; fervAvant = Ferveur; zoneAvant = ZoneScore; }
                 Arene = Arenes.Finale; Remplissage = 0; Ferveur = 0; ZoneScore = Rect.zero;
                 var forcee = AreneForcee; AreneForcee = null;
@@ -98,9 +102,13 @@ namespace Kickdrive.Spectacle
         static Place[] PlacesVitrine()
         {
             var p = new Place[6];
-            // repère de la Lecture : x = X·FX, z = −Y·FZ ; voiture 0 à gauche, voiture 1 à droite un peu en retrait
+            // repère de la Lecture : x = X·FX, z = −Y·FZ ; voiture 0 (héros) à gauche, voiture 1 à droite
+            // passe 30 (jury 29 : « deuxième voiture jaune collée derrière la voiture héros, silhouette brouillée ») : la voiture 1 était
+            // à 3,3 m à droite et 1,4 m en retrait, pile derrière la voiture héros vue de trois quarts gauche (orbite basse, travelling) ;
+            // écartée à 7 m à droite et 2 m en avant : hors du champ des plans serrés (orbite, travelling), bien séparée dans la grue
+            // large et la plongée (projections vérifiées : aucun recouvrement sur les quatre plans)
             p[0] = new Place { X = -3.3 / FX, Y = 0, Vis = true, Team = 0, Boost = 100 };
-            p[1] = new Place { X = 3.3 / FX, Y = -1.4 / FZ, Vis = true, Team = 0, Boost = 100 };
+            p[1] = new Place { X = 7.0 / FX, Y = 2.0 / FZ, Vis = true, Team = 0, Boost = 100 };
             for (int i = 2; i < 6; i++) p[i] = new Place { X = 0, Y = 0, Vis = false, Absent = true, Team = i < 3 ? 0 : 1 };
             return p;
         }
@@ -279,12 +287,15 @@ namespace Kickdrive.Spectacle
             {
                 case 1:
                     // grue large : tout le Dôme vide, les voitures petites dans la tache de lumière ; la grue descend et s'approche
+                    // passe 30 : visée plus haute et champ plus large (44° → 58°) : les deux écrans géants entrent entiers dans l'image
+                    // (avant : rognés par le bord haut), le cube vidéo reste au-dessus
                     pos = Vector3.Lerp(new Vector3(-34, 26, -64), new Vector3(-20, 15, -46), u);
-                    voulu = s + Vector3.up * 2; fov = 44; break;
+                    voulu = s + Vector3.up * 9; fov = 58; break;
                 case 2:
                     // travelling au ras du sol, de trois quarts avant de la voiture de gauche (mise au point sur elle)
-                    pos = new Vector3(Mathf.Lerp(-17, -10, u), .85f, Mathf.Lerp(-7.5f, -6f, u));
-                    voulu = new Vector3(-1.5f, .8f, .4f); fov = 30; break;
+                    // passe 30 : un peu plus de face et visée plus à gauche (la deuxième voiture reste hors du champ), 27°
+                    pos = new Vector3(Mathf.Lerp(-17, -10, u), .85f, Mathf.Lerp(-8.5f, -7f, u));
+                    voulu = new Vector3(-3f, .8f, .4f); fov = 27; break;
                 case 3:
                 {
                     // plongée qui tourne lentement au-dessus des voitures (rond central, ballon, capots)
@@ -297,7 +308,7 @@ namespace Kickdrive.Spectacle
                     // orbite basse devant les voitures (elles regardent la caméra), de trois quarts gauche vers la face
                     float b = Mathf.Lerp(-38, 4, u) * Mathf.Deg2Rad;
                     pos = s + new Vector3(Mathf.Sin(b) * 13.5f, Mathf.Lerp(.9f, 1.5f, u), -Mathf.Cos(b) * 13.5f);
-                    voulu = s + new Vector3(.8f, .3f, 0); fov = 34; break;
+                    voulu = s + new Vector3(.8f, .3f, 0); fov = 29; break;   // passe 30 : 34° → 29°, écrans du fond hors du champ
                 }
             }
         }
