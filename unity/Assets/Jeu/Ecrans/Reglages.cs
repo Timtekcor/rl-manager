@@ -19,6 +19,9 @@ namespace Kickdrive.Ecrans
         public static string Viser;
         /// <summary>Choix de la colonne Sauvegarde (UI.svSel) et licence ouverte dans Crédits.</summary>
         static string svSel = "cur", licence;
+        /// <summary>Capture -ecran reglages -etat vide (passe 28) : colonne « Copie de secours » ouverte et montrée sans copie.</summary>
+        public static bool SecoursVideCapture { set { if (value) svSel = "sec"; secoursVide = value; } }
+        static bool secoursVide;
         readonly Func<Ecran> retour;
         string arme;
 
@@ -127,7 +130,7 @@ namespace Kickdrive.Ecrans
             else if (svSel == "sec")
             {
                 string f = Jeu.Fichier + ".secours"; Partie sec = null;
-                try { if (File.Exists(f)) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
+                try { if (!secoursVide && File.Exists(f)) sec = Coeur.Carriere.Sauvegarde.Lire(File.ReadAllText(f)); } catch { sec = null; }
                 if (sec == null) { Composants.EtatVide(ap, "ea-secours", T("u.sv.sec.aucune")); return; }
                 Stats(ap, sec, f);
                 L(ap, T("u.sv.sec.p"), "t-legende", "t-retour").style.marginTop = 16;

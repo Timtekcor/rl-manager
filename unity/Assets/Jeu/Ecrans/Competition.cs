@@ -217,15 +217,14 @@ namespace Kickdrive.Ecrans
                 // l'USS choisit (EcransC.uss, .panneau-etroit) : aucune étiquette plus large que l'écart entre deux jalons
                 string nomL = T(x.NomCle, ("n", x.N));
                 string cleC = x.Ev == "worlds" ? "u.ec.cx.court.mondial" : x.Ev == "major" ? "u.ec.cx.court.major" + (x.N == 2 ? "2" : "1") : null;
-                // passe 27 (jury 26 : semaines absentes sous la frise en 1280×720) : la semaine courte (« S8 », grise) revient pour CHAQUE
-                // jalon du panneau étroit, en quinconce avec le nom : jalon pair = nom puis semaine, impair = semaine puis nom (le nom
-                // reste un cran plus bas, la semaine prend la place vide au-dessus). Même hauteur de frise, aucune largeur réduite
-                Label sc = null;
-                if (i % 2 == 1) sc = L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
+                // passe 28 (frise Compétition-720 « un peu chargée ») : dans le panneau étroit, TOUTES les semaines courtes (« S8 »,
+                // petites et grises) sont sur une même ligne juste sous les points ; les noms viennent dessous, en quinconce (jalon
+                // impair : une cale invisible de la hauteur d'un nom le descend d'une ligne, sans valeur en pixels à deviner)
+                L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
+                if (i % 2 == 1) { var cale = L(j, "\u00a0", "cx-jalon-n", "ec-cx-cale"); cale.pickingMode = PickingMode.Ignore; }
                 L(j, nomL, "cx-jalon-n", cleC != null ? "ec-cx-jn-l" : "");
                 if (cleC != null) L(j, T(cleC), "cx-jalon-n", "ec-cx-jn-c").tooltip = nomL;
                 L(j, T("sai.semaine", ("n", x.Semaine + 1)), "cx-jalon-s");
-                if (sc == null) L(j, T("u.ec.cx.sem.c", ("n", x.Semaine + 1)), "ec-cx-js-c");
             }
         }
 

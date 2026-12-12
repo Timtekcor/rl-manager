@@ -308,46 +308,114 @@ namespace Kickdrive.Ecrans
     /// (<c>mouvement-01-000ms.png</c>… ; <c>mouvement.txt</c> donne l'instant réel de chaque image). Les images sont lues pendant la
     /// séquence et encodées après (l'encodage ne décale pas les instants). Pas de reconstruction pour le direct ni avec une fenêtre
     /// ouverte (la séquence montre alors l'écran tel qu'il vit). Sans le drapeau : rien. Lu ici, Jeu.cs n'a qu'un appel.
+    /// Passe 28 (jury 27 : « pour 10, séquences de transitions et de survol »), deux options de plus, seules ou avec <c>-mouvement</c>
+    /// (même dossier) :
+    /// <list type="bullet">
+    /// <item><c>-mouvement-vers ecran</c> (bureau, garage, tactique, entrainement, recrutement, competition, finances, installations,
+    /// boutique, commercial, messages, encadrement, academie, histoire, carriere, accueil) : passage RÉEL de l'écran capturé à l'écran
+    /// donné (Jeu.Afficher avec l'entrée animée, sens de glissement compris) : <c>vers-01-avant.png</c> puis 7 images à 30, 60, 100,
+    /// 140, 180, 230 et 320 ms (passe 28 : avec le fondu enchaîné, l'ancienne vue s'efface en 150 ms au-dessus). L'écran capturé est ensuite reconstruit (sans animation) avant l'image finale. Ni direct ni fenêtre.</item>
+    /// <item><c>-mouvement-survol [classe]</c> : l'état survolé qui s'installe sur le bouton principal visible (« go », sinon
+    /// « tuile », « ds-cliquable », « btn » ; ou la classe donnée) : <c>survol-01-000ms.png</c>… 6 images à 0, 30, 60, 100, 150 et
+    /// 220 ms. L'état :hover est posé par l'état interne de l'élément (les vraies règles :hover de toutes les feuilles), doublé de la
+    /// classe « mv-survol » (EcransC.uss, mêmes valeurs) si cet état interne n'est pas joignable ; retiré après la séquence.</item>
+    /// </list>
     /// </summary>
     public static class CaptureMouvement
     {
         static readonly int[] INSTANTS = { 0, 80, 160, 240, 320, 400, 500, 650 };
+        static readonly int[] INSTANTS_VERS = { -1, 30, 60, 100, 140, 180, 230, 320 };   // -1 : l'écran de départ, juste avant
+        static readonly int[] INSTANTS_SURVOL = { 0, 30, 60, 100, 150, 220 };
+
+        static string[] Args => Environment.GetCommandLineArgs();
+        static bool A(string nom) => Array.IndexOf(Args, nom) >= 0;
+        /// <summary>Valeur qui suit <paramref name="nom"/> (null si absente ou si c'est une autre option).</summary>
+        static string Val(string nom)
+        {
+            var a = Args; int i = Array.IndexOf(a, nom);
+            return i >= 0 && i + 1 < a.Length && !a[i + 1].StartsWith("-") ? a[i + 1] : null;
+        }
 
         /// <summary>Dossier de sortie (argument suivant -mouvement ; sans argument, « &lt;capture&gt;-mouvement » à côté de la capture), ou null.</summary>
         public static string Dossier(string capture)
         {
-            var a = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(a, "-mouvement");
-            if (i < 0) return null;
-            if (i + 1 < a.Length && !a[i + 1].StartsWith("-")) return a[i + 1];
+            if (!A("-mouvement") && !A("-mouvement-vers") && !A("-mouvement-survol")) return null;
+            if (Val("-mouvement") is string d) return d;
             string plein = System.IO.Path.GetFullPath(capture ?? "capture.png");
             return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(plein) ?? "", System.IO.Path.GetFileNameWithoutExtension(plein) + "-mouvement");
         }
 
-        /// <summary>La séquence : <paramref name="rejouer"/> (null : pas de reconstruction) puis les 8 images, puis 300 ms de repos.</summary>
+        /// <summary>Écran nommé par -mouvement-vers (null : nom inconnu).</summary>
+        static Ecran EcranNomme(string n)
+        {
+            switch ((n ?? "").ToLowerInvariant())
+            {
+                case "bureau": return new Bureau();
+                case "garage": return new Garage();
+                case "tactique": return new Tactique();
+                case "entrainement": return new Entrainement();
+                case "recrutement": return new Recrutement();
+                case "competition": return new Competition();
+                case "finances": return new Finances();
+                case "installations": return new Installations();
+                case "boutique": return new Boutique();
+                case "commercial": return new CommercialEcran();
+                case "messages": return new Messages();
+                case "encadrement": return new Encadrement();
+                case "academie": return new AcademieEcran();
+                case "histoire": return new HistoireEcran();
+                case "carriere": return new CarriereEcran();
+                case "accueil": return new Accueil();
+                default: return null;
+            }
+        }
+
+        /// <summary>Les séquences demandées : entrée rejouée (<paramref name="rejouer"/>, -mouvement), transition, survol ; puis repos.</summary>
         public static System.Collections.IEnumerator Sequence(string dossier, Action rejouer)
         {
             try { System.IO.Directory.CreateDirectory(dossier); }
             catch (Exception ex) { Debug.LogWarning("mouvement : dossier impossible (" + ex.Message + ")"); yield break; }
-            var images = new System.Collections.Generic.List<(int ms, float reel, Texture2D t)>();
-            EcC.OublierMontes();
-            try { rejouer?.Invoke(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
-            float t0 = Time.realtimeSinceStartup;
-            foreach (int ms in INSTANTS)
+            var txt = new System.Text.StringBuilder("# image | instant visé (ms) | instant réel (ms)\n");
+            if (A("-mouvement"))
             {
+                EcC.OublierMontes();
+                try { rejouer?.Invoke(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
+                yield return Images(dossier, "mouvement", INSTANTS, txt);
+                yield return new WaitForSecondsRealtime(.3f); // fin de l'entrée (garanties à 600 ms)
+            }
+            if (A("-mouvement-vers")) yield return Vers(dossier, Val("-mouvement-vers"), txt);
+            if (A("-mouvement-survol")) yield return Survol(dossier, Val("-mouvement-survol"), txt);
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(dossier, "mouvement.txt"), txt.ToString()); } catch (Exception) { }
+            Debug.Log("[mouvement] séquences dans " + dossier);
+            yield return new WaitForSecondsRealtime(.3f); // repos avant l'image finale de la capture
+        }
+
+        /// <summary>Prend les images aux instants donnés (après <paramref name="avant"/>, appelé après l'image « -1 » s'il y en a une).</summary>
+        static System.Collections.IEnumerator Images(string dossier, string prefixe, int[] instants, System.Text.StringBuilder txt, Action avant = null)
+        {
+            var images = new System.Collections.Generic.List<(int ms, float reel, Texture2D t)>();
+            float t0 = Time.realtimeSinceStartup;
+            bool lance = avant == null;
+            foreach (int ms in instants)
+            {
+                if (ms >= 0 && !lance)
+                {
+                    try { avant(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
+                    lance = true; t0 = Time.realtimeSinceStartup;
+                }
                 // la dernière image AVANT l'instant visé (une image à 60 i/s dure ~16 ms) : on attend la fin de l'image qui le couvre
-                while ((Time.realtimeSinceStartup - t0) * 1000f < ms - 8) yield return null;
+                while (ms >= 0 && (Time.realtimeSinceStartup - t0) * 1000f < ms - 8) yield return null;
                 yield return new WaitForEndOfFrame();
-                float reel = (Time.realtimeSinceStartup - t0) * 1000f;
+                float reel = ms < 0 ? -1 : (Time.realtimeSinceStartup - t0) * 1000f;
                 Texture2D t = null;
                 try { t = ScreenCapture.CaptureScreenshotAsTexture(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); }
                 images.Add((ms, reel, t));
             }
-            var txt = new System.Text.StringBuilder("# image | instant visé (ms) | instant réel (ms)\n");
+            if (!lance) { try { avant(); } catch (Exception ex) { Debug.LogWarning("mouvement : " + ex.Message); } }
             for (int k = 0; k < images.Count; k++)
             {
                 var (ms, reel, t) = images[k];
-                string nom = string.Format("mouvement-{0:00}-{1:000}ms.png", k + 1, ms);
+                string nom = ms < 0 ? string.Format("{0}-{1:00}-avant.png", prefixe, k + 1) : string.Format("{0}-{1:00}-{2:000}ms.png", prefixe, k + 1, ms);
                 if (t != null)
                 {
                     try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(dossier, nom), t.EncodeToPNG()); }
@@ -356,9 +424,69 @@ namespace Kickdrive.Ecrans
                 }
                 txt.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, "{0} | {1} | {2:0}\n", nom, ms, reel);
             }
-            try { System.IO.File.WriteAllText(System.IO.Path.Combine(dossier, "mouvement.txt"), txt.ToString()); } catch (Exception) { }
-            Debug.Log("[mouvement] " + images.Count + " images dans " + dossier);
-            yield return new WaitForSecondsRealtime(.3f); // fin de l'entrée (garanties à 600 ms) avant l'image finale de la capture
+        }
+
+        /// <summary>-mouvement-vers : le passage réel de l'écran capturé à l'écran nommé, puis l'écran capturé reconstruit.</summary>
+        static System.Collections.IEnumerator Vers(string dossier, string nom, System.Text.StringBuilder txt)
+        {
+            var j = Jeu.I; var depart = j?.Courant;
+            if (depart == null || depart is MatchDirect || Fenetre.Ouverte) { Debug.LogWarning("mouvement-vers : ni direct ni fenêtre ouverte"); yield break; }
+            Ecran cible = null;
+            try { cible = EcranNomme(nom); } catch (Exception ex) { Debug.LogWarning("mouvement-vers : " + ex.Message); }
+            if (cible == null) { Debug.LogWarning("mouvement-vers : écran inconnu « " + nom + " »"); yield break; }
+            yield return Images(dossier, "vers", INSTANTS_VERS, txt, () => { EcC.OublierMontes(); Jeu.FonduCapture = true; try { j.Afficher(cible); } finally { Jeu.FonduCapture = false; } });
+            yield return new WaitForSecondsRealtime(.35f);
+            try { j.Afficher(depart, false); } catch (Exception ex) { Debug.LogWarning("mouvement-vers : " + ex.Message); }
+            yield return new WaitForSecondsRealtime(.75f); // cascades et garanties (600 ms) de l'écran reconstruit
+        }
+
+        static System.Reflection.PropertyInfo pseudo;
+        /// <summary>Pose ou retire l'état :hover interne (PseudoStates.Hover = 2) ; faux s'il n'est pas joignable.</summary>
+        static bool Hover(VisualElement e, bool on)
+        {
+            try
+            {
+                pseudo ??= typeof(VisualElement).GetProperty("pseudoStates", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (pseudo == null || !pseudo.CanWrite) return false;
+                int v = Convert.ToInt32(pseudo.GetValue(e));
+                v = on ? v | 2 : v & ~2;
+                pseudo.SetValue(e, Enum.ToObject(pseudo.PropertyType, v));
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Le bouton principal ou la carte cliquable entièrement visible (hors fondu du bas), dans l'ordre de préférence.</summary>
+        static VisualElement CibleSurvol(VisualElement racine, string classe)
+        {
+            float hb = racine.worldBound.yMax - 56;
+            bool Visible(VisualElement e)
+            {
+                if (e.ClassListContains("ds-off") || !e.enabledInHierarchy) return false;
+                for (var x = e; x != null; x = x.hierarchy.parent)
+                    if (x.resolvedStyle.display == DisplayStyle.None || x.resolvedStyle.visibility == Visibility.Hidden || x.resolvedStyle.opacity < .5f) return false;
+                var r = e.worldBound;
+                return r.width > 8 && r.height > 8 && r.yMin >= racine.worldBound.yMin && r.yMax <= hb && r.xMin >= racine.worldBound.xMin && r.xMax <= racine.worldBound.xMax;
+            }
+            foreach (var cl in classe != null ? new[] { classe } : new[] { "go", "tuile", "ds-cliquable", "btn" })
+            {
+                var e = racine.Query(className: cl).Where(Visible).First();
+                if (e != null) return e;
+            }
+            return null;
+        }
+
+        /// <summary>-mouvement-survol : l'état survolé qui s'installe (6 images), puis retiré.</summary>
+        static System.Collections.IEnumerator Survol(string dossier, string classe, System.Text.StringBuilder txt)
+        {
+            var racine = Jeu.I != null && Jeu.I.Courant != null ? Jeu.I.GetComponent<UIDocument>()?.rootVisualElement : null;
+            var e = racine != null ? CibleSurvol(racine, classe) : null;
+            if (e == null) { Debug.LogWarning("mouvement-survol : aucun bouton ni carte visible (" + (classe ?? "go, tuile, ds-cliquable, btn") + ")"); yield break; }
+            bool interne = false;
+            yield return Images(dossier, "survol", INSTANTS_SURVOL, txt, () => { interne = Hover(e, true); e.AddToClassList("mv-survol"); });
+            txt.AppendFormat("# survol : {0} ({1}), état {2}\n", e.name ?? "", string.Join(" ", e.GetClasses()), interne ? ":hover interne" : "classe mv-survol");
+            Hover(e, false); e.RemoveFromClassList("mv-survol");
+            yield return new WaitForSecondsRealtime(.3f); // l'état normal revenu (transitions de 120 à 200 ms)
         }
     }
 

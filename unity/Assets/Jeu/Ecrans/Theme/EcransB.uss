@@ -278,7 +278,6 @@
 
 /* Garage : âge à côté du nom (plus de « … » après le badge), humeur et relation insécables, radar à libellés extérieurs,
    attributs plus serrés (la liste tient), vue Liste remplie (synergie et staff) et règle de couleur des pastilles */
-.eb-gl-age2 { margin-left: 8px; white-space: nowrap; flex-shrink: 0; color: var(--mute); }
 .eb-gl-meta > .eb-gl-role { flex-shrink: 0; }
 .eb-gc-hum { flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: nowrap; margin-left: 10px; }
 .eb-gc-hum > Label { white-space: nowrap; }
@@ -603,8 +602,6 @@
 /* Garage en compact (1280×720) : les noms des titulaires ne sont plus jamais remplacés par « … » ; l'âge (repris dans
    le héros) s'efface, les jauges rétrécissent, la pastille de rôle a sa place entière */
 .eb-gl-nom { flex-shrink: 0; }
-.eb-gl-age2 { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.eb-compact .eb-gl-age2 { display: none; }
 .eb-compact .eb-gl > .gx-m { width: 30px; margin: 0 6px 0 0; }
 .eb-compact .eb-gl-id { margin-left: 8px; }
 .eb-compact .eb-gl-meta > .eb-gl-role { padding: 1px 6px; }
@@ -824,7 +821,6 @@
 /* Garage · cartes (jury 15, n° 7) : l'âge n'est plus jamais réduit à « 20 a… » (la promesse passe à côté du badge de rôle,
    à la ligne si la place manque) ; libellés des barres de repli du radar à leur largeur entière ; en compact les mini-jauges
    s'effacent (moral et fraîcheur en infobulle de la ligne) pour que le badge « Ancre défensive » tienne sans toucher le bord */
-.eb-gl-age2 { flex-shrink: 0; overflow: visible; }
 .eb-gl-meta { flex-wrap: wrap; }
 .eb-gl-meta > .eb-gl-prom { flex-shrink: 0; margin-left: 6px; }
 .eb-gl-id { min-width: 120px; }

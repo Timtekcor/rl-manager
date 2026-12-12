@@ -12,6 +12,8 @@
   "u.acc.aucune": "Aucune sauvegarde sur cet ordinateur.",
   "u.acc.invalide": "Sauvegarde invalide : ce code ne vient pas de Kickdrive Manager.",
   "u.acc.chargee": "Partie chargée.",
+  "u.acc.illisible": "Sauvegarde illisible : le fichier est abîmé. Collez un code de sauvegarde ci-dessous.",
+  "u.acc.chargement": "Chargement…",
   "u.crea.titre": "CARRIÈRE",
   "u.crea.et1": "Le manager",
   "u.crea.et2": "Le club",

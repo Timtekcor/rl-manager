@@ -309,17 +309,30 @@ namespace Kickdrive.Ecrans
             // P22 : un scénario vient de finir (victoire ou défaite) : l'écran de résultat passe avant le Bureau
             if (C?.S?.Scen != null && !C.S.Scen.EnCours && !C.S.Scen.Vu && (e is Bureau || e is SansClub)) e = new ResultatDefi();
             if (C?.S?.Chomage != null && !(e is Accueil || e is Reglages || e is SansClub || e is Creation || e is DefisEcran || e is ResultatDefi)) e = new SansClub();
+            RetirerFondu(); // passe 28 : un fondu encore en cours est coupé net (aucune vue fantôme ne s'empile)
+            var avant = courant;
+            // passe 28 (mouvement) : fondu enchaîné. L'ancienne vue reste 150 ms au-dessus, inerte, et s'efface pendant que la nouvelle
+            // entre. Pas pour un simple rafraîchissement (même type d'écran : même vitrine 3D, mêmes états partagés), ni pour le direct,
+            // ni avec une fenêtre modale ouverte, ni en « Animations réduites » ; en capture, seulement pendant -mouvement-vers.
+            bool fondu = animer && !FondArene.Reduit && avant != null && vueCourante != null && vueCourante.parent == scene
+                && avant.GetType() != e.GetType() && !(avant is MatchDirect) && !(e is MatchDirect) && !Fenetre.Ouverte
+                && (!modeCapture || FonduCapture) && !SansFondu;
             courant = e;
             Fenetre.Fermer();
             var actifAvant = Regie.Actif; // P26 : sens du glissement d'entrée (sous-onglet à gauche ou à droite)
             Regie.Actif = null;
-            scene.Clear();
+            var ancienne = fondu ? vueCourante : null;
+            if (ancienne == null) scene.Clear();
+            else for (int k = scene.childCount - 1; k >= 0; k--) if (scene[k] != ancienne) scene.RemoveAt(k); // sans détacher l'ancienne vue
+            vueCourante = null;
             VisualElement v;
             using var _m = Kickdrive.Spectacle.Mesure.Section("ecran." + e.GetType().Name);
             try { v = e.Construire(); }
             catch (Exception ex) { Debug.LogException(ex); v = new Label("Erreur d'affichage : " + ex.Message); }
             v.style.flexGrow = 1;
-            scene.Add(v);
+            scene.Insert(0, v);   // l'ancienne vue d'un fondu enchaîné reste au-dessus
+            vueCourante = v;
+            if (ancienne != null) FonduSortie(ancienne);
             FonduDefilement.Poser(v);   // passe AAA 3 : plus de bouton coupé net au bas d'une zone qui défile
             Densite.Poser(v, e);         // passe 13 : densité automatique quand le contenu dépasse (Defilement.cs)
             // Premiers pas du Bureau : l'étape de cet écran est faite
@@ -328,6 +341,50 @@ namespace Kickdrive.Ecrans
             // P26 : entrée de l'écran (le contenu sous l'en-tête de la carrière), cartes en cascade, puis les moments clés mis en scène
             if (animer) { Anim.Entree(v, actifAvant, Regie.Actif); Regie.Cascade(v); }
             if (C?.S != null) MiseEnScene.Observer(C);
+        }
+
+        /// <summary>Vue de l'écran affiché (enfant de la scène) ; vue qui s'efface pendant un fondu enchaîné (null sinon).</summary>
+        VisualElement vueCourante, vueSortante;
+        /// <summary>Durée du fondu de sortie de l'ancienne vue (ms).</summary>
+        const int FONDU_SORTIE = 150;
+        /// <summary>Captures : vrai le temps de l'Afficher de -mouvement-vers (CaptureMouvement), le seul fondu enchaîné permis en capture.</summary>
+        public static bool FonduCapture;
+        /// <summary>Pas de fondu enchaîné sous -autopilote ou les tests (l'ancienne vue ne doit jamais être trouvée par un clic virtuel).</summary>
+        static readonly bool SansFondu = System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-autopilote" || a == "-testeur");
+
+        /// <summary>
+        /// Passe 28 : l'ancienne vue passe au-dessus (position absolue, plein cadre), ne reçoit plus rien (ni pointeur ni focus), et son
+        /// opacité va de 1 à 0 en 150 ms ; elle est retirée de la scène juste après (ou tout de suite au prochain Afficher, ou si une
+        /// fenêtre modale s'ouvre entre-temps). Ses DetachFromPanelEvent (arrêt de la vitrine 3D de l'accueil…) partent au retrait.
+        /// </summary>
+        void FonduSortie(VisualElement ancienne)
+        {
+            if (ancienne.parent != scene) return; // retirée entre-temps (Afficher imbriqué) : rien à effacer
+            vueSortante = ancienne;
+            var foc = racine?.panel?.focusController?.focusedElement as VisualElement;
+            if (foc != null && ancienne.Contains(foc)) foc.Blur();
+            ancienne.pickingMode = PickingMode.Ignore; ancienne.focusable = false;
+            ancienne.Query<VisualElement>().ForEach(x => { x.pickingMode = PickingMode.Ignore; x.focusable = false; });
+            var st = ancienne.style;
+            st.position = Position.Absolute; st.left = 0; st.top = 0; st.right = 0; st.bottom = 0;
+            st.transitionProperty = new List<StylePropertyName> { "opacity" };
+            st.transitionDuration = new List<TimeValue> { new TimeValue(FONDU_SORTIE, TimeUnit.Millisecond) };
+            st.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOut) };
+            st.transitionDelay = new List<TimeValue> { new TimeValue(0) };
+            st.opacity = 1;
+            scene.schedule.Execute(() =>
+            {
+                if (vueSortante != ancienne) return;
+                if (Fenetre.Ouverte) RetirerFondu(); else ancienne.style.opacity = 0;
+            }).StartingIn(16);
+            scene.schedule.Execute(() => { if (vueSortante == ancienne) RetirerFondu(); }).StartingIn(FONDU_SORTIE + 20);
+        }
+
+        /// <summary>Retire tout de suite la vue d'un fondu enchaîné en cours (rien s'il n'y en a pas).</summary>
+        void RetirerFondu()
+        {
+            var x = vueSortante; vueSortante = null;
+            x?.RemoveFromHierarchy();
         }
 
         /// <summary>Pose une bande (avis d'enregistrement) sous l'écran, dans le flux : l'écran rétrécit d'autant, rien n'est recouvert.</summary>
@@ -543,6 +600,8 @@ namespace Kickdrive.Ecrans
                     var ml = C.S.Inbox.FirstOrDefault(x => x.Act?.Type == mt);
                     if (ml != null) { Messages.Sel = ml.Id; Messages.Filtre = "tous"; }
                 }
+                // passe 28 (critère États) : -etat vide : boîte vidée (liste et lecteur montrent leur état vide)
+                if (Arg("-etat") == "vide") { C.S.Inbox.Clear(); Messages.Sel = null; Messages.Filtre = "tous"; }
                 Afficher(new Messages());
             }
             else if (ecran == "convocation")
@@ -594,6 +653,8 @@ namespace Kickdrive.Ecrans
                 int ns = int.TryParse(Arg("-etape"), out var ne) ? ne : 12;
                 for (int i = 0; i < ns; i++) Avancer();
                 Flux.Filtre = Arg("-onglet") ?? "tout";
+                // passe 28 (critère États) : -etat vide : fil, articles et rumeurs vidés (état vide du fil et des rumeurs)
+                if (Arg("-etat") == "vide") { var pr = C.Presse(); pr.Fil.Clear(); pr.Articles.Clear(); pr.Rumeurs.Clear(); }
                 Afficher(new Flux());
                 if (Drapeau("-article") && C.Articles().FirstOrDefault() is ArticlePresse ar) PresseUi.Article(ar.Id);
             }
@@ -920,11 +981,13 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 // -onglet sauvegarde|affichage|credits|interface (interface : l'onglet Affichage, défilé jusqu'à la catégorie Interface)
                 if (Arg("-onglet") is string o) { Reglages.Onglet = o == "interface" ? "affichage" : o; Reglages.Viser = o == "interface" ? o : null; }
+                // passe 28 (critère États) : -onglet sauvegarde -etat vide : colonne « Copie de secours » sans copie (son état vide)
+                if (Arg("-etat") == "vide") { Reglages.Onglet = "sauvegarde"; Reglages.SecoursVideCapture = true; }
                 Afficher(new Reglages(() => new Bureau()));
             }
             else if (ecran == "accueil" && Drapeau("-carriere"))
             {
-                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus");
+                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.SansVitrine = Drapeau("-sansvitrine");
                 // refonte AAA : accueil avec une carrière en cours (tuile « Continuer la carrière », écusson du club, « Reprendre »)
                 // jury 8 (n° 67) : « 9e/16 » ici contre « 11e/16 » au Bureau : la capture de l'accueil restait en semaine 1 quand celle
                 // du Bureau avançait d'une semaine (le mercato des IA change les niveaux). Même avance que le Bureau (-etape n).
@@ -932,7 +995,15 @@ namespace Kickdrive.Ecrans
                 for (int i = 0; i < etape; i++) Avancer();
                 Afficher(new Accueil());
             }
-            else { Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.VitrineDessus = Drapeau("-vitrinedessus"); Afficher(new Accueil()); }
+            else
+            {
+                Accueil.SansImageCle = Drapeau("-vitrine"); Accueil.SansVitrine = Drapeau("-sansvitrine");
+                // passe 28 (critère États) : -menu charger|options ouvre un sous-menu ; avec -menu charger, -etat vide|chargement|erreur
+                // force l'état du chargement (aucune sauvegarde, lecture en cours, sauvegarde illisible)
+                string mn = Arg("-menu");
+                Accueil.EtatCapture = mn == "charger" ? Arg("-etat") : null;
+                Afficher(new Accueil { Menu = mn == "charger" ? "load" : mn == "options" ? "opt" : null });
+            }
             // P23 : -photo : la capture en un bouton (F12) est prise pendant l'attente, la capture de la PR montre l'avis et son chemin
             if (Drapeau("-photo"))
             {
