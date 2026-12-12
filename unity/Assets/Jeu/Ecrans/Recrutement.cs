@@ -316,7 +316,7 @@ namespace Kickdrive.Ecrans
             // eb-rx-dd-*), plus étroites en compact, où la liste du tri s'efface (les en-têtes du tableau trient la liste, même tri) :
             // les filtres tiennent sur une rangée
             Choix(f, new[] { "" }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), new[] { T("rec.toutesreg") }.Concat(Carriere.REG.Select(r => r.Cle)).ToList(), FReg, v => FReg = v, "eb-rx-dd-reg");
-            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Values).ToList(), FRole, v => FRole = v, "eb-rx-dd-role");
+            Choix(f, new[] { "" }.Concat(Regie.ROLES.Keys).ToList(), new[] { T("rec.tousroles") }.Concat(Regie.ROLES.Keys.Select(Regie.Role)).ToList(), FRole, v => FRole = v, "eb-rx-dd-role");
             var ages = new[] { 17, 19, 21, 23, 25, 30 };
             Choix(f, ages.Select(x => x.ToString()).ToList(), ages.Select(x => T("rec.agele", ("n", x))).ToList(), FAge.ToString(), v => FAge = int.Parse(v), "eb-rx-dd-age"); // jury 16 : « ≤ 30 ans » touchait la flèche
             var tris = new[] { "ovr", "know", "age", "val" };
