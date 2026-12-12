@@ -822,3 +822,7 @@
 /* passe 28 (jury 27, Conférence) : la question en cours est le point focal (texte au cran titre), l'aide est en infobulle */
 .fen-pr-conf .pr-bulle.ea-pr-q-focal { padding: 12px 16px; }
 .fen-pr-conf .pr-bulle.ea-pr-q-focal > .pr-bulle-t { font-size: var(--t-titre); }
+/* passe 29 (jury 28, États) : boîte vide = un seul état vide, centré, sans le grand bloc gris de la carte de lecture */
+.ms-ecran .ms-lect.ms-lect-seul { background-color: rgba(0, 0, 0, 0); border-width: 0; align-items: center; justify-content: center; }
+.ms-ecran .ms-lect.ms-lect-seul > .ds-vide { flex-grow: 0; max-width: 520px; }
+.ms-ecran .ms-lect.ms-lect-seul .ds-vide-t { white-space: normal; }

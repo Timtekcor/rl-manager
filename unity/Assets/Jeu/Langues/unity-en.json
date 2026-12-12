@@ -4653,5 +4653,8 @@
   "u.ea.crea.suite.3.c": "Read its offer: budget, goal, squad",
   "u.ea.crea.suite.4.c": "Sign, then prepare the first tournament",
   "u.ea.crea.monde.seul.c": "One world only: add a pack (Packs folder).",
-  "u.ea.df.code.d.c": "Share a code to compare medals."
+  "u.ea.df.code.d.c": "Share a code to compare medals.",
+  "u.msg.vide": "Messages arrive as the weeks go by: sponsors, players, press and the board write to you here.",
+  "u.msg.vide.b": "Go to the Office",
+  "u.msg.choisir": "Pick a message from the list to read it."
 }

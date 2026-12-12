@@ -4653,5 +4653,8 @@
   "u.ea.crea.suite.3.c": "Lire son offre : budget, objectif, effectif",
   "u.ea.crea.suite.4.c": "Signer, puis préparer le premier tournoi",
   "u.ea.crea.monde.seul.c": "Un seul monde : ajoutez un pack (dossier Packs).",
-  "u.ea.df.code.d.c": "Partagez un code pour comparer vos médailles."
+  "u.ea.df.code.d.c": "Partagez un code pour comparer vos médailles.",
+  "u.msg.vide": "Les messages arrivent au passage de semaine : sponsors, joueurs, presse et direction vous écrivent ici.",
+  "u.msg.vide.b": "Aller au Bureau",
+  "u.msg.choisir": "Choisissez un message dans la liste pour le lire."
 }
