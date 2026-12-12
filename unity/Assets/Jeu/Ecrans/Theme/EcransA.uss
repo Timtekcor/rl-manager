@@ -722,6 +722,11 @@
 .pr-fil .pr-aide .pr-aide-l { align-items: center; min-height: 44px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.05); }
 .pr-fil .pr-aide .pr-aide-i { flex-shrink: 0; margin-right: 16px; color: var(--mute); }
 .pr-fil .pr-aide .pr-aide-t { flex-shrink: 1; min-width: 0; white-space: normal; color: var(--ink); }
+/* passe 31 (jury 30, n° 5) : fil vide : colonnes alignées en bas (la gauche s'étire), l'aide prend la hauteur restante et ses quatre
+   lignes s'aèrent (76 px au plus chacune, texte centré) ; ce qui reste au-delà tombe sous la dernière ligne */
+.pr-grille.pr-grille-vide { align-items: stretch; }
+.pr-grille-vide > .pr-fil > .pr-aide { flex-grow: 1; }
+.pr-grille-vide > .pr-fil > .pr-aide > .pr-aide-l { flex-grow: 1; max-height: 76px; }
 
 /* ===== passe 23 (jury 22) ===== */
 /* Bureau 720p (n° 7 : seul Keven entier dans le Pouls) : les trois titulaires en lignes de ≈ 28 px (portrait 24 px, nom, moral,
@@ -834,6 +839,8 @@
 /* passe 29 (jury 28, États) : boîte vide = un seul état vide, centré, sans le grand bloc gris de la carte de lecture */
 .ms-ecran .ms-lect.ms-lect-seul { background-color: rgba(0, 0, 0, 0); border-width: 0; align-items: center; justify-content: center; }
 .ms-ecran .ms-lect.ms-lect-seul > .ds-vide { flex-grow: 0; max-width: 520px; }
+/* passe 31 (jury 30, n° 5) : seule action de la boîte vide en bouton principal (.go), écarté de la phrase */
+.ms-ecran .ms-lect.ms-lect-seul .ds-vide-b.go { margin-top: 16px; }
 .ms-ecran .ms-lect.ms-lect-seul .ds-vide-t { white-space: normal; }
 /* passe 29 (jury 28, États) : Charger une partie, hauteur fixe entre vide, chargement et erreur ; indicateur de lecture */
 .acc .ea-acc-charge-b { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; }
