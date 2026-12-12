@@ -316,7 +316,7 @@ namespace Kickdrive.Ecrans
             // ni avec une fenêtre modale ouverte, ni en « Animations réduites » ; en capture, seulement pendant -mouvement-vers.
             bool fondu = animer && !FondArene.Reduit && avant != null && vueCourante != null && vueCourante.parent == scene
                 && avant.GetType() != e.GetType() && !(avant is MatchDirect) && !(e is MatchDirect) && !Fenetre.Ouverte
-                && (!modeCapture || FonduCapture);
+                && (!modeCapture || FonduCapture) && !SansFondu;
             courant = e;
             Fenetre.Fermer();
             var actifAvant = Regie.Actif; // P26 : sens du glissement d'entrée (sous-onglet à gauche ou à droite)
@@ -349,6 +349,8 @@ namespace Kickdrive.Ecrans
         const int FONDU_SORTIE = 150;
         /// <summary>Captures : vrai le temps de l'Afficher de -mouvement-vers (CaptureMouvement), le seul fondu enchaîné permis en capture.</summary>
         public static bool FonduCapture;
+        /// <summary>Pas de fondu enchaîné sous -autopilote ou les tests (l'ancienne vue ne doit jamais être trouvée par un clic virtuel).</summary>
+        static readonly bool SansFondu = System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-autopilote" || a == "-testeur");
 
         /// <summary>
         /// Passe 28 : l'ancienne vue passe au-dessus (position absolue, plein cadre), ne reçoit plus rien (ni pointeur ni focus), et son
