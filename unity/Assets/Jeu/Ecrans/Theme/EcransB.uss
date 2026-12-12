@@ -1260,3 +1260,6 @@
    (Eb.FinirSurLigne, filet 500 ms) ; une ligne qui ne tient pas en entier au-dessus du fondu reste transparente jusqu'au défilement */
 .eb-gar .carte.gx-d .gx-db.eb-fin-attente, .eb-gar .carte.gx-d.cascade.vu .gx-db.eb-fin-attente { opacity: 0; }
 .eb-gar .carte.gx-d .gx-db > .eb-sous-pli { opacity: 0; }
+/* passe 31 (jury 30, Staff-720) : libellé court « de moyenne » du chiffre du héros, seulement en compact (le libellé long y est masqué) */
+.eb-sx .eb-sx-moy-c { display: none; }
+.eb-sx.eb-compact .eb-sx-moy-c, .compact .eb-sx .eb-sx-moy-c { display: flex; flex-shrink: 0; margin-left: 4px; }

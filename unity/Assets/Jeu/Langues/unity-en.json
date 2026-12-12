@@ -4624,6 +4624,7 @@
   "u.eb.h.trn.auj": "vs today",
   "u.eb.h.trn.d": "Squad average freshness: {a}% today, {b}% expected after this plan.",
   "u.eb.h.stf": "Staff average rating",
+  "u.eb.h.stf.c": "average",
   "u.eb.h.stf.vac": "Vacant: {r}",
   "u.eb.h.stf.vac.c": "{n} roles vacant",
   "u.eb.h.stf.vac.rec": "Vacant: {r} + 1 scout",
