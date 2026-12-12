@@ -4657,5 +4657,10 @@
   "u.msg.vide": "Les messages arrivent au passage de semaine : sponsors, joueurs, presse et direction vous écrivent ici.",
   "u.msg.vide.b": "Aller au Bureau",
   "u.msg.choisir": "Choisissez un message dans la liste pour le lire.",
-  "u.acc.lecture": "Lecture du fichier de sauvegarde"
+  "u.acc.lecture": "Lecture du fichier de sauvegarde",
+  "u.pr.eff.court.promesse.1": "Titre promis",
+  "u.pr.eff.court.promesse.2": "Finale promise",
+  "u.pr.eff.court.promesse.8": "Top 8 visé",
+  "u.pr.eff.court.riv": "Rivalité attisée",
+  "u.pr.eff.court.motiv": "Adversaire piqué"
 }

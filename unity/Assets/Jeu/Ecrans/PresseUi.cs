@@ -173,11 +173,13 @@ namespace Kickdrive.Ecrans
             t.Add(new LogoMedia(c.Media, 52));
             var tc = El(t, "col", "ea-pr-conf-tc"); tc.style.marginLeft = 14; tc.style.flexGrow = 1; tc.style.flexShrink = 1;
             // passe 16 (jury 15, n° 6) : le surtitre long passait sous la pastille « Face à » : colonne rétrécissable, surtitre sur deux lignes
-            L(tc, (T("presse.conf.titre") + " · " + Contexte(c)).ToUpperInvariant(), "b-surtitre", "ea-pr-conf-sur");
+            // passe 29 (jury 28 : « RIVALITÉ » seul en 2e ligne) : surtitre court, sur une ligne : le contexte seul (la fenêtre est la
+            // conférence ; « Conférence de presse » reste en infobulle avec le journaliste)
+            L(tc, Contexte(c).ToUpperInvariant(), "b-surtitre", "ea-pr-conf-sur", "ea-pr-conf-sur1");
             L(tc, Regie.Epreuve(c.Event) ?? "", "titre-2");
             // jury 11 (n° 71) : pastilles d'effet coupées par le bas de la fenêtre : « Questions de Jade Fontaine, Plein Boost » répétait le
             // bloc de la question ; en infobulle du titre, la place revient aux cartes de réponse
-            tc.tooltip = T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)));
+            tc.tooltip = T("presse.conf.titre") + " · " + T("u.pr.conf.par", ("j", c.Journaliste), ("m", Carriere.MediaNom(c.Media)));
             if (c.Adv != null && C.Team(c.Adv) is Equipe adv)
             {
                 var a = El(t, "ligne", "pr-conf-adv");
@@ -321,8 +323,34 @@ namespace Kickdrive.Ecrans
             // jury 7 (n° 107 et 108) : une pastille d'effet par ligne, 8 px d'écart, jamais collées ni coupées ; toutes les cartes
             // réservent autant de lignes que la plus chargée : les blocs de texte ont la même hauteur, sans vide sous le plus court
             var ap = El(b, "col", "pr-apercu", "ea-pr-apercu");
+            // passe 29 (jury 28, « pastilles d'effet sur une rangée pour les trois réponses ») : UNE rangée par réponse, à la même
+            // hauteur dans les trois cartes : les effets chiffrés en pastille courte (pictogramme + valeur, le nom en infobulle), les
+            // effets de récit (promesse, rivalité, adversaire piqué) en une pastille neutre, la liste complète en infobulle
+            ap.AddToClassList("ea-pr-rangee");
             var mes = Effets(c, q, ton);
-            foreach (var (texte, cls) in mes) L(ap, texte, "pr-puce", "ea-pr-puce", cls);
+            if (Carriere.EFFETS_PRESSE.TryGetValue(q.Sujet + "." + ton, out var e))
+            {
+                void Chiffre(string ic, string nom, double v)
+                {
+                    if (v == 0) return;
+                    var pu = El(ap, "ligne", "pr-puce", "ea-pr-puce", "ea-pr-puce-c", v > 0 ? "plus" : "moins");
+                    pu.tooltip = nom + " " + Signe(v);
+                    var i = new Icone(ic, 16) { pickingMode = PickingMode.Ignore }; i.AddToClassList("ea-pr-puce-i"); pu.Add(i);
+                    L(pu, Signe(v), "ea-pr-puce-v").pickingMode = PickingMode.Ignore;
+                }
+                Chiffre("jaime", T("u.pr.eff.fans"), e.fans);
+                Chiffre("fin", T("u.pr.eff.proprio"), e.proprio);
+                Chiffre("squad", T("u.pr.eff.groupe"), e.eq);
+                var recit = new List<string>();
+                if (e.place > 0) recit.Add(T("u.pr.eff.promesse." + e.place));
+                if (c.Adv != null && e.riv > 0) recit.Add(T("u.pr.eff.riv"));
+                if (c.Adv != null && e.motiv > 0) recit.Add(T("u.pr.eff.motiv"));
+                if (recit.Count > 0)
+                {
+                    string court = e.place > 0 ? T("u.pr.eff.court.promesse." + e.place) : c.Adv != null && e.riv > 0 ? T("u.pr.eff.court.riv") : T("u.pr.eff.court.motiv");
+                    L(ap, court, "pr-puce", "ea-pr-puce", "neutre").tooltip = string.Join(" · ", recit);
+                }
+            }
             if (mes.Count == 0) L(ap, T("u.pr.eff.calme"), "pr-puce", "ea-pr-puce", "neutre");
             // jury 10 (n° 51) : le 3e effet de « Piquant » passait sous le pli : effets en ligne (retour à la ligne permis) ; les cartes
             // de la rangée s'étirent à la même hauteur, la bulle prend le reste (plus de lignes cachées réservées)

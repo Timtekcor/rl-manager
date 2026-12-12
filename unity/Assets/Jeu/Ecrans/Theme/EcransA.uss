@@ -838,3 +838,10 @@
 .acc .ea-acc-lecture-t { color: var(--mute); margin: 0 0 8px 0; padding: 0; }
 .acc .ea-acc-piste { height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .acc .ea-acc-barre { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; border-radius: 3px; background-color: var(--club); }
+/* passe 29 (jury 28) : Conférence, surtitre sur une ligne ; pastilles d'effet sur UNE rangée dans les trois réponses */
+.fen-pr-conf .ea-pr-conf-sur.ea-pr-conf-sur1 { white-space: nowrap; }
+.fen-pr-conf .pr-apercu.ea-pr-apercu.ea-pr-rangee { flex-direction: row; flex-wrap: nowrap; align-items: center; padding: 0; margin-top: 8px; overflow: hidden; }
+.fen-pr-conf .ea-pr-rangee > .pr-puce.ea-pr-puce { margin: 0 4px 0 0; padding: 1px 6px; flex-shrink: 0; white-space: nowrap; letter-spacing: 0; }
+.fen-pr-conf .ea-pr-rangee > .ea-pr-puce-c { flex-direction: row; align-items: center; }
+.fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-i { flex-shrink: 0; margin-right: 4px; }
+.fen-pr-conf .ea-pr-puce-c > .ea-pr-puce-v { margin: 0; padding: 0; white-space: nowrap; }

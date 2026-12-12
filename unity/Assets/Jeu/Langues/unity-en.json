@@ -4657,5 +4657,10 @@
   "u.msg.vide": "Messages arrive as the weeks go by: sponsors, players, press and the board write to you here.",
   "u.msg.vide.b": "Go to the Office",
   "u.msg.choisir": "Pick a message from the list to read it.",
-  "u.acc.lecture": "Reading the save file"
+  "u.acc.lecture": "Reading the save file",
+  "u.pr.eff.court.promesse.1": "Title promised",
+  "u.pr.eff.court.promesse.2": "Final promised",
+  "u.pr.eff.court.promesse.8": "Top 8 target",
+  "u.pr.eff.court.riv": "Rivalry fueled",
+  "u.pr.eff.court.motiv": "Riled opponent"
 }
